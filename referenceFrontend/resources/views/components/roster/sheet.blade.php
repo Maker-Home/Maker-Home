@@ -124,7 +124,7 @@
                     <input type="hidden" name="{{ TeachingSignatureRequests::DOCUMENT }}" value="{{ $emailForm['documentId'] }}">
                 @endif
                 <input type="hidden" name="{{ RosterActions::FROM_SHEET }}" value="1">
-                <x-field :field="TeachingSignatureRequests::EMAIL" :id="$emailForm['id']" :label="$hint !== null || $guardian ? 'Or another email address' : 'Email address'" type="email"
+                <x-field :field="TeachingSignatureRequests::EMAIL" :id="$emailForm['id']" :label="$hint !== null || $guardian ? 'Or another email address' : 'Email address'" type="email" width="long"
                          :value="$emailForm['faulted'] && is_string($email['typed'] ?? null) ? $email['typed'] : ''" autocomplete="off" inputmode="email" :no-permission="! $emailPermitted" :error="$formFault" />
                 <x-permitted-action :when="$emailPermitted" :label="$emailForm['send']" :testid="$testid.'EmailSend'" class="w-100">
                     <x-button variant="primary" :testid="($testid).'EmailSend'" class="w-100">{{ $emailForm['send'] }}</x-button>

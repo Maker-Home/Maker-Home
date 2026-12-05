@@ -37,7 +37,7 @@
     @if ($returnTo !== null && \App\Support\LocalPath::is($returnTo))
         <input type="hidden" name="returnTo" value="{{ $returnTo }}">
     @endif
-    <x-field field="address" :id="$id.'Address'" label="Email address" :value="$address" required autocomplete="username" autocapitalize="none" spellcheck="false" />
-    <x-field field="password" :id="$id.'Password'" label="Password" type="password" required autocomplete="current-password" />
+    <x-field field="address" :id="$id.'Address'" label="Email address" width="long" :value="$address" required autocomplete="username" autocapitalize="none" spellcheck="false" />
+    <x-field field="password" :id="$id.'Password'" label="Password" type="password" width="medium" required autocomplete="current-password" />
     <x-button :variant="$soft ? 'soft' : 'primary'" class="w-100">Sign in</x-button>
 </form>

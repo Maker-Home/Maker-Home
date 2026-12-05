@@ -32,8 +32,8 @@
     @endif
 </div>
 <div data-mh-shown-when="place[type]:{{ EventPlaceType::Online->value }}">
-    <x-field :form="$form" :faults="$placeFaults" field="place.onlineLink" label="The link people join by" type="url" :value="$values['place.onlineLink'] ?? ''" hint="Only admins see it here." />
+    <x-field :form="$form" :faults="$placeFaults" field="place.onlineLink" label="The link people join by" type="url" width="long" :value="$values['place.onlineLink'] ?? ''" hint="Only admins see it here." />
 </div>
 <div data-mh-shown-when="place[type]:{{ EventPlaceType::Elsewhere->value }}">
-    <x-field :form="$form" :faults="$placeFaults" field="place.words" label="Location, in a few words" :value="$values['place.words'] ?? ''" hint="One line, for a place that is not one of the areas, such as the venue of a fair." />
+    <x-field :form="$form" :faults="$placeFaults" field="place.words" label="Location, in a few words" width="long" :value="$values['place.words'] ?? ''" hint="One line, for a place that is not one of the areas, such as the venue of a fair." />
 </div>

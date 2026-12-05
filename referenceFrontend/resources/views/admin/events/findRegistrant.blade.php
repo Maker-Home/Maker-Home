@@ -18,7 +18,7 @@
                 @foreach (\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request()) as $keptField => $keptValue)
                     <input type="hidden" name="{{ $keptField }}" value="{{ $keptValue }}">
                 @endforeach
-                <x-field field="search" id="search" label="Name or email address" type="search" :value="$search ?? ''" hint="At least 2 letters." minlength="2" maxlength="100">
+                <x-field field="search" id="search" label="Name or email address" type="search" width="long" :value="$search ?? ''" hint="At least 2 letters." minlength="2" maxlength="100">
                     <x-slot:suffix><x-button variant="primary">Find</x-button></x-slot:suffix>
                 </x-field>
             </form>

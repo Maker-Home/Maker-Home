@@ -4,5 +4,5 @@
     the refusal of its form names it (App\Support\Admin\FormFaults). $form is the form's name, $field the
     input's name, $label what it is called; optional: $type, $autocomplete, $inputmode and $hint.
 --}}
-<x-field :field="$field" :id="$form.'-'.$field" :label="$label" :type="$type ?? 'password'" value="" :autocomplete="$autocomplete ?? 'off'" spellcheck="false" :inputmode="$inputmode ?? null"
+<x-field :field="$field" :id="$form.'-'.$field" :label="$label" :type="$type ?? 'password'" width="medium" value="" :autocomplete="$autocomplete ?? 'off'" spellcheck="false" :inputmode="$inputmode ?? null"
          :hint="$hint ?? null" :error="$faults->fieldFor($form, $field)" />

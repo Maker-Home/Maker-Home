@@ -157,11 +157,11 @@
                         
                         </x-field>
                     @endforeach
-                    <x-field :form="$form" :faults="$faults" :field="EventTaxClasses::ADVISED_BY" :name="EventTaxClasses::ADVISED_BY" label="Advised by" value="" autocomplete="off" :no-permission="! $taxChoices['mayTax']" />
+                    <x-field :form="$form" :faults="$faults" :field="EventTaxClasses::ADVISED_BY" :name="EventTaxClasses::ADVISED_BY" label="Advised by" width="long" value="" autocomplete="off" :no-permission="! $taxChoices['mayTax']" />
                 </div>
             @endif
-            <x-field :form="$form" :faults="$faults" field="seats" label="Seats" type="number" :value="$values['seats'] ?? ''" :hint="'How many people may attend. An instructor never takes a seat. '.($fromLabel !== null ? 'Left empty, it is as in the event it starts from.' : 'Empty is no limit.')" />
-            <x-field :form="$form" :faults="$faults" :field="\App\Http\Controllers\Admin\Events\EventInput::CHANGE_HOURS" label="Change of option, hours before the event" type="number" :value="$values[\App\Http\Controllers\Admin\Events\EventInput::CHANGE_HOURS] ?? ''" :hint="\App\Support\Admin\Events\PricingLevelForm::CHANGE_HOURS_HINT" />
+            <x-field :form="$form" :faults="$faults" field="seats" label="Seats" type="number" width="short" :value="$values['seats'] ?? ''" :hint="'How many people may attend. An instructor never takes a seat. '.($fromLabel !== null ? 'Left empty, it is as in the event it starts from.' : 'Empty is no limit.')" />
+            <x-field :form="$form" :faults="$faults" :field="\App\Http\Controllers\Admin\Events\EventInput::CHANGE_HOURS" label="Change of option, hours before the event" type="number" width="short" :value="$values[\App\Http\Controllers\Admin\Events\EventInput::CHANGE_HOURS] ?? ''" :hint="\App\Support\Admin\Events\PricingLevelForm::CHANGE_HOURS_HINT" />
             @include('admin.shared.keepsMaterialsFee', ['form' => $form, 'faults' => $faults, 'value' => $now(\App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE) === '1' ? '1' : '0'])
         </div>
     @endif

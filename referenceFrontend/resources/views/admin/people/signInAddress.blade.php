@@ -20,8 +20,8 @@
         <x-slot:line>{{ $person->displayName }}</x-slot:line>
         @foreach (\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        <x-field :form="$form" :faults="$faults" field="newAddress" label="New sign-in email" type="email" value="" required autocomplete="off" />
-        <x-field :form="$form" :faults="$faults" field="idTypeSeen" label="Photo ID type" value="" required hint="Such as a driver license or a passport." autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="newAddress" label="New sign-in email" type="email" width="long" value="" required autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="idTypeSeen" label="Photo ID type" width="medium" value="" required hint="Such as a driver license or a passport." autocomplete="off" />
         <p class="mb-0" data-testid="tokensKeepWorking">Their personal access tokens keep working.@if ($signInsRevocable ?? false) Revoke them on the Sign-ins and tokens card if this account may be in the wrong hands.@endif</p>
     </x-modal-page>
 </x-layouts.admin>

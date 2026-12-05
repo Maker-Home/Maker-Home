@@ -32,8 +32,8 @@
             <form method="post" action="{{ route('portal.secondFactors.confirm') }}" novalidate data-mh-shown-once data-testid="confirmAuthenticatorForm">
                 @csrf
                 <input type="hidden" name="setUpId" value="{{ $setUpId }}">
-                <x-field :form="$form" :faults="$faults" field="name" id="authenticatorName" label="What to call it, such as the phone it is on" maxlength="100" autocomplete="off" />
-                <x-field field="code" id="authenticatorCode" label="The code your app shows now" value="" inputmode="numeric" autocomplete="one-time-code" maxlength="64" :error="$codeFault" />
+                <x-field :form="$form" :faults="$faults" field="name" id="authenticatorName" label="What to call it, such as the phone it is on" width="medium" maxlength="100" autocomplete="off" />
+                <x-field field="code" id="authenticatorCode" label="The code your app shows now" width="medium" value="" inputmode="numeric" autocomplete="one-time-code" maxlength="64" :error="$codeFault" />
                 <x-button variant="primary">Confirm and set it up</x-button>
             </form>
             <p class="mt-3 mb-0"><a href="{{ route('portal.security.signIn') }}">Not now</a></p>

@@ -44,7 +44,7 @@
                     <form method="post" action="/signIn/linkRequest" data-mh-page>
                         @csrf
                         <input type="hidden" name="type" value="signIn">
-                        <x-field id="linkAddress" field="address" label="Email address" :value="$linkAddress" required autocomplete="username" autocapitalize="none" spellcheck="false" />
+                        <x-field id="linkAddress" field="address" label="Email address" width="long" :value="$linkAddress" required autocomplete="username" autocapitalize="none" spellcheck="false" />
                         <x-button class="w-100">Send me a sign-in link</x-button>
                     </form>
                 </div>

@@ -71,7 +71,7 @@
                                     @csrf
                                     <input type="hidden" name="step" value="{{ $step }}">
                                     <input type="hidden" name="way" value="{{ $way->value }}">
-                                    <x-field id="secondFactorCode" field="answer" label="The code your app shows now" inputmode="numeric" autocomplete="one-time-code" required maxlength="64" />
+                                    <x-field id="secondFactorCode" field="answer" label="The code your app shows now" width="medium" inputmode="numeric" autocomplete="one-time-code" required maxlength="64" />
                                     <x-button variant="primary">Continue</x-button>
                                 </form>
                             </div>
@@ -89,7 +89,7 @@
                                     @csrf
                                     <input type="hidden" name="step" value="{{ $step }}">
                                     <input type="hidden" name="way" value="{{ $way->value }}">
-                                    <x-field id="recoveryCode" field="answer" label="Recovery code" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="64" />
+                                    <x-field id="recoveryCode" field="answer" label="Recovery code" width="medium" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="64" />
                                     <x-button variant="primary">Continue</x-button>
                                 </form>
                             </div>

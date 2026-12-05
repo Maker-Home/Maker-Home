@@ -38,8 +38,8 @@
                     @if ($saveWhyOff !== null)
                         <div class="form-hint mb-3" data-testid="profileFieldNoPermission">{{ $saveWhyOff }}</div>
                     @endif
-                    <x-field :form="$form" :faults="$faults" field="name" label="Name" required autocomplete="off" maxlength="200" />
-                    <x-field :form="$form" :faults="$faults" field="key" label="Key" required maxlength="40" autocomplete="off" spellcheck="false" data-mh-key-from="name" testid="profileFieldKey"
+                    <x-field :form="$form" :faults="$faults" field="name" label="Name" width="long" required autocomplete="off" maxlength="200" />
+                    <x-field :form="$form" :faults="$faults" field="key" label="Key" width="medium" required maxlength="40" autocomplete="off" spellcheck="false" data-mh-key-from="name" testid="profileFieldKey"
                              :hint="ProfileFieldWords::KEY_HINT" />
                     <x-field :form="$form" :faults="$faults" field="type" label="Type" type="select" :options="ProfileFieldWords::TYPES" value="text" required testid="profileFieldType"
                              :hint="ProfileFieldWords::TYPE_HINT" />

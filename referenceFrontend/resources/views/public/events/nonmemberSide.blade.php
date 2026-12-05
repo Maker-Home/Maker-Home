@@ -83,11 +83,11 @@
                 <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true" @if ($side->challenge !== null) disabled data-mh-challenge-pay @endif>{{ $side->paid ? NonmemberSide::CONTINUE_PAID : NonmemberSide::CONTINUE_FREE }}</button>
             @endif
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
-            @include('public.events.purchaseField', ['field' => 'name', 'name' => 'name', 'label' => 'Your name', 'autocomplete' => 'name'])
-            @include('public.events.purchaseField', ['field' => 'email', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'autocomplete' => 'email'])
-            @include('public.events.purchaseField', ['field' => StartEventPurchase::CONFIRM_EMAIL_FIELD, 'name' => StartEventPurchase::CONFIRM_EMAIL_FIELD, 'label' => 'Confirm email', 'type' => 'email', 'autocomplete' => 'email'])
+            @include('public.events.purchaseField', ['field' => 'name', 'name' => 'name', 'label' => 'Your name', 'width' => 'long', 'autocomplete' => 'name'])
+            @include('public.events.purchaseField', ['field' => 'email', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'width' => 'long', 'autocomplete' => 'email'])
+            @include('public.events.purchaseField', ['field' => StartEventPurchase::CONFIRM_EMAIL_FIELD, 'name' => StartEventPurchase::CONFIRM_EMAIL_FIELD, 'label' => 'Confirm email', 'type' => 'email', 'width' => 'long', 'autocomplete' => 'email'])
             @if ($side->asksDateOfBirth)
-                @include('public.events.purchaseField', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Your date of birth', 'type' => 'date', 'autocomplete' => 'bday'])
+                @include('public.events.purchaseField', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Your date of birth', 'type' => 'date', 'width' => 'short', 'autocomplete' => 'bday'])
             @endif
             @if (! ($walkIn ?? false) && ($event->guestLimit ?? 0) > 0)
                 @include('public.events.guestsField', ['limit' => $event->guestLimit, 'id' => 'eventPurchaseGuestCount'])
@@ -102,7 +102,7 @@
                         <x-field :field="StartEventPurchase::ATTENDS_FIELD" id="eventPurchase-attends" :label="NonmemberSide::ATTENDS_TOO" type="checkbox" :checked="$side->attends" />
                     </div>
                     @unless ($side->asksDateOfBirth)
-                        @include('public.events.purchaseField', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Your date of birth', 'type' => 'date', 'autocomplete' => 'bday'])
+                        @include('public.events.purchaseField', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Your date of birth', 'type' => 'date', 'width' => 'short', 'autocomplete' => 'bday'])
                     @endunless
                     <x-repeater name="children" thing="child" :rows="array_fill_keys(array_map(intval(...), array_keys(is_array(old('children')) ? old('children') : [])), [])" :blank="[]" row="public.events.childRow" :with="['faults' => $faults, 'event' => $event]" />
                 </fieldset>

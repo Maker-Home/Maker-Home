@@ -38,16 +38,18 @@
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
             <x-field field="courseId" :id="$form.'-courseId'" label="Course" type="select" :value="$course?->id" :error="$courseFault"
                      :options="collect($courses)->mapWithKeys(static fn ($offered): array => [$offered->id => $offered->name])->all()" />
-            <x-field :form="$form" :faults="$faults" field="date" label="Date" type="date" required />
-            <x-field :form="$form" :faults="$faults" field="startTime" label="Start time" type="time" required api-field="meetings.0.startsAt" />
-            @if ($course?->lengthSeconds === null)
-                <x-field :form="$form" :faults="$faults" field="endTime" label="End time" type="time" required api-field="meetings.0.endsAt" />
-            @else
-                <div class="mb-3" data-testid="endShown">
-                    <span class="form-label">End time</span>
-                    <p class="form-control-plaintext mb-0">{{ $ends }}</p>
-                </div>
-            @endif
+            <x-field-row>
+                <x-field :form="$form" :faults="$faults" field="date" label="Date" type="date" width="short" required />
+                <x-field :form="$form" :faults="$faults" field="startTime" label="Start time" type="time" width="short" required api-field="meetings.0.startsAt" />
+                @if ($course?->lengthSeconds === null)
+                    <x-field :form="$form" :faults="$faults" field="endTime" label="End time" type="time" width="short" required api-field="meetings.0.endsAt" />
+                @else
+                    <div class="mb-3" data-testid="endShown">
+                        <span class="form-label">End time</span>
+                        <p class="form-control-plaintext mb-0">{{ $ends }}</p>
+                    </div>
+                @endif
+            </x-field-row>
             @include('admin.events.meetingAreas', ['form' => $form, 'faults' => $faults, 'prefix' => 'meetings.0.areas', 'rows' => \App\Support\Admin\Events\MeetingAreaRows::typed($faults->form === $form && is_array(old('meetings.0.areas')) ? old('meetings.0.areas') : []), 'areaChoices' => \App\Support\Admin\Events\MeetingAreaRows::choices($areas), 'mark' => \App\Support\Kit\Repeater::PLACE])
             @include('admin.events.doubleBooking', ['refusal' => $refusal])
         </x-modal-page>

@@ -16,8 +16,10 @@
     <form method="post" action="{{ route('admin.closures.events') }}" class="card" data-testid="closurePeriod" data-mh-page>
         @csrf
         <div class="card-body">
-            <x-field :form="ClosurePages::FORM" :faults="$faults" field="startsAt" label="From" type="datetime-local" :value="$draft->startsAt" required />
-            <x-field :form="ClosurePages::FORM" :faults="$faults" field="endsAt" label="Until" type="datetime-local" :value="$draft->endsAt" required />
+            <x-field-row>
+                <x-field :form="ClosurePages::FORM" :faults="$faults" field="startsAt" label="From" type="datetime-local" width="medium" :value="$draft->startsAt" required />
+                <x-field :form="ClosurePages::FORM" :faults="$faults" field="endsAt" label="Until" type="datetime-local" width="medium" :value="$draft->endsAt" required />
+            </x-field-row>
             <x-field :form="ClosurePages::FORM" :faults="$faults" field="reason" label="Reason" :value="$draft->reason" required autocomplete="off" />
             @foreach ($draft->announcement->hidden(false) as $field)
                 <input type="hidden" name="{{ $field['name'] }}" value="{{ $field['value'] }}">

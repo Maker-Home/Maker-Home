@@ -10,23 +10,19 @@
     $placeField = 'places.'.$place.'.place';
     $chosen = $row['pluginId'];
 @endphp
-<div class="row g-2" data-testid="broadcastPlace">
-    <div class="col-12 col-md-6">
-        @if ($transports !== null)
-            <x-field :form="$form" :faults="$faults" :field="$pluginField" :name="'places['.$place.'][pluginId]'" :id="'broadcastPlacePlugin'.$place" label="Chat service" type="select" :value="$chosen">
-                <option value="">None</option>
-                @foreach ($transports as $transport)
-                    <option value="{{ $transport->id }}" @selected($chosen === $transport->id)>{{ $transport->name }}</option>
-                @endforeach
-                @if ($chosen !== '' && ! in_array($chosen, array_map(static fn (\App\ApiClient\Plugin $transport): string => $transport->id, $transports), true))
-                    <option value="{{ $chosen }}" selected>A chat service this page cannot name</option>
-                @endif
-            </x-field>
-        @else
-            <x-field :form="$form" :faults="$faults" :field="$pluginField" :name="'places['.$place.'][pluginId]'" :id="'broadcastPlacePlugin'.$place" label="Chat service" :value="$chosen" hint="The chat plugin's id, from its page under Plugins." autocomplete="off" />
-        @endif
-    </div>
-    <div class="col-12 col-md-6">
-        <x-field :form="$form" :faults="$faults" :field="$placeField" :name="'places['.$place.'][place]'" :id="'broadcastPlaceName'.$place" label="Channel" :value="$row['place']" autocomplete="off" />
-    </div>
+<div data-testid="broadcastPlace">
+    @if ($transports !== null)
+        <x-field :form="$form" :faults="$faults" :field="$pluginField" :name="'places['.$place.'][pluginId]'" :id="'broadcastPlacePlugin'.$place" label="Chat service" type="select" width="medium" :value="$chosen">
+            <option value="">None</option>
+            @foreach ($transports as $transport)
+                <option value="{{ $transport->id }}" @selected($chosen === $transport->id)>{{ $transport->name }}</option>
+            @endforeach
+            @if ($chosen !== '' && ! in_array($chosen, array_map(static fn (\App\ApiClient\Plugin $transport): string => $transport->id, $transports), true))
+                <option value="{{ $chosen }}" selected>A chat service this page cannot name</option>
+            @endif
+        </x-field>
+    @else
+        <x-field :form="$form" :faults="$faults" :field="$pluginField" :name="'places['.$place.'][pluginId]'" :id="'broadcastPlacePlugin'.$place" label="Chat service" width="medium" :value="$chosen" hint="The chat plugin's id, from its page under Plugins." autocomplete="off" />
+    @endif
+    <x-field :form="$form" :faults="$faults" :field="$placeField" :name="'places['.$place.'][place]'" :id="'broadcastPlaceName'.$place" label="Channel" width="medium" :value="$row['place']" autocomplete="off" />
 </div>

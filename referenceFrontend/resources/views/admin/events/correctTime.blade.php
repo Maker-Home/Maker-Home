@@ -31,10 +31,12 @@
                 <x-facts.fact label="Corrected" :value="$corrected" />
             @endif
         </x-facts>
-        @foreach ($times as $field => $time)
-            <x-field :field="$field" :id="$time['id']" :label="$time['label']" type="datetime-local" :value="$again ? old($field, '') : $time['value']" :error="$refused?->fields[$field] ?? null" />
-            <input type="hidden" name="{{ $field.CorrectTimeEntry::SHOWN }}" value="{{ $time['moment']?->format(DATE_ATOM) }}">
-        @endforeach
+        <x-field-row>
+            @foreach ($times as $field => $time)
+                <x-field :field="$field" :id="$time['id']" :label="$time['label']" type="datetime-local" width="medium" :value="$again ? old($field, '') : $time['value']" :error="$refused?->fields[$field] ?? null" />
+                <input type="hidden" name="{{ $field.CorrectTimeEntry::SHOWN }}" value="{{ $time['moment']?->format(DATE_ATOM) }}">
+            @endforeach
+        </x-field-row>
         <x-field field="reason" id="correctTimeReason" label="Reason" type="textarea" rows="2" maxlength="500" required :value="$again ? old('reason', '') : ''" :error="$refused?->fields['reason'] ?? null" />
     </x-modal-page>
 </x-layouts.admin>

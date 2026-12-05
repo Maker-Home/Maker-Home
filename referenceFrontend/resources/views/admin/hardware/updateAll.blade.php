@@ -29,7 +29,7 @@
         @if ($releases === [])
             <p class="mb-0" data-testid="noReleaseInstalled">No reader runs a release on file yet. Update one reader first.</p>
         @else
-            <x-field id="updateAllVersion" :field="UpdateHardware::RELEASE_FIELD" label="Version" type="select" testid="updateAllVersion" :error="$refused?->fields[UpdateHardware::RELEASE_FIELD] ?? null">
+            <x-field id="updateAllVersion" :field="UpdateHardware::RELEASE_FIELD" label="Version" type="select" width="medium" testid="updateAllVersion" :error="$refused?->fields[UpdateHardware::RELEASE_FIELD] ?? null">
                 @foreach ($releases as $release)
                     <option value="{{ $release->id }}" @selected($chosen === '' ? $loop->first : $chosen === $release->id)>{{ $release->version }}{{ count(HardwareWords::releaseTypes()) > 1 ? ' ('.HardwareWords::type($release->type).')' : '' }}</option>
                 @endforeach

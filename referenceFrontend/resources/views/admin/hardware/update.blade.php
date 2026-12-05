@@ -28,7 +28,7 @@
         @elseif ($releases === [])
             <p class="mb-0" data-testid="noReleaseOfType">No release of its type is uploaded yet. Upload one under Releases.</p>
         @else
-            <x-field id="updateVersion" :field="UpdateHardware::RELEASE_FIELD" label="Version" type="select" testid="updateVersion" :error="$refused?->fields[UpdateHardware::RELEASE_FIELD] ?? null">
+            <x-field id="updateVersion" :field="UpdateHardware::RELEASE_FIELD" label="Version" type="select" width="medium" testid="updateVersion" :error="$refused?->fields[UpdateHardware::RELEASE_FIELD] ?? null">
                 @foreach ($releases as $release)
                     <option value="{{ $release->id }}" @selected($chosen === '' ? $loop->first : $chosen === $release->id)>{{ $release->version }}{{ ReleaseVersions::higher($stated, $release->version) ? ' (goes back from '.$stated.')' : (ReleaseVersions::same($stated, $release->version) ? ' (it runs this now)' : '') }}</option>
                 @endforeach

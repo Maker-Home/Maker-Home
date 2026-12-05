@@ -135,7 +135,7 @@
                         @else
                             <div class="form-hint mb-3" data-testid="keyFixedLine">Permissions cannot be changed: for other permissions, create a new key. Changing the networks may ask you to confirm it is you.</div>
                         @endif
-                        <x-field id="keyName" field="name" label="Name" :value="old('name', $key->name)" :required="$fieldsOpen" maxlength="100" :error="$refused?->fields['name'] ?? null" />
+                        <x-field id="keyName" field="name" label="Name" width="long" :value="old('name', $key->name)" :required="$fieldsOpen" maxlength="100" :error="$refused?->fields['name'] ?? null" />
                         @include('admin.keys.every', ['every' => old('heartbeatIntervalSeconds', $key->heartbeatIntervalSeconds ?? ''), 'refused' => $refused])
                         @include('admin.keys.networks', ['networks' => KeyNetworks::drawn(request(), $drawn), 'refused' => $refused, 'field' => 'ranges', 'disabled' => ! $fieldsOpen, 'why' => $saveWhyOff])
                     </fieldset>

@@ -16,7 +16,7 @@
                   :back="$back" :action="route('admin.listViews.store')" :refusal="$faults->refusalFor($form)">
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ \App\Support\Admin\Lists\ListAddress::FIELD }}" value="{{ $list }}">
-        <x-field :form="$form" :faults="$faults" field="name" label="Name" required autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="name" label="Name" width="medium" required autocomplete="off" />
         @include('admin.lists.shared', ['shared' => $shared])
     </x-modal-page>
 </x-layouts.admin>

@@ -96,11 +96,13 @@
                         @elseif (! $startEditable)
                             <div class="form-hint mb-3" data-testid="announcementSaveLine">The homes show the change. What was sent stays sent.</div>
                         @endif
-                        <x-field :form="$form" :faults="$faults" field="title" label="Title" :value="$announcement->title" :required="$fieldsOpen" autocomplete="off" maxlength="200" testid="announcementTitle" />
+                        <x-field :form="$form" :faults="$faults" field="title" label="Title" width="long" :value="$announcement->title" :required="$fieldsOpen" autocomplete="off" maxlength="200" testid="announcementTitle" />
                         <x-field :form="$form" :faults="$faults" field="body" label="Body" type="textarea" :value="$announcement->body" :required="$fieldsOpen" hint="Plain text with the marks below. Everything else shows exactly as typed, a tag or a script included." rows="8" testid="announcementBody" />
                         @include('admin.announcements.marks')
-                        <x-field :form="$form" :faults="$faults" :field="AnnouncementInput::STARTS" :name="AnnouncementInput::STARTS" label="Starts" type="datetime-local" :value="$startsAt" :hint="$startEditable || $ended ? null : 'It has started.'" testid="announcementStarts" :disabled="! $startEditable" />
-                        <x-field :form="$form" :faults="$faults" :field="AnnouncementInput::ENDS" :name="AnnouncementInput::ENDS" label="Ends" type="datetime-local" :value="$endsAt" :required="$fieldsOpen" testid="announcementEnds" />
+                        <x-field-row>
+                            <x-field :form="$form" :faults="$faults" :field="AnnouncementInput::STARTS" :name="AnnouncementInput::STARTS" label="Starts" type="datetime-local" width="medium" :value="$startsAt" :hint="$startEditable || $ended ? null : 'It has started.'" testid="announcementStarts" :disabled="! $startEditable" />
+                            <x-field :form="$form" :faults="$faults" :field="AnnouncementInput::ENDS" :name="AnnouncementInput::ENDS" label="Ends" type="datetime-local" width="medium" :value="$endsAt" :required="$fieldsOpen" testid="announcementEnds" />
+                        </x-field-row>
                         <x-choices data-testid="website" :name="AnnouncementInput::WEBSITE" id="announcementWebsite" label="Website" :choices="AnnouncementWords::WEBSITE" :value="$website" testid="website" stacked :hide-label="false" />
                     </fieldset>
                 </x-record-section>

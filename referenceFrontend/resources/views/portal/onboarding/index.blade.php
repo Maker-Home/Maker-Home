@@ -41,7 +41,7 @@
     @endif
     <x-card title="Find a person" id="findTitle" testid="onboardingFind">
         <form method="get" action="{{ $search }}" role="search" aria-label="Find a person" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboarding::RESULTS }}">
-            <x-field :field="ShowOnboarding::NAME" id="onboardingName" label="Type a name" type="search" :value="$name" autocomplete="off" testid="onboardingName" :disabled="! $permitted">
+            <x-field :field="ShowOnboarding::NAME" id="onboardingName" label="Type a name" type="search" width="long" :value="$name" autocomplete="off" testid="onboardingName" :disabled="! $permitted">
                 <x-slot:suffix>
                     <x-permitted-action :when="$permitted" label="Search" testid="onboardingSearch">
                         <x-button variant="primary" testid="onboardingSearch">Search</x-button>

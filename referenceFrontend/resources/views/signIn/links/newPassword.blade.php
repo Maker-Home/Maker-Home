@@ -32,7 +32,7 @@
                 @if ($opened !== null)
                     <input type="hidden" name="{{ \App\Support\SignIn\OpenedLink::FIELD }}" value="{{ $opened->openingId }}">
                 @endif
-                <x-field field="password" id="newPassword" label="New password" type="password" autocomplete="new-password" required :minlength="$opened?->minPasswordLength"
+                <x-field field="password" id="newPassword" label="New password" type="password" width="medium" autocomplete="new-password" required :minlength="$opened?->minPasswordLength"
                          aria-describedby="newPassword-hint" :error="$fault" />
                 <x-button variant="primary">Set password</x-button>
             </form>

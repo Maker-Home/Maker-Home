@@ -64,7 +64,7 @@
                             @endforeach
                         @endforeach
                         <input type="hidden" name="{{ DonationLine::PRICE_FIELD }}" value="{{ $price['id'] }}">
-                        <x-field :field="DonationLine::AMOUNT_FIELD" :id="$fieldId" :label="DonationLine::OTHER" :value="$faulted ? $typed : ''" inputmode="decimal" required
+                        <x-field :field="DonationLine::AMOUNT_FIELD" :id="$fieldId" :label="DonationLine::OTHER" width="medium" :value="$faulted ? $typed : ''" inputmode="decimal" required
                                  :class="$faulted ? 'is-invalid' : ''" :aria-describedby="$faulted ? 'donationLineRefusal' : null">
                             <x-slot:suffix><x-button variant="soft" small @class(['active' => $line->chosen === $price['id']]) :aria-pressed="$line->chosen === $price['id'] ? 'true' : 'false'">Add</x-button></x-slot:suffix>
                         </x-field>

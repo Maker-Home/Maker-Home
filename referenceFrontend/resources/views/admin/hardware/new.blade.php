@@ -33,7 +33,7 @@
                   :refusal="$refused">
         <x-slot:line>You may be asked to confirm it is you. Once it is added, Set up gives it its key.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        <x-field field="name" id="hardwareName" label="Name" :value="old('name', '')" required maxlength="100" :error="$refused?->fields['name'] ?? null" hint="What people call it, such as Laser 1 or Front door." />
+        <x-field field="name" id="hardwareName" label="Name" width="medium" :value="old('name', '')" required maxlength="100" :error="$refused?->fields['name'] ?? null" hint="What people call it, such as Laser 1 or Front door." />
         <x-choices class="mb-3" name="type" id="hardwareType" label="Type" required stacked :hide-label="false" :value="$chosen"
                    :choices="collect($types)->mapWithKeys(static fn (\App\ApiClient\HardwareType $type): array => [$type->value => HardwareWords::type($type)])->all()" :error="$refused?->fields['type'] ?? null" />
         @include('admin.hardware.credentialTypeTicks', ['ticked' => $reads, 'refused' => $refused, 'idPrefix' => 'hardware'])

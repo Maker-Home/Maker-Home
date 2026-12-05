@@ -37,8 +37,8 @@
                 <form method="post" action="{{ route('waitlistLinks.take', ['eventWaitlistEntryId' => $entry->id]) }}" class="mb-3" data-mh-page data-testid="waitlistTake">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $takeKey }}">
-                    @foreach (array_filter(['name' => ['Your name', 'text', 'name'], 'dateOfBirth' => $asksDateOfBirth ? ['Your date of birth', 'date', 'bday'] : null]) as $field => [$label, $type, $autocomplete])
-                        <x-field :field="$field" :id="'waitlistTake-'.$field" :label="$label" :type="$type" :value="is_scalar(old($field, '')) ? (string) old($field, '') : ''" :autocomplete="$autocomplete"
+                    @foreach (array_filter(['name' => ['Your name', 'text', 'name', 'long'], 'dateOfBirth' => $asksDateOfBirth ? ['Your date of birth', 'date', 'bday', 'short'] : null]) as $field => [$label, $type, $autocomplete, $width])
+                        <x-field :field="$field" :id="'waitlistTake-'.$field" :label="$label" :type="$type" :width="$width" :value="is_scalar(old($field, '')) ? (string) old($field, '') : ''" :autocomplete="$autocomplete"
                                  :error="$faults->fieldFor(ShowWaitlistPlace::FORM, $field)" />
                     @endforeach
                     @if ($levelEvent !== null)

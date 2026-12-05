@@ -14,16 +14,14 @@
         <input type="hidden" name="meetings[{{ $place }}][shownStartsAt]" value="{{ $row['shownStartsAt'] }}">
         <input type="hidden" name="meetings[{{ $place }}][shownEndsAt]" value="{{ $row['shownEndsAt'] }}">
     @endif
-    <div class="row g-2">
+    <x-field-row>
         @foreach (['startsAt' => 'Starts', 'endsAt' => 'Ends'] as $cellName => $label)
             @php
                 $field = 'meetings.'.$place.'.'.$cellName;
                 $inputId = $form.'-meetings-'.$place.'-'.$cellName;
             @endphp
-            <div class="col-12 col-sm-6">
-                <x-field :field="$field" :error="$faults->fieldFor($form, $field)" :name="'meetings['.$place.']['.$cellName.']'" :id="$inputId" :label="$label" type="datetime-local" :value="$row[$cellName]" />
-            </div>
+            <x-field :field="$field" :error="$faults->fieldFor($form, $field)" :name="'meetings['.$place.']['.$cellName.']'" :id="$inputId" :label="$label" type="datetime-local" width="medium" :value="$row[$cellName]" />
         @endforeach
-    </div>
+    </x-field-row>
     @include('admin.events.meetingAreas', ['form' => $form, 'faults' => $faults, 'prefix' => 'meetings.'.$place.'.areas', 'rows' => is_array($row['areas'] ?? null) ? $row['areas'] : [], 'areaChoices' => $areaChoices, 'mark' => \App\Support\Kit\Repeater::INNER_PLACE, 'shownWithPlace' => true])
 </div>

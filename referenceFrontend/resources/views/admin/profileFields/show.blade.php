@@ -78,7 +78,7 @@
                         @if ($saveWhyOff !== null)
                             <div class="form-hint mb-3" data-testid="profileFieldNoPermission">{{ $saveWhyOff }}</div>
                         @endif
-                        <x-field :form="$form" :faults="$faults" field="name" label="Name" :value="$field->name" required autocomplete="off" maxlength="200" />
+                        <x-field :form="$form" :faults="$faults" field="name" label="Name" width="long" :value="$field->name" required autocomplete="off" maxlength="200" />
                         @if ($withChoices)
                             @include('admin.profileFields.choices', ['form' => $form, 'choices' => $field->choices ?? [], 'hint' => ProfileFieldWords::CHOICES_KEPT])
                         @endif

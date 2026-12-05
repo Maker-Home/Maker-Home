@@ -10,7 +10,7 @@
     $addressAtFault = $refusal !== null && $refusal->concerns('address');
     $hooksAtFault = $refusal !== null && $refusal->concerns('hooks');
 @endphp
-<x-field id="subscriptionAddress" field="address" label="URL" type="url" :value="$address" required autocomplete="off" :error="$addressAtFault ? $refusal->fields['address'] : null"
+<x-field id="subscriptionAddress" field="address" label="URL" type="url" width="long" :value="$address" required autocomplete="off" :error="$addressAtFault ? $refusal->fields['address'] : null"
          hint="Where the messages are sent. It must start with https:// and be reachable from the internet." />
 <fieldset class="mb-3" @if ($hooksAtFault) aria-describedby="subscriptionHooksError" @endif>
     <legend class="form-label required">Send it a message when</legend>

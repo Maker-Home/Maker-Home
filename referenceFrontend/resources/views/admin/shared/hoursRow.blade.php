@@ -11,22 +11,16 @@
     $name = HoursInput::FIELD.'['.$place.']';
     $faultsHere = $rowFaults[$place] ?? [];
 @endphp
-<div class="row g-2 align-items-end" data-testid="hoursRow">
-    <div class="col-sm-4">
-        <x-field :field="HoursInput::FIELD.'.'.$place.'.'.HoursInput::DAY" :name="$name.'['.HoursInput::DAY.']'" :id="$rowId.'-day'" label="Day" type="select" :options="HoursWords::DAYS" :value="$row['dayOfWeek']"
+<div data-testid="hoursRow">
+    <x-field-row>
+        <x-field :field="HoursInput::FIELD.'.'.$place.'.'.HoursInput::DAY" :name="$name.'['.HoursInput::DAY.']'" :id="$rowId.'-day'" label="Day" type="select" width="medium" :options="HoursWords::DAYS" :value="$row['dayOfWeek']"
                  :class="isset($faultsHere[HoursInput::DAY]) ? 'is-invalid' : ''" />
-    </div>
-    <div class="col-6 col-sm-4">
-        <x-field :field="HoursInput::FIELD.'.'.$place.'.'.HoursInput::OPENS" :name="$name.'['.HoursInput::OPENS.']'" :id="$rowId.'-opens'" label="Opens" placeholder="09:00" :value="$row['opens']" autocomplete="off"
+        <x-field :field="HoursInput::FIELD.'.'.$place.'.'.HoursInput::OPENS" :name="$name.'['.HoursInput::OPENS.']'" :id="$rowId.'-opens'" label="Opens" width="short" placeholder="09:00" :value="$row['opens']" autocomplete="off"
                  :class="isset($faultsHere[HoursInput::OPENS]) ? 'is-invalid' : ''" />
-    </div>
-    <div class="col-6 col-sm-4">
-        <x-field :field="HoursInput::FIELD.'.'.$place.'.'.HoursInput::CLOSES" :name="$name.'['.HoursInput::CLOSES.']'" :id="$rowId.'-closes'" label="Closes" placeholder="17:00" :value="$row['closes']" autocomplete="off"
+        <x-field :field="HoursInput::FIELD.'.'.$place.'.'.HoursInput::CLOSES" :name="$name.'['.HoursInput::CLOSES.']'" :id="$rowId.'-closes'" label="Closes" width="short" placeholder="17:00" :value="$row['closes']" autocomplete="off"
                  :class="isset($faultsHere[HoursInput::CLOSES]) ? 'is-invalid' : ''" />
-    </div>
+    </x-field-row>
     @foreach ($faultsHere as $words)
-        <div class="col-12 mt-0">
-            <div class="invalid-feedback d-block" data-testid="hoursRowFault">{{ $words }}</div>
-        </div>
+        <div class="invalid-feedback d-block" data-testid="hoursRowFault">{{ $words }}</div>
     @endforeach
 </div>

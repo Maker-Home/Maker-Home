@@ -25,6 +25,6 @@
         @endif
         @foreach (\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         @include('admin.shared.accessCardNumber', ['form' => $form, 'hint' => 'Scan the card, or type its number.'])
-        <x-field :form="$form" :faults="$faults" field="name" label="Name" hint="Left empty, it is called Card." maxlength="100" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="name" label="Name" width="medium" hint="Left empty, it is called Card." maxlength="100" autocomplete="off" />
     </x-modal-page>
 </x-layouts.admin>

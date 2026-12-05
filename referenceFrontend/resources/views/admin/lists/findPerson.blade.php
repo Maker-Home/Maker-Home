@@ -24,7 +24,7 @@
             <form method="get" action="{{ route('admin.listViews.people') }}" role="search" aria-label="Find a person">
                 <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $from }}">
                 <input type="hidden" name="{{ FindListPerson::FIELD }}" value="{{ $field }}">
-                <x-field field="find" :name="FindListPerson::FIND" id="find" label="Name or email" type="search" :value="$find ?? ''" autocomplete="off">
+                <x-field field="find" :name="FindListPerson::FIND" id="find" label="Name or email" type="search" width="long" :value="$find ?? ''" autocomplete="off">
                     <x-slot:suffix><x-button variant="primary">Search</x-button></x-slot:suffix>
                 </x-field>
             </form>

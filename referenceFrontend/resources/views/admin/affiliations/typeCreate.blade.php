@@ -12,6 +12,6 @@
                   :refusal="$faults->refusalFor(CreateAffiliationType::FORM)">
         <x-slot:line>Something a person is that gives a lower price, such as student or educator.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        <x-field :form="CreateAffiliationType::FORM" :faults="$faults" field="name" label="Name" required hint="As people know it: Student, Educator." autocomplete="off" maxlength="80" />
+        <x-field :form="CreateAffiliationType::FORM" :faults="$faults" field="name" label="Name" width="long" required hint="As people know it: Student, Educator." autocomplete="off" maxlength="80" />
     </x-modal-page>
 </x-layouts.admin>

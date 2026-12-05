@@ -4,5 +4,5 @@
     the last sending brought back, if any. Empty means a key that is not used regularly, so no warning
     comes.
 --}}
-<x-field id="keyEvery" field="heartbeatIntervalSeconds" label="Warn if not used for (seconds)" type="number" :value="$every" min="30" max="31536000" step="1" inputmode="numeric"
+<x-field id="keyEvery" field="heartbeatIntervalSeconds" label="Warn if not used for (seconds)" type="number" width="short" :value="$every" min="30" max="31536000" step="1" inputmode="numeric"
          :error="$refused?->fields['heartbeatIntervalSeconds'] ?? null" hint="Between 30 seconds and one year (31536000). Leave empty if the key is not used regularly." />

@@ -50,7 +50,7 @@
                     @if ($fromProfile)
                         <input type="hidden" name="{{ ChangeSignInAddress::FROM_FIELD }}" value="{{ ChangeSignInAddress::FROM_PROFILE }}">
                     @endif
-                    <x-field :id="$form.'-address'" :field="ChangeSignInAddress::ADDRESS_FIELD" label="New email address" type="email" :value="$entered" autocomplete="email" maxlength="254" :error="$addressFault" />
+                    <x-field :id="$form.'-address'" :field="ChangeSignInAddress::ADDRESS_FIELD" label="New email address" type="email" width="long" :value="$entered" autocomplete="email" maxlength="254" :error="$addressFault" />
                     @if ($reauthentication !== null)
                         @include('portal.signInSecurity.reauthentication', ['button' => 'Change email'])
                     @else

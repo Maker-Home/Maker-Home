@@ -11,6 +11,6 @@
                   :action="route('admin.taxes.classes.store')" :refusal="$faults->refusalFor($form)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, null)">
         <x-slot:line>A new class is not taxed. Add a rate to it, then edit it to switch it on, on your accountant's advice. You may be asked to confirm it is you.</x-slot:line>
-        <x-field :form="$form" :faults="$faults" field="name" label="Name" value="" required hint="Such as Goods taken home." autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="name" label="Name" width="long" value="" required hint="Such as Goods taken home." autocomplete="off" />
     </x-modal-page>
 </x-layouts.admin>

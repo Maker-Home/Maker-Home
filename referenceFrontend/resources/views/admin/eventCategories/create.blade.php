@@ -12,6 +12,6 @@
                   :refusal="$faults->refusalFor(CreateEventCategory::FORM)">
         <x-slot:line>The calendar offers it as a choice, so a person can see only the events in it.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        <x-field :form="CreateEventCategory::FORM" :faults="$faults" field="name" label="Name" required hint="A short word or two a person would look for." autocomplete="off" />
+        <x-field :form="CreateEventCategory::FORM" :faults="$faults" field="name" label="Name" width="medium" required hint="A short word or two a person would look for." autocomplete="off" />
     </x-modal-page>
 </x-layouts.admin>

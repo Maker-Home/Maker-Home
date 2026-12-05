@@ -268,7 +268,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('id="item-numberedDonation" data-mh-disabled-words hidden data-testid="numberedDonation">A donation has no numbered units.<', $content);
         $this->assertMatchesRegularExpression('/<fieldset\s+data-mh-enabled-when="donation:0"\s+data-testid="taxClassField">/', $content, 'A donation has no tax class of its own.');
         $this->assertMatchesRegularExpression('/data-mh-disabled-words\s+hidden\s+data-testid="taxClassDonation">Set for every donation on the Tax rates page\.</', $content);
-        $this->assertSame(1, preg_match_all('/<fieldset class="col-sm-3 mb-3"\s+data-mh-enabled-when="donation:1"\s+data-testid="anyAmount">/', self::withoutTemplates($content)), 'Any amount is for a donation, at each term.');
+        $this->assertSame(1, preg_match_all('/<fieldset class="mb-3"\s+data-mh-enabled-when="donation:1"\s+data-testid="anyAmount">/', self::withoutTemplates($content)), 'Any amount is for a donation, at each term.');
         $this->assertMatchesRegularExpression('/id="item-prices-0-anyAmountWhy" data-mh-disabled-words\s+hidden\s*>Only for a donation\.</', $content);
         $this->assertStringContainsString('aria-describedby="item-offered-hint"', $content);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/items'), 'A new one reads no item.');
@@ -449,7 +449,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<fieldset class="mb-3"\s+data-testid="numberedField" disabled\s*>\s*<fieldset class="mh-choices" aria-describedby="item-setWhenMade-numbered">.*?name="numbered" value="1" checked.*?'
             .'data-testid="numberedSetWhenMade">Can&\#039;t be changed once the item is made\.<#s', $content, 'Whether it has numbered units is drawn disabled, as it was made.');
         $this->assertSame(2, preg_match_all('#<option value="once"\s+disabled>One time</option>#', self::withoutTemplates($content)), 'One time is drawn disabled at each row of an item with numbered units.');
-        $this->assertSame(2, preg_match_all('#<fieldset class="col-sm-3 mb-3"\s+disabled data-testid="anyAmount">#', self::withoutTemplates($content)), 'Any amount is drawn disabled for an item that is no donation.');
+        $this->assertSame(2, preg_match_all('#<fieldset class="mb-3"\s+disabled data-testid="anyAmount">#', self::withoutTemplates($content)), 'Any amount is drawn disabled for an item that is no donation.');
         $this->assertMatchesRegularExpression('/id="item-prices-0-anyAmountWhy" data-mh-disabled-words\s*>Only for a donation\.</', $content, 'Its words are shown.');
         $this->assertStringNotContainsString('data-mh-enabled-when', $content, 'An item edited is drawn as it is, whatever the script does.');
         $form->assertSeeInOrder(['value="monthly" selected', 'value="5.00"', 'value="yearly" selected', 'id="item-prices-1-amount"', 'value="50.00"', 'data-mh-repeater-template', 'id="item-prices-__place__-amount"'], false);

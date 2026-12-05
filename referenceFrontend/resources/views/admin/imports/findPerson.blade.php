@@ -12,7 +12,7 @@
     <x-card title="Find the person" id="findTitle" class="mb-3">
         <form method="get" action="{{ route('admin.plugins.runs.findPerson', ['pluginId' => $run->pluginId, 'importRunId' => $run->id]) }}" role="search" data-testid="findPersonForm">
             <input type="hidden" name="sourceReference" value="{{ $sourceReference }}">
-            <x-field field="search" id="search" label="Name or email address" type="search" :value="$search ?? ''" hint="At least 2 letters." minlength="2" maxlength="100">
+            <x-field field="search" id="search" label="Name or email address" type="search" width="long" :value="$search ?? ''" hint="At least 2 letters." minlength="2" maxlength="100">
                 <x-slot:suffix><x-button variant="primary">Find</x-button></x-slot:suffix>
             </x-field>
         </form>

@@ -10,11 +10,11 @@
 <input type="hidden" name="minor" value="1">
 <fieldset class="mb-3" data-testid="paperMemberPart">
     <legend class="form-label fw-bold">The member's signature</legend>
-    <x-field :form="$form" :faults="$faults" field="nameAsSigned" label="Name as signed" hint="As it is written on the paper. Leave it empty where only a parent or guardian signed." autocomplete="off" testid="nameAsSigned" />
+    <x-field :form="$form" :faults="$faults" field="nameAsSigned" label="Name as signed" width="long" hint="As it is written on the paper. Leave it empty where only a parent or guardian signed." autocomplete="off" testid="nameAsSigned" />
 </fieldset>
 <fieldset class="mb-3" data-testid="paperGuardianPart">
     <legend class="form-label fw-bold">A parent or guardian's signature</legend>
     <x-field :form="$form" :faults="$faults" field="guardianPersonId" label="Parent or guardian" type="select" testid="guardianPersonId"
              :options="['' => 'Not on record'] + collect($guardians)->mapWithKeys(static fn ($guardian): array => [$guardian->id => $guardian->name])->all()" />
-    <x-field :form="$form" :faults="$faults" field="guardianNameAsSigned" label="Name as signed" hint="As it is written on the paper. Leave it empty where the member signed alone." autocomplete="off" testid="guardianNameAsSigned" />
+    <x-field :form="$form" :faults="$faults" field="guardianNameAsSigned" label="Name as signed" width="long" hint="As it is written on the paper. Leave it empty where the member signed alone." autocomplete="off" testid="guardianNameAsSigned" />
 </fieldset>

@@ -101,8 +101,8 @@
                         @if ($whyOff !== null)
                             <div class="form-hint mb-2" data-testid="unitFieldsNoPermission">{{ $whyOff }}</div>
                         @endif
-                        <x-field :form="$form" :faults="$faults" field="number" label="Number" :value="$unit->number" :required="$fieldsOpen" hint="As it is labeled, such as 14 or B-3. Letters and digits, with spaces, dots and dashes inside it." autocomplete="off" />
-                        <x-field :form="$form" :faults="$faults" field="location" label="Location" :value="$unit->location" :required="$fieldsOpen" hint="As a person finds it, such as Rack B, top shelf." autocomplete="off" />
+                        <x-field :form="$form" :faults="$faults" field="number" label="Number" width="short" :value="$unit->number" :required="$fieldsOpen" hint="As it is labeled, such as 14 or B-3. Letters and digits, with spaces, dots and dashes inside it." autocomplete="off" />
+                        <x-field :form="$form" :faults="$faults" field="location" label="Location" width="medium" :value="$unit->location" :required="$fieldsOpen" hint="As a person finds it, such as Rack B, top shelf." autocomplete="off" />
                     </fieldset>
                     <dl class="row mb-0" data-testid="unit">
                         <dt class="col-5 col-md-3">Status</dt>

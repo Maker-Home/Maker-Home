@@ -160,7 +160,7 @@
             @endif
             <form method="post" action="{{ route('portal.security.makeToken') }}" novalidate data-mh-shown-once data-testid="makeTokenForm" aria-labelledby="makeTokenTitle">
                 @csrf
-                <x-field :form="$makeForm" :faults="$faults" field="name" id="tokenName" label="Name" maxlength="80" autocomplete="off"
+                <x-field :form="$makeForm" :faults="$faults" field="name" id="tokenName" label="Name" width="medium" maxlength="80" autocomplete="off"
                          hint="A personal access token lets your own scripts do anything you can do here, including paying and, if you hold a role, your admin work. It cannot change your password, sign-in email address or second factor, or make tokens or keys. Anyone who has it can do the same until it expires or you revoke it." />
                 <fieldset class="mb-3" data-testid="tokenChoice" aria-describedby="tokenChoiceHint{{ $scopesFault !== null ? ' tokenChoiceError' : '' }}">
                     <legend class="form-label">What it can do</legend>

@@ -10,6 +10,6 @@
                   :refusal="$faults->refusalFor(RenameAffiliationType::FORM)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), RenameAffiliationType::FORM, $type->etag)">
         <x-slot:line>Now called {{ $type->name }}. Affiliations and discounts of this type show the new name.</x-slot:line>
-        <x-field :form="RenameAffiliationType::FORM" :faults="$faults" field="name" label="Name" :value="$type->name" required autocomplete="off" maxlength="80" />
+        <x-field :form="RenameAffiliationType::FORM" :faults="$faults" field="name" label="Name" width="long" :value="$type->name" required autocomplete="off" maxlength="80" />
     </x-modal-page>
 </x-layouts.admin>

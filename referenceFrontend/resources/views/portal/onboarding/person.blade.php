@@ -115,7 +115,7 @@
                                 @method('PUT')
                                 <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::AGE_FORM, $person->etag)" />
                                 <input type="hidden" name="{{ OnboardingSignatureRequests::AGREEMENT }}" value="{{ $step['documentId'] }}">
-                                <x-field :form="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::AGE_FORM" :field="\App\Http\Controllers\Portal\Onboarding\SaveOnboardingDateOfBirth::FIELD" label="Date of birth" type="date"
+                                <x-field :form="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::AGE_FORM" :field="\App\Http\Controllers\Portal\Onboarding\SaveOnboardingDateOfBirth::FIELD" label="Date of birth" type="date" width="short"
                                          autocomplete="off" testid="stepAgreementDateOfBirth" :noPermission="! $age['permitted']" />
                                 <x-permitted-action :when="$age['permitted']" label="Save" testid="stepAgreementDateOfBirthSave">
                                     <x-button variant="primary" testid="stepAgreementDateOfBirthSave">Save</x-button>

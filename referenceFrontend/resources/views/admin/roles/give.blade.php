@@ -25,7 +25,7 @@
             @endforeach
         </x-field>
         @include('admin.roles.limitField', ['choices' => $limits, 'chosen' => is_string($limitChosen) ? $limitChosen : '', 'current' => null, 'fieldId' => 'giveLimit', 'refused' => $refused])
-        <x-field field="endsAt" id="giveEndsAt" label="Ends" type="datetime-local" :value="old('endsAt', '')" :hint="'Leave empty for no end date. Times are in '.$moments->zone()->getName().'.'" :error="$refused?->fields['endsAt'] ?? null" />
+        <x-field field="endsAt" id="giveEndsAt" label="Ends" type="datetime-local" width="medium" :value="old('endsAt', '')" :hint="'Leave empty for no end date. Times are in '.$moments->zone()->getName().'.'" :error="$refused?->fields['endsAt'] ?? null" />
         <p class="form-hint mb-0">You may be asked to confirm it is you. The role starts working once the person has set up a second factor: an authenticator app, a passkey or a security key.</p>
     </x-modal-page>
 </x-layouts.admin>

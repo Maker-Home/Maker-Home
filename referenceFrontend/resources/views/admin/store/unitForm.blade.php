@@ -13,7 +13,7 @@
                   :back="route('admin.store.show', ['itemId' => $itemId])"
                   :action="route('admin.store.units.add', ['itemId' => $itemId])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, null)">
-        <x-field :form="$form" :faults="$faults" field="number" label="Number" required hint="As it is labeled, such as 14 or B-3. Letters and digits, with spaces, dots and dashes inside it." autocomplete="off" />
-        <x-field :form="$form" :faults="$faults" field="location" label="Location" required hint="As a person finds it, such as Rack B, top shelf." autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="number" label="Number" width="short" required hint="As it is labeled, such as 14 or B-3. Letters and digits, with spaces, dots and dashes inside it." autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="location" label="Location" width="medium" required hint="As a person finds it, such as Rack B, top shelf." autocomplete="off" />
     </x-modal-page>
 </x-layouts.admin>

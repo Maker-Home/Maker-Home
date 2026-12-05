@@ -42,7 +42,7 @@
                    :choices="array_map(static fn (array $choice): string => $choice[0], $payments)" :hints="array_map(static fn (array $choice): string => $choice[1], $payments)" />
         <div data-mh-shown-when="withoutCharge:{{ AssignMembership::SPONSORED }}" data-testid="sponsoredFields">
             <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" hint="For a sponsored membership." />
-            <x-field :form="$form" :faults="$faults" field="endsOn" label="Ends on" type="date" hint="For a sponsored membership. Leave empty for no end date." />
+            <x-field :form="$form" :faults="$faults" field="endsOn" label="Ends on" type="date" width="short" hint="For a sponsored membership. Leave empty for no end date." />
         </div>
     </x-modal-page>
 </x-layouts.admin>

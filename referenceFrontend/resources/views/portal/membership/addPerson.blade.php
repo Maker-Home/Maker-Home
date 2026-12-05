@@ -17,8 +17,8 @@
 <x-dynamic-component :component="$layout" :title="ShowAddMembershipPerson::TITLE" width="reading">
     <x-modal-page :title="ShowAddMembershipPerson::TITLE" id="addPerson" testid="addPersonForm" save="Add" :back="$back" :action="$action" :refusal="$faults->refusalFor($form)">
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
-        <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" required :hint="PersonNames::LEGAL_HINT_OTHER" :maxlength="PersonNames::MAX_LENGTH" autocomplete="off" />
-        <x-field :form="$form" :faults="$faults" field="email" label="Email" type="email" hint="Their own address. An adult is sent an invitation to it. A child may be added without one, and is sent a link to set up their own sign-in where one is given." autocomplete="off" />
-        <x-field :form="$form" :faults="$faults" field="ageBand" id="addPerson-ageBand" label="Age group" type="select" :options="array_reverse(PlanPeopleWords::groups($bands), true)" required />
+        <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" width="long" required :hint="PersonNames::LEGAL_HINT_OTHER" :maxlength="PersonNames::MAX_LENGTH" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="email" label="Email" type="email" width="long" hint="Their own address. An adult is sent an invitation to it. A child may be added without one, and is sent a link to set up their own sign-in where one is given." autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="ageBand" id="addPerson-ageBand" label="Age group" type="select" width="medium" :options="array_reverse(PlanPeopleWords::groups($bands), true)" required />
     </x-modal-page>
 </x-dynamic-component>

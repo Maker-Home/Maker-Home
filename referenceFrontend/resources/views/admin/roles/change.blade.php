@@ -23,7 +23,7 @@
         <input type="hidden" name="{{ LimitChoice::SHOWN }}" value="{{ LimitChoice::valueOf($holding->limit) }}">
         <input type="hidden" name="endsAtShown" value="{{ $holding->endsAt?->format(DATE_ATOM) }}">
         @include('admin.roles.limitField', ['choices' => $limits, 'chosen' => is_string($limitChosen) ? $limitChosen : '', 'current' => $holding->limit, 'fieldId' => 'changeLimit', 'refused' => $refused])
-        <x-field field="endsAt" id="changeEndsAt" label="Ends" type="datetime-local" :value="is_string($endsChosen) ? $endsChosen : ''" :hint="'Leave empty for no end date. Times are in '.$moments->zone()->getName().'.'" :error="$refused?->fields['endsAt'] ?? null" />
+        <x-field field="endsAt" id="changeEndsAt" label="Ends" type="datetime-local" width="medium" :value="is_string($endsChosen) ? $endsChosen : ''" :hint="'Leave empty for no end date. Times are in '.$moments->zone()->getName().'.'" :error="$refused?->fields['endsAt'] ?? null" />
         <p class="form-hint mb-0">You may be asked to confirm it is you.</p>
     </x-modal-page>
 </x-layouts.admin>

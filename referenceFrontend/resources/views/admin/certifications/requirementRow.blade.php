@@ -21,29 +21,25 @@
     $field = static fn (string $part): string => RequirementRows::FIELD.'.'.$place.'.'.$part;
     $offered = $types ?? RequirementType::cases();
 @endphp
-<div class="row g-2 align-items-end">
-    <div class="col-sm-5">
-        <x-field :form="$form" :faults="$faults" :field="$field(RequirementRows::TYPE)" :name="$name.'['.RequirementRows::TYPE.']'" :id="$rowId.'-type'" label="Type" type="select" testid="requirementType">
-            @foreach ($offered as $type)
-                <option value="{{ $type->value }}" @selected($row['type'] === $type->value)>{{ RequirementWords::type($type) }}</option>
-            @endforeach
-        </x-field>
-    </div>
-    <div class="col-sm-7" data-mh-shown-when="{{ $name }}[{{ RequirementRows::TYPE }}]:{{ RequirementType::Agreement->value }}">
-        <x-field :form="$form" :faults="$faults" :field="$field(RequirementRows::DOCUMENT)" :name="$name.'['.RequirementRows::DOCUMENT.']'" :id="$rowId.'-documentId'" label="Agreement" type="select" testid="requirementAgreement">
-            <option value="" @selected($row['documentId'] === '')>Choose an agreement</option>
-            @foreach ($agreements as $id => $title)
-                <option value="{{ $id }}" @selected($row['documentId'] === (string) $id)>{{ $title }}</option>
-            @endforeach
-        </x-field>
-    </div>
-    @if (in_array(RequirementType::Credential, $offered, true))
-        <div class="col-sm-7" data-mh-shown-when="{{ $name }}[{{ RequirementRows::TYPE }}]:{{ RequirementType::Credential->value }}">
-            <x-field :form="$form" :faults="$faults" :field="$field(RequirementRows::ACCEPTS)" :name="$name.'['.RequirementRows::ACCEPTS.']'" :id="$rowId.'-accepts'" label="Accepts" type="select" testid="requirementAccepts">
-                @foreach (CredentialAccepts::cases() as $accepts)
-                    <option value="{{ $accepts->value }}" @selected($row['accepts'] === $accepts->value)>{{ RequirementWords::accepts($accepts) }}</option>
-                @endforeach
-            </x-field>
-        </div>
-    @endif
+<x-field :form="$form" :faults="$faults" :field="$field(RequirementRows::TYPE)" :name="$name.'['.RequirementRows::TYPE.']'" :id="$rowId.'-type'" label="Type" type="select" testid="requirementType">
+    @foreach ($offered as $type)
+        <option value="{{ $type->value }}" @selected($row['type'] === $type->value)>{{ RequirementWords::type($type) }}</option>
+    @endforeach
+</x-field>
+<div data-mh-shown-when="{{ $name }}[{{ RequirementRows::TYPE }}]:{{ RequirementType::Agreement->value }}">
+    <x-field :form="$form" :faults="$faults" :field="$field(RequirementRows::DOCUMENT)" :name="$name.'['.RequirementRows::DOCUMENT.']'" :id="$rowId.'-documentId'" label="Agreement" type="select" testid="requirementAgreement">
+        <option value="" @selected($row['documentId'] === '')>Choose an agreement</option>
+        @foreach ($agreements as $id => $title)
+            <option value="{{ $id }}" @selected($row['documentId'] === (string) $id)>{{ $title }}</option>
+        @endforeach
+    </x-field>
 </div>
+@if (in_array(RequirementType::Credential, $offered, true))
+    <div data-mh-shown-when="{{ $name }}[{{ RequirementRows::TYPE }}]:{{ RequirementType::Credential->value }}">
+        <x-field :form="$form" :faults="$faults" :field="$field(RequirementRows::ACCEPTS)" :name="$name.'['.RequirementRows::ACCEPTS.']'" :id="$rowId.'-accepts'" label="Accepts" type="select" testid="requirementAccepts">
+            @foreach (CredentialAccepts::cases() as $accepts)
+                <option value="{{ $accepts->value }}" @selected($row['accepts'] === $accepts->value)>{{ RequirementWords::accepts($accepts) }}</option>
+            @endforeach
+        </x-field>
+    </div>
+@endif

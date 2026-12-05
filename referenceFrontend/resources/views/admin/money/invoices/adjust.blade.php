@@ -23,7 +23,7 @@
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $line->total->currency }}">
         <x-choices class="mb-3" name="type" label="What happens to the amount" required stacked :hide-label="false" :value="$chosen" :error="$faults->fieldFor($form, 'type')"
                    :choices="['waive' => 'Waive it: it is forgiven, and the payer keeps what the line was for', 'void' => 'Void it: it should never have been charged, and what was paid of it comes back as credit']" />
-        <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount, in '.$line->total->currency" value="" required hint="Tax included. A waived amount is at most what is still owed." autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount, in '.$line->total->currency" width="short" value="" required hint="Tax included. A waived amount is at most what is still owed." autocomplete="off" />
         <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required />
     </x-modal-page>
 </x-layouts.admin>

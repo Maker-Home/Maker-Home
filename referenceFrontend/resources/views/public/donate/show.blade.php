@@ -59,8 +59,8 @@
             @endforeach
             @unless ($signedIn)
                 <x-card title="Your details" id="donateDetailsTitle" testid="donateDetails">
-                    <x-field :form="$form" :faults="$faults" field="name" label="Your name" autocomplete="name" />
-                    <x-field :form="$form" :faults="$faults" field="email" label="Email address" type="email" autocomplete="email" />
+                    <x-field :form="$form" :faults="$faults" field="name" label="Your name" width="long" autocomplete="name" />
+                    <x-field :form="$form" :faults="$faults" field="email" label="Email address" type="email" width="long" autocomplete="email" />
                 </x-card>
             @endunless
             @if ($challenge !== null)
@@ -98,7 +98,7 @@
                             @endif
                             @if ($chosenPrices !== [])
                                 <div class="mt-2" data-testid="donateChosen">
-                                    <x-field :field="GiveDonation::AMOUNT.'.'.$entry->id" :name="GiveDonation::AMOUNT.'['.$entry->id.']'" :id="$amountId" label="Amount" inputmode="decimal" :value="is_string($typed) ? $typed : ''" autocomplete="off" :error="$amountFault" />
+                                    <x-field :field="GiveDonation::AMOUNT.'.'.$entry->id" :name="GiveDonation::AMOUNT.'['.$entry->id.']'" :id="$amountId" label="Amount" width="short" inputmode="decimal" :value="is_string($typed) ? $typed : ''" autocomplete="off" :error="$amountFault" />
                                     @if (count($chosenPrices) > 1)
                                         <x-choices class="mb-2" :name="GiveDonation::CHOSEN_PRICE.'['.$entry->id.']'" :id="'term-'.$entry->id" label="How often" :choices="$chosenPrices"
                                                    :value="is_string($priceTyped) && isset($chosenPrices[$priceTyped]) ? $priceTyped : array_key_first($chosenPrices)" />

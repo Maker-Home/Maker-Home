@@ -40,34 +40,24 @@
         <input type="hidden" name="{{ PlanInput::DRAWN }}[{{ implode('][', explode('.', (string) $key)) }}]" value="{{ is_scalar($value) ? $value : '' }}">
     @endforeach
 @endif
-<x-field :form="$form" :faults="$faults" field="name" label="Name" :value="$plan?->name ?? ''" required autocomplete="off" />
+<x-field :form="$form" :faults="$faults" field="name" label="Name" width="long" :value="$plan?->name ?? ''" required autocomplete="off" />
 <x-field :form="$form" :faults="$faults" field="description" label="Description" type="textarea" :value="$plan?->description ?? ''" hint="What the plan is and who it is for, shown on the join page. Plain text." rows="4" />
-<div class="row g-3">
-    <div class="col-12 col-md-6">
-        <x-field :form="$form" :faults="$faults" field="price.amount" label="Price" :value="$price" required hint="For each month or year, such as 25.00." autocomplete="off" />
-    </div>
-    <div class="col-12 col-md-6">
-        @if ($planCurrency !== '')
-            <input type="hidden" name="price[currency]" value="{{ $planCurrency }}">
-        @else
-            <x-field :form="$form" :faults="$faults" field="price.currency" label="Currency" :value="$plan?->price->currency ?? ''" required hint="Three letters, such as USD." autocomplete="off" />
-        @endif
-    </div>
-</div>
+<x-field-row>
+    <x-field :form="$form" :faults="$faults" field="price.amount" label="Price" width="short" :value="$price" required hint="For each month or year, such as 25.00." autocomplete="off" />
+    @if ($planCurrency !== '')
+        <input type="hidden" name="price[currency]" value="{{ $planCurrency }}">
+    @else
+        <x-field :form="$form" :faults="$faults" field="price.currency" label="Currency" width="short" :value="$plan?->price->currency ?? ''" required hint="Three letters, such as USD." autocomplete="off" />
+    @endif
+</x-field-row>
 <div class="mb-3">
     <x-choices name="term" :id="$form.'-term'" label="Renews" :choices="$terms" :value="$chosenTerm" />
     @if ($faults->fieldFor($form, 'term') !== null)
         <div class="invalid-feedback d-block" data-testid="termFault">{{ $faults->fieldFor($form, 'term') }}</div>
     @endif
 </div>
-<div class="row g-3">
-    <div class="col-12 col-md-6">
-        <x-field :form="$form" :faults="$faults" field="peopleCovered" label="People it covers" type="number" :value="$plan === null ? '1' : (string) $plan->peopleCovered" required />
-    </div>
-    <div class="col-12 col-md-6">
-        <x-field :form="$form" :faults="$faults" field="gracePeriodDays" label="Grace period, in days" type="number" :value="$graceDays" required hint="How many days a membership still counts after a missed payment." api-field="gracePeriodSeconds" />
-    </div>
-</div>
+<x-field :form="$form" :faults="$faults" field="peopleCovered" label="People it covers" type="number" width="short" :value="$plan === null ? '1' : (string) $plan->peopleCovered" required />
+<x-field :form="$form" :faults="$faults" field="gracePeriodDays" label="Grace period, in days" type="number" width="short" :value="$graceDays" required hint="How many days a membership still counts after a missed payment." api-field="gracePeriodSeconds" />
 @foreach (['needsApproval' => 'An admin approves each new membership before it starts', 'publicCanBuy' => 'Anyone can join on it. Left off, only an admin can assign it'] as $field => $label)
     <x-field :field="$field" :id="($form ?? 'plan').'-'.$field" :label="$label" type="checkbox" value="1" :checked="$flag($field)" />
 @endforeach

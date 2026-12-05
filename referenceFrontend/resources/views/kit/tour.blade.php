@@ -17,7 +17,7 @@
         <form method="post" action="{{ $action }}" data-mh-page>
             @csrf
             <div data-mh-tour-target="sampleName">
-                <x-field field="name" id="tourSample-name" label="Name" autocomplete="off" />
+                <x-field field="name" id="tourSample-name" label="Name" width="long" autocomplete="off" />
             </div>
             <div data-mh-tour-target="sampleKept">
                 <x-choices name="kept" id="tourSample-kept" label="How long it is kept" class="mb-3"

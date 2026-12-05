@@ -21,16 +21,18 @@
     $chosen = $typed?->websiteVisibility ?? $website;
     $websiteFault = $faults->fieldFor($form, $faultPrefix.AnnouncementInput::WEBSITE);
 @endphp
-<x-field :form="$form" :faults="$faults" field="title" label="Title" :value="$typed?->title" required :api-field="$faultPrefix.'title'" autocomplete="off" maxlength="200" testid="announcementTitle" />
+<x-field :form="$form" :faults="$faults" field="title" label="Title" width="long" :value="$typed?->title" required :api-field="$faultPrefix.'title'" autocomplete="off" maxlength="200" testid="announcementTitle" />
 <x-field :form="$form" :faults="$faults" field="body" label="Body" type="textarea" :value="$typed?->body" required hint="Plain text with the marks below. Everything else shows exactly as typed, a tag or a script included." :api-field="$faultPrefix.'body'" rows="8" testid="announcementBody" />
 @include('admin.announcements.marks')
-@if ($period === 'startsAndEnds')
-    <x-field :form="$form" :faults="$faults" :field="AnnouncementInput::STARTS" :name="AnnouncementInput::STARTS" label="Starts" type="datetime-local" :value="$startsAt" :api-field="$faultPrefix.AnnouncementInput::STARTS" testid="announcementStarts" />
-    <input type="hidden" name="{{ AnnouncementInput::STARTS_SHOWN }}" value="{{ $startsAtShown }}">
-@endif
-@if ($period === 'startsAndEnds' || $period === 'ends')
-    <x-field :form="$form" :faults="$faults" :field="AnnouncementInput::ENDS" :name="AnnouncementInput::ENDS" label="Ends" type="datetime-local" :value="$endsAt" required :api-field="$faultPrefix.AnnouncementInput::ENDS" testid="announcementEnds" />
-@endif
+<x-field-row>
+    @if ($period === 'startsAndEnds')
+        <x-field :form="$form" :faults="$faults" :field="AnnouncementInput::STARTS" :name="AnnouncementInput::STARTS" label="Starts" type="datetime-local" width="medium" :value="$startsAt" :api-field="$faultPrefix.AnnouncementInput::STARTS" testid="announcementStarts" />
+        <input type="hidden" name="{{ AnnouncementInput::STARTS_SHOWN }}" value="{{ $startsAtShown }}">
+    @endif
+    @if ($period === 'startsAndEnds' || $period === 'ends')
+        <x-field :form="$form" :faults="$faults" :field="AnnouncementInput::ENDS" :name="AnnouncementInput::ENDS" label="Ends" type="datetime-local" width="medium" :value="$endsAt" required :api-field="$faultPrefix.AnnouncementInput::ENDS" testid="announcementEnds" />
+    @endif
+</x-field-row>
 
 <x-choices class="mb-3" data-testid="website" :name="AnnouncementInput::WEBSITE" id="announcementWebsite" label="Website" :choices="AnnouncementWords::WEBSITE" :value="$chosen->value" :error="$websiteFault" testid="website" stacked :hide-label="false" />
 

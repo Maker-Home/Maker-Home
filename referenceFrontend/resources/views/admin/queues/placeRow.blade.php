@@ -9,19 +9,15 @@
 @php
     $placeFault = $faults->fieldFor($form, 'posting.sharedPlaces.'.$place.'.place') ?? $faults->fieldFor($form, 'posting.sharedPlaces.'.$place.'.pluginId');
 @endphp
-<div class="row g-2" data-testid="sharedPlace">
-    <div class="col-12 col-md-5">
-        <x-field field="pluginId" :name="'places['.$place.'][pluginId]'" :id="'place-'.$place.'-pluginId'" label="Chat service" type="select" :no-permission="$transports === null" @class(['is-invalid' => $placeFault !== null]) testid="placePlugin">
-            <option value="">None</option>
-            @foreach ($transportNames as $pluginId => $name)
-                <option value="{{ $pluginId }}" @selected($row['pluginId'] === $pluginId)>{{ $name }}</option>
-            @endforeach
-        </x-field>
-        @if ($transports === null)
-            <input type="hidden" name="places[{{ $place }}][pluginId]" value="{{ $row['pluginId'] }}">
-        @endif
-    </div>
-    <div class="col-12 col-md-7">
-        <x-field field="place" :name="'places['.$place.'][place]'" :id="'place-'.$place.'-place'" label="Channel" :value="$row['place']" maxlength="200" autocomplete="off" :error="$placeFault" />
-    </div>
+<div data-testid="sharedPlace">
+    <x-field field="pluginId" :name="'places['.$place.'][pluginId]'" :id="'place-'.$place.'-pluginId'" label="Chat service" type="select" width="medium" :no-permission="$transports === null" @class(['is-invalid' => $placeFault !== null]) testid="placePlugin">
+        <option value="">None</option>
+        @foreach ($transportNames as $pluginId => $name)
+            <option value="{{ $pluginId }}" @selected($row['pluginId'] === $pluginId)>{{ $name }}</option>
+        @endforeach
+    </x-field>
+    @if ($transports === null)
+        <input type="hidden" name="places[{{ $place }}][pluginId]" value="{{ $row['pluginId'] }}">
+    @endif
+    <x-field field="place" :name="'places['.$place.'][place]'" :id="'place-'.$place.'-place'" label="Channel" width="medium" :value="$row['place']" maxlength="200" autocomplete="off" :error="$placeFault" />
 </div>

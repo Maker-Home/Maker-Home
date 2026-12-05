@@ -24,11 +24,11 @@
         @endforeach
         <x-field :form="$form" :faults="$faults" field="documentId" label="Agreement" type="select" :value="count($agreements) === 1 ? $agreements[0]->documentId : null" required testid="agreementChoice"
                  :options="(count($agreements) !== 1 ? ['' => 'Choose an agreement'] : []) + collect($agreements)->mapWithKeys(static fn ($agreement): array => [$agreement->documentId => $agreement->title])->all()" />
-        <x-field :form="$form" :faults="$faults" field="signedOn" label="Signed on" type="date" :value="$today" required autocomplete="off" testid="signedOn" />
+        <x-field :form="$form" :faults="$faults" field="signedOn" label="Signed on" type="date" width="short" :value="$today" required autocomplete="off" testid="signedOn" />
         @if ($minor)
             @include('admin.shared.paperParts', ['form' => $form, 'guardians' => $guardians])
         @else
-            <x-field :form="$form" :faults="$faults" field="nameAsSigned" label="Name as signed" required hint="As it is written on the paper." autocomplete="off" testid="nameAsSigned" />
+            <x-field :form="$form" :faults="$faults" field="nameAsSigned" label="Name as signed" width="long" required hint="As it is written on the paper." autocomplete="off" testid="nameAsSigned" />
         @endif
     </x-modal-page>
 </x-layouts.portal>

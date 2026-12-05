@@ -37,7 +37,7 @@
                            :choices="collect($card->lists)->mapWithKeys(static fn ($list): array => [$list->id => $list->name])->all()"
                            :hints="collect($card->lists)->filter(static fn ($list): bool => $list->description !== '')->mapWithKeys(static fn ($list): array => [$list->id => $list->description])->all()" />
             @endif
-            <x-field :field="JoinCard::ADDRESS" id="listJoinAddress" label="Email address" type="email" :value="$entered" autocomplete="email" required :error="$addressFault" />
+            <x-field :field="JoinCard::ADDRESS" id="listJoinAddress" label="Email address" type="email" width="long" :value="$entered" autocomplete="email" required :error="$addressFault" />
             <x-button :variant="$plain ? 'secondary' : 'primary'" :small="$plain" class="w-100">Subscribe</x-button>
         </form>
     @endif

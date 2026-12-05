@@ -36,14 +36,10 @@
         @endif
         <fieldset class="mb-3">
             <legend class="form-label required">For</legend>
-            <div class="row g-2">
-                <div class="col">
-                    <x-field field="hours" id="unlockHours" label="Hours" type="number" min="0" max="8" step="1" :value="old('hours', '1')" :error="$refused?->fields['seconds'] ?? null" />
-                </div>
-                <div class="col">
-                    <x-field field="minutes" id="unlockMinutes" label="Minutes" type="number" min="0" max="59" step="1" :value="old('minutes', '0')" />
-                </div>
-            </div>
+            <x-field-row>
+                <x-field field="hours" id="unlockHours" label="Hours" type="number" width="short" min="0" max="8" step="1" :value="old('hours', '1')" :error="$refused?->fields['seconds'] ?? null" />
+                <x-field field="minutes" id="unlockMinutes" label="Minutes" type="number" width="short" min="0" max="59" step="1" :value="old('minutes', '0')" />
+            </x-field-row>
         </fieldset>
     </x-modal-page>
 </x-layouts.admin>

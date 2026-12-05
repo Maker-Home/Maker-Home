@@ -19,11 +19,13 @@
                   :back="$back" :action="$action" :refusal="$faults->refusalFor($form)" :etag="$etag">
         <input type="hidden" name="{{ SetCourseField::FIELD }}" value="{{ $field }}">
         @if ($type === InstructorEditableField::DateOfBirth)
-            <x-field :form="$form" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" :value="$person->dateOfBirth ?? ''" autocomplete="off" />
+            <x-field :form="$form" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" width="short" :value="$person->dateOfBirth ?? ''" autocomplete="off" />
         @elseif ($type === InstructorEditableField::EmergencyContact)
-            <x-field :form="$form" :faults="$faults" field="emergencyContact.name" label="Name" :value="$contact?->name ?? ''" autocomplete="off" />
-            <x-field :form="$form" :faults="$faults" field="emergencyContact.phone" label="Phone" type="tel" :value="$contact?->phone ?? ''" autocomplete="off" />
-            <x-field :form="$form" :faults="$faults" field="emergencyContact.relationship" label="Relationship" :value="$contact?->relationship ?? ''" autocomplete="off" />
+            <x-field-row>
+                <x-field :form="$form" :faults="$faults" field="emergencyContact.name" label="Name" width="medium" :value="$contact?->name ?? ''" autocomplete="off" />
+                <x-field :form="$form" :faults="$faults" field="emergencyContact.phone" label="Phone" type="tel" width="medium" :value="$contact?->phone ?? ''" autocomplete="off" />
+                <x-field :form="$form" :faults="$faults" field="emergencyContact.relationship" label="Relationship" width="medium" :value="$contact?->relationship ?? ''" autocomplete="off" />
+            </x-field-row>
         @else
             @include('admin.shared.profileFieldInput', ['field' => 'profileFields.0.value', 'name' => SetCourseField::VALUE, 'definition' => $definition, 'value' => $value])
         @endif

@@ -15,5 +15,5 @@
            :choices="['no' => 'No, a signature never expires', 'yes' => 'Yes, after a number of days']" :value="$expires === 'yes' ? 'yes' : 'no'"
            hint="Most agreements do not expire. Choose yes only where a person must sign again after a time." />
 <div class="mt-2" data-mh-shown-when="{{ AgreementInput::EXPIRES }}:yes">
-    <x-field :form="$form" :faults="$faults" :field="AgreementInput::DAYS" :name="AgreementInput::DAYS" label="Days a signature counts" type="number" :value="$days === null ? '' : (string) $days" hint="A person is current while their signature is younger than this. A change counts for every signature, old ones too." autocomplete="off" />
+    <x-field :form="$form" :faults="$faults" :field="AgreementInput::DAYS" :name="AgreementInput::DAYS" label="Days a signature counts" type="number" width="short" :value="$days === null ? '' : (string) $days" hint="A person is current while their signature is younger than this. A change counts for every signature, old ones too." autocomplete="off" />
 </div>

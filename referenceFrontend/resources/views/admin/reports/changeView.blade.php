@@ -11,7 +11,7 @@
                   :action="route('admin.reports.views.change', ['reportKey' => $report->key, 'savedViewId' => $view->id])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $view->etag)">
         <x-slot:line>Your view of {{ $report->name }}, with the filters shown on the report's page now.</x-slot:line>
-        <x-field :form="$form" :faults="$faults" field="name" label="Name" :value="$view->name" required autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="name" label="Name" width="medium" :value="$view->name" required autocomplete="off" />
         @include('admin.reports.viewKeeps')
     </x-modal-page>
 </x-layouts.admin>

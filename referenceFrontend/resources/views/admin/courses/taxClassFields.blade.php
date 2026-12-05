@@ -72,7 +72,7 @@
                 @endforeach
             </x-field>
         @endforeach
-        <x-field :form="$form" :faults="$faults" :field="CourseTaxClasses::ADVISED_BY" :name="CourseTaxClasses::ADVISED_BY" label="Advised by" value="" autocomplete="off" :no-permission="! $taxChoices['mayTax']" />
+        <x-field :form="$form" :faults="$faults" :field="CourseTaxClasses::ADVISED_BY" :name="CourseTaxClasses::ADVISED_BY" label="Advised by" width="long" value="" autocomplete="off" :no-permission="! $taxChoices['mayTax']" />
         <div class="form-hint mb-3" data-testid="courseTaxClassesNote">For every class of this course.</div>
     </div>
 @endif

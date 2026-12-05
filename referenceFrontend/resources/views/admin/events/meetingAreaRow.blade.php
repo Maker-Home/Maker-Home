@@ -19,19 +19,15 @@
             <input type="hidden" name="{{ $name($shownCell) }}" value="{{ $row[$shownCell] }}">
         @endif
     @endforeach
-    <div class="row g-2">
-        <div class="col-12 col-sm-4">
-            <x-field :field="$base.'.areaId'" :error="$faults->fieldFor($form, $base.'.areaId')" :name="$name('areaId')" :id="$inputId('areaId')" label="Area" type="select">
-                <option value="">Choose an area</option>
-                @foreach ($areaChoices as $areaId => $areaName)
-                    <option value="{{ $areaId }}" @selected($areaNow === $areaId)>{{ $areaName }}</option>
-                @endforeach
-            </x-field>
-        </div>
-        @foreach (['startsAt' => 'From', 'endsAt' => 'Until'] as $cell => $label)
-            <div class="col-12 col-sm-4">
-                <x-field :field="$base.'.'.$cell" :error="$faults->fieldFor($form, $base.'.'.$cell)" :name="$name($cell)" :id="$inputId($cell)" :label="$label" type="datetime-local" :value="$row[$cell] ?? ''" />
-            </div>
+    <x-field :field="$base.'.areaId'" :error="$faults->fieldFor($form, $base.'.areaId')" :name="$name('areaId')" :id="$inputId('areaId')" label="Area" type="select">
+        <option value="">Choose an area</option>
+        @foreach ($areaChoices as $areaId => $areaName)
+            <option value="{{ $areaId }}" @selected($areaNow === $areaId)>{{ $areaName }}</option>
         @endforeach
-    </div>
+    </x-field>
+    <x-field-row>
+        @foreach (['startsAt' => 'From', 'endsAt' => 'Until'] as $cell => $label)
+            <x-field :field="$base.'.'.$cell" :error="$faults->fieldFor($form, $base.'.'.$cell)" :name="$name($cell)" :id="$inputId($cell)" :label="$label" type="datetime-local" width="medium" :value="$row[$cell] ?? ''" />
+        @endforeach
+    </x-field-row>
 </div>

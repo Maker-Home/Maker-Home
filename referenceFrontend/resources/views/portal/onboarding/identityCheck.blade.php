@@ -23,7 +23,7 @@
         @if (! $locked)
             <input type="hidden" name="{{ PersonInput::DRAWN }}[legalName]" value="{{ $person->legalName ?? '' }}">
         @endif
-        <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" :value="$person->legalName ?? ''" :hint="$hint" testid="legalName" autocomplete="off" :maxlength="PersonNames::MAX_LENGTH" :disabled="$locked" />
+        <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" width="long" :value="$person->legalName ?? ''" :hint="$hint" testid="legalName" autocomplete="off" :maxlength="PersonNames::MAX_LENGTH" :disabled="$locked" />
         <x-field :form="$form" :faults="$faults" field="documentType" label="Document type" type="select" :options="$types" required testid="documentType" />
     </x-modal-page>
 </x-layouts.portal>

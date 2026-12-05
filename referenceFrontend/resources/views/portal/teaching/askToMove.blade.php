@@ -42,16 +42,18 @@
                     <legend class="form-label">Meeting {{ $index + 1 }}</legend>
                 @endif
                 <input type="hidden" name="meetings[{{ $index }}][id]" value="{{ $row['id'] }}">
-                <x-field :form="$form" :faults="$faults" :field="'meetings.'.$index.'.date'" :name="'meetings['.$index.'][date]'" label="Date" type="date" :value="$row['date']" required :api-field="'meetings.'.$index.'.date'" />
-                <x-field :form="$form" :faults="$faults" :field="'meetings.'.$index.'.startTime'" :name="'meetings['.$index.'][startTime]'" label="Start time" type="time" :value="$row['startTime']" required :api-field="'meetings.'.$index.'.startsAt'" />
-                @if ($row['endShown'] === null)
-                    <x-field :form="$form" :faults="$faults" :field="'meetings.'.$index.'.endTime'" :name="'meetings['.$index.'][endTime]'" label="End time" type="time" :value="$row['endTime']" required :api-field="'meetings.'.$index.'.endsAt'" />
-                @else
-                    <div class="mb-3" data-testid="endShown">
-                        <span class="form-label">End time</span>
-                        <p class="form-control-plaintext mb-0">{{ $row['endShown'] }}</p>
-                    </div>
-                @endif
+                <x-field-row>
+                    <x-field :form="$form" :faults="$faults" :field="'meetings.'.$index.'.date'" :name="'meetings['.$index.'][date]'" label="Date" type="date" width="short" :value="$row['date']" required :api-field="'meetings.'.$index.'.date'" />
+                    <x-field :form="$form" :faults="$faults" :field="'meetings.'.$index.'.startTime'" :name="'meetings['.$index.'][startTime]'" label="Start time" type="time" width="short" :value="$row['startTime']" required :api-field="'meetings.'.$index.'.startsAt'" />
+                    @if ($row['endShown'] === null)
+                        <x-field :form="$form" :faults="$faults" :field="'meetings.'.$index.'.endTime'" :name="'meetings['.$index.'][endTime]'" label="End time" type="time" width="short" :value="$row['endTime']" required :api-field="'meetings.'.$index.'.endsAt'" />
+                    @else
+                        <div class="mb-3" data-testid="endShown">
+                            <span class="form-label">End time</span>
+                            <p class="form-control-plaintext mb-0">{{ $row['endShown'] }}</p>
+                        </div>
+                    @endif
+                </x-field-row>
                 @if ($areaChoices !== [])
                 @include('admin.events.meetingAreas', ['form' => $form, 'faults' => $faults, 'prefix' => 'meetings.'.$index.'.areas', 'rows' => $row['areas'], 'areaChoices' => $areaChoices, 'mark' => \App\Support\Kit\Repeater::PLACE])
                 @endif

@@ -25,7 +25,7 @@
         </header>
         <x-card title="Find a person" id="findTitle">
             <form method="get" action="{{ route('admin.certifications.holders.find', ['certificationId' => $certification->id]) }}" role="search" aria-label="Find a person">
-                <x-field field="find" :name="FindCertificationHolder::FIND" id="find" label="Name or email" type="search" :value="$find ?? ''" :disabled="! $maySearch" :hint="$elsewhere !== null ? NoPermission::WORDS.' '.$elsewhere : null" autocomplete="off" testid="findPerson">
+                <x-field field="find" :name="FindCertificationHolder::FIND" id="find" label="Name or email" type="search" width="long" :value="$find ?? ''" :disabled="! $maySearch" :hint="$elsewhere !== null ? NoPermission::WORDS.' '.$elsewhere : null" autocomplete="off" testid="findPerson">
                     <x-slot:suffix><x-button variant="primary" testid="searchPeople" operation="listPeople">Search</x-button></x-slot:suffix>
                 </x-field>
             </form>

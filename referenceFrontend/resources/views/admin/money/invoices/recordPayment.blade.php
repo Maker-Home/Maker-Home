@@ -25,8 +25,8 @@
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $invoice->owed->currency }}">
         <x-choices class="mb-3" name="method" label="Payment method" required stacked :hide-label="false" :value="$chosen" :error="$faults->fieldFor($form, 'method')"
                    :choices="collect(LedgerOutsideMethod::cases())->mapWithKeys(static fn (LedgerOutsideMethod $choice): array => [$choice->value => MoneyWords::outsideMethod($choice)])->all()" />
-        <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount, in '.$invoice->owed->currency" :value="MoneyAmount::typed($invoice->owed->amount, $invoice->owed->currency)" required autocomplete="off" />
-        <x-field :form="$form" :faults="$faults" field="receivedOn" label="The day it was received" type="date" value="" required />
+        <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount, in '.$invoice->owed->currency" width="short" :value="MoneyAmount::typed($invoice->owed->amount, $invoice->owed->currency)" required autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="receivedOn" label="The day it was received" type="date" width="short" value="" required />
         <x-field :form="$form" :faults="$faults" field="note" label="Note" type="textarea" value="" hint="Such as the number of the check, or who handed it over." />
     </x-modal-page>
 </x-layouts.admin>

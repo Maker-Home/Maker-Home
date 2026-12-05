@@ -8,6 +8,6 @@
     $chosen = old('guestCount', '0');
 @endphp
 <div data-testid="eventGuests">
-    <x-field field="guestCount" :id="$id" label="People you are bringing" type="select" :options="array_combine(range(0, $limit), range(0, $limit))" :value="is_scalar($chosen) ? (string) $chosen : '0'"
+    <x-field field="guestCount" :id="$id" label="People you are bringing" type="select" width="short" :options="array_combine(range(0, $limit), range(0, $limit))" :value="is_scalar($chosen) ? (string) $chosen : '0'"
              hint="Each takes a seat. We do not need their names." />
 </div>

@@ -16,6 +16,6 @@
         @if ($signIn !== null)
             <p data-testid="messageEmailSignIn">You still sign in with {{ $signIn }}.</p>
         @endif
-        <x-field :form="$form" :faults="$faults" :field="SetMessageEmail::FIELD" :name="SetMessageEmail::FIELD" :label="EmailLines::FOR_MESSAGES" type="email" :value="$value" autocomplete="email" />
+        <x-field :form="$form" :faults="$faults" :field="SetMessageEmail::FIELD" :name="SetMessageEmail::FIELD" :label="EmailLines::FOR_MESSAGES" type="email" width="long" :value="$value" autocomplete="email" />
     </x-modal-page>
 </x-layouts.portal>

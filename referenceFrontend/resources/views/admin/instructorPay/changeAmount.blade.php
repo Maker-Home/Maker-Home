@@ -37,7 +37,7 @@
         @if ($more)
             <p class="text-secondary">This class has more lines than are shown here.</p>
         @endif
-        <x-field :form="$form" :faults="$faults" field="amount" label="Amount" value="" required :hint="'What '.$name.' is to get for this class in all, in '.$line->amount->currency.'.'" :api-field="$amountField" autocomplete="off" testid="amount" />
+        <x-field :form="$form" :faults="$faults" field="amount" label="Amount" width="short" value="" required :hint="'What '.$name.' is to get for this class in all, in '.$line->amount->currency.'.'" :api-field="$amountField" autocomplete="off" testid="amount" />
         <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required testid="reason" />
     </x-modal-page>
 </x-layouts.admin>

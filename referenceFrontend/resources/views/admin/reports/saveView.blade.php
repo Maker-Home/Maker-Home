@@ -12,7 +12,7 @@
                   :refusal="$faults->refusalFor($form)">
         <x-slot:line>A view of {{ $report->name }} that only you see, to open again with the same filters.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        <x-field :form="$form" :faults="$faults" field="name" label="Name" required autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="name" label="Name" width="medium" required autocomplete="off" />
         @include('admin.reports.viewKeeps')
     </x-modal-page>
 </x-layouts.admin>

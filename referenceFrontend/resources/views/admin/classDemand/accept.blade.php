@@ -58,9 +58,9 @@
             @endif
         </div>
         <div data-mh-shown-when="start:{{ AcceptOffer::TYPED }}">
-            <x-field :form="$form" :faults="$faults" field="startsAt" label="Another start" type="datetime-local" />
+            <x-field :form="$form" :faults="$faults" field="startsAt" label="Another start" type="datetime-local" width="medium" />
         </div>
-        <x-field :form="$form" :faults="$faults" field="endsAt" label="End" type="datetime-local" :required="$length === null" :hint="$length === null ? null : 'Left empty, '.CourseWords::length($length).' after the start.'" />
+        <x-field :form="$form" :faults="$faults" field="endsAt" label="End" type="datetime-local" width="medium" :required="$length === null" :hint="$length === null ? null : 'Left empty, '.CourseWords::length($length).' after the start.'" />
         @include('admin.events.meetingAreas', ['form' => $form, 'faults' => $faults, 'prefix' => 'areas', 'rows' => \App\Support\Admin\Events\MeetingAreaRows::typed($typedAreas), 'areaChoices' => \App\Support\Admin\Events\MeetingAreaRows::choices($areas instanceof ShownRefusal ? [] : $areas), 'mark' => \App\Support\Kit\Repeater::PLACE])
         <p class="form-hint mt-n2 mb-3">Left with no area, the class has no place yet.</p>
         @if ($areas instanceof ShownRefusal)

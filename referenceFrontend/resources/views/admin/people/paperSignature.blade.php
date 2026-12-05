@@ -51,12 +51,12 @@
                     @endif
                     <x-field :form="$form" :faults="$faults" field="documentId" label="Agreement" type="select" :value="$chosen" required
                              :options="(count($agreements) !== 1 ? ['' => 'Choose an agreement'] : []) + collect($agreements)->mapWithKeys(static fn ($agreement): array => [$agreement->id => $agreement->title])->all()" />
-                    <x-field :form="$form" :faults="$faults" field="versionNumber" label="Version" type="number" :value="count($agreements) === 1 ? (string) $agreements[0]->version : ''" required :hint="$versions === '' ? 'The version printed on the paper.' : 'The version printed on the paper. Current versions: '.$versions.'.'" autocomplete="off" />
-                    <x-field :form="$form" :faults="$faults" field="signedOn" label="Date signed" type="date" required hint="Today or earlier." autocomplete="off" />
+                    <x-field :form="$form" :faults="$faults" field="versionNumber" label="Version" type="number" width="short" :value="count($agreements) === 1 ? (string) $agreements[0]->version : ''" required :hint="$versions === '' ? 'The version printed on the paper.' : 'The version printed on the paper. Current versions: '.$versions.'.'" autocomplete="off" />
+                    <x-field :form="$form" :faults="$faults" field="signedOn" label="Date signed" type="date" width="short" required hint="Today or earlier." autocomplete="off" />
                     @if ($minor)
                         @include('admin.shared.paperParts', ['form' => $form, 'guardians' => $person->guardians ?? []])
                     @else
-                        <x-field :form="$form" :faults="$faults" field="nameAsSigned" label="Name as signed" required hint="As it is written on the paper." autocomplete="off" />
+                        <x-field :form="$form" :faults="$faults" field="nameAsSigned" label="Name as signed" width="long" required hint="As it is written on the paper." autocomplete="off" />
                     @endif
                     <x-field :form="$form" :faults="$faults" :field="RecordPaperSignature::FILE_FIELD" label="Scan" type="file" accept="application/pdf,image/jpeg,image/png"
                              hint="Optional. A PDF, JPEG or PNG of the signed paper. It cannot be replaced later." />

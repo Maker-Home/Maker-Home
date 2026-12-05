@@ -17,7 +17,7 @@
         <x-slot:line>To {{ $document->title }}. Adding a file saves the document as version {{ $document->version + 1 }}.</x-slot:line>
         <x-field id="pageFile-file" :field="AddDocumentFile::FILE_FIELD" label="File" type="file" required :error="$fileFault"
                  hint="A picture (PNG, JPEG, GIF or WebP), a PDF, plain text or a CSV file. Its type is read from the file itself." />
-        <x-field :form="$form" :faults="$faults" :field="AddDocumentFile::NAME_FIELD" :name="AddDocumentFile::NAME_FIELD" label="Name" hint="Letters, digits, dots, hyphens and underscores, such as rules.pdf. Left empty, the file keeps its own name. A name the document already has replaces that file, and the body still shows it." autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" :field="AddDocumentFile::NAME_FIELD" :name="AddDocumentFile::NAME_FIELD" label="Name" width="long" hint="Letters, digits, dots, hyphens and underscores, such as rules.pdf. Left empty, the file keeps its own name. A name the document already has replaces that file, and the body still shows it." autocomplete="off" />
         @if (($document->files ?? []) !== [])
             <div class="mb-3" data-testid="existingFiles">
                 <div class="form-label">Files the document has now</div>

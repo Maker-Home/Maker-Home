@@ -24,21 +24,19 @@
     $choices = $included[$rowType->value]['choices'];
     $kept = $choices === null && $row['id'] !== '';
 @endphp
-<div class="row g-2 align-items-end" data-testid="includedRow">
+<div data-testid="includedRow">
     @if ($kept)
         <input type="hidden" name="{{ $name }}[{{ ItemInput::TYPE }}]" value="{{ $rowType->value }}">
         <input type="hidden" name="{{ $name }}[{{ ItemInput::idField($rowType->value) }}]" value="{{ $row['id'] }}">
         <input type="hidden" name="{{ $name }}[{{ ItemInput::UNITS }}]" value="{{ $row['units'] }}">
-        <div class="col-12 mb-2" data-testid="includedKept">{{ $row['name'] ?? '—' }}{{ $rowType === IncludedUnitType::Plan ? '' : ' ('.strtolower(IncludedWords::typeLabel($rowType)).')' }}, {{ IncludedWords::units((int) $row['units']) }}</div>
+        <div class="mb-2" data-testid="includedKept">{{ $row['name'] ?? '—' }}{{ $rowType === IncludedUnitType::Plan ? '' : ' ('.strtolower(IncludedWords::typeLabel($rowType)).')' }}, {{ IncludedWords::units((int) $row['units']) }}</div>
     @else
-        <div class="col-sm-4">
-            <x-field :field="ItemInput::INCLUDED.'.'.$place.'.'.ItemInput::TYPE" :name="$name.'['.ItemInput::TYPE.']'" :id="$rowId.'-type'" label="Type" type="select" testid="includedType" :disabled="$choices === null"
-                     :hint="$deniedWords !== [] ? implode(' ', $deniedWords) : null">
-                @foreach (IncludedUnitType::cases() as $type)
-                    <option value="{{ $type->value }}" @selected($type === $rowType) @disabled($included[$type->value]['choices'] === null)>{{ IncludedWords::typeLabel($type) }}</option>
-                @endforeach
-            </x-field>
-        </div>
+        <x-field :field="ItemInput::INCLUDED.'.'.$place.'.'.ItemInput::TYPE" :name="$name.'['.ItemInput::TYPE.']'" :id="$rowId.'-type'" label="Type" type="select" testid="includedType" :disabled="$choices === null"
+                 :hint="$deniedWords !== [] ? implode(' ', $deniedWords) : null">
+            @foreach (IncludedUnitType::cases() as $type)
+                <option value="{{ $type->value }}" @selected($type === $rowType) @disabled($included[$type->value]['choices'] === null)>{{ IncludedWords::typeLabel($type) }}</option>
+            @endforeach
+        </x-field>
         @foreach ($listable as $type)
             @php
                 $field = ItemInput::idField($type->value);
@@ -46,7 +44,7 @@
                 $records = $included[$type->value]['choices'] ?? [];
                 $label = IncludedWords::typeLabel($type);
             @endphp
-            <div class="col-sm-5" data-mh-shown-when="{{ $name }}[{{ ItemInput::TYPE }}]:{{ $type->value }}" data-testid="includedChoice">
+            <div data-mh-shown-when="{{ $name }}[{{ ItemInput::TYPE }}]:{{ $type->value }}" data-testid="includedChoice">
                 <x-field :field="ItemInput::INCLUDED.'.'.$place.'.'.$field" :name="$name.'['.$field.']'" :id="$rowId.'-'.$field" :label="$label" type="select">
                     @if ($own === '')
                         <option value="" selected>Choose a {{ strtolower($label) }}</option>
@@ -59,8 +57,6 @@
                 </x-field>
             </div>
         @endforeach
-        <div class="col-sm-3">
-            <x-field :field="ItemInput::INCLUDED.'.'.$place.'.'.ItemInput::UNITS" :name="$name.'['.ItemInput::UNITS.']'" :id="$rowId.'-units'" label="Units" type="number" min="1" step="1" :value="$row['units']" autocomplete="off" :disabled="$choices === null" />
-        </div>
+        <x-field :field="ItemInput::INCLUDED.'.'.$place.'.'.ItemInput::UNITS" :name="$name.'['.ItemInput::UNITS.']'" :id="$rowId.'-units'" label="Units" type="number" width="short" min="1" step="1" :value="$row['units']" autocomplete="off" :disabled="$choices === null" />
     @endif
 </div>

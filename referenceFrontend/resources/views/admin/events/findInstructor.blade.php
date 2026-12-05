@@ -28,7 +28,7 @@
                 @foreach (\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request()) as $keptField => $keptValue)
                     <input type="hidden" name="{{ $keptField }}" value="{{ $keptValue }}">
                 @endforeach
-                <x-field field="find" :name="FindEventInstructor::FIND" id="find" label="Name or email address" type="search" :value="$find ?? ''" autocomplete="off">
+                <x-field field="find" :name="FindEventInstructor::FIND" id="find" label="Name or email address" type="search" width="long" :value="$find ?? ''" autocomplete="off">
                     <x-slot:suffix><x-button variant="primary">Search</x-button></x-slot:suffix>
                 </x-field>
             </form>

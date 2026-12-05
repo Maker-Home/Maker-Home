@@ -27,7 +27,7 @@
                 @endforeach
             </x-field>
             <x-field :field="UploadHardwareRelease::FILE_FIELD" id="releaseFile" label="File" type="file" required :error="$uploadRefused?->fields[UploadHardwareRelease::FILE_FIELD] ?? null" testid="releaseFile" />
-            <x-field :field="UploadHardwareRelease::VERSION_FIELD" id="releaseVersion" label="Version" :value="$uploadRefused !== null ? old(UploadHardwareRelease::VERSION_FIELD, '') : ''" placeholder="0.4.0" maxlength="32" required autocomplete="off" :error="$uploadRefused?->fields[UploadHardwareRelease::VERSION_FIELD] ?? null" testid="releaseVersion" />
+            <x-field :field="UploadHardwareRelease::VERSION_FIELD" id="releaseVersion" label="Version" width="short" :value="$uploadRefused !== null ? old(UploadHardwareRelease::VERSION_FIELD, '') : ''" placeholder="0.4.0" maxlength="32" required autocomplete="off" :error="$uploadRefused?->fields[UploadHardwareRelease::VERSION_FIELD] ?? null" testid="releaseVersion" />
         </fieldset>
     </x-modal-page>
 </x-layouts.admin>

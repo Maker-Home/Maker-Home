@@ -23,14 +23,8 @@
     @endif
     <details class="mb-1" @if (! $shown) open @endif data-testid="classLinkEdit">
         <summary @class(['btn', 'btn-sm', 'btn-outline-secondary', 'mb-2', 'd-none' => ! $shown])>Edit<span class="visually-hidden"> {{ $row['title'] }}</span></summary>
-        <div class="row g-2">
-            <div class="col-12 col-md-5">
-                <x-field :field="$prefix.'title'" :id="$id.'-title'" label="Title" :value="$row['title']" :error="$titleFault" autocomplete="off" data-mh-order-title-field testid="classLinkTitleField" />
-            </div>
-            <div class="col-12 col-md-7">
-                <x-field :field="$prefix.'address'" :id="$id.'-address'" label="Web address" :value="$row['address']" :error="$addressFault" autocomplete="off" inputmode="url" spellcheck="false" testid="classLinkAddressField" />
-            </div>
-        </div>
+        <x-field :field="$prefix.'title'" :id="$id.'-title'" label="Title" width="long" :value="$row['title']" :error="$titleFault" autocomplete="off" data-mh-order-title-field testid="classLinkTitleField" />
+        <x-field :field="$prefix.'address'" :id="$id.'-address'" label="Web address" width="long" :value="$row['address']" :error="$addressFault" autocomplete="off" inputmode="url" spellcheck="false" testid="classLinkAddressField" />
     </details>
     <span class="mh-order-row__position" data-mh-order-position>
         <label class="form-label mb-0" for="{{ $id }}-position">Position<span class="visually-hidden"> of {{ $row['title'] }}</span></label>

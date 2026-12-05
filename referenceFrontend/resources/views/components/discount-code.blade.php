@@ -55,7 +55,7 @@
                     <input type="hidden" name="{{ is_array($value) ? $name.'[]' : $name }}" value="{{ $one }}">
                 @endforeach
             @endforeach
-            <x-field :field="DiscountCodeWords::FIELD" id="discountCodeField" label="Discount code" :value="$typed" :maxlength="DiscountCodeWords::MOST_CHARACTERS" autocomplete="off" autocapitalize="off" spellcheck="false" required
+            <x-field :field="DiscountCodeWords::FIELD" id="discountCodeField" label="Discount code" width="medium" :value="$typed" :maxlength="DiscountCodeWords::MOST_CHARACTERS" autocomplete="off" autocapitalize="off" spellcheck="false" required
                      :class="$refusal !== null && ! DiscountCodeWords::unsure($refusal) ? 'is-invalid' : ''" :aria-describedby="$refusal !== null ? 'discountCodeRefusal' : null">
                 <x-slot:suffix><x-button variant="soft" small>Apply</x-button></x-slot:suffix>
             </x-field>

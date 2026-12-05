@@ -147,7 +147,7 @@
                                 <x-field id="value" field="value" label="New value" type="textarea" rows="6" :value="$valueNow" :error="$valueError" :required="! $setting->secret"
                                          hint="Plain text. Each line you write is shown as its own line." :autocomplete="$valueFill" />
                             @else
-                                <x-field id="value" field="value" label="New value" :type="$type === SettingType::Integer ? 'number' : 'text'" :value="$valueNow" :error="$valueError" :required="! $setting->secret"
+                                <x-field id="value" field="value" label="New value" :type="$type === SettingType::Integer ? 'number' : 'text'" :width="$type === SettingType::Integer ? 'short' : 'full'" :value="$valueNow" :error="$valueError" :required="! $setting->secret"
                                          :hint="$unit" :step="$type === SettingType::Integer ? '1' : null" :autocomplete="$valueFill" spellcheck="false" />
                             @endif
                             @if ($setting->secret)

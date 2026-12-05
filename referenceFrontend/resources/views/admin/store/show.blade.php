@@ -173,7 +173,7 @@
                     @if ($whyOff !== null)
                         <div class="form-hint mb-2" data-testid="itemFieldsNoPermission">{{ $whyOff }}</div>
                     @endif
-                    <x-field :form="$form" :faults="$faults" field="name" label="Name" :value="$item?->name" required autocomplete="off" />
+                    <x-field :form="$form" :faults="$faults" field="name" label="Name" width="long" :value="$item?->name" required autocomplete="off" />
                     <x-field :form="$form" :faults="$faults" field="description" label="Description" type="textarea" :value="$item?->description" />
                     <div class="mb-3" data-testid="donationField">
                         <x-choices name="donation" :id="$form.'-donation'" label="This is a donation" :choices="$yesNo" :value="$chosenDonation ? '1' : '0'" :disabled="$item !== null"
@@ -193,8 +193,8 @@
                             <div class="form-hint" id="{{ $setWhenMade }}-numbered" data-testid="numberedSetWhenMade">{{ StoreWords::SET_WHEN_MADE }}</div>
                         @endif
                     </fieldset>
-                    <x-field :form="$form" :faults="$faults" field="gracePeriodDays" label="Grace period, in days" type="number" :value="$graceDays" required :hint="StoreWords::GRACE_HINT" api-field="gracePeriodSeconds" />
-                    <x-field :form="$form" :faults="$faults" field="clearDays" label="Days to clear a unit" type="number" :value="$clearDays" required :hint="StoreWords::CLEAR_DAYS_HINT" api-field="clearDays" />
+                    <x-field :form="$form" :faults="$faults" field="gracePeriodDays" label="Grace period, in days" type="number" width="short" :value="$graceDays" required :hint="StoreWords::GRACE_HINT" api-field="gracePeriodSeconds" />
+                    <x-field :form="$form" :faults="$faults" field="clearDays" label="Days to clear a unit" type="number" width="short" :value="$clearDays" required :hint="StoreWords::CLEAR_DAYS_HINT" api-field="clearDays" />
                     <div class="mb-3">
                         <x-field :form="$form" :faults="$faults" field="offered" label="Offered in the Store" type="checkbox" :checked="$item?->offered ?? true" :hint="StoreWords::OFFERED_HINT" />
                     </div>
@@ -238,7 +238,7 @@
                             @endif
                             <x-field :form="$form" :faults="$faults" :field="SaveItem::TAX_CLASS" label="Tax class" type="select" :value="$item?->taxClassKey ?? ''" testid="taxClass" :no-permission="! $mayTax"
                                      :options="($classes !== [] || ($item?->taxClassKey ?? '') === '' ? ['' => 'Default'] : []) + collect($classes)->mapWithKeys(static fn ($class): array => [$class->key => $class->name.($class->taxed ? '' : ' (not taxed)')])->all()" />
-                            <x-field :form="$form" :faults="$faults" :field="SaveItem::ADVISED_BY" :name="SaveItem::ADVISED_BY" label="Who advised this tax class" value="" autocomplete="off" :no-permission="! $mayTax" />
+                            <x-field :form="$form" :faults="$faults" :field="SaveItem::ADVISED_BY" :name="SaveItem::ADVISED_BY" label="Who advised this tax class" width="long" value="" autocomplete="off" :no-permission="! $mayTax" />
                             @if ($item === null || $item->donation)
                                 <div class="form-hint mb-3" data-mh-disabled-words @if ($item === null) hidden @endif data-testid="taxClassDonation">{{ StoreWords::DONATION_TAX }}</div>
                             @endif

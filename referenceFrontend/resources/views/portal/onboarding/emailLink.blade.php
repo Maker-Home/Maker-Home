@@ -35,6 +35,6 @@
         @elseif (count($agreements) === 1)
             <input type="hidden" name="{{ OnboardingSignatureRequests::AGREEMENT }}" value="{{ $agreements[0]->documentId }}">
         @endif
-        <x-field :form="$form" :faults="$faults" :field="TeachingSignatureRequests::EMAIL" :name="TeachingSignatureRequests::EMAIL" :label="$onRecord ? 'Or another email address' : 'Email address'" type="email" :required="! $onRecord" autocomplete="off" testid="emailLinkAddress" />
+        <x-field :form="$form" :faults="$faults" :field="TeachingSignatureRequests::EMAIL" :name="TeachingSignatureRequests::EMAIL" :label="$onRecord ? 'Or another email address' : 'Email address'" type="email" width="long" :required="! $onRecord" autocomplete="off" testid="emailLinkAddress" />
     </x-modal-page>
 </x-layouts.portal>

@@ -86,7 +86,7 @@
                     <div data-mh-shown-when="sendTo:{{ CreateReportSchedule::TO_PLACE }}" data-testid="schedulePlace">
                         @if ($transports === null)
                             <x-field :form="$form" :faults="$faults" field="pluginId" label="Chat service" type="select" :options="[]" no-permission testid="schedulePluginId" />
-                            <x-field :form="$form" :faults="$faults" field="place" label="Channel" disabled testid="scheduleChannel" />
+                            <x-field :form="$form" :faults="$faults" field="place" label="Channel" width="medium" disabled testid="scheduleChannel" />
                         @elseif ($transports instanceof ShownRefusal)
                             <x-refusal :refusal="$transports" />
                         @elseif ($transports === [])
@@ -95,7 +95,7 @@
                             @php($placeFault = $fault('place.place') ?? $fault('place.pluginId') ?? $fault('place'))
                             <x-field :form="$form" :faults="$faults" field="pluginId" label="Chat service" type="select" testid="schedulePluginId" :class="$placeFault !== null ? 'is-invalid' : ''"
                                      :options="collect($transports)->mapWithKeys(static fn ($transport): array => [$transport->id => $transport->name])->all()" />
-                            <x-field :form="$form" :faults="$faults" field="place" label="Channel" testid="scheduleChannel" value="" maxlength="200" autocomplete="off" :error="$placeFault"
+                            <x-field :form="$form" :faults="$faults" field="place" label="Channel" width="medium" testid="scheduleChannel" value="" maxlength="200" autocomplete="off" :error="$placeFault"
                                      hint="Only the report's name and its day are posted. The number of rows is posted only for a report that holds no personal data." />
                         @endif
                     </div>

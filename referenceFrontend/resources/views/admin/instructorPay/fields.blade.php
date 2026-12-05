@@ -61,7 +61,7 @@
                 $fault = $type === $chosen ? $amountFault : null;
             @endphp
             <div data-mh-shown-when="{{ $group }}[type]:{{ $chosen }}" data-testid="{{ $chosen }}Fields">
-                <x-field :field="$group.'.'.$field" :name="$group.'['.$field.']'" :id="$inputId" :label="$label" :value="$entered($field)" inputmode="decimal" autocomplete="off" :error="$fault">
+                <x-field :field="$group.'.'.$field" :name="$group.'['.$field.']'" :id="$inputId" :label="$label" width="short" :value="$entered($field)" inputmode="decimal" autocomplete="off" :error="$fault">
                     <x-slot:suffix><span class="input-group-text">{{ $pay['currency'] }}</span></x-slot:suffix>
                 </x-field>
             </div>
@@ -77,7 +77,7 @@
             @endif
         @endforeach
         <div data-mh-shown-when="{{ $group }}[type]:feePercent" data-testid="feePercentFields">
-            <x-field :form="$form" :faults="$faults" :field="$group.'.percent'" :name="$group.'[percent]'" label="Percent" type="number" :value="$drawn['percent']" required hint="1 to 100." autocomplete="off" />
+            <x-field :form="$form" :faults="$faults" :field="$group.'.percent'" :name="$group.'[percent]'" label="Percent" type="number" width="short" :value="$drawn['percent']" required hint="1 to 100." autocomplete="off" />
             <div class="mb-3">
                 <x-field :field="$group.'.materialsFeeCounts'" :name="$group.'[materialsFeeCounts]'" :id="$form.'-pay-materialsFeeCounts'" label="Count the materials fee" type="checkbox" value="1" :checked="$materials" />
             </div>
@@ -91,7 +91,7 @@
                         $shareId = $form.'-pay-share-'.$loop->index;
                         $typed = is_array($enteredShares) && is_scalar($enteredShares[$share['personId']] ?? null) ? (string) $enteredShares[$share['personId']] : $share['percent'];
                     @endphp
-                    <x-field :field="$group.'.'.PayArrangementInput::SHARES.'.'.$share['personId']" :name="$group.'['.PayArrangementInput::SHARES.']['.$share['personId'].']'" :id="$shareId" :label="$share['name']" type="number" min="0" max="100" :value="$typed" autocomplete="off" :class="$sharesFault !== null ? 'is-invalid' : ''" />
+                    <x-field :field="$group.'.'.PayArrangementInput::SHARES.'.'.$share['personId']" :name="$group.'['.PayArrangementInput::SHARES.']['.$share['personId'].']'" :id="$shareId" :label="$share['name']" type="number" width="short" min="0" max="100" :value="$typed" autocomplete="off" :class="$sharesFault !== null ? 'is-invalid' : ''" />
                 @endforeach
                 @if ($sharesFault !== null)
                     <div class="invalid-feedback d-block">{{ $sharesFault }}</div>

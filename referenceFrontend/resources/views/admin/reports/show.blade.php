@@ -94,16 +94,12 @@
                     <input type="hidden" name="{{ ReportChoices::VIEW }}" value="{{ $view->id }}">
                 @endif
                 @if ($forADay)
-                    <x-field :form="$form" :faults="$faults" field="on" label="On" type="date" :value="$choices->on" hint="A past day shows what was true at the end of that day. Leave it empty for today." />
+                    <x-field :form="$form" :faults="$faults" field="on" label="On" type="date" width="short" :value="$choices->on" hint="A past day shows what was true at the end of that day. Leave it empty for today." />
                 @elseif (! $readsNow)
-                    <div class="row g-2">
-                        <div class="col-sm-6">
-                            <x-field :form="$form" :faults="$faults" field="from" label="From" type="date" :value="$choices->from" required />
-                        </div>
-                        <div class="col-sm-6">
-                            <x-field :form="$form" :faults="$faults" field="to" label="To" type="date" :value="$choices->to" required />
-                        </div>
-                    </div>
+                    <x-field-row>
+                        <x-field :form="$form" :faults="$faults" field="from" label="From" type="date" width="short" :value="$choices->from" required />
+                        <x-field :form="$form" :faults="$faults" field="to" label="To" type="date" width="short" :value="$choices->to" required />
+                    </x-field-row>
                 @else
                     <p class="form-hint mb-3" data-testid="reportReadsNow">Shows things as they stand when it is run. It takes no day.</p>
                 @endif

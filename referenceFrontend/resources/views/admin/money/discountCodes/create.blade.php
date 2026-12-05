@@ -41,7 +41,7 @@
             @endif
             <fieldset @disabled($saveWhyOff !== null) class="mh-record__fields">
                 <x-record-section id="newCodeDetails" title="Details" card testid="sectionDetails">
-                    <x-field :form="$form" :faults="$faults" field="code" label="Code" value="" required hint="Six to forty letters, digits and dashes. It is kept in capitals." autocomplete="off" />
+                    <x-field :form="$form" :faults="$faults" field="code" label="Code" width="medium" value="" required hint="Six to forty letters, digits and dashes. It is kept in capitals." autocomplete="off" />
                     <x-field :form="$form" :faults="$faults" field="words" label="Description" value="" required hint="As the invoice line it takes something off shows it." autocomplete="off" />
                     <x-field :form="$form" :faults="$faults" field="lineType" id="createCode-lineType" label="Applies to" type="select">
                         <option value="" @selected($chosenType === '')>Any type but a donation</option>
@@ -52,10 +52,10 @@
                     <x-choices class="mb-3" name="off" label="Discount" required stacked :hide-label="false" :value="in_array($off, ['share'], true) ? $off : 'amount'"
                                :choices="['amount' => 'An amount, once across the lines it applies to', 'share' => 'A percentage off each line it applies to']" />
                     <div data-mh-shown-when="off:amount">
-                        <x-field :form="$form" :faults="$faults" field="amountOff" :label="'Amount, in '.$currency" value="" autocomplete="off" />
+                        <x-field :form="$form" :faults="$faults" field="amountOff" :label="'Amount, in '.$currency" width="short" value="" autocomplete="off" />
                     </div>
                     <div data-mh-shown-when="off:share">
-                        <x-field :form="$form" :faults="$faults" field="shareOff" label="Percentage" value="" hint="Such as 25 for a quarter off." api-field="shareOffMillionths" autocomplete="off" />
+                        <x-field :form="$form" :faults="$faults" field="shareOff" label="Percentage" width="short" value="" hint="Such as 25 for a quarter off." api-field="shareOffMillionths" autocomplete="off" />
                     </div>
                     @include('admin.money.discountCodes.eligibleAffiliations', ['affiliationTypeId' => $refused ? (string) old('affiliationTypeId', '') : '', 'byItself' => $refused && old('appliesByItself') === '1'])
                     @include('admin.money.discountCodes.limits', ['usesAllowed' => '', 'usesPerPerson' => '', 'startsOn' => $today, 'endsOn' => ''])

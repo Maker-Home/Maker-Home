@@ -14,23 +14,17 @@
 @php
     $rowId = $form.'-prices-'.$place;
 @endphp
-<div class="row g-2 align-items-end">
-    <div class="col-sm-5">
-        <x-field :form="$form" :faults="$faults" :field="ItemInput::PRICES.'.'.$place.'.'.ItemInput::TERM" :name="ItemInput::PRICES.'['.$place.']['.ItemInput::TERM.']'" :id="$rowId.'-term'" label="Term" type="select"
-                 :class="$pricesFault !== null ? 'is-invalid' : ''">
-            @foreach ($terms as $term)
-                <option value="{{ $term->value }}" @selected($row['term'] === $term->value) @if ($item === null && $term === ItemPriceTerm::Once) data-mh-enabled-when="numbered:0" @endif @disabled($item !== null && $item->numbered && $term === ItemPriceTerm::Once)>{{ StoreWords::term($term) }}</option>
-            @endforeach
-        </x-field>
-    </div>
-    <div class="col-sm-4">
-        <x-field :form="$form" :faults="$faults" :field="ItemInput::PRICES.'.'.$place.'.'.ItemInput::AMOUNT" :name="ItemInput::PRICES.'['.$place.']['.ItemInput::AMOUNT.']'" label="Amount" :value="$row['amount'] === '' || $row['any'] ? '' : $row['amount']" autocomplete="off" />
-    </div>
-    <fieldset class="col-sm-3 mb-3" @if ($item === null) data-mh-enabled-when="donation:1" @endif @disabled($item !== null && ! $item->donation) data-testid="anyAmount">
-        <x-field :form="$form" :faults="$faults" :field="ItemInput::PRICES.'.'.$place.'.'.ItemInput::ANY_AMOUNT" :name="ItemInput::PRICES.'['.$place.']['.ItemInput::ANY_AMOUNT.']'" :label="StoreWords::ANY_AMOUNT" type="checkbox"
-                 :checked="$row['any']" :aria-describedby="$item === null || ! $item->donation ? $rowId.'-anyAmountWhy' : null" />
-        @if ($item === null || ! $item->donation)
-            <div class="form-hint" id="{{ $rowId }}-anyAmountWhy" data-mh-disabled-words @if ($item === null) hidden @endif>{{ StoreWords::ANY_AMOUNT_DONATION_ONLY }}</div>
-        @endif
-    </fieldset>
-</div>
+<x-field :form="$form" :faults="$faults" :field="ItemInput::PRICES.'.'.$place.'.'.ItemInput::TERM" :name="ItemInput::PRICES.'['.$place.']['.ItemInput::TERM.']'" :id="$rowId.'-term'" label="Term" type="select" width="medium"
+         :class="$pricesFault !== null ? 'is-invalid' : ''">
+    @foreach ($terms as $term)
+        <option value="{{ $term->value }}" @selected($row['term'] === $term->value) @if ($item === null && $term === ItemPriceTerm::Once) data-mh-enabled-when="numbered:0" @endif @disabled($item !== null && $item->numbered && $term === ItemPriceTerm::Once)>{{ StoreWords::term($term) }}</option>
+    @endforeach
+</x-field>
+<x-field :form="$form" :faults="$faults" :field="ItemInput::PRICES.'.'.$place.'.'.ItemInput::AMOUNT" :name="ItemInput::PRICES.'['.$place.']['.ItemInput::AMOUNT.']'" label="Amount" width="short" :value="$row['amount'] === '' || $row['any'] ? '' : $row['amount']" autocomplete="off" />
+<fieldset class="mb-3" @if ($item === null) data-mh-enabled-when="donation:1" @endif @disabled($item !== null && ! $item->donation) data-testid="anyAmount">
+    <x-field :form="$form" :faults="$faults" :field="ItemInput::PRICES.'.'.$place.'.'.ItemInput::ANY_AMOUNT" :name="ItemInput::PRICES.'['.$place.']['.ItemInput::ANY_AMOUNT.']'" :label="StoreWords::ANY_AMOUNT" type="checkbox"
+             :checked="$row['any']" :aria-describedby="$item === null || ! $item->donation ? $rowId.'-anyAmountWhy' : null" />
+    @if ($item === null || ! $item->donation)
+        <div class="form-hint" id="{{ $rowId }}-anyAmountWhy" data-mh-disabled-words @if ($item === null) hidden @endif>{{ StoreWords::ANY_AMOUNT_DONATION_ONLY }}</div>
+    @endif
+</fieldset>

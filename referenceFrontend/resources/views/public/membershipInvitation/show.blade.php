@@ -26,7 +26,7 @@
             <form method="post" action="{{ route('membershipInvitation.response', ['membershipInvitationId' => $invitation->id], false) }}" autocomplete="off" data-testid="membershipInvitationForm" data-mh-page>
                 @csrf
                 <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowMembershipInvitation::FORM, $invitation->etag)" />
-                <x-field :form="ShowMembershipInvitation::FORM" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" :error="$fault" hint="Needed to accept." />
+                <x-field :form="ShowMembershipInvitation::FORM" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" width="short" :error="$fault" hint="Needed to accept." />
                 @if ($invitation->ownMembership !== null)
                     <div class="mb-3" data-testid="membershipInvitationOwnMembership">
                         @foreach (ShowMembershipInvitation::ownMembershipLines($invitation->ownMembership) as $line)

@@ -19,6 +19,6 @@
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $event->etag)">
         <x-slot:line>{{ $event->title }}, at {{ $listing->publisher->name }}</x-slot:line>
         <input type="hidden" name="{{ MarkListing::DUE }}" value="{{ $listing->due instanceof \BackedEnum ? $listing->due->value : (string) $listing->due }}">
-        <x-field :form="$form" :faults="$faults" field="address" :label="ListingWords::ADDRESS" type="url" :value="$listing->address ?? ''" />
+        <x-field :form="$form" :faults="$faults" field="address" :label="ListingWords::ADDRESS" type="url" width="long" :value="$listing->address ?? ''" />
     </x-modal-page>
 </x-layouts.admin>

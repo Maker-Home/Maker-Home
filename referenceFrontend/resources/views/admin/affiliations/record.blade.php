@@ -24,6 +24,6 @@
             <x-empty testid="noAffiliationTypes">No affiliation type is set up yet. An admin adds one under Affiliations.</x-empty>
         @endif
         <x-field :form="$form" :faults="$faults" field="affiliationTypeId" label="Type" type="select" :options="$types" required testid="affiliationType" />
-        <x-field :form="$form" :faults="$faults" field="runsOutOn" label="Runs out" type="date" required testid="runsOutOn" />
+        <x-field :form="$form" :faults="$faults" field="runsOutOn" label="Runs out" type="date" width="short" required testid="runsOutOn" />
     </x-modal-page>
 </x-layouts.admin>

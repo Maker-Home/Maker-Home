@@ -126,7 +126,7 @@
         @if (! $courseFixed && $keptCourse === null)
             <p class="form-hint mt-0">For a general event alone. A class is sent none of these: it takes them from its course.</p>
         @endif
-        <x-field :form="$form" :faults="$faults" field="title" label="Title" :value="$values['title'] ?? ''" hint="A general event's name. A class is called by its course's name." />
+        <x-field :form="$form" :faults="$faults" field="title" label="Title" width="long" :value="$values['title'] ?? ''" hint="A general event's name. A class is called by its course's name." />
 
         <x-field :form="$form" :faults="$faults" field="description" label="What it is" type="textarea" :value="$values['description'] ?? ''" :hint="'Plain text.'.($fromLabel !== null ? ' Left empty, it is the text of the event it starts from.' : '')" />
 

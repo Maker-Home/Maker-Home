@@ -14,7 +14,7 @@
                   :etag="$etag">
         <x-slot:line>The membership stays in grace through this day, or through the plan's grace where that runs later.</x-slot:line>
         @foreach (\App\Support\Admin\Lists\OpenedFrom::kept(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
-        <x-field :form="$form" :faults="$faults" field="until" label="Until" type="date" :value="$case->graceExtension?->until ?? ''" required />
+        <x-field :form="$form" :faults="$faults" field="until" label="Until" type="date" width="short" :value="$case->graceExtension?->until ?? ''" required />
         <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" :value="$case->graceExtension?->reason ?? ''" required hint="For the admins. The member is not shown it." />
     </x-modal-page>
 </x-layouts.admin>

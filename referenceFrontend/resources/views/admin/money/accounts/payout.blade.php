@@ -22,7 +22,7 @@
         <x-slot:line>They have {{ MoneyWords::money($credit) }} in credit. Nothing is spent yet: the next page names the amount and the person, and you confirm it there once the money is handed over.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $credit->currency }}">
-        <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount, in '.$credit->currency" :value="MoneyAmount::typed($credit->amount, $credit->currency)" required :hint="'At most '.MoneyWords::money($credit).'.'" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount, in '.$credit->currency" width="short" :value="MoneyAmount::typed($credit->amount, $credit->currency)" required :hint="'At most '.MoneyWords::money($credit).'.'" autocomplete="off" />
         <x-choices class="mb-3" name="method" label="Payment method" required stacked :hide-label="false" :value="$chosen" :error="$faults->fieldFor($form, 'method')"
                    :choices="collect(LedgerOutsideMethod::cases())->mapWithKeys(static fn (LedgerOutsideMethod $choice): array => [$choice->value => MoneyWords::outsideMethod($choice)])->all()" />
         <x-field :form="$form" :faults="$faults" field="note" label="Note" type="textarea" value="" hint="Such as where the check is to go." />

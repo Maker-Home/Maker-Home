@@ -82,8 +82,8 @@
             @endif
             <x-choices class="mb-3" name="method" :id="$form.'-method'" label="Method" required stacked :hide-label="false" :value="$chosen" testid="method" :form="$form" :faults="$faults" field="method"
                        :choices="collect([LedgerOutsideMethod::Check, LedgerOutsideMethod::Transfer, LedgerOutsideMethod::Cash])->mapWithKeys(static fn (LedgerOutsideMethod $method): array => [$method->value => MoneyWords::outsideMethod($method)])->all()" />
-            <x-field :form="$form" :faults="$faults" field="reference" label="Reference" value="" hint="Check number or transfer reference" autocomplete="off" testid="reference" />
-            <x-field :form="$form" :faults="$faults" field="paidOn" label="Date paid" type="date" :value="$today" required testid="paidOn" />
+            <x-field :form="$form" :faults="$faults" field="reference" label="Reference" width="medium" value="" hint="Check number or transfer reference" autocomplete="off" testid="reference" />
+            <x-field :form="$form" :faults="$faults" field="paidOn" label="Date paid" type="date" width="short" :value="$today" required testid="paidOn" />
             <x-field :form="$form" :faults="$faults" field="note" label="Note" type="textarea" value="" testid="note" />
         </x-modal-page>
     @endif

@@ -59,7 +59,7 @@
                                             </x-slot:fields>
                                             @include('admin.shared.formRefusal', ['form' => $form])
                                             <p>Switch this storage to billing here. Stop its charge at the store at the same time.</p>
-                                            <x-field :form="$form" :faults="$faults" :field="SwitchStorageBiller::PAID_THROUGH" :name="SwitchStorageBiller::PAID_THROUGH" label="Paid through at the store" type="date" value="" required :hint="'The last day the store has been paid for now. It was counted as paid through '.MembershipWords::day($row->paidThrough, 'no day').'. This system bills it from the day after the day you give.'" />
+                                            <x-field :form="$form" :faults="$faults" :field="SwitchStorageBiller::PAID_THROUGH" :name="SwitchStorageBiller::PAID_THROUGH" label="Paid through at the store" type="date" width="short" value="" required :hint="'The last day the store has been paid for now. It was counted as paid through '.MembershipWords::day($row->paidThrough, 'no day').'. This system bills it from the day after the day you give.'" />
                                             <p class="mb-0">You may be asked to confirm it is you.</p>
                                         </x-confirm-action>
                                     </x-permitted-action>

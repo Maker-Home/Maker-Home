@@ -26,8 +26,8 @@
         <x-choices class="mb-3" name="outcome" label="What do the payment company's records show?" required stacked :hide-label="false" :value="$chosen" :error="$faults->fieldFor($form, 'outcome')"
                    :choices="['taken' => 'It was charged', 'notTaken' => 'Nothing was charged']" />
         <div data-mh-shown-when="outcome:taken">
-            <x-field :form="$form" :faults="$faults" field="companyReference" label="The payment company's id for the charge" value="" hint="As its own records show it." autocomplete="off" />
-            <x-field :form="$form" :faults="$faults" field="takenOn" label="Charge date" type="date" value="" />
+            <x-field :form="$form" :faults="$faults" field="companyReference" label="The payment company's id for the charge" width="long" value="" hint="As its own records show it." autocomplete="off" />
+            <x-field :form="$form" :faults="$faults" field="takenOn" label="Charge date" type="date" width="short" value="" />
         </div>
     </x-modal-page>
 </x-layouts.admin>

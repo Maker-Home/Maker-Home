@@ -64,7 +64,7 @@
                 @include('portal.store.prices', ['item' => $item])
                 @if ($chosenTerms !== [])
                     <form method="get" action="{{ route('portal.store.give', ['itemId' => $item->id]) }}" class="mt-3" data-testid="storeGiveForm">
-                        <x-field :field="ShowBuyItem::AMOUNT" :id="'amount-'.$item->id" label="Amount" inputmode="decimal" required autocomplete="off" :error="$amountFault" />
+                        <x-field :field="ShowBuyItem::AMOUNT" :id="'amount-'.$item->id" label="Amount" width="short" inputmode="decimal" required autocomplete="off" :error="$amountFault" />
                         @if (count($chosenTerms) > 1)
                             <x-choices class="mb-2" :name="ShowGiveAmount::TERM" :id="'term-'.$item->id" label="How often" :choices="$chosenTerms" :value="array_key_first($chosenTerms)" />
                         @else

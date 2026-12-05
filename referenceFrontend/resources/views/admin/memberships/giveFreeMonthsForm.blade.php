@@ -17,6 +17,6 @@
     </x-slot:fields>
     @include('admin.shared.formRefusal', ['form' => GiveFreeMonths::FORM])
     <p class="text-secondary">Each free month covers one renewal. You may be asked to confirm it is you.</p>
-    <x-field :form="GiveFreeMonths::FORM" :faults="$faults" field="months" label="Months" type="number" value="1" required hint="From 1 to 12." />
+    <x-field :form="GiveFreeMonths::FORM" :faults="$faults" field="months" label="Months" type="number" width="short" value="1" required hint="From 1 to 12." />
     <x-field :form="GiveFreeMonths::FORM" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required hint="The member sees the reason on their invoice." maxlength="500" />
 </x-confirm-action>

@@ -73,12 +73,14 @@
     @if ($imported)
         <p class="form-hint mb-3" data-testid="detailsElsewhere">{{ $own ? 'Your legal name, date of birth, email and phone are' : 'Their legal name, email and phone are' }} still kept in the old member system, so they can't be changed here yet.</p>
     @endif
-    <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" :value="$person->legalName ?? ''" :required="! $locked && ! $imported" :hint="$legalHint" autocomplete="name" :disabled="$locked || $imported" :maxlength="PersonNames::MAX_LENGTH" />
-    <x-field :form="$form" :faults="$faults" field="displayName" :label="PersonNames::DISPLAY_LABEL" :value="$person->displayName" required :hint="PersonNames::DISPLAY_HINT_CHANGE" autocomplete="nickname" :maxlength="PersonNames::MAX_LENGTH" />
-    @if ($emailField)
-        <x-field :form="$form" :faults="$faults" field="email" :label="EmailLines::EMAIL" type="email" :value="$person->email ?? ''" :hint="$emailHint" autocomplete="email" :disabled="$imported" />
-    @endif
-    <x-field :form="$form" :faults="$faults" field="phone" label="Phone" type="tel" :value="$person->phone ?? ''" :hint="$imported ? $importedHint : null" autocomplete="tel" :disabled="$imported" />
+    <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" width="long" :value="$person->legalName ?? ''" :required="! $locked && ! $imported" :hint="$legalHint" autocomplete="name" :disabled="$locked || $imported" :maxlength="PersonNames::MAX_LENGTH" />
+    <x-field :form="$form" :faults="$faults" field="displayName" :label="PersonNames::DISPLAY_LABEL" width="long" :value="$person->displayName" required :hint="PersonNames::DISPLAY_HINT_CHANGE" autocomplete="nickname" :maxlength="PersonNames::MAX_LENGTH" />
+    <x-field-row>
+        @if ($emailField)
+            <x-field :form="$form" :faults="$faults" field="email" :label="EmailLines::EMAIL" type="email" width="long" :value="$person->email ?? ''" :hint="$emailHint" autocomplete="email" :disabled="$imported" />
+        @endif
+        <x-field :form="$form" :faults="$faults" field="phone" label="Phone" type="tel" width="medium" :value="$person->phone ?? ''" :hint="$imported ? $importedHint : null" autocomplete="tel" :disabled="$imported" />
+    </x-field-row>
     @if ($own)
         <div class="mb-3" data-testid="detailsDateOfBirth">
             <div class="form-label">Date of birth</div>
@@ -102,19 +104,23 @@
     <fieldset class="mb-0">
         <legend class="form-label">Postal address</legend>
         @for ($line = 0; $line < DetailsInput::ADDRESS_LINES; $line++)
-            <x-field :form="$form" :faults="$faults" :field="'postalAddress.lines.'.$line" :name="'postalAddress[lines]['.$line.']'" :label="'Address line '.($line + 1)" :value="$address->lines[$line] ?? ''" autocomplete="off" />
+            <x-field :form="$form" :faults="$faults" :field="'postalAddress.lines.'.$line" :name="'postalAddress[lines]['.$line.']'" :label="'Address line '.($line + 1)" width="long" :value="$address->lines[$line] ?? ''" autocomplete="off" />
         @endfor
-        <x-field :form="$form" :faults="$faults" field="postalAddress.city" label="City" :value="$address?->city ?? ''" autocomplete="off" />
-        <x-field :form="$form" :faults="$faults" field="postalAddress.region" label="Region" :value="$address?->region ?? ''" autocomplete="off" />
-        <x-field :form="$form" :faults="$faults" field="postalAddress.postalCode" label="Postal code" :value="$address?->postalCode ?? ''" autocomplete="off" />
-        <x-field :form="$form" :faults="$faults" field="postalAddress.country" label="Country" :value="$address?->country ?? ''" hint="The two-letter code, such as US." autocomplete="off" />
+        <x-field-row>
+            <x-field :form="$form" :faults="$faults" field="postalAddress.city" label="City" width="medium" :value="$address?->city ?? ''" autocomplete="off" />
+            <x-field :form="$form" :faults="$faults" field="postalAddress.region" label="Region" width="short" :value="$address?->region ?? ''" autocomplete="off" />
+            <x-field :form="$form" :faults="$faults" field="postalAddress.postalCode" label="Postal code" width="short" :value="$address?->postalCode ?? ''" autocomplete="off" />
+        </x-field-row>
+        <x-field :form="$form" :faults="$faults" field="postalAddress.country" label="Country" width="short" :value="$address?->country ?? ''" hint="The two-letter code, such as US." autocomplete="off" />
     </fieldset>
 </x-card>
 <x-card title="Emergency contact" :id="$form.'ContactTitle'" testid="emergencyContact" :level="3">
     @if ($contact === null)
         <p class="form-hint mb-3" data-testid="noEmergencyContact">{{ $own ? 'You have no emergency contact on record.' : 'They have no emergency contact on record.' }}</p>
     @endif
-    <x-field :form="$form" :faults="$faults" field="emergencyContact.name" label="Their name" :value="$contact?->name ?? ''" autocomplete="off" />
-    <x-field :form="$form" :faults="$faults" field="emergencyContact.phone" label="Their phone" type="tel" :value="$contact?->phone ?? ''" autocomplete="off" />
-    <x-field :form="$form" :faults="$faults" field="emergencyContact.relationship" :label="$own ? 'Their relationship to you' : 'Their relationship to your child'" :value="$relationship" autocomplete="off" />
+    <x-field-row>
+        <x-field :form="$form" :faults="$faults" field="emergencyContact.name" label="Their name" width="medium" :value="$contact?->name ?? ''" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="emergencyContact.phone" label="Their phone" type="tel" width="medium" :value="$contact?->phone ?? ''" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="emergencyContact.relationship" :label="$own ? 'Their relationship to you' : 'Their relationship to your child'" width="medium" :value="$relationship" autocomplete="off" />
+    </x-field-row>
 </x-card>

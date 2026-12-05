@@ -125,7 +125,7 @@
                         @endif
                     </div>
                     <div data-mh-shown-when="{{ DirectorySyncInput::CHANNEL }}:{{ DirectorySyncInput::NEW }}" data-testid="newChannel">
-                        <x-field :form="$form" :faults="$faults" :field="DirectorySyncInput::NAME" :name="DirectorySyncInput::NAME" label="Name" value="" autocomplete="off" />
+                        <x-field :form="$form" :faults="$faults" :field="DirectorySyncInput::NAME" :name="DirectorySyncInput::NAME" label="Name" width="long" value="" autocomplete="off" />
                         <x-field field="private" :name="DirectorySyncInput::PRIVATE" :id="$form.'-private'" label="Private" type="checkbox" value="1" :checked="$private" />
                     </div>
                     <p class="form-hint mb-0" data-testid="directorySyncWithin">{{ $within }}</p>

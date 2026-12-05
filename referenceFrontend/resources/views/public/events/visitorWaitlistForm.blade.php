@@ -14,8 +14,8 @@
 <form method="post" action="{{ route('events.joinWaitlist', ['eventId' => $event->id]) }}" data-mh-target="{{ \App\Http\Controllers\Public\Events\ShowEvent::NONMEMBER_WAITLIST }}" data-testid="eventJoinWaitlist">
     @csrf
     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
-    @include('public.events.purchaseField', ['form' => NonmemberSide::WAITLIST_FORM, 'field' => 'email', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'autocomplete' => 'email'])
-    @include('public.events.purchaseField', ['form' => NonmemberSide::WAITLIST_FORM, 'field' => StartEventPurchase::CONFIRM_EMAIL_FIELD, 'name' => StartEventPurchase::CONFIRM_EMAIL_FIELD, 'label' => 'Confirm email', 'type' => 'email', 'autocomplete' => 'email'])
+    @include('public.events.purchaseField', ['form' => NonmemberSide::WAITLIST_FORM, 'field' => 'email', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'width' => 'long', 'autocomplete' => 'email'])
+    @include('public.events.purchaseField', ['form' => NonmemberSide::WAITLIST_FORM, 'field' => StartEventPurchase::CONFIRM_EMAIL_FIELD, 'name' => StartEventPurchase::CONFIRM_EMAIL_FIELD, 'label' => 'Confirm email', 'type' => 'email', 'width' => 'long', 'autocomplete' => 'email'])
     @php($waitLevels = \App\Support\Events\PricingLevelChoices::waitable($event))
     @if ($waitLevels !== [])
         <x-choices class="mb-3" data-testid="eventWaitlistLevel" :name="WaitlistWords::LEVEL_FIELD" id="eventWaitlistLevel" label="Option"

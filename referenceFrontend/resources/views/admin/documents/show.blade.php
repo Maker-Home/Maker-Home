@@ -104,7 +104,7 @@
                                            :choices="[DocumentInput::TEXT => 'Text', DocumentInput::PDF => 'PDF', DocumentInput::LINK => 'Link']"
                                            :disabled-choices="[DocumentInput::PDF]" :hint="DocumentForm::PDF_ONLY_AGREEMENT" />
                             @endif
-                            <x-field :form="$form" :faults="$faults" :field="DocumentInput::TITLE" :name="DocumentInput::TITLE" label="Title" :value="$input->title" required autocomplete="off" />
+                            <x-field :form="$form" :faults="$faults" :field="DocumentInput::TITLE" :name="DocumentInput::TITLE" label="Title" width="long" :value="$input->title" required autocomplete="off" />
                             @if ($certification === null)
                                 <div data-mh-shown-when="{{ DocumentInput::BODY_TYPE }}:{{ DocumentInput::LINK }}" data-testid="linkAddressField">
                                     @include('admin.documents.linkField', ['form' => $form, 'input' => $input, 'required' => false])
@@ -196,7 +196,7 @@
                                     <x-choices class="mb-3" :name="DocumentInput::BODY_TYPE" :id="$form.'-bodyType'" label="Type" :value="DocumentInput::TEXT" testid="bodyType"
                                                :choices="[DocumentInput::TEXT => 'Text', DocumentInput::PDF => 'PDF']" :disabled-choices="[DocumentInput::PDF]" :hint="DocumentForm::PDF_ONLY_AGREEMENT" />
                                 @endunless
-                                <x-field :form="$form" :faults="$faults" :field="DocumentInput::TITLE" :name="DocumentInput::TITLE" label="Title" :value="$input->title" required autocomplete="off" />
+                                <x-field :form="$form" :faults="$faults" :field="DocumentInput::TITLE" :name="DocumentInput::TITLE" label="Title" width="long" :value="$input->title" required autocomplete="off" />
                                 @if ($link)
                                     <div data-testid="linkAddressField">
                                         @include('admin.documents.linkField', ['form' => $form, 'input' => $input, 'required' => true])

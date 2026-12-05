@@ -24,7 +24,7 @@
     $open = $typed ? old(MailingListInput::OPEN_TO_PUBLIC) === '1' : ($list?->openToPublic ?? false);
     $setsOf = static fn (PeopleSetRecordType $recordType): array => is_array($sets) ? array_keys(array_filter($sets, static fn (\App\ApiClient\MailingListPeopleSet $set): bool => $set->recordType === $recordType)) : [];
 @endphp
-<x-field :form="$form" :faults="$faults" :field="MailingListInput::NAME" :name="MailingListInput::NAME" label="Name" :value="$list?->name" required hint="As people read it, such as Newsletter." autocomplete="off" testid="mailingListName" />
+<x-field :form="$form" :faults="$faults" :field="MailingListInput::NAME" :name="MailingListInput::NAME" label="Name" width="long" :value="$list?->name" required hint="As people read it, such as Newsletter." autocomplete="off" testid="mailingListName" />
 <x-field :form="$form" :faults="$faults" :field="MailingListInput::DESCRIPTION" :name="MailingListInput::DESCRIPTION" label="Description" type="textarea" :value="$list?->description" hint="What the list is for, shown to people choosing it." testid="mailingListDescription" />
 @if ($list === null)
     <x-choices class="mb-3" :name="MailingListInput::TYPE" :id="$form.'-type'" label="Type" required stacked :hide-label="false" :value="$type" :choices="['computed' => 'Computed', 'subscribed' => 'Subscribed']"

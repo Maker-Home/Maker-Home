@@ -6,8 +6,8 @@
     typed comes back from the session (public.events.purchaseField).
 --}}
 <div data-testid="eventChild">
-    @include('public.events.purchaseField', ['field' => 'children.'.$place.'.name', 'name' => 'children['.$place.'][name]', 'label' => 'Child\'s name'])
-    @include('public.events.purchaseField', ['field' => 'children.'.$place.'.dateOfBirth', 'name' => 'children['.$place.'][dateOfBirth]', 'label' => 'Child\'s date of birth', 'type' => 'date'])
+    @include('public.events.purchaseField', ['field' => 'children.'.$place.'.name', 'name' => 'children['.$place.'][name]', 'label' => 'Child\'s name', 'width' => 'long'])
+    @include('public.events.purchaseField', ['field' => 'children.'.$place.'.dateOfBirth', 'name' => 'children['.$place.'][dateOfBirth]', 'label' => 'Child\'s date of birth', 'type' => 'date', 'width' => 'short'])
     @if (isset($event))
         @include('public.events.levelChoice', ['event' => $event, 'people' => [['child'.$place, 'this child', 'children['.$place.'][pricingLevelId]']], 'idPrefix' => 'eventChildLevel'.$place])
     @endif

@@ -286,15 +286,11 @@
         @endforeach
     @endif
 
-    <div class="row g-3">
-        @foreach ([F::BEFORE => ['Minutes before', 'startsBeforeSeconds', $set['startsBeforeSeconds'], 'Before each meeting starts, from 0 to 120.'], F::AFTER => ['Minutes after', 'endsAfterSeconds', $set['endsAfterSeconds'], 'After each meeting ends, from 0 to 120.']] as $field => [$label, $sent, $seconds, $hint])
-            <div class="col-12 col-sm-6">
-                <x-field :field="$group.'.'.$field" :name="$group.'['.$field.']'" :id="$id($field)" :label="$label" type="number" min="0" :max="F::MOST_MINUTES" step="1" inputmode="numeric"
-                         :value="$minutes($field, $seconds)" required :hint="$hint" :error="$faults->fieldFor($accessForm, $accessPrefix.$sent)" />
-                <input type="hidden" name="{{ $group }}[{{ F::DRAWN_SECONDS }}][{{ $field }}]" value="{{ $seconds }}">
-            </div>
-        @endforeach
-    </div>
+    @foreach ([F::BEFORE => ['Minutes before', 'startsBeforeSeconds', $set['startsBeforeSeconds'], 'Before each meeting starts, from 0 to 120.'], F::AFTER => ['Minutes after', 'endsAfterSeconds', $set['endsAfterSeconds'], 'After each meeting ends, from 0 to 120.']] as $field => [$label, $sent, $seconds, $hint])
+        <x-field :field="$group.'.'.$field" :name="$group.'['.$field.']'" :id="$id($field)" :label="$label" type="number" width="short" min="0" :max="F::MOST_MINUTES" step="1" inputmode="numeric"
+                 :value="$minutes($field, $seconds)" required :hint="$hint" :error="$faults->fieldFor($accessForm, $accessPrefix.$sent)" />
+        <input type="hidden" name="{{ $group }}[{{ F::DRAWN_SECONDS }}][{{ $field }}]" value="{{ $seconds }}">
+    @endforeach
 
     <div class="mt-3">
         <x-field :field="$group.'.'.F::OUTSIDE" :name="$group.'['.F::OUTSIDE.']'" :id="$id('outside')" label="Outside doors wait for an instructor" type="checkbox" :checked="$outside"

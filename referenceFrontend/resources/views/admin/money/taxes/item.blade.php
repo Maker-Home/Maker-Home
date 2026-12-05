@@ -21,6 +21,6 @@
                 <option value="{{ $class->key }}" @selected($chosen === $class->key)>{{ $class->name }}{{ $class->taxed ? '' : ' (not taxed)' }}</option>
             @endforeach
         </x-field>
-        <x-field :form="$form" :faults="$faults" field="advisedBy" label="Advised by" value="" hint="Who confirmed it, such as your accountant. Needed for a taxed class." autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="advisedBy" label="Advised by" width="long" value="" hint="Who confirmed it, such as your accountant. Needed for a taxed class." autocomplete="off" />
     </x-modal-page>
 </x-layouts.admin>

@@ -24,8 +24,10 @@
 <fieldset class="mb-3" data-testid="dateAndTime">
     <legend class="form-label">Date and time</legend>
     @if ($rows === null)
-        <x-field :form="$form" :faults="$faults" field="meetings.0.startsAt" label="Starts" type="datetime-local" hint="Left empty, the event has no time yet." />
-        <x-field :form="$form" :faults="$faults" field="meetings.0.endsAt" label="Ends" type="datetime-local" hint="For a class, leave it empty to use the course's duration." />
+        <x-field-row>
+            <x-field :form="$form" :faults="$faults" field="meetings.0.startsAt" label="Starts" type="datetime-local" width="medium" hint="Left empty, the event has no time yet." />
+            <x-field :form="$form" :faults="$faults" field="meetings.0.endsAt" label="Ends" type="datetime-local" width="medium" hint="For a class, leave it empty to use the course's duration." />
+        </x-field-row>
         @php
             $typedAreas = $faults->form === $form && is_array(old('meetings.0.areas')) ? old('meetings.0.areas') : ($firstAreas ?? []);
         @endphp

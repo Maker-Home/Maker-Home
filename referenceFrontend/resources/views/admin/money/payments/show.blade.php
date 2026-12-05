@@ -183,7 +183,7 @@
                                     @csrf
                                     @foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
                                     <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowPayment::COMPANY_REFERENCE_FORM, $payment->etag)" />
-                                    <x-field :form="ShowPayment::COMPANY_REFERENCE_FORM" :faults="$faults" field="companyReference" label="Charge ID" value="" required :no-permission="! $maySetCompanyReference" />
+                                    <x-field :form="ShowPayment::COMPANY_REFERENCE_FORM" :faults="$faults" field="companyReference" label="Charge ID" width="long" value="" required :no-permission="! $maySetCompanyReference" />
                                     <p class="text-secondary">You may be asked to confirm it is you.</p>
                                     <x-button variant="primary" testid="companyReferenceCheck" operation="setPaymentCompanyReference">Check this charge</x-button>
                                 </form>

@@ -92,7 +92,7 @@
         <input type="hidden" name="{{ CourseInput::DRAWN }}[{{ $field }}]" value="{{ $text }}">
     @endforeach
 @endif
-<x-field :form="$form" :faults="$faults" field="name" label="Name" :value="$course?->name ?? ''" required autocomplete="off" />
+<x-field :form="$form" :faults="$faults" field="name" label="Name" width="long" :value="$course?->name ?? ''" required autocomplete="off" />
 <x-field :form="$form" :faults="$faults" field="description" label="Description" type="textarea" :value="$course?->description ?? ''" hint="What every class of it is about, as plain text. Say here what a person needs before they attend." />
 <fieldset class="mb-3" data-testid="courseCategories">
     <legend class="form-label">Categories</legend>
@@ -177,17 +177,11 @@
 @endif
 @if ($shows('prices'))
 @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $course?->pricingLevels, 'currency' => $currency, 'rowTaxChoices' => $course === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null])
-<x-field :form="$form" :faults="$faults" :field="CourseInput::CHANGE_HOURS" label="Change of option, hours before the class" type="number" :hint="\App\Support\Admin\Events\PricingLevelForm::CHANGE_HOURS_HINT" :value="$drawn[CourseInput::CHANGE_HOURS] ?? ''" />
+<x-field :form="$form" :faults="$faults" :field="CourseInput::CHANGE_HOURS" label="Change of option, hours before the class" type="number" width="short" :hint="\App\Support\Admin\Events\PricingLevelForm::CHANGE_HOURS_HINT" :value="$drawn[CourseInput::CHANGE_HOURS] ?? ''" />
 @include('admin.shared.keepsMaterialsFee', ['form' => $form, 'faults' => $faults, 'value' => $keepsFee])
 @include('admin.courses.taxClassFields')
-<div class="row g-3">
-    <div class="col-12 col-md-6">
-        <x-field :form="$form" :faults="$faults" :field="CourseInput::LENGTH" :name="CourseInput::LENGTH" label="Duration of a meeting, in minutes" type="number" :value="$drawn[CourseInput::LENGTH] ?? ''" hint="Empty is not set." :api-field="CourseInput::LENGTH_SENT" />
-    </div>
-    <div class="col-12 col-md-6">
-        <x-field :form="$form" :faults="$faults" field="seats" label="Seats" type="number" :value="$drawn['seats'] ?? ''" hint="The people who attend, never the instructor. Empty is no limit." />
-    </div>
-</div>
+<x-field :form="$form" :faults="$faults" :field="CourseInput::LENGTH" :name="CourseInput::LENGTH" label="Duration of a meeting, in minutes" type="number" width="short" :value="$drawn[CourseInput::LENGTH] ?? ''" hint="Empty is not set." :api-field="CourseInput::LENGTH_SENT" />
+<x-field :form="$form" :faults="$faults" field="seats" label="Seats" type="number" width="short" :value="$drawn['seats'] ?? ''" hint="The people who attend, never the instructor. Empty is no limit." />
 @endif
 @if ($shows('access'))
     @if ($course === null || $course->access !== null)

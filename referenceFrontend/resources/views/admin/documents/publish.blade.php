@@ -60,7 +60,7 @@
                     <x-card title="Text" id="publishTextTitle" testid="pageBody" :level="3">
                         <x-choices class="mb-3" :name="DocumentInput::BODY_TYPE" :id="$form.'-bodyType'" label="Type" :value="$chosenType" testid="bodyType"
                                    :choices="[DocumentInput::TEXT => 'Text', DocumentInput::PDF => 'PDF']" />
-                        <x-field :form="$form" :faults="$faults" :field="DocumentInput::TITLE" :name="DocumentInput::TITLE" label="Title" :value="$input->title" required autocomplete="off" />
+                        <x-field :form="$form" :faults="$faults" :field="DocumentInput::TITLE" :name="DocumentInput::TITLE" label="Title" width="long" :value="$input->title" required autocomplete="off" />
                         <div data-mh-shown-when="{{ DocumentInput::BODY_TYPE }}:{{ DocumentInput::PDF }}">
                             <x-field :form="$form" :faults="$faults" field="pdf" :name="DocumentInput::PDF" :id="$form.'-pdf'" label="PDF file" type="file" accept="application/pdf" :error="$pdfFault" hint="A PDF, up to 5 MB. If the form comes back, choose the file again." testid="pdfFile" />
                         </div>

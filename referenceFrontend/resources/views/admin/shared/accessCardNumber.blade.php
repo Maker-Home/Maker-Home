@@ -7,5 +7,5 @@
     is focused, so a desk's card reader types the number into it and its Enter sends the form.
 --}}
 @use('App\Http\Controllers\Admin\People\AssignAccessCard')
-<x-field field="number" :name="AssignAccessCard::NUMBER" :id="$form.'-number'" :error="$faults->fieldFor($form, 'number')" value="" label="Card number" required :hint="$hint" testid="cardNumber"
+<x-field field="number" :name="AssignAccessCard::NUMBER" :id="$form.'-number'" :error="$faults->fieldFor($form, 'number')" value="" label="Card number" width="medium" required :hint="$hint" testid="cardNumber"
          autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="64" autofocus />

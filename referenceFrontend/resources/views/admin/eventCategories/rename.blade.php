@@ -11,6 +11,6 @@
                   :refusal="$faults->refusalFor(RenameEventCategory::FORM)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), RenameEventCategory::FORM, $category->etag)">
         <x-slot:line>Now called {{ $category->name }}. Events in it show the new name.</x-slot:line>
-        <x-field :form="RenameEventCategory::FORM" :faults="$faults" field="name" label="Name" :value="$category->name" required autocomplete="off" />
+        <x-field :form="RenameEventCategory::FORM" :faults="$faults" field="name" label="Name" width="medium" :value="$category->name" required autocomplete="off" />
     </x-modal-page>
 </x-layouts.admin>

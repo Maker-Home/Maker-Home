@@ -12,7 +12,7 @@
     <x-modal-page :title="ShowSuggestClass::TITLE" id="suggestClass" testid="suggestClassForm" save="Send"
                   :back="$back" :action="$action" :refusal="$faults->refusalFor($form)">
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
-        <x-field :form="$form" :faults="$faults" :field="SuggestClass::FIELD.'.name'" :name="SuggestClass::FIELD.'[name]'" label="Name" required />
+        <x-field :form="$form" :faults="$faults" :field="SuggestClass::FIELD.'.name'" :name="SuggestClass::FIELD.'[name]'" label="Name" width="long" required />
         <x-field :form="$form" :faults="$faults" :field="SuggestClass::FIELD.'.description'" :name="SuggestClass::FIELD.'[description]'" label="Description" type="textarea" required />
         @include('portal.classes.times', ['prefix' => 'suggestClass'])
     </x-modal-page>

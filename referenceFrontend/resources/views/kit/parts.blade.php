@@ -53,8 +53,8 @@
                 <x-refusal :refusal="$refusal" />
                 <form method="post" action="{{ route('signOut') }}" novalidate data-mh-sign-out>
                     @csrf
-                    <x-field field="name" id="sampleName" label="Name" autocomplete="name" hint="As it should appear on the badge." />
-                    <x-field field="email" id="sampleEmail" label="Email" type="email" value="someone@example" autocomplete="email" required :error="$refusal->fields['email'] ?? ''" />
+                    <x-field field="name" id="sampleName" label="Name" width="long" autocomplete="name" hint="As it should appear on the badge." />
+                    <x-field field="email" id="sampleEmail" label="Email" type="email" width="long" value="someone@example" autocomplete="email" required :error="$refusal->fields['email'] ?? ''" />
                     <x-field field="plan" id="samplePlan" label="Plan" type="select" :options="['' => 'Choose a plan', 'first' => 'First plan', 'second' => 'Second plan']" />
                     <x-field field="note" id="sampleNote" label="Note" type="textarea" />
                     <x-choices class="mb-3" name="reach" id="sampleReach" label="How to be reached" stacked :hide-label="false" value="email" :choices="['email' => 'By email', 'text' => 'By text message']" />
@@ -223,7 +223,7 @@
         </x-card>
         <x-card title="Find a person" id="sampleCardFind" level="3">
             <form method="get" action="{{ $here }}" aria-label="Sample search">
-                <x-field field="search" id="sampleSearch" label="Name or email address" type="search" placeholder="Name or email address" hide-label>
+                <x-field field="search" id="sampleSearch" label="Name or email address" type="search" width="long" placeholder="Name or email address" hide-label>
                     <x-slot:suffix><x-button variant="primary">Find</x-button></x-slot:suffix>
                 </x-field>
             </form>
@@ -347,7 +347,7 @@
     </x-menu>
     <x-tabs label="Sample pages with one the person may not open" class="my-3" :tabs="['admin.classDemand.index' => 'Demand', 'admin.classDemand.offers' => 'Offers']" current="admin.classDemand.index" :pages="['admin.classDemand.index', 'admin.classDemand.offers']"
             :disabled="\App\Support\Kit\NoPermission::tabs(['admin.classDemand.index' => 'listCourses', 'admin.classDemand.offers' => 'listTeachingOffers'], static fn (string $operation): bool => $operation === 'listCourses')" />
-    <x-field form="sampleNoPermissionField" :faults="new \App\Support\Admin\FormFaults()" field="name" label="Name" value="Sample Person" hint="As it should appear on the badge." no-permission />
+    <x-field form="sampleNoPermissionField" :faults="new \App\Support\Admin\FormFaults()" field="name" label="Name" width="long" value="Sample Person" hint="As it should appear on the badge." no-permission />
     <form method="post" action="{{ $here }}" data-testid="sampleNoPermissionForm" data-mh-page>
         @csrf
         <fieldset disabled>

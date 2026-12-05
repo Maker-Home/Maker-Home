@@ -134,7 +134,7 @@
                                 @endif
                                 <input type="hidden" name="drawn[{{ $field }}][body]" value="{{ $shown['body'] }}">
                                 @if ($hasSubject)
-                                    <x-field :field="$subjectField" :id="'subject'.$loop->index" label="Subject" :value="old($subjectField, $shown['subject'] ?? '')" :error="$subjectAtFault ? $refusal->fields[$subjectField] : null" />
+                                    <x-field :field="$subjectField" :id="'subject'.$loop->index" label="Subject" width="long" :value="old($subjectField, $shown['subject'] ?? '')" :error="$subjectAtFault ? $refusal->fields[$subjectField] : null" />
                                 @endif
                                 <x-field :field="$bodyField" :id="'body'.$loop->index" label="Message" type="textarea" rows="6" :value="old($bodyField, $shown['body'])" :aria-describedby="'carriedBy'.$loop->index" :error="$bodyAtFault ? $bodyMessage : null" />
                             </fieldset>

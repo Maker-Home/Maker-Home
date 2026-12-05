@@ -10,23 +10,19 @@
     $placeField = 'places.'.$place.'.place';
     $chosen = $row['pluginId'];
 @endphp
-<div class="row g-2" data-testid="sharedPlace">
-    <div class="col-12 col-md-6">
-        @if ($transports !== null)
-            <x-field :field="$pluginField" :name="'places['.$place.'][pluginId]'" :id="'placePlugin'.$place" label="Chat service" type="select" :error="$refusal?->fields[$pluginField] ?? null">
-                <option value="">None</option>
-                @foreach ($transports as $transport)
-                    <option value="{{ $transport->id }}" @selected($chosen === $transport->id)>{{ $transport->name }}</option>
-                @endforeach
-                @if ($chosen !== '' && ! in_array($chosen, array_map(static fn (\App\ApiClient\Plugin $transport): string => $transport->id, $transports), true))
-                    <option value="{{ $chosen }}" selected>A chat service this page cannot name</option>
-                @endif
-            </x-field>
-        @else
-            <x-field :field="$pluginField" :name="'places['.$place.'][pluginId]'" :id="'placePlugin'.$place" label="Chat service" :value="$chosen" hint="The chat plugin's id, from its page under Plugins." autocomplete="off" :error="$refusal?->fields[$pluginField] ?? null" />
-        @endif
-    </div>
-    <div class="col-12 col-md-6">
-        <x-field :field="$placeField" :name="'places['.$place.'][place]'" :id="'placeName'.$place" label="Channel" :value="$row['place']" autocomplete="off" :error="$refusal?->fields[$placeField] ?? null" />
-    </div>
+<div data-testid="sharedPlace">
+    @if ($transports !== null)
+        <x-field :field="$pluginField" :name="'places['.$place.'][pluginId]'" :id="'placePlugin'.$place" label="Chat service" type="select" width="medium" :error="$refusal?->fields[$pluginField] ?? null">
+            <option value="">None</option>
+            @foreach ($transports as $transport)
+                <option value="{{ $transport->id }}" @selected($chosen === $transport->id)>{{ $transport->name }}</option>
+            @endforeach
+            @if ($chosen !== '' && ! in_array($chosen, array_map(static fn (\App\ApiClient\Plugin $transport): string => $transport->id, $transports), true))
+                <option value="{{ $chosen }}" selected>A chat service this page cannot name</option>
+            @endif
+        </x-field>
+    @else
+        <x-field :field="$pluginField" :name="'places['.$place.'][pluginId]'" :id="'placePlugin'.$place" label="Chat service" width="medium" :value="$chosen" hint="The chat plugin's id, from its page under Plugins." autocomplete="off" :error="$refusal?->fields[$pluginField] ?? null" />
+    @endif
+    <x-field :field="$placeField" :name="'places['.$place.'][place]'" :id="'placeName'.$place" label="Channel" width="medium" :value="$row['place']" autocomplete="off" :error="$refusal?->fields[$placeField] ?? null" />
 </div>

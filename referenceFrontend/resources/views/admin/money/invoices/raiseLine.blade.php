@@ -9,14 +9,8 @@
     $types = [RaiseInvoiceRequestLinesType::Fee->value => 'Fee', RaiseInvoiceRequestLinesType::MaterialsFee->value => 'Materials fee'];
     $chosen = $faults->form === $form ? old('lines.'.$place.'.type', RaiseInvoiceRequestLinesType::Fee->value) : RaiseInvoiceRequestLinesType::Fee->value;
 @endphp
-<div class="row g-2" data-testid="raiseLine">
-    <div class="col-sm-3">
-        <x-field :field="'lines.'.$place.'.type'" :name="'lines['.$place.'][type]'" :id="'raiseInvoice-lines-'.$place.'-type'" label="Type" type="select" :value="$chosen" :options="$types" />
-    </div>
-    <div class="col-sm-5">
-        <x-field :form="$form" :faults="$faults" :field="'lines.'.$place.'.words'" :name="'lines['.$place.'][words]'" label="Description" value="" autocomplete="off" />
-    </div>
-    <div class="col-sm-4">
-        <x-field :form="$form" :faults="$faults" :field="'lines.'.$place.'.amount'" :name="'lines['.$place.'][amount]'" :label="'Amount before tax, in '.$currency" value="" autocomplete="off" />
-    </div>
+<div data-testid="raiseLine">
+    <x-field :field="'lines.'.$place.'.type'" :name="'lines['.$place.'][type]'" :id="'raiseInvoice-lines-'.$place.'-type'" label="Type" type="select" width="medium" :value="$chosen" :options="$types" />
+    <x-field :form="$form" :faults="$faults" :field="'lines.'.$place.'.words'" :name="'lines['.$place.'][words]'" label="Description" value="" autocomplete="off" />
+    <x-field :form="$form" :faults="$faults" :field="'lines.'.$place.'.amount'" :name="'lines['.$place.'][amount]'" :label="'Amount before tax, in '.$currency" width="short" value="" autocomplete="off" />
 </div>

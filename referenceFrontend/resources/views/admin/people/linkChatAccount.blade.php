@@ -33,7 +33,7 @@
                     <option value="{{ $transport->pluginId }}" @selected($chosen === $transport->pluginId)>{{ $transport->name }}{{ isset($linked[$transport->pluginId]) ? ', replacing '.$linked[$transport->pluginId] : '' }}</option>
                 @endforeach
             </x-field>
-            <x-field :form="$form" :faults="$faults" field="account" label="Account ID" value="" required autocomplete="off" />
+            <x-field :form="$form" :faults="$faults" field="account" label="Account ID" width="medium" value="" required autocomplete="off" />
         </x-modal-page>
     @endif
 </x-layouts.admin>

@@ -26,8 +26,8 @@
         <x-choices class="mb-3" name="outcome" label="What do the payment company's records show?" required stacked :hide-label="false" :value="$chosen" :error="$faults->fieldFor($form, 'outcome')"
                    :choices="['givenBack' => 'The money was refunded', 'notGivenBack' => 'Nothing was refunded']" />
         <div data-mh-shown-when="outcome:givenBack">
-            <x-field :form="$form" :faults="$faults" field="companyReference" label="The payment company's id for the refund" value="" hint="As its own records show it." autocomplete="off" />
-            <x-field :form="$form" :faults="$faults" field="givenBackOn" label="Refund date" type="date" value="" />
+            <x-field :form="$form" :faults="$faults" field="companyReference" label="The payment company's id for the refund" width="long" value="" hint="As its own records show it." autocomplete="off" />
+            <x-field :form="$form" :faults="$faults" field="givenBackOn" label="Refund date" type="date" width="short" value="" />
         </div>
     </x-modal-page>
 </x-layouts.admin>

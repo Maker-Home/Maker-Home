@@ -58,7 +58,7 @@
                     @else
                         <div class="form-hint mb-3" data-testid="keyNewLine">You may be asked to confirm it is you. The key is shown once, on the next page.</div>
                     @endif
-                    <x-field field="name" id="keyName" label="Name" :value="old('name', '')" required maxlength="100" :error="$refused?->fields['name'] ?? null" />
+                    <x-field field="name" id="keyName" label="Name" width="long" :value="old('name', '')" required maxlength="100" :error="$refused?->fields['name'] ?? null" />
                     <div class="mb-3" data-testid="keyPermissions">
                         <p class="form-label required mb-1">Permissions</p>
                         <div class="form-hint mb-2" id="keyPermissionsHint">A key can do whatever its permissions allow, payments included, except make tokens or keys. You can give it only permissions you have.</div>
@@ -89,7 +89,7 @@
                             @endif
                         </fieldset>
                     @endif
-                    <x-field field="expiresAt" id="keyExpiresAt" label="Expiration" type="datetime-local" :value="old('expiresAt', '')" :error="$refused?->fields['expiresAt'] ?? null" hint="Leave empty for no expiration. A key that can see personal data needs an expiration date. The time is local time." />
+                    <x-field field="expiresAt" id="keyExpiresAt" label="Expiration" type="datetime-local" width="medium" :value="old('expiresAt', '')" :error="$refused?->fields['expiresAt'] ?? null" hint="Leave empty for no expiration. A key that can see personal data needs an expiration date. The time is local time." />
                     @include('admin.keys.every', ['every' => old('heartbeatIntervalSeconds', ''), 'refused' => $refused])
                     @include('admin.keys.networks', ['networks' => \App\Support\Admin\KeyNetworks::drawn(request(), new \App\Support\Admin\KeyNetworks(false, [])), 'refused' => $refused, 'field' => 'allowedNetworks.ranges', 'disabled' => ! $mayManage, 'why' => $saveWhyOff])
                 </x-record-section>

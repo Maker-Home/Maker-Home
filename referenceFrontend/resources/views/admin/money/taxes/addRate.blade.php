@@ -9,8 +9,8 @@
     <x-modal-page :title="'Add a rate to '.$class->name" id="addRate" testid="addRateForm" save="Add the rate" :back="route('admin.taxes.index')"
                   :action="route('admin.taxes.rates.store', ['taxClassKey' => $class->key])" :refusal="$faults->refusalFor($form)">
         <x-slot:line>A rate is never edited. A new rate of the same tax takes over from its first day, and one for the same day corrects it. Two taxes of one class are both charged. You may be asked to confirm it is you.</x-slot:line>
-        <x-field :form="$form" :faults="$faults" field="name" label="Tax" value="" required hint="As an invoice shows it, such as State sales tax." autocomplete="off" />
-        <x-field :form="$form" :faults="$faults" field="rate" label="Rate, in percent" value="" required hint="Such as 7.5. A rate of 0 ends the tax from its first day." api-field="rateMillionths" autocomplete="off" />
-        <x-field :form="$form" :faults="$faults" field="startsOn" label="Starts" type="date" :value="$today" required hint="Today or later." />
+        <x-field :form="$form" :faults="$faults" field="name" label="Tax" width="medium" value="" required hint="As an invoice shows it, such as State sales tax." autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="rate" label="Rate, in percent" width="short" value="" required hint="Such as 7.5. A rate of 0 ends the tax from its first day." api-field="rateMillionths" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="startsOn" label="Starts" type="date" width="short" :value="$today" required hint="Today or later." />
     </x-modal-page>
 </x-layouts.admin>

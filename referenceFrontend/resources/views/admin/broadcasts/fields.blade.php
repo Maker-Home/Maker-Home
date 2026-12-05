@@ -51,7 +51,7 @@
     }
 @endphp
 <x-record-section id="broadcastMessageSection" title="Message" card testid="broadcastMessage">
-    <x-field :form="$form" :faults="$faults" field="name" label="Name" :value="$broadcast?->name" :required="$fieldsOpen" hint="For the admins. Nobody it is sent to reads it." autocomplete="off" testid="broadcastName" />
+    <x-field :form="$form" :faults="$faults" field="name" label="Name" width="long" :value="$broadcast?->name" :required="$fieldsOpen" hint="For the admins. Nobody it is sent to reads it." autocomplete="off" testid="broadcastName" />
 
     <fieldset class="mb-3" data-testid="sendBy">
         <legend class="form-label">Send by</legend>
@@ -66,7 +66,7 @@
         @endif
     </fieldset>
 
-    <x-field :form="$form" :faults="$faults" field="longVersion.subject" label="Subject" :value="$broadcast?->longVersion?->subject" hint="For email." autocomplete="off" testid="broadcastSubject" />
+    <x-field :form="$form" :faults="$faults" field="longVersion.subject" label="Subject" width="long" :value="$broadcast?->longVersion?->subject" hint="For email." autocomplete="off" testid="broadcastSubject" />
     <x-field :form="$form" :faults="$faults" field="longVersion.body" label="Body" type="textarea" :value="$broadcast?->longVersion?->body" hint="The long version, for email. Plain text." rows="10" testid="broadcastBody" />
     <x-field :form="$form" :faults="$faults" field="shortVersion.body" label="Text version" type="textarea" :value="$broadcast?->shortVersion?->body" hint="Texts end with Reply STOP to end texts." rows="3" testid="broadcastText" />
 </x-record-section>

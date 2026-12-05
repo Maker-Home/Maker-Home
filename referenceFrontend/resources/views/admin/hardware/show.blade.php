@@ -111,7 +111,7 @@
                                 <x-confirm-action item id="setUpHardware" testid="setUpHardware" label="Set up" :title="'Set up '.$piece->name.'?'" confirm="Send" tone="primary" page :opens="$sendToFault !== null"
                                                   :action="route('admin.hardware.setUp', ['hardwareId' => $piece->id, ...$kept])">
                                     <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
-                                    <x-field field="sendTo" id="setUpSendTo" label="Its address" required maxlength="15" placeholder="192.0.2.1" testid="setUpSendTo" :hint="HardwareWords::SEND_HINT" :error="$sendToFault" />
+                                    <x-field field="sendTo" id="setUpSendTo" label="Its address" width="medium" required maxlength="15" placeholder="192.0.2.1" testid="setUpSendTo" :hint="HardwareWords::SEND_HINT" :error="$sendToFault" />
                                     <p class="mb-0">{{ HardwareWords::SEND_WORDS }} You may be asked to confirm it is you.</p>
                                 </x-confirm-action>
                             @else
@@ -130,7 +130,7 @@
                                           :action="route('admin.hardware.replaceKey', ['hardwareId' => $piece->id, 'integrationKeyId' => $piece->key->id, ...$kept])">
                             <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                             @if (HardwareWords::keySent($piece))
-                                <x-field field="sendTo" id="replaceSendTo" label="Its address" required maxlength="15" placeholder="192.0.2.1" testid="replaceSendTo" :hint="HardwareWords::SEND_HINT" :error="$sendToFault" />
+                                <x-field field="sendTo" id="replaceSendTo" label="Its address" width="medium" required maxlength="15" placeholder="192.0.2.1" testid="replaceSendTo" :hint="HardwareWords::SEND_HINT" :error="$sendToFault" />
                                 <p class="mb-0">Its key gets a new value, which is sent to it. The old value stops working at once. You may be asked to confirm it is you.</p>
                             @else
                                 <p class="mb-0">Its key gets a new value, shown once as text and as a QR code. The old value stops working at once. You may be asked to confirm it is you.</p>
@@ -200,7 +200,7 @@
                     <x-card title="Details" id="hardwareFieldsTitle" testid="hardwareFields" :level="3">
                         <p class="text-secondary">Its key does not change. Changing its location or what it reads may ask you to confirm it is you.</p>
                         <fieldset class="mb-3" @disabled(! $fieldsOpen) data-testid="hardwareNameGroup">
-                            <x-field field="name" id="hardwareEditName" label="Name" :value="$typed ? old('name', $piece->name) : $piece->name" :required="$fieldsOpen" maxlength="100" :hint="$whyOff" :error="$refused?->fields['name'] ?? null" />
+                            <x-field field="name" id="hardwareEditName" label="Name" width="medium" :value="$typed ? old('name', $piece->name) : $piece->name" :required="$fieldsOpen" maxlength="100" :hint="$whyOff" :error="$refused?->fields['name'] ?? null" />
                         </fieldset>
                         <fieldset class="mb-3" @disabled($places === null) data-testid="hardwareLocationGroup">
                             @if ($places !== null)
@@ -235,19 +235,15 @@
                                     @endforeach
                                 </x-field>
                             @else
-                                <x-field field="layout" id="screenLayout" label="Screen" :value="$typed ? old('layout', '') : $piece->screen->layout" maxlength="32" :error="$refused?->fields['layout'] ?? null"
+                                <x-field field="layout" id="screenLayout" label="Screen" width="medium" :value="$typed ? old('layout', '') : $piece->screen->layout" maxlength="32" :error="$refused?->fields['layout'] ?? null"
                                          hint="The name of a screen the hardware knows, such as welcome. Leave it empty, with no lines, for the hardware's default screen." />
                                 <fieldset class="mb-3" @if ($refused?->concerns('values')) aria-describedby="screenLinesError" @endif>
                                     <legend class="form-label">Lines</legend>
                                     @for ($line = 0; $line < $lines; $line++)
-                                        <div class="row g-2">
-                                            <div class="col-5">
-                                                <x-field :field="'lineName'.$line" :id="'lineName'.$line" :label="'Name of line '.($line + 1)" hide-label :value="$typed ? old('lineName'.$line, '') : ($names[$line] ?? '')" maxlength="32" placeholder="heading" />
-                                            </div>
-                                            <div class="col-7">
-                                                <x-field :field="'lineText'.$line" :id="'lineText'.$line" :label="'Words of line '.($line + 1)" hide-label :value="$typed ? old('lineText'.$line, '') : ($texts[$line] ?? '')" maxlength="100" />
-                                            </div>
-                                        </div>
+                                        <x-field-row>
+                                            <x-field :field="'lineName'.$line" :id="'lineName'.$line" :label="'Name of line '.($line + 1)" width="medium" hide-label :value="$typed ? old('lineName'.$line, '') : ($names[$line] ?? '')" maxlength="32" placeholder="heading" />
+                                            <x-field :field="'lineText'.$line" :id="'lineText'.$line" :label="'Words of line '.($line + 1)" width="long" hide-label :value="$typed ? old('lineText'.$line, '') : ($texts[$line] ?? '')" maxlength="100" />
+                                        </x-field-row>
                                     @endfor
                                     <div class="form-hint">The words it shows while it waits. Each line has a name the screen knows, such as heading or note, and up to 100 characters of plain words. Whoever stands near can read them, so nothing about a person and nothing that is a key, a code or a password belongs here.</div>
                                     <x-admin.field-error field="values" id="screenLinesError" />
@@ -295,12 +291,12 @@
                                             @endforeach
                                         </x-field>
                                     @elseif ($setting['type'] === 'secret')
-                                        <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" type="password" :hint="trim($setting['description'].' '.HardwareWords::SECRET_KEPT)" autocomplete="new-password" data-mh-device-secret
+                                        <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" type="password" width="long" :hint="trim($setting['description'].' '.HardwareWords::SECRET_KEPT)" autocomplete="new-password" data-mh-device-secret
                                                  :maxlength="$setting['maxLength']" :error="$refused?->fields[$field] ?? null" :testid="'hardwareSetting'.$setting['name']">
                                             <x-slot:suffix><span class="input-group-text" data-testid="{{ 'hardwareSetting'.$setting['name'].'Set' }}">{{ HardwareSettingFields::secretSet($piece, $setting['name']) ? 'Set' : 'Not set' }}</span></x-slot:suffix>
                                         </x-field>
                                     @else
-                                        <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" :type="match ($setting['type']) { 'integer' => 'number', 'moment' => 'datetime-local', default => 'text' }" :value="$shown" :hint="$hint"
+                                        <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" :type="match ($setting['type']) { 'integer' => 'number', 'moment' => 'datetime-local', default => 'text' }" :width="match ($setting['type']) { 'integer' => 'short', 'moment' => 'medium', default => 'full' }" :value="$shown" :hint="$hint"
                                                  :required="! $setting['nullable'] && $settingsOpen" :maxlength="$setting['maxLength']" :error="$refused?->fields[$field] ?? null" :testid="'hardwareSetting'.$setting['name']" />
                                     @endif
                                     @if ($setting['usedWhen'] !== null)

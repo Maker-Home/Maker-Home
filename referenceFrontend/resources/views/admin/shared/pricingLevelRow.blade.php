@@ -18,42 +18,26 @@
     $levelName = PricingLevelForm::FIELD.'['.$place.']';
 @endphp
 <input type="hidden" name="{{ $levelName }}[id]" value="{{ $row['id'] }}">
-<div class="row g-2">
-    <div class="col-md-4">
-        <x-field :form="$form" :faults="$faults" :field="$levelField.'.name'" :name="$levelName.'[name]'" label="Level name" :value="$row['name']" hint="Needed where there are several, such as VIP or Kit B." autocomplete="off" />
-    </div>
-    <div class="col-md-8">
-        <x-field :form="$form" :faults="$faults" :field="$levelField.'.description'" :name="$levelName.'[description]'" label="Level description" :value="$row['description']" hint="One line, shown beside it. Optional." autocomplete="off" />
-    </div>
-    <div class="col-6 col-md-3">
-        <x-field :form="$form" :faults="$faults" :field="$levelField.'.memberPrice'" :name="$levelName.'[memberPrice]'" label="A member's price" :value="$row['memberPrice']" :api-field="$levelField.'.memberPrice'" autocomplete="off" :readonly="$currency === ''" />
-    </div>
-    <div class="col-6 col-md-3">
-        <x-field :form="$form" :faults="$faults" :field="$levelField.'.nonmemberPrice'" :name="$levelName.'[nonmemberPrice]'" label="A nonmember's price" :value="$row['nonmemberPrice']" :hint="$nonmemberWhy" autocomplete="off" :readonly="$currency === ''" />
-    </div>
-    <div class="col-6 col-md-3">
-        <x-field :form="$form" :faults="$faults" :field="$levelField.'.materialsFee'" :name="$levelName.'[materialsFee]'" label="Materials fee" :value="$row['materialsFee']" hint="Empty is none." autocomplete="off" :readonly="$currency === ''" />
-    </div>
-    <div class="col-6 col-md-3">
-        <x-field :form="$form" :faults="$faults" :field="$levelField.'.limit'" :name="$levelName.'[limit]'" label="Most registrations" type="number" :value="$row['limit']" hint="Empty is no number of its own." />
-    </div>
-</div>
+<x-field :form="$form" :faults="$faults" :field="$levelField.'.name'" :name="$levelName.'[name]'" label="Level name" width="medium" :value="$row['name']" hint="Needed where there are several, such as VIP or Kit B." autocomplete="off" />
+<x-field :form="$form" :faults="$faults" :field="$levelField.'.description'" :name="$levelName.'[description]'" label="Level description" :value="$row['description']" hint="One line, shown beside it. Optional." autocomplete="off" />
+<x-field :form="$form" :faults="$faults" :field="$levelField.'.memberPrice'" :name="$levelName.'[memberPrice]'" label="A member's price" width="short" :value="$row['memberPrice']" :api-field="$levelField.'.memberPrice'" autocomplete="off" :readonly="$currency === ''" />
+<x-field :form="$form" :faults="$faults" :field="$levelField.'.nonmemberPrice'" :name="$levelName.'[nonmemberPrice]'" label="A nonmember's price" width="short" :value="$row['nonmemberPrice']" :hint="$nonmemberWhy" autocomplete="off" :readonly="$currency === ''" />
+<x-field :form="$form" :faults="$faults" :field="$levelField.'.materialsFee'" :name="$levelName.'[materialsFee]'" label="Materials fee" width="short" :value="$row['materialsFee']" hint="Empty is none." autocomplete="off" :readonly="$currency === ''" />
+<x-field :form="$form" :faults="$faults" :field="$levelField.'.limit'" :name="$levelName.'[limit]'" label="Most registrations" type="number" width="short" :value="$row['limit']" hint="Empty is no number of its own." />
 @if (($taxChoices ?? null) !== null)
-    <div class="row g-2 mt-0" data-testid="levelTaxClasses">
+    <div data-testid="levelTaxClasses">
         @foreach ([[InvoiceLineType::ClassSeat, 'Tax class of the seat', 'As class seats'], [InvoiceLineType::MaterialsFee, 'Tax class of the materials fee', 'As materials fees']] as [$taxLine, $taxLabel, $taxDefault])
             @php
                 $taxField = $levelField.'.'.LevelTaxClasses::IN_ROW.'.'.$taxLine->value;
                 $taxOld = $taxChoices['mayTax'] && $faults->form === $form ? old($taxField) : null;
                 $taxChosen = is_string($taxOld) ? $taxOld : '';
             @endphp
-            <div class="col-md-6">
-                <x-field :form="$form" :faults="$faults" :field="$taxField" :name="$levelName.'['.LevelTaxClasses::IN_ROW.']['.$taxLine->value.']'" :label="$taxLabel" type="select" :no-permission="! $taxChoices['mayTax']" :testid="'levelTaxClass-'.$taxLine->value">
-                    <option value="" @selected($taxChosen === '')>{{ $taxDefault }}</option>
-                    @foreach ($taxChoices['classes'] as $taxClass)
-                        <option value="{{ $taxClass->key }}" @selected($taxChosen === $taxClass->key)>{{ $taxClass->name }}{{ $taxClass->taxed ? '' : ' (not taxed)' }}</option>
-                    @endforeach
-                </x-field>
-            </div>
+            <x-field :form="$form" :faults="$faults" :field="$taxField" :name="$levelName.'['.LevelTaxClasses::IN_ROW.']['.$taxLine->value.']'" :label="$taxLabel" type="select" :no-permission="! $taxChoices['mayTax']" :testid="'levelTaxClass-'.$taxLine->value">
+                <option value="" @selected($taxChosen === '')>{{ $taxDefault }}</option>
+                @foreach ($taxChoices['classes'] as $taxClass)
+                    <option value="{{ $taxClass->key }}" @selected($taxChosen === $taxClass->key)>{{ $taxClass->name }}{{ $taxClass->taxed ? '' : ' (not taxed)' }}</option>
+                @endforeach
+            </x-field>
         @endforeach
     </div>
 @endif

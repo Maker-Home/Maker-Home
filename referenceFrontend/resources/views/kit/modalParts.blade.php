@@ -29,13 +29,13 @@
             <h3 class="mh-kit-sample__title">A form's own page</h3>
             <x-modal-page title="Change the sample" id="sampleFormPlain" level="4" save="Save" :back="route('kit.components')" :action="route('kit.modal.save')">
                 <x-slot:line>For Sample Person</x-slot:line>
-                <x-field form="sampleFormPlain" field="name" label="Name" value="Sample Person" autocomplete="off" />
+                <x-field form="sampleFormPlain" field="name" label="Name" width="long" value="Sample Person" autocomplete="off" />
             </x-modal-page>
         </div>
         <div class="mh-kit-sample">
             <h3 class="mh-kit-sample__title">Refused, in the server's words</h3>
             <x-modal-page title="Change the email address" id="sampleFormRefused" level="4" save="Save" :back="route('kit.components')" :action="route('kit.modal.save')" :refusal="$refusal">
-                <x-field form="sampleFormRefused" field="email" label="Email address" type="email" value="someone" autocomplete="off" error="This is not an email address." />
+                <x-field form="sampleFormRefused" field="email" label="Email address" type="email" width="long" value="someone" autocomplete="off" error="This is not an email address." />
             </x-modal-page>
         </div>
         <div class="mh-kit-sample">

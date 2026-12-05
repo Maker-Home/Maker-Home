@@ -11,7 +11,7 @@
                   :back="$back" :action="$action" :refusal="$faults->refusalFor($form)">
         <x-slot:line>To everyone registered for {{ $event->title }}, by email. A parent or guardian of anyone under 18 gets it too.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        <x-field :form="$form" :faults="$faults" field="subject" label="Subject" required :maxlength="ShowClassMessage::SUBJECT_LENGTH" testid="messageSubject" />
+        <x-field :form="$form" :faults="$faults" field="subject" label="Subject" width="long" required :maxlength="ShowClassMessage::SUBJECT_LENGTH" testid="messageSubject" />
         <x-field :form="$form" :faults="$faults" field="body" label="Message" type="textarea" required rows="8" :maxlength="ShowClassMessage::BODY_LENGTH" />
     </x-modal-page>
 </x-layouts.portal>

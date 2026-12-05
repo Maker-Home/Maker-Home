@@ -11,6 +11,6 @@
 <x-layouts.portal :title="ShowDateOfBirthForm::TITLE" width="reading">
     <x-modal-page :title="ShowDateOfBirthForm::TITLE" id="dateOfBirth" :testid="$form.'Form'" save="Save" method="put"
                   :back="$back" :action="$action" :refusal="$faults->refusalFor($form)" :etag="$etag">
-        <x-field :form="$form" :faults="$faults" :field="SetDateOfBirth::FIELD" :name="SetDateOfBirth::FIELD" label="Date of birth" type="date" required hint="Check it before you save. You can't change it later. Only an admin can correct it." autocomplete="bday" :max="$today" />
+        <x-field :form="$form" :faults="$faults" :field="SetDateOfBirth::FIELD" :name="SetDateOfBirth::FIELD" label="Date of birth" type="date" width="short" required hint="Check it before you save. You can't change it later. Only an admin can correct it." autocomplete="bday" :max="$today" />
     </x-modal-page>
 </x-layouts.portal>

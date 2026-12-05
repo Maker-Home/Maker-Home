@@ -20,7 +20,7 @@
     $needed = is_array($needed) ? $needed : [];
     $needsFault = RoleNeeds::fault($refused);
 @endphp
-<x-field field="name" id="roleName" label="Name" :value="old('name', $role?->name ?? '')" required maxlength="100" hint="At most 100 characters." :error="$refused?->fields['name'] ?? null" />
+<x-field field="name" id="roleName" label="Name" width="long" :value="old('name', $role?->name ?? '')" required maxlength="100" hint="At most 100 characters." :error="$refused?->fields['name'] ?? null" />
 <x-admin.field-error field="name" id="roleNameError" />
 <div class="mb-3">
     <x-permissions :grid="$grid" id="rolePermissions" :given="$given" :aside="$chips" :advanced="true" :name="RoleForm::PERMISSIONS" testid="rolePermissions" />

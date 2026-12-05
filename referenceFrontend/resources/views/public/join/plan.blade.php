@@ -70,41 +70,45 @@
                 @if ($signedIn)
                     <p data-testid="joinAsYourself">You join as yourself, with the details on your profile. Next you sign the agreements, then you pay.</p>
                     @if ($asksDateOfBirth)
-                        <x-field :form="$form" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" hint="Your profile does not have it yet. Members are 18 or older." autocomplete="bday" />
+                        <x-field :form="$form" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" width="short" hint="Your profile does not have it yet. Members are 18 or older." autocomplete="bday" />
                     @endif
                     @if ($referralsOn)
-                        <x-field :form="$form" :faults="$faults" :field="JoinReferral::FIELD" :name="JoinReferral::FIELD" label="Referral code (optional)" :value="$referralCode" hint="From a member who referred you." :maxlength="JoinReferral::MAX_LENGTH" autocomplete="off" />
+                        <x-field :form="$form" :faults="$faults" :field="JoinReferral::FIELD" :name="JoinReferral::FIELD" label="Referral code (optional)" width="medium" :value="$referralCode" hint="From a member who referred you." :maxlength="JoinReferral::MAX_LENGTH" autocomplete="off" />
                     @endif
                     <x-button variant="primary" testid="joinContinue" class="w-100">Continue</x-button>
                 @else
                     <p data-testid="joinHaveAccount">Have an account already? <a href="{{ $signInHref }}" data-testid="joinHaveAccountSignIn">Sign in</a> and join as yourself.</p>
-                    <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" required :hint="PersonNames::LEGAL_HINT" autocomplete="name" :maxlength="PersonNames::MAX_LENGTH" />
-                    <x-field :form="$form" :faults="$faults" field="displayName" :label="PersonNames::DISPLAY_LABEL" :hint="PersonNames::DISPLAY_HINT_NEW" autocomplete="nickname" :maxlength="PersonNames::MAX_LENGTH" />
-                    <x-field :form="$form" :faults="$faults" field="email" label="Email" type="email" :value="$emailPutBack" hint="We send a link here to set up your sign-in, and your receipt." autocomplete="email" />
-                    <x-field :form="$form" :faults="$faults" :field="StartJoining::CONFIRM_EMAIL_FIELD" :name="StartJoining::CONFIRM_EMAIL_FIELD" label="Confirm email" type="email" autocomplete="email" />
-                    <x-field :form="$form" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" hint="Members are 18 or older. Under 18, come to the desk with a parent or guardian." autocomplete="bday" />
+                    <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" width="long" required :hint="PersonNames::LEGAL_HINT" autocomplete="name" :maxlength="PersonNames::MAX_LENGTH" />
+                    <x-field :form="$form" :faults="$faults" field="displayName" :label="PersonNames::DISPLAY_LABEL" width="long" :hint="PersonNames::DISPLAY_HINT_NEW" autocomplete="nickname" :maxlength="PersonNames::MAX_LENGTH" />
+                    <x-field :form="$form" :faults="$faults" field="email" label="Email" type="email" width="long" :value="$emailPutBack" hint="We send a link here to set up your sign-in, and your receipt." autocomplete="email" />
+                    <x-field :form="$form" :faults="$faults" :field="StartJoining::CONFIRM_EMAIL_FIELD" :name="StartJoining::CONFIRM_EMAIL_FIELD" label="Confirm email" type="email" width="long" autocomplete="email" />
+                    <x-field :form="$form" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" width="short" hint="Members are 18 or older. Under 18, come to the desk with a parent or guardian." autocomplete="bday" />
                     <fieldset class="mb-3" data-testid="joinMore">
                         <legend class="form-label">You can add these now, or later on your profile</legend>
-                        <x-field :form="$form" :faults="$faults" field="phone" label="Phone" type="tel" autocomplete="tel" />
+                        <x-field :form="$form" :faults="$faults" field="phone" label="Phone" type="tel" width="medium" autocomplete="tel" />
                         <fieldset class="mb-3">
                             <legend class="form-label">Postal address</legend>
                             @for ($line = 0; $line < JoinInput::ADDRESS_LINES; $line++)
-                                <x-field :form="$form" :faults="$faults" :field="'postalAddress.lines.'.$line" :name="'postalAddress[lines]['.$line.']'" :label="'Address line '.($line + 1)" :autocomplete="'address-line'.($line + 1)" />
+                                <x-field :form="$form" :faults="$faults" :field="'postalAddress.lines.'.$line" :name="'postalAddress[lines]['.$line.']'" :label="'Address line '.($line + 1)" width="long" :autocomplete="'address-line'.($line + 1)" />
                             @endfor
-                            <x-field :form="$form" :faults="$faults" field="postalAddress.city" label="City" autocomplete="address-level2" />
-                            <x-field :form="$form" :faults="$faults" field="postalAddress.region" label="State or region" autocomplete="address-level1" />
-                            <x-field :form="$form" :faults="$faults" field="postalAddress.postalCode" label="Postal code" autocomplete="postal-code" />
-                            <x-field :form="$form" :faults="$faults" field="postalAddress.country" label="Country" hint="The two-letter code, such as US." autocomplete="country" />
+                            <x-field-row>
+                                <x-field :form="$form" :faults="$faults" field="postalAddress.city" label="City" width="medium" autocomplete="address-level2" />
+                                <x-field :form="$form" :faults="$faults" field="postalAddress.region" label="State or region" width="short" autocomplete="address-level1" />
+                                <x-field :form="$form" :faults="$faults" field="postalAddress.postalCode" label="Postal code" width="short" autocomplete="postal-code" />
+                            </x-field-row>
+                            <x-field :form="$form" :faults="$faults" field="postalAddress.country" label="Country" width="short" hint="The two-letter code, such as US." autocomplete="country" />
                         </fieldset>
                         <fieldset class="mb-0">
                             <legend class="form-label">Emergency contact</legend>
-                            <x-field :form="$form" :faults="$faults" field="emergencyContact.name" label="Their name" autocomplete="off" />
-                            <x-field :form="$form" :faults="$faults" field="emergencyContact.phone" label="Their phone" type="tel" autocomplete="off" />
-                            <x-field :form="$form" :faults="$faults" field="emergencyContact.relationship" label="Their relationship to you" autocomplete="off" />
+                            <x-field-row>
+                                <x-field :form="$form" :faults="$faults" field="emergencyContact.name" label="Their name" width="medium" autocomplete="off" />
+                                <x-field :form="$form" :faults="$faults" field="emergencyContact.phone" label="Their phone" type="tel" width="medium" autocomplete="off" />
+                                <x-field :form="$form" :faults="$faults" field="emergencyContact.relationship" label="Their relationship to you" width="medium" autocomplete="off" />
+                            </x-field-row>
                         </fieldset>
                     </fieldset>
                     @if ($referralsOn)
-                        <x-field :form="$form" :faults="$faults" :field="JoinReferral::FIELD" :name="JoinReferral::FIELD" label="Referral code (optional)" :value="$referralCode" hint="From a member who referred you." :maxlength="JoinReferral::MAX_LENGTH" autocomplete="off" />
+                        <x-field :form="$form" :faults="$faults" :field="JoinReferral::FIELD" :name="JoinReferral::FIELD" label="Referral code (optional)" width="medium" :value="$referralCode" hint="From a member who referred you." :maxlength="JoinReferral::MAX_LENGTH" autocomplete="off" />
                     @endif
                     <x-button variant="primary" testid="joinContinue" class="w-100">Continue</x-button>
                     <p class="form-hint mt-2 mb-0">Nothing is charged yet. Next you sign the agreements, then you pay.</p>

@@ -33,7 +33,7 @@
         </fieldset>
         <div data-testid="raiseFacts">
             <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required hint="The payer reads it." />
-            <x-field :form="$form" :faults="$faults" field="dueOn" label="Due on" type="date" value="" hint="Leave it empty for today." />
+            <x-field :form="$form" :faults="$faults" field="dueOn" label="Due on" type="date" width="short" value="" hint="Leave it empty for today." />
         </div>
     </x-modal-page>
 </x-layouts.admin>

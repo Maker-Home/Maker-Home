@@ -28,7 +28,7 @@
     <div id="{{ ShowDocuments::LIST }}" data-mh-part>
         @if ($searchable)
             <form method="get" action="{{ route('portal.documents') }}" role="search" aria-label="Search documents" class="mb-3" data-mh-target="{{ ShowDocuments::LIST }}" data-testid="documentsSearch">
-                <x-field field="find" :name="ShowDocuments::SEARCH_FIELD" id="documentsSearchTerm" label="Search by title" type="search" :value="$term" autocomplete="off" data-testid="documentsSearchTerm">
+                <x-field field="find" :name="ShowDocuments::SEARCH_FIELD" id="documentsSearchTerm" label="Search by title" type="search" width="long" :value="$term" autocomplete="off" data-testid="documentsSearchTerm">
                     <x-slot:suffix><x-button variant="primary" testid="documentsSearchButton">Search</x-button></x-slot:suffix>
                 </x-field>
                 @if ($term !== '')

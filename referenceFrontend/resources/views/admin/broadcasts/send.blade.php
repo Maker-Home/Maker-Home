@@ -49,7 +49,7 @@
         @endif
         <x-choices class="mb-3" name="when" id="broadcastWhen" label="When" :choices="[SendBroadcast::NOW => 'Now', SendBroadcast::LATER => 'At a set time']" :value="$when === SendBroadcast::LATER ? SendBroadcast::LATER : SendBroadcast::NOW" :error="$whenFault" testid="when" stacked :hide-label="false" />
         <div data-mh-shown-when="when:later">
-            <x-field :form="$form" :faults="$faults" field="sendAt" label="Date and time" type="datetime-local" hint="In the organization's time." testid="sendAt" />
+            <x-field :form="$form" :faults="$faults" field="sendAt" label="Date and time" type="datetime-local" width="medium" hint="In the organization's time." testid="sendAt" />
         </div>
         <p class="text-secondary mb-0">You may be asked to confirm it is you.</p>
         <x-slot:actions>

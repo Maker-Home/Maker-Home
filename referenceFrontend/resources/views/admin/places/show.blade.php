@@ -210,7 +210,7 @@
                     @if ($whyOff !== null)
                         <div class="form-hint mb-2" data-testid="placeOwnFieldsNoPermission">{{ $whyOff }}</div>
                     @endif
-                    <x-field :form="$form" :faults="$faults" field="name" label="Name" :value="$place?->name" :required="$fieldsOpen" :hint="$tools ? 'Such as Laser cutter or Table saw. Name it the way people here call it.' : 'Such as Main building, Wood shop or Wood room. Name it the way people here call it.'" autocomplete="off" />
+                    <x-field :form="$form" :faults="$faults" field="name" label="Name" width="medium" :value="$place?->name" :required="$fieldsOpen" :hint="$tools ? 'Such as Laser cutter or Table saw. Name it the way people here call it.' : 'Such as Main building, Wood shop or Wood room. Name it the way people here call it.'" autocomplete="off" />
                     @if ($tools)
                         @if ($areas === null)
                             <fieldset class="mb-3" disabled data-testid="placeAreaGroup">
@@ -229,7 +229,7 @@
                         @endif
                         <x-choices class="mb-3" data-testid="placeSessionFields" :name="SavePlace::SESSION_MODE" id="placeSessionMode" label="Session" stacked :hide-label="false" :value="$modeChosen" testid="placeSessionMode"
                                    :choices="[ToolSessionMode::OnAndOff->value => 'On and off', ToolSessionMode::OnOnly->value => 'On only']" :error="$refused?->fields['sessionMode'] ?? null" />
-                        <x-field :field="SavePlace::SESSION_MINUTES" id="placeSessionMinutes" label="Time limit" type="number" :min="ToolSessionWords::LEAST_MINUTES" :max="ToolSessionWords::MOST_MINUTES" step="1" inputmode="numeric" :value="$minutes"
+                        <x-field :field="SavePlace::SESSION_MINUTES" id="placeSessionMinutes" label="Time limit" type="number" width="short" :min="ToolSessionWords::LEAST_MINUTES" :max="ToolSessionWords::MOST_MINUTES" step="1" inputmode="numeric" :value="$minutes"
                                  hint="On and off: the member scans off or presses Done. On only: it switches off by itself; scanning again starts the time over." :error="$refused?->fields[SavePlace::SESSION_SECONDS] ?? null">
                             <x-slot:suffix><span class="input-group-text">minutes</span></x-slot:suffix>
                         </x-field>
@@ -246,12 +246,14 @@
                             <legend class="form-label">Address</legend>
                             <p class="form-hint">Leave empty to use the address of the area it is inside.</p>
                             @for ($line = 0; $line < SavePlace::ADDRESS_LINES; $line++)
-                                <x-field :form="$form" :faults="$faults" :field="'address.lines.'.$line" :name="'address[lines]['.$line.']'" :label="'Address line '.($line + 1)" :value="$address->lines[$line] ?? ''" autocomplete="off" />
+                                <x-field :form="$form" :faults="$faults" :field="'address.lines.'.$line" :name="'address[lines]['.$line.']'" :label="'Address line '.($line + 1)" width="long" :value="$address->lines[$line] ?? ''" autocomplete="off" />
                             @endfor
-                            <x-field :form="$form" :faults="$faults" field="address.city" label="City" :value="$address?->city ?? ''" autocomplete="off" />
-                            <x-field :form="$form" :faults="$faults" field="address.region" label="State or region" :value="$address?->region ?? ''" autocomplete="off" />
-                            <x-field :form="$form" :faults="$faults" field="address.postalCode" label="Postal code" :value="$address?->postalCode ?? ''" autocomplete="off" />
-                            <x-field :form="$form" :faults="$faults" field="address.country" label="Country" :value="$address?->country ?? ''" hint="Two letters, such as US." autocomplete="off" />
+                            <x-field-row>
+                                <x-field :form="$form" :faults="$faults" field="address.city" label="City" width="medium" :value="$address?->city ?? ''" autocomplete="off" />
+                                <x-field :form="$form" :faults="$faults" field="address.region" label="State or region" width="short" :value="$address?->region ?? ''" autocomplete="off" />
+                                <x-field :form="$form" :faults="$faults" field="address.postalCode" label="Postal code" width="short" :value="$address?->postalCode ?? ''" autocomplete="off" />
+                            </x-field-row>
+                            <x-field :form="$form" :faults="$faults" field="address.country" label="Country" width="short" :value="$address?->country ?? ''" hint="Two letters, such as US." autocomplete="off" />
                         </fieldset>
                     @endif
                 </fieldset>
