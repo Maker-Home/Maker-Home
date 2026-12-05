@@ -56,6 +56,6 @@ final readonly class MarkPlace
             return $this->outcome->refused($request, $marked, Places::operation('takeOutOfService', $type), self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route($routes.'show', ['placeId' => $placeId, ...OpenedFrom::kept($request)]), 'Out of service. Every scan there is refused until it is returned to service.');
+        return $this->outcome->done($request, $this->urls->route($routes.'show', ['placeId' => $placeId, ...OpenedFrom::kept($request)]), 'Access stopped. Every scan there is refused until it is allowed again.');
     }
 }

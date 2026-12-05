@@ -43,23 +43,23 @@
                         @if (! $place->retired)
                             <div class="btn-list">
                                 @if ($place->markedHere() && $tools)
-                                    <x-permitted-action operation="returnToolToService" label="Return to service" testid="returnToService" small>
-                                        <x-confirm-action :id="'return'.$loop->index" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary" small
+                                    <x-permitted-action operation="returnToolToService" label="Allow access again" testid="returnToService" small>
+                                        <x-confirm-action :id="'return'.$loop->index" testid="returnToService" label="Allow access again" :title="'Allow access at '.$place->name.' again?'" confirm="Allow it" method="delete" tone="primary" small
                                                           :action="route('admin.tools.returnToService', ['placeId' => $place->id])" target="placesList" :etag="$place->etag ?? ''">
-                                            <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
+                                            <p class="mb-0">Scans there are checked as usual again, unless access is stopped at an area it is inside.</p>
                                         </x-confirm-action>
                                     </x-permitted-action>
                                 @elseif ($place->markedHere())
-                                    <x-permitted-action operation="returnAreaToService" label="Return to service" testid="returnToService" small>
-                                        <x-confirm-action :id="'return'.$loop->index" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary" small
+                                    <x-permitted-action operation="returnAreaToService" label="Allow access again" testid="returnToService" small>
+                                        <x-confirm-action :id="'return'.$loop->index" testid="returnToService" label="Allow access again" :title="'Allow access at '.$place->name.' again?'" confirm="Allow it" method="delete" tone="primary" small
                                                           :action="route('admin.areas.returnToService', ['placeId' => $place->id])" target="placesList" :etag="$place->etag ?? ''">
-                                            <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
+                                            <p class="mb-0">Scans there are checked as usual again, unless access is stopped at an area it is inside.</p>
                                         </x-confirm-action>
                                     </x-permitted-action>
                                 @elseif ($tools)
-                                    <x-button small :href="route('admin.tools.outOfService', ['placeId' => $place->id])" modal target="placesList" testid="takeOutOfService" operation="takeToolOutOfService">Take out of service</x-button>
+                                    <x-button small :href="route('admin.tools.outOfService', ['placeId' => $place->id])" modal target="placesList" testid="takeOutOfService" operation="takeToolOutOfService">Stop access here</x-button>
                                 @else
-                                    <x-button small :href="route('admin.areas.outOfService', ['placeId' => $place->id])" modal target="placesList" testid="takeOutOfService" operation="takeAreaOutOfService">Take out of service</x-button>
+                                    <x-button small :href="route('admin.areas.outOfService', ['placeId' => $place->id])" modal target="placesList" testid="takeOutOfService" operation="takeAreaOutOfService">Stop access here</x-button>
                                 @endif
                                 @if ($tools)
                                     <x-permitted-action operation="retireTool" label="Delete" testid="retirePlace" small>

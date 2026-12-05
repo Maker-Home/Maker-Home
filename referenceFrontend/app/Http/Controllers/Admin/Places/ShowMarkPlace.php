@@ -45,7 +45,7 @@ final readonly class ShowMarkPlace
         $placeId = PlaceType::requiredId($request);
         $place = $this->places->read($type, $placeId);
         if ($place instanceof Refusal) {
-            return $this->pages->refusedPage($place, Places::operation('read', $type), 'Take '.PlaceWords::one($type).' out of service');
+            return $this->pages->refusedPage($place, Places::operation('read', $type), 'Stop access at '.PlaceWords::one($type));
         }
 
         return new Response($this->views->make('admin.places.mark', ['place' => $place])->render());

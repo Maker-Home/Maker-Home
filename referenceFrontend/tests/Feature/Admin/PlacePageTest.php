@@ -15,7 +15,7 @@ use Tests\Support\InPlace;
 /**
  * A tool's page and an area's, which is its form (docs/design.md ACC-29, ACC-12, ADM-1, D317), with the client
  * faked, beside what its Save sends (PlaceEditScreensTest, AreaRequirementsScreensTest): under the record head,
- * with links to its sections, no Edit, and Take out of service or Return to service, by the place's own mark,
+ * with links to its sections, no Edit, and Stop access here or Allow access again, by the place's own mark,
  * and Delete in More; stepping through the Tools page as it was filtered and through the Areas page, whose rows
  * lead to it carrying the list's address, every address of the page keeping it; More drawn disabled with the
  * kit's sentence without the permissions; and a new tool's and a new area's page, with Back alone, Create and
@@ -45,7 +45,7 @@ final class PlacePageTest extends AdminScreenTestCase
         foreach (['takeOutOfService', 'retirePlace'] as $act) {
             $this->assertStringContainsString('data-testid="'.$act.'"', $head, $act.' stands in More.');
         }
-        $this->assertStringNotContainsString('data-testid="returnToService"', $head, 'Return to service is offered for a mark of its own alone.');
+        $this->assertStringNotContainsString('data-testid="returnToService"', $head, 'Allow access again is offered for a mark of its own alone.');
         $this->assertStringNotContainsString('>Edit<', $html, 'There is no Edit.');
         $this->assertStringContainsString('<h2 class="card-title" id="placeDetailsSectionTitle">Details</h2>', $html, 'A section of one card draws one heading.');
 

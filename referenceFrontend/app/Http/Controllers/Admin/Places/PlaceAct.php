@@ -82,7 +82,7 @@ final readonly class PlaceAct
             return $this->outcome->refused($request, $done, $operation, self::FORM, $backTo, [($type->value).'Id' => $placeId]);
         }
 
-        return $this->answers->done($backTo, $retiring ? PlaceWords::noun($type).' deleted. It is kept in the history and can no longer be used.' : 'Back in service. Scans there are checked as usual.');
+        return $this->answers->done($backTo, $retiring ? PlaceWords::noun($type).' deleted. It is kept in the history and can no longer be used.' : 'Access allowed again. Scans there are checked as usual.');
     }
 
     /**

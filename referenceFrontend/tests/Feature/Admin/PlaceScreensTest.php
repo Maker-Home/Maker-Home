@@ -45,10 +45,10 @@ final class PlaceScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Tools');
         $page->assertSee('A tool is a machine that access is controlled to, such as a laser cutter.');
         $page->assertSeeInOrder(['Name', 'Area', 'Status']);
-        $page->assertSeeInOrder(['Laser cutter', 'Wood room', 'In service', 'Take out of service', 'Delete']);
+        $page->assertSeeInOrder(['Laser cutter', 'Wood room', 'In service', 'Stop access here', 'Delete']);
         $page->assertSee('<a href="http://localhost/admin/tools/'.A::id('laser').'?from=%2Fadmin%2Ftools" data-testid="placeName">Laser cutter</a>', false);
-        $page->assertSeeInOrder(['Table saw', 'None', 'Out of service', 'Blade being replaced', 'Since', 'Return to service']);
-        $page->assertSeeInOrder(['Planer', 'Out of service', 'because Wood shop is', 'Dust collector off', 'Take out of service']);
+        $page->assertSeeInOrder(['Table saw', 'None', 'Access stopped', 'Blade being replaced', 'Since', 'Allow access again']);
+        $page->assertSeeInOrder(['Planer', 'Access stopped', 'at Wood shop', 'Dust collector off', 'Stop access here']);
         $page->assertSeeInOrder(['Old drill', 'Deleted']);
         $page->assertSee('href="http://localhost/admin/tools/new" data-testid="addPlace"', false)->assertSee('New tool');
         $this->assertSame(3, substr_count((string) $page->getContent(), 'data-testid="retirePlace"'), 'A retired tool is offered nothing.');
@@ -100,8 +100,8 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Name', 'Address', 'Stewards', 'Status']);
         $page->assertSeeInOrder(['Main building', '1 Main Street, Springfield, State 00001, US', 'None. A system admin looks after it.', 'In service',
             'Classroom', 'From Main building', 'None. A system admin looks after it.',
-            'Wood shop', 'From Main building', 'Sam Steward', 'Out of service', 'Dust collector off', 'Return to service',
-            'Wood room', 'From Main building', 'Sam Steward', 'From Wood shop', 'Out of service', 'because Wood shop is', 'Dust collector off', 'Take out of service',
+            'Wood shop', 'From Main building', 'Sam Steward', 'Access stopped', 'Dust collector off', 'Allow access again',
+            'Wood room', 'From Main building', 'Sam Steward', 'From Wood shop', 'Access stopped', 'at Wood shop', 'Dust collector off', 'Stop access here',
             'Shed', 'None', 'None. A system admin looks after it.']);
         $this->assertSame([0, 1, 1, 2, 0], array_map('intval', self::depths((string) $page->getContent())), 'Each area is drawn under the area it is inside, by name.');
         $page->assertSee('class="mh-inside-2"', false)->assertDontSee('Ada Admin');
@@ -124,7 +124,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/areas/'.$id);
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Wood shop', 'Out of service', 'Inside', 'Main', 'Details', 'Status', 'Out of service', 'because Main building is', 'Power cut', 'Name', 'Inside', 'Address']);
+        $page->assertSeeInOrder(['Wood shop', 'Access stopped', 'Inside', 'Main', 'Details', 'Status', 'Access stopped', 'at Main building', 'Power cut', 'Name', 'Inside', 'Address']);
         $page->assertSeeInOrder(['Areas inside', 'Wood room', 'Tools', 'Table saw', 'Hardware', 'No hardware is located here yet.', 'Stewards', 'Sam Steward', 'From Main building']);
         $page->assertDontSee('Bench')->assertDontSee('Planer');
         $page->assertDontSee('data-testid="returnToService"', false)->assertSee('data-testid="takeOutOfService"', false);
@@ -140,7 +140,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/tools/'.$id);
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Laser cutter', 'Status', 'Out of service', 'Lens cracked', 'Every scan here is refused until it is returned to service.', 'Area', 'None']);
+        $page->assertSeeInOrder(['Laser cutter', 'Status', 'Access stopped', 'Lens cracked', 'Every scan here is refused until access is allowed again.', 'Area', 'None']);
         $page->assertSeeInOrder(['Hardware', 'Name', 'Type', 'Status', 'Laser reader', 'Reader', 'Online']);
         $page->assertSee('href="http://localhost/admin/hardware/new?location=tool%3A'.$id.'"', false)->assertSee('Add hardware here');
         $page->assertSee('data-testid="returnToService"', false)->assertDontSee('Areas inside');
@@ -272,7 +272,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/areas/'.$id.'/outOfService');
 
         self::assertAdminPage($form);
-        $form->assertSee('Take Main building out of service')->assertSee('Every scan here is refused until it is returned to service. A reader here shows the reason.')->assertSee('Reason');
+        $form->assertSee('Stop access at Main building')->assertSee('Every scan here is refused until access is allowed again. A reader here shows the reason.')->assertSee('Reason');
         $this->api->answer('POST', '/api/v1/areas/'.$id.'/takeOutOfService', 200, ['inService' => false, 'outOfServiceReason' => 'Lock broken', 'outOfServiceSince' => self::moment()] + self::area('door', 'Main building'));
         $this->put('/admin/areas/'.$id.'/outOfService', ['reason' => 'Lock broken', 'etag' => self::TAG])->assertRedirect('/admin/areas/'.$id);
         $this->assertSame(['reason' => 'Lock broken'], $this->api->callsTo('POST', '/api/v1/areas/'.$id.'/takeOutOfService')[0]['body']);
@@ -296,7 +296,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
         $this->assertSame(self::TAG, $this->api->callsTo('POST', '/api/v1/areas/'.$id.'/takeOutOfService')[0]['headers']['If-Match'] ?? null);
         $form = $this->get($page.'/outOfService')->assertOk();
-        $form->assertSeeInOrder(['Take Main hall out of service', 'data-testid="refusal"', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
+        $form->assertSeeInOrder(['Stop access at Main hall', 'data-testid="refusal"', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
         $form->assertSee('value="Lock broken"', false)->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
     }
 
@@ -323,7 +323,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->call('DELETE', $list.'/'.$id.'/outOfService', ['etag' => self::TAG], [], [], InPlace::pressed('placesList', $list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
         $html = (string) $this->get($list, InPlace::read('placesList'))->assertOk()->getContent();
         $this->assertStringContainsString('data-mh-target="placesList" data-testid="takeOutOfService"', InPlace::part($html, 'placesList'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Back in service. Scans there are checked as usual.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Access allowed again. Scans there are checked as usual.</div>', $html);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/tools/'.$id.'/returnToService'), 'Return to service makes one call.');
 
         $this->call('DELETE', $list.'/'.$id, ['etag' => self::TAG], [], [], InPlace::pressed('placesList', $list))->assertRedirect($list);
@@ -346,7 +346,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $parts = InPlace::parts($html, ShowPlace::WHOLE);
         $this->assertStringContainsString('data-testid="returnToService"', $parts['placeHead']);
         $this->assertStringContainsString('Blade', $parts['placeBody']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Out of service.', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Access stopped.', $html);
 
         $this->call('PUT', $page.'/outOfService', ['reason' => 'Blade', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/tools?cursor=next'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/tools?cursor=next');

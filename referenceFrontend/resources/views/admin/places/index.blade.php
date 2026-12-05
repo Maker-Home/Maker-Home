@@ -10,12 +10,12 @@
     address, its stewards where $stewards is given (the person may see who holds roles), and its status.
     A value taken from above has "From" and the area's name under it. Each row's name leads to its page,
     carrying the list's address ($from), so the page steps through the list. New tool and New area lead to
-    the new one's page. New, Delete, Take out of service and Return to service, which is offered for a mark
+    the new one's page. New, Delete, Stop access here and Allow access again, which is offered for a mark
     of the row's own, are each drawn disabled,
     with the kit's sentence, where the person may not make the call it makes. Deleted ones are listed as deleted and offer
     nothing. On a phone the table is a stack of blocks. The list is the part #placesList: Take out of
-    service's save, Return to service and Delete redraw it in place, a refusal of
-    Return to service or Delete drawn at its top (App\Http\Middleware\BackToPlaces brings each back
+    the stop's save, Allow access again and Delete redraw it in place, a refusal of
+    Allow access again or Delete drawn at its top (App\Http\Middleware\BackToPlaces brings each back
     here). An area's Delete is drawn disabled with $retireWords, by the area's id, where the person may not
     move what is inside it. An area's Delete opens its dialog (admin.places.retire), which asks where what
     is inside moves and draws a refusal in itself.

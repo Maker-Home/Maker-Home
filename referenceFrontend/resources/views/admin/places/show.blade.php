@@ -7,7 +7,7 @@
     ($steps), the place's name with its status beside it and, for an area inside another, the area it is inside,
     linked to its page where the person may see it; Save, which sends the form, with Discard and "Unsaved
     changes", drawn disabled with $saveWhyOff where the person may not change the place; and More, which holds
-    its acts: Take out of service, which opens its form in the modal (admin.places.mark), or Return to service
+    its acts: Stop access here, which opens its form in the modal (admin.places.mark), or Allow access again
     for a mark of its own, behind its "are you sure"; and Delete, behind its "are you sure" for a tool, and for
     an area opening its dialog (admin.places.retire), drawn disabled with $retireWords where moving what is
     inside asks a permission the person lacks. Each is drawn disabled with the kit's sentence where the person
@@ -124,7 +124,7 @@
         <x-record-head :title="$title" :steps="$steps" part="placeHead" :tone="$tone" :form="$retired ? null : \App\Http\Controllers\Admin\Places\ShowPlace::FORM_ID" :save-why-off="$saveWhyOff" :sections="$sections"
                        :discard="route($routes.'show', ['placeId' => $place->id, ...$kept])" :redraw="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" :changed="$again" renews>
             <x-slot:line>
-                <x-status :tone="$tone" data-testid="placeHeadStatus">{{ $retired ? 'Deleted' : ($place->inService ? 'In service' : 'Out of service') }}</x-status>
+                <x-status :tone="$tone" data-testid="placeHeadStatus">{{ $retired ? 'Deleted' : ($place->inService ? 'In service' : 'Access stopped') }}</x-status>
                 @if (! $tools && $place->area !== null)
                     <span data-testid="placeInside">Inside
                         @if ($tree?->find($place->area->id) !== null)
@@ -138,25 +138,25 @@
             @unless ($retired)
                 <x-slot:actions>
                     @if ($place->markedHere() && $tools)
-                        <x-permitted-action item operation="returnToolToService" label="Return to service" testid="returnToService">
-                            <x-confirm-action item id="returnToService" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary"
+                        <x-permitted-action item operation="returnToolToService" label="Allow access again" testid="returnToService">
+                            <x-confirm-action item id="returnToService" testid="returnToService" label="Allow access again" :title="'Allow access at '.$place->name.' again?'" confirm="Allow it" method="delete" tone="primary"
                                               :action="route('admin.tools.returnToService', ['placeId' => $place->id, ...$kept])" :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" :etag="$act">
                                 <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
-                                <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
+                                <p class="mb-0">Scans there are checked as usual again, unless access is stopped at an area it is inside.</p>
                             </x-confirm-action>
                         </x-permitted-action>
                     @elseif ($place->markedHere())
-                        <x-permitted-action item operation="returnAreaToService" label="Return to service" testid="returnToService">
-                            <x-confirm-action item id="returnToService" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary"
+                        <x-permitted-action item operation="returnAreaToService" label="Allow access again" testid="returnToService">
+                            <x-confirm-action item id="returnToService" testid="returnToService" label="Allow access again" :title="'Allow access at '.$place->name.' again?'" confirm="Allow it" method="delete" tone="primary"
                                               :action="route('admin.areas.returnToService', ['placeId' => $place->id, ...$kept])" :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" :etag="$act">
                                 <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
-                                <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
+                                <p class="mb-0">Scans there are checked as usual again, unless access is stopped at an area it is inside.</p>
                             </x-confirm-action>
                         </x-permitted-action>
                     @elseif ($tools)
-                        <x-dropdown.item :href="route('admin.tools.outOfService', ['placeId' => $place->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="takeOutOfService" operation="takeToolOutOfService">Take out of service</x-dropdown.item>
+                        <x-dropdown.item :href="route('admin.tools.outOfService', ['placeId' => $place->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="takeOutOfService" operation="takeToolOutOfService">Stop access here</x-dropdown.item>
                     @else
-                        <x-dropdown.item :href="route('admin.areas.outOfService', ['placeId' => $place->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="takeOutOfService" operation="takeAreaOutOfService">Take out of service</x-dropdown.item>
+                        <x-dropdown.item :href="route('admin.areas.outOfService', ['placeId' => $place->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" testid="takeOutOfService" operation="takeAreaOutOfService">Stop access here</x-dropdown.item>
                     @endif
                     @if ($tools)
                         <x-permitted-action item operation="retireTool" label="Delete" testid="retirePlace">

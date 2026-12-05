@@ -72,10 +72,10 @@ for (const width of [null, NARROWEST]) {
         await page.evaluate(() => {
             window.mhNotLoaded = true;
         });
-        await row.getByRole('link', { name: 'Take out of service' }).click();
+        await row.getByRole('link', { name: 'Stop access here' }).click();
         await expect(modal).toBeVisible();
         await modal.getByLabel('Reason').fill('Blade being replaced');
-        await modal.getByRole('button', { name: 'Take it out of service' }).click();
+        await modal.getByRole('button', { name: 'Stop access' }).click();
         await expect(modal).toBeHidden();
         await expect(row.getByTestId('placeStatus')).toContainText('Blade being replaced');
         expect(await page.evaluate(() => window.mhNotLoaded === true), 'the save comes back to the list, redrawn in place').toBe(true);
@@ -86,9 +86,9 @@ for (const width of [null, NARROWEST]) {
         await checkAccessibility(page);
 
         await page.getByTestId('recordHead').getByTestId('more').locator('summary').click();
-        await page.getByTestId('recordHead').getByText('Return to service').click();
+        await page.getByTestId('recordHead').getByText('Allow access again').click();
         await expect(modal).toBeVisible();
-        await modal.getByRole('button', { name: 'Return it' }).click();
+        await modal.getByRole('button', { name: 'Allow it' }).click();
         await answerReauthentication(page, admin);
         await expect(page.getByTestId('placeStatus')).toContainText('In service');
     });
