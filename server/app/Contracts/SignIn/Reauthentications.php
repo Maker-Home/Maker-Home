@@ -73,7 +73,8 @@ interface Reauthentications
      * @return Reauthentication|Refusal The reauthentication, given; a refusal with code `notFound` when, read again under
      *                                  its lock, it no longer waits on that browser's session, and
      *                                  `secondFactorNeeded` when the person has a second factor set up and
-     *                                  proved with something else.
+     *                                  proved with something else, but on a development machine, where the
+     *                                  second factor is stood in for (OPS-37).
      */
     public function give(Reauthentication $reauthentication, SignInSession $browser, SignInFactor $factor): Reauthentication|Refusal;
 

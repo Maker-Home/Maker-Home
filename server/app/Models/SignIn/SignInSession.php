@@ -58,7 +58,7 @@ use Laravel\Passport\HasApiTokens;
  * @property ?CarbonImmutable $emailed_link_proven_at
  * @property ?CarbonImmutable $authenticator_code_proven_at
  * @property ?CarbonImmutable $passkey_proven_at
- * @property ?CarbonImmutable $development_sign_in_proven_at The sample admin's sign-in on a developer's machine (OPS-37).
+ * @property ?CarbonImmutable $development_sign_in_proven_at A sign-in by password on a development machine, which stands for the second factor there (OPS-37).
  * @property ?CarbonImmutable $expires_at A personal token's end; null for a browser.
  * @property ?list<string> $scopes What a personal token's person chose it may do, as it was made; null for
  *                                 every other type, and for a personal token made before the choice was kept.

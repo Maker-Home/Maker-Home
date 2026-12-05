@@ -17,15 +17,15 @@ use App\Support\SecondFactorPages\KeptInBrowser;
  * Give the second factor again on a first-party frontend (docs/design.md SEC-21, SEC-2, R127, R128): a
  * code from an authenticator app, a recovery code, or the browser's answer to the passkey challenge that
  * beginning the step made, which brings a role's powers that have paused back on the sign-in session the
- * browser is signed in to. On a developer's machine the sample admin gives the password instead, which
- * records the development sign-in again.
+ * browser is signed in to. On a development machine every person gives their password instead, which
+ * records the development sign-in again (OPS-37).
  *
  * A guess is counted before it is checked and the count stands when the answer is refused, so the
  * operation keeps its own transactions. A wrong answer is `malformed` naming `answer`, in the words of
  * the way it was given, since the person chose the way and naming it tells nobody anything; past the free
  * wrong answers a right one waits too, and is `overLimit`. A
- * right answer sent twice within seconds is one answer. A password from anyone but the sample admin of a
- * developer's machine is `notFound`.
+ * right answer sent twice within seconds is one answer. A password anywhere but a development machine is
+ * `notFound`.
  */
 final readonly class GiveSecondFactorAgain
 {

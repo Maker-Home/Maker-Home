@@ -21,7 +21,7 @@ final readonly class SecondFactorAgain
      * @param  list<AuthenticationWay>  $ways  The ways the person can give it at this frontend's address, for `ask`;
      *                                         empty for `setUpDue`, and for `ask` where the person's only factors
      *                                         are passkeys of another address and no recovery code is left. On a
-     *                                         developer's machine the sample admin's one way is `password`.
+     *                                         development machine everyone's one way is `password`.
      * @param  ?array<string, mixed>  $passkeyOptions  The options of the passkey challenge for the
      *                                                 browser's passkey call, where `ways` holds
      *                                                 `passkeyOrSecurityKey`; null otherwise. The challenge is

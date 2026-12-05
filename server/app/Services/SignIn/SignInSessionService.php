@@ -15,6 +15,7 @@ use App\Enums\WorkingTable;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Services\Audit\WorkingStore;
+use App\Services\SignInPages\DevelopmentSignIns;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -26,7 +27,6 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\SignIn\SignInSessionTypes;
 use App\Support\SignIn\SignInSettings;
-use App\Support\SignInPages\SampleAdmin;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -74,7 +74,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  WorkingStore  $working  Writes the stamps and Passport's tables.
      * @param  CursorPager  $pager  Pages the list.
      * @param  SignInAddresses  $addresses  The person's latest change of sign-in address.
-     * @param  SampleAdmin  $sampleAdmin  Whether a development sign-in starts the timers here.
+     * @param  DevelopmentSignIns  $development  Whether a development sign-in starts the timers here.
      * @param  RuntimeEnvironment  $environment  Whether this is a developer's machine or a test run, where role powers may be lapsed by hand.
      * @param  SignInSessionTypes  $types  What keeps each type of session alive.
      * @param  BulkEnd  $bulkEnd  Ends everyone's, a session at a time.
@@ -88,7 +88,7 @@ final readonly class SignInSessionService implements SignInSessions
         private WorkingStore $working,
         private CursorPager $pager,
         private SignInAddresses $addresses,
-        private SampleAdmin $sampleAdmin,
+        private DevelopmentSignIns $development,
         private RuntimeEnvironment $environment,
         private SignInSessionTypes $types,
         private BulkEnd $bulkEnd,
@@ -358,16 +358,16 @@ final readonly class SignInSessionService implements SignInSessions
     }
 
     /**
-     * Until when the person's roles count in this session. On a developer's machine a development sign-in
-     * starts the two timers where no second factor was proven; whether it may is the role powers' answer.
+     * Until when the person's roles count in this session. On a development machine a development sign-in
+     * starts the two timers where no second factor was proven ({@see DevelopmentSignIns}); whether it may is
+     * the role powers' answer.
      *
      * @param  SignInSession  $session  The session.
      */
     #[\Override]
     public function rolePowersUntil(SignInSession $session): ?CarbonImmutable
     {
-        $secondFactor = $session->secondFactorProvenAt()
-            ?? ($this->sampleAdmin->isOffered() ? $session->provenAt(SignInFactor::DevelopmentSignIn) : null);
+        $secondFactor = $session->secondFactorProvenAt() ?? $this->development->provenAt($session);
         if ($secondFactor === null || ! $session->isBrowser()) {
             return null;
         }

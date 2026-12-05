@@ -7,6 +7,7 @@ namespace Tests\Feature\SecondFactorPages;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\SystemAdmins;
+use App\Contracts\SignIn\Reauthentications;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\EnvironmentName;
 use App\Enums\SignIn\SignInFactor;
@@ -15,6 +16,7 @@ use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\SecondFactor\SessionRolePowers;
+use App\Services\SignIn\ReauthenticationService;
 use App\Services\SignIn\SignInSessionService;
 use App\Services\SignInPages\PasswordChecks;
 use App\Support\Database\RuntimeEnvironment;
@@ -28,14 +30,15 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\SignInPages\SampleAdmins;
 
 /**
- * The sample admin's development sign-in (docs/design.md OPS-37, D192, SEC-21, SEC-59): on a developer's
- * machine the sample admin signing in with the sample password has the role's powers live at once, with
- * no second factor asked, recorded as a development sign-in and never as a second factor; the two timers
- * still run, and signing in again brings the powers back; a reauthentication is given with the password. In a
- * test run as it normally is and in production the sample password is refused outright, as too short,
- * at the sign-in and at the reauthentication (R99); another role holder is never treated this way, and a
- * sample admin who has set up a second factor is asked for it. The refusal at the sign-in in a test run
- * and in production is pinned for each sample admin.
+ * The development sign-in (docs/design.md OPS-37, D192, SEC-21, SEC-59): on a development machine anyone
+ * signing in with their password, the sample admin with the sample password among them, has the role's
+ * powers live at once, with no second factor asked, recorded as a development sign-in and never as a
+ * second factor, and a second factor they set up stays in place; the two timers still run, and signing in
+ * again brings the powers back; a reauthentication is given with the password. In a test run as it
+ * normally is and in production the sample password is refused outright, as too short, at the sign-in
+ * and at the reauthentication (R99), and a person with a second factor is asked for it. The sample
+ * password stays too short for anyone but a sample admin, there too. The refusal at the sign-in in a
+ * test run and in production is pinned for each sample admin.
  *
  * The sample admin is one person for the whole run, so a test that sets a second factor up on them
  * removes it before it ends.
@@ -95,30 +98,32 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
         $this->assertSame([], $this->sessionsOf($other), 'The sample password is too short for anyone but the sample admin.');
     }
 
-    public function test_on_a_developers_machine_a_sample_admin_with_a_second_factor_is_asked_for_it(): void
+    public function test_on_a_development_machine_a_role_holder_with_an_authenticator_signs_in_with_the_password_alone_and_live_powers(): void
     {
-        $admin = $this->sampleAdmin();
+        $made = $this->withAuthenticator();
+        $this->app->make(SystemAdmins::class)->make($made['person']);
         $this->inEnvironment(EnvironmentName::Local);
-        $made = $this->withAuthenticator($admin);
-        try {
-            $this->givePassword($admin, SampleAdmin::PASSWORD);
-            $before = count($this->sessionsOf($admin));
 
-            $asked = $this->signInWithPassword(SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
+        $signedIn = $this->signInWithPassword($this->addressOf($made['person']));
 
-            $this->assertSame('/signIn/secondFactor', $this->pathOf($asked));
-            $this->assertCount($before, $this->sessionsOf($admin), 'Nothing is signed in on the password alone.');
-            $this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($made['secret'])]);
-            $session = $this->newestSessionOf($admin);
-            $this->assertNull($session->provenAt(SignInFactor::DevelopmentSignIn));
-            $this->assertNotNull($session->provenAt(SignInFactor::AuthenticatorCode));
-            $this->callOperation('GET', '/api/v1/roles', headers: $this->tokenFor($session))->assertStatus(200);
-        } finally {
-            foreach ($this->factors->authenticatorsOf($admin) as $authenticator) {
-                $this->factors->removeAuthenticator($authenticator);
-            }
-            $this->sampleAdmin();
-        }
+        $this->assertSame('/signIn/security', $this->pathOf($signedIn), 'Neither sent to give the second factor nor to set one up.');
+        $session = $this->newestSessionOf($made['person']);
+        $this->assertNotNull($session->provenAt(SignInFactor::DevelopmentSignIn));
+        $this->assertNull($session->secondFactorProvenAt(), 'No second factor is recorded as proven.');
+        $this->assertNotSame([], $this->factors->authenticatorsOf($made['person']), 'The authenticator set up stays in place.');
+        $this->callOperation('GET', '/api/v1/roles', headers: $this->tokenFor($session))->assertStatus(200);
+    }
+
+    public function test_outside_a_development_machine_a_role_holder_with_an_authenticator_is_asked_for_it(): void
+    {
+        $made = $this->withAuthenticator();
+        $this->app->make(SystemAdmins::class)->make($made['person']);
+        $this->inEnvironment(EnvironmentName::Testing);
+
+        $asked = $this->signInWithPassword($this->addressOf($made['person']));
+
+        $this->assertSame('/signIn/secondFactor', $this->pathOf($asked));
+        $this->assertSame([], $this->sessionsOf($made['person']), 'Nothing is signed in on the password alone.');
     }
 
     public function test_the_development_sign_ins_powers_lapse_idle_and_signing_in_again_brings_them_back(): void
@@ -149,6 +154,23 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
 
         $this->assertStringStartsWith($returnAddress.'?', (string) $given->headers->get('Location'));
         $this->assertSame(SignInFactor::Password, $this->reauthentication($reauthenticationId)->given_with, 'The reauthentication says it was given with the password.');
+        $this->registerClient($headers)->assertStatus(201);
+    }
+
+    public function test_on_a_development_machine_a_person_with_an_authenticator_gives_a_reauthentication_with_the_password(): void
+    {
+        $made = $this->withAuthenticator();
+        $this->app->make(SystemAdmins::class)->make($made['person']);
+        $this->inEnvironment(EnvironmentName::Local);
+        $this->signInWithPassword($this->addressOf($made['person']));
+        [$headers, $returnAddress] = $this->tokenAndReturnFor($this->newestSessionOf($made['person']));
+
+        $reauthenticationId = $this->askForReauthentication($returnAddress, $headers);
+        $this->browse('GET', '/signIn/reauthentication/'.$reauthenticationId)->assertStatus(200);
+        $given = $this->browse('POST', '/signIn/reauthentication/'.$reauthenticationId.'/password', ['password' => self::PASSWORD]);
+
+        $this->assertStringStartsWith($returnAddress.'?', (string) $given->headers->get('Location'));
+        $this->assertSame(SignInFactor::Password, $this->reauthentication($reauthenticationId)->given_with);
         $this->registerClient($headers)->assertStatus(201);
     }
 
@@ -187,7 +209,7 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
     private function inEnvironment(EnvironmentName $name): void
     {
         $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment($name));
-        foreach ([SignInSessionService::class, SignInSessions::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, PermissionAnswer::class] as $holds) {
+        foreach ([SignInSessionService::class, SignInSessions::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, PermissionAnswer::class, ReauthenticationService::class, Reauthentications::class] as $holds) {
             $this->app->forgetInstance($holds);
         }
     }

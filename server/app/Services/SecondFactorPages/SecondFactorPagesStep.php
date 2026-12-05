@@ -20,6 +20,7 @@ use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\SecondFactor\SecondFactorService;
+use App\Services\SignInPages\DevelopmentSignIns;
 use App\Services\SignInPages\SignInAccounts;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\ChangeReauthentication;
@@ -37,7 +38,9 @@ use Psr\Clock\ClockInterface;
  * answer to {@see SecondFactorStep}, over the second factor part's checks.
  *
  * A person who has a second factor set up is sent to the step's page for a sign-in, for a reauthentication
- * and before a change on the security page; one who has none needs no step. A sign-in in progress is
+ * and before a change on the security page; one who has none needs no step. On a development machine no
+ * one is asked for a second factor, nor led to set one up, whether or not they have one set up: there
+ * every one of those answers nowhere, as {@see DevelopmentSignIns} decides (OPS-37). A sign-in in progress is
  * finished only here: the person's answer is checked for them, and the browser's sign-in session is
  * started with the first factor and proven with the second in the same transaction, so no session exists
  * for them until both are given. A sign-in in progress waits a few minutes for its second factor and is
@@ -70,6 +73,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @param  Teaching  $teaching  Whether a person teaches a class.
      * @param  SessionManager  $browser  The browser's session on the sign-in pages, where a reauthentication for a change is kept.
      * @param  ClockInterface  $clock  The time now.
+     * @param  DevelopmentSignIns  $development  Whether the second factor is stood in for here.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -84,29 +88,38 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
         private Teaching $teaching,
         private SessionManager $browser,
         private ClockInterface $clock,
+        private DevelopmentSignIns $development,
     ) {}
 
     /**
-     * The step's page for a person who has a second factor; nowhere for one who has none.
+     * The step's page for a person who has a second factor; nowhere for one who has none, and nowhere on a
+     * development machine.
      *
      * @param  SignInInProgress  $signIn  The sign-in in progress.
      */
     #[\Override]
     public function forSignIn(SignInInProgress $signIn): ?string
     {
+        if ($this->development->standsInForSecondFactor()) {
+            return null;
+        }
         $person = $this->people->find($signIn->personId->value);
 
         return $person !== null && ! $this->factors->isSetUp($person) ? null : SecondFactorPagesAddresses::SIGN_IN_STEP;
     }
 
     /**
-     * The step's page for the reauthentication, for a person who has a second factor; nowhere for one who has none.
+     * The step's page for the reauthentication, for a person who has a second factor; nowhere for one who has
+     * none, and nowhere on a development machine, so the password proves them there.
      *
      * @param  Reauthentication  $reauthentication  The reauthentication asked for.
      */
     #[\Override]
     public function forReauthentication(Reauthentication $reauthentication): ?string
     {
+        if ($this->development->standsInForSecondFactor()) {
+            return null;
+        }
         $person = SignInSession::query()->whereKey($reauthentication->sign_in_session_id)->first()?->signedInPerson();
 
         return $person instanceof Person && ! $person->isMerged() && ! $this->factors->isSetUp($person)
@@ -117,7 +130,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     /**
      * The step's page before a change, for a person who has a second factor and has not just given it in
      * this browser for this change, the change noted for the page to name; nowhere otherwise, the reauthentication
-     * kept for the change being used up.
+     * kept for the change being used up, and nowhere on a development machine.
      *
      * @param  SignInSession  $session  The browser's live sign-in session.
      * @param  string  $change  The address of the form that makes the change.
@@ -126,7 +139,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     public function forChange(SignInSession $session, string $change): ?string
     {
         $person = $session->signedInPerson();
-        if (! $person->isMerged() && ! $this->factors->isSetUp($person)) {
+        if ($this->development->standsInForSecondFactor() || (! $person->isMerged() && ! $this->factors->isSetUp($person))) {
             return null;
         }
         $browser = $this->browser->driver();
@@ -140,13 +153,17 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
 
     /**
      * The step's page before a set-up or reset link sets a password, for a person who has a second factor
-     * and has not just given it in this browser for this link; nowhere otherwise.
+     * and has not just given it in this browser for this link; nowhere otherwise, and nowhere on a
+     * development machine.
      *
      * @param  SignInLink  $link  The link the browser opened.
      */
     #[\Override]
     public function forLink(SignInLink $link): ?string
     {
+        if ($this->development->standsInForSecondFactor()) {
+            return null;
+        }
         $person = $this->accounts->byKey($link->person_id);
         if ($person !== null && ! $this->factors->isSetUp($person)) {
             return null;
@@ -190,14 +207,14 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     /**
      * The page of a person's second factors, for one who holds a permission through a role or a
      * certification, or teaches a class, and has none (SEC-2). A certification that carries nothing leads
-     * nobody there.
+     * nobody there, and nobody is led there on a development machine.
      *
      * @param  Person  $person  The person.
      */
     #[\Override]
     public function forSetUp(Person $person): ?string
     {
-        return ! $this->factors->isSetUp($person) && ($this->holdings->of($person->id)->holdsAnySource() || $this->teaching->teaches($person)) ? SecondFactorPagesAddresses::FACTORS : null;
+        return ! $this->development->standsInForSecondFactor() && ! $this->factors->isSetUp($person) && ($this->holdings->of($person->id)->holdsAnySource() || $this->teaching->teaches($person)) ? SecondFactorPagesAddresses::FACTORS : null;
     }
 
     /**

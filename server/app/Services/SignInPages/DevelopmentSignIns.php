@@ -4,84 +4,66 @@ declare(strict_types=1);
 
 namespace App\Services\SignInPages;
 
-use App\Contracts\People\SecondFactorStates;
-use App\Contracts\People\SignInAddresses;
 use App\Enums\SignIn\SignInFactor;
-use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Support\SignInPages\SampleAdmin;
+use Carbon\CarbonImmutable;
 
 /**
- * The development sign-in (docs/design.md OPS-37): the one decider of whether a sign-in is a sample
- * admin's on a developer's machine, which there makes the role's powers live with no second factor, so a
- * developer reaches the admin screens of the sample admin's roles straight after installing. It is the
- * one path for both sample admins ({@see SampleAdmin}): the system admin and the second sample sign-in.
+ * The development sign-in (docs/design.md OPS-37): the one decider of whether the second factor is stood
+ * in for, which on a development machine it is for every person, so no one there is asked for one. A
+ * development machine may hold a copy of a real database, whose people keep the second factors they set
+ * up on the real host, which a developer testing as one of them cannot give.
  *
- * It is a person who signs in with a sample address, typing that address's sample password, where the short
- * sign-in is offered ({@see SampleAdmin::isOffered()}, the one check of the environment), while they have
- * no second factor set up. Such a sign-in is recorded on its session as a development sign-in
- * ({@see SignInFactor::DevelopmentSignIn}), never as a second factor, and a session counts it only while
- * all of that still holds: once a sample admin sets up a second factor, or anywhere else, they are as
- * anyone else. The two timers of a role's powers run from it as from a second factor (SEC-21), so signing
- * in again brings the powers back. A reauthentication needs nothing of its own here: a person with no second
- * factor proves with their password (SEC-59).
+ * It answers only where the environment is named as a development machine ({@see SampleAdmin::isOffered()},
+ * the one check of the environment, never a test run), so a real host asks as before. There a sign-in by
+ * password, by anyone whose password was just checked, is recorded on its session as a development
+ * sign-in ({@see SignInFactor::DevelopmentSignIn}), never as a second factor, whether or not the person has
+ * a second factor set up, and that factor stays in place. The two timers of a role's powers run from it as
+ * from a second factor (SEC-21), so the powers are live and signing in again brings them back. Every place
+ * that would ask for the second factor asks this decider and asks nothing here: the step after the first
+ * factor, a reauthentication, a change on the security page, a set-up or reset link, and the lead to set
+ * one up. A reauthentication and the second factor given again take the password, and the second factor
+ * given again records the development sign-in again. The password's own refusals are the password
+ * check's, and stay as they are.
  */
 final readonly class DevelopmentSignIns
 {
     /**
-     * @param  SampleAdmin  $sampleAdmin  Where the sample admin's short sign-in is offered.
-     * @param  SignInAddresses  $addresses  The address a person signs in with.
-     * @param  SecondFactorStates  $factors  Whether a person has a second factor set up.
+     * @param  SampleAdmin  $sampleAdmin  Where the environment is named as a development machine.
      */
-    public function __construct(
-        private SampleAdmin $sampleAdmin,
-        private SignInAddresses $addresses,
-        private SecondFactorStates $factors,
-    ) {}
+    public function __construct(private SampleAdmin $sampleAdmin) {}
 
     /**
-     * Whether a sign-in by a person whose password was just checked is a development sign-in.
-     *
-     * @param  Person  $person  The person the password proved.
-     * @param  string  $password  The password typed.
+     * Whether the second factor is stood in for here: true on a development machine, for every person,
+     * where a sign-in by password is a development sign-in and nothing asks for a second factor; false
+     * anywhere else.
      */
-    public function appliesTo(Person $person, #[\SensitiveParameter] string $password): bool
+    public function standsInForSecondFactor(): bool
     {
-        if (! $this->isSampleAdminHere($person)) {
-            return false;
-        }
-        $sample = SampleAdmin::passwordOf($this->addresses->of($person)?->value);
-
-        return $sample !== null && hash_equals($sample, $password);
+        return $this->sampleAdmin->isOffered();
     }
 
     /**
-     * Whether a session's development sign-in makes its role's powers live now: it is a browser's, one was
-     * recorded on it, and its person is still a sample admin with no second factor, on a developer's
-     * machine. A session of any other type proves nothing.
+     * When a session's development sign-in was last recorded, while it stands for the second factor here;
+     * null where none was recorded, and anywhere but a development machine.
+     *
+     * @param  SignInSession  $session  A sign-in session.
+     */
+    public function provenAt(SignInSession $session): ?CarbonImmutable
+    {
+        return $this->standsInForSecondFactor() ? $session->provenAt(SignInFactor::DevelopmentSignIn) : null;
+    }
+
+    /**
+     * Whether a session's development sign-in makes its person's role powers live now: it is a browser's,
+     * one was recorded on it, and this is a development machine. A session of any other type proves
+     * nothing.
      *
      * @param  SignInSession  $session  A browser's live session, with its person.
      */
     public function counts(SignInSession $session): bool
     {
-        return $session->isBrowser()
-            && $session->provenAt(SignInFactor::DevelopmentSignIn) !== null
-            && $this->isSampleAdminHere($session->signedInPerson());
-    }
-
-    /**
-     * Whether a person is a sample admin, with no second factor set up, where the short sign-in is
-     * offered: the one question the step that gives the second factor again asks, where a sample admin
-     * gives their password in its place (R127).
-     *
-     * @param  Person  $person  The person.
-     */
-    public function isSampleAdminHere(Person $person): bool
-    {
-        if (! $this->sampleAdmin->isOffered()) {
-            return false;
-        }
-
-        return SampleAdmin::passwordOf($this->addresses->of($person)?->value) !== null && ! $this->factors->isSetUp($person);
+        return $session->isBrowser() && $this->provenAt($session) !== null;
     }
 }

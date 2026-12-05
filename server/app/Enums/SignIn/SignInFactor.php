@@ -6,9 +6,9 @@ namespace App\Enums\SignIn;
 
 /**
  * A way a person proves who they are in a sign-in session (docs/design.md API-15, SEC-2). An authenticator code and a passkey or security key are second factors.
- * A development sign-in is neither: it is the record that the sample admin of a developer's machine
- * signed in with the sample password, which there makes a role's powers live with no second factor
- * (OPS-37, D192), so a session never says a second factor was proven when none was.
+ * A development sign-in is neither: it is the record that a person signed in by password on a
+ * development machine, where it stands for the second factor and makes a role's powers live with none
+ * given (OPS-37, D192), so a session never says a second factor was proven when none was.
  */
 enum SignInFactor: string
 {
@@ -24,7 +24,7 @@ enum SignInFactor: string
     /** A passkey or a security key. */
     case PasskeyOrSecurityKey = 'passkeyOrSecurityKey';
 
-    /** The sample admin's sign-in on a developer's machine, with the sample password (OPS-37). */
+    /** A sign-in by password on a development machine, which stands for the second factor there (OPS-37). */
     case DevelopmentSignIn = 'developmentSignIn';
 
     /**

@@ -29,20 +29,23 @@ use App\Support\SignInPages\SignInInProgress;
  * given only by the browser signed in to the session that asked for it (SEC-59, R91): the session the
  * pages' guard holds is passed to {@see finishReauthentication()}, never the reauthentication's own. A binding never lets a
  * person who has a second factor through on one factor: where it cannot check one, it sends the browser
- * to a page that says so and finishes nothing.
+ * to a page that says so and finishes nothing. The one exception is a development machine, where no one
+ * is asked for a second factor, nor led to set one up (OPS-37): there every question of where to send
+ * the browser answers null, whether or not the person has a second factor set up.
  */
 interface SecondFactorStep
 {
     /**
-     * Where to send the browser for a sign-in in progress; null when the person has no second factor.
+     * Where to send the browser for a sign-in in progress; null when the person has no second factor, and
+     * on a development machine.
      *
      * @param  SignInInProgress  $signIn  Who has proven their first factor, and with what.
      */
     public function forSignIn(SignInInProgress $signIn): ?string;
 
     /**
-     * Where to send the browser for a reauthentication by a person; null when they have no second factor, so
-     * a password or a new emailed link proves them.
+     * Where to send the browser for a reauthentication by a person; null when they have no second factor, and
+     * on a development machine, so a password or a new emailed link proves them.
      *
      * @param  Reauthentication  $reauthentication  The reauthentication asked for, waiting to be given.
      */
@@ -50,8 +53,8 @@ interface SecondFactorStep
 
     /**
      * Where to send the browser before a signed-in person changes their password, their sign-in address
-     * or their second factors on the security page; null when they have no second factor, so the password
-     * they typed proves them, or when they have just given it in that browser for this one change, which
+     * or their second factors on the security page; null when they have no second factor, and on a
+     * development machine, so the password they typed proves them, or when they have just given it in that browser for this one change, which
      * the answer uses up (SEC-59: each time). A factor given for one change lets through no other. The
      * pages make no such change while this names a page, and the page it names says what the change is.
      *
@@ -63,10 +66,10 @@ interface SecondFactorStep
 
     /**
      * Where to send the browser before a set-up or reset link it opened sets the person's password; null
-     * when they have no second factor, or when they have given it in this browser for this link within a
+     * when they have no second factor, on a development machine, or when they have given it in this browser for this link within a
      * few minutes, which {@see linkReauthentication()} then answers. The pages set no password and use the link up
      * only while this names nothing, so the mailbox alone never replaces the password of a person who has
-     * a second factor.
+     * a second factor, but on a development machine.
      *
      * @param  SignInLink  $link  The link the browser opened, of the set-up or reset type.
      */
@@ -84,7 +87,7 @@ interface SecondFactorStep
      * Where to lead a person just signed in from a set-up link, before anything else: the page that sets
      * up a second factor when they hold a role or teach a class and have none, since a role's powers, and
      * what an instructor may do for their class, are live only with one (SEC-2, SEC-21, OPS-31); null
-     * otherwise.
+     * otherwise, and on a development machine, where the second factor is stood in for (OPS-37).
      *
      * @param  Person  $person  The person.
      */

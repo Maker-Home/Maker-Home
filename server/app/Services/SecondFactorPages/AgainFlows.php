@@ -49,10 +49,11 @@ use Psr\Clock\ClockInterface;
  * A right answer is recorded on the browser's sign-in session by the check, as on every step, and a
  * wrong one counted on that session's count (R98); a right one pressed twice within seconds is one answer
  * ({@see SecondPress}). A person who holds a role and has no second factor is told that one is to be set
- * up first, which proves it; one who holds no role and has none is asked nothing. The sample admin of a
- * developer's machine has no second factor: there, and only where {@see DevelopmentSignIns} says the
- * person is the sample admin, the one way is the password, and the sample password records the
- * development sign-in on the session again, which brings the powers back as the sign-in did.
+ * up first, which proves it; one who holds no role and has none is asked nothing. On a development
+ * machine no one is asked for a second factor: there, and only where {@see DevelopmentSignIns} says the
+ * second factor is stood in for, the one way for every person is their password, whether or not they
+ * have a second factor set up, and the password records the development sign-in on the session again,
+ * which brings the powers back as the sign-in did.
  *
  * It keeps no state and is made anew for each request.
  */
@@ -68,8 +69,8 @@ final readonly class AgainFlows
      * @param  SecondFactorChecks  $checks  The ways a person can give it.
      * @param  SignIns  $signIns  The session the browser is signed in to.
      * @param  ClientService  $clients  The registered clients.
-     * @param  DevelopmentSignIns  $development  Whether the person is the sample admin, here.
-     * @param  PasswordChecks  $passwords  Checks the sample admin's password, counting guesses.
+     * @param  DevelopmentSignIns  $development  Whether the second factor is stood in for here.
+     * @param  PasswordChecks  $passwords  Checks the password given in its place, counting guesses.
      * @param  SignInAddresses  $signInAddresses  What a wrong password counts against.
      * @param  SignInSessions  $sessions  Records the development sign-in again.
      * @param  ClockInterface  $clock  The time now.
@@ -120,8 +121,8 @@ final readonly class AgainFlows
      * What is asked of the browser's person.
      *
      * @param  Request  $request  The request, with the browser's session.
-     * @return AgainOutcome `ask` with the ways, the password alone for the sample admin of a developer's
-     *                      machine; `setUpDue`, on to the set-up, for a person who holds a role or teaches a class with no second factor;
+     * @return AgainOutcome `ask` with the ways, the password alone for anyone on a development machine;
+     *                      `setUpDue`, on to the set-up, for a person who holds a role or teaches a class with no second factor;
      *                      nothing asked, back by the way back, for anyone else with none; or a refusal on
      *                      to the page that says a link does not work.
      */
@@ -132,7 +133,7 @@ final readonly class AgainFlows
             return $gate;
         }
         $person = $gate[0]->signedInPerson();
-        if ($this->development->isSampleAdminHere($person)) {
+        if ($this->development->standsInForSecondFactor()) {
             return AgainOutcome::ask([AuthenticationWay::Password]);
         }
         if (! $this->factors->isSetUp($person)) {
@@ -187,15 +188,15 @@ final readonly class AgainFlows
     }
 
     /**
-     * The sample admin's password on a developer's machine, in place of the second factor they do not
-     * have.
+     * The password on a development machine, in place of the second factor, which is stood in for there
+     * ({@see DevelopmentSignIns}) whether or not the person has one set up.
      *
      * @param  Request  $request  The request, with the browser's session.
      * @param  string  $password  The password as typed.
      * @return AgainOutcome Given, by the way back where there is one; back at the form, `overLimit` while
-     *                      guesses are held and `malformed` naming `password` for anything but the sample
-     *                      password; or not found, on to the page that says a link does not work, for
-     *                      anyone but the sample admin here.
+     *                      guesses are held and `malformed` naming `password` for a wrong password or a
+     *                      right one shorter than the account now asks; or not found, on to the page that
+     *                      says a link does not work, anywhere but a development machine.
      *
      * @throws \LogicException When a transaction is open, since a guess is counted outside any.
      */
@@ -207,7 +208,7 @@ final readonly class AgainFlows
         }
         $session = $gate[0];
         $person = $session->signedInPerson();
-        if (! $this->development->isSampleAdminHere($person)) {
+        if (! $this->development->standsInForSecondFactor()) {
             return AgainOutcome::onTo(StandardRefusals::notFound(), SignInPagesAddresses::LINK_NOT_WORKING);
         }
         $countedAs = $this->signInAddresses->of($person)->value ?? '';
@@ -217,8 +218,11 @@ final readonly class AgainFlows
 
             return AgainOutcome::back(new Refusal(RefusalCode::OverLimit, $words, 'Guesses at this person\'s password are held for now (SEC-20).', ['password' => $words]), SecondFactorPagesAddresses::AGAIN);
         }
-        if ($checked === PasswordCheck::Wrong || ! $this->development->appliesTo($person, $password)) {
-            return AgainOutcome::back(StandardRefusals::malformed(['password' => 'That is not your password.'], 'The password is not the sample admin\'s.'), SecondFactorPagesAddresses::AGAIN);
+        if ($checked === PasswordCheck::Wrong) {
+            return AgainOutcome::back(StandardRefusals::malformed(['password' => 'That is not your password.'], 'The password is not the person\'s.'), SecondFactorPagesAddresses::AGAIN);
+        }
+        if ($checked === PasswordCheck::TooShort) {
+            return AgainOutcome::back(StandardRefusals::malformed(['password' => PasswordChecks::TOO_SHORT], 'The password is shorter than the account now asks; a reset link sets a new one.'), SecondFactorPagesAddresses::AGAIN);
         }
         $this->sessions->prove($session, SignInFactor::DevelopmentSignIn);
         SetUpReturn::forget($request->session());

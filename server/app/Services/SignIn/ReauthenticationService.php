@@ -18,6 +18,7 @@ use App\Models\SignIn\Client;
 use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Services\Audit\WorkingStore;
+use App\Services\SignInPages\DevelopmentSignIns;
 use App\Services\SignInPages\Reauthenticating;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclaration;
@@ -57,7 +58,8 @@ use Psr\Clock\ClockInterface;
  *
  * A reauthentication is given only by the browser signed in to the reauthentication's own session, while it still waits, and
  * only with a factor that person may prove with: a second factor where they have one set up, and
- * otherwise their password or a new emailed link (SEC-59). One asked with a return address is given on
+ * otherwise their password or a new emailed link (SEC-59), as by everyone on a development machine, where
+ * the second factor is stood in for ({@see DevelopmentSignIns}, OPS-37). One asked with a return address is given on
  * the server's reauthentication pages; one asked with none, by a first-party frontend for its own dialog, is given
  * only through that frontend's operations ({@see Reauthenticating}).
  *
@@ -78,6 +80,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
      * @param  SignInPageAddresses  $pages  Where a reauthentication is given.
      * @param  SecondFactorStates  $secondFactors  Whether a person proves with a second factor.
      * @param  ReauthenticationSwitch  $switch  Whether a reauthentication is asked at all.
+     * @param  DevelopmentSignIns  $development  Whether the second factor is stood in for here.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -91,6 +94,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
         private SignInPageAddresses $pages,
         private SecondFactorStates $secondFactors,
         private ReauthenticationSwitch $switch,
+        private DevelopmentSignIns $development,
     ) {}
 
     /**
@@ -299,7 +303,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
             if ($stored === null || ! $this->isWaitingFor($stored, $browser)) {
                 return StandardRefusals::notFound();
             }
-            if (! $factor->isSecondFactor() && $this->secondFactors->isSetUp($browser->signedInPerson())) {
+            if (! $factor->isSecondFactor() && ! $this->development->standsInForSecondFactor() && $this->secondFactors->isSetUp($browser->signedInPerson())) {
                 return new Refusal(
                     RefusalCode::SecondFactorNeeded,
                     'Please confirm it is you with your second factor.',

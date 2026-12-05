@@ -39,11 +39,10 @@ use Illuminate\Routing\Redirector;
  * every step, and the browser goes back with the state; a wrong one is counted on that session's count
  * where the factor was proven before (R98). A person who holds a role and has no second factor is sent
  * to set one up, the way back waiting in the browser's session ({@see AgainReturn}), and setting it up
- * proves it on the session; one who holds no role and has none is sent back at once. The sample admin of
- * a developer's machine has no second factor: there, and only where {@see DevelopmentSignIns} says the
- * person is the sample admin, the page asks for the password, and the sample password records the
- * development sign-in on the session again, which brings the powers back as the sign-in did. Anywhere else
- * that person is a role holder with no second factor, and is sent to set one up. Every rule of it is
+ * proves it on the session; one who holds no role and has none is sent back at once. On a development
+ * machine no one is asked for a second factor: there, and only where {@see DevelopmentSignIns} says the
+ * second factor is stood in for, the page asks every person for their password, and the password records
+ * the development sign-in on the session again, which brings the powers back as the sign-in did. Every rule of it is
  * {@see AgainFlows}'s; the page draws, and goes where the flow's outcome says.
  */
 final readonly class AgainStepPage extends StepPageController
@@ -102,7 +101,7 @@ final readonly class AgainStepPage extends StepPageController
     }
 
     /**
-     * The sample admin's password on a developer's machine, in place of the second factor they do not have.
+     * The password on a development machine, in place of the second factor, which is stood in for there.
      *
      * @param  ReauthenticationPasswordRequest  $form  The password.
      */

@@ -55,10 +55,11 @@ use Psr\Clock\ClockInterface;
  * forgery secret, as a sign-in does; one given with a second factor does not. On a call through a
  * first-party frontend no reauthentication gives the browser a new handle. A press given with a second factor or a
  * password is noted ({@see SecondPress}), and a link's press is recorded on the link, so a second press
- * within seconds is answered as the first and nothing is checked again. On a call through a
- * first-party frontend the sample admin of a developer's machine, who proves with the sample password,
- * also has the development sign-in recorded again, so the one answer of the frontend's dialog brings the
- * role's powers back too, as the step of the second factor again does on the pages (R127).
+ * within seconds is answered as the first and nothing is checked again. On a development machine no
+ * one is asked for a second factor ({@see DevelopmentSignIns}), so every person proves as one who has
+ * none does, and on a call through a first-party frontend their password also records the development
+ * sign-in again, so the one answer of the frontend's dialog brings the role's powers back too, as the
+ * step of the second factor again does on the pages (R127).
  *
  * Each guess is counted before it is checked, outside any transaction (R97), so these steps are called
  * outside one and open their own. It keeps no state and is made anew for each request.
@@ -100,7 +101,7 @@ final readonly class Reauthenticating
      * @param  LinkMessages  $messages  Sends a reauthentication's link.
      * @param  SignInLinks  $links  The link the browser opened.
      * @param  SignIns  $signIns  The session the browser is signed in to.
-     * @param  DevelopmentSignIns  $development  Whether the person is the sample admin, here.
+     * @param  DevelopmentSignIns  $development  Whether the second factor is stood in for here.
      * @param  SignInSessions  $sessions  Records the development sign-in again.
      * @param  ClockInterface  $clock  The time now.
      * @param  WrongAnswers  $wrongAnswers  How long a wait after too many wrong second-factor answers still runs.
@@ -221,7 +222,7 @@ final readonly class Reauthenticating
         if ($given instanceof Refusal) {
             return ReauthenticationOutcome::onTo($given, SignInPagesAddresses::LINK_NOT_WORKING);
         }
-        if ($this->isFirstParty($request) && $this->development->appliesTo($person, $password)) {
+        if ($this->isFirstParty($request) && $this->development->standsInForSecondFactor()) {
             $this->sessions->prove($browser, SignInFactor::DevelopmentSignIn);
         }
         $outcome = $this->givenIn($request, $given);

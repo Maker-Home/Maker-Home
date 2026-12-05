@@ -21,7 +21,7 @@ use Illuminate\Validation\Validator;
  */
 #[SecretInput('answer')]
 #[Describes('The way the person answers, one of the `ways` the step was begun with. A link is not a way here.', field: 'way')]
-#[Describes('The code from the authenticator app as typed, a recovery code as typed, the browser\'s answer to the passkey challenge as JSON, or the sample admin\'s password on a developer\'s machine. A password is at most 1000 characters.', field: 'answer', checkedBeyondRules: true)]
+#[Describes('The code from the authenticator app as typed, a recovery code as typed, the browser\'s answer to the passkey challenge as JSON, or the person\'s password on a development machine. A password is at most 1000 characters.', field: 'answer', checkedBeyondRules: true)]
 final class GiveSecondFactorAgainRequest extends ApiRequest
 {
     /**

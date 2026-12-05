@@ -13,15 +13,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\SignInPages\SampleAdmins;
 
 /**
- * The sample admins' development sign-in through a first-party frontend (docs/design.md OPS-37, SEC-21),
- * as on the server's page: on a developer's machine the token the frontend gets for that sign-in
- * has the role's powers live at once, with no second factor asked and none recorded; in a test run as it
- * normally is and in production the sample password is refused as too short; another role holder with the
- * sample password is never treated so; and a sample admin who has set up a second factor is asked for it.
- * Each is pinned for each sample admin, but for the other role holder.
- *
- * Each sample admin is one person for the whole run, so a test that sets a second factor up on them
- * removes it before it ends.
+ * The development sign-in through a first-party frontend (docs/design.md OPS-37, SEC-21), as on the
+ * server's page: on a development machine the token the frontend gets for a sign-in by password has the
+ * role's powers live at once, with no second factor asked and none recorded, for a sample admin and for
+ * anyone else, with a second factor set up or none, and no one is led to set one up; in a test run as it
+ * normally is and in production the sample password is refused as too short, and a sample password stays
+ * too short for anyone but a sample admin there too.
  */
 final class DevelopmentSignInTest extends FrontendSignInTestCase
 {
@@ -58,7 +55,7 @@ final class DevelopmentSignInTest extends FrontendSignInTestCase
     }
 
     #[DataProvider('sampleAdmins')]
-    public function test_on_a_developers_machine_another_role_holder_with_a_sample_password_gets_an_ordinary_sign_in_and_never_a_development_one(string $address, string $shortName, string $password, string $roleOperation): void
+    public function test_on_a_development_machine_another_role_holder_with_no_second_factor_gets_a_development_sign_in_and_is_not_led_to_set_one_up(string $address, string $shortName, string $password, string $roleOperation): void
     {
         $other = $this->people->withSignIn();
         $this->app->make(SystemAdmins::class)->make($other);
@@ -69,37 +66,28 @@ final class DevelopmentSignInTest extends FrontendSignInTestCase
         $answer = $this->signIn($this->addressOf($other), $password);
 
         if ($long) {
-            // A password long enough for anyone signs them in as it would anybody: a role holder with no second factor.
             $answer->assertStatus(200)->assertJsonPath('state', 'signedIn');
-            $this->askCode($this->handleOf($answer))['response']->assertStatus(200)->assertJsonPath('secondFactorSetUpDue', true);
+            $this->askCode($this->handleOf($answer))['response']->assertStatus(200)->assertJsonPath('secondFactorSetUpDue', false);
+            $sessions = $this->sessionsOf($other);
+            $this->assertCount(1, $sessions);
+            $this->assertNotNull($sessions[0]->provenAt(SignInFactor::DevelopmentSignIn));
         } else {
+            // The password's own refusals stand: a sample password is too short for anyone but a sample admin.
             $answer->assertStatus(422)->assertJsonPath('error.code', 'passwordTooShort');
+            $this->assertSame([], $this->sessionsOf($other));
         }
-        foreach ($this->sessionsOf($other) as $session) {
-            $this->assertNull($session->provenAt(SignInFactor::DevelopmentSignIn), 'Never a development sign-in.');
-        }
-        $this->assertCount($long ? 1 : 0, $this->sessionsOf($other));
     }
 
-    #[DataProvider('sampleAdmins')]
-    public function test_on_a_developers_machine_a_sample_admin_with_a_second_factor_is_asked_for_it(string $address, string $shortName, string $password, string $roleOperation): void
+    public function test_on_a_development_machine_a_role_holder_with_an_authenticator_signs_in_with_the_password_alone_and_their_token_has_live_powers(): void
     {
-        $admin = $this->sampleAdminAt($address);
+        $made = $this->withAuthenticator();
+        $this->app->make(SystemAdmins::class)->make($made['person']);
         $this->inEnvironment(EnvironmentName::Local);
-        $this->withAuthenticator($admin);
-        try {
-            $this->givePassword($admin, $password);
-            $before = $this->sessionsOf($admin);
 
-            $asked = $this->signIn($shortName, $password);
+        $answer = $this->signIn($this->addressOf($made['person']), self::PASSWORD);
 
-            $asked->assertStatus(200)->assertJsonPath('state', 'secondFactorNeeded');
-            $this->assertCount(count($before), $this->sessionsOf($admin), 'Nothing is signed in on the password alone.');
-        } finally {
-            foreach ($this->factors->authenticatorsOf($admin) as $authenticator) {
-                $this->factors->removeAuthenticator($authenticator);
-            }
-            $this->sampleAdminAt($address);
-        }
+        $answer->assertStatus(200)->assertJsonPath('state', 'signedIn');
+        $this->callOperation('GET', '/api/v1/roles', headers: $this->tokenFor($this->handleOf($answer)))->assertStatus(200);
+        $this->assertNotSame([], $this->factors->authenticatorsOf($made['person']), 'The authenticator set up stays in place.');
     }
 }

@@ -37,8 +37,9 @@ use Tests\Support\SignInPages\SampleAdmins;
  * registered and its state. The step proves the browser's sign-in session and sends the browser back
  * with the state, and the powers are live again; a wrong answer is counted; a browser not signed in at
  * the pages goes back with `error=signInNeeded` and nothing proven; a client or address not registered
- * gets no step; a role holder with no second factor sets one up and is then sent back; and the sample
- * admin of a developer's machine gives the password in its place there, and nowhere else.
+ * gets no step; a role holder with no second factor sets one up and is then sent back; and on a
+ * development machine everyone, the sample admin and a person with an authenticator alike, gives the
+ * password in its place there, and nowhere else.
  */
 final class AgainStepTest extends SecondFactorPagesTestCase
 {
@@ -225,7 +226,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
 
         $page = $this->browse('GET', $this->againAddress($client));
 
-        $page->assertStatus(200)->assertSee('the sample admin enters the password');
+        $page->assertStatus(200)->assertSee('enter your password to restore admin access');
         $this->assertSame('/signIn/secondFactor/again', $this->pathOf($this->browse('POST', '/signIn/secondFactor/again/password', ['password' => 'not the password'])));
         $back = $this->browse('POST', '/signIn/secondFactor/again/password', ['password' => $password]);
         $this->assertSame($client->redirect_uris[0].'?'.http_build_query(['state' => self::STATE]), (string) $back->headers->get('Location'));
@@ -235,6 +236,25 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $this->inEnvironment(EnvironmentName::Production);
         $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('GET', $this->againAddress($client))), 'Elsewhere the same person is a role holder with no second factor.');
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/secondFactor/again/password', ['password' => $password])), 'And the password stands in for nothing.');
+    }
+
+    public function test_on_a_development_machine_a_person_with_an_authenticator_brings_the_powers_back_with_the_password(): void
+    {
+        $made = $this->withAuthenticator();
+        $this->app->make(SystemAdmins::class)->make($made['person']);
+        $this->inEnvironment(EnvironmentName::Local);
+        $this->assertSame('/signIn/security', $this->pathOf($this->signInWithPassword($this->addressOf($made['person']))));
+        $sessions = $this->sessionsOf($made['person']);
+        $this->assertCount(1, $sessions);
+        [$headers, $client] = $this->tokenFor($sessions[0]);
+        $this->travel($this->settings->integer(SignInSettings::ROLE_POWERS_IDLE_SECONDS) + 60)->seconds();
+        $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+
+        $this->browse('GET', $this->againAddress($client))->assertStatus(200)->assertSee('enter your password to restore admin access');
+        $back = $this->browse('POST', '/signIn/secondFactor/again/password', ['password' => self::PASSWORD]);
+
+        $this->assertSame($client->redirect_uris[0].'?'.http_build_query(['state' => self::STATE]), (string) $back->headers->get('Location'));
+        $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(200);
     }
 
     public function test_the_sample_admins_password_held_after_too_many_wrong_ones_proves_nothing_and_is_told_to_wait(): void

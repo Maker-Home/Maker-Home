@@ -126,7 +126,7 @@ abstract class FrontendSecondFactorStepTestCase extends FirstPartyTestCase
      * @param  string  $step  `signIn` or `link`.
      * @return TestResponse<Response>
      */
-    protected function answer(?string $handle, string $way, string $answer, string $step = 'signIn'): TestResponse
+    protected function answer(?string $handle, string $way, #[\SensitiveParameter] string $answer, string $step = 'signIn'): TestResponse
     {
         return $this->callOperation('POST', self::ANSWER, ['step' => $step, 'way' => $way, 'answer' => $answer], $this->frontend->headers($handle));
     }

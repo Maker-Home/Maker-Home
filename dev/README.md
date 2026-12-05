@@ -30,7 +30,7 @@ On a database that is already installed, `./mh db load-samples` loads the sample
 
 ## Signing in
 
-Open <https://frontend.localhost:8191/>, press Sign in, and type `admin` as the address and `admin` as the password. That is the sample admin, who exists on a development machine only (`docs/design.md` OPS-37).
+Open <https://frontend.localhost:8191/>, press Sign in, and type `admin` as the address and `admin` as the password. That is the sample admin, who exists on a development machine only (`docs/design.md` OPS-37). No one is asked for a second factor on a development machine: a password alone signs anyone in.
 
 A sign-in lands on the member's home, and the switch in the header leads to the admin pages. How the frontend signs a person in is `docs/design.md` D199.
 

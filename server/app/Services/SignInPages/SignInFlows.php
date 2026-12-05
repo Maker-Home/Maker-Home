@@ -88,7 +88,7 @@ final readonly class SignInFlows
      * @param  SignIns  $signIns  Signs the browser in.
      * @param  LinkAsks  $asks  Asks for a link.
      * @param  SampleAdmin  $sampleAdmin  The short name a developer's machine takes for its sample admin.
-     * @param  DevelopmentSignIns  $development  Whether it is the sample admin's sign-in there.
+     * @param  DevelopmentSignIns  $development  Whether a sign-in by password is a development sign-in here.
      * @param  KnownBrowsers  $known  Whether the browser has signed in with an address before.
      * @param  KeyAttemptLimits  $keyLimits  The numbers a frontend's key is held to.
      * @param  SignInLinkLimits  $linkLimits  The counts by target of a link asked through a key.
@@ -176,7 +176,7 @@ final readonly class SignInFlows
         if ($checked === PasswordCheck::TooShort) {
             return new Refusal(RefusalCode::PasswordTooShort, PasswordChecks::TOO_SHORT, 'The password is shorter than the account now asks; a reset link sets a new one.', ['password' => PasswordChecks::TOO_SHORT]);
         }
-        if ($this->development->appliesTo($person, $password)) {
+        if ($this->development->standsInForSecondFactor()) {
             return $this->signIns->developmentSignIn($request, $person);
         }
 
@@ -437,7 +437,7 @@ final readonly class SignInFlows
         $factorSetUpMeanwhile = false;
         try {
             $outcome = $this->connections->connection()->transaction(function () use ($link, $person, $password, $request, $secondFactor, &$factorSetUpMeanwhile): ?SignInOutcome {
-                if ($secondFactor === null) {
+                if ($secondFactor === null && ! $this->development->standsInForSecondFactor()) {
                     $this->factors->lockFor($person);
                     if ($this->factors->isSetUp($person)) {
                         $factorSetUpMeanwhile = true;
