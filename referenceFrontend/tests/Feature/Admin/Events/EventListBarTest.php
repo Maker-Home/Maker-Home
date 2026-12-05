@@ -53,7 +53,7 @@ final class EventListBarTest extends EventsScreenTestCase
 
         $html = (string) $this->get('/admin/events')->assertOk()->getContent();
 
-        $this->assertSame([['state' => 'draft,published,private,canceled', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/events'), 'query'), 'Nothing narrows the list that its address does not say: every state is asked, since the list without one is the calendar.');
+        $this->assertSame([['datePreset' => 'thisMonth', 'state' => 'draft,published,private,canceled', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/events'), 'query'), 'With no days set the list opens on this month; nothing else narrows it that its address does not say: every state.');
         $this->assertStringContainsString('Safety class one', $html, 'A draft is listed.');
         $this->assertStringContainsString('A private booking', $html, 'A private event is listed.');
         foreach (['/api/v1/eventCategories', '/api/v1/courses', '/api/v1/areas'] as $catalogue) {
@@ -118,7 +118,7 @@ final class EventListBarTest extends EventsScreenTestCase
 
         $html = (string) $this->get('/admin/events?audience=members&courseId='.self::COURSE.'&areaId='.A::id('areaOne').'&needsTeacher=yes')->assertOk()->getContent();
 
-        $this->assertSame(['state' => 'draft,published,private,canceled', 'audience' => 'members', 'courseId' => self::COURSE, 'areaId' => A::id('areaOne'), 'needsTeacher' => 'true', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
+        $this->assertSame(['datePreset' => 'thisMonth', 'state' => 'draft,published,private,canceled', 'audience' => 'members', 'courseId' => self::COURSE, 'areaId' => A::id('areaOne'), 'needsTeacher' => 'true', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
         $this->assertStringContainsString('>Course: Sample course', self::between($html, 'data-testid="pill-courseId"', '</details>'));
         $this->assertStringContainsString('>Area: Area one', self::between($html, 'data-testid="pill-areaId"', '</details>'));
         $this->assertStringContainsString('>Needs a teacher: Yes', self::between($html, 'data-testid="pill-needsTeacher"', '</details>'));
@@ -132,7 +132,7 @@ final class EventListBarTest extends EventsScreenTestCase
 
         $html = (string) $this->get('/admin/events?search=Laser+night&needsTeacher=yes')->assertOk()->getContent();
 
-        $this->assertSame(['state' => 'draft,published,private,canceled', 'needsTeacher' => 'true', 'search' => 'Laser night', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
+        $this->assertSame(['datePreset' => 'thisMonth', 'state' => 'draft,published,private,canceled', 'needsTeacher' => 'true', 'search' => 'Laser night', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
         $this->assertMatchesRegularExpression('#<input type="search" class="form-control" id="bar-search" name="search" value="Laser night" placeholder="Name"#', self::between($html, 'data-testid="listSearch"', '</div>'));
     }
 

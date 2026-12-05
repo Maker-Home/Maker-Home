@@ -14,6 +14,7 @@ use App\ApiClient\Refusal;
 use App\Support\Admin\Events\EventStates;
 use App\Support\Admin\Events\EventWords;
 use App\Support\Admin\Lists\BuiltInView;
+use App\Support\Admin\Lists\DatePreset;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
@@ -99,7 +100,22 @@ final readonly class EventList implements NeighborsRead
     }
 
     /**
-     * A page of the list.
+     * The preset the API is asked for: the address's, or This month where the address sets neither a
+     * preset nor a day, so the list opens on this month and not on the oldest event (ADM-1).
+     *
+     * @param  ListQuery  $query  The list's query.
+     * @return ?DatePreset Null where the address sets a day.
+     */
+    public function preset(ListQuery $query): ?DatePreset
+    {
+        $preset = $query->preset('datePreset');
+        $unset = $query->get('from') === null && $query->get('until') === null;
+
+        return $preset ?? ($unset ? DatePreset::of('thisMonth') : null);
+    }
+
+    /**
+     * A page of the list: of this month where the address sets neither a preset nor a day.
      *
      * @param  ListQuery  $query  The list's query, its page included.
      */
@@ -110,7 +126,7 @@ final readonly class EventList implements NeighborsRead
             audience: EventAudience::tryFrom($query->get('audience') ?? ''),
             from: $query->get('from'),
             until: $query->get('until'),
-            datePreset: $query->preset('datePreset')?->value,
+            datePreset: $this->preset($query)?->value,
             categoryId: $query->get('categoryId'),
             courseId: $query->get('courseId'),
             areaId: $query->get('areaId'),
@@ -138,7 +154,7 @@ final readonly class EventList implements NeighborsRead
             audience: EventAudience::tryFrom($query->get('audience') ?? ''),
             from: $query->get('from'),
             until: $query->get('until'),
-            datePreset: $query->preset('datePreset')?->value,
+            datePreset: $this->preset($query)?->value,
             categoryId: $query->get('categoryId'),
             courseId: $query->get('courseId'),
             areaId: $query->get('areaId'),
