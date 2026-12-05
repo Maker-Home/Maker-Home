@@ -14,8 +14,10 @@
 # here, so that its folder is still made with its own narrow permissions when the pair is first made.
 /server/storage/signIn/
 
-# What test runs leave: the last run's log, the coverage report, PHPUnit's cache.
+# What test runs leave: the last run's log, the coverage report, PHPUnit's cache, and what the server's
+# integration suite keeps of its runs beside each other: each run's log and the timing record.
 /server/tests/testLog
+/server/storage/testing/
 /server/tests/coverage/
 /referenceFrontend/tests/testLog
 /referenceFrontend/tests/coverage/

@@ -14,7 +14,10 @@ namespace App\Console\Front;
  * and `integration` name the suites `Unit` and `Feature`. The whole run asks for a coverage report when a
  * coverage driver is there; a named suite runs without one. Arguments after the suite go to PHPUnit
  * unchanged. Without a coverage report the frontend's suites, and the server's unit suite named alone,
- * run their test classes beside each other, as the rule tests do, and end with the counts added up. It brings
+ * run their test classes beside each other, as the rule tests do, and end with the counts added up. The
+ * server's integration suite runs as several runs beside each other, each with its own database, wherever a
+ * run reaches it with no more than choosing options or folders under it ({@see FeatureRuns}): half the
+ * machine's processors, at most sixteen, or as many as `--runs N` says, `--runs 1` being one run. It brings
  * `vendor/` up to the lock file first. `sandbox` runs the group of tests that call the outside systems' own test systems,
  * which no other run includes, and `stage` the group that brings the browser stage's holder up for real,
  * which no other run includes either. The server's suites handed to its container are told the host and
@@ -57,6 +60,9 @@ final readonly class TestCommand
      */
     private const array CHOOSING = ['--testsuite', '--filter', '--exclude-filter', '--group', '--exclude-group'];
 
+    /** The server's integration suite in runs beside each other. */
+    private FeatureRuns $featureRuns;
+
     /**
      * @param  Workplace  $workplace  Where PHPUnit runs.
      * @param  HostFacts  $host  Whether this PHP has a coverage driver.
@@ -68,7 +74,9 @@ final readonly class TestCommand
         private HostFacts $host,
         private Terminal $terminal,
         private ?BrowserTestRunner $browserTests,
-    ) {}
+    ) {
+        $this->featureRuns = new FeatureRuns($workplace, $terminal);
+    }
 
     /**
      * Run one of the test commands.
@@ -100,16 +108,51 @@ final readonly class TestCommand
      */
     private function phpunit(array $arguments): int
     {
+        $runs = $this->takeRuns($arguments);
+        if ($runs === null) {
+            return ExitCode::Error->value;
+        }
         $only = self::PROJECT_WORDS[$arguments[0] ?? ''] ?? null;
         if ($only !== null) {
             $arguments = array_slice($arguments, 1);
         }
         $suite = self::SUITES[$arguments[0] ?? ''] ?? null;
         if ($suite !== null) {
-            return $this->runSuites(['--testsuite', $suite, ...array_slice($arguments, 1)], false, $only);
+            return $this->runSuites(['--testsuite', $suite, ...array_slice($arguments, 1)], false, $only, $runs);
         }
 
-        return $this->runSuites($arguments, ! in_array('--no-coverage', $arguments, true), $only);
+        return $this->runSuites($arguments, ! in_array('--no-coverage', $arguments, true), $only, $runs);
+    }
+
+    /**
+     * Take `--runs N` out of the arguments: how many runs beside each other the integration suite goes in.
+     * The default where it is not given is half the machine's processors ({@see FeatureRuns::defaultRuns()}).
+     *
+     * @param  list<string>  $arguments  The arguments, without `--runs` once taken.
+     * @return ?int The number of runs; null for a value that is not a whole number above nought, which is said.
+     */
+    private function takeRuns(array &$arguments): ?int
+    {
+        $runs = FeatureRuns::defaultRuns($this->host->processorCount());
+        $kept = [];
+        for ($index = 0; $index < count($arguments); $index++) {
+            $argument = $arguments[$index];
+            if ($argument !== '--runs' && ! str_starts_with($argument, '--runs=')) {
+                $kept[] = $argument;
+
+                continue;
+            }
+            $value = $argument === '--runs' ? ($arguments[++$index] ?? '') : substr($argument, strlen('--runs='));
+            if (preg_match('/^[1-9]\d*$/', $value) !== 1) {
+                $this->terminal->error("mh test: --runs takes a whole number above nought, not '{$value}'.");
+
+                return null;
+            }
+            $runs = (int) $value;
+        }
+        $arguments = $kept;
+
+        return $runs;
     }
 
     /**
@@ -118,10 +161,13 @@ final readonly class TestCommand
      * @param  list<string>  $arguments  Arguments for PHPUnit.
      * @param  bool  $coverage  Whether to ask for a coverage report.
      * @param  ?string  $only  The one project's folder to run, or null for every project.
+     * @param  ?int  $runs  How many runs beside each other the server's integration suite goes in; null for
+     *                      the default.
      * @return int The first failing exit code, or 0.
      */
-    private function runSuites(array $arguments, bool $coverage, ?string $only = null): int
+    private function runSuites(array $arguments, bool $coverage, ?string $only = null, ?int $runs = null): int
     {
+        $runs ??= FeatureRuns::defaultRuns($this->host->processorCount());
         $projects = array_values(array_filter(self::PROJECTS, fn (string $project): bool => ($only === null || $project === $only) && is_file($this->workplace->root.'/'.$project.'/phpunit.xml')));
         $narrowed = count($projects) > 1 && $this->narrows($arguments);
         $matched = false;
@@ -140,7 +186,9 @@ final readonly class TestCommand
                 $this->terminal->line('This PHP has no coverage driver, so the run has no coverage report.');
             }
             $this->terminal->line("Running the {$project} suites.");
-            $exit = $report === [] && $this->runsBesideEachOther($project, $arguments) ? $this->runBesideEachOther($project, $arguments, $environment) : null;
+            $shape = $project === self::PROJECTS[0] && $runs > 1 ? FeatureRuns::shape($arguments) : null;
+            $exit = $shape !== null ? $this->runServerInRuns($shape, $arguments, $environment, $report !== [], $runs) : null;
+            $exit ??= $report === [] && $this->runsBesideEachOther($project, $arguments) ? $this->runBesideEachOther($project, $arguments, $environment) : null;
             $exit ??= $this->workplace->run(['php', 'vendor/bin/phpunit', ...$report, ...$arguments], $project, $environment);
             if ($exit !== 0) {
                 return $exit;
@@ -156,6 +204,40 @@ final readonly class TestCommand
         }
 
         return ExitCode::Success->value;
+    }
+
+    /**
+     * The server's suites with its integration suite in runs beside each other ({@see FeatureRuns}): for a
+     * whole run the unit suite first, as it runs alone, stopping there if it fails. With coverage each writes
+     * its coverage, and the one report is made of them all.
+     *
+     * @param  string  $shape  {@see FeatureRuns::BOTH} or {@see FeatureRuns::FEATURE}.
+     * @param  list<string>  $arguments  Arguments for PHPUnit.
+     * @param  array<string, string>  $environment  Variables to set for each run.
+     * @param  bool  $coverage  Whether to make a coverage report.
+     * @param  int  $runs  How many runs at most.
+     * @return int The first failing exit code, or 0.
+     */
+    private function runServerInRuns(string $shape, array $arguments, array $environment, bool $coverage, int $runs): int
+    {
+        $project = self::PROJECTS[0];
+        $chosen = FeatureRuns::withoutSuite($arguments);
+        $this->featureRuns->prepare();
+        if ($shape === FeatureRuns::BOTH) {
+            $unit = ['--testsuite', self::SUITES['unit'], ...$chosen];
+            $exit = $coverage
+                ? $this->workplace->run(['php', 'vendor/bin/phpunit', '--coverage-php', FeatureRuns::RUNS_FOLDER.'/unit.cov', ...$unit], $project, $environment)
+                : ($this->runBesideEachOther($project, $unit, $environment) ?? $this->workplace->run(['php', 'vendor/bin/phpunit', ...$unit], $project, $environment));
+            if ($exit !== 0) {
+                return $exit;
+            }
+        }
+        $exit = $this->featureRuns->run($chosen, $runs, $environment, $coverage);
+        if ($exit !== 0 || ! $coverage) {
+            return $exit;
+        }
+
+        return $this->featureRuns->mergeCoverage($environment);
     }
 
     /**
@@ -628,7 +710,7 @@ final readonly class TestCommand
         if ($given !== null) {
             $this->terminal->error("mh test: there is no test command '{$given}'.");
         }
-        $this->terminal->line('mh test phpunit [server|frontend] [unit|integration] [PHPUnit arguments]');
+        $this->terminal->line('mh test phpunit [server|frontend] [unit|integration] [--runs N] [PHPUnit arguments]');
         $this->terminal->line('mh test go | mh test rules | mh test sandbox | mh test stage | mh test e2e [project] | mh test all');
 
         return $given === null ? ExitCode::Success->value : ExitCode::Error->value;

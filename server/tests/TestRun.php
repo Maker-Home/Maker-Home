@@ -21,7 +21,8 @@ namespace Tests;
  * - for a test whose world must hold nothing another test left, a database beside it, `<run's name><hex>`,
  *   made empty on asking and dropped when the test is done or the run ends ({@see self::besideDatabase()}).
  *
- * Nothing a run makes outlives it. The run holds a lock for its whole life: an exclusive file lock on
+ * Nothing a run makes outlives it, a database a test made beside the run's among them: any database of the
+ * run's name and a suffix is the run's. The run holds a lock for its whole life: an exclusive file lock on
  * `run.lock` in its temp directory, taken before the directory has the run's name and let go only once
  * the directory is gone, and, once it has a database, a PostgreSQL advisory lock of its name on a
  * connection of its own. The operating system and the database server drop both the moment the
@@ -215,7 +216,9 @@ final class TestRun
         $found = $connection->prepare("SELECT datname FROM pg_database WHERE datname LIKE 'mh\\_testrun\\_%' AND datname <> :own");
         $found->execute(['own' => $this->name]);
         foreach ($found->fetchAll(\PDO::FETCH_COLUMN) as $otherName) {
-            if (! is_string($otherName) || preg_match('/^'.self::PREFIX.'[0-9a-f]+$/', $otherName) !== 1) {
+            // A run's name is hex after the prefix; a database a test made beside it adds letters or hex of the
+            // test's own, and is reaped as the run's is, under the lock of its own name.
+            if (! is_string($otherName) || preg_match('/^'.self::PREFIX.'[0-9a-z]+$/', $otherName) !== 1) {
                 continue;
             }
             if (! $this->tryLock($connection, $otherName)) {
@@ -327,8 +330,15 @@ final class TestRun
         }
         if ($this->databaseLock !== null) {
             try {
-                foreach ($this->besideDatabases as $beside) {
-                    $this->databaseLock->exec('DROP DATABASE IF EXISTS '.$this->quoted($beside).' WITH (FORCE)');
+                // Every database of the run's name and a suffix is the run's: those made beside it here, and any a
+                // test made beside it whose own clean-up was never reached, as when a signal ends the run inside
+                // the test's work, since exit() skips a finally block.
+                $found = $this->databaseLock->prepare('SELECT datname FROM pg_database WHERE starts_with(datname, :own) AND datname <> :name');
+                $found->execute(['own' => $this->name, 'name' => $this->name]);
+                foreach ([...$this->besideDatabases, ...$found->fetchAll(\PDO::FETCH_COLUMN)] as $beside) {
+                    if (is_string($beside) && preg_match('/^'.preg_quote($this->name, '/').'[0-9a-z]+$/', $beside) === 1) {
+                        $this->databaseLock->exec('DROP DATABASE IF EXISTS '.$this->quoted($beside).' WITH (FORCE)');
+                    }
                 }
                 $this->databaseLock->exec('DROP DATABASE IF EXISTS '.$this->quoted($this->name).' WITH (FORCE)');
             } catch (\PDOException $failure) {

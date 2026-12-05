@@ -308,7 +308,7 @@ final class TestCommandTest extends TestCase
         ], $processes->commandLines());
     }
 
-    public function test_the_servers_unit_suite_alone_runs_beside_each_other_told_the_terminal_and_its_integration_suite_as_one(): void
+    public function test_the_servers_unit_suite_alone_runs_beside_each_other_told_the_terminal_and_its_integration_suite_in_one_run_is_one(): void
     {
         mkdir($this->checkout.'/referenceFrontend');
         touch($this->checkout.'/referenceFrontend/phpunit.xml');
@@ -319,7 +319,7 @@ final class TestCommandTest extends TestCase
         $test = $this->command($processes, new FixedHostFacts([], '1000:1000', false, [], 'server-host', 'operator', processors: 4), $terminal);
 
         $this->assertSame(0, $test->run(['phpunit', 'server', 'unit']));
-        $this->assertSame(0, $test->run(['phpunit', 'server', 'integration']));
+        $this->assertSame(0, $test->run(['phpunit', 'server', 'integration', '--runs', '1']));
 
         $server = 'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e MH_OPERATOR_HOST=server-host -e MH_OPERATOR_ACCOUNT=operator -w /srv/makerhome/server mh-server php vendor/bin/phpunit';
         $this->assertSame([
@@ -328,6 +328,35 @@ final class TestCommandTest extends TestCase
             "{$server} --testsuite Feature",
         ], array_slice($processes->commandLines(), 1));
         $this->assertStringContainsString("Tests: 3, Assertions: 3.\nOK\n", $terminal->output());
+    }
+
+    public function test_the_integration_suite_runs_in_runs_beside_each_other_dealt_out_by_the_record_and_adds_them_up(): void
+    {
+        copy(dirname(__DIR__, 4).'/phpunit.xml', $this->checkout.'/server/phpunit.xml');
+        mkdir($this->checkout.'/server/storage/testing', 0700, true);
+        file_put_contents($this->checkout.'/server/storage/testing/featureTiming.xml', '<testsuites><testsuite name="Feature">'
+            .'<testcase name="test_one" class="Tests\Feature\ATest" time="50"/><testcase name="test_one" class="Tests\Feature\BTest" time="20"/>'
+            .'<testcase name="test_one" class="Tests\Feature\CTest" time="20"/></testsuite></testsuites>');
+        $failure = "There was 1 failure:\n\n1) Tests\\Feature\\CTest::test_one with data set \"a\"\nThe page said no.\n\nFAILURES!\nTests: 1, Assertions: 1, Failures: 1.\n";
+        $processes = new RecordingProcessRunner([0, 1], [
+            $this->listing('Tests\\Feature\\ATest::test_one', 'Tests\\Feature\\BTest::test_one', 'Tests\\Feature\\CTest::test_one"a"', 'Tests\\Feature\\CTest::test_one"b"'),
+        ], ["OK (1 test, 4 assertions)\n", $failure]);
+        $terminal = new MemoryTerminal;
+
+        $exit = $this->command($processes, new FixedHostFacts(['pdo_pgsql'], processors: 4), $terminal)->run(['phpunit', 'server', 'integration', '--group', 'slow']);
+
+        $this->assertSame(1, $exit);
+        $lines = $processes->commandLines();
+        $this->assertSame('php vendor/bin/phpunit --list-tests --testsuite Feature --group slow', $lines[0]);
+        $this->assertMatchesRegularExpression('#^php vendor/bin/phpunit --configuration storage/testing/phpunit\.[\w-]+\.1\.xml --no-progress --log-junit storage/testing/runs/1\.xml --group slow$#', $lines[1]);
+        $this->assertMatchesRegularExpression('#--configuration storage/testing/phpunit\.[\w-]+\.2\.xml .*runs/2\.xml --group slow$#', $lines[2]);
+        // The written configurations go when the runs end.
+        $this->assertSame([], glob($this->checkout.'/server/storage/testing/phpunit.*'));
+        $this->assertSame($failure, file_get_contents($this->checkout.'/server/storage/testing/runs/2.log'));
+        $output = $terminal->output();
+        $this->assertStringContainsString('3 test classes of the integration suite in 2 runs beside each other, dealt out by the time each took in the last run.', $output);
+        $this->assertStringContainsString("Run 1: OK (1 test, 4 assertions) in 0.0s\nRun 2: Tests: 1, Assertions: 1, Failures: 1. in 0.0s\n", $output);
+        $this->assertStringEndsWith("Tests: 2, Assertions: 5, Failures: 1, Errors: 0.\nFAILURES!\n  Tests\\Feature\\CTest::test_one with data set \"a\" (server/storage/testing/runs/2.log)\n", $output);
     }
 
     public function test_the_default_run_leaves_the_stage_group_out(): void
