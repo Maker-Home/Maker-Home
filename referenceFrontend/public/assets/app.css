@@ -6663,6 +6663,8 @@ body.mh-devbar-on .mh-up {
     gap: 0.5rem;
     max-width: 100%;
     vertical-align: middle;
+    /* A name stays on one line beside its picture; the column grows for it, as a name column does. */
+    white-space: nowrap;
 }
 
 .mh-person > .avatar {
