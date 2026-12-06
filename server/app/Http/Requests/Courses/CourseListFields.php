@@ -12,9 +12,9 @@ use Illuminate\Validation\Rule;
 
 /**
  * The fields that say which courses a list of them keeps and in what order (docs/design.md ADM-1, API-5,
- * EVT-17, EVT-18, REP-10, EVT-41, CERT-11): words to search for in the name, whether a class is coming,
+ * EVT-17, EVT-18, REP-10, EVT-41, CERT-11, EVT-29): words to search for in the name, whether a class is coming,
  * whether it needs a teacher, whether it is meeting demand, whether it needs more instructors, a person on
- * its list of instructors and the order, each optional, as a list of courses and a course's place in it
+ * its list of instructors, a category it names and the order, each optional, as a list of courses and a course's place in it
  * both read them.
  */
 trait CourseListFields
@@ -33,6 +33,7 @@ trait CourseListFields
             'notMeetingDemand' => ['sometimes', new QueryBoolean],
             'needsMoreInstructors' => ['sometimes', new QueryBoolean],
             'instructorId' => ['sometimes', 'string', EventFields::ID_PATTERN],
+            'categoryId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'sort' => ['sometimes', Rule::enum(CourseSort::class)],
             ...RetiredFilter::rules(),
         ];
@@ -89,6 +90,16 @@ trait CourseListFields
     public function instructorId(): ?string
     {
         $id = $this->validated('instructorId');
+
+        return is_string($id) ? $id : null;
+    }
+
+    /**
+     * Only the courses that name the category of this public id; null for any.
+     */
+    public function categoryId(): ?string
+    {
+        $id = $this->validated('categoryId');
 
         return is_string($id) ? $id : null;
     }

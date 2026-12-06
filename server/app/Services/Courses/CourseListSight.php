@@ -8,8 +8,11 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAudience;
+use App\Models\Courses\Course;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\Courses\CourseForAudience;
 use App\Support\Courses\CoursesFor;
 use App\Support\Refusal;
 
@@ -23,7 +26,8 @@ use App\Support\Refusal;
  * any other caller is refused as a missing permission is, and the refusal is counted as a security event
  * once the operation's transaction has ended, so its rollback does not take the count. A caller who holds
  * the permission for every course is shown them all; anyone else the courses of the audiences the
- * permission function answers they are in.
+ * permission function answers they are in. A caller nobody signed in, a visitor, is shown the courses for
+ * everyone whole and those for members short ({@see visitorsAudiences()}).
  */
 final readonly class CourseListSight
 {
@@ -81,6 +85,50 @@ final readonly class CourseListSight
         }
 
         return array_values(array_filter(EventAudience::cases(), fn (EventAudience $audience): bool => $this->permissions->forRecord($caller, [Permission::EventsCourseView, Permission::EventsCourseMineView], new CoursesFor($audience)) === true));
+    }
+
+    /**
+     * The audiences whose courses a caller nobody signed in is listed, each whole or short (docs/design.md
+     * POR-8, EVT-2): to such a caller who does not hold the permission for every course, the courses for
+     * everyone whole, and those of every other audience short, as the calendar lists an event for members;
+     * to any other caller, the audiences the permission function answers, each whole, and none short.
+     *
+     * @param  Caller  $caller  The caller.
+     * @param  ?list<EventAudience>  $reached  What {@see audiencesOf()} answered the caller.
+     * @return array{whole: ?list<EventAudience>, short: list<EventAudience>} The audiences listed whole, null for every one, and those listed short.
+     */
+    public function visitorsAudiences(Caller $caller, ?array $reached): array
+    {
+        if ($reached === null || $caller->signedInPersonId() !== null) {
+            return ['whole' => $reached, 'short' => []];
+        }
+        $whole = in_array(EventAudience::Everyone, $reached, true) ? $reached : [...$reached, EventAudience::Everyone];
+
+        return ['whole' => $whole, 'short' => array_values(array_filter(EventAudience::cases(), static fn (EventAudience $audience): bool => ! in_array($audience, $whole, true)))];
+    }
+
+    /**
+     * Whether a caller reads one course by its id (docs/design.md EVT-17, POR-8): a caller who holds the
+     * permission to read or to manage every course reads any; anyone else, a visitor too, reads a course not
+     * retired that is for everyone, and one for members where the permission function says they can come to
+     * it. A retired course is answered to anyone else as an id that names none.
+     *
+     * @param  Caller  $caller  The caller.
+     * @param  Course|CourseForAudience  $named  The course the path names: a retired one as its plain record.
+     * @return true|Refusal A refusal with code `notFound` for a retired course; for a course for members, the
+     *                      permission function's: `audienceExcludes` to a person outside its audience, or
+     *                      `permissionMissing` to a caller nobody signed in.
+     */
+    public function readsCourse(Caller $caller, Course|CourseForAudience $named): true|Refusal
+    {
+        if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseView) === true || $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseEdit) === true) {
+            return true;
+        }
+        if (! $named instanceof CourseForAudience) {
+            return StandardRefusals::notFound();
+        }
+
+        return $named->course->audience === EventAudience::Everyone ? true : $this->permissions->forRecord($caller, [Permission::EventsCourseView, Permission::EventsCourseMineView], $named);
     }
 
     /**

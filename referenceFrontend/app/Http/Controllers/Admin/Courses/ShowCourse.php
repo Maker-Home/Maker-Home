@@ -125,7 +125,7 @@ final readonly class ShowCourse
      */
     public function __invoke(Request $request, string $courseId): Response
     {
-        $unopened = $this->pages->unlessRoleGives('readCourse', 'Course');
+        $unopened = $this->pages->unlessRoleGives('readCourseNeighbors', 'Course');
         if ($unopened !== null) {
             return $unopened;
         }
@@ -172,9 +172,9 @@ final readonly class ShowCourse
             'accessChoices' => $this->accessChoices->aroundAnswered($course->access, $course->lengthSeconds, $askedAreas?->answer(), $askedTools?->answer()),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
             'taxChoices' => $this->taxClasses->choicesAnswered($askedTaxTable?->answer()),
-            'documentRows' => CarriedDocuments::withoutAgreements($this->documents->rows($course->documents, $request, $askedDocuments), $course->documents),
-            'documentsCarried' => CarriedDocuments::carriedApart($course->documents),
-            'itemRows' => $this->items->rowsAnswered($course->itemIds, $request, $askedItems?->answer()),
+            'documentRows' => CarriedDocuments::withoutAgreements($this->documents->rows($course->documents ?? [], $request, $askedDocuments), $course->documents ?? []),
+            'documentsCarried' => CarriedDocuments::carriedApart($course->documents ?? []),
+            'itemRows' => $this->items->rowsAnswered($course->itemIds ?? [], $request, $askedItems?->answer()),
             'itemsListed' => ListedItemsChoice::listed($course->itemIds),
             'itemsWhyOff' => $this->items->mayChoose() ? null : NoPermission::WORDS,
             'pay' => $pay,

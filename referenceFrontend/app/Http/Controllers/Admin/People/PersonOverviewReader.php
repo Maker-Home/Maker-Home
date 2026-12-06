@@ -176,7 +176,8 @@ final class PersonOverviewReader implements PooledReader
         }
         if ($person->included?->certificationHoldings !== null && $this->access->mayCall('listPersonRequirements')) {
             $this->entering = $this->pool->listPersonRequirements($person->id);
-            if ($this->access->mayCall('readCourse')) {
+            // readCourse is public; what this card draws of a course is read for a holder of what readCourseNeighbors asks, the permission to read every course.
+            if ($this->access->mayCall('readCourseNeighbors')) {
                 foreach (self::coming($person) as $registration) {
                     $courseId = $registration->course?->id;
                     if ($courseId !== null && ! isset($this->comingCourses[$courseId])) {
@@ -218,7 +219,7 @@ final class PersonOverviewReader implements PooledReader
         foreach (array_reverse(self::coming($person)) as $registration) {
             $asked = $registration->course === null ? null : ($this->comingCourses[$registration->course->id] ?? null);
             $course = $asked?->answer();
-            $grants = $course instanceof Course ? array_map(static fn (Reference $certification): string => $certification->id, $course->grantedCertifications) : [];
+            $grants = $course instanceof Course ? array_map(static fn (Reference $certification): string => $certification->id, $course->grantedCertifications ?? []) : [];
             if (array_intersect($grants, $required) !== []) {
                 return ['state' => 'registered', 'event' => $registration->event->name, 'startsAt' => $registration->eventStartsAt];
             }

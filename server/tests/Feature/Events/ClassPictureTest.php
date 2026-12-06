@@ -26,8 +26,8 @@ use Tests\Support\Files\LocalStorageInTest;
  * A class's picture is its course's (docs/design.md EVT-1, EVT-38, P6): every answer of a class that
  * carries a picture carries its course's, under the course picture's id, read through its course at each
  * answer, with no statement more for a longer list; the class's own addresses give it to exactly those who
- * read the class whole and to the admins who read every event; a reader of the course reads it at the
- * course's address, and an earlier id is not found. A class has no picture of its own: setting or removing
+ * read the class whole and to the admins who read every event; anyone reads it at the course's address
+ * while the course is offered (POR-8), and an earlier id is not found. A class has no picture of its own: setting or removing
  * one is refused, a repeat of a class and a class started from another copy none, and a draft given a
  * course loses its own. On a local disk store of files of the test's own.
  */
@@ -121,14 +121,14 @@ final class ClassPictureTest extends EventsTestCase
         $other = $this->courseFor();
         $otherPicture = $this->pictureOf($other, self::png(2, 2));
 
-        $this->assertSame($bytes, $this->readAsVisitor($class, $picture->public_id)->assertStatus(200)->streamedContent(), 'A visitor, who may not read the course, reads it at the class\'s address.');
+        $this->assertSame($bytes, $this->readAsVisitor($class, $picture->public_id)->assertStatus(200)->streamedContent(), 'A visitor reads it at the class\'s address.');
         $this->readAsVisitor($class, $earlier->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->readAsVisitor($class, $otherPicture->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->readAsVisitor($draft, $picture->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertSame($bytes, $this->callOperation('GET', '/api/v1/managedEvents/'.$draft->public_id.'/pictures/'.$picture->public_id, headers: $this->admin)->assertStatus(200)->streamedContent(), 'The admins who read every event read a draft\'s.');
     }
 
-    public function test_a_reader_of_the_course_reads_its_picture_and_an_earlier_id_is_not_found(): void
+    public function test_anyone_reads_the_picture_of_a_course_offered_and_an_earlier_id_is_not_found(): void
     {
         $course = $this->courseFor(EventAudience::Members);
         $earlier = $this->pictureOf($course, self::png(2, 2));
@@ -143,8 +143,9 @@ final class ClassPictureTest extends EventsTestCase
         $this->assertSame($bytes, $file->streamedContent());
         $this->assertSame('image/png', $file->headers->get('Content-Type'));
         $this->callOperation('GET', $this->coursePath($course, $earlier->public_id), headers: $asMember)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', $this->coursePath($course, $picture->public_id), headers: $nonmember)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
-        $this->callOperation('GET', $this->coursePath($course, $picture->public_id))->assertStatus(401);
+        // A course's picture is given to anyone while it is not retired, as the list of courses shows a visitor every course by its picture (POR-8).
+        $this->assertSame($bytes, $this->callOperation('GET', $this->coursePath($course, $picture->public_id), headers: $nonmember)->assertStatus(200)->streamedContent());
+        $this->assertSame($bytes, $this->callOperation('GET', $this->coursePath($course, $picture->public_id))->assertStatus(200)->streamedContent());
     }
 
     public function test_a_classs_own_picture_is_refused_to_everyone_and_a_general_events_is_set(): void

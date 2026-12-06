@@ -22,14 +22,16 @@ final readonly class ClassDemandLinks
     public function __construct(private CurrentPerson $access, private UrlGenerator $urls) {}
 
     /**
-     * The address of each course's page, by its id; none where the person may not open courses.
+     * The address of each course's page, by its id; none where the person may not open courses: the page's
+     * readCourse is public, and answers what an admin's page draws only to a holder of what
+     * readCourseNeighbors asks.
      *
      * @param  list<?string>  $courseIds  The courses a tab names, null for a row that names none.
      * @return array<string, string>
      */
     public function courses(array $courseIds): array
     {
-        if (! $this->access->mayCall('readCourse')) {
+        if (! $this->access->mayCall('readCourseNeighbors')) {
             return [];
         }
         $links = [];

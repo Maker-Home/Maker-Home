@@ -4,81 +4,166 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Classes;
 
-use App\ApiClient\CalendarEvent as Answer;
+use App\ApiClient\CalendarNamed;
+use App\ApiClient\Course;
+use App\ApiClient\EventAudience;
+use App\ApiClient\Money;
+use App\ApiClient\PricingLevel;
 use App\Enums\CalendarSeats;
+use App\Http\Controllers\Admin\Courses\CourseWords;
+use App\Support\Admin\MoneyAmount;
 use App\Support\Calendar\CalendarEvent;
-use App\Support\Calendar\CalendarLines;
-use App\Support\Portal\CourseCard;
+use App\Support\Portal\ClassRequestWords;
 
 /**
- * One course's card on the visitor's Classes page (docs/design.md POR-8, EVT-2), from its coming classes
- * as listEvents answers them to a visitor. Every word is the calendar's line for the soonest class
- * ({@see CalendarLines}): who can come as its age marks, the price the visitor pays
- * and the member's small under it, and each class's seats as its line says them. Its mark is the first
- * category of the soonest class, or "Class". Each class is its day, written as the member's Classes page
- * writes a day ({@see CourseCard::DAY}), and the link to its own page. Nothing is worked out here.
+ * One course's card on the visitor's Classes page (docs/design.md POR-8, EVT-2, EVT-5, EVT-6), from the
+ * course as listCourses answers it to a visitor and, where it has a class coming, that class's line as the
+ * calendar draws it ({@see CalendarEvent}). Every fact is the server's; this chooses only the words.
+ *
+ * - **Whole:** one link to the course's own page; its picture where it has one; who can come as small
+ *   marks; its name; the first line of its description; when its next class starts, with the seats as the
+ *   calendar's dot and words where few are left or it is full, or "No dates scheduled" with "Ask for one";
+ *   and the price a visitor pays, with the member's small under it.
+ * - **Short**, a course for members answered in its short form: one link to signing in, which comes back to
+ *   the member's page of the course; its picture; "Members" and who can come; its name; "For members"; and
+ *   "Sign in or join to see dates and prices".
  */
-final class PublicCourseCard
+final readonly class PublicCourseCard
 {
-    /** @var list<array{href: string, day: string, seatsWords: ?string, seats: CalendarSeats}> Each coming class, the soonest first. */
-    public array $classes = [];
+    /** The mark of a course for members. */
+    public const string MEMBERS = 'Members';
+
+    /** The line of a course with no class coming. */
+    public const string NO_DATES = 'No dates scheduled';
+
+    /** What a course with no class coming offers. */
+    public const string ASK = 'Ask for one';
+
+    /** The line of a course for members, in place of its next class. */
+    public const string FOR_MEMBERS = 'For members';
+
+    /** The line of a course for members, in place of its price. */
+    public const string SIGN_IN = 'Sign in or join to see dates and prices';
 
     /**
-     * @param  string  $mark  The first category of the soonest class, or "Class".
-     * @param  string  $name  The course's name.
-     * @param  list<string>  $asks  Who can come: the age marks of the soonest class, in the server's words.
-     * @param  ?string  $price  The price a visitor pays; null where none is stated.
+     * @param  string  $id  The course's id.
+     * @param  string  $name  Its name.
+     * @param  string  $href  Where the card leads: the course's page, or signing in for a course for members.
+     * @param  bool  $whole  Whether the course was answered whole; false for one for members, in its short form.
+     * @param  ?array{path: string, width: int, height: int}  $picture  Its picture, at the address anyone may fetch; null for none.
+     * @param  list<array{id: string, name: string}>  $categories  Its categories, in the order the server gives them.
+     * @param  list<string>  $who  Who can come, each a small mark, "Members" first for a course for members.
+     * @param  ?string  $line  The first line of its description that holds words; null for none.
+     * @param  ?\DateTimeImmutable  $next  When its next class starts; null for none.
+     * @param  ?string  $seatsWords  How that class's seats stand, where few are left or it is full; null otherwise.
+     * @param  CalendarSeats  $seats  The dot beside those words.
+     * @param  ?string  $price  The price a visitor pays; null where it states none.
      * @param  ?string  $otherPrice  The member's price, small under it; null for none.
+     * @param  bool  $needsInstructors  Whether it needs more instructors (EVT-41).
      */
-    private function __construct(
-        public readonly string $mark,
-        public readonly string $name,
-        public readonly array $asks,
-        public readonly ?string $price,
-        public readonly ?string $otherPrice,
+    public function __construct(
+        public string $id,
+        public string $name,
+        public string $href,
+        public bool $whole,
+        public ?array $picture,
+        public array $categories,
+        public array $who,
+        public ?string $line,
+        public ?\DateTimeImmutable $next,
+        public ?string $seatsWords,
+        public CalendarSeats $seats,
+        public ?string $price,
+        public ?string $otherPrice,
+        public bool $needsInstructors,
     ) {}
 
     /**
-     * The card of a course, from its soonest class.
+     * The card of a course.
      *
-     * @param  Answer  $event  The soonest class, as listEvents answers it.
-     * @param  CalendarEvent  $line  Its line, as the calendar draws it.
+     * @param  Course  $course  The course, as listCourses answers it to a visitor.
+     * @param  string  $href  Where the card leads.
+     * @param  ?CalendarEvent  $nextLine  Its next class's line, as the calendar draws it; null where none is coming or the calendar does not list it.
      */
-    public static function of(Answer $event, CalendarEvent $line): self
+    public static function of(Course $course, string $href, ?CalendarEvent $nextLine): self
     {
+        $who = ClassRequestWords::whoCanCome($course->whoCanCome);
+        if ($course->whoCanCome->audience === EventAudience::Members) {
+            $who = [self::MEMBERS, ...array_values(array_filter($who, static fn (string $words): bool => $words !== ClassRequestWords::FOR_MEMBERS))];
+        }
+        $offered = CourseWords::offered($course->pricingLevels ?? []);
+        $several = count($offered) > 1;
+        $shownSeats = $nextLine !== null && in_array($nextLine->seats, [CalendarSeats::Few, CalendarSeats::Full], true);
+
         return new self(
-            $event->categories[0]->name ?? CourseCard::CLASS_MARK,
-            $event->course === null ? $event->title : $event->course->name,
-            $line->asks,
-            $line->price,
-            $line->otherPrice,
+            $course->id,
+            $course->name,
+            $href,
+            $course->whole,
+            $course->picture === null ? null : ['path' => ShowCoursePicture::path($course->id, $course->picture->id), 'width' => $course->picture->width, 'height' => $course->picture->height],
+            array_map(static fn (CalendarNamed $category): array => ['id' => $category->id, 'name' => $category->name], $course->categories),
+            $who,
+            self::firstLine($course->description),
+            $course->nextClass?->startsAt,
+            $shownSeats ? $nextLine->seatsWords : null,
+            $shownSeats ? $nextLine->seats : CalendarSeats::Plenty,
+            $several ? CourseWords::across($offered, 'nonmemberPrice') : self::amount($offered[0]->nonmemberPrice ?? null),
+            $several ? null : self::members($offered[0] ?? null),
+            $course->needsMoreInstructors === true,
         );
     }
 
     /**
-     * Add one coming class of the course.
-     *
-     * @param  CalendarEvent  $line  Its line, as the calendar draws it.
-     * @param  \DateTimeImmutable  $today  Today, in the organization's time zone, from which its next day is told.
+     * Whether it has a class coming.
      */
-    public function add(CalendarEvent $line, \DateTimeImmutable $today): void
+    public function scheduled(): bool
     {
-        $days = $line->days;
-        sort($days);
-        $from = $today->format('Y-m-d');
-        $next = $days[0];
-        foreach ($days as $day) {
-            if ($day >= $from) {
-                $next = $day;
-                break;
+        return $this->next !== null;
+    }
+
+    /**
+     * The first line of a description that holds words; null for none.
+     *
+     * @param  ?string  $description  The description, plain text.
+     */
+    private static function firstLine(?string $description): ?string
+    {
+        foreach (preg_split('/\R/', $description ?? '') ?: [] as $line) {
+            if (trim($line) !== '') {
+                return trim($line);
             }
         }
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $next, $today->getTimezone());
-        $this->classes[] = [
-            'href' => $line->href,
-            'day' => $date === false ? $next : $date->format(CourseCard::DAY),
-            'seatsWords' => $line->seatsWords,
-            'seats' => $line->seats,
-        ];
+
+        return null;
+    }
+
+    /**
+     * An amount as the card says it: "Free" for zero; null for none stated.
+     *
+     * @param  ?Money  $money  The amount.
+     */
+    private static function amount(?Money $money): ?string
+    {
+        return match (true) {
+            $money === null => null,
+            $money->amount === 0 => 'Free',
+            default => MoneyAmount::shown($money->amount, $money->currency),
+        };
+    }
+
+    /**
+     * The member's price under the visitor's: "Members $25", or "Members free"; null where the level states
+     * no member's price, or where both are free.
+     *
+     * @param  ?PricingLevel  $level  The one level offered.
+     */
+    private static function members(?PricingLevel $level): ?string
+    {
+        $members = $level?->memberPrice;
+        if ($members === null || ($members->amount === 0 && ($level->nonmemberPrice->amount ?? 0) === 0)) {
+            return null;
+        }
+
+        return $members->amount === 0 ? 'Members free' : 'Members '.MoneyAmount::shown($members->amount, $members->currency);
     }
 }

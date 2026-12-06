@@ -6,7 +6,6 @@ namespace App\Services\Places;
 
 use App\Http\Controllers\Api\Areas\ReadArea;
 use App\Http\Controllers\Api\Certifications\ReadCertification;
-use App\Http\Controllers\Api\Courses\ReadCourse;
 use App\Http\Controllers\Api\Hardware\ReadHardware;
 use App\Http\Controllers\Api\Tools\ReadTool;
 use App\Http\Resources\Areas\AreaRetirementPreview;
@@ -23,10 +22,12 @@ use App\Models\Hardware\Hardware;
 use App\Models\Registrations\Registration;
 use App\Models\Tools\Tool;
 use App\Services\Areas\RetireContents;
+use App\Services\Courses\CourseListSight;
 use App\Services\Events\EventAudiences;
 use App\Services\Events\EventBook;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
+use App\Support\Courses\CourseForAudience;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -44,12 +45,14 @@ final readonly class AreaRetirementPreviews
      * @param  ReadPermission  $reads  Whether the caller may read each record, as its read declares.
      * @param  EventAudiences  $audiences  Whether the caller reads every event.
      * @param  EventBook  $events  The title of each event.
+     * @param  CourseListSight  $courses  Whether the caller reads each course, as reading one answers it.
      */
     public function __construct(
         private RetireContents $contents,
         private ReadPermission $reads,
         private EventAudiences $audiences,
         private EventBook $events,
+        private CourseListSight $courses,
     ) {}
 
     /**
@@ -84,11 +87,11 @@ final readonly class AreaRetirementPreviews
             $this->part($caller, ReadHardware::class, $moves->hardware, static fn (Hardware $one): RetirementItem => new RetirementItem($one->publicId(), $one->name)),
             new ComingEventsPart(count($moves->comingEvents), $coming),
             new RetirementPart(count($moves->eventAccess), self::byName($eventAccess)),
-            $this->part($caller, ReadCourse::class, $moves->courseAccess, static fn (Course $one): RetirementItem => new RetirementItem($one->publicId(), $one->name)),
+            $this->coursePart($caller, $moves->courseAccess),
             $this->part($caller, ReadCertification::class, $moves->certifications, static fn (Certification $one): RetirementItem => new RetirementItem($one->publicId(), $one->name)),
             array_map(static fn (array $line): RetirementAgeLine => new RetirementAgeLine($line['fromAge'], $line['line']), $moves->ageLines ?? []),
             new RetirementPart(count($moves->eventUnlocks), self::byName($eventUnlocks)),
-            $this->part($caller, ReadCourse::class, $moves->courseUnlocks, static fn (Course $one): RetirementItem => new RetirementItem($one->publicId(), $one->name)),
+            $this->coursePart($caller, $moves->courseUnlocks),
             count($published),
             self::peopleRegistered($published),
         );
@@ -130,6 +133,25 @@ final readonly class AreaRetirementPreviews
         }
 
         return new RetirementPart(count($records), self::byName($items));
+    }
+
+    /**
+     * One part of courses: how many, and by name those the caller reads as reading one answers it, a course
+     * for everyone by anyone, which the read of a course decides in its own code ({@see CourseListSight::readsCourse()}).
+     *
+     * @param  Caller  $caller  Who is asking.
+     * @param  list<Course>  $courses  The courses that would move.
+     */
+    private function coursePart(Caller $caller, array $courses): RetirementPart
+    {
+        $items = [];
+        foreach ($courses as $course) {
+            if ($this->courses->readsCourse($caller, $course->retired_at === null ? new CourseForAudience($course) : $course) === true) {
+                $items[] = new RetirementItem($course->publicId(), $course->name);
+            }
+        }
+
+        return new RetirementPart(count($courses), self::byName($items));
     }
 
     /**

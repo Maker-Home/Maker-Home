@@ -10,6 +10,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\ClassRequests\ClassRequestsFrom;
 use App\Enums\CredentialType;
 use App\Models\Courses\Course;
+use App\Models\Courses\CourseCategoryLink;
 use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
@@ -30,7 +31,8 @@ use Tests\ApiTestCase;
  * id, the courses they can come to, a course for everyone always and a course for members as a member,
  * without what a class's registrations open or the certification its instructors hold. A retired course
  * is refused to the relationship. A visitor, a key alone and a token issued for one record never reach
- * one through it. Each course carries its next class and what it is to the caller's person, worked out by
+ * one through it: a visitor reads a course for everyone whole but for what concerns its instructors, and
+ * is listed a course for members short (POR-8). The list is kept to a category (EVT-29). Each course carries its next class and what it is to the caller's person, worked out by
  * the decision asking itself takes, and the list is filtered in the query, a page in a fixed number of
  * statements. A reader by the relationship is told what a course requires and grants, is refused its
  * instructors as any permission is refused, and a personal token is told it may not ask. A key that
@@ -58,8 +60,54 @@ final class CourseReadersTest extends ClassRequestsTestCase
         $this->assertSame([$everyone->id, $members->id], $this->listedAmong($personal, [$everyone->id, $members->id]));
         $this->callOperation('GET', '/api/v1/courses/'.$everyone->id, headers: $personal)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/courses/'.$members->id, headers: $personal)->assertStatus(200)->assertJsonPath('whoCanCome.audience', 'members');
-        $this->callOperation('GET', '/api/v1/courses')->assertStatus(401);
-        $this->callOperation('GET', '/api/v1/courses/'.$everyone->id)->assertStatus(401);
+    }
+
+    public function test_a_visitor_reads_a_course_for_everyone_whole_but_for_its_instructors_and_a_course_for_members_short(): void
+    {
+        $everyone = $this->course();
+        $members = $this->ground->membersCourse($this->money(0));
+        $class = $this->classOf($everyone, 4);
+        [, $viewer] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseInstructorView]);
+
+        $listed = $this->callOperation('GET', '/api/v1/courses')->assertStatus(200);
+        $this->assertAnswersAsDeclared($listed);
+        $items = [];
+        foreach ((array) $listed->json('items') as $item) {
+            $items[(string) ((array) $item)['id']] = (array) $item;
+        }
+        $read = (array) $this->callOperation('GET', '/api/v1/courses/'.$everyone->id)->assertStatus(200)->json();
+        $whole = (array) $this->callOperation('GET', '/api/v1/courses/'.$everyone->id, headers: $viewer)->assertStatus(200)->json();
+        foreach ([$items[$everyone->id], $read] as $answer) {
+            $this->assertTrue($answer['whole']);
+            $this->assertSame($class->public_id, $answer['nextClass']['id'] ?? null);
+            foreach (['description', 'pricingLevels', 'whoCanCome', 'categories', 'needsMoreInstructors', 'grantedCertifications'] as $given) {
+                $this->assertArrayHasKey($given, $answer);
+            }
+            foreach (['access', 'instructorCertification', 'instructorCount', 'demand', 'payArrangement', 'taxClasses', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'yours'] as $leftOut) {
+                $this->assertArrayNotHasKey($leftOut, $answer);
+            }
+        }
+        foreach (['access', 'instructorCertification', 'rosterType', 'rosterScope', 'instructorEditableFields'] as $adminsOwn) {
+            $this->assertArrayHasKey($adminsOwn, $whole);
+        }
+        $this->assertSame(['id', 'etag', 'name', 'whole', 'categories', 'whoCanCome'], array_keys($items[$members->id]));
+        $this->assertSame([false, 'members'], [$items[$members->id]['whole'], $items[$members->id]['whoCanCome']['audience']]);
+        // A filter on what the short form does not give leaves it out, and the read of a course for members is refused.
+        $this->assertSame([$everyone->id], array_values(array_intersect([$everyone->id, $members->id], array_column((array) $this->callOperation('GET', '/api/v1/courses?scheduled=true')->assertStatus(200)->json('items'), 'id'))));
+        $this->callOperation('GET', '/api/v1/courses/'.$members->id)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+    }
+
+    public function test_the_list_is_kept_to_a_category_and_a_category_that_names_nothing_lists_nothing(): void
+    {
+        $category = $this->ground->category('Woodshop');
+        $named = $this->course();
+        $other = $this->course();
+        DB::transaction(fn (): CourseCategoryLink => $this->stored(CourseCategoryLink::class)->create(['course_id' => $this->stored(Course::class)->where('public_id', $named->id)->value('id'), 'event_category_id' => $category->key]));
+        [, $as] = $this->signedIn();
+
+        $this->assertSame([$named->id], $this->listedAmong($as, [$named->id, $other->id], '&categoryId='.$category->id));
+        $this->assertSame([], $this->listedAmong($as, [$named->id, $other->id], '&categoryId='.$this->unknownId()->value));
+        $this->assertSame([['id' => $category->id, 'name' => $category->name]], ApiTestCase::withoutTags($this->itemOf($as, $named->id)['categories']));
     }
 
     public function test_a_reader_by_the_relationship_is_given_neither_what_registrations_open_nor_the_instructors_certification_and_a_roles_holder_is_given_both(): void
@@ -93,8 +141,8 @@ final class CourseReadersTest extends ClassRequestsTestCase
         [, $viewer] = $this->signedIn([Permission::EventsCourseView]);
 
         $this->callOperation('GET', '/api/v1/courses/'.$retired->id, headers: $viewer)->assertStatus(200)->assertJsonPath('id', $retired->id);
-        $refused = $this->callOperation('GET', '/api/v1/courses/'.$retired->id, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame($this->callOperation('GET', '/api/v1/courses/'.$this->unknownId()->value, headers: $member)->assertStatus(403)->json('error'), $refused->json('error'));
+        $refused = $this->callOperation('GET', '/api/v1/courses/'.$retired->id, headers: $member)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->assertSame($this->callOperation('GET', '/api/v1/courses/'.$this->unknownId()->value, headers: $member)->assertStatus(404)->json('error'), $refused->json('error'));
         $this->assertSame([], $this->listedAmong($member, [$retired->id]));
     }
 
@@ -112,9 +160,10 @@ final class CourseReadersTest extends ClassRequestsTestCase
             $this->assertSame([], $permissions->reachedThrough($caller, Permission::EventsCourseMineView, $record));
         }
         $this->assertTrue($permissions->forRecord($this->app->make(CallerFixture::class)->caller($person), Permission::EventsCourseMineView, $record));
+        // A key alone without the permission is answered as a visitor is, and never through the audience.
         $keyHeaders = $this->key([]);
-        $this->callOperation('GET', '/api/v1/courses', headers: $keyHeaders)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $keyHeaders)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/courses', headers: $keyHeaders)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $keyHeaders)->assertStatus(200)->assertJsonMissingPath('rosterType');
         // A key given the permission reads every course, and has no person to be answered as.
         $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $this->key([Permission::EventsCourseView]))->assertStatus(200)->assertJsonPath('yours', null);
     }
@@ -167,7 +216,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
         $next = $this->itemOf($as, $two->id)['nextClass'];
         $this->assertSame([$sooner->public_id, $two->name], [$next['id'] ?? null, $next['title'] ?? null]);
         $this->assertNotSame($later->public_id, $next['id'] ?? null);
-        $this->assertNull($this->itemOf($as, $none->id)['nextClass']);
+        $this->assertArrayNotHasKey('nextClass', $this->itemOf($as, $none->id));
         $this->callOperation('GET', '/api/v1/courses/'.$two->id, headers: $as)->assertJsonPath('nextClass.id', $sooner->public_id);
         $this->assertSame([$two->id], $this->listedAmong($as, [$two->id, $none->id], '&scheduled=true'));
         $this->assertSame([$none->id], $this->listedAmong($as, [$two->id, $none->id], '&scheduled=false'));
@@ -224,7 +273,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
         $page = (array) $this->callOperation('GET', '/api/v1/courses?limit=10&search='.$word, headers: $as)->json('items');
 
         $this->assertCount(10, $page);
-        $this->assertGreaterThan(0, count(array_filter($page, static fn (mixed $item): bool => is_array($item) && $item['nextClass'] !== null)));
+        $this->assertGreaterThan(0, count(array_filter($page, static fn (mixed $item): bool => is_array($item) && ($item['nextClass'] ?? null) !== null)));
         $this->assertGreaterThan(0, count(array_filter($page, static fn (mixed $item): bool => is_array($item) && is_array($item['yours']) && $item['yours']['classRequest'] !== null)));
         $this->assertSame($three, $ten);
     }

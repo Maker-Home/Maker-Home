@@ -25,7 +25,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->scriptChoices();
         // A class that follows its course is answered its course's levels, seats and duration.
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['seats' => ['limit' => null, 'left' => null, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], null, ['amount' => 1250, 'currency' => 'USD'])]));
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], null, ['amount' => 1250, 'currency' => 'USD']), 'seats' => null]);
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], null, ['amount' => 1250, 'currency' => 'USD'])]);
 
         $page = $this->get('/admin/events/'.self::EVENT);
 
@@ -52,7 +52,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         ];
         // A class that is over answers what it recorded; its course has changed since.
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['over' => true, 'recordedAt' => self::at('-1 hour')], ['pricingLevels' => $levels(2500, true)]));
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'pricingLevels' => $levels(3000, false), 'seats' => null]);
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'pricingLevels' => $levels(3000, false)]);
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 

@@ -17,38 +17,39 @@ final readonly class Course
      * @param  string  $id  The course's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What it is called.
-     * @param  string  $description  Its description: plain text, every line ended by a line feed, shown as text and never as markup.
-     * @param  list<PricingLevel>  $pricingLevels  The pricing levels of every class of it, in order, each with its prices before tax and any discount (EVT-43). A retired level is answered only to a caller who holds the permission to manage every course.
-     * @param  int|null  $lengthSeconds  The length of a meeting, in seconds, which a meeting of a class sent with no end takes; null for not set.
-     * @param  int|null  $seats  The seats of every class of it, counting the people who attend and never an instructor; null for no limit.
-     * @param  EventAccess|null  $access  What a class's registrations open: a usual arrangement, which a class takes when it is made; given only to a caller who holds the permission to read or to manage every course.
+     * @param  bool  $whole  Whether the whole course is answered; false for a course for members answered to a caller nobody signed in, which carries no field but its id, name, categories, who can come and picture.
      * @param  list<CalendarNamed>  $categories  The categories every class of it is listed under, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come to every class of it.
-     * @param  bool  $agreementsAsked  Whether every class of it asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. The course's own documents are asked either way, and a door asks what its area requires either way.
-     * @param  string  $rosterType  The key of the roster type its classes' instructors use, as stored, one of those listRosterTypes gives where it is declared.
-     * @param  bool  $rosterTypeDeclared  Whether that roster type is declared now; where it is not, its classes use the standard roster.
-     * @param  RosterScope|string  $rosterScope  Whom its classes' instructors see: `registered`, the people registered for the classes they teach; `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. As stored: where the course grants no certification, its instructors see as for `registered`.
-     * @param  list<EditableField>  $instructorEditableFields  The fields of a person its classes' instructors may set for their students, in the order they are shown; none where it lists none, as a course starts.
-     * @param  list<Reference>  $grantedCertifications  The certifications completing a class of it grants, by name.
-     * @param  list<Reference>  $refreshedCertifications  The certifications it refreshes, by name; set on each certification.
-     * @param  list<Reference>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
+     * @param  string|null  $description  Its description: plain text, every line ended by a line feed, shown as text and never as markup. Left out of the short answer.
+     * @param  list<PricingLevel>|null  $pricingLevels  The pricing levels of every class of it, in order, each with its prices before tax and any discount (EVT-43). A retired level is answered only to a caller who holds the permission to manage every course. Left out of the short answer.
+     * @param  int|null  $lengthSeconds  The length of a meeting, in seconds, which a meeting of a class sent with no end takes; left out for not set, and of the short answer.
+     * @param  int|null  $seats  The seats of every class of it, counting the people who attend and never an instructor; left out for no limit, and of the short answer.
+     * @param  EventAccess|null  $access  What a class's registrations open: a usual arrangement, which a class takes when it is made; given only to a caller who holds the permission to read or to manage every course.
+     * @param  bool|null  $agreementsAsked  Whether every class of it asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. The course's own documents are asked either way, and a door asks what its area requires either way. Left out of the short answer.
+     * @param  string|null  $rosterType  The key of the roster type its classes' instructors use, as stored, one of those listRosterTypes gives where it is declared. Given to a caller signed in, and to one who reads every course.
+     * @param  bool|null  $rosterTypeDeclared  Whether that roster type is declared now; where it is not, its classes use the standard roster. Given with rosterType.
+     * @param  RosterScope|string|null  $rosterScope  Whom its classes' instructors see: `registered`, the people registered for the classes they teach; `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. As stored: where the course grants no certification, its instructors see as for `registered`. Given with rosterType.
+     * @param  list<EditableField>|null  $instructorEditableFields  The fields of a person its classes' instructors may set for their students, in the order they are shown; none where it lists none, as a course starts. Given with rosterType.
+     * @param  list<Reference>|null  $grantedCertifications  The certifications completing a class of it grants, by name. Left out of the short answer.
+     * @param  list<Reference>|null  $refreshedCertifications  The certifications it refreshes, by name; set on each certification. Left out of the short answer.
+     * @param  list<Reference>|null  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name. Left out of the short answer.
      * @param  Reference|null  $instructorCertification  The certification its instructors hold, made with its first instructor; null until then (CERT-11); given only to a caller who holds the permission to read or to manage every course.
-     * @param  bool  $needsMoreInstructors  Whether it needs more instructors: it is not retired, and the people active for it number the setting `needsMoreInstructorsThreshold` or fewer (EVT-41).
+     * @param  bool|null  $needsMoreInstructors  Whether it needs more instructors: it is not retired, and the people active for it number the setting `needsMoreInstructorsThreshold` or fewer (EVT-41). Left out of the short answer.
      * @param  int|null  $instructorCount  How many people are on its list of instructors whom the caller may be shown by name, as listCourseInstructors gives them, active or not; given only to a caller who holds the permission to read the instructors of every course (CERT-11).
-     * @param  ClassSummary|null  $lastClass  Its last class: a published class of it, not canceled and not private, whose first meeting has started, the one that started last; null where none has.
-     * @param  ClassSummary|null  $nextClass  Its next class: a published class of it, not canceled and not private, whose first meeting has not started, the one that starts first; null where none is.
-     * @param  CourseYours|null  $yours  What it is to the caller's own person; null for a caller with no person.
+     * @param  ClassSummary|null  $lastClass  Its last class: a published class of it, not canceled and not private, whose first meeting has started, the one that started last; left out where none has, and of the short answer.
+     * @param  ClassSummary|null  $nextClass  Its next class: a published class of it, not canceled and not private, whose first meeting has not started, the one that starts first; left out where none is, and of the short answer.
+     * @param  CourseYours|null  $yours  What it is to the caller's own person; left out for a caller with no person.
      * @param  CourseDemand|null  $demand  The demand for it, in numbers; given only to a caller who holds the permission to read the demand for every course, or who teaches it.
      * @param  PayArrangement|null  $payArrangement  How the instructors of every class of it that states none of its own are paid; given only to a caller who holds the permission to read the pay of instructors or to set it.
-     * @param  \DateTimeImmutable|null  $retiredAt  When it was retired, and so offered to no new class; null while it is offered.
-     * @param  \DateTimeImmutable  $createdAt  When it was made.
-     * @param  \DateTimeImmutable  $updatedAt  When it last changed.
+     * @param  \DateTimeImmutable|null  $retiredAt  When it was retired, and so offered to no new class; left out while it is offered.
+     * @param  \DateTimeImmutable|null  $createdAt  When it was made; left out of the short answer.
+     * @param  \DateTimeImmutable|null  $updatedAt  When it last changed; left out of the short answer.
      * @param  CoursePicture|null  $picture  Its picture, which every class of it shows as its own, read by its own operation as a file; left out for none.
-     * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages courses, since they set the list (CNT-7, CNT-2). None where it carries none, as a course starts.
+     * @param  list<DocumentSummary>|null  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages courses, since they set the list (CNT-7, CNT-2). None where it carries none, as a course starts. Left out of the short answer.
      * @param  list<LineTypeTaxClass>|null  $taxClasses  The lines of every class of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
-     * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for; null where a person may not (EVT-44).
-     * @param  list<string>  $itemIds  The ids of the Store items every class of it lists, in the order they are shown, those the Store does not show among them; none where it lists none, as a course starts (EVT-45). listItems kept to it answers them.
-     * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the time for changing the pricing level gives back nothing of the materials fee; set only where that time is (EVT-7).
+     * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for; left out where a person may not (EVT-44), and of the short answer.
+     * @param  list<string>|null  $itemIds  The ids of the Store items every class of it lists, in the order they are shown, those the Store does not show among them; none where it lists none, as a course starts (EVT-45). listItems kept to it answers them. Left out of the short answer.
+     * @param  bool|null  $keepsMaterialsFee  Whether a person's cancel after the time for changing the pricing level gives back nothing of the materials fee; set only where that time is (EVT-7). Left out of the short answer.
      * @param  list<CourseInclude|string>|null  $includable
      * @param  list<CourseInclude|string>|null  $includeWaiting
      */
@@ -56,23 +57,24 @@ final readonly class Course
         public string $id,
         public string $etag,
         public string $name,
-        public string $description,
-        public array $pricingLevels,
+        public bool $whole,
+        public array $categories,
+        public WhoCanCome $whoCanCome,
+        public ?string $description,
+        public ?array $pricingLevels,
         public ?int $lengthSeconds,
         public ?int $seats,
         public ?EventAccess $access,
-        public array $categories,
-        public WhoCanCome $whoCanCome,
-        public bool $agreementsAsked,
-        public string $rosterType,
-        public bool $rosterTypeDeclared,
-        public RosterScope|string $rosterScope,
-        public array $instructorEditableFields,
-        public array $grantedCertifications,
-        public array $refreshedCertifications,
-        public array $requiredCertifications,
+        public ?bool $agreementsAsked,
+        public ?string $rosterType,
+        public ?bool $rosterTypeDeclared,
+        public RosterScope|string|null $rosterScope,
+        public ?array $instructorEditableFields,
+        public ?array $grantedCertifications,
+        public ?array $refreshedCertifications,
+        public ?array $requiredCertifications,
         public ?Reference $instructorCertification,
-        public bool $needsMoreInstructors,
+        public ?bool $needsMoreInstructors,
         public ?int $instructorCount,
         public ?ClassSummary $lastClass,
         public ?ClassSummary $nextClass,
@@ -80,14 +82,14 @@ final readonly class Course
         public ?CourseDemand $demand,
         public ?PayArrangement $payArrangement,
         public ?\DateTimeImmutable $retiredAt,
-        public \DateTimeImmutable $createdAt,
-        public \DateTimeImmutable $updatedAt,
+        public ?\DateTimeImmutable $createdAt,
+        public ?\DateTimeImmutable $updatedAt,
         public ?CoursePicture $picture,
-        public array $documents,
+        public ?array $documents,
         public ?array $taxClasses,
         public ?int $pricingLevelChangeHoursBefore,
-        public array $itemIds,
-        public bool $keepsMaterialsFee,
+        public ?array $itemIds,
+        public ?bool $keepsMaterialsFee,
         public ?CourseIncluded $included,
         public ?array $includable,
         public ?array $includeWaiting,
@@ -106,38 +108,39 @@ final readonly class Course
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
-            description: Decode::asString(Decode::field($data, 'description')),
-            pricingLevels: array_map(static fn (mixed $item): PricingLevel => PricingLevel::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'pricingLevels'))),
-            lengthSeconds: (Decode::field($data, 'lengthSeconds')) === null ? null : Decode::asInt(Decode::field($data, 'lengthSeconds')),
-            seats: (Decode::field($data, 'seats')) === null ? null : Decode::asInt(Decode::field($data, 'seats')),
-            access: ($data['access'] ?? null) === null ? null : EventAccess::fromArray(Decode::asObject($data['access'] ?? null)),
+            whole: Decode::asBool(Decode::field($data, 'whole')),
             categories: array_map(static fn (mixed $item): CalendarNamed => CalendarNamed::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'categories'))),
             whoCanCome: WhoCanCome::fromArray(Decode::asObject(Decode::field($data, 'whoCanCome'))),
-            agreementsAsked: Decode::asBool(Decode::field($data, 'agreementsAsked')),
-            rosterType: Decode::asString(Decode::field($data, 'rosterType')),
-            rosterTypeDeclared: Decode::asBool(Decode::field($data, 'rosterTypeDeclared')),
-            rosterScope: Decode::caseOrValue(RosterScope::class, Decode::asString(Decode::field($data, 'rosterScope'))),
-            instructorEditableFields: array_map(static fn (mixed $item): EditableField => EditableField::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'instructorEditableFields'))),
-            grantedCertifications: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'grantedCertifications'))),
-            refreshedCertifications: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'refreshedCertifications'))),
-            requiredCertifications: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'requiredCertifications'))),
+            description: ($data['description'] ?? null) === null ? null : Decode::asString($data['description'] ?? null),
+            pricingLevels: ($data['pricingLevels'] ?? null) === null ? null : array_map(static fn (mixed $item): PricingLevel => PricingLevel::fromArray(Decode::asObject($item)), Decode::asList($data['pricingLevels'] ?? null)),
+            lengthSeconds: ($data['lengthSeconds'] ?? null) === null ? null : Decode::asInt($data['lengthSeconds'] ?? null),
+            seats: ($data['seats'] ?? null) === null ? null : Decode::asInt($data['seats'] ?? null),
+            access: ($data['access'] ?? null) === null ? null : EventAccess::fromArray(Decode::asObject($data['access'] ?? null)),
+            agreementsAsked: ($data['agreementsAsked'] ?? null) === null ? null : Decode::asBool($data['agreementsAsked'] ?? null),
+            rosterType: ($data['rosterType'] ?? null) === null ? null : Decode::asString($data['rosterType'] ?? null),
+            rosterTypeDeclared: ($data['rosterTypeDeclared'] ?? null) === null ? null : Decode::asBool($data['rosterTypeDeclared'] ?? null),
+            rosterScope: ($data['rosterScope'] ?? null) === null ? null : Decode::caseOrValue(RosterScope::class, Decode::asString($data['rosterScope'] ?? null)),
+            instructorEditableFields: ($data['instructorEditableFields'] ?? null) === null ? null : array_map(static fn (mixed $item): EditableField => EditableField::fromArray(Decode::asObject($item)), Decode::asList($data['instructorEditableFields'] ?? null)),
+            grantedCertifications: ($data['grantedCertifications'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['grantedCertifications'] ?? null)),
+            refreshedCertifications: ($data['refreshedCertifications'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['refreshedCertifications'] ?? null)),
+            requiredCertifications: ($data['requiredCertifications'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['requiredCertifications'] ?? null)),
             instructorCertification: ($data['instructorCertification'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['instructorCertification'] ?? null)),
-            needsMoreInstructors: Decode::asBool(Decode::field($data, 'needsMoreInstructors')),
+            needsMoreInstructors: ($data['needsMoreInstructors'] ?? null) === null ? null : Decode::asBool($data['needsMoreInstructors'] ?? null),
             instructorCount: ($data['instructorCount'] ?? null) === null ? null : Decode::asInt($data['instructorCount'] ?? null),
-            lastClass: (Decode::field($data, 'lastClass')) === null ? null : ClassSummary::fromArray(Decode::asObject(Decode::field($data, 'lastClass'))),
-            nextClass: (Decode::field($data, 'nextClass')) === null ? null : ClassSummary::fromArray(Decode::asObject(Decode::field($data, 'nextClass'))),
-            yours: (Decode::field($data, 'yours')) === null ? null : CourseYours::fromArray(Decode::asObject(Decode::field($data, 'yours'))),
+            lastClass: ($data['lastClass'] ?? null) === null ? null : ClassSummary::fromArray(Decode::asObject($data['lastClass'] ?? null)),
+            nextClass: ($data['nextClass'] ?? null) === null ? null : ClassSummary::fromArray(Decode::asObject($data['nextClass'] ?? null)),
+            yours: ($data['yours'] ?? null) === null ? null : CourseYours::fromArray(Decode::asObject($data['yours'] ?? null)),
             demand: ($data['demand'] ?? null) === null ? null : CourseDemand::fromArray(Decode::asObject($data['demand'] ?? null)),
             payArrangement: ($data['payArrangement'] ?? null) === null ? null : PayArrangement::fromArray(Decode::asObject($data['payArrangement'] ?? null)),
-            retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
-            createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
-            updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
+            retiredAt: ($data['retiredAt'] ?? null) === null ? null : Decode::asMoment($data['retiredAt'] ?? null),
+            createdAt: ($data['createdAt'] ?? null) === null ? null : Decode::asMoment($data['createdAt'] ?? null),
+            updatedAt: ($data['updatedAt'] ?? null) === null ? null : Decode::asMoment($data['updatedAt'] ?? null),
             picture: ($data['picture'] ?? null) === null ? null : CoursePicture::fromArray(Decode::asObject($data['picture'] ?? null)),
-            documents: array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'documents'))),
+            documents: ($data['documents'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList($data['documents'] ?? null)),
             taxClasses: ($data['taxClasses'] ?? null) === null ? null : array_map(static fn (mixed $item): LineTypeTaxClass => LineTypeTaxClass::fromArray(Decode::asObject($item)), Decode::asList($data['taxClasses'] ?? null)),
-            pricingLevelChangeHoursBefore: (Decode::field($data, 'pricingLevelChangeHoursBefore')) === null ? null : Decode::asInt(Decode::field($data, 'pricingLevelChangeHoursBefore')),
-            itemIds: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'itemIds'))),
-            keepsMaterialsFee: Decode::asBool(Decode::field($data, 'keepsMaterialsFee')),
+            pricingLevelChangeHoursBefore: ($data['pricingLevelChangeHoursBefore'] ?? null) === null ? null : Decode::asInt($data['pricingLevelChangeHoursBefore'] ?? null),
+            itemIds: ($data['itemIds'] ?? null) === null ? null : array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['itemIds'] ?? null)),
+            keepsMaterialsFee: ($data['keepsMaterialsFee'] ?? null) === null ? null : Decode::asBool($data['keepsMaterialsFee'] ?? null),
             included: ($data['included'] ?? null) === null ? null : CourseIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
             includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): CourseInclude|string => Decode::caseOrValue(CourseInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
             includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): CourseInclude|string => Decode::caseOrValue(CourseInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
@@ -155,21 +158,22 @@ final readonly class Course
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
+        $fields['whole'] = $this->whole;
+        $fields['categories'] = array_map(static fn (CalendarNamed $item): array => $item->toArray(), $this->categories);
+        $fields['whoCanCome'] = $this->whoCanCome->toArray();
         $fields['description'] = $this->description;
-        $fields['pricingLevels'] = array_map(static fn (PricingLevel $item): array => $item->toArray(), $this->pricingLevels);
+        $fields['pricingLevels'] = $this->pricingLevels === null ? null : array_map(static fn (PricingLevel $item): array => $item->toArray(), $this->pricingLevels);
         $fields['lengthSeconds'] = $this->lengthSeconds;
         $fields['seats'] = $this->seats;
         $fields['access'] = $this->access === null ? null : $this->access->toArray();
-        $fields['categories'] = array_map(static fn (CalendarNamed $item): array => $item->toArray(), $this->categories);
-        $fields['whoCanCome'] = $this->whoCanCome->toArray();
         $fields['agreementsAsked'] = $this->agreementsAsked;
         $fields['rosterType'] = $this->rosterType;
         $fields['rosterTypeDeclared'] = $this->rosterTypeDeclared;
-        $fields['rosterScope'] = ($this->rosterScope instanceof RosterScope ? $this->rosterScope->value : $this->rosterScope);
-        $fields['instructorEditableFields'] = array_map(static fn (EditableField $item): array => $item->toArray(), $this->instructorEditableFields);
-        $fields['grantedCertifications'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->grantedCertifications);
-        $fields['refreshedCertifications'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->refreshedCertifications);
-        $fields['requiredCertifications'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->requiredCertifications);
+        $fields['rosterScope'] = $this->rosterScope === null ? null : ($this->rosterScope instanceof RosterScope ? $this->rosterScope->value : $this->rosterScope);
+        $fields['instructorEditableFields'] = $this->instructorEditableFields === null ? null : array_map(static fn (EditableField $item): array => $item->toArray(), $this->instructorEditableFields);
+        $fields['grantedCertifications'] = $this->grantedCertifications === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->grantedCertifications);
+        $fields['refreshedCertifications'] = $this->refreshedCertifications === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->refreshedCertifications);
+        $fields['requiredCertifications'] = $this->requiredCertifications === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->requiredCertifications);
         $fields['instructorCertification'] = $this->instructorCertification === null ? null : $this->instructorCertification->toArray();
         $fields['needsMoreInstructors'] = $this->needsMoreInstructors;
         $fields['instructorCount'] = $this->instructorCount;
@@ -179,10 +183,10 @@ final readonly class Course
         $fields['demand'] = $this->demand === null ? null : $this->demand->toArray();
         $fields['payArrangement'] = $this->payArrangement === null ? null : $this->payArrangement->toArray();
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
-        $fields['createdAt'] = Decode::moment($this->createdAt);
-        $fields['updatedAt'] = Decode::moment($this->updatedAt);
+        $fields['createdAt'] = $this->createdAt === null ? null : Decode::moment($this->createdAt);
+        $fields['updatedAt'] = $this->updatedAt === null ? null : Decode::moment($this->updatedAt);
         $fields['picture'] = $this->picture === null ? null : $this->picture->toArray();
-        $fields['documents'] = array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
+        $fields['documents'] = $this->documents === null ? null : array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
         $fields['taxClasses'] = $this->taxClasses === null ? null : array_map(static fn (LineTypeTaxClass $item): array => $item->toArray(), $this->taxClasses);
         $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;
         $fields['itemIds'] = $this->itemIds;

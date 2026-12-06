@@ -104,7 +104,7 @@ final readonly class ShowCourse
 
         return new Response($this->views->make('portal.classes.course', [
             'course' => $course,
-            'text' => array_values(array_filter(array_map(trim(...), preg_split('/\R/', $course->description) ?: []), static fn (string $line): bool => $line !== '')),
+            'text' => array_values(array_filter(array_map(trim(...), preg_split('/\R/', $course->description ?? '') ?: []), static fn (string $line): bool => $line !== '')),
             'facts' => self::facts($course),
             'nextClass' => $next === null ? null : [
                 'day' => $next->startsAt === null ? $next->title : $next->startsAt->setTimezone($zone)->format(CourseCard::DAY),

@@ -46,7 +46,8 @@ final class CourseChoices implements RecordChoices
             return;
         }
         $this->askedOnce = true;
-        if ($this->access->mayCall('listCourses')) {
+        // listCourses is public; the choices are every course, read for a holder of what readCourseNeighbors asks, the permission to read every course.
+        if ($this->access->mayCall('readCourseNeighbors')) {
             $this->asked = $this->pool->listCourses(limit: self::COURSES);
         }
     }

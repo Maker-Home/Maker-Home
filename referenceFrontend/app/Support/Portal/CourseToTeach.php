@@ -50,7 +50,7 @@ final readonly class CourseToTeach
             $choices[] = new self(
                 $course->id,
                 $course->name.($applied ? self::APPLIED : ''),
-                $course->needsMoreInstructors,
+                $course->needsMoreInstructors ?? false,
                 $applied || ! ($course->yours->mayApply ?? false),
             );
         }

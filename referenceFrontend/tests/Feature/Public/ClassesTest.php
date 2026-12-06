@@ -4,19 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Public;
 
-use App\Support\Portal\CourseCard;
+use App\Http\Controllers\Public\Classes\ShowCoursePicture;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\CourseAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The visitor's Classes page (docs/design.md POR-8): read from listEvents as a visitor reads it, asking only
- * the published classes for everyone still to come and following every page; a card for each course, the
- * course of the soonest class first, with its first category, its name, who can come, both prices and each
- * class's day and seats, each day opening the class's page over this one; "No classes to show" with none,
- * and nothing about teaching. A person signed in is sent on to their own Classes page; the public menu
- * offers Classes after Home.
+ * The visitor's Classes page and a course's page for a visitor (docs/design.md POR-8, EVT-17, EVT-41): the
+ * page reads listCourses and listEvents as a visitor in one round, every page of each; it groups the courses
+ * by category A to Z, a course under every category it names and "Other classes" last, each a card with its
+ * picture, its next class with the seats where few are left, and both prices, and a course for members by its
+ * name alone with the way to sign in; the courses that need instructors and have no class coming stand in
+ * the fold at the end with Interested in teaching. A course's page draws its picture, its facts, its coming
+ * classes each with Register, and Sign in to ask. A person signed in is sent on to their own pages; the
+ * public menu offers Classes after Home.
  */
 final class ClassesTest extends PortalTestCase
 {
@@ -32,68 +35,112 @@ final class ClassesTest extends PortalTestCase
     }
 
     /**
-     * A class of a course, as listEvents answers it to a visitor.
+     * A course as listCourses answers it to a visitor, whole.
      *
      * @param  string  $word  The word its id is made from.
-     * @param  string  $course  The word its course's id is made from.
-     * @param  string  $name  Its course's name.
-     * @param  \DateTimeImmutable  $starts  When it starts.
+     * @param  string  $name  Its name.
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
      */
-    private static function classOf(string $word, string $course, string $name, \DateTimeImmutable $starts, array $fields = []): array
+    private static function course(string $word, string $name, array $fields = []): array
     {
-        return C::event($word, $name.' class', $starts, ['course' => ['id' => A::id($course), 'etag' => '"ra0ec854759d61788ed30f63c514af78b"', 'name' => $name]] + $fields);
+        return CourseAnswers::course($word, ['name' => $name, 'pricingLevels' => PricingLevelAnswers::one(C::money(2500), C::money(4000), null), ...$fields]);
     }
 
-    public function test_a_visitor_sees_a_card_for_each_course_the_soonest_first_with_its_classes_read_whole_as_a_visitor(): void
+    /**
+     * The next class a course names.
+     *
+     * @param  string  $word  The word the class's id is made from.
+     * @param  \DateTimeImmutable  $starts  When it starts.
+     * @return array<string, string>
+     */
+    private static function next(string $word, \DateTimeImmutable $starts): array
     {
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([
-            self::classOf('laserOne', 'laser', 'Laser cutter intro', self::at(2), [
-                'etag' => '"r4ba5ee8ec780dd04a43fcd8ea3ac70dc"',
-                'categories' => [C::category('laserCategory', 'Laser'), C::category('other', 'Another category')],
-                'pricingLevels' => PricingLevelAnswers::one(C::money(2500), C::money(3500), null),
-                'asks' => [['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'agreements', 'words' => 'You sign the liability waiver first.']],
-                'seats' => ['limit' => 6, 'left' => 3, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
-            ]),
-            self::classOf('sawOne', 'saw', 'Table saw basics', self::at(3), ['categories' => [C::category('woodCategory', 'Woodworking')]]),
+        return ['id' => A::id($word), 'etag' => '"r6644c9a55dd376ee2f01a9c1bcda90c1"', 'title' => 'A class', 'startsAt' => $starts->format(C::MOMENT)];
+    }
+
+    public function test_the_courses_stand_in_their_groups_a_to_z_with_other_classes_last_and_the_fold_of_those_looking_for_an_instructor(): void
+    {
+        $wood = C::category('wood', 'Woodshop');
+        $laser = C::category('laser', 'Laser');
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([
+            self::course('lathe', 'Wood lathe', ['categories' => [$wood], 'picture' => CourseAnswers::picture('lathePic'), 'description' => "Turning between centers.\nBring glasses.",
+                'nextClass' => self::next('latheClass', self::at(3))]),
+            self::course('engrave', 'Engraving', ['categories' => [$laser, $wood]]),
         ], 'nextPage'));
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([
+            ['id' => A::id('cnc'), 'etag' => CourseAnswers::ETAG, 'name' => 'Router sign-off', 'whole' => false, 'categories' => [$wood], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []]],
+            self::course('solder', 'Soldering'),
+            self::course('tig', 'TIG welding', ['categories' => [$laser], 'needsMoreInstructors' => true]),
+        ]));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([
-            self::classOf('laserTwo', 'laser', 'Laser cutter intro', self::at(9), [
-                'seats' => ['limit' => 6, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
-            ]),
+            C::event('latheClass', 'Wood lathe class', self::at(3), ['seats' => ['limit' => 6, 'left' => 2, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]),
         ]));
 
         $page = $this->get('/classes');
 
         $page->assertOk();
-        $page->assertSee('<title>Classes · ', false);
-        $page->assertSeeInOrder(['Laser', 'Laser cutter intro', 'Ages 16 and up', '$35', 'members $25',
-            self::at(2)->format(CourseCard::DAY), '3 seats left', self::at(9)->format(CourseCard::DAY), 'Full',
-            'Woodworking', 'Table saw basics', '$35', 'members $20', self::at(3)->format(CourseCard::DAY), '8 seats left']);
+        $page->assertSeeInOrder(['5 classes', 'Laser', '1 class', 'Engraving', 'Woodshop', '3 classes', 'Wood lathe', 'Turning between centers.', 'Next:', '2 seats left', '$40', 'Members $25',
+            'Engraving', 'No dates scheduled', 'Ask for one', 'Members', 'Router sign-off', 'For members', 'Sign in or join to see dates and prices',
+            'Other classes', 'Soldering', 'Courses looking for an instructor (1)', 'Interested in teaching', 'TIG welding']);
         $html = (string) $page->getContent();
-        $this->assertSame(2, substr_count($html, 'data-testid="publicCourse"'), 'One card for each course.');
-        $this->assertSame(3, substr_count($html, 'data-testid="publicClass"'));
-        $this->assertStringContainsString('href="'.url('/events/'.A::id('laserTwo')).'" data-mh-modal data-mh-target="publicClasses"', $html);
-        foreach (['You sign the liability waiver first.', 'Another category', 'Teaching', 'I\'m interested!', 'Suggest a class', 'No classes to show'] as $absent) {
-            $this->assertStringNotContainsString($absent, $html);
-        }
-        $page->assertSee('href="http://localhost/signIn?returnTo=%2Fportal%2Fclasses"', false);
+        $this->assertSame(5, substr_count($html, 'data-testid="courseTile"'), 'A course stands under every category it names, and the fold\'s in none.');
+        $this->assertStringContainsString('src="'.ShowCoursePicture::path(A::id('lathe'), A::id('lathePic')).'"', $html);
+        $this->assertStringContainsString('href="'.url('/courses/'.A::id('lathe')).'" data-testid="courseTile" data-mh-modal data-mh-target="publicClasses"', $html);
+        $this->assertStringContainsString('href="http://localhost/signIn?returnTo=%2Fportal%2Fclasses%2F'.A::id('cnc').'"', $html);
+        $this->assertStringContainsString('href="http://localhost/signIn?returnTo=%2Fportal%2Fteaching%2Fapplications%2Fnew"', $html);
+        $this->assertStringContainsString('<details class="card mh-classes__fold" data-testid="classesFold">', $html, 'The fold opens with script off.');
+        $this->assertStringContainsString('href="http://localhost/classes?group='.A::id('laser').'" data-mh-target="publicClasses"', $html);
 
-        $calls = $this->api->callsTo('GET', '/api/v1/events');
-        $this->assertCount(2, $calls, 'Every page is read.');
-        $this->assertSame(['state' => 'published', 'audience' => 'everyone', 'type' => 'class', 'coming' => 'true', 'limit' => '200'], $calls[0]['query'], 'Only the published classes for everyone still to come, over no span: never a class for members.');
-        $this->assertSame('nextPage', $calls[1]['query']['cursor']);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/courses'), 'No course is read.');
+        $this->assertSame([['limit' => '200'], ['cursor' => 'nextPage', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/courses'), 'query'), 'Every page is read, with no filter.');
+        $this->assertSame(['state' => 'published', 'audience' => 'everyone', 'type' => 'class', 'coming' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
     }
 
-    public function test_with_no_class_coming_the_page_says_there_are_none(): void
+    public function test_a_chip_keeps_its_group_alone_and_coming_up_says_where_a_group_has_nothing_coming(): void
     {
+        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([
+            self::course('lathe', 'Wood lathe', ['categories' => [C::category('wood', 'Woodshop')], 'nextClass' => self::next('latheClass', self::at(3))]),
+            self::course('engrave', 'Engraving', ['categories' => [C::category('laser', 'Laser')]]),
+        ]));
+        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+
+        $chosen = (string) $this->get('/classes?group='.A::id('laser'))->assertOk()->getContent();
+        $coming = (string) $this->get('/classes?view=coming&group='.A::id('laser'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('Engraving', $chosen);
+        $this->assertStringNotContainsString('Wood lathe', $chosen);
+        $this->assertMatchesRegularExpression('#aria-current="true"\s*>Laser</a>#', $chosen);
+        $this->assertStringContainsString('No classes of Laser coming up.', $coming);
+    }
+
+    public function test_a_course_page_draws_its_picture_facts_coming_classes_with_register_and_the_way_to_ask(): void
+    {
+        $this->api->answer('GET', '/api/v1/courses/'.A::id('lathe'), 200, self::course('lathe', 'Wood lathe', [
+            'categories' => [C::category('wood', 'Woodshop')], 'picture' => CourseAnswers::picture('lathePic'), 'description' => "Turning between centers.\nBring glasses.",
+        ]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([
+            C::event('latheClass', 'Wood lathe class', self::at(4), ['seats' => ['limit' => 6, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]),
+        ]));
+
+        $page = $this->get('/courses/'.A::id('lathe'));
+
+        $page->assertOk();
+        $page->assertSeeInOrder(['Woodshop', 'Wood lathe', 'Turning between centers.', 'Bring glasses.', 'Price', '$40', 'Member price', '$25', 'Coming classes', 'Full', 'Register', 'Ask for a date', 'Sign in to ask']);
+        $html = (string) $page->getContent();
+        $this->assertStringContainsString('src="'.ShowCoursePicture::path(A::id('lathe'), A::id('lathePic')).'"', $html);
+        $this->assertStringContainsString('href="http://localhost/events/'.A::id('latheClass').'"', $html);
+        $this->assertStringContainsString('<input type="hidden" name="returnTo" value="/portal/classes/'.A::id('lathe').'">', $html);
+        $this->assertSame(['state' => 'published', 'audience' => 'everyone', 'type' => 'class', 'courseId' => A::id('lathe'), 'coming' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
+    }
+
+    public function test_with_no_course_the_page_says_there_are_none(): void
+    {
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
         $page = $this->get('/classes');
 
-        $page->assertOk()->assertSee('No classes to show')->assertDontSee('data-testid="publicCourse"', false);
+        $page->assertOk()->assertSee('No classes to show')->assertDontSee('data-testid="courseTile"', false);
     }
 
     public function test_a_person_signed_in_is_sent_on_to_their_own_classes_page(): void
@@ -101,12 +148,14 @@ final class ClassesTest extends PortalTestCase
         $this->signInAsMember();
 
         $this->get('/classes')->assertStatus(303)->assertRedirect('http://localhost/portal/classes');
+        $this->get('/courses/'.A::id('lathe'))->assertStatus(303)->assertRedirect('/portal/classes/'.A::id('lathe'));
 
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/courses'));
     }
 
     public function test_the_public_menu_offers_classes_after_home_and_marks_it_on_its_page(): void
     {
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
         $html = (string) $this->get('/classes')->assertOk()->getContent();

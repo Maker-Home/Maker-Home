@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Lists;
 
+use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\Reports\ListReport;
 use App\Contracts\Reports\SortedReport;
@@ -61,6 +62,7 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
      * @param  PersonRecords  $people  The person a filter names.
      * @param  ListFilters  $filters  Checks the filters by the list's own rules.
      * @param  PricingLevels  $levels  Each course's pricing levels.
+     * @param  EventCategoryBook  $categories  The category a filter names.
      */
     public function __construct(
         private Courses $courses,
@@ -70,6 +72,7 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
         private PersonRecords $people,
         private ListFilters $filters,
         private PricingLevels $levels,
+        private EventCategoryBook $categories,
     ) {}
 
     /**
@@ -132,6 +135,7 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
             new ReportParameter('needsMoreInstructors', 'Only the courses that need more instructors, with true; only those that do not, with false.', ['true', 'false']),
             new ReportParameter(RetiredFilter::FIELD, 'Only the courses retired, with true; only those not retired, with false or left out.', ['true', 'false']),
             new ReportParameter('instructorId', 'Only the courses this person is on the list of instructors of, by their id.', asks: Permission::EventsCourseInstructorView),
+            new ReportParameter('categoryId', 'Only the courses that name this category, by its id.'),
         ];
     }
 
@@ -261,7 +265,7 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
      * The courses not retired on file at the query's moment that the list's filters keep, in the list's
      * order asked, by name where none is, read a batch at a time, each batch's last and next classes and
      * demand read together. A filter the list
-     * would refuse finds none, and a person not on file finds none, as the list does.
+     * would refuse finds none, and a person or a category not on file finds none, as the list does.
      *
      * @param  ReportQuery  $query  The day, and the list's filters.
      * @param  int  $limit  The most rows a run keeps.
@@ -278,6 +282,11 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
         if ($instructorId !== null && $instructor === null) {
             return [];
         }
+        $categoryId = $query->parameter('categoryId');
+        $category = $categoryId === null ? null : $this->categories->find($categoryId);
+        if ($categoryId !== null && $category === null) {
+            return [];
+        }
         $search = $query->parameter('search');
         $words = $search === null ? [] : preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY);
         $courses = $this->courses->listQuery(
@@ -290,6 +299,7 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
             $words === false ? [] : $words,
             $query->sort === null ? CourseSort::Name : CourseSort::from($query->sort),
             $query->parameter(RetiredFilter::FIELD) === 'true',
+            $category?->key,
         )->where('courses.created_at', '<=', $query->atText());
         $rows = [];
         foreach ($courses->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {

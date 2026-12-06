@@ -7256,7 +7256,7 @@ final readonly class ApiClient
     /**
      * List the courses.
      *
-     * `GET /api/v1/courses`, permission events.course.view.
+     * `GET /api/v1/courses`, public.
      *
      * @param  string|null  $search  Words to find in the name, case ignored. A course is listed where every word is found.
      * @param  bool|null  $scheduled  `true` for only the courses with a class coming, `false` for only those with none. Left out for both.
@@ -7264,6 +7264,7 @@ final readonly class ApiClient
      * @param  bool|null  $notMeetingDemand  `true` for only the courses not meeting demand, `false` for only those that are. Left out for both. Taken only from a caller who reads the demand for every course.
      * @param  bool|null  $needsMoreInstructors  `true` for only the courses that need more instructors, `false` for only those that do not. Left out for both.
      * @param  string|null  $instructorId  Only the courses this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every course.
+     * @param  string|null  $categoryId  Only the courses that name this category. A category that names nothing lists nothing.
      * @param  CourseSort|null  $sort  The field to sort on: `name`, or `lastClass`, when its last class started. A leading minus sorts from last to first. A course never offered stands as the oldest. By name where left out.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
@@ -7272,7 +7273,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCourses(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?CourseSort $sort = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): CourseList|Refusal
+    public function listCourses(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?CourseSort $sort = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): CourseList|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -7292,6 +7293,9 @@ final readonly class ApiClient
         }
         if ($instructorId !== null) {
             $query['instructorId'] = $instructorId;
+        }
+        if ($categoryId !== null) {
+            $query['categoryId'] = $categoryId;
         }
         if ($sort !== null) {
             $query['sort'] = $sort->value;
@@ -7341,7 +7345,7 @@ final readonly class ApiClient
     /**
      * Read a course.
      *
-     * `GET /api/v1/courses/{courseId}`, permission events.course.view.
+     * `GET /api/v1/courses/{courseId}`, public.
      *
      * @param  string  $courseId  The course's id.
      * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `events`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
@@ -7520,12 +7524,13 @@ final readonly class ApiClient
      * @param  bool|null  $notMeetingDemand  `true` for only the courses not meeting demand, `false` for only those that are. Left out for both. Taken only from a caller who reads the demand for every course.
      * @param  bool|null  $needsMoreInstructors  `true` for only the courses that need more instructors, `false` for only those that do not. Left out for both.
      * @param  string|null  $instructorId  Only the courses this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every course.
+     * @param  string|null  $categoryId  Only the courses that name this category. A category that names nothing lists nothing.
      * @param  CourseSort|null  $sort  The field to sort on: `name`, or `lastClass`, when its last class started. A leading minus sorts from last to first. A course never offered stands as the oldest. By name where left out.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readCourseNeighbors(string $courseId, ?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?CourseSort $sort = null, ?bool $retired = null): ListNeighbors|Refusal
+    public function readCourseNeighbors(string $courseId, ?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?CourseSort $sort = null, ?bool $retired = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -7545,6 +7550,9 @@ final readonly class ApiClient
         }
         if ($instructorId !== null) {
             $query['instructorId'] = $instructorId;
+        }
+        if ($categoryId !== null) {
+            $query['categoryId'] = $categoryId;
         }
         if ($sort !== null) {
             $query['sort'] = $sort->value;
@@ -7609,7 +7617,7 @@ final readonly class ApiClient
     /**
      * Read a course's picture, as the file.
      *
-     * `GET /api/v1/courses/{courseId}/pictures/{coursePictureId}`, permission events.course.view.
+     * `GET /api/v1/courses/{courseId}/pictures/{coursePictureId}`, public.
      *
      * @param  string  $courseId  The course's id.
      * @param  string  $coursePictureId  The course picture's id.

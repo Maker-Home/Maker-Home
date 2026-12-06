@@ -4,10 +4,10 @@
  * The operations of the courses tag (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13, CERT-11, EVT-17): the
  * courses, the reusable definitions of classes, which the admins who schedule events read, make, change and
  * retire, with their defaults and their lines for the age bands, and each course's list of instructors. A
- * person signed in also reads the courses they can come to and their pictures, a person on a course's list
- * of instructors changes its description and picture (EVT-11), and the roster types a course chooses among
- * are listed. No operation here is public. Loaded under
- * /api/v1 in the api group.
+ * person signed in also reads the courses they can come to, a person on a course's list of instructors
+ * changes its description and picture (EVT-11), and the roster types a course chooses among are listed.
+ * Three are public: the list of courses, the read of a course and a course's picture, which a visitor reads
+ * for the Classes page (POR-8). Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -46,12 +46,15 @@ use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
-// A person reads the courses they can come to, and an admin who holds the permission every course.
+// Anyone reads the courses: a visitor those for everyone whole and those for members short, a person the courses
+// they can come to, and an admin who holds the permission every course (POR-8, EVT-17).
 Route::get('/courses', [ListCourses::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Audience], ownRecords: true), AlsoAsks::using('events.demand.view', AlsoAsks::builtIn('events.demand.mine.view', Relationship::CourseInstructor), 'events.courseInstructor.view', 'events.course.mine.view'),
-    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckPermission::public(), AlsoAsks::using('events.course.view', AlsoAsks::builtIn('events.course.mine.view', Relationship::Audience), 'events.demand.view', AlsoAsks::builtIn('events.demand.mine.view', Relationship::CourseInstructor), 'events.courseInstructor.view'),
+    RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
+    CheckScope::none(),
+    // The filters on demand, and another person as the instructor, are taken only from an admin who reads every course's.
+    DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::SecondFactorNeeded),
 ]);
 Route::post('/courses', [CreateCourse::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
@@ -65,12 +68,14 @@ Route::post('/courses', [CreateCourse::class, '__invoke'])->middleware([
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
+// Anyone reads a course for everyone, a visitor too; a course for members is read by the people who can come to it.
 Route::get('/courses/{courseId}', [ReadCourse::class, '__invoke'])->middleware([
-    CheckPermission::byPath(alsoFor: [Relationship::Audience]),
-    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckPermission::public(), AlsoAsks::using('events.course.view', AlsoAsks::builtIn('events.course.mine.view', Relationship::Audience), 'events.course.edit'),
+    RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AudienceExcludes),
+    CheckScope::none(),
+    // A course for members is refused to a nonmember as outside its audience, and to a visitor as a missing permission.
+    DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::PermissionMissing),
 ]);
 // A course's place in the list of courses, read as the list is: its search, filters and order, the filters on
 // demand and another person as the instructor refused as the list refuses them (ADM-1, R526).
@@ -123,13 +128,15 @@ Route::delete('/courses/{courseId}/picture', [RemoveCoursePicture::class, '__inv
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('courseId'),
 ]);
-// A course's picture, given to every caller who reads the course.
+// A course's picture, given to anyone while the course is not retired, a visitor too, since the list of courses
+// shows a visitor every course by its name and its picture (POR-8); counted against the address as every public
+// read of a file is.
 Route::get('/courses/{courseId}/pictures/{coursePictureId}', [ReadCoursePicture::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'course', alsoFor: [Relationship::Audience]),
-    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckPermission::public(), AlsoAsks::using('events.course.view', 'events.course.edit'),
+    RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::Unavailable),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 // A course's instructors are the holders of its certification for teachers: adding one grants it, and
 // taking one off revokes it, each asking in its own code what granting and revoking ask (CERT-11), declared

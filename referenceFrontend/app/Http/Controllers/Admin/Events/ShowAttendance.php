@@ -208,7 +208,7 @@ final readonly class ShowAttendance
         /** @var PendingCall<Course> $asked */
         $course = $asked->answer();
 
-        return $course instanceof Refusal || $course->rosterTypeDeclared ? null : RosterTypeWords::notInstalled($course->rosterType);
+        return $course instanceof Refusal || $course->rosterTypeDeclared !== false || $course->rosterType === null ? null : RosterTypeWords::notInstalled($course->rosterType);
     }
 
     /**

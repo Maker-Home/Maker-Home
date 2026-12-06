@@ -80,7 +80,8 @@ final readonly class CertificationScreen
         return [
             'fields' => $fields,
             'areas' => $fields && $this->person->mayCall('listAreas'),
-            'courses' => $fields && $this->person->mayCall('listCourses'),
+            // listCourses is public; the course choices are read for a holder of what readCourseNeighbors asks, the permission to read every course.
+            'courses' => $fields && $this->person->mayCall('readCourseNeighbors'),
             'grid' => $certification !== null && ! $deleted && $this->person->mayCall('setCertificationPermissions') && $this->person->mayCall('listPermissions'),
         ];
     }

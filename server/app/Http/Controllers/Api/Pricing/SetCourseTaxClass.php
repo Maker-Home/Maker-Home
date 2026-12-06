@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Pricing;
 
 use App\Enums\Catalogue\Permission;
-use App\Http\Controllers\Api\Courses\ReadCourse;
 use App\Http\Requests\Pricing\SetCourseTaxClassRequest;
 use App\Http\Resources\Courses\Course;
 use App\Models\Courses\Course as CourseRecord;
 use App\Services\Courses\CourseAnswers;
+use App\Services\Courses\CourseListSight;
 use App\Services\Courses\CourseRecordAnswer;
 use App\Services\Courses\CourseTaxClasses;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
-use App\Support\Api\ReadPermission;
 use App\Support\Api\ResolvedPath;
 use App\Support\Api\StandardRefusals;
 use App\Support\Courses\CourseForAudience;
@@ -43,13 +42,13 @@ final readonly class SetCourseTaxClass
      * @param  CourseTaxClasses  $taxClasses  The classes a course's lines are set apart in.
      * @param  CourseRecordAnswer  $courses  Whether reading the course gives it to the caller.
      * @param  CourseAnswers  $answers  The course as reading it gives it to the caller.
-     * @param  ReadPermission  $reads  Whether the caller holds the permission the course's read declares, for the course.
+     * @param  CourseListSight  $sight  Whether the course's read gives the caller the course.
      */
     public function __construct(
         private CourseTaxClasses $taxClasses,
         private CourseRecordAnswer $courses,
         private CourseAnswers $answers,
-        private ReadPermission $reads,
+        private CourseListSight $sight,
     ) {}
 
     /**
@@ -70,7 +69,7 @@ final readonly class SetCourseTaxClass
     public function __invoke(SetCourseTaxClassRequest $request, CourseRecord|CourseForAudience $courseId, LineTypeInPath $lineType): Course|Refusal
     {
         $caller = Caller::of($request);
-        if (! $this->reads->holdsFor($caller, ReadCourse::class, $courseId)) {
+        if ($this->sight->readsCourse($caller, $courseId) !== true) {
             return RecordPermissions::notPermitted($request, Permission::EventsCourseView);
         }
         if ($this->courses->lockAndAnswer(ResolvedPath::of($request), $caller) === null) {

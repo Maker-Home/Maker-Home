@@ -63,7 +63,7 @@ final class OnboardingByCourseTest extends PortalTestCase
     public function test_an_instructor_finds_waiting_the_members_of_their_course_who_have_not_completed_it_each_opening_with_the_course(): void
     {
         $this->signInAsMember(permissions: self::GUIDE);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), CourseAnswers::course('lathe', ['rosterType' => 'onboarding']), CourseAnswers::course('saw', ['rosterScope' => 'notCompleted'])]));
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), CourseAnswers::course('lathe', ['rosterType' => 'onboarding']), CourseAnswers::course('saw', ['whole' => true, 'rosterScope' => 'notCompleted'])]));
         $this->api->answer('GET', self::PEOPLE, 200, A::list([self::student('newMember', 'Sam')]));
 
         $page = $this->get(self::PAGE)->assertOk();

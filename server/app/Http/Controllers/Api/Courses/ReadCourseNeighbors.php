@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Courses;
 
+use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\People\PersonRecords;
 use App\Http\Requests\Courses\ReadCourseNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
@@ -32,11 +33,13 @@ final readonly class ReadCourseNeighbors
      * @param  Courses  $courses  The list.
      * @param  CourseListSight  $sight  Which filters the caller may use, and which courses the list shows them.
      * @param  PersonRecords  $people  The person a list is filtered by.
+     * @param  EventCategoryBook  $categories  The category a list is filtered by.
      */
     public function __construct(
         private Courses $courses,
         private CourseListSight $sight,
         private PersonRecords $people,
+        private EventCategoryBook $categories,
     ) {}
 
     /**
@@ -61,11 +64,13 @@ final readonly class ReadCourseNeighbors
             return $refused;
         }
         $instructor = $instructorId === null ? null : $this->people->find($instructorId);
-        if ($instructorId !== null && $instructor === null) {
+        $categoryId = $request->categoryId();
+        $category = $categoryId === null ? null : $this->categories->find($categoryId);
+        if (($instructorId !== null && $instructor === null) || ($categoryId !== null && $category === null)) {
             return ListNeighbors::of(Neighbors::none());
         }
         $neighbors = $this->courses->neighbors(CourseForAudience::courseOf($courseId), $this->sight->audiencesOf($caller), $request->scheduled(), $needsTeacher, $notMeetingDemand,
-            $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort(), $request->retired());
+            $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort(), $request->retired(), $category?->key);
 
         return ListNeighbors::of($neighbors->map(static fn (Course $course): ListNeighbor => new ListNeighbor($course->publicId(), $course->name)));
     }

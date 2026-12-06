@@ -210,7 +210,7 @@ final readonly class ShowOnboarding
         }
 
         return array_values(array_filter($listed->items, static fn (Course $course): bool => $course->rosterType === PortalOnboardingServiceProvider::ROSTER_TYPE
-            && ($course->rosterScope instanceof RosterScope ? $course->rosterScope : RosterScope::tryFrom($course->rosterScope)) === RosterScope::NotCompleted));
+            && ($course->rosterScope instanceof RosterScope ? $course->rosterScope : RosterScope::tryFrom($course->rosterScope ?? '')) === RosterScope::NotCompleted));
     }
 
     /**

@@ -212,7 +212,7 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
     {
         $read = (array) $this->callOperation('GET', '/api/v1/courses/'.$course->public_id, headers: $this->demandAdmin())->assertStatus(200)->json();
         $demand = (array) $read['demand'];
-        $last = $read['lastClass'];
+        $last = $read['lastClass'] ?? null;
 
         return [$demand['recentClassCount'], $demand['recentClassesWaiting'], is_array($last) ? $last['startsAt'] : null, $demand['notMeetingDemand']];
     }

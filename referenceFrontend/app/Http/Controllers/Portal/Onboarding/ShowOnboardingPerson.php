@@ -575,7 +575,7 @@ final readonly class ShowOnboardingPerson
         $settable = array_map(EditableFieldWords::token(...), $person->courseFields->settable ?? []);
         $definitions = null;
         $steps = [];
-        foreach ($course->instructorEditableFields as $item) {
+        foreach ($course->instructorEditableFields ?? [] as $item) {
             $token = EditableFieldWords::token($item);
             $mayEdit = in_array($token, $settable, true);
             $field = $item->field instanceof InstructorEditableField ? $item->field : InstructorEditableField::tryFrom($item->field);

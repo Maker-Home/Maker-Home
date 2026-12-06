@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Courses;
 
+use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\People\PersonRecords;
 use App\Http\Requests\Courses\ListCoursesRequest;
 use App\Http\Resources\Courses\CourseList;
@@ -28,7 +29,14 @@ use App\Support\Refusal;
  * more instructors is taken from anyone (EVT-41). The filter on whose list of instructors a course has a
  * person on takes the caller's own person from anyone, and another person only from a caller who sees the
  * instructors of every course, refused and counted so before anything is read (CERT-11, SEC-10); an id
- * that names nobody lists nothing.
+ * that names nobody lists nothing. The filter on a category it names is taken from anyone, and an id that
+ * names no category lists nothing (EVT-29).
+ *
+ * Anyone may read it, a visitor too (POR-8). A caller nobody signed in is listed the courses for everyone
+ * whole, with nothing that concerns a course's instructors, and the courses for members in the short
+ * form, its id, name, categories, who can come and picture alone, as the calendar lists an event for
+ * members (EVT-2); a filter on what the short form does not give, whether a class is coming or whether it
+ * needs more instructors, leaves those out for that caller.
  */
 final readonly class ListCourses
 {
@@ -37,12 +45,14 @@ final readonly class ListCourses
      * @param  CourseAnswers  $answers  The answer for each.
      * @param  CourseListSight  $sight  Which filters the caller may use, and which courses the list shows them.
      * @param  PersonRecords  $people  The person a list is filtered by.
+     * @param  EventCategoryBook  $categories  The category a list is filtered by.
      */
     public function __construct(
         private Courses $courses,
         private CourseAnswers $answers,
         private CourseListSight $sight,
         private PersonRecords $people,
+        private EventCategoryBook $categories,
     ) {}
 
     /**
@@ -67,16 +77,22 @@ final readonly class ListCourses
             return $refused;
         }
         $instructor = $instructorId === null ? null : $this->people->find($instructorId);
-        if ($instructorId !== null && $instructor === null) {
+        $categoryId = $request->categoryId();
+        $category = $categoryId === null ? null : $this->categories->find($categoryId);
+        if (($instructorId !== null && $instructor === null) || ($categoryId !== null && $category === null)) {
             $none = Page::empty($request->page());
 
             return new CourseList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
-        $page = $this->courses->page($request->page(), $this->sight->audiencesOf($caller), $request->scheduled(), $needsTeacher, $notMeetingDemand, $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort(), $request->retired());
+        $audiences = $this->sight->visitorsAudiences($caller, $this->sight->audiencesOf($caller));
+        // A filter on what the short form does not give leaves the courses answered short out (R402).
+        $short = $request->scheduled() === null && $request->needsMoreInstructors() === null ? $audiences['short'] : [];
+        $listed = $audiences['whole'] === null ? null : [...$audiences['whole'], ...$short];
+        $page = $this->courses->page($request->page(), $listed, $request->scheduled(), $needsTeacher, $notMeetingDemand, $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort(), $request->retired(), $category?->key);
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new CourseList($this->answers->courses($page->items, $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new CourseList($this->answers->courses($page->items, $caller, $short), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }
