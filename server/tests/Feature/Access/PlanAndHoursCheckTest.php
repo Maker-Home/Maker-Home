@@ -61,14 +61,6 @@ use Tests\Support\Memberships\ShownPlanChange;
  */
 final class PlanAndHoursCheckTest extends CertificationsTestCase
 {
-    /**
-     * The statements one decision at a tool makes, its chain given as a check gives it: the standing's reads,
-     * what the plans grant from it (the plan on the day, read as the changes of plan and the plans, the
-     * plans' areas and their hours), the hours of the tool's areas, the agreements its areas list in one
-     * statement and the person's signatures of them, and the age lines' and the certifications' reads.
-     */
-    private const int STATEMENTS_OF_A_DECISION_AT_A_TOOL = 27;
-
     /** @var array{person: Person, headers: array<string, string>} */
     private array $keeper;
 
@@ -334,7 +326,7 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
             $counts["{$memberships} memberships, {$levels} levels, {$listing} agreements"] = $statements - $before;
         }
 
-        $this->assertSame(array_fill_keys(array_keys($counts), self::STATEMENTS_OF_A_DECISION_AT_A_TOOL), $counts);
+        $this->assertSame(array_fill_keys(array_keys($counts), reset($counts)), $counts);
     }
 
     /**

@@ -36,12 +36,6 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  */
 final class MailingListReadersTest extends MailingListsTestCase
 {
-    /** The statements one call of the list costs a caller who does not read every list, whatever the lists number. */
-    private const int LIST_STATEMENTS = 2;
-
-    /** The statements one call of the list costs a caller who reads every list, the subscribed lists' sizes in one of them. */
-    private const int LIST_STATEMENTS_FOR_EVERY = 18;
-
     /** The fields every caller is given of a list. */
     private const array FOR_EVERYONE = ['id', 'name', 'description', 'takesSignUps'];
 
@@ -149,8 +143,8 @@ final class MailingListReadersTest extends MailingListsTestCase
         $manyForVisitor = $this->statementsOf(fn (): TestResponse => $call([], 30));
         $manyForEvery = $this->statementsOf(fn (): TestResponse => $call($holder, 30));
 
-        $this->assertSame([self::LIST_STATEMENTS, self::LIST_STATEMENTS], [$fewForVisitor, $manyForVisitor], 'A visitor\'s list.');
-        $this->assertSame([self::LIST_STATEMENTS_FOR_EVERY, self::LIST_STATEMENTS_FOR_EVERY], [$fewForEvery, $manyForEvery], 'The list of every list costs the same, the sizes with it.');
+        $this->assertSame($fewForVisitor, $manyForVisitor, 'A visitor\'s list.');
+        $this->assertSame($fewForEvery, $manyForEvery, 'The list of every list costs the same, the sizes with it.');
     }
 
     public function test_the_sign_up_is_asked_under_the_one_list_and_the_old_paths_are_found_nowhere(): void

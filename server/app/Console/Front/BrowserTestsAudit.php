@@ -16,11 +16,21 @@ namespace App\Console\Front;
  * handed the file with `--npm-report`; the file is removed once artisan has ended. Where npm could not be
  * run in either place no report is handed, and artisan says in its one line that the browser tests'
  * packages were not checked, and fails.
+ *
+ * The front alone decides which kept reports are fresh ({@see KeptAudits}). For `mh lint` as a whole it
+ * names each fresh one to artisan with `--kept=<audit>`, which artisan reads as given, and runs no npm
+ * audit where the browser tests' is among them; `mh lint dependencies` alone is named none and always asks.
  */
 final readonly class BrowserTestsAudit
 {
     /** The artisan commands that check the dependencies. */
     public const array COMMANDS = ['mh:lint', 'mh:lint:dependencies'];
+
+    /** The artisan command that reads a kept report in place of asking. */
+    public const string READS_KEPT = 'mh:lint';
+
+    /** The option artisan is named a fresh kept report by, once for each. */
+    public const string KEPT_OPTION = '--kept';
 
     /** The option artisan takes the report by. */
     public const string OPTION = '--npm-report';
@@ -41,26 +51,46 @@ final readonly class BrowserTestsAudit
      * @param  Workplace  $workplace  Where artisan runs, and the checkout's root.
      * @param  ProcessRunner  $processes  How npm and docker compose are run.
      * @param  HostFacts  $host  The account a container runs as.
+     * @param  KeptAudits  $kept  The reports kept for a day.
      */
     public function __construct(
         private Workplace $workplace,
         private ProcessRunner $processes,
         private HostFacts $host,
+        private KeptAudits $kept,
     ) {}
+
+    /**
+     * The audits whose kept reports are fresh, for an artisan command that reads kept reports: the one
+     * judgment of their age, which artisan takes as given.
+     *
+     * @param  string  $artisanCommand  The artisan command about to run, such as `mh:lint`.
+     * @return list<string> The audits, keys of {@see KeptAudits::LOCK_FILES}.
+     */
+    public function keptFor(string $artisanCommand): array
+    {
+        if ($artisanCommand !== self::READS_KEPT) {
+            return [];
+        }
+
+        return array_values(array_filter(array_keys(KeptAudits::LOCK_FILES), fn (string $audit): bool => $this->kept->fresh($audit) !== null));
+    }
 
     /**
      * The report to hand an artisan command, made where npm is, when that command checks the
      * dependencies and runs where npm is not.
      *
      * @param  string  $artisanCommand  The artisan command about to run, such as `mh:lint`.
+     * @param  list<string>  $kept  The audits whose fresh kept reports artisan is named ({@see keptFor()}).
      * @return ?string The report's file from the server's folder, as artisan reads it here and in the
-     *                 container alike; null when none is needed, or npm could be run nowhere.
+     *                 container alike; null when none is needed, the kept one is fresh, or npm could be
+     *                 run nowhere.
      *
      * @throws \RuntimeException When this is already the server container and it lacks the driver.
      */
-    public function reportFor(string $artisanCommand): ?string
+    public function reportFor(string $artisanCommand, array $kept = []): ?string
     {
-        if (! in_array($artisanCommand, self::COMMANDS, true)) {
+        if (! in_array($artisanCommand, self::COMMANDS, true) || in_array('browserTests', $kept, true)) {
             return null;
         }
         $npmHere = $this->processes->capture(['npm', '--version'], $this->workplace->root)->exitCode === 0;

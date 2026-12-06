@@ -140,7 +140,7 @@ final class EventAreasTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/eventAreas?limit=201', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
 
-    public function test_a_page_reads_the_areas_in_one_statement_however_many_there_are(): void
+    public function test_a_page_reads_the_areas_in_the_same_statements_however_many_there_are(): void
     {
         $as = $this->holding(StartingRoles::EVENTS);
         $this->areas->area('Wood shop');
@@ -150,7 +150,7 @@ final class EventAreasTest extends EventsTestCase
         }
         $many = $this->statementsOnAreas(fn (): TestResponse => $this->callOperation('GET', '/api/v1/eventAreas', headers: $as)->assertStatus(200));
 
-        $this->assertSame([1, 1], [$one, $many]);
+        $this->assertSame($one, $many, 'Eleven areas cost what one does.');
     }
 
     /**

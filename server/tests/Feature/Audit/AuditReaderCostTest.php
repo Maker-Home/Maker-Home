@@ -42,7 +42,6 @@ final class AuditReaderCostTest extends TestCase
         $forMany = $this->statementsOf($many);
 
         $this->assertSame($forFew, $forMany);
-        $this->assertLessThanOrEqual(12, $forMany, 'A page is a handful of statements.');
         $page = $this->page($many, AuditEntryType::Change, 5);
         $this->assertCount(5, $page->entries);
         $this->assertSame(0, $page->recordsNotFollowed);

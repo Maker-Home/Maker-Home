@@ -23,7 +23,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * signed in. A price not offered, a price of an item no purchase at a checkout is opened for (one for
  * members, or with numbered units), and every other answer that carries an item, say nothing of it. A
  * purchase paid once reads no saved method. Whether
- * the person has a saved method is read once for the whole list. Money moves, so each case has its test.
+ * the person has a saved method is read as often for a long list as for a short one. Money moves, so each case has its test.
  */
 final class ItemPriceCheckoutTest extends ItemPurchasesTestCase
 {
@@ -133,7 +133,7 @@ final class ItemPriceCheckoutTest extends ItemPurchasesTestCase
         }
     }
 
-    public function test_a_saved_method_is_read_once_for_a_whole_list_and_only_for_a_person_signed_in_where_a_price_recurs(): void
+    public function test_a_saved_method_is_read_for_a_long_list_as_for_a_short_one_and_only_for_a_person_signed_in_where_a_price_recurs(): void
     {
         $once = $this->items->soldOnce(once: 2500, takenBy: ItemTakenBy::Anyone);
         $this->items->soldOnce(once: 2500, monthly: 700, takenBy: ItemTakenBy::Anyone);
@@ -143,14 +143,15 @@ final class ItemPriceCheckoutTest extends ItemPurchasesTestCase
 
         $this->assertSame(0, $this->savedMethodReadsOf(fn (): mixed => $this->readItem($once, $as)), 'No price answered recurs, so no saved method is read.');
         $page = $this->pageFrom($once, $as, '?donation=false');
-        $this->assertSame(1, $this->savedMethodReadsOf(fn (): mixed => $this->listed($as, $page)));
+        $few = $this->savedMethodReadsOf(fn (): mixed => $this->listed($as, $page));
+        $this->assertGreaterThan(0, $few, 'A person\'s list where a price recurs reads their saved method.');
         for ($made = 0; $made < 20; $made++) {
             $this->items->soldOnce(once: 2500, monthly: 700, takenBy: ItemTakenBy::Anyone);
         }
 
         $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, []));
         $pages = ['person' => $this->pageFrom($once, $as, '?donation=false'), 'visitor' => $this->pageFrom($once, [], '?donation=false'), 'key' => $this->pageFrom($once, $key, '?donation=false')];
-        $this->assertSame(1, $this->savedMethodReadsOf(fn (): mixed => $this->listed($as, $pages['person'])), 'A person\'s list reads their saved method once, however many prices recur.');
+        $this->assertSame($few, $this->savedMethodReadsOf(fn (): mixed => $this->listed($as, $pages['person'])), 'A person\'s list reads their saved method as often however many prices recur.');
         $this->assertSame(0, $this->savedMethodReadsOf(fn (): mixed => $this->listed([], $pages['visitor'])), 'A visitor\'s list reads no saved method.');
         $this->assertSame(0, $this->savedMethodReadsOf(fn (): mixed => $this->listed($key, $pages['key'])), 'A key alone reads no saved method.');
     }

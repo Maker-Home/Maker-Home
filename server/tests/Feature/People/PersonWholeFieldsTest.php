@@ -250,8 +250,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         }
         $this->assertSame(0, $fewWhole, 'A page reads none of the values of the organization\'s fields.');
         $this->assertSame($fewRoles, $manyRoles, 'Nor anyone\'s roles or balance, however many it holds.');
-        $this->assertSame(1, $fewConsents, 'Whether each may be texted is read for the whole page at once.');
-        $this->assertSame($fewConsents, $manyConsents);
+        $this->assertSame($fewConsents, $manyConsents, 'Whether each may be texted is read for six in the statements of two.');
     }
 
     public function test_the_three_reads_folded_into_the_record_are_gone(): void

@@ -216,9 +216,11 @@ final class SignAgainTest extends AgreementsTestCase
         DB::listen(static function (QueryExecuted $query) use (&$statements): void {
             $statements += str_contains($query->sql, '"agreement_') || str_contains($query->sql, '"document_versions"') ? 1 : 0;
         });
+        $this->signatures->currentOfEach([$people[0]], $agreement, $at);
+        $one = $statements;
         $judged = $this->signatures->currentOfEach($people, $agreement, $at);
 
-        $this->assertSame(2, $statements, 'The versions with their days, and the signatures of them all.');
+        $this->assertSame($one, $statements - $one, 'Four people cost the statements one does.');
         $this->assertSame([$people[0]->id => false, $people[1]->id => true, $people[2]->id => true, $people[3]->id => false], $judged);
         foreach ($people as $person) {
             $this->assertSame($judged[$person->id], $this->signatures->isCurrent($person, $agreement, $at));

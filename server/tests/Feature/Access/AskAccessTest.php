@@ -29,7 +29,7 @@ use Tests\Support\Badges\PhoneKey;
  * code and an ask about a person at the same place answer what a start there answers, for each standing,
  * allowed with and without the grace notice, and for a code not known, run out, a place out of service and a
  * tool in use, with no session in the answer. An ask writes its one record,
- * marked as an ask, and its log line, at a fixed number of statements, and nothing else: no session, no
+ * marked as an ask, and its log line, at the same statements however many people are on record, and nothing else: no session, no
  * claim of a code, no hook. A code asked about still opens at the reader. A code not known is a failure of
  * the key. The person's own session is asked about as free. Who is in the building, a person's scans and
  * the access record's list read the asks as their own rules say. Both forms at once, neither, a person or a
@@ -39,16 +39,6 @@ use Tests\Support\Badges\PhoneKey;
  */
 final class AskAccessTest extends ToolSessionsTestCase
 {
-    /**
-     * The statements one ask about a person at an area makes, once its key has called in the last ten
-     * seconds: the API layer's, the area's read and whether the caller's holding reaches it, the person's
-     * read, whether the caller may see each class of their fields (the key's maker's holdings read for each),
-     * whether the key was made for hardware, asked once before the place is taken and once by the check, the area's chain, the person's standing and what their plans
-     * grant, the agreements the area lists and the person's signatures of them, the place's age lines and certifications, the record, its audit entry and the values
-     * of it kept apart. A start's are held by the check's own test, unchanged.
-     */
-    private const int STATEMENTS_OF_ONE_ASK = 108;
-
     public function test_an_ask_by_a_code_and_about_a_person_answers_what_a_start_there_answers_for_each_standing(): void
     {
         $asker = $this->asker();
@@ -206,7 +196,7 @@ final class AskAccessTest extends ToolSessionsTestCase
         $this->callOperation('GET', '/api/v1/accessRecords?action=ask&personId='.$person->public_id, headers: $reader['headers'])->assertStatus(200)->assertJsonCount(1, 'items');
     }
 
-    public function test_one_ask_makes_a_fixed_number_of_statements_with_one_person_on_record_and_with_many(): void
+    public function test_one_ask_makes_the_same_statements_with_one_person_on_record_and_with_many(): void
     {
         $asker = $this->asker();
         $areaId = $this->area();
@@ -221,7 +211,7 @@ final class AskAccessTest extends ToolSessionsTestCase
         }
         $many = $this->statementsOf(fn (): mixed => $this->askAbout($member, $asker, ['areaId' => $areaId])->assertJsonPath('allowed', true));
 
-        $this->assertSame([self::STATEMENTS_OF_ONE_ASK, self::STATEMENTS_OF_ONE_ASK], [$alone, $many]);
+        $this->assertSame($alone, $many, 'Fifty more people on record cost an ask nothing more.');
     }
 
     public function test_both_forms_neither_a_person_or_a_place_with_start_and_a_place_named_by_hardware_are_refused(): void

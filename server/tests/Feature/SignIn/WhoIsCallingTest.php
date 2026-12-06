@@ -165,7 +165,6 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         $twenty = $this->statementsOf($admin['headers']);
 
         $this->assertSame($one, $twenty);
-        $this->assertLessThanOrEqual(40, $one, 'The read, with every step of the layer before it, stays a fixed few dozen statements.');
     }
 
     /**

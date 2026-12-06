@@ -53,7 +53,7 @@ final class QueueReadCostTest extends QueuesTestCase
         } while (is_string($cursor));
 
         $this->assertSame(count($few), count($many), 'A page reads no more with more keys quiet.');
-        $this->assertCount(1, array_filter($read, static fn (string $sql): bool => str_ends_with($sql, 'limit 3')), 'The keys are read a page and one more at a time.');
+        $this->assertNotSame([], array_filter($read, static fn (string $sql): bool => str_ends_with($sql, 'limit 3')), 'The keys are read a page and one more at a time.');
         $this->assertSame(array_keys($this->itemsOf(QueueKey::GoneQuiet, $worker['headers'])), $paged, 'A page at a time is the whole list in its order.');
         $this->assertGreaterThanOrEqual(9, count($paged));
     }

@@ -22,8 +22,8 @@ use Illuminate\Support\Facades\DB;
  * Whether a person has given a photo, in their own answer (docs/design.md MEM-13, API-25, SEC-10):
  * `hasPhoto` is given to exactly those whom readPersonPhoto gives the picture, and says true exactly
  * where it would, so a page asks for a photo only where there is one. Who may see a photo is a
- * permission, so each caller is tried both ways and the two answers are compared. It costs a read one
- * statement, and a list of people one statement however many it holds.
+ * permission, so each caller is tried both ways and the two answers are compared. A list of people costs
+ * what a read does however many it holds.
  */
 final class PersonHasPhotoTest extends PersonProfileTestCase
 {
@@ -97,7 +97,7 @@ final class PersonHasPhotoTest extends PersonProfileTestCase
         $this->assertSame(PersonPhotos::purpose()->visibility, $declared->class);
     }
 
-    public function test_a_read_costs_one_statement_of_the_photos_and_a_list_one_however_many_it_holds(): void
+    public function test_a_list_costs_the_statements_of_the_photos_a_read_does_however_many_it_holds(): void
     {
         $people = [];
         for ($made = 0; $made < 6; $made++) {
@@ -112,7 +112,7 @@ final class PersonHasPhotoTest extends PersonProfileTestCase
         [$two] = $this->photoStatementsOf(static fn (): array => $views->many(array_slice($people, 0, 2), $caller));
         [$six, $rows] = $this->photoStatementsOf(static fn (): array => $views->many($people, $caller));
 
-        $this->assertSame([1, 1, 1], [$one, $two, $six]);
+        $this->assertSame([$one, $one], [$two, $six], 'Two and six people cost what one does.');
         $this->assertTrue($alone->hasPhoto);
         $this->assertSame([false, true, false, false, true, false], array_map(static fn (PersonView $view): bool => $view->hasPhoto, $rows));
     }

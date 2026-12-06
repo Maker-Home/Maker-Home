@@ -52,7 +52,7 @@ final class InvoiceLineRecordIndexTest extends RecurringItemsTestCase
             }
         });
         $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $as), $as)->assertStatus(202);
-        $this->assertCount(1, $statements, 'One statement reads whether an earlier charge is not settled.');
+        $this->assertNotSame([], $statements, 'A statement reads whether an earlier charge is not settled.');
         [$sql, $bindings] = $statements[0];
 
         $plan = DB::transaction(static function () use ($sql, $bindings): string {

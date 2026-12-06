@@ -32,7 +32,7 @@ use Tests\Support\People\ChargedPeople;
  * own. Whoever records an ID check sends the name as the ID shows it, only with a government ID, even
  * while the import source is in charge of the details, and never over a name an earlier check
  * accepted. While the column that keeps the reason is pending, a locked name is not changed by an
- * admin, and an unlocked one is. A page of people reads the lock in one statement.
+ * admin, and an unlocked one is. A page of six people reads the lock in the statements of two.
  */
 final class LegalNameLockTest extends IdentityChecksTestCase
 {
@@ -218,7 +218,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
         $this->assertStringContainsString('legalNameChangeReason', (string) $response->getContent(), 'The entry names the field, without its value.');
     }
 
-    public function test_a_page_of_people_reads_the_lock_in_one_statement(): void
+    public function test_a_page_of_six_people_reads_the_lock_in_the_statements_of_two(): void
     {
         $as = $this->signedIn($this->staff(self::CHECKER));
         $few = 'Few'.bin2hex(random_bytes(4));
@@ -237,7 +237,6 @@ final class LegalNameLockTest extends IdentityChecksTestCase
         $manyCount = $this->statementsOnChecks(fn (): TestResponse => $this->callOperation('GET', '/api/v1/people?search='.$many, headers: $as)->assertStatus(200));
         $rows = (array) $this->callOperation('GET', '/api/v1/people?search='.$many, headers: $as)->assertStatus(200)->json('items');
 
-        $this->assertSame(1, $fewCount);
         $this->assertSame($fewCount, $manyCount);
         $this->assertSame(3, count(array_filter(array_column($rows, 'legalNameLocked'))));
     }

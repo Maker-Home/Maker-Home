@@ -23,7 +23,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * on a row of a person's registrations, and `yours.maySetLinks` says whether the caller may set them; a visitor, a
  * member not registered, a person whose registration is canceled and a key that does not read every event are given
  * none, the field left out of the event and null on the registration. Once the event is canceled, only a caller who
- * reads every event is given them. A page of events reads the links in one statement, whatever its length.
+ * reads every event is given them. A page of events reads the links of three in the statements of one.
  */
 final class EventLinksReadersTest extends InstructorClassActsTestCase
 {
@@ -94,25 +94,33 @@ final class EventLinksReadersTest extends InstructorClassActsTestCase
         $this->read($event, $admin)->assertJsonPath('links', self::LINKS);
     }
 
-    public function test_a_page_of_events_reads_the_links_in_one_statement(): void
+    public function test_a_page_of_events_reads_the_links_of_three_in_the_statements_of_one(): void
     {
         [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
-        for ($made = 0; $made < 3; $made++) {
-            [$event] = $this->taughtEvent(10 + $made);
-            $this->setLinks($event, self::LINKS, $admin)->assertStatus(200);
-        }
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            // This test's own category alone, so the page is its three events whatever else the run has made.
-            $items = (array) $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled&limit=50&categoryId='.$this->category->id, headers: $admin)->assertStatus(200)->json('items');
-            $statements = array_filter(DB::getQueryLog(), static fn (array $query): bool => str_contains((string) $query['query'], 'event_links'));
-        } finally {
-            DB::disableQueryLog();
+        $page = function () use ($admin): array {
             DB::flushQueryLog();
-        }
+            DB::enableQueryLog();
+            try {
+                // This test's own category alone, so the page is its events whatever else the run has made.
+                $items = (array) $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled&limit=50&categoryId='.$this->category->id, headers: $admin)->assertStatus(200)->json('items');
+
+                return [$items, count(array_filter(DB::getQueryLog(), static fn (array $query): bool => str_contains((string) $query['query'], 'event_links')))];
+            } finally {
+                DB::disableQueryLog();
+                DB::flushQueryLog();
+            }
+        };
+        $add = function (int $day) use ($admin): void {
+            [$event] = $this->taughtEvent($day);
+            $this->setLinks($event, self::LINKS, $admin)->assertStatus(200);
+        };
+        $add(10);
+        [, $one] = $page();
+        $add(11);
+        $add(12);
+        [$items, $three] = $page();
         $this->assertCount(3, array_filter($items, static fn (mixed $item): bool => is_array($item) && ($item['links'] ?? []) === self::LINKS));
-        $this->assertCount(1, $statements, 'One statement for the page.');
+        $this->assertSame($one, $three, 'Three events\' links cost what one\'s do.');
     }
 
     /**

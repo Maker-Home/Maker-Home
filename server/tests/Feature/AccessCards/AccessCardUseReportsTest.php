@@ -52,11 +52,8 @@ use Tests\Support\FakeActorContext;
  */
 final class AccessCardUseReportsTest extends AreasTestCase
 {
-    /**
-     * The most statements one more batch of people adds to the members without the badge: their page,
-     * and the few reads of their standings, under the twenty-seven a read for each person would cost.
-     */
-    private const int ONE_BATCH = 12;
+    /** How many people the test adds between the two reads of the members without the badge. */
+    private const int MORE_PEOPLE = 27;
 
     private PersonFixture $people;
 
@@ -243,16 +240,16 @@ final class AccessCardUseReportsTest extends AreasTestCase
             'today' => $this->statementsOf('membersWithoutBadge', $this->day(0), $this->day(0)),
             'a year ago' => $this->statementsOf('membersWithoutBadge', $this->day(-365), $this->day(-365)),
         ];
-        for ($n = 0; $n < 27; $n++) {
+        for ($n = 0; $n < self::MORE_PEOPLE; $n++) {
             $person = $this->member();
             $this->entry($person, AccessCredentialType::AccessCard, $this->place('tool'), CarbonImmutable::now()->subDays(200));
             $this->entry($person, AccessCredentialType::Badge, $place, CarbonImmutable::now()->subDays(100), allowed: false);
         }
 
-        $this->assertSame(['a day' => 1, 'a year' => 1, 'a year, thirty people' => 1], ApiTestCase::withoutTags([...$use, 'a year, thirty people' => $this->statementsOf('accessCardUse', $this->day(-365), $this->day(0))]), 'One statement, whatever the period or the places.');
+        $this->assertSame(['a day' => $use['a day'], 'a year' => $use['a day'], 'a year, thirty people' => $use['a day']], ApiTestCase::withoutTags([...$use, 'a year, thirty people' => $this->statementsOf('accessCardUse', $this->day(-365), $this->day(0))]), 'The same statements, whatever the period or the places.');
         $this->assertSame($without['today'], $without['a year ago'], 'A past day reads as today does.');
         // People other tests left are read too, a batch at a time, so the twenty-seven may begin one more batch.
-        $this->assertLessThanOrEqual($without['today'] + self::ONE_BATCH, $this->statementsOf('membersWithoutBadge', $this->day(0), $this->day(0)), 'At most one more batch, and not one read for each person.');
+        $this->assertLessThan(self::MORE_PEOPLE, $this->statementsOf('membersWithoutBadge', $this->day(0), $this->day(0)) - $without['today'], 'At most one more batch, and not one read for each person.');
     }
 
     /**

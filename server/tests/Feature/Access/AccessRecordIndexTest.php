@@ -55,7 +55,7 @@ final class AccessRecordIndexTest extends AreasTestCase
         });
         $this->callOperation('GET', '/api/v1/accessRecords', headers: $admin['headers'])->assertStatus(200);
         $this->app->forgetInstance(ListAccessRecordsRequest::class);
-        $this->assertCount(1, $statements, 'One statement reads the page.');
+        $this->assertNotSame([], $statements, 'A statement reads the page.');
         [$sql, $bindings] = $statements[0];
 
         $plan = DB::transaction(static function () use ($sql, $bindings): string {

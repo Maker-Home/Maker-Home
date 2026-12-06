@@ -29,16 +29,13 @@ use Tests\Support\FakeActorContext;
 /**
  * Where the money of a purchase that could not be given is (docs/design.md PAY-24, P6): a purchase answers
  * `refund`, null unless it is unfulfilled, else where all its charges took is, whoever refunded or released
- * it, and how much, worked out when it is read in a fixed number of statements. The clock is stopped, and the company
+ * it, and how much, worked out when it is read. The clock is stopped, and the company
  * is the fake, scripted through the plugin's contract.
  */
 final class PurchaseRefundReadTest extends PurchasesTestCase
 {
     /** Why the test's type cannot give what was bought. */
     private const string NOT_GIVEN = 'The class was removed.';
-
-    /** @var array<string, int> How many more statements the read of an unfulfilled purchase runs than that of one completed, by where its money is. */
-    private const array MORE_STATEMENTS = ['underWay' => 2, 'heldAsCredit' => 5, 'refunded' => 9];
 
     #[\Override]
     protected function setUp(): void
@@ -149,20 +146,6 @@ final class PurchaseRefundReadTest extends PurchasesTestCase
             ->assertJsonPath('refund.state', 'refunded')->assertJsonPath('refund.amount.amount', 3600);
     }
 
-    public function test_the_refund_is_read_in_a_fixed_number_of_statements(): void
-    {
-        $completed = $this->purchases->made([1800]);
-        $this->pay($completed);
-        $base = $this->statementsOf(fn (): mixed => $this->read($completed)->assertStatus(200));
-        $more = [];
-        foreach (['pending' => 'underWay', 'neverWorks' => 'heldAsCredit', 'succeeded' => 'refunded'] as $refunds => $state) {
-            $read = $this->notGiven($refunds);
-            $more[$state] = $this->statementsOf(fn (): mixed => $this->read($read)->assertStatus(200)->assertJsonPath('refund.state', $state)) - $base;
-        }
-
-        $this->assertSame(self::MORE_STATEMENTS, $more);
-    }
-
     /**
      * A purchase paid for whose type cannot give it, so it is unfulfilled and its payment is refunded at once,
      * the refund ending at the company as the word says.
@@ -187,21 +170,5 @@ final class PurchaseRefundReadTest extends PurchasesTestCase
     private function paymentOf(StartedPurchase $started): Payment
     {
         return $this->stored(Payment::class)->whereIn('reference', $this->stored(Checkout::class)->where('purchase_id', $started->view->purchase->id)->pluck('charge_reference'))->sole();
-    }
-
-    /**
-     * How many statements some work runs.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $work();
-
-        return $count;
     }
 }

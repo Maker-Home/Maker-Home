@@ -14,18 +14,22 @@ namespace App\Console\Front;
  * filter that names each class it runs whole and each test dealt apart ({@see filterOf()}). Each run is a PHPUnit process
  * with a configuration written for it in {@see FOLDER} and removed after ({@see RunConfiguration}), and a
  * world of its own, its database among them, as `tests/bootstrap.php` gives every run. Each run's whole
- * output is kept in {@see RUNS_FOLDER}, `<n>.log`, and its result line said as it ends; then one total, and
- * every failing test named with its run's log. The JUnit log each run writes is laid over the timing record.
- * Where coverage is asked for, each run writes its coverage to the runs' folder, and `tests/mergeCoverage.php`
- * makes the one report of them all.
+ * output is kept in the folder of the run's shape under {@see RUNS_FOLDER} ({@see runsFolder()}), `<n>.log`,
+ * and its result line said as it ends; then one total, and every failing test named with its run's log. A run
+ * of one shape clears its own folder alone, so a slow run leaves the default run's logs to be read. The JUnit
+ * log each run writes is laid over the timing record. Where coverage is asked for, each run writes its
+ * coverage to that folder, and `tests/mergeCoverage.php` makes the one report of them all.
  */
 final readonly class FeatureRuns
 {
     /** The folder, from the server's, that holds what the runs write and what the command keeps of them. */
     public const string FOLDER = 'storage/testing';
 
-    /** The folder, from the server's, of each run's log, JUnit log and coverage, cleared as a run begins. */
+    /** The folder, from the server's, that holds a folder for each shape of run: its runs' logs, JUnit logs and coverage. */
     public const string RUNS_FOLDER = self::FOLDER.'/runs';
+
+    /** The shape of a run that names no group. */
+    public const string DEFAULT_SHAPE = 'default';
 
     /** The timing record, from the server's folder. */
     public const string TIMING_RECORD = self::FOLDER.'/featureTiming.xml';
@@ -137,12 +141,41 @@ final readonly class FeatureRuns
     }
 
     /**
-     * Make the folders and clear what the last run left in the runs' folder, before any run of this one
-     * writes there.
+     * The folder, from the server's, of the runs of the shape the arguments ask: `runs/default` for a run that
+     * names no group, else `runs/<group>`, the groups named joined by a dash, as `runs/slow`. A run clears its
+     * own shape's folder alone, so what a run of another shape left stays to be read.
+     *
+     * @param  list<string>  $arguments  Arguments for PHPUnit.
      */
-    public function prepare(): void
+    public static function runsFolder(array $arguments): string
     {
-        $folder = $this->workplace->root.'/server/'.self::RUNS_FOLDER;
+        $groups = [];
+        for ($index = 0; $index < count($arguments); $index++) {
+            $option = explode('=', $arguments[$index], 2)[0];
+            if ($option !== '--group') {
+                continue;
+            }
+            $value = $option === $arguments[$index] ? ($arguments[++$index] ?? '') : explode('=', $arguments[$index], 2)[1];
+            foreach (explode(',', $value) as $group) {
+                $group = (string) preg_replace('/[^A-Za-z0-9_-]/', '', $group);
+                if ($group !== '') {
+                    $groups[] = $group;
+                }
+            }
+        }
+
+        return self::RUNS_FOLDER.'/'.($groups === [] ? self::DEFAULT_SHAPE : implode('-', $groups));
+    }
+
+    /**
+     * Make the folders and clear what the last run of this shape left in its folder, before any run of this
+     * one writes there.
+     *
+     * @param  string  $runsFolder  The shape's folder, from the server's ({@see runsFolder()}).
+     */
+    public function prepare(string $runsFolder): void
+    {
+        $folder = $this->workplace->root.'/server/'.$runsFolder;
         if (! is_dir($folder)) {
             mkdir($folder, 0775, true);
         }
@@ -159,9 +192,10 @@ final readonly class FeatureRuns
      * @param  int  $runs  How many runs at most.
      * @param  array<string, string>  $environment  Variables to set for each run.
      * @param  bool  $coverage  Whether each run writes its coverage, for one report of them all.
+     * @param  string  $runsFolder  The shape's folder, from the server's ({@see runsFolder()}).
      * @return int Success when every run passed, else the highest exit code of a run, or Error.
      */
-    public function run(array $arguments, int $runs, array $environment, bool $coverage): int
+    public function run(array $arguments, int $runs, array $environment, bool $coverage, string $runsFolder): int
     {
         $passedOn = [];
         $folders = [];
@@ -197,9 +231,9 @@ final readonly class FeatureRuns
             $files = array_values(array_unique(array_map(static fn (string $unit): string => explode('::', $unit, 2)[0], $units)));
             file_put_contents($server.'/'.$configuration, RunConfiguration::write($base, $files, self::BACK));
             $configurations[] = $server.'/'.$configuration;
-            $command = ['php', 'vendor/bin/phpunit', '--configuration', $configuration, '--no-progress', ...self::filterOf($units), '--log-junit', self::RUNS_FOLDER."/{$number}.xml"];
+            $command = ['php', 'vendor/bin/phpunit', '--configuration', $configuration, '--no-progress', ...self::filterOf($units), '--log-junit', "{$runsFolder}/{$number}.xml"];
             if ($coverage) {
-                array_push($command, '--coverage-php', self::RUNS_FOLDER."/{$number}.cov");
+                array_push($command, '--coverage-php', "{$runsFolder}/{$number}.cov");
             }
             $programs[] = ['command' => [...$command, ...$passedOn], 'folder' => 'server', 'environment' => $environment];
         }
@@ -209,9 +243,9 @@ final readonly class FeatureRuns
         $failing = [];
         $exit = ExitCode::Success->value;
         try {
-            $this->workplace->captureEach($programs, count($programs), function (int $place, ProcessOutput $result, float $seconds) use ($server, &$totals, &$failing, &$exit): void {
+            $this->workplace->captureEach($programs, count($programs), function (int $place, ProcessOutput $result, float $seconds) use ($server, $runsFolder, &$totals, &$failing, &$exit): void {
                 $number = $place + 1;
-                $log = self::RUNS_FOLDER."/{$number}.log";
+                $log = "{$runsFolder}/{$number}.log";
                 file_put_contents($server.'/'.$log, $result->output);
                 $plain = (string) preg_replace('/\e\[[0-9;]*m/', '', $result->output);
                 $counts = self::counts($plain);
@@ -234,7 +268,7 @@ final readonly class FeatureRuns
                 @unlink($configuration);
             }
         }
-        $this->keepTimings($record, count($programs));
+        $this->keepTimings($record, count($programs), $runsFolder);
         $this->terminal->line(sprintf('The integration suite ran in %d runs in %.1fs.', count($programs), (hrtime(true) - $began) / 1e9));
         $this->terminal->line(implode(', ', array_map(static fn (string $count, int $value): string => "{$count}: {$value}", array_keys($totals), $totals)).'.');
         if ($failing === []) {
@@ -253,11 +287,12 @@ final readonly class FeatureRuns
      * The one coverage report of every run's coverage, in the server's `tests/coverage`, its summary said.
      *
      * @param  array<string, string>  $environment  Variables to set for the merge.
+     * @param  string  $runsFolder  The shape's folder, from the server's ({@see runsFolder()}).
      * @return int The merge's exit code.
      */
-    public function mergeCoverage(array $environment): int
+    public function mergeCoverage(array $environment, string $runsFolder): int
     {
-        return $this->workplace->run(['php', 'tests/mergeCoverage.php', self::RUNS_FOLDER, 'tests/coverage'], 'server', $environment);
+        return $this->workplace->run(['php', 'tests/mergeCoverage.php', $runsFolder, 'tests/coverage'], 'server', $environment);
     }
 
     /**
@@ -353,12 +388,13 @@ final readonly class FeatureRuns
      *
      * @param  TestTimings  $record  The record as the run found it.
      * @param  int  $runs  How many runs there were.
+     * @param  string  $runsFolder  The shape's folder, from the server's.
      */
-    private function keepTimings(TestTimings $record, int $runs): void
+    private function keepTimings(TestTimings $record, int $runs, string $runsFolder): void
     {
         $server = $this->workplace->root.'/server';
         for ($number = 1; $number <= $runs; $number++) {
-            $junit = $server.'/'.self::RUNS_FOLDER."/{$number}.xml";
+            $junit = "{$server}/{$runsFolder}/{$number}.xml";
             if (is_file($junit)) {
                 $record = $record->merge(TestTimings::fromJunit((string) file_get_contents($junit)));
             }

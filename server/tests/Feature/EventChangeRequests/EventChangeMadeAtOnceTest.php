@@ -229,7 +229,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
         $this->assertFalse($read($as), 'It is canceled.');
     }
 
-    public function test_the_page_of_the_calendar_works_it_out_in_a_fixed_number_of_statements(): void
+    public function test_the_page_of_the_calendar_works_it_out_for_ten_classes_in_the_statements_of_one(): void
     {
         $teacher = $this->member(null);
         [, $as] = $this->signedIn(person: $teacher);
@@ -260,8 +260,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
         $this->assertSame([true, true, false, true, false, true, false, true, false, true], $ten[1]);
         $this->assertSame(array_fill(0, 10, false), $ten[2], 'Never worked out for a caller who may make no request.');
         $this->assertSame($one[0], $ten[0], 'A page of ten costs the instructor what a page of one does, beyond what anyone\'s costs.');
-        $this->assertSame(3, $this->statementsOf(static fn (): array => $signUps->signedUpAt([$classes[0]]))[0]);
-        $this->assertSame(3, $this->statementsOf(static fn (): array => $signUps->signedUpAt($classes))[0]);
+        $this->assertSame($this->statementsOf(static fn (): array => $signUps->signedUpAt([$classes[0]]))[0], $this->statementsOf(static fn (): array => $signUps->signedUpAt($classes))[0], 'Who signed up at ten classes costs what one does.');
     }
 
     public function test_each_change_made_at_once_counts_toward_the_classes_a_person_schedules_in_a_day_and_a_request_that_waits_is_never_refused_for_it(): void

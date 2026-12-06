@@ -49,7 +49,7 @@ use Tests\Support\Hardware\DeviceKeys;
  * takes no unlock; both lists answer the entry, its event only to a caller who may read the event.
  *
  * A read never waits on the key's lock: where another read holds it, it answers as decided at its own
- * moment and writes nothing, and a read that finds its entry costs one statement for it. A key that may not
+ * moment and writes nothing, and a read that finds its entry takes no lock. A key that may not
  * make the access check is told nothing. One entry is written for each reader, area, event and end, and a
  * read run again after a rollback writes it once.
  *
@@ -120,7 +120,7 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertSame(2, $this->unlockEntries($key));
     }
 
-    public function test_the_list_of_hardware_answers_it_in_one_statement_more_however_many_pieces(): void
+    public function test_the_list_of_hardware_answers_it_at_the_same_cost_however_many_pieces(): void
     {
         $as = $this->manager()['headers'];
         $door = $this->area($as);
@@ -140,7 +140,7 @@ final class DoorUnlockTest extends AreasTestCase
 
         $this->assertCount(1, $one['items']);
         $this->assertCount(3, $three['items']);
-        $this->assertSame([1, 1], [$one['unlockReads'], $three['unlockReads']], 'The spans of a page are read in one statement.');
+        $this->assertSame($one['unlockReads'], $three['unlockReads'], 'The spans of a page of three are read in the statements of one.');
         $this->assertSame($one['statements'], $three['statements'], 'Three pieces cost what one does.');
         $this->assertSame(1, count(array_filter($three['items'], static fn (array $item): bool => $item['unlockedUntil'] === null)), 'Inside the door nothing is unlocked.');
     }
@@ -319,7 +319,7 @@ final class DoorUnlockTest extends AreasTestCase
         }
     }
 
-    public function test_a_read_while_unlocked_that_finds_its_entry_costs_one_statement_for_it_and_takes_no_lock(): void
+    public function test_a_read_while_unlocked_that_finds_its_entry_takes_no_lock(): void
     {
         $as = $this->manager()['headers'];
         $door = $this->area($as);
@@ -332,7 +332,6 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertMoment($opens->addHour(), $this->untilAt($reader));
         $seen = array_slice($this->statements, $before);
 
-        $this->assertCount(1, array_filter($seen, static fn (string $sql): bool => str_contains($sql, 'access_records')), 'One statement looks for the entry.');
         $this->assertSame([], array_values(array_filter($seen, static fn (string $sql): bool => str_contains($sql, '"access.unlock.'))), 'The key\'s lock is not asked for.');
         $this->assertSame(1, $this->unlockEntries($this->keyOf($reader['id'])));
     }

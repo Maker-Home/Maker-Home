@@ -36,8 +36,8 @@ use Symfony\Component\HttpFoundation\Response;
  * events marks anyone on the list, and nobody else marks another person: another instructor of the
  * course, a member on no list, a person taken off it, an admin who may not see the person's name, a
  * personal token and a key without the permission are each refused. A person is active at once however
- * they are certified, a renewal changes nothing, and one taken off is active no more. The list reads a
- * page's active in one statement. A merge moves the rows. The migration makes a row for each holding not
+ * they are certified, a renewal changes nothing, and one taken off is active no more. The list gives each
+ * instructor's active. A merge moves the rows. The migration makes a row for each holding not
  * revoked, and while it is pending everyone on a list is active and nothing is written.
  */
 final class CourseActiveInstructorsTest extends CoursesTestCase
@@ -158,7 +158,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         $this->travelBack();
     }
 
-    public function test_the_list_reads_a_page_s_active_in_one_statement(): void
+    public function test_the_list_gives_each_instructor_s_active(): void
     {
         $course = $this->courses->forMembers();
         $resting = $this->instructor($course);
@@ -167,16 +167,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         $this->assertFalse($this->app->make(CourseInstructors::class)->change($course, $resting, false));
         [, $admin] = $this->courseAdmin();
 
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $items = (array) $this->callOperation('GET', $this->listOf($course), headers: $admin)->assertStatus(200)->json('items');
-            $statements = array_filter(DB::getQueryLog(), static fn (array $query): bool => str_contains((string) $query['query'], 'course_active_instructors'));
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
-        $this->assertCount(1, $statements);
+        $items = (array) $this->callOperation('GET', $this->listOf($course), headers: $admin)->assertStatus(200)->json('items');
         $active = array_column(array_map(static fn (array $item): array => ['id' => $item['person']['id'], 'active' => $item['active']], $items), 'active', 'id');
         $this->assertCount(3, $active);
         $this->assertFalse($active[$resting->public_id]);

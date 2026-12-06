@@ -6,15 +6,20 @@ namespace Tests\Unit\Console\Commands\Lint;
 
 use App\Console\Commands\Lint\AcceptedAdvisories;
 use App\Console\Commands\Lint\FrontendCheckout;
+use App\Console\Commands\Lint\KeptReports;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Process\FakeProcessResult;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
+use Symfony\Component\Clock\MockClock;
 use Tests\TestCase;
 
 /**
  * `mh lint dependencies` (docs/design.md SEC-27): a known vulnerability in the server's, the frontend's
  * or the browser tests' locked packages fails the check unless it is accepted in the one place, for that
- * package; an audit that cannot be read fails; a machine with no npm says what it did not check.
+ * package; an audit that cannot be read fails; a machine with no npm says what it did not check. `mh lint`
+ * reads each kept report the front names as given in place of asking, and one that found an advisory still
+ * fails.
  */
 final class DependenciesCommandTest extends TestCase
 {
@@ -76,6 +81,24 @@ final class DependenciesCommandTest extends TestCase
 
         $this->assertSame(1, $exitCode);
         $this->assertStringContainsString('The server: the dependencies could not be checked: composer audit gave no report (exit code 100): The advisory database could not be reached.', $printed);
+    }
+
+    public function test_a_kept_report_the_front_names_is_read_as_given_in_place_of_asking_and_one_that_found_an_advisory_still_fails(): void
+    {
+        $audit = ['composer', 'audit', '--locked', '--format=json', '--no-interaction', '--abandoned=ignore'];
+        Process::fake([...self::clean(), '*composer*audit*' => Process::result(output: '{"advisories":{"sample/package":[{"advisoryId":"PKSA-sample","title":"A sample flaw","cve":null,"link":"https://example.org/a"}]},"abandoned":[]}')]);
+        $this->runCommand('mh:lint:dependencies');
+        // The databases would answer clean now; what was kept within the day is read in their place.
+        Process::fake(self::clean());
+
+        [$keptExit, $kept] = $this->runCommand('mh:lint:dependencies', ['--kept' => ['server', 'frontend', 'browserTests']]);
+        Process::assertRanTimes($audit, 2);
+        [$askedExit, $asked] = $this->runCommand('mh:lint:dependencies');
+
+        $this->assertSame(1, $keptExit, $kept);
+        $this->assertStringContainsString('The server: a known vulnerability: sample/package: A sample flaw', $kept);
+        $this->assertSame(0, $askedExit, 'Alone, the check always asks: '.$asked);
+        Process::assertRanTimes($audit, 4);
     }
 
     public function test_with_no_npm_the_browser_tests_are_said_not_to_be_checked_and_the_check_fails(): void
@@ -205,13 +228,14 @@ final class DependenciesCommandTest extends TestCase
         mkdir($this->frontend);
         file_put_contents($this->frontend.'/composer.json', '{}');
         $this->app->instance(FrontendCheckout::class, new FrontendCheckout($this->app, $this->frontend));
+        // The reports are kept in the test's own folder, never beside the checkout's.
+        $this->app->instance(KeptReports::class, new KeptReports($this->app, new MockClock, $this->frontend));
     }
 
     #[\Override]
     protected function tearDown(): void
     {
-        unlink($this->frontend.'/composer.json');
-        rmdir($this->frontend);
+        (new Filesystem)->deleteDirectory($this->frontend);
         parent::tearDown();
     }
 }

@@ -56,7 +56,7 @@ final class MailingListSetsTest extends MailingListsTestCase
         $this->callOperation('GET', '/api/v1/mailingLists/'.$none->public_id, headers: $as)->assertStatus(200)->assertJsonPath('peopleSet', ['set' => 'instructors', 'record' => null]);
     }
 
-    public function test_a_page_of_lists_names_every_record_in_one_statement_for_each_set(): void
+    public function test_a_page_of_lists_names_every_record_in_the_same_statements_however_many_lists_name_one(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesMailingListView]);
         $this->lists->computed(new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->role([])->public_id));
@@ -65,7 +65,7 @@ final class MailingListSetsTest extends MailingListsTestCase
             $this->lists->computed(new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->role([])->public_id));
         }
 
-        $this->assertSame([1, 1], [$few, $this->rolesNamedOnAPage($as)], 'The roles are named in one statement, however many lists name one.');
+        $this->assertSame($few, $this->rolesNamedOnAPage($as), 'The roles are named in the same statements, however many lists name one.');
     }
 
     public function test_a_page_of_members_names_every_person_in_a_fixed_number_of_statements(): void

@@ -7,6 +7,7 @@ namespace Tests\Unit\Console\Front;
 use App\Console\Front\BrowserTestsAudit;
 use App\Console\Front\CommandCatalogue;
 use App\Console\Front\Front;
+use App\Console\Front\KeptAudits;
 use App\Console\Front\Menu;
 use App\Console\Front\ProcessOutput;
 use App\Console\Front\TestCommand;
@@ -153,7 +154,7 @@ final class FrontTest extends TestCase
             new TestCommand($workplace, new FixedHostFacts, $this->terminal->terminal, null),
             new FixedHostFacts,
             $this->terminal->terminal,
-            new BrowserTestsAudit($workplace, $this->processes, new FixedHostFacts),
+            new BrowserTestsAudit($workplace, $this->processes, new FixedHostFacts, new KeptAudits($checkout, new MockClock)),
         );
 
         $this->assertSame(1, $front->run(['db', 'status']));
@@ -193,7 +194,7 @@ final class FrontTest extends TestCase
             new TestCommand($workplace, $host, $terminal, null),
             $host,
             $terminal,
-            new BrowserTestsAudit($workplace, $this->processes, $host),
+            new BrowserTestsAudit($workplace, $this->processes, $host, new KeptAudits($checkout, new MockClock)),
         );
     }
 }

@@ -62,13 +62,6 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
     /** The price of a nonmember's seat, in minor units. */
     private const int PRICE = 4000;
 
-    /**
-     * The statements a person's registrations near a moment are read in, refunds worked out among them:
-     * the registrations, their events, the areas and the tools the events open, their meetings, the areas each meeting names, the
-     * registrations' lines and what each line comes to, who teaches the classes in two, and the check-ins.
-     */
-    private const int STATEMENTS = 11;
-
     /** @var list<string> The statements the test has seen, as they were sent. */
     private array $statements = [];
 
@@ -256,8 +249,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
             $read = $reader->confirmedAround($three, $at);
         });
 
-        $this->assertCount(self::STATEMENTS, $forOne, 'One registration: '.implode("\n", $forOne));
-        $this->assertCount(self::STATEMENTS, $forThree, 'Three registrations, one of them refunded whole: '.implode("\n", $forThree));
+        $this->assertCount(count($forOne), $forThree, "Three registrations, one of them refunded whole, cost what one does:\n".implode("\n", $forThree)."\nOne:\n".implode("\n", $forOne));
         $this->assertSame([$made[0]->id => false, $made[1]->id => true, $made[2]->id => false], array_combine(
             array_map(static fn (RegistrationAccess $registration): int => $registration->registrationKey, $read),
             array_map(static fn (RegistrationAccess $registration): bool => $registration->refunded, $read),

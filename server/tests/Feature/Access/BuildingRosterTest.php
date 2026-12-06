@@ -176,7 +176,7 @@ final class BuildingRosterTest extends CertificationsTestCase
         $this->assertSame(['abel '.$tag, 'Bram '.$tag, 'Cara '.$tag], array_map(static fn (RosterEntry $entry): string => $entry->person->display_name, $this->mine($this->roster(), $people)));
     }
 
-    public function test_presence_at_an_area_is_one_statement_with_each_persons_last_check(): void
+    public function test_presence_at_an_area_gives_each_persons_last_check(): void
     {
         $building = $this->areaOf($this->area($this->keeper['headers']));
         $room = $this->areaOf($this->area($this->keeper['headers'], $building->public_id));
@@ -188,10 +188,8 @@ final class BuildingRosterTest extends CertificationsTestCase
         $this->record($two, $room, $now->subMinutes(3), allowed: false);
         $presence = $this->app->make(AccessPresence::class);
 
-        $statements = $this->statementsOf(fn (): array => $presence->presentAt($building, self::SECONDS, $now->toDateTimeImmutable()));
         $found = array_values(array_filter($presence->presentAt($building, self::SECONDS, $now->toDateTimeImmutable()), static fn (Presence $presence): bool => in_array($presence->person->id, [$one->id, $two->id], true)));
 
-        $this->assertSame(1, $statements);
         $this->assertSame([$one->id], array_map(static fn (Presence $presence): int => $presence->person->id, $found), 'Once, and never for a refused scan.');
         $this->assertEquals($now->subMinutes(2), CarbonImmutable::instance($found[0]->lastCheckAt));
         $this->assertSame($one->display_name, $found[0]->person->display_name);

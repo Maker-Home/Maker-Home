@@ -15,7 +15,7 @@ namespace App\Console\Front;
  * a terminal and lists the group's commands otherwise. A person who chooses "back" returns to the menu.
  * On a production host it does nothing as any account but the checkout's owner ({@see Workplace}). A
  * command that checks the dependencies is first handed the browser tests' npm audit where artisan runs
- * where npm is not ({@see BrowserTestsAudit}).
+ * where npm is not, and `mh lint` the kept reports the front found fresh ({@see BrowserTestsAudit}).
  */
 final readonly class Front
 {
@@ -94,12 +94,14 @@ final readonly class Front
 
         $resolved = $this->catalogue->resolve($arguments);
         if ($resolved !== null) {
-            $report = $this->browserTestsAudit->reportFor($resolved[0]);
+            $kept = $this->browserTestsAudit->keptFor($resolved[0]);
+            $words = [$resolved[0], ...$resolved[1], ...array_map(static fn (string $audit): string => BrowserTestsAudit::KEPT_OPTION.'='.$audit, $kept)];
+            $report = $this->browserTestsAudit->reportFor($resolved[0], $kept);
             if ($report === null) {
-                return $this->workplace->artisan([$resolved[0], ...$resolved[1]]);
+                return $this->workplace->artisan($words);
             }
             try {
-                return $this->workplace->artisan([$resolved[0], ...$resolved[1], BrowserTestsAudit::OPTION.'='.$report]);
+                return $this->workplace->artisan([...$words, BrowserTestsAudit::OPTION.'='.$report]);
             } finally {
                 $this->browserTestsAudit->remove($report);
             }

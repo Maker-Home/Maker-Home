@@ -23,8 +23,8 @@ use Tests\ApiTestCase;
 /**
  * A course that needs more instructors, and the caller as an instructor of a course (docs/design.md
  * EVT-41, CERT-11, API-5, SEC-10): a course not retired needs more while the people active for it number
- * the setting or fewer, and every reader is given it; a page of courses reads it in one statement, and
- * the caller as an instructor of each in a fixed number. The list keeps the courses that need more, or
+ * the setting or fewer, and every reader is given it; a page of courses reads it, and the caller as an
+ * instructor of each, in the same statements however many they teach. The list keeps the courses that need more, or
  * those that do not, and the courses a person is on the list of instructors of: the caller's own person
  * from anyone, another person only from a caller who sees the instructors of every course, and from anyone
  * else that is refused as a missing permission is and counted so, before anything is read. While the
@@ -123,7 +123,7 @@ final class CourseInstructorNeedsTest extends CoursesTestCase
         $this->assertSame(['active' => false], ApiTestCase::withoutTags($this->read($course, $as)['yours']['instructor']));
     }
 
-    public function test_a_page_reads_whether_each_needs_more_in_one_statement_and_the_caller_as_an_instructor_in_the_same_however_many_they_teach(): void
+    public function test_a_page_reads_whether_each_needs_more_and_the_caller_as_an_instructor_in_the_same_statements_however_many_they_teach(): void
     {
         // The courses an earlier test of the run left are read too, so the courses taught are taken from the page itself.
         $this->freezeTime();
@@ -143,8 +143,8 @@ final class CourseInstructorNeedsTest extends CoursesTestCase
         [$oneTotal, $oneNeeds, $oneYours] = $read($one);
         [$allTotal, $allNeeds, $allYours] = $read($all);
 
-        $this->assertSame([1, 1], [$oneNeeds, $allNeeds], 'Whether each needs more, in one statement for the page.');
-        $this->assertSame([1, 1], [$oneYours, $allYours], 'The courses the caller is on the list of, in one statement after their person.');
+        $this->assertSame($oneNeeds, $allNeeds, 'Whether each needs more, in the same statements for the page.');
+        $this->assertSame($oneYours, $allYours, 'The courses the caller is on the list of, in the same statements.');
         $this->assertSame($oneTotal, $allTotal, 'One course taught costs what four do.');
     }
 

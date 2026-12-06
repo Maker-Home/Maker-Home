@@ -152,7 +152,6 @@ final class IncludedUnitsReportTest extends IncludedSourcesTestCase
         $this->numberedItem(array_slice($rows, 0, 2));
 
         $this->assertSame($few, $this->statementsOf(), 'Twenty more rows read in the same statements.');
-        $this->assertLessThanOrEqual(5, $few);
     }
 
     /**

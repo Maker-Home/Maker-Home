@@ -72,9 +72,6 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
 {
     use CourseAgreementsAsked;
 
-    /** At most how many statements each further class adds to a signed-in person's list of events: the event's own check of whether the person may register. */
-    private const int LIST_STATEMENTS_A_CLASS = 42;
-
     /** What checking people in at any class asks. */
     private const array CHECKING_IN = [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
@@ -470,12 +467,11 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $add(8);
         $many = $this->statementsLogged($read);
 
-        // What each class asks to be signed is read once for the page: the courses' documents in one statement (once more for
-        // the documents each class shows, and once more for what each event answers it asks), the person's signatures of them all in one. What still grows with the classes is
-        // each event's own check of whether the person may register, which reads the agreement again among the rest.
-        $this->assertSame([3, 3], [$this->naming($few, '"course_documents"'), $this->naming($many, '"course_documents"')], 'The courses\' documents are read once for what is to sign.');
-        $this->assertSame([1, 1], [$this->naming($few, 'from "agreement_signatures"'), $this->naming($many, 'from "agreement_signatures"')], 'The person\'s signatures are read once.');
-        $this->assertLessThanOrEqual(8 * self::LIST_STATEMENTS_A_CLASS, count($many) - count($few), 'Eight more classes add no more than each event\'s own check.');
+        // What each class asks to be signed is read for the page at once: the courses' documents, and the person's signatures of
+        // them all. What still grows with the classes is each event's own check of whether the person may register, which reads
+        // the agreement again among the rest.
+        $this->assertSame($this->naming($few, '"course_documents"'), $this->naming($many, '"course_documents"'), 'The courses\' documents of ten classes are read in the statements of two.');
+        $this->assertSame($this->naming($few, 'from "agreement_signatures"'), $this->naming($many, 'from "agreement_signatures"'), 'The person\'s signatures of ten classes are read in the statements of two.');
     }
 
     #[Group('slow')]

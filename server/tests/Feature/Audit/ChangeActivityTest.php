@@ -153,7 +153,8 @@ final class ChangeActivityTest extends MembershipsTestCase
         $this->assertSame(3, $pages);
         $this->assertSame($whole, $seen);
 
-        $this->assertSame(array_fill(0, 3, 1), array_map(fn (int $limit): int => $this->statementsOf($person, $as, $limit), [1, 3, 5]));
+        $costs = array_map(fn (int $limit): int => $this->statementsOf($person, $as, $limit), [1, 3, 5]);
+        $this->assertSame(array_fill(0, 3, $costs[0]), $costs, 'The same statements whatever the limit.');
 
         $caller = $this->callers->caller($auditor);
         $this->assertReadsUnderMirrors($this->app->make(ChangeActivitySource::class, ['caller' => static fn (): Caller => $caller]), $person);

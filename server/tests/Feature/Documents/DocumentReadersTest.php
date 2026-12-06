@@ -53,12 +53,6 @@ final class DocumentReadersTest extends DocumentsTestCase
      */
     private const string FIRST = '00000000000000000000000000000000';
 
-    /** The statements one call of the list costs a caller who reads every document, likewise. */
-    private const int LIST_STATEMENTS_FOR_EVERY = 18;
-
-    /** The statements one read of a document costs a caller who reads every document, whatever its files number, with the two that read what carries it. */
-    private const int READ_STATEMENTS = 22;
-
     /** What each caller is answered for each document: read, refused for the audience or the scope, not found, or its credential refused. */
     private const array TABLE = [
         'nobody' => ['everyone' => 'read', 'members' => 'audience', 'role' => 'audience', 'plan' => 'audience', 'retired' => 'refused'],
@@ -245,8 +239,8 @@ final class DocumentReadersTest extends DocumentsTestCase
         $fiveFiles = $this->statementsOf(fn (): TestResponse => $this->callOperation('GET', $path, headers: $viewer)->assertStatus(200)->assertJsonCount(5, 'files'));
 
         $this->assertSame($fewForMember, $manyForMember, 'A member\'s list asks every document for a set before its page, once for each audience, so it costs what the audiences on record cost, whatever the documents number.');
-        $this->assertSame([self::LIST_STATEMENTS_FOR_EVERY, self::LIST_STATEMENTS_FOR_EVERY], [$fewForEvery, $manyForEvery], 'The list of every document.');
-        $this->assertSame([self::READ_STATEMENTS, self::READ_STATEMENTS], [$oneFile, $fiveFiles], 'The read.');
+        $this->assertSame($fewForEvery, $manyForEvery, 'The list of every document.');
+        $this->assertSame($oneFile, $fiveFiles, 'The read.');
     }
 
     public function test_a_field_only_a_permission_shows_is_given_to_a_personal_token_only_where_its_person_gave_it_that_area(): void

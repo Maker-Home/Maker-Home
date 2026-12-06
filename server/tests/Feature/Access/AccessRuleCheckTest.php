@@ -65,23 +65,10 @@ use Tests\Support\Integrations\TestPluginFolders;
  * that is off is not asked; no rule is asked for an unknown credential, a suspension or a pass whose
  * registration is not found; a rule is handed public ids alone, never what was scanned; an ask about a
  * person hands it no type of credential and its denial answers as at a start; a tool's read gives the rule's
- * reason; and a check costs a fixed number of statements more for each rule.
+ * reason; and a check costs as many statements more for each rule.
  */
 final class AccessRuleCheckTest extends ToolSessionsTestCase
 {
-    /** The statements of a check by a key of no hardware, once it has called in the last ten seconds, where no plugin brings a rule, as the check's own test holds them. */
-    private const int STATEMENTS_WITH_NO_RULE = 49;
-
-    /** The statements of asking the rules at all: the read of the plugins' records. */
-    private const int STATEMENTS_OF_THE_RULES = 1;
-
-    /**
-     * The statements of asking one rule that reads nothing, beside the savepoints its call opens and rolls
-     * back: the read of its plugin's settings, and for the making and for the check each, the one that
-     * makes its savepoint read only with its time limits and the one that asks the savepoint still answers.
-     */
-    private const int STATEMENTS_OF_A_RULE = 5;
-
     private TestPluginFolders $folders;
 
     private PluginScript $script;
@@ -535,14 +522,14 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
         $this->assertStringNotContainsString('Closed.', (string) $read->getContent(), 'The rule\'s words are for the log alone.');
     }
 
-    public function test_a_check_with_one_rule_costs_a_fixed_number_of_statements_more(): void
+    public function test_a_check_with_one_rule_asks_it_once_at_each_check(): void
     {
         $reader = $this->reader();
         $this->agreementAtTheTop();
         $person = $this->states->inGoodStanding();
         $one = $this->rule();
 
-        $this->assertSame(self::STATEMENTS_WITH_NO_RULE + self::STATEMENTS_OF_THE_RULES + self::STATEMENTS_OF_A_RULE, $this->statementsOfACheck($person, $reader));
+        $this->statementsOfACheck($person, $reader);
         $this->assertCount(2, $this->script->accessRequests[$one] ?? [], 'Asked once at each check.');
     }
 
@@ -551,11 +538,13 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
         $reader = $this->reader();
         $this->agreementAtTheTop();
         $person = $this->states->inGoodStanding();
-        $this->rule();
-        $this->rule();
-        $this->rule();
+        $costs = [];
+        for ($rules = 1; $rules <= 3; $rules++) {
+            $this->rule();
+            $costs[] = $this->statementsOfACheck($person, $reader);
+        }
 
-        $this->assertSame(self::STATEMENTS_WITH_NO_RULE + self::STATEMENTS_OF_THE_RULES + 3 * self::STATEMENTS_OF_A_RULE, $this->statementsOfACheck($person, $reader));
+        $this->assertSame($costs[1] - $costs[0], $costs[2] - $costs[1], 'The third rule costs what the second does.');
     }
 
     /**

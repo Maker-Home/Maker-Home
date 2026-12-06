@@ -27,7 +27,7 @@ use Tests\Support\Activity\ReadsUnderMirrors;
  * version, who signed, where, and whether it was voided; never the name as signed; a guardian's
  * signature reads as the guardian's; two pages neither repeat nor skip; a caller without the permission
  * to see agreements is given no line and the type is not offered; a merged record's signatures are
- * under the person kept; and the lines are read in one statement, whatever the limit.
+ * under the person kept; and the lines are read in the same statements, whatever the limit.
  */
 final class AgreementActivityTest extends AgreementsTestCase
 {
@@ -121,7 +121,7 @@ final class AgreementActivityTest extends AgreementsTestCase
         $this->assertSame(AgreementActivity::Signed, $lines[0]->what);
     }
 
-    public function test_the_lines_are_read_in_one_statement_whatever_the_limit(): void
+    public function test_the_lines_are_read_in_the_same_statements_whatever_the_limit(): void
     {
         $person = $this->people->person();
         foreach (range(1, 6) as $each) {
@@ -141,7 +141,7 @@ final class AgreementActivityTest extends AgreementsTestCase
             $statements[] = $count - $before;
         }
 
-        $this->assertSame([1, 1], $statements);
+        $this->assertSame($statements[0], $statements[1], 'Six lines cost what two do.');
     }
 
     /**

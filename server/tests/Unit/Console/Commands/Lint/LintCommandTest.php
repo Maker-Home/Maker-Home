@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Tests\Unit\Console\Commands\Lint;
 
 use App\Console\Commands\Lint\FrontendCheckout;
+use App\Console\Commands\Lint\KeptReports;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Process\FakeProcessResult;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
+use Symfony\Component\Clock\MockClock;
 use Tests\TestCase;
 
 final class LintCommandTest extends TestCase
@@ -100,17 +103,14 @@ final class LintCommandTest extends TestCase
             file_put_contents($this->frontend.'/'.$file, '{}');
         }
         $this->app->instance(FrontendCheckout::class, new FrontendCheckout($this->app, $this->frontend));
+        // The reports are kept in the test's own folder, never beside the checkout's.
+        $this->app->instance(KeptReports::class, new KeptReports($this->app, new MockClock, $this->frontend));
     }
 
     #[\Override]
     protected function tearDown(): void
     {
-        foreach (['composer.json', 'vendor/bin/pint', 'vendor/bin/phpstan'] as $file) {
-            unlink($this->frontend.'/'.$file);
-        }
-        rmdir($this->frontend.'/vendor/bin');
-        rmdir($this->frontend.'/vendor');
-        rmdir($this->frontend);
+        (new Filesystem)->deleteDirectory($this->frontend);
         parent::tearDown();
     }
 }

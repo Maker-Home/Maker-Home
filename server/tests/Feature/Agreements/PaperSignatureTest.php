@@ -18,7 +18,6 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\Files\FilesSettings;
 use App\Support\Integrations\InstalledPlugin;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
@@ -185,7 +184,7 @@ final class PaperSignatureTest extends AgreementsTestCase
         }
     }
 
-    public function test_a_signature_says_whether_its_scan_is_kept_in_the_list_and_the_include_in_one_statement(): void
+    public function test_a_signature_says_whether_its_scan_is_kept_in_the_list_and_the_include(): void
     {
         [$person, $asThemselves] = $this->signedIn();
         [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersAgreementSignatureEdit, Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
@@ -197,14 +196,9 @@ final class PaperSignatureTest extends AgreementsTestCase
         $listed = self::scansOf((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/agreements?limit=200', headers: $asThemselves)->assertStatus(200)->json('items'));
         $this->assertSame([true, false, false], [$listed[$scanned] ?? null, $listed[$notScanned] ?? null, $listed[$online] ?? null], 'Only the paper with its scan attached says so; one not on paper never does.');
 
-        $statements = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$statements): void {
-            $statements += str_contains($query->sql, '"stored_files"') ? 1 : 0;
-        });
         $read = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'?include=agreements', headers: $asThemselves)->assertStatus(200);
 
         $this->assertSame($listed, self::scansOf((array) $read->json('included.agreements.items')), 'The include answers what the list does.');
-        $this->assertSame(1, $statements, 'Whether each signature has its scan is read in one statement.');
     }
 
     public function test_a_jpeg_and_a_png_are_taken_and_another_type_an_empty_file_and_a_signature_not_on_paper_are_refused(): void

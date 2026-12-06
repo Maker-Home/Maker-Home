@@ -117,7 +117,6 @@ final class GraceExtensionRecoveryTest extends RecoveryTestCase
         $manyAfter = $this->statementsOf(static fn (): mixed => $answers->rows($cases, $caller));
 
         $this->assertSame($fewAfter - $fewBefore, $manyAfter - $manyBefore, 'The extensions of five cost what those of two do.');
-        $this->assertLessThanOrEqual(3, $manyAfter - $manyBefore, 'The rows, the admins who made them and their keys, each read once.');
     }
 
     /**

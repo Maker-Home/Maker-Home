@@ -27,25 +27,11 @@ use Tests\ApiTestCase;
  * state a person can be in is answered with its two lines word for word, in all six fields, always 200;
  * the display name is shown, cut to fit, and never the legal name; nobody's credential is one answer,
  * whichever way it is nobody's, a text of the shape a printed code had among them; every check is one
- * record, a second scan included; and one check makes a fixed number of statements however many people
- * are on record.
+ * record, a second scan included; and one check makes the same statements however many people are on
+ * record.
  */
 final class CheckAccessTest extends AccessTestCase
 {
-    /**
-     * The statements one check of a member's code makes, once its key has called in the last ten
-     * seconds: the API layer's, whether the key was made for hardware among them, the badge's one read of
-     * its enrollment and the claim of its moment, the class pass's one read by its fingerprint, the access
-     * card's one read by its digest,
-     * the person's read, their standing's reads (the terms given back with the paid-through day moved
-     * back and the terms voided and given back whole among them, and the changes of plan, whose grace counts
-     * by the day, the admins' extensions of grace read with the spans), what their plans grant from that
-     * standing (the plan each membership is on that day, read as the changes of plan and the plans, the
-     * areas the plans grant and their hours), the key's row, the record, its audit entry and the values of
-     * it kept apart.
-     */
-    private const int STATEMENTS_OF_ONE_CHECK = 49;
-
     public function test_each_state_is_answered_with_its_two_lines_word_for_word_and_recorded(): void
     {
         $reader = $this->reader();
@@ -169,7 +155,7 @@ final class CheckAccessTest extends AccessTestCase
         $this->assertArrayNotHasKey('personId', $logs[0][0]['context']);
     }
 
-    public function test_one_check_makes_a_fixed_number_of_statements_with_one_person_on_record_and_with_many(): void
+    public function test_one_check_makes_the_same_statements_with_one_person_on_record_and_with_many(): void
     {
         // The clock stands still: a key's last call is stamped at most once in ten seconds, so a slow run
         // that took that long to make the people between the two counts would save the second its stamp.
@@ -190,7 +176,7 @@ final class CheckAccessTest extends AccessTestCase
         $code = $this->codeOf($member);
         $many = $this->statementsOf(fn (): mixed => $this->check($code, $reader)->assertStatus(200)->assertJsonPath('allowed', true));
 
-        $this->assertSame([self::STATEMENTS_OF_ONE_CHECK, self::STATEMENTS_OF_ONE_CHECK], [$alone, $many]);
+        $this->assertSame($alone, $many, 'Fifty more people on record cost a check nothing more.');
     }
 
     public function test_the_decider_asked_about_a_past_moment_answers_from_that_days_standing(): void

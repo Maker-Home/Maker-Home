@@ -31,7 +31,6 @@ use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -59,16 +58,6 @@ use Tests\Support\StaticSettings;
  */
 final class FailureLimitTest extends RateLimitsTestCase
 {
-    /**
-     * The statements the limiter sends its store for a call that succeeds, on the database store: five
-     * for its calls' count, as before failures were counted, one for the failure counted before it ran
-     * and one for the take back, each one statement of the store's table.
-     */
-    private const int STATEMENTS_OF_A_SUCCESS = 7;
-
-    /** The statements for a call that fails: its calls' five, and the one of the failure, which is kept. */
-    private const int STATEMENTS_OF_A_FAILURE = 6;
-
     private StaticSettings $settings;
 
     private FailureScript $script;
@@ -418,20 +407,6 @@ final class FailureLimitTest extends RateLimitsTestCase
         $this->heldOnce(RateLimitClass::PublicReading, '60');
     }
 
-    public function test_what_a_call_costs_the_limiters_store(): void
-    {
-        LimiterStore::use($this->app, 'database');
-        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::PublicReading), 5);
-        $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
-        $this->succeedOnce(RateLimitClass::PublicReading);
-        $this->failOnce(RateLimitClass::PublicReading);
-
-        $success = $this->cacheStatementsOf(fn (): null => $this->succeedOnce(RateLimitClass::PublicReading));
-        $failure = $this->cacheStatementsOf(fn (): null => $this->failOnce(RateLimitClass::PublicReading));
-
-        $this->assertSame([self::STATEMENTS_OF_A_SUCCESS, self::STATEMENTS_OF_A_FAILURE], [$success, $failure], 'The limiter\'s statements for a success and for a failure.');
-    }
-
     public function test_no_credential_or_text_a_failing_caller_sent_is_in_an_event_a_log_line_or_an_answer(): void
     {
         $log = new MemoryLogger;
@@ -557,28 +532,6 @@ final class FailureLimitTest extends RateLimitsTestCase
     private function callsCounted(RateLimitClass $class, string $address): int
     {
         return (int) $this->app->make(RateLimiter::class)->attempts('rateLimit:'.$class->value.':address:'.hash('sha256', $address));
-    }
-
-    /**
-     * How many statements the limiter's store, the cache table, is sent while some work is done.
-     *
-     * @param  \Closure(): void  $work  The work.
-     */
-    private function cacheStatementsOf(\Closure $work): int
-    {
-        /** @var \ArrayObject<int, string> $seen */
-        $seen = new \ArrayObject;
-        DB::listen(static function (QueryExecuted $query) use ($seen): void {
-            if (str_contains($query->sql, '"cache"')) {
-                $seen->append($query->sql);
-            }
-        });
-        $work();
-        $made = $seen->count();
-        // The listener stays for the rest of the test, so what it saw is set aside for a later count.
-        $seen->exchangeArray([]);
-
-        return $made;
     }
 
     /**

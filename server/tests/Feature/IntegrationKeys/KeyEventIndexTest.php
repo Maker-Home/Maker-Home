@@ -75,7 +75,7 @@ final class KeyEventIndexTest extends TestCase
         $read = $events->aboutKeys([SecurityEventType::KeyNewAddress, SecurityEventType::KeyUnusualVolume], [$flooded, $other], KeyUnusualUses::MOST);
 
         $this->assertCount(KeyUnusualUses::MOST + 1, $read);
-        $this->assertCount(1, $statements);
+        $this->assertNotSame([], $statements, 'A statement reads the events.');
         [$sql, $bindings] = $statements[0];
         // Which way the database takes is its own choice, by the table's statistics, which differ from one
         // run to the next: what is proved is that the statement can be read through the index. So it is

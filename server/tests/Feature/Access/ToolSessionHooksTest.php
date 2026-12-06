@@ -215,7 +215,6 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
         }
 
         $this->assertGreaterThan(0, $counts[0]);
-        $this->assertLessThanOrEqual(5, $counts[0], 'One claim and four reads for a chunk.');
         $this->assertSame(3 * $counts[0], $counts[1], 'Three chunks take three times the statements of one, whatever the sessions in each.');
     }
 

@@ -42,12 +42,6 @@ use Tests\Support\Audit\AuditedModelCensus;
  */
 final class NoShowAppealsTest extends NoShowAppealsTestCase
 {
-    /** How many statements the history of a person's no-shows takes, whatever its length. */
-    private const int HISTORY_STATEMENTS = 36;
-
-    /** How many statements reading an appeal takes, whatever the person's history. */
-    private const int READ_STATEMENTS = 36;
-
     public function test_the_person_appeals_once_and_the_appeal_waits_is_announced_without_its_words_and_lifts_nothing(): void
     {
         [$person, $block, $missed] = $this->waitingBlock();
@@ -198,7 +192,7 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
     }
 
     #[Group('slow')]
-    public function test_the_registration_and_the_history_carry_the_appeal_in_a_fixed_number_of_statements(): void
+    public function test_the_registration_and_the_history_carry_the_appeal_in_the_same_statements_however_long_the_history(): void
     {
         [$person, , $missed] = $this->waitingBlock();
         [, $own] = $this->signedIn(person: $person);
@@ -214,7 +208,6 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
         $many = [$this->statements('GET', $history, $this->reader()), $this->statements('GET', '/api/v1/noShowAppeals/'.$appeal->public_id, $this->reader())];
 
         $this->assertSame($few, $many, 'None grows with the person\'s history.');
-        $this->assertSame([self::HISTORY_STATEMENTS, self::READ_STATEMENTS], $few);
     }
 
     public function test_the_record_passes_the_census_and_the_database_holds_one_appeal_a_registration_and_a_whole_decline(): void

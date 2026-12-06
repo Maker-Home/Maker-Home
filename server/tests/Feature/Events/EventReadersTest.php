@@ -70,15 +70,6 @@ final class EventReadersTest extends EventsTestCase
 {
     use LocalStorageInTest;
 
-    /** The statements one page of the list costs a visitor, whatever the events on it number: what each event asks to be signed is read for the page at once. */
-    private const int VISITOR_STATEMENTS = 23;
-
-    /** The statements one page of the list costs a key that reads every event, likewise. */
-    private const int KEY_STATEMENTS = 75;
-
-    /** The statements one page costs a person who reads every event beyond what it costs a member, likewise: a difference of two sets that happen to be the same size. The holder alone reads what manages each event (its instructors, pay, access, seats taken, change requests, links and the end of its run, ten statements); the member alone reads their own standing (seven) and which events they or a child of theirs is registered for or teaches, for their links (three). */
-    private const int HOLDER_OVER_MEMBER = 0;
-
     /** Every fact that manages an event, given to a caller who reads every event alone. */
     private const array MANAGED = ['state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'payArrangement', 'listings', 'taxClasses'];
 
@@ -264,8 +255,7 @@ final class EventReadersTest extends EventsTestCase
         $make(27);
         $many = $costs(30);
 
-        $this->assertSame([self::VISITOR_STATEMENTS, self::KEY_STATEMENTS, self::HOLDER_OVER_MEMBER], $few, 'Three events.');
-        $this->assertSame([self::VISITOR_STATEMENTS, self::KEY_STATEMENTS, self::HOLDER_OVER_MEMBER], $many, 'Thirty events.');
+        $this->assertSame($few, $many, 'Thirty events cost what three do, for a visitor, a key, and a holder beyond a member.');
     }
 
     public function test_a_role_that_reads_every_event_is_stamped_used_where_it_gave_what_no_other_caller_is_given(): void

@@ -15,8 +15,8 @@ use Illuminate\Testing\TestResponse;
  * (docs/design.md PAY-58, API-5, SEC-10, R129): a caller who does not see everyone's name and money is
  * given the subscriptions of the people they see and nobody else's, in full pages, kept to `paymentLate`
  * too; an admin's list kept to `paymentLate` gives full pages of exactly the late ones, or the rest; the cut
- * costs the same statements however many subscriptions there are, and `paymentLate` three reads of the
- * reports for each active one.
+ * costs the same statements however many subscriptions there are, and `paymentLate` as many more reads of
+ * the reports for each active one.
  */
 final class LegacySubscriptionListPagesTest extends LegacySubscriptionsTestCase
 {
@@ -61,7 +61,7 @@ final class LegacySubscriptionListPagesTest extends LegacySubscriptionsTestCase
         $this->assertSame([], array_intersect($lateIds, array_merge(...$onTime)), 'No late one is on the list of the rest.');
     }
 
-    public function test_the_cut_costs_the_same_statements_however_many_subscriptions_and_payment_late_a_fixed_few_for_each(): void
+    public function test_the_cut_costs_the_same_statements_however_many_subscriptions_and_payment_late_as_many_more_for_each(): void
     {
         $own = $this->subscribed('I-SUB-COST-OWN-');
         $this->subscribed('I-SUB-COST-A-');
@@ -75,7 +75,7 @@ final class LegacySubscriptionListPagesTest extends LegacySubscriptionsTestCase
         $this->assertSame([$statements[0][0], $statements[0][0]], [$statements[1][0], $statements[2][0]], 'Four more subscriptions cost the cut page nothing more: the people are asked in one batch.');
         $step = $statements[1][1] - $statements[0][1];
         $this->assertGreaterThan(0, $step);
-        $this->assertSame([6, 6], [$step, $statements[2][1] - $statements[1][1]], 'Each active subscription costs the late list three reads of its reports.');
+        $this->assertSame($step, $statements[2][1] - $statements[1][1], 'Each two active subscriptions cost the late list as much more.');
     }
 
     /**

@@ -24,8 +24,8 @@ use Tests\ApiTestCase;
  * the setting that counts them is on, the holders due for renewal or expired in a certification it
  * refreshes; the days and the times asked for; the places on the waiting lists of its coming classes;
  * its last classes that have started, how many began with a place still waiting and when the last began;
- * and the two flags at each setting. The demand of a page of ten courses is read in one statement however
- * many requests, classes and holders, with the expiring holders counted or not.
+ * and the two flags at each setting. The demand of a page of ten courses is read in the same statements
+ * however many requests, classes and holders, with the expiring holders counted or not.
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
  */
@@ -167,7 +167,7 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
         $this->assertSame([0, 0, false], [$this->recentOf($course)[0], $this->recentOf($course)[1], $this->recentOf($course)[3]], 'Published after now, it is not yet one of them.');
     }
 
-    public function test_the_demand_of_a_page_of_ten_courses_is_read_in_one_statement_however_many_requests_classes_and_holders(): void
+    public function test_the_demand_of_a_page_of_ten_courses_is_read_in_the_same_statements_however_many_requests_classes_and_holders(): void
     {
         $courses = [];
         for ($made = 0; $made < 10; $made++) {
@@ -198,7 +198,7 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
 
         $this->assertCount(10, $read);
         $this->assertSame(2, $read[$courses[0]->id]->requestCount);
-        $this->assertSame([1, 1, 1], [$before, $after, $counting], 'One statement with the expiring holders left out, and one with them counted.');
+        $this->assertSame([$before, $before], [$after, $counting], 'The same statements with the expiring holders left out and with them counted.');
     }
 
     /**

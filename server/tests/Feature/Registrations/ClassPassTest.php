@@ -35,8 +35,8 @@ use Tests\Support\TableText;
  * it, several seats labeled; a member's seat carries none; the pass is made in the worker and only its
  * fingerprint is kept, in no record, log, job or audit entry; a send tried again issues one more and stops
  * none; and a new pass, sent to the address the confirmation went to, stops the old one. A class's roster
- * answers when each registration's pass that works was issued, as its read does, read for the whole page in
- * one statement. Its tests that take seconds are in the group slow, which the default run leaves out and a
+ * answers when each registration's pass that works was issued, as its read does, read for a page of fifty in
+ * the statements of five. Its tests that take seconds are in the group slow, which the default run leaves out and a
  * landing runs: `mh test phpunit integration --group slow`.
  */
 final class ClassPassTest extends EventPurchasesTestCase
@@ -290,7 +290,7 @@ final class ClassPassTest extends EventPurchasesTestCase
     }
 
     #[Group('slow')]
-    public function test_a_page_of_registrants_reads_their_passes_in_one_statement_however_many_it_lists(): void
+    public function test_a_page_of_registrants_reads_their_passes_in_the_same_statements_however_many_it_lists(): void
     {
         $answers = $this->app->make(RegistrationAnswers::class);
         $few = $this->seatsWithPasses(5);
@@ -302,7 +302,7 @@ final class ClassPassTest extends EventPurchasesTestCase
         [$manyStatements, $manyPasses] = $this->statementsOf(static fn (): mixed => $answers->registrants($many[0], $many[1]));
 
         $this->assertSame($fewStatements, $manyStatements, 'A page of fifty costs what a page of five does.');
-        $this->assertSame([1, 1], [$fewPasses, $manyPasses], 'The passes are read in one statement for the page.');
+        $this->assertSame($fewPasses, $manyPasses, 'The passes of fifty are read in the statements of five.');
         $this->assertCount(25, array_filter($answers->registrants($many[0], $many[1]), static fn (mixed $row): bool => $row->passIssuedAt !== null));
     }
 

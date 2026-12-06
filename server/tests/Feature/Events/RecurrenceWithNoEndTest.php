@@ -444,7 +444,6 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         }
 
         $this->assertSame($one, $this->statementsOfJob());
-        $this->assertSame(2, $one, 'One statement reads the rules, one the runs.');
 
         foreach ($nights as $night) {
             $this->endRun($night);

@@ -178,7 +178,8 @@ final class ScanActivityTest extends AreasTestCase
         $this->assertSame(3, $pages);
         $this->assertSame($whole, $seen, 'The pages together are the list in one page.');
 
-        $this->assertSame(array_fill(0, 3, 4), array_map(fn (int $limit): int => $this->statementsOf($person, $admin['headers'], $limit), [2, 4, 6]), 'The checks, then their tools, areas and keys, once each, whatever the limit.');
+        $costs = array_map(fn (int $limit): int => $this->statementsOf($person, $admin['headers'], $limit), [2, 4, 6]);
+        $this->assertSame(array_fill(0, 3, $costs[0]), $costs, 'The checks, then their tools, areas and keys, in the same statements whatever the limit.');
 
         $caller = $this->callers->caller($admin['person']);
         $this->assertReadsUnderMirrors($this->app->make(ScanActivitySource::class, ['caller' => static fn (): Caller => $caller]), $person);

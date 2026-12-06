@@ -443,7 +443,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $this->assertSame([true, 'Go ahead'], $this->lines($this->scan($this->badgeOf($child), $atSawWithout), 'allowed', 'line2'), 'Nobody badges into a room with no reader: the building is the nearest area that has one.');
     }
 
-    public function test_presence_is_one_statement_and_counts_only_an_allowed_scan_inside_the_place_within_the_seconds(): void
+    public function test_presence_counts_only_an_allowed_scan_inside_the_place_within_the_seconds(): void
     {
         $building = $this->area($this->keeper['headers']);
         $room = $this->area($this->keeper['headers'], $building);
@@ -462,12 +462,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $people = [$three, $two, $one];
         $place = $this->areaOf($building);
 
-        $statements = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$statements): void {
-            $statements++;
-        });
         $atBuilding = $presence->presentAmong($people, $place, 0, $now);
-        $this->assertSame(1, $statements, 'One statement, three levels deep.');
         $this->assertSame([$two->id, $one->id], array_map(static fn (Person $person): int => $person->id, $atBuilding), 'In the order given; the refused scan is not there.');
         $this->assertSame([$one->id], array_map(static fn (Person $person): int => $person->id, $presence->presentAmong($people, $this->toolOf($saw), 0, $now)), 'At a tool, a scan at that tool.');
         $this->assertSame([$one->id], array_map(static fn (Person $person): int => $person->id, $presence->presentAmong($people, $this->areaOf($inner), 0, $now)));

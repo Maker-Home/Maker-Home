@@ -14,6 +14,7 @@ declare(strict_types=1);
 use App\Console\Front\BrowserTestsAudit;
 use App\Console\Front\CommandCatalogue;
 use App\Console\Front\Front;
+use App\Console\Front\KeptAudits;
 use App\Console\Front\Menu;
 use App\Console\Front\PromptsPrompter;
 use App\Console\Front\SystemHostFacts;
@@ -61,7 +62,7 @@ $front = new Front(
     new TestCommand($workplace, $host, $terminal, $browserTests),
     $host,
     $terminal,
-    new BrowserTestsAudit($workplace, $processes, $host),
+    new BrowserTestsAudit($workplace, $processes, $host, new KeptAudits(__DIR__, new CarbonClock)),
 );
 
 /** @var list<string> $words The command line's words, as PHP gives them. */

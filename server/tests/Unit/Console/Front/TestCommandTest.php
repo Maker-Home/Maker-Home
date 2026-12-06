@@ -39,7 +39,7 @@ final class TestCommandTest extends TestCase
         $processes = new RecordingProcessRunner;
         $this->command($processes, new FixedHostFacts(['pdo_pgsql', 'xdebug']))->run(['phpunit']);
 
-        $this->assertSame(['php vendor/bin/phpunit --coverage-html tests/coverage --coverage-text'], $processes->commandLines());
+        $this->assertSame(['php vendor/bin/phpunit --coverage-html tests/coverage'], $processes->commandLines());
         $this->assertSame(['XDEBUG_MODE' => 'coverage'], $processes->runs()[0]['environment']);
     }
 
@@ -84,7 +84,7 @@ final class TestCommandTest extends TestCase
         $this->command($processes, new FixedHostFacts([], '1000:1000'))->run(['phpunit']);
 
         $this->assertSame(
-            'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e XDEBUG_MODE=coverage -w /srv/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit --coverage-html tests/coverage --coverage-text',
+            'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e XDEBUG_MODE=coverage -w /srv/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit --coverage-html tests/coverage',
             $processes->commandLines()[1],
         );
     }
@@ -333,10 +333,11 @@ final class TestCommandTest extends TestCase
         $this->assertStringContainsString("Tests: 3, Assertions: 3.\nOK\n", $terminal->output());
     }
 
-    public function test_the_integration_suite_runs_in_runs_beside_each_other_dealt_out_by_the_record_and_adds_them_up(): void
+    public function test_the_integration_suite_runs_in_runs_beside_each_other_dealt_out_by_the_record_adds_them_up_and_keeps_the_logs_in_the_folder_of_its_shape(): void
     {
         copy(dirname(__DIR__, 4).'/phpunit.xml', $this->checkout.'/server/phpunit.xml');
-        mkdir($this->checkout.'/server/storage/testing', 0700, true);
+        mkdir($this->checkout.'/server/storage/testing/runs/default', 0700, true);
+        file_put_contents($this->checkout.'/server/storage/testing/runs/default/1.log', 'The default run\'s log.');
         file_put_contents($this->checkout.'/server/storage/testing/featureTiming.xml', '<testsuites><testsuite name="Feature">'
             .'<testcase name="test_one" class="Tests\Feature\ATest" time="50"/><testcase name="test_one" class="Tests\Feature\BTest" time="20"/>'
             .'<testcase name="test_one" class="Tests\Feature\CTest" time="20"/></testsuite></testsuites>');
@@ -351,15 +352,16 @@ final class TestCommandTest extends TestCase
         $this->assertSame(1, $exit);
         $lines = $processes->commandLines();
         $this->assertSame('php vendor/bin/phpunit --list-tests --testsuite Feature --group slow', $lines[0]);
-        $this->assertMatchesRegularExpression('#^php vendor/bin/phpunit --configuration storage/testing/phpunit\.[\w-]+\.1\.xml --no-progress --log-junit storage/testing/runs/1\.xml --group slow$#', $lines[1]);
-        $this->assertMatchesRegularExpression('#--configuration storage/testing/phpunit\.[\w-]+\.2\.xml .*runs/2\.xml --group slow$#', $lines[2]);
+        $this->assertMatchesRegularExpression('#^php vendor/bin/phpunit --configuration storage/testing/phpunit\.[\w-]+\.1\.xml --no-progress --log-junit storage/testing/runs/slow/1\.xml --group slow$#', $lines[1]);
+        $this->assertMatchesRegularExpression('#--configuration storage/testing/phpunit\.[\w-]+\.2\.xml .*runs/slow/2\.xml --group slow$#', $lines[2]);
         // The written configurations go when the runs end.
         $this->assertSame([], glob($this->checkout.'/server/storage/testing/phpunit.*'));
-        $this->assertSame($failure, file_get_contents($this->checkout.'/server/storage/testing/runs/2.log'));
+        $this->assertSame($failure, file_get_contents($this->checkout.'/server/storage/testing/runs/slow/2.log'));
+        $this->assertSame('The default run\'s log.', file_get_contents($this->checkout.'/server/storage/testing/runs/default/1.log'), 'A slow run leaves the default run\'s logs.');
         $output = $terminal->output();
         $this->assertStringContainsString('3 test classes of the integration suite in 2 runs beside each other, dealt out by the time each took in the last run.', $output);
         $this->assertStringContainsString("Run 1: OK (1 test, 4 assertions) in 0.0s\nRun 2: Tests: 1, Assertions: 1, Failures: 1. in 0.0s\n", $output);
-        $this->assertStringEndsWith("Tests: 2, Assertions: 5, Failures: 1, Errors: 0.\nFAILURES!\n  Tests\\Feature\\CTest::test_one with data set \"a\" (server/storage/testing/runs/2.log)\n", $output);
+        $this->assertStringEndsWith("Tests: 2, Assertions: 5, Failures: 1, Errors: 0.\nFAILURES!\n  Tests\\Feature\\CTest::test_one with data set \"a\" (server/storage/testing/runs/slow/2.log)\n", $output);
     }
 
     public function test_the_default_run_leaves_the_stage_group_out(): void
@@ -424,7 +426,7 @@ final class TestCommandTest extends TestCase
 
         $path = new RecordingProcessRunner([], [$this->listing('Tests\\Unit\\PublicIdTest::test_one'), new ProcessOutput(2, "PHPUnit\n\nTest file \"tests/Unit/PublicIdTest.php\" not found\n")]);
         $this->assertSame(0, $this->bothProjects($path, $terminal)->run(['phpunit', 'tests/Unit/PublicIdTest.php']));
-        $this->assertSame('php vendor/bin/phpunit --coverage-html tests/coverage --coverage-text tests/Unit/PublicIdTest.php', $path->commandLines()[1]);
+        $this->assertSame('php vendor/bin/phpunit --coverage-html tests/coverage tests/Unit/PublicIdTest.php', $path->commandLines()[1]);
         $this->assertCount(3, $path->runs());
         $this->assertStringContainsString('(Test file "tests/Unit/PublicIdTest.php" not found)', $terminal->output());
     }

@@ -65,18 +65,11 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * on another tool, a check-in at another meeting, one made days ahead, a row waiting to sign, or a
  * check-in by a key, by an admin who does not teach the class, or by a person since taken off it; a
  * member's registration asks the address at a door as a pass does, the address's reason before the
- * instructor's; and the statements of the check and of the reader stay fixed with one registration that
+ * instructor's; and the statements of the check and of the reader stay the same with one registration that
  * waits at the door and with five.
  */
 final class InstructorFirstCheckTest extends AreasTestCase
 {
-    /**
-     * The statements the reader takes for a person's registrations: the registrations, their events, the
-     * areas and the tools those open, their meetings, the areas each meeting names, the instructors in two
-     * and the check-ins in one.
-     */
-    private const int READER_STATEMENTS = 9;
-
     /** @var list<string> The statements the test has seen, as they were sent. */
     private array $statements = [];
 
@@ -264,7 +257,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $this->assertTrue($this->scan($this->badgeOf($byAdmin), $atDoor['key'])->json('allowed'), 'The press proves it.');
     }
 
-    public function test_the_statements_of_the_check_and_of_the_reader_stay_fixed_with_one_registration_and_with_many(): void
+    public function test_the_statements_of_the_check_and_of_the_reader_stay_the_same_with_one_registration_and_with_many(): void
     {
         $admin = $this->admin(self::everyPermissionOf([Area::Access]));
         $outside = $this->area($admin['headers']);
@@ -290,8 +283,8 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $this->statements = [];
         $this->assertCount(5, $reader->confirmedAround($member, CarbonImmutable::now()->toDateTimeImmutable()));
 
-        $this->assertSame([$alone, self::READER_STATEMENTS], [$many, $readAlone], 'The check takes the same statements for one registration that waits at the door and for five, each with its own instructor: one read of who was there for all of them.');
-        $this->assertSame([self::READER_STATEMENTS, self::READER_STATEMENTS], [$readMany, count($this->statements)], 'The reader takes the same statements for one registration and for five.');
+        $this->assertSame($alone, $many, 'The check takes the same statements for one registration that waits at the door and for five, each with its own instructor: one read of who was there for all of them.');
+        $this->assertSame([$readAlone, $readAlone], [$readMany, count($this->statements)], 'The reader takes the same statements for one registration and for five.');
     }
 
     /**

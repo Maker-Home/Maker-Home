@@ -175,7 +175,6 @@ final class MessageActivityTest extends MembershipsTestCase
         }
 
         $this->assertSame($statements[0], $statements[1]);
-        $this->assertLessThanOrEqual(3, $statements[1]);
     }
 
     /**

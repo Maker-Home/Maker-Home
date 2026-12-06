@@ -73,7 +73,7 @@ final class InstructorApplicationRecordsTest extends InstructorApplicationsTestC
         $this->assertSame([$kept->id, null], [$this->applicationRecord($own)->person_id, $this->applicationRecord($own)->ended_as]);
     }
 
-    public function test_a_page_of_courses_reads_the_caller_s_applications_in_one_statement_however_many_they_have(): void
+    public function test_a_page_of_courses_reads_the_caller_s_applications_in_the_same_statements_however_many_they_have(): void
     {
         $this->freezeTime();
         [$person, $as] = $this->member();
@@ -111,7 +111,7 @@ final class InstructorApplicationRecordsTest extends InstructorApplicationsTestC
         $this->apply($person, ['courseId' => $courses[2]->public_id, 'note' => 'Me.'], $as)->assertStatus(201);
         [$threeTotal, $threeRead] = $count();
 
-        $this->assertSame([1, 1], [$oneRead, $threeRead], 'The open applications for the page, in one statement.');
+        $this->assertSame($oneRead, $threeRead, 'The open applications for the page, in the same statements.');
         $this->assertSame($oneTotal, $threeTotal, 'Three open cost what one does.');
     }
 

@@ -30,7 +30,7 @@ use Tests\Support\Api\ScriptedReauthentications;
  * A tool session as hardware, a merge and a person's activity see it (docs/design.md ACC-9, HW-7, MEM-14,
  * ADM-2), the clock stopped. The hardware's `session`: the open session its key opened, naming nobody, in
  * its read, in a row of its list and in its key's read of its own state; none for a key with no open
- * session; read in one statement for a page, and in none where no piece has a working key. A reader
+ * session; read at the same cost for a page however many are in session, and not at all where no piece has a working key. A reader
  * revoked or retired ends its open session as stopped, at that moment. A merge moves a person's sessions
  * to the person kept. A person's activity has a line for each session, open or ended, kept to the caller's
  * reach and held back without a recent reauthentication, and the holder's scan off reads among their scans
@@ -65,14 +65,16 @@ final class ToolSessionHardwareTest extends ToolSessionsTestCase
         $this->assertNull($this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $idle['headers'])->json('hardware.session'));
     }
 
-    public function test_a_page_of_hardware_reads_its_sessions_in_one_statement_and_none_without_a_working_key(): void
+    public function test_a_page_of_hardware_reads_its_sessions_at_the_same_cost_however_many_and_none_without_a_working_key(): void
     {
         $tool = $this->tool();
         $readers = [$this->readerAt($tool), $this->readerAt($tool), $this->readerAt($this->tool())];
+        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/hardware?limit=100', headers: $this->manager['headers'])->assertStatus(200);
         $this->scan($this->states->inGoodStanding(), $readers[0]);
+        $few = $this->sessionStatements($page);
         $this->scan($this->states->inGoodStanding(), $readers[2]);
 
-        $this->assertSame(1, $this->sessionStatements(fn (): mixed => $this->callOperation('GET', '/api/v1/hardware?limit=100', headers: $this->manager['headers'])->assertStatus(200)));
+        $this->assertSame($few, $this->sessionStatements($page), 'Two pieces in session cost what one does.');
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.$this->ids->next()->value, 'type' => 'reader'], $this->manager['headers'])->assertStatus(201)->json('id');
         $this->assertSame(0, $this->sessionStatements(fn (): mixed => $this->readHardware((string) $added)), 'A piece with no working key asks nothing of sessions.');
     }

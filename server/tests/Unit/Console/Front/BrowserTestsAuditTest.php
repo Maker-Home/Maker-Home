@@ -7,11 +7,13 @@ namespace Tests\Unit\Console\Front;
 use App\Console\Front\BrowserTestsAudit;
 use App\Console\Front\CommandCatalogue;
 use App\Console\Front\Front;
+use App\Console\Front\KeptAudits;
 use App\Console\Front\Menu;
 use App\Console\Front\ProcessOutput;
 use App\Console\Front\TestCommand;
 use App\Console\Front\UpdateCommand;
 use App\Console\Front\Workplace;
+use Illuminate\Filesystem\Filesystem;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 use Tests\Support\FixedHostFacts;
@@ -76,6 +78,20 @@ final class BrowserTestsAuditTest extends TestCase
         $this->assertSame(['php artisan list --format=json', 'npm --version', 'php -d memory_limit=1G artisan mh:lint'], $processes->commandLines());
     }
 
+    public function test_lint_names_the_fresh_kept_reports_to_artisan_and_runs_no_npm_audit_for_one_kept(): void
+    {
+        foreach (array_keys(KeptAudits::LOCK_FILES) as $audit) {
+            (new KeptAudits($this->checkout, new MockClock))->keep($audit, self::REPORT);
+        }
+        $processes = new RecordingProcessRunner([], [new ProcessOutput(0, CommandCatalogueTest::listing())]);
+
+        $this->front($processes, new FixedHostFacts([], '1000:1000'))->run(['lint']);
+
+        $lines = $processes->commandLines();
+        $this->assertCount(2, $lines, 'No npm is asked for: '.implode("\n", $lines));
+        $this->assertStringEndsWith('artisan mh:lint --kept=server --kept=frontend --kept=browserTests', $lines[1]);
+    }
+
     public function test_where_npm_runs_nowhere_artisan_is_handed_no_report(): void
     {
         $processes = new RecordingProcessRunner([], [
@@ -111,6 +127,7 @@ final class BrowserTestsAuditTest extends TestCase
     #[\Override]
     protected function tearDown(): void
     {
+        (new Filesystem)->deleteDirectory($this->checkout.'/server');
         foreach (glob($this->checkout.'/tests/e2e/runs/*') ?: [] as $file) {
             unlink($file);
         }
@@ -140,7 +157,7 @@ final class BrowserTestsAuditTest extends TestCase
             new TestCommand($workplace, $host, $terminal, null),
             $host,
             $terminal,
-            new BrowserTestsAudit($workplace, $processes, $host),
+            new BrowserTestsAudit($workplace, $processes, $host, new KeptAudits($this->checkout, new MockClock)),
         );
     }
 }

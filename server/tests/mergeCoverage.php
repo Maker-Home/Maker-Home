@@ -3,9 +3,8 @@
 /*
  * The one coverage report of a whole run whose integration suite ran as several runs beside each other
  * (docs/codingStandards.md, How tests are run): every `.cov` file the runs wrote in the given folder,
- * merged by PHPUnit's own code coverage library, written as HTML to the report's folder, and its summary
- * printed as `--coverage-text` prints it. `mh test phpunit` runs it where the runs ran, so the paths the
- * coverage names are the paths of the code there.
+ * merged by PHPUnit's own code coverage library, and written as HTML to the report's folder. `mh test phpunit`
+ * runs it where the runs ran, so the paths the coverage names are the paths of the code there.
  *
  * php tests/mergeCoverage.php <folder of .cov files> <report's folder>
  */
@@ -31,4 +30,3 @@ sort($files);
 $merged = (new Merger)->merge(array_values(array_filter($files, static fn (string $file): bool => $file !== '')), false);
 $coverage = Facade::fromSerializedData($merged);
 $coverage->renderHtml($report);
-fwrite(STDOUT, $coverage->renderText(null));

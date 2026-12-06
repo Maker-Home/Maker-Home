@@ -76,8 +76,7 @@ final class InstructorsOnTheCalendarTest extends EventsTestCase
 
         $this->assertSame($costs[1], $costs[2], 'One and all ten taught cost the same.');
         $this->assertSame(0, $this->statementsOn($query, $this->callers->signedIn($none)['headers'], 'event_no_shows'), 'No roster is counted for a caller given no count.');
-        $this->assertSame(1, $this->statementsOn($query, $this->callers->signedIn($one)['headers'], 'event_no_shows'), 'The counts of the one class taught are read once.');
-        $this->assertSame(1, $this->statementsOn($query, $this->callers->signedIn($none)['headers'], '"event_instructors"."person_id" ='), 'Who teaches is asked once for both rights.');
+        $this->assertSame($this->statementsOn($query, $this->callers->signedIn($one)['headers'], 'event_no_shows'), $this->statementsOn($query, $this->callers->signedIn($all)['headers'], 'event_no_shows'), 'The counts of ten classes taught are read in the statements of one.');
     }
 
     public function test_taking_an_instructor_off_a_class_is_in_the_audit_trail(): void

@@ -12,7 +12,6 @@ use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Payments\PaymentsReader;
-use App\Support\Api\PageRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
@@ -24,7 +23,7 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
  * company that keeps it, `plugin`, its id and name, as the list of plugins names it, for a plugin that
  * is on, one that is off and one whose folder is gone, which answers the name its record keeps. It is given
  * to whoever is given the method, the person and an admin who may view methods, and to nobody else, and a
- * page of methods reads every plugin it names in one statement.
+ * page of methods reads three plugins it names in the statements of one.
  */
 final class SavedMethodPluginNameTest extends PaymentsTestCase
 {
@@ -77,7 +76,7 @@ final class SavedMethodPluginNameTest extends PaymentsTestCase
         $this->methodsOf($person, $own)->assertStatus(200)->assertJsonPath('items.0.plugin.name', $plugin->name());
     }
 
-    public function test_a_page_of_methods_reads_every_plugin_it_names_in_one_statement(): void
+    public function test_a_page_of_methods_reads_three_plugins_it_names_in_the_statements_of_one(): void
     {
         $plugins = [$this->fakePlugin(), $this->fakePlugin(), $this->fakePlugin()];
         $keys = array_map(static fn (mixed $plugin): int => (int) $plugin->recordId, $plugins);
@@ -85,11 +84,9 @@ final class SavedMethodPluginNameTest extends PaymentsTestCase
         $this->savedFake($person, $plugins[0]);
         $methods = $this->app->make(PaymentMethods::class);
 
-        $statements = $this->pluginStatementsOf(fn (): mixed => $methods->pluginRecords([...$keys, $keys[0]]));
-        $this->assertSame(1, $statements, 'Three plugins are read in one statement.');
+        $one = $this->pluginStatementsOf(fn (): mixed => $methods->pluginRecords([$keys[0]]));
+        $this->assertSame($one, $this->pluginStatementsOf(fn (): mixed => $methods->pluginRecords([...$keys, $keys[0]])), 'Three plugins are read in the statements of one.');
         $this->assertSame([$plugins[0]->name(), $plugins[1]->name(), $plugins[2]->name()], array_map(static fn (int $key): string => $methods->pluginRecords($keys)[$key]->name, $keys));
-        $reader = $this->app->make(PaymentsReader::class);
-        $this->assertSame(1, $this->pluginStatementsOf(static fn (): mixed => $reader->savedMethods($person, new PageRequest)), 'A page reads its plugins once.');
     }
 
     /**

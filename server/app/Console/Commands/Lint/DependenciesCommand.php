@@ -19,9 +19,13 @@ use Symfony\Component\Process\Exception\ProcessStartFailedException;
  * the check unless {@see AcceptedAdvisories} accepts it for that package, where its reason is written;
  * an accepted one is still shown, and an acceptance that matches nothing is reported to be removed.
  *
- * The advisory databases are asked over the network each run. A check that cannot run or whose answer
- * cannot be read fails, and says why: a check that passes when it could not look would say nothing is
- * wrong when nobody knows. So does an advisory Composer set aside itself, by an `audit` block in a
+ * The advisory databases are asked over the network once a day. The front alone judges which kept reports
+ * are fresh, less than a day old for the lock files as they are now, and names each with `--kept=<audit>`
+ * for `mh lint`; an audit named is read from its kept report as given, never judged for its age again, and
+ * one not named asks ({@see KeptReports}). `mh lint dependencies` alone is named none and always asks. Every report the databases answer is
+ * kept, and a kept report is judged as a fresh one is, so one that found an advisory still fails. A check
+ * that cannot run or whose answer cannot be read fails, and says why, and nothing of it is kept: a check
+ * that passes when it could not look would say nothing is wrong when nobody knows. So does an advisory Composer set aside itself, by an `audit` block in a
  * `composer.json`, and a package source it could not reach: the one place an advisory is accepted is
  * {@see AcceptedAdvisories}, with its reason. A lock file or a frontend that is not there fails too, since
  * nothing was checked.
@@ -33,7 +37,7 @@ use Symfony\Component\Process\Exception\ProcessStartFailedException;
  * packages are not checked, and the command says so in one line and fails: it never says they are
  * clean.
  */
-#[Signature('mh:lint:dependencies {--npm-report= : A file holding the report of npm audit --json --package-lock-only for the browser tests, made where npm is; from the server\'s folder or whole}')]
+#[Signature('mh:lint:dependencies {--npm-report= : A file holding the report of npm audit --json --package-lock-only for the browser tests, made where npm is; from the server\'s folder or whole} {--kept=* : An audit whose kept report the front found fresh, read in place of asking: server, frontend or browserTests}')]
 #[Description('Check the dependencies for known vulnerabilities')]
 final class DependenciesCommand extends Command
 {
@@ -52,23 +56,34 @@ final class DependenciesCommand extends Command
     /** @var array<string, true> The accepted advisories that matched, by id. */
     private array $matched = [];
 
+    /** The reports kept for a day; null until the command runs. */
+    private ?KeptReports $kept = null;
+
+    /** @var list<string> The audits whose kept reports are read as given in place of asking. */
+    private array $readsKept = [];
+
     /**
      * Run each audit and judge what it reports.
      *
      * @param  Factory  $processes  Laravel's process runner.
      * @param  FrontendCheckout  $frontend  The frontend's folder.
+     * @param  KeptReports  $kept  The reports kept for a day.
      */
-    public function handle(Factory $processes, FrontendCheckout $frontend): int
+    public function handle(Factory $processes, FrontendCheckout $frontend, KeptReports $kept): int
     {
         $this->matched = [];
-        $failed = ! $this->judge('The server', $this->composerAdvisories($processes, $this->laravel->basePath()));
+        $this->kept = $kept;
+        $this->readsKept = array_values(array_filter((array) $this->option('kept'), is_string(...)));
+        $failed = ! $this->judge('The server', $this->composerAdvisories($processes, $this->laravel->basePath(), 'server'));
         $failed = ! $this->judge('The frontend', $frontend->isPresent()
-            ? $this->composerAdvisories($processes, $frontend->path)
+            ? $this->composerAdvisories($processes, $frontend->path, 'frontend')
             : 'there is no composer.json in '.FrontendCheckout::FOLDER.', so its packages could not be read.') || $failed;
         $browserTests = $this->laravel->basePath(self::BROWSER_TESTS);
         $report = $this->option('npm-report');
+        $keptNpm = in_array('browserTests', $this->readsKept, true) ? $kept->audits->text('browserTests') : null;
         $failed = ! $this->judge('The browser tests', match (true) {
             ! is_file($browserTests.'/package-lock.json') => 'there is no package-lock.json in tests/e2e, so their packages could not be read.',
+            $keptNpm !== null => $this->npmReport($keptNpm, 'a report kept', trim($keptNpm)),
             is_string($report) && $report !== '' => $this->reportedNpmAdvisories($report),
             default => $this->npmAdvisories($processes, $browserTests),
         }) || $failed;
@@ -118,17 +133,39 @@ final class DependenciesCommand extends Command
      *
      * @param  Factory  $processes  Laravel's process runner.
      * @param  string  $folder  The folder of the `composer.json`.
+     * @param  string  $audit  Whose packages, as the report is kept: `server` or `frontend`.
      * @return list<array{package: string, ids: list<string>, title: string, link: string}>|string The advisories, or why they could not be read.
      */
-    private function composerAdvisories(Factory $processes, string $folder): array|string
+    private function composerAdvisories(Factory $processes, string $folder, string $audit): array|string
     {
+        $kept = in_array($audit, $this->readsKept, true) ? $this->kept?->audits->text($audit) : null;
+        if ($kept !== null) {
+            return $this->composerReport($kept, 'the report of composer audit kept could not be read.');
+        }
         $result = $this->runAudit($processes, $folder, ['composer', 'audit', '--locked', '--format=json', '--no-interaction', '--abandoned=ignore']);
         if (is_string($result)) {
             return $result;
         }
-        $report = json_decode($result->output(), true);
+        $found = $this->composerReport($result->output(), 'composer audit gave no report (exit code '.($result->exitCode() ?? 'none').'): '.trim($result->errorOutput() ?: $result->output()));
+        if (is_array($found)) {
+            $this->kept?->audits->keep($audit, $result->output());
+        }
+
+        return $found;
+    }
+
+    /**
+     * The advisories in what `composer audit --format=json` wrote.
+     *
+     * @param  string  $output  What it wrote.
+     * @param  string  $unread  Why it could not be read, where it is no report.
+     * @return list<array{package: string, ids: list<string>, title: string, link: string}>|string The advisories, or why they could not be read.
+     */
+    private function composerReport(string $output, string $unread): array|string
+    {
+        $report = json_decode($output, true);
         if (! is_array($report) || ! isset($report['advisories']) || ! is_array($report['advisories'])) {
-            return 'composer audit gave no report (exit code '.($result->exitCode() ?? 'none').'): '.trim($result->errorOutput() ?: $result->output());
+            return $unread;
         }
         foreach (self::SET_ASIDE as $part => $why) {
             if (isset($report[$part]) && $report[$part] !== []) {
@@ -172,7 +209,7 @@ final class DependenciesCommand extends Command
             return $result;
         }
 
-        return $this->npmReport($result->output(), 'exit code '.($result->exitCode() ?? 'none'), trim($result->errorOutput() ?: $result->output()));
+        return $this->keptNpmReport($result->output(), 'exit code '.($result->exitCode() ?? 'none'), trim($result->errorOutput() ?: $result->output()));
     }
 
     /**
@@ -189,7 +226,25 @@ final class DependenciesCommand extends Command
             return "the report of npm audit named by --npm-report, {$path}, could not be read.";
         }
 
-        return $this->npmReport($text, 'a report handed over', trim($text));
+        return $this->keptNpmReport($text, 'a report handed over', trim($text));
+    }
+
+    /**
+     * The advisories in a report of `npm audit` just asked, which is kept where it could be read.
+     *
+     * @param  string  $output  What it wrote.
+     * @param  string  $how  How it ended, for the reason it could not be read.
+     * @param  string  $otherwise  What to show when it is no report.
+     * @return list<array{package: string, ids: list<string>, title: string, link: string}>|string The advisories, or why they could not be read.
+     */
+    private function keptNpmReport(string $output, string $how, string $otherwise): array|string
+    {
+        $found = $this->npmReport($output, $how, $otherwise);
+        if (is_array($found)) {
+            $this->kept?->audits->keep('browserTests', $output);
+        }
+
+        return $found;
     }
 
     /**

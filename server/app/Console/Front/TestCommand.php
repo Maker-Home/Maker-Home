@@ -181,7 +181,7 @@ final readonly class TestCommand
             $report = [];
             if ($coverage && ($this->workplace->usesContainerFor($project) || $this->host->hasExtension('xdebug') || $this->host->hasExtension('pcov'))) {
                 $environment['XDEBUG_MODE'] = 'coverage';
-                $report = ['--coverage-html', 'tests/coverage', '--coverage-text'];
+                $report = ['--coverage-html', 'tests/coverage'];
             } elseif ($coverage) {
                 $this->terminal->line('This PHP has no coverage driver, so the run has no coverage report.');
             }
@@ -222,22 +222,23 @@ final readonly class TestCommand
     {
         $project = self::PROJECTS[0];
         $chosen = FeatureRuns::withoutSuite($arguments);
-        $this->featureRuns->prepare();
+        $runsFolder = FeatureRuns::runsFolder($chosen);
+        $this->featureRuns->prepare($runsFolder);
         if ($shape === FeatureRuns::BOTH) {
             $unit = ['--testsuite', self::SUITES['unit'], ...$chosen];
             $exit = $coverage
-                ? $this->workplace->run(['php', 'vendor/bin/phpunit', '--coverage-php', FeatureRuns::RUNS_FOLDER.'/unit.cov', ...$unit], $project, $environment)
+                ? $this->workplace->run(['php', 'vendor/bin/phpunit', '--coverage-php', $runsFolder.'/unit.cov', ...$unit], $project, $environment)
                 : ($this->runBesideEachOther($project, $unit, $environment) ?? $this->workplace->run(['php', 'vendor/bin/phpunit', ...$unit], $project, $environment));
             if ($exit !== 0) {
                 return $exit;
             }
         }
-        $exit = $this->featureRuns->run($chosen, $runs, $environment, $coverage);
+        $exit = $this->featureRuns->run($chosen, $runs, $environment, $coverage, $runsFolder);
         if ($exit !== 0 || ! $coverage) {
             return $exit;
         }
 
-        return $this->featureRuns->mergeCoverage($environment);
+        return $this->featureRuns->mergeCoverage($environment, $runsFolder);
     }
 
     /**

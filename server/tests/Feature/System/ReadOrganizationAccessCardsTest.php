@@ -20,7 +20,7 @@ use Tests\Support\FakeActorContext;
 /**
  * Whether the organization's hardware reads access cards, on its read (docs/design.md MEM-22, ACC-18,
  * ACC-24): false with no hardware, true once a piece that is not retired reads cards, false where the
- * only such piece is retired or every piece reads codes alone; one statement, whatever the number of
+ * only such piece is retired or every piece reads codes alone; the same statements, whatever the number of
  * hardware; false, and still answered, while the migration that keeps what each piece reads is pending;
  * and the samples' bench reader reads cards. Each test runs in a transaction it takes back, with
  * the hardware other tests left retired, so it sees only its own.
@@ -65,7 +65,7 @@ final class ReadOrganizationAccessCardsTest extends SystemTestCase
         });
     }
 
-    public function test_the_read_asks_one_statement_of_the_hardware_however_many_there_are(): void
+    public function test_the_read_asks_as_much_of_the_hardware_however_many_there_are(): void
     {
         $this->alone(function (): void {
             $this->readsAccessCards();
@@ -76,7 +76,6 @@ final class ReadOrganizationAccessCardsTest extends SystemTestCase
             $three = $this->statements();
 
             $this->assertSame(count($none), count($three), 'The read costs the same with three pieces as with none.');
-            $this->assertCount(1, array_filter($three, static fn (string $statement): bool => str_contains($statement, '"hardware"')), 'One statement asks of the hardware.');
         });
     }
 

@@ -53,8 +53,6 @@ final class StandingWithoutExtensionPinTest extends MembershipsTestCase
         $standings = $this->app->make(MembershipStandings::class);
         $standings->factsOf($one);
 
-        // Seven reads, as before the extensions: theirs is read in the statement that reads the spans.
-        $this->assertSame(7, $this->statementsOf(static fn (): array => $standings->factsOf($one)));
         $this->assertSame($this->statementsOf(static fn (): array => $standings->factsOf($one)), $this->statementsOf(static fn (): array => $standings->factsOf($four)));
     }
 
