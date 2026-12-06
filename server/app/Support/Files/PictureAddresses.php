@@ -2,17 +2,19 @@
 
 declare(strict_types=1);
 
-namespace App\Support\People;
+namespace App\Support\Files;
 
 use App\Support\PublicId;
 
 /**
- * The addresses of the reads that give a person's picture (docs/design.md MEM-13, API-4): the server's own
- * address, then the path of the operation, with a query `v` that changes when the picture does, so a
+ * The addresses of the reads that give a picture (docs/design.md MEM-13, EVT-1, SVC-1, API-4): the server's
+ * own address, then the path of the operation. A person's photo is replaced under one record, so its address
+ * carries a query `v` that changes when the picture does; an event's, a course's and an item's picture is a
+ * new record with a new id each time it is set, so its address changes by its path and needs no query. A
  * client may keep a picture as long as it likes and asks for the new one at once. An answer gives a picture
  * as one of these addresses, never as a flag or a time a client builds an address from.
  */
-final readonly class PhotoAddresses
+final readonly class PictureAddresses
 {
     /** The query that tells one picture from another. */
     public const string VERSION = 'v';
@@ -87,6 +89,51 @@ final readonly class PhotoAddresses
     public function ofWebsiteDirectoryListing(PublicId $personId, \DateTimeInterface $keptAt): string
     {
         return $this->at('/websiteDirectoryListings/'.rawurlencode($personId->value).'/photo', $personId->value, $keptAt);
+    }
+
+    /**
+     * The address of `readEventPicture`: an event's picture, a class's its course's under the class's own address.
+     *
+     * @param  PublicId  $eventId  The event.
+     * @param  PublicId  $pictureId  The picture: a general event's own, or a class's course's.
+     */
+    public function ofEventPicture(PublicId $eventId, PublicId $pictureId): string
+    {
+        return $this->base().self::eventPicturePath($eventId, $pictureId);
+    }
+
+    /**
+     * The address of `readCoursePicture`: a course's picture.
+     *
+     * @param  PublicId  $courseId  The course.
+     * @param  PublicId  $pictureId  The picture.
+     */
+    public function ofCoursePicture(PublicId $courseId, PublicId $pictureId): string
+    {
+        return $this->base().'/courses/'.rawurlencode($courseId->value).'/pictures/'.rawurlencode($pictureId->value);
+    }
+
+    /**
+     * The address of `readItemPicture`: a picture of an item.
+     *
+     * @param  PublicId  $itemId  The item.
+     * @param  PublicId  $pictureId  The picture.
+     */
+    public function ofItemPicture(PublicId $itemId, PublicId $pictureId): string
+    {
+        return $this->base().'/items/'.rawurlencode($itemId->value).'/pictures/'.rawurlencode($pictureId->value);
+    }
+
+    /**
+     * The path of `readEventPicture` under the API, which the frontend serves the picture at under its own
+     * address too (docs/design.md SEC-62, EVT-38).
+     *
+     * @param  PublicId  $eventId  The event.
+     * @param  PublicId  $pictureId  The picture.
+     */
+    public static function eventPicturePath(PublicId $eventId, PublicId $pictureId): string
+    {
+        return '/events/'.rawurlencode($eventId->value).'/pictures/'.rawurlencode($pictureId->value);
     }
 
     /**

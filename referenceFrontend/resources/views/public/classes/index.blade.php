@@ -93,11 +93,7 @@
                         @foreach ($fold as $card)
                             <li class="mh-classes__fold-row" data-testid="classesFoldRow">
                                 <span class="mh-classes__fold-picture">
-                                    @if ($card->picture !== null)
-                                        <img src="{{ $card->picture['path'] }}" width="{{ $card->picture['width'] }}" height="{{ $card->picture['height'] }}" alt="" loading="lazy">
-                                    @else
-                                        <span class="mh-course-tile__placeholder"><x-icon name="calendar-event" /></span>
-                                    @endif
+                                    <x-picture :picture="$card->picture" public lazy icon="calendar-event" tile-class="mh-course-tile__placeholder" />
                                 </span>
                                 <span class="mh-classes__fold-words">
                                     <a href="{{ $card->href }}" data-mh-page>{{ $card->name }}</a>

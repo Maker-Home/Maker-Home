@@ -101,10 +101,11 @@ final class ItemPictureTest extends PersonProfileTestCase
         $added = $this->add($item, $first, 'image/gif')->assertStatus(201);
         $this->add($item, $second)->assertStatus(201);
 
-        $this->assertSame(['id', 'type', 'sizeBytes', 'width', 'height'], array_keys((array) $added->json()));
-        $this->assertSame(['png', strlen($first), 40, 30], [$added->json('type'), $added->json('sizeBytes'), $added->json('width'), $added->json('height')], 'Its type is read from its bytes, never from what it is said to be.');
+        $api = rtrim((string) config('app.url'), '/').'/api/v1/items/'.$item->public_id.'/pictures/';
+        $this->assertSame(['id', 'etag', 'url', 'width', 'height'], array_keys((array) $added->json()));
+        $this->assertSame([$api.$added->json('id'), 40, 30], [$added->json('url'), $added->json('width'), $added->json('height')], 'Its URL is its read\'s, and its size is read from its own header.');
         $read = $this->callOperation('GET', $this->path($item))->assertStatus(200);
-        $this->assertSame([[$added->json('id'), 'png', 40, 30], [$read->json('pictures.1.id'), 'jpeg', 640, 480]], array_map(static fn (array $picture): array => [$picture['id'], $picture['type'], $picture['width'], $picture['height']], (array) $read->json('pictures')));
+        $this->assertSame([[$added->json('id'), $api.$added->json('id'), 40, 30], [$read->json('pictures.1.id'), $api.$read->json('pictures.1.id'), 640, 480]], array_map(static fn (array $picture): array => [$picture['id'], $picture['url'], $picture['width'], $picture['height']], (array) $read->json('pictures')));
         $this->callOperation('GET', $this->path($bare))->assertStatus(200)->assertJsonPath('pictures', []);
         $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/items?limit=200')->assertStatus(200)->json('items'), static fn (array $one): bool => $one['id'] === $item->public_id));
         $this->assertSame($read->json('pictures'), $listed[0]['pictures'], 'The list gives each item\'s pictures, in order.');
@@ -142,8 +143,8 @@ final class ItemPictureTest extends PersonProfileTestCase
         $this->add($item, self::PNG.random_bytes(50))->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
         $this->assertSame(0, $this->stored(ItemPicture::class)->where('item_id', $item->id)->count(), 'A refused picture leaves no record.');
 
-        $this->add($item, $largest)->assertStatus(201)->assertJsonPath('sizeBytes', ItemPictures::MAX_BYTES);
-        $this->add($item, self::webp(ItemPictures::MAX_WIDTH, ItemPictures::MAX_HEIGHT))->assertStatus(201)->assertJsonPath('type', 'webp');
+        $this->add($item, $largest)->assertStatus(201);
+        $this->add($item, self::webp(ItemPictures::MAX_WIDTH, ItemPictures::MAX_HEIGHT))->assertStatus(201)->assertJsonPath('width', ItemPictures::MAX_WIDTH);
     }
 
     public function test_the_order_is_changed_by_the_items_change_and_a_wrong_list_is_refused(): void

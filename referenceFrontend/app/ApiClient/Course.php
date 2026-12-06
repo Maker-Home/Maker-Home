@@ -44,7 +44,7 @@ final readonly class Course
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired, and so offered to no new class; left out while it is offered.
      * @param  \DateTimeImmutable|null  $createdAt  When it was made; left out of the short answer.
      * @param  \DateTimeImmutable|null  $updatedAt  When it last changed; left out of the short answer.
-     * @param  CoursePicture|null  $picture  Its picture, which every class of it shows as its own, read by its own operation as a file; left out for none.
+     * @param  CoursePicture|null  $picture  Its picture, which every class of it shows as its own: the URL of its read, with its id, width and height; left out where it has none.
      * @param  list<DocumentSummary>|null  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages courses, since they set the list (CNT-7, CNT-2). None where it carries none, as a course starts. Left out of the short answer.
      * @param  list<LineTypeTaxClass>|null  $taxClasses  The lines of every class of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
      * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for; left out where a person may not (EVT-44), and of the short answer.

@@ -39,6 +39,7 @@ use App\Services\Permissions\MentionPhotos;
 use App\Services\Permissions\PersonMentions;
 use App\Services\Permissions\PersonReads;
 use App\Support\Api\Caller;
+use App\Support\Files\PictureAddresses;
 use App\Support\Memberships\PersonStanding;
 use App\Support\People\AgeOnRecord;
 use App\Support\People\GivenPhoto;
@@ -46,7 +47,6 @@ use App\Support\People\GuardianView;
 use App\Support\People\PersonRowFacts;
 use App\Support\People\PersonView;
 use App\Support\People\PersonWhole;
-use App\Support\People\PhotoAddresses;
 use App\Support\People\PrivatePhotoView;
 use App\Support\People\ReachablePoint;
 use App\Support\Permissions\CourseFieldReach;
@@ -78,7 +78,7 @@ use Psr\Clock\ClockInterface;
  * is derived from the checks on record (MEM-13), and a page reads it in one statement too. When and by
  * whom each private photo was taken is read for a page in two statements: the photos, and the people
  * who took them. The picture a person is shown by is read for a page in one statement
- * ({@see PersonPhotoFiles::givenPhotos()}) and given as the address of its read ({@see PhotoAddresses});
+ * ({@see PersonPhotoFiles::givenPhotos()}) and given as the address of its read ({@see PictureAddresses});
  * who is told it is the answer writer's, by the class the photo's purpose declares.
  *
  * A person's referral code, the counts of the referrals they made and the referral they joined by are of
@@ -132,7 +132,7 @@ final readonly class PersonViews
      * @param  PersonReferrals  $referrals  Their referral code, the counts of the referrals they made and the referral they joined by.
      * @param  PersonReads  $reads  Whether the caller may address a person, or read one whole.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given: the guardians and children a row names.
-     * @param  PhotoAddresses  $addresses  The address of each picture.
+     * @param  PictureAddresses  $addresses  The address of each picture.
      * @param  MentionPhotos  $pictures  Whom the caller is given each picture of, as readPersonPhoto answers.
      */
     public function __construct(
@@ -164,7 +164,7 @@ final readonly class PersonViews
         private PersonReferrals $referrals,
         private PersonReads $reads,
         private PersonMentions $mentions,
-        private PhotoAddresses $addresses,
+        private PictureAddresses $addresses,
         private MentionPhotos $pictures,
     ) {}
 

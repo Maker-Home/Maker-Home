@@ -31,14 +31,14 @@
 
     @if ($shown !== null)
         <div class="mh-item-pictures" data-testid="itemPictures">
-            <img class="mh-item-pictures__shown" src="{{ route('store.picture', ['itemId' => $item->id, 'itemPictureId' => $shown->id]) }}" width="{{ $shown->width }}" height="{{ $shown->height }}" alt="{{ $item->name }}" data-testid="itemPictureShown">
+            <x-picture class="mh-item-pictures__shown" :picture="$shown" public :alt="$item->name" testid="itemPictureShown" />
             @if (count($item->pictures) > 1)
                 <ul class="mh-item-pictures__others" aria-label="Pictures">
                     @foreach ($item->pictures as $picture)
                         <li>
                             <a @class(['mh-item-pictures__other', 'mh-item-pictures__other--shown' => $loop->index === $chosen]) href="{{ route('portal.store.item', ['itemId' => $item->id, ShowStoreItem::PICTURE => $loop->iteration]) }}"
                                @if ($loop->index === $chosen) aria-current="true" @endif data-testid="itemPictureChoice">
-                                <img src="{{ route('store.picture', ['itemId' => $item->id, 'itemPictureId' => $picture->id]) }}" width="{{ $picture->width }}" height="{{ $picture->height }}" alt="{{ $item->name }}, picture {{ $loop->iteration }}">
+                                <x-picture :picture="$picture" public :alt="$item->name.', picture '.$loop->iteration" />
                             </a>
                         </li>
                     @endforeach

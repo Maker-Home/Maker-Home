@@ -6,14 +6,14 @@ namespace App\Http\Controllers\Public\Organization;
 
 use App\ApiClient\FileAnswer;
 use App\ApiClient\Refusal;
-use App\Http\Controllers\Public\Store\ShowItemPicture;
+use App\Http\Controllers\Pictures\ShowPublicPicture;
 use App\Services\Links\LinkApi;
 use App\Support\Portal\PictureData;
 use Illuminate\Http\Response;
 
 /**
  * `GET /organization/logos/{organizationLogoId}`: the organization's logo, as anyone may see it
- * (docs/design.md OPS-9, `readOrganizationLogo`), as an item's picture is given ({@see ShowItemPicture}).
+ * (docs/design.md OPS-9, `readOrganizationLogo`), as an item's picture is given ({@see ShowPublicPicture}).
  * Its route stands outside the web group's steps (routes/web/organizationLogos.php), so it starts and
  * reads no session and no sign-in, and its one call carries the frontend's key and no person's token,
  * whoever's browser asks ({@see LinkApi::client()} given no token). So it answers a signed-in member
@@ -46,7 +46,7 @@ final readonly class ShowOrganizationLogo
         return new Response($file->bytes, 200, [
             'Content-Type' => $type,
             'Content-Disposition' => str_starts_with(strtolower($file->disposition), 'attachment') ? $file->disposition : 'attachment',
-            'Cache-Control' => ShowItemPicture::KEPT,
+            'Cache-Control' => ShowPublicPicture::KEPT_PUBLIC,
         ]);
     }
 

@@ -16,7 +16,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A general event's picture on the admin's screens (docs/design.md EVT-42): the field and the tick on the
+ * A general event's picture on the admin's screens (docs/design.md EVT-1): the field and the tick on the
  * event's forms, the order the save sends things in, what a refusal draws, the picture at the head of the
  * event's summary, redrawn in place, and the removal of a canceled event's picture from its page. A
  * class's picture is its course's ({@see ClassPictureScreensTest}).
@@ -44,7 +44,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
      */
     private static function withPicture(): array
     {
-        return ['picture' => ['id' => self::PICTURE, 'type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360]];
+        return ['picture' => ['id' => self::PICTURE, 'etag' => '"rb328aa0917d9c0fccd1021358a99d4a3"', 'url' => 'https://server.example.org/api/v1/events/'.self::EVENT.'/pictures/'.self::PICTURE, 'width' => 640, 'height' => 360]];
     }
 
     /**
@@ -106,7 +106,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
             $page->assertSee('enctype="multipart/form-data"', false)->assertSee('type="file"', false)->assertSee('name="picture"', false)->assertSee('<script src="/assets/camera.js?v=', false);
         }
         $with->assertSee('name="removePicture" value="1"', false)->assertSee(EventWords::REMOVE_PICTURE)
-            ->assertSee('src="http://localhost/admin/events/'.self::EVENT.'/pictures/'.self::PICTURE.'" width="640" height="360" alt="Safety class one"', false);
+            ->assertSee('src="/photos/events/'.self::EVENT.'/pictures/'.self::PICTURE.'" width="640" height="360" alt="Safety class one"', false);
         $without->assertDontSee('name="removePicture"', false)->assertDontSee('data-testid="eventPictureNow"', false);
     }
 
@@ -278,7 +278,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
         $with = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowEvent::SAVED))->assertOk()->getContent(), ShowEvent::FORM_PART);
         $without = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEvent::FORM_PART);
 
-        $this->assertStringContainsString('src="http://localhost/admin/events/'.self::EVENT.'/pictures/'.self::PICTURE.'" width="640" height="360"', $with);
+        $this->assertStringContainsString('src="/photos/events/'.self::EVENT.'/pictures/'.self::PICTURE.'" width="640" height="360"', $with);
         $this->assertStringContainsString('data-testid="eventPictureCamera"', $with);
         $this->assertStringContainsString('data-testid="removePicture"', $with);
         $this->assertStringContainsString(EventWords::NO_PICTURE, $without);

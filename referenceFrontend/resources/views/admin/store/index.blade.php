@@ -27,9 +27,7 @@
                         <td>
                             <span class="mh-item-name">
                                 @php($picture = PortalStoreWords::firstPicture($item))
-                                @if ($picture !== null)
-                                    <img class="mh-item-name__picture" src="{{ route('store.picture', ['itemId' => $item->id, 'itemPictureId' => $picture->id]) }}" width="{{ $picture->width }}" height="{{ $picture->height }}" alt="" @if ($loop->index >= ListItems::FIRST_ROWS) loading="lazy" @endif data-testid="itemPicture">
-                                @endif
+                                <x-picture class="mh-item-name__picture" :picture="$picture" public :lazy="$loop->index >= ListItems::FIRST_ROWS" testid="itemPicture" />
                                 <a href="{{ route('admin.store.show', ['itemId' => $item->id, ...$from]) }}" data-testid="itemName">{{ $item->name }}</a>
                             </span>
                         </td>

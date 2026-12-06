@@ -76,14 +76,15 @@ final class ClassPictureTest extends EventsTestCase
         $class = $this->classOf($course);
         $bytes = self::png(12, 8);
         $picture = $this->pictureOf($course, $bytes);
-        $answer = ['id' => $picture->public_id, 'type' => 'png', 'sizeBytes' => strlen($bytes), 'width' => 12, 'height' => 8];
+        $api = rtrim((string) config('app.url'), '/').'/api/v1';
+        $answer = ['id' => $picture->public_id, 'url' => $api.'/events/'.$class->public_id.'/pictures/'.$picture->public_id, 'width' => 12, 'height' => 8];
 
         $this->assertSame($answer, $this->withoutTags($this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertStatus(200)->json('picture')), 'The class\'s page.');
         $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?'.$this->span($this->category->id))->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $class->public_id));
         $this->assertSame($answer, $this->withoutTags($listed[0]['picture']), 'The calendar.');
         $this->assertSame($answer, $this->withoutTags($this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $this->admin)->assertStatus(200)->json('picture')), 'The admin\'s read.');
         [, $reader] = $this->signedIn([Permission::EventsCourseView]);
-        $this->assertSame($answer, $this->withoutTags($this->callOperation('GET', '/api/v1/courses/'.$course->public_id, headers: $reader)->assertStatus(200)->json('picture')), 'The course.');
+        $this->assertSame([...$answer, 'url' => $api.'/courses/'.$course->public_id.'/pictures/'.$picture->public_id], $this->withoutTags($this->callOperation('GET', '/api/v1/courses/'.$course->public_id, headers: $reader)->assertStatus(200)->json('picture')), 'The course, at its own address.');
         $this->assertSame(0, $this->stored(EventPicture::class)->where('event_id', $class->id)->count(), 'Nothing is kept on the class.');
 
         $this->app->make(CoursePictures::class)->remove($course);
@@ -125,7 +126,7 @@ final class ClassPictureTest extends EventsTestCase
         $this->readAsVisitor($class, $earlier->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->readAsVisitor($class, $otherPicture->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->readAsVisitor($draft, $picture->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->assertSame($bytes, $this->callOperation('GET', '/api/v1/managedEvents/'.$draft->public_id.'/pictures/'.$picture->public_id, headers: $this->admin)->assertStatus(200)->streamedContent(), 'The admins who read every event read a draft\'s.');
+        $this->assertSame($bytes, $this->callOperation('GET', '/api/v1/events/'.$draft->public_id.'/pictures/'.$picture->public_id, headers: $this->admin)->assertStatus(200)->streamedContent(), 'The admins who read every event read a draft\'s.');
     }
 
     public function test_anyone_reads_the_picture_of_a_course_offered_and_an_earlier_id_is_not_found(): void

@@ -37,6 +37,7 @@ use App\Support\Api\TokenChoice;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\RosterTypes;
+use App\Support\Files\PictureAddresses;
 
 /**
  * The answers of the courses operations: a course with its categories, and who can come with a line for
@@ -88,6 +89,7 @@ final readonly class CourseAnswers
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  PricingLevels  $levels  Each one's pricing levels.
      * @param  ListedItems  $items  The Store items each lists.
+     * @param  PictureAddresses  $addresses  The URL of each one's picture.
      */
     public function __construct(
         private Courses $courses,
@@ -113,6 +115,7 @@ final readonly class CourseAnswers
         private PersonMentions $mentions,
         private PricingLevels $levels,
         private ListedItems $items,
+        private PictureAddresses $addresses,
     ) {}
 
     /**
@@ -172,7 +175,7 @@ final readonly class CourseAnswers
                     $named[] = new CalendarNamed($categories[$key]->id, $categories[$key]->name);
                 }
             }
-            $picture = isset($pictures[$course->id]) ? CoursePicture::of(...$pictures[$course->id]) : null;
+            $picture = isset($pictures[$course->id]) ? CoursePicture::of($pictures[$course->id][0], $this->addresses->ofCoursePicture($course->publicId(), $pictures[$course->id][0]->publicId())) : null;
             if (in_array($course->audience, $shortFor, true)) {
                 // To a caller nobody signed in, a course for members is its name, its categories, who can come and its picture (EVT-2).
                 $answers[] = new CourseAnswer($course->publicId(), $course->name, false, $named, new WhoCanCome($course->audience, $everyBand), picture: $picture);

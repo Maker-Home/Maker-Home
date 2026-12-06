@@ -17,7 +17,7 @@
 @endphp
 <a {{ $attributes->class(['mh-event', 'mh-event--mine' => $event->mine, 'mh-event--picture' => $shownPicture !== null]) }} href="{{ $event->href }}"@if ($target !== null) data-mh-target="{{ $target }}"@endif data-mh-modal>
     @if ($shownPicture !== null)
-        <img class="mh-event__picture" src="{{ $shownPicture->path }}" width="{{ $shownPicture->picture->width }}" height="{{ $shownPicture->picture->height }}" alt="" loading="lazy" data-testid="calendarEventPicture">
+        <x-picture class="mh-event__picture" :picture="$shownPicture" :public="$event->publicPicture" lazy testid="calendarEventPicture" />
     @endif
     <span class="mh-event__body">
         <span class="mh-event__head">

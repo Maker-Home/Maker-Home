@@ -89,7 +89,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
     private static function prepared(bool $picture): array
     {
         return ['title' => 'Safety class one', 'text' => "A first line.\nSign up on the site.", 'link' => 'http://localhost/events/'.self::EVENT,
-            ...($picture ? ['picture' => ['address' => 'http://localhost/events/'.self::EVENT.'/pictures/PicturePicturePicture1', 'mediaType' => 'image/png', 'width' => 640, 'height' => 360]] : [])];
+            ...($picture ? ['picture' => ['url' => 'http://localhost/events/'.self::EVENT.'/pictures/PicturePicturePicture1', 'mediaType' => 'image/png', 'width' => 640, 'height' => 360]] : [])];
     }
 
     /**
@@ -293,7 +293,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEvent::LISTINGS);
 
         $this->assertSame(3, substr_count($card, 'Waiting for you'));
-        $this->assertStringContainsString('src="http://localhost/events/'.self::EVENT.'/pictures/PicturePicturePicture1" width="640" height="360"', $card);
+        $this->assertStringContainsString('src="/events/'.self::EVENT.'/pictures/PicturePicturePicture1" width="640" height="360"', $card);
         $this->assertStringContainsString('href="http://localhost/events/'.self::EVENT.'/pictures/PicturePicturePicture1" download', $card);
         $this->assertSame(2, substr_count($card, ListingWords::NO_PICTURE));
         $this->assertSame(9, substr_count($card, 'data-testid="listingCopy">Copy</button>'));

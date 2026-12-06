@@ -3312,21 +3312,6 @@ final class ApiPool
     }
 
     /**
-     * Read any event's picture, as the file, a draft's and a private event's included.
-     *
-     * `GET /api/v1/managedEvents/{eventId}/pictures/{eventPictureId}`, permission events.event.view.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  string  $eventPictureId  The event picture's id.
-     * @return PendingCall<FileAnswer>
-     */
-    public function readManagedEventPicture(string $eventId, string $eventPictureId): PendingCall
-    {
-        return $this->waiting[] = new PendingCall('readManagedEventPicture', strtr('/api/v1/managedEvents/{eventId}/pictures/{eventPictureId}', ['{eventId}' => rawurlencode((string) $eventId), '{eventPictureId}' => rawurlencode((string) $eventPictureId)]), [], [],
-            static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
-    }
-
-    /**
      * Read what the form that schedules a class needs, in one read.
      *
      * `GET /api/v1/people/{personId}/classScheduling`, built in for own.

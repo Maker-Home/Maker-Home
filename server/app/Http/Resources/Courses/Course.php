@@ -52,7 +52,7 @@ use App\Support\PublicId;
  * shown with one is asked of the course itself, which the answers name only to a caller who reads every
  * course, the demand for every course, the instructors of every course or the pay of instructors, or who is on its list of instructors,
  * so for anyone else such a field is left out without asking. Its picture, which every class of it shows
- * as its own, is given to every reader, and left out where it has none. The documents it carries, such as a
+ * as its own, is given to every reader as the URL of its read, and is left out where it has none. The documents it carries, such as a
  * handout of its classes, are given in its order, those the caller may read, and every one to whoever manages
  * courses (CNT-7, CNT-2). Which of its lines every class of it sets apart in a tax class of their own is given
  * to a caller who reads the tax table (PAY-67).
@@ -99,7 +99,7 @@ final readonly class Course implements ShownForRecord
      *                                          out while it is offered.
      * @param  ?\DateTimeInterface  $createdAt  When it was made; left out of the short answer.
      * @param  ?\DateTimeInterface  $updatedAt  When it last changed; left out of the short answer.
-     * @param  ?CoursePicture  $picture  Its picture, which every class of it shows as its own, read by its own operation as a file; left out for none.
+     * @param  ?CoursePicture  $picture  Its picture, which every class of it shows as its own: the URL of its read, with its id, width and height; left out where it has none.
      * @param  ?list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages courses, since they set the list (CNT-7, CNT-2). None where it carries none, as a course starts. Left out of the short answer.
      * @param  ?CourseRecord  $record  The course the permission of a field shown with one is asked of; null where the caller is to be given none of them.
      * @param  list<LineTypeTaxClass>  $taxClasses  The lines of every class of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.

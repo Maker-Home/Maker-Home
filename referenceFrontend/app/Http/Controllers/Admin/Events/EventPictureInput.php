@@ -19,7 +19,7 @@ use App\Support\Kit\FileUploads;
 use Illuminate\Http\Request;
 
 /**
- * The picture part of the event's form (docs/design.md EVT-42; setEventPicture, removeEventPicture): a
+ * The picture part of the event's form (docs/design.md EVT-1; setEventPicture, removeEventPicture): a
  * file chosen in the kit's one picture field, or, on the change form where the event has a picture, the
  * tick that removes it. It is sent after the event's own fields, and only once they are saved. The bytes go
  * to the API as they came, which reads their type from them and refuses a file that is no picture it

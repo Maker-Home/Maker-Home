@@ -8,7 +8,7 @@
     `name` and `email` are the person as readPerson answers them; a page that reads nothing from the API
     gives neither, and the menu then says "Signed in". `photo` is given where the read of who is
     calling gives the address of the person's picture (App\Services\Admin\CurrentPerson::photo()): the mark
-    then draws their picture from the frontend's address for pictures (App\Support\Kit\PhotoAddress),
+    then draws their picture from the frontend's address for pictures (App\Support\Kit\PictureAddress),
     with empty alt text since the name stands beside it, and otherwise their initials, or the icon of a
     person where the name gives none. The slot holds the person's own entries, each an
     <x-menu.entry> (Profile, and the entries the member's menu places here). Preferences follows them, the

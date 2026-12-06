@@ -66,11 +66,12 @@ final class StoreTest extends CheckoutTestCase
      * A picture of an item, as the contract gives it.
      *
      * @param  string  $word  Its id's word.
+     * @param  string  $item  Its item's id's word.
      * @return array<string, mixed>
      */
-    private static function picture(string $word): array
+    private static function picture(string $word, string $item = 'tote'): array
     {
-        return ['id' => A::id($word), 'type' => 'png', 'sizeBytes' => 2048, 'width' => 400, 'height' => 300];
+        return ['id' => A::id($word), 'etag' => '"rde6235669ac5d550b21f879facc58bd5"', 'url' => 'https://server.example.org/api/v1/items/'.A::id($item).'/pictures/'.A::id($word), 'width' => 400, 'height' => 300];
     }
 
     /**
@@ -81,7 +82,7 @@ final class StoreTest extends CheckoutTestCase
      */
     private static function pictureAddress(string $item, string $picture): string
     {
-        return url('/store/pictures/'.A::id($item).'/'.A::id($picture));
+        return '/items/'.A::id($item).'/pictures/'.A::id($picture);
     }
 
     /**
@@ -203,7 +204,7 @@ final class StoreTest extends CheckoutTestCase
         ], [
             S::item('tote', 'Storage bin', ['description' => 'A tote on the rack.', 'pictures' => [self::picture('totePic'), self::picture('totePic2')]]),
             self::unnumbered('class', 'Laser class fee', false, [self::price('classOnce', 'once', 2500)]),
-            S::item('pallet', 'Pallet bay', ['freeUnits' => 0, 'units' => 40, 'pictures' => [self::picture('palletPic')]]),
+            S::item('pallet', 'Pallet bay', ['freeUnits' => 0, 'units' => 40, 'pictures' => [self::picture('palletPic', 'pallet')]]),
             S::item('given', 'Given by admins', ['takenBy' => 'adminsAssign']),
             self::fund(),
             self::unnumbered('jar', 'Tip jar', true, [self::price('jarOnce', 'once', null)]),
@@ -241,7 +242,7 @@ final class StoreTest extends CheckoutTestCase
         $this->signInAsMember();
         $items = [];
         foreach (range(1, 6) as $n) {
-            $items[] = ['pictures' => [self::picture('item'.$n.'Pic')]] + self::unnumbered('item'.$n, 'Sample item '.$n, false, [self::price('item'.$n.'Once', 'once', 100 * $n)]);
+            $items[] = ['pictures' => [self::picture('item'.$n.'Pic', 'item'.$n)]] + self::unnumbered('item'.$n, 'Sample item '.$n, false, [self::price('item'.$n.'Once', 'once', 100 * $n)]);
         }
         $this->scriptStore([], $items);
 
@@ -359,29 +360,6 @@ final class StoreTest extends CheckoutTestCase
         $this->scriptBuy(S::item('tote', 'Storage bin'), S::preview(250));
 
         $this->get(self::totePage())->assertSee('class="mh-page-header__back" href="'.url(self::itemPage('tote')).'"', false);
-    }
-
-    public function test_a_picture_is_passed_on_to_a_member_as_to_anyone_with_its_type_and_kept_for_a_year(): void
-    {
-        $this->signInAsMember();
-        $path = '/api/v1/items/'.A::id('tote').'/pictures/'.A::id('totePic');
-        $this->api->answerFile('GET', $path, "\x89PNG\r\n\x1a\nsample", 'image/png', 'picture.png');
-
-        $answer = $this->get('/store/pictures/'.A::id('tote').'/'.A::id('totePic'))->assertOk();
-
-        $this->assertSame("\x89PNG\r\n\x1a\nsample", $answer->getContent());
-        $answer->assertHeader('Content-Type', 'image/png')->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
-        $this->assertCount(1, $this->api->callsTo('GET', $path));
-    }
-
-    public function test_a_picture_the_api_refuses_or_that_is_no_picture_is_not_found(): void
-    {
-        $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote').'/pictures/'.A::id('totePic'), 404, A::refusal('notFound', 'There is no such item.'));
-        $this->api->answerFile('GET', '/api/v1/items/'.A::id('tote').'/pictures/'.A::id('page'), '<html></html>', 'text/html', 'page.html');
-
-        $this->get('/store/pictures/'.A::id('tote').'/'.A::id('totePic'))->assertNotFound()->assertDontSee('There is no such item.');
-        $this->get('/store/pictures/'.A::id('tote').'/'.A::id('page'))->assertNotFound()->assertDontSee('<html></html>', false);
     }
 
     public function test_with_nothing_recurring_and_the_items_refused_the_store_says_so_and_draws_the_rest(): void

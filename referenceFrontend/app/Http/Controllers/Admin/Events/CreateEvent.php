@@ -30,7 +30,7 @@ use Illuminate\Http\Request;
  * sent. The form carries the idempotency key its page drew, so a second press, or a press again after an answer whose outcome is not
  * known, makes no second event (API-4).
  *
- * A picture chosen on the form (EVT-42, {@see EventPictureInput}) is set once the event is made, for a
+ * A picture chosen on the form (EVT-1, {@see EventPictureInput}) is set once the event is made, for a
  * general event alone: a class's picture is its course's, so none is sent for a class. Where it
  * is refused the event stands, so the browser still goes on to its page, which says in a notice that
  * stays that its picture was not saved, in the server's words.

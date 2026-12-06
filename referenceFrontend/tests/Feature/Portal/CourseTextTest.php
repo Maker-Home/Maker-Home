@@ -49,7 +49,7 @@ final class CourseTextTest extends PortalTestCase
         $this->assertStringContainsString('Say here what to bring and what to wear, and the materials.', $html);
         $this->assertStringContainsString('enctype="multipart/form-data"', $html);
         $this->assertStringContainsString('name="picture"', $html);
-        $this->assertStringContainsString('src="http://localhost/portal/teaching/courses/'.A::id('course').'/pictures/'.A::id('picture').'" width="640" height="360"', $html);
+        $this->assertStringContainsString('src="/photos/courses/'.A::id('course').'/pictures/'.A::id('picture').'" width="640" height="360"', $html);
         $this->assertStringContainsString('name="removePicture" value="1"', $html);
         $this->assertStringContainsString('<input type="hidden" name="eventId" value="'.A::id('woodClass').'">', $html);
         $this->assertStringContainsString('href="http://localhost/portal/teaching/'.A::id('woodClass').'" data-mh-modal-close>Cancel</a>', $html);

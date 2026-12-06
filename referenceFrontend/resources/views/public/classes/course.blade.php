@@ -74,7 +74,7 @@
                 </div>
             </x-slot:side>
             @if ($picture !== null)
-                <img class="mh-event-picture mh-course-page__picture" src="{{ $picture['path'] }}" width="{{ $picture['width'] }}" height="{{ $picture['height'] }}" alt="" data-testid="publicCoursePicture">
+                <x-picture class="mh-event-picture mh-course-page__picture" :picture="$picture" public testid="publicCoursePicture" />
             @else
                 <span class="mh-course-tile__picture mh-course-page__picture" data-testid="publicCourseNoPicture">
                     <span class="mh-course-tile__placeholder"><x-icon name="calendar-event" /></span>

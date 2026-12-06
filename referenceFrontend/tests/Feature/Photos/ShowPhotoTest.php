@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Photos;
 
 use App\Http\Controllers\Photos\ShowPhoto;
-use App\Support\Kit\PhotoAddress;
+use App\Support\Kit\PictureAddress;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The frontend's one address of the pictures the API gives as the address of their read, `/photos/{path}`
- * (docs/design.md MEM-13, SEC-62, `photoUrl`): one call of the read the path names, as the caller, its bytes
+ * The frontend's one address of the pictures the API gives as the URL of their read, `/photos/{path}`
+ * (docs/design.md MEM-13, EVT-1, SVC-1, SEC-62, `photoUrl` and `picture`): one call of the read the path names, as the caller, its bytes
  * passed on inline with the type the server read from them, kept by the person's own browser for a year; not
  * found, with nothing in the answer and nothing kept, where the server says so and for a file that is no
  * picture a page draws. A path that is no picture read is never passed on.
@@ -25,7 +26,7 @@ final class ShowPhotoTest extends PortalTestCase
     {
         $api = '/api/v1/events/'.A::id('event').'/instructors/'.A::id('blake').'/photo';
         $this->api->answerFile('GET', $api, self::PICTURE, 'image/png', 'photo.png');
-        $address = PhotoAddress::of('https://server.example.org'.$api.'?v=3f9a1c2b7d4e5f60');
+        $address = PictureAddress::of('https://server.example.org'.$api.'?v=3f9a1c2b7d4e5f60');
         $this->assertSame('/photos/events/'.A::id('event').'/instructors/'.A::id('blake').'/photo?v=3f9a1c2b7d4e5f60', $address, 'The page draws it from the frontend\'s address, with the API\'s path and version.');
 
         $answer = $this->get((string) $address)->assertOk();
@@ -79,6 +80,33 @@ final class ShowPhotoTest extends PortalTestCase
         $this->assertFalse($answer->headers->hasCacheControlDirective('max-age'));
     }
 
+    /**
+     * The path of an event's, a course's and an item's picture.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function picturePaths(): array
+    {
+        return [
+            'an event\'s' => ['events/'.A::id('event').'/pictures/'.A::id('eventPic')],
+            'a course\'s' => ['courses/'.A::id('course').'/pictures/'.A::id('coursePic')],
+            'an item\'s' => ['items/'.A::id('item').'/pictures/'.A::id('itemPic')],
+        ];
+    }
+
+    #[DataProvider('picturePaths')]
+    public function test_an_events_a_courses_and_an_items_picture_is_passed_on_with_the_callers_credentials_and_kept_a_year(string $path): void
+    {
+        $this->signInAsMember();
+        $this->api->answerFile('GET', '/api/v1/'.$path, self::PICTURE, 'image/png', 'picture.png');
+
+        $answer = $this->get('/photos/'.$path)->assertOk();
+
+        $this->assertSame(self::PICTURE, $answer->getContent());
+        $this->assertEqualsCanonicalizing(explode(', ', ShowPhoto::KEPT), explode(', ', (string) $answer->headers->get('Cache-Control')));
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/'.$path));
+    }
+
     public function test_a_file_that_is_no_picture_is_not_found(): void
     {
         $api = '/api/v1/eventRegistrations/'.A::id('registration').'/photo';
@@ -97,8 +125,8 @@ final class ShowPhotoTest extends PortalTestCase
         foreach (['/api/v1/people/'.A::id('blake'), '/api/v1/people/'.A::id('blake').'/calendarFeed', '/api/v1/invoices/'.A::id('invoice').'/document'] as $api) {
             $this->assertSame([], $this->api->callsTo('GET', $api), 'Nothing was asked of the API.');
         }
-        $this->assertNull(PhotoAddress::of('https://server.example.org/api/v1/people/'.A::id('blake').'/calendarFeed?secret=x'), 'An address of another read is not drawn.');
-        $this->assertNull(PhotoAddress::of('https://elsewhere.example.org/photo.png'));
-        $this->assertNull(PhotoAddress::of(null));
+        $this->assertNull(PictureAddress::of('https://server.example.org/api/v1/people/'.A::id('blake').'/calendarFeed?secret=x'), 'An address of another read is not drawn.');
+        $this->assertNull(PictureAddress::of('https://elsewhere.example.org/photo.png'));
+        $this->assertNull(PictureAddress::of(null));
     }
 }

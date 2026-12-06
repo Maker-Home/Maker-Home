@@ -20,7 +20,7 @@ use App\Http\Resources\SignIn\CurrentToken;
 use App\Http\Resources\SignIn\FactorProof;
 use App\Services\Includes\IncludeReader;
 use App\Support\Api\Caller;
-use App\Support\People\PhotoAddresses;
+use App\Support\Files\PictureAddresses;
 use App\Support\PublicId;
 use App\Support\SignIn\CurrentAccessToken;
 
@@ -57,7 +57,7 @@ final readonly class ReadCurrentToken
      * @param  MembershipStandings  $standings  Whether the person is a member now.
      * @param  PersonPhotoFiles  $photos  Whether the person has a picture, and when it was kept.
      * @param  IncludeReader  $includes  Gives the includes named.
-     * @param  PhotoAddresses  $addresses  The address of the person's picture.
+     * @param  PictureAddresses  $addresses  The address of the person's picture.
      */
     public function __construct(
         private SignInSessions $sessions,
@@ -70,7 +70,7 @@ final readonly class ReadCurrentToken
         private MembershipStandings $standings,
         private PersonPhotoFiles $photos,
         private IncludeReader $includes,
-        private PhotoAddresses $addresses,
+        private PictureAddresses $addresses,
     ) {}
 
     /**

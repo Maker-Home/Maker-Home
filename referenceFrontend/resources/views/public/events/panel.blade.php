@@ -6,8 +6,8 @@
     (data-mh-modal-stays). Its close link leads to the calendar.
 
     Across the top: the first mark and any further categories, the title, the event's picture where it has
-    one the caller may see, from the address read by their session for a person signed in and from the
-    one anyone may fetch for a visitor (App\Support\Events\ShownEventPicture), the full width of the column at most
+    one the caller may see, drawn by <x-picture> through the pictures' one address for a person signed in and
+    from the one anyone may fetch for a visitor, the full width of the column at most
     and with no words of its own, since the title above it names the event, the description as plain
     text, the note for this one event where it has one, under them for a class "Documents", each document
     its course carries that the server gives the caller, linked by its title, with "Sign it before the
@@ -61,12 +61,7 @@
             @endif
         </x-slot:marks>
     @endif
-    @php
-        $eventPicture = \App\Support\Events\ShownEventPicture::of($event, $signedIn);
-    @endphp
-    @if ($eventPicture !== null)
-        <img class="mh-event-picture mb-3" src="{{ $eventPicture->path }}" width="{{ $eventPicture->picture->width }}" height="{{ $eventPicture->picture->height }}" alt="" data-testid="eventPicture">
-    @endif
+    <x-picture class="mh-event-picture mb-3" :picture="$event->picture" :public="! $signedIn" testid="eventPicture" />
     @foreach ($panel->text as $paragraph)
         <p>{{ $paragraph }}</p>
     @endforeach

@@ -16,8 +16,8 @@ use Tests\Support\CourseAnswers as C;
 /**
  * A course's picture on the admin's screens, which every class of it shows as its own: the field on the
  * new course's form and on Edit, the picture it has drawn small with Remove the picture, the order a save
- * sends things in, a refusal of the picture beside its field, the picture on the course's page, and the
- * admin's address of it.
+ * sends things in, a refusal of the picture beside its field, and the picture on the course's page, drawn
+ * through the pictures' one address from the URL the API gives.
  */
 final class CoursePictureScreensTest extends AdminScreenTestCase
 {
@@ -92,7 +92,7 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
             $this->assertLessThan(strpos($html, 'name="picture"'), strpos($html, 'name="description"'), 'The picture stands in About it, after its description, on a new course\'s page as on a course\'s.');
         }
         $this->assertStringNotContainsString('name="removePicture"', $new);
-        $this->assertStringContainsString('src="'.self::PAGE.'/pictures/'.A::id('picture').'" width="640" height="360" alt="Safety class one"', $edit);
+        $this->assertStringContainsString('src="/photos/courses/'.A::id('course').'/pictures/'.A::id('picture').'" width="640" height="360" alt="Safety class one"', $edit);
         $this->assertStringContainsString('name="removePicture" value="1"', $edit);
         $this->assertStringContainsString(EventWords::REMOVE_PICTURE, $edit);
     }
@@ -171,25 +171,12 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/is-invalid" id="course-picture"/', (string) $page->getContent());
     }
 
-    public function test_the_course_page_shows_its_picture_from_the_admins_address(): void
+    public function test_the_course_page_shows_its_picture_through_the_pictures_one_address(): void
     {
         $this->signInHolding([self::VIEW]);
         $this->api->answer('GET', self::AT_THE_API, 200, C::course('course', ['picture' => C::picture('picture')]));
 
         $this->get(self::PAGE)->assertOk()
-            ->assertSee('src="'.self::PAGE.'/pictures/'.A::id('picture').'" width="640" height="360" alt="Safety class one" data-testid="coursePictureNow"', false);
-    }
-
-    public function test_the_admins_address_gives_the_picture_the_server_gives_and_nothing_where_it_refuses(): void
-    {
-        $this->signInHolding([self::VIEW]);
-        $this->api->answerFile('GET', self::AT_THE_API.'/pictures/'.A::id('picture'), self::BYTES, 'image/png', 'picture.png');
-        $this->api->answer('GET', self::AT_THE_API.'/pictures/'.A::id('earlier'), 404, A::refusal('notFound', 'This was not found.'));
-
-        $answer = $this->get(self::PAGE.'/pictures/'.A::id('picture'))->assertOk();
-        $this->get(self::PAGE.'/pictures/'.A::id('earlier'))->assertNotFound();
-
-        $this->assertSame(self::BYTES, $answer->getContent());
-        $answer->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
+            ->assertSee('src="/photos/courses/'.A::id('course').'/pictures/'.A::id('picture').'" width="640" height="360" alt="Safety class one" data-testid="coursePictureNow"', false);
     }
 }

@@ -144,9 +144,9 @@ final class DonateTest extends CheckoutTestCase
         $this->assertStringNotContainsString('name="amount', $html);
     }
 
-    public function test_each_donation_shows_its_first_picture_beside_its_name_and_a_visitor_is_given_it_to_keep_for_a_year(): void
+    public function test_each_donation_shows_its_first_picture_beside_its_name_at_its_public_address(): void
     {
-        $picture = static fn (string $word): array => ['id' => A::id($word), 'type' => 'jpeg', 'sizeBytes' => 4096, 'width' => 640, 'height' => 480];
+        $picture = static fn (string $word): array => ['id' => A::id($word), 'etag' => '"r16e3909f8d35ce045ea1815843ad5cb1"', 'url' => 'https://server.example.org/api/v1/items/'.A::id('fund').'/pictures/'.A::id($word), 'width' => 640, 'height' => 480];
         $this->listing([
             self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', 500)], ['pictures' => [$picture('fundPic'), $picture('fundPic2')]]),
             self::donation('jar', 'Tip jar', [self::price('jarOnce', 'once', null)]),
@@ -154,23 +154,9 @@ final class DonateTest extends CheckoutTestCase
 
         $html = (string) $this->get('/donate')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<img class="mh-donate-head__picture" src="'.preg_quote(url('/store/pictures/'.A::id('fund').'/'.A::id('fundPic')), '#').'" width="640" height="480" alt=""\s+data-testid="donatePicture">\s*<div>\s*<h3 class="h4 mb-1">Space fund</h3>\s*<p class="mb-2" data-testid="donateDescription">Keeps the lights on.</p>#', $html);
+        $this->assertMatchesRegularExpression('#<img class="mh-donate-head__picture" src="'.preg_quote('/items/'.A::id('fund').'/pictures/'.A::id('fundPic'), '#').'" width="640" height="480" alt=""\s+data-testid="donatePicture">\s*<div>\s*<h3 class="h4 mb-1">Space fund</h3>\s*<p class="mb-2" data-testid="donateDescription">Keeps the lights on.</p>#', $html);
         $this->assertSame(1, substr_count($html, 'data-testid="donatePicture"'), 'A donation with no picture shows none.');
         $this->assertStringNotContainsString(A::id('fundPic2'), $html);
-
-        $path = '/api/v1/items/'.A::id('fund').'/pictures/'.A::id('fundPic');
-        $this->api->answerFile('GET', $path, "\xFF\xD8\xFFsample", 'image/jpeg', 'picture.jpg');
-        $answer = $this->get('/store/pictures/'.A::id('fund').'/'.A::id('fundPic'))->assertOk();
-        $this->assertSame("\xFF\xD8\xFFsample", $answer->getContent());
-        $answer->assertHeader('Content-Type', 'image/jpeg')->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
-        $this->assertCount(1, $this->api->callsTo('GET', $path));
-    }
-
-    public function test_a_visitor_asking_for_a_picture_of_an_item_they_may_not_see_is_not_found(): void
-    {
-        $this->api->answer('GET', '/api/v1/items/'.A::id('locker').'/pictures/'.A::id('lockerPic'), 404, A::refusal('notFound', 'There is no such item.'));
-
-        $this->get('/store/pictures/'.A::id('locker').'/'.A::id('lockerPic'))->assertNotFound()->assertDontSee('There is no such item.');
     }
 
     public function test_a_donation_with_several_amounts_on_one_term_draws_a_button_for_each_in_the_order_answered(): void

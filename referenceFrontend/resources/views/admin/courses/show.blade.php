@@ -104,7 +104,6 @@
         'courseClasses' => 'Classes and instructors',
     ];
     $ownWhyOff = $mayManage ? null : NoPermission::WORDS;
-    $pictureAddress = $course?->picture === null ? null : route('admin.courses.picture', ['courseId' => $course->id, 'coursePictureId' => $course->picture->id]);
     $fromList = array_filter(array_intersect_key(request()->query(), [ListAddress::FIELD => true, Stepping::AT => true]), 'is_string');
 @endphp
 <x-layouts.admin :title="$course?->name ?? 'New course'">
@@ -194,7 +193,7 @@
                         @endunless
                     </x-card>
                         <x-card title="Picture" id="pictureTitle" testid="pictureCard" :level="3">
-                            @include('admin.courses.pictureFields', ['form' => 'course', 'pictureAddress' => $pictureAddress])
+                            @include('admin.courses.pictureFields', ['form' => 'course'])
                         </x-card>
                         <x-card title="Who can attend" id="attendTitle" testid="attend" :level="3">
                             @include('admin.courses.fields', ['only' => 'attend'])

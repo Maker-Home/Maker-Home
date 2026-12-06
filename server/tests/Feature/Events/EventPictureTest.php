@@ -39,8 +39,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 /**
  * An event's one picture through the operations (docs/design.md EVT-38, EVT-2, EVT-15, SEC-17): set in
  * place of the one it had, each time under a new id, the earlier one's file and record gone; removed; read
- * back byte for byte by exactly those who read the event whole, and by the admins who read every event;
- * an old id not found as one that never was, and a draft's or a private event's not found alike, whether or not it is there; given on every answer of the event but the short one and a
+ * back byte for byte by exactly those who read the event whole, an admin who reads every event included;
+ * an old id not found as one that never was, and a draft's or a private event's not found alike, whether or not it is there; given on every whole answer of the event as the URL of its read, and left out where it has none, of the short one and of a
  * walk-in code's; set no more once the event is canceled, though still removed; a change of a published event's picture announced as a change that
  * tells nobody registered; and copied to each repeat and to an event started from another. Until the
  * migration that adds its table has run, events are answered, made and repeated with none. Who may see or
@@ -132,23 +132,6 @@ final class EventPictureTest extends EventsTestCase
         $this->read($open, $this->unknownId()->value)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
-    public function test_an_admin_who_reads_every_event_reads_a_drafts_picture_and_nobody_else_does(): void
-    {
-        $this->freezeTime();
-        $draft = $this->event('Draft night', publish: false);
-        $bytes = self::jpeg(64, 48);
-        $id = $this->idOf($this->set($draft, $bytes)->assertStatus(200));
-        $replaced = $this->idOf($this->set($draft, self::png(2, 2))->assertStatus(200));
-        [, $reader] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
-        [, $other] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
-
-        $this->assertSame(self::png(2, 2), $this->managed($draft, $replaced, $reader)->assertStatus(200)->streamedContent());
-        $this->managed($draft, $id, $reader)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->managed($draft, $replaced, $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->managed($draft, $replaced)->assertStatus(401);
-        $this->callOperation('GET', '/api/v1/events/'.$draft->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('picture.id', $replaced);
-    }
-
     public function test_an_admin_and_a_key_that_read_every_event_fetch_a_drafts_picture_where_the_event_is_read_and_a_member_is_refused_as_before(): void
     {
         $this->freezeTime();
@@ -225,9 +208,10 @@ final class EventPictureTest extends EventsTestCase
 
         $second = $this->set($event, self::webp(800, 600))->assertStatus(200);
 
-        $this->assertSame(['id', 'type', 'sizeBytes', 'width', 'height'], array_keys((array) $first->json('picture')), 'The event is answered, naming its picture.');
-        $this->assertSame(['png', 40, 30], [$first->json('picture.type'), $first->json('picture.width'), $first->json('picture.height')], 'Its type is read from its bytes, never from what it is said to be.');
-        $this->assertSame(['webp', 800, 600], [$second->json('picture.type'), $second->json('picture.width'), $second->json('picture.height')]);
+        $this->assertSame(['id', 'etag', 'url', 'width', 'height'], array_keys((array) $first->json('picture')), 'The event is answered, naming its picture.');
+        $this->assertSame([40, 30], [$first->json('picture.width'), $first->json('picture.height')], 'Its size is read from its own header.');
+        $this->assertSame([800, 600], [$second->json('picture.width'), $second->json('picture.height')]);
+        $this->assertNotSame($first->json('picture.url'), $second->json('picture.url'), 'A changed picture is a new URL.');
         $this->assertNotSame($first->json('picture.id'), $second->json('picture.id'));
         $this->assertNotSame($first->json('etag'), $second->json('etag'), 'The event\'s tag moves with its picture.');
         $this->assertSame(0, $this->stored(EventPicture::class)->whereKey($earlier->id)->count());
@@ -235,7 +219,7 @@ final class EventPictureTest extends EventsTestCase
         $this->assertSame(1, $this->stored(StoredFile::class)->where('purpose', EventPictures::PURPOSE)->where('owner_id', $this->stored(EventPicture::class)->where('event_id', $event->id)->sole()->id)->whereNull('encrypted_key')->count(), 'A picture is no person\'s, so it is not kept encrypted.');
     }
 
-    public function test_every_answer_of_the_event_carries_its_picture_but_the_short_one(): void
+    public function test_every_whole_answer_of_the_event_carries_the_url_of_its_pictures_read_and_the_short_one_none(): void
     {
         $open = $this->event('Open night');
         $bare = $this->event('Bare night');
@@ -243,6 +227,7 @@ final class EventPictureTest extends EventsTestCase
         $picture = $this->set($open, self::png(8, 6))->assertStatus(200)->json('picture');
         $this->set($forMembers, self::png(8, 6))->assertStatus(200);
 
+        $this->assertSame(rtrim((string) config('app.url'), '/').'/api/v1/events/'.$open->public_id.'/pictures/'.$picture['id'], $picture['url'], 'The URL of the picture\'s read, with no query.');
         $this->callOperation('GET', '/api/v1/events/'.$open->public_id)->assertStatus(200)->assertJsonPath('picture', $picture);
         $this->callOperation('GET', '/api/v1/events/'.$bare->public_id)->assertStatus(200)->assertJsonMissingPath('picture');
         $this->callOperation('GET', '/api/v1/events/'.$forMembers->public_id)->assertStatus(200)->assertJsonPath('whole', false)->assertJsonMissingPath('picture');
@@ -250,6 +235,7 @@ final class EventPictureTest extends EventsTestCase
         $this->assertSame($picture, $listed[0]['picture'], 'The calendar\'s list gives it.');
         $managed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled&limit=200&categoryId='.$this->category->id, headers: $this->admin)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $open->public_id));
         $this->assertSame($picture, $managed[0]['picture'], 'The admins\' list gives it.');
+        $this->assertSame(self::png(8, 6), $this->callOperation('GET', (string) parse_url($picture['url'], PHP_URL_PATH))->assertStatus(200)->streamedContent(), 'The URL reads the picture.');
     }
 
     public function test_a_file_that_is_no_picture_is_refused_and_keeps_nothing(): void
@@ -334,7 +320,7 @@ final class EventPictureTest extends EventsTestCase
         $this->assertCount(4, array_unique([$id, ...$ids]), 'Each has a picture of its own.');
         foreach ($copies as [$eventId, $pictureId]) {
             $copy = $this->stored(Event::class)->where('public_id', $eventId)->sole();
-            $this->assertSame($bytes, $this->managed($copy, (string) $pictureId, $this->admin)->assertStatus(200)->streamedContent());
+            $this->assertSame($bytes, $this->read($copy, (string) $pictureId, $this->admin)->assertStatus(200)->streamedContent());
         }
         $this->remove($event)->assertStatus(200);
         $this->read($this->stored(Event::class)->where('public_id', $copies[0][0])->sole(), (string) $copies[0][1])->assertStatus(200);
@@ -415,19 +401,6 @@ final class EventPictureTest extends EventsTestCase
     }
 
     /**
-     * Read an event's picture as the admins who read every event do.
-     *
-     * @param  Event  $event  The event.
-     * @param  string  $id  The picture's id.
-     * @param  array<string, string>  $headers  Who asks; none for nobody signed in.
-     * @return TestResponse<Response>
-     */
-    private function managed(Event $event, string $id, array $headers = []): TestResponse
-    {
-        return $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id.'/pictures/'.$id, headers: $headers);
-    }
-
-    /**
      * The id of the picture an answer of setting one names.
      *
      * @param  TestResponse<Response>  $answer  The answer.
@@ -499,19 +472,6 @@ final class EventPictureTest extends EventsTestCase
         $pixels = (string) gzcompress($width * $height > 1_000_000 ? '' : str_repeat("\0".str_repeat("\xFF\x80\x00", $width), $height));
 
         return "\x89PNG\r\n\x1A\n".$chunk('IHDR', pack('NNCCCCC', $width, $height, 8, 2, 0, 0, 0)).$chunk('IDAT', $pixels).$chunk('IEND', '');
-    }
-
-    /**
-     * The start of a JPEG picture of a width and height: its start, its JFIF segment, the frame's header
-     * that gives the width and height, then its end.
-     *
-     * @param  int  $width  Its width in pixels.
-     * @param  int  $height  Its height in pixels.
-     */
-    private static function jpeg(int $width, int $height): string
-    {
-        return "\xFF\xD8\xFF\xE0".pack('n', 16)."JFIF\0\x01\x01\0\0\x01\0\x01\0\0"
-            ."\xFF\xC0".pack('n', 17)."\x08".pack('nn', $height, $width)."\x03\x01\x11\x00\x02\x11\x00\x03\x11\x00\xFF\xD9";
     }
 
     /**

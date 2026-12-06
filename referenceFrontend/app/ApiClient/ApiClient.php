@@ -8254,26 +8254,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Read any event's picture, as the file, a draft's and a private event's included.
-     *
-     * `GET /api/v1/managedEvents/{eventId}/pictures/{eventPictureId}`, permission events.event.view.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  string  $eventPictureId  The event picture's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readManagedEventPicture(string $eventId, string $eventPictureId): FileAnswer|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/managedEvents/{eventId}/pictures/{eventPictureId}', ['{eventId}' => rawurlencode((string) $eventId), '{eventPictureId}' => rawurlencode((string) $eventPictureId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return FileAnswer::of($response);
-    }
-
-    /**
      * Read what the form that schedules a class needs, in one read.
      *
      * `GET /api/v1/people/{personId}/classScheduling`, built in for own.

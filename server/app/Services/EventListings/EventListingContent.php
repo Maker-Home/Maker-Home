@@ -19,6 +19,7 @@ use App\Support\Api\Caller;
 use App\Support\EventListings\EventListingPlace;
 use App\Support\EventListings\ListingRun;
 use App\Support\EventListings\PreparedListing;
+use App\Support\Files\PictureAddresses;
 use App\Support\System\SystemSettings;
 
 /**
@@ -28,7 +29,7 @@ use App\Support\System\SystemSettings;
  * words and how a person comes. An event for members is posted in the short form a visitor is given: its
  * title, its meetings and the words that say who it is for, with no place and no picture. A run of repeats
  * names the dates of its events that still stand and are still to come, and is told from the first of those.
- * The listing carries the event's picture, where a visitor is given one, by the frontend's address of it,
+ * The listing carries the event's picture, where a visitor is given one, by the frontend's URL of it,
  * which anyone can read. The digest is of exactly what is said, the picture by its id, so a new picture is a
  * change.
  */
@@ -93,7 +94,7 @@ final readonly class EventListingContent
         $place = $answer->whole ? self::placeOf($answer) : '';
         $registration = $answer->registration ?? $event->registration;
         $shown = $answer->picture;
-        $picture = $shown === null ? null : new EventListingPicture($link.CalendarFeedFiles::EVENT_PICTURE_PATH.$shown->id->value, $shown->type->mediaType(), $shown->width, $shown->height);
+        $picture = $shown === null ? null : new EventListingPicture($frontend.PictureAddresses::eventPicturePath($answer->id, $shown->id), $shown->mediaType(), $shown->width, $shown->height);
         $digest = hash('sha256', (string) json_encode([
             $title,
             $text,

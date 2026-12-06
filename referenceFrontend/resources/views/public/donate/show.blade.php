@@ -79,9 +79,7 @@
                         <li @class(['mb-4' => ! $loop->last]) data-testid="donateEntry">
                             <div class="mh-donate-head">
                                 @php($picture = StoreWords::firstPicture($entry))
-                                @if ($picture !== null)
-                                    <img class="mh-donate-head__picture" src="{{ route('store.picture', ['itemId' => $entry->id, 'itemPictureId' => $picture->id]) }}" width="{{ $picture->width }}" height="{{ $picture->height }}" alt="" @if (! $loop->first) loading="lazy" @endif data-testid="donatePicture">
-                                @endif
+                                <x-picture class="mh-donate-head__picture" :picture="$picture" public :lazy="! $loop->first" testid="donatePicture" />
                                 <div>
                                     <h3 class="h4 mb-1">{{ $entry->name }}</h3>
                                     @if ($entry->description !== null && $entry->description !== '')

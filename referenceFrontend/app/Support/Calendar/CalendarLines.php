@@ -9,6 +9,7 @@ use App\ApiClient\CalendarEvent as Answer;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CalendarNamed;
 use App\ApiClient\EventAskType;
+use App\ApiClient\EventPicture;
 use App\ApiClient\EventPlaceType;
 use App\ApiClient\EventPriceFor;
 use App\ApiClient\EventRegistration;
@@ -19,7 +20,6 @@ use App\ApiClient\PricingLevel;
 use App\Enums\CalendarSeats;
 use App\Enums\CalendarTone;
 use App\Support\Admin\MoneyAmount;
-use App\Support\Events\ShownEventPicture;
 
 /**
  * A line of the calendar from an event as listEvents answers it (docs/design.md EVT-2, EVT-6, EVT-28,
@@ -43,8 +43,8 @@ use App\Support\Events\ShownEventPicture;
  * - **For members:** an event for members that the server answers in its short form, to a caller outside
  *   its audience, is its title and its time under the one mark "For members", with "Canceled" after it where
  *   it is canceled, no place, no seats, no price and the button "Details", which opens its page.
- * - **The picture:** the event's own, as its caller gives it ({@see ShownEventPicture}), which the list
- *   draws small beside the line.
+ * - **The picture:** the event's own, as the API gives it, which the list draws small beside the line, at
+ *   its public address for a visitor (App\Support\Kit\PictureAddress).
  */
 final class CalendarLines
 {
@@ -70,10 +70,11 @@ final class CalendarLines
      * @param  string  $href  The event's own page.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @param  CalendarSpan  $span  The days listed.
-     * @param  ?ShownEventPicture  $picture  Its picture as the list draws it; null for none.
+     * @param  ?EventPicture  $picture  Its picture as the API gives it; null for none.
+     * @param  bool  $publicPicture  Whether the picture is drawn at its public address, for a visitor.
      * @return ?CalendarEvent Null for an event with no meeting, which the server never lists.
      */
-    public static function line(Answer $event, string $href, \DateTimeZone $zone, CalendarSpan $span, ?ShownEventPicture $picture = null): ?CalendarEvent
+    public static function line(Answer $event, string $href, \DateTimeZone $zone, CalendarSpan $span, ?EventPicture $picture = null, bool $publicPicture = false): ?CalendarEvent
     {
         $meeting = self::shownMeeting($event->meetings, $span);
         if ($meeting === null) {
@@ -108,6 +109,7 @@ final class CalendarLines
             marks: self::marks($event, $usedCategory),
             days: $days,
             picture: $picture,
+            publicPicture: $publicPicture,
         );
     }
 

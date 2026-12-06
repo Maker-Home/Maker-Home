@@ -8,9 +8,7 @@ use App\Contracts\Includes\RecordIncludeName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Items\ItemInclude;
 use App\Enums\Items\ItemTakenBy;
-use App\Models\Files\StoredFile;
 use App\Models\Items\Item as ItemRecord;
-use App\Models\Items\ItemPicture as ItemPictureRecord;
 use App\Models\Items\ItemPrice as ItemPriceRecord;
 use App\Support\Contract\Derived;
 use App\Support\Contract\IncludeDependent;
@@ -137,8 +135,7 @@ final readonly class Item
      *                                                               the people on its waitlist; null for a
      *                                                               item that hands out no numbered units.
      * @param  bool  $whole  Whether the caller may manage items, and so is told its tax class.
-     * @param  list<array{0: ItemPictureRecord, 1: StoredFile}>  $pictures  Its pictures in order, each
-     *                                                                      with its file.
+     * @param  list<ItemPicture>  $pictures  Its pictures in order, each with the URL of its read.
      * @param  list<IncludedWith>  $included  Its included units in order; given only where it is whole.
      * @param  array<int, bool>  $savesMethods  For each price offered whose checkout is answered, by its row
      *                                          key, whether a purchase at it by the caller saves the card
@@ -161,7 +158,7 @@ final readonly class Item
             $item->offered,
             $item->shown_in_store,
             array_map(static fn (ItemPriceRecord $term): ItemPrice => ItemPrice::of($term, $savesMethods[$term->id] ?? null), $terms),
-            array_map(static fn (array $picture): ItemPicture => ItemPicture::of($picture[0], $picture[1]), $pictures),
+            $pictures,
             $counts['units'] ?? null,
             $counts['free'] ?? null,
             $counts['waiting'] ?? null,

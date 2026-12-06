@@ -74,7 +74,7 @@ use App\Support\Events\ManagedEventFacts;
 use App\Support\Events\MeetingArea as SupportMeetingArea;
 use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\RosterTypes;
-use App\Support\People\PhotoAddresses;
+use App\Support\Files\PictureAddresses;
 use App\Support\PublicId;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -120,7 +120,7 @@ final readonly class EventAnswers
      * @param  EventAgreements  $agreements  What each event asks to be signed.
      * @param  VisibleClassesOfMany  $visible  What the caller sees of the names of the other people they may register, read for them all at once.
      * @param  ListedItems  $items  The Store items each lists.
-     * @param  PhotoAddresses  $addresses  The address of each instructor's photo.
+     * @param  PictureAddresses  $addresses  The URL of each instructor's photo and of each event's picture.
      */
     public function __construct(
         private EventBook $book,
@@ -153,7 +153,7 @@ final readonly class EventAnswers
         private EventAgreements $agreements,
         private VisibleClassesOfMany $visible,
         private ListedItems $items,
-        private PhotoAddresses $addresses,
+        private PictureAddresses $addresses,
     ) {}
 
     /**
@@ -435,7 +435,7 @@ final readonly class EventAnswers
                 attendanceSubmittedAt: isset($counts[$event->id]) || in_array($event->id, $submitted, true) ? $event->attendance_submitted_at : null,
                 teachingClosedAt: $closed[$event->id] ?? null,
                 pendingChangeRequest: $pending[$event->id] ?? null,
-                picture: isset($pictures[$event->id]) ? EventPicture::of(...$pictures[$event->id]) : null,
+                picture: isset($pictures[$event->id]) ? EventPicture::of($pictures[$event->id][0], $pictures[$event->id][1], $this->addresses->ofEventPicture($event->publicId(), $pictures[$event->id][0]->publicId())) : null,
                 documents: $event->course_id === null || $presentedTo === null ? null : $documents[$event->course_id] ?? [],
                 links: in_array($event->id, $linked, true) ? $links[$event->id] ?? [] : null,
                 // Told to whoever may set its links, who chooses how far a change reaches, and to the admins (EVT-11, EVT-15).

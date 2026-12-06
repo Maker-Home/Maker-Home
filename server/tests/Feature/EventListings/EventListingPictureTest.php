@@ -20,7 +20,7 @@ use Tests\Support\Files\LocalStorageInTest;
 
 /**
  * A listing carries its event's picture (docs/design.md EVT-38, EVT-13, EVT-2): a publisher is handed it by
- * the frontend's address of it, with its media type, width and height, and a new picture is a change it is
+ * the frontend's URL of it, with its media type, width and height, and a new picture is a change it is
  * posted again; a transport, whose post shows no picture, posts nothing for it; an event for members is
  * listed in the short form, with none; a class is listed with its course's picture, at the class's own
  * address; and a listing that waits to be posted by hand gives the picture beside its words. On a local disk store of files in the test's own plugin folders.
@@ -38,7 +38,7 @@ final class EventListingPictureTest extends EventListingsTestCase
         $this->placeLocalStorage();
     }
 
-    public function test_a_new_picture_is_posted_again_to_a_publisher_by_its_address_and_to_a_transport_nothing(): void
+    public function test_a_new_picture_is_posted_again_to_a_publisher_by_its_url_and_to_a_transport_nothing(): void
     {
         $publisher = $this->publisher();
         [, $place] = $this->transport();
@@ -54,7 +54,7 @@ final class EventListingPictureTest extends EventListingsTestCase
         $this->assertSame(1, $this->callsOf($publisher, 'change'), 'A new picture is a change of the listing.');
         $handed = $this->lastListing($publisher)->picture;
         $this->assertNotNull($handed);
-        $this->assertSame([self::FRONTEND.'/events/'.$event->public_id.'/pictures/'.$picture->public_id, 'image/png', 40, 30], [$handed->address, $handed->mediaType, $handed->width, $handed->height]);
+        $this->assertSame([self::FRONTEND.'/events/'.$event->public_id.'/pictures/'.$picture->public_id, 'image/png', 40, 30], [$handed->url, $handed->mediaType, $handed->width, $handed->height]);
         $this->assertCount(1, $this->outbox->to($place), 'A transport\'s post shows no picture, so it posts nothing for one.');
     }
 
@@ -71,7 +71,7 @@ final class EventListingPictureTest extends EventListingsTestCase
 
         $handed = $this->lastListing($publisher)->picture;
         $this->assertNotNull($handed);
-        $this->assertSame([self::FRONTEND.'/events/'.$class->public_id.'/pictures/'.$picture->public_id, 24, 12], [$handed->address, $handed->width, $handed->height]);
+        $this->assertSame([self::FRONTEND.'/events/'.$class->public_id.'/pictures/'.$picture->public_id, 24, 12], [$handed->url, $handed->width, $handed->height]);
     }
 
     public function test_an_event_for_members_is_listed_with_no_picture(): void
@@ -101,7 +101,7 @@ final class EventListingPictureTest extends EventListingsTestCase
         [, $admin] = $this->admin();
 
         $read = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $admin)->assertStatus(200);
-        $this->assertSame(['address' => self::FRONTEND.'/events/'.$event->public_id.'/pictures/'.$picture->public_id, 'mediaType' => 'image/png', 'width' => 16, 'height' => 9], ApiTestCase::withoutTags($read->json('listings.0.prepared.picture')));
+        $this->assertSame(['url' => self::FRONTEND.'/events/'.$event->public_id.'/pictures/'.$picture->public_id, 'mediaType' => 'image/png', 'width' => 16, 'height' => 9], ApiTestCase::withoutTags($read->json('listings.0.prepared.picture')));
         $this->callOperation('GET', '/api/v1/events/'.$bare->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('listings.0.prepared.title', 'Bare night')->assertJsonMissingPath('listings.0.prepared.picture');
     }
 

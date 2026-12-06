@@ -20,7 +20,7 @@ use App\Support\Api\Caller;
 use App\Support\Api\SeenClasses;
 use App\Support\Api\TokenChoice;
 use App\Support\Contract\References;
-use App\Support\People\PhotoAddresses;
+use App\Support\Files\PictureAddresses;
 use App\Support\PublicId;
 use Illuminate\Database\Eloquent\Model;
 
@@ -49,7 +49,7 @@ final class MentionPhotos
      * @param  PermissionAnswer  $permissions  Which classes the caller sees of one person.
      * @param  SeenClasses  $seen  What the caller sees of each person, where the request worked it out already.
      * @param  PersonPhotoFiles  $photos  Who has a picture, and when it was kept.
-     * @param  PhotoAddresses  $addresses  The address of each picture.
+     * @param  PictureAddresses  $addresses  The address of each picture.
      * @param  PeopleReach  $reach  Whom the caller holds the photo's read for.
      * @param  ?StudentReach  $students  Which people are the caller's students; null where nobody is.
      * @param  ?VisibleClassesOfMany  $many  Which classes the caller sees of many people at once; null to ask once a person.
@@ -58,7 +58,7 @@ final class MentionPhotos
         private readonly PermissionAnswer $permissions,
         private readonly SeenClasses $seen,
         private readonly PersonPhotoFiles $photos,
-        private readonly PhotoAddresses $addresses,
+        private readonly PictureAddresses $addresses,
         private readonly PeopleReach $reach,
         private readonly ?StudentReach $students = null,
         private readonly ?VisibleClassesOfMany $many = null,

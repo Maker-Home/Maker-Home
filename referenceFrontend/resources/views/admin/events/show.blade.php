@@ -455,7 +455,7 @@
                                             @endunless
                                             @if ($new)
                                             @elseif ($event->picture !== null)
-                                                <img class="mh-event-picture mh-event-picture--thumb mb-2" src="{{ route('admin.events.picture', ['eventId' => $event->id, 'eventPictureId' => $event->picture->id]) }}" width="{{ $event->picture->width }}" height="{{ $event->picture->height }}" alt="{{ $event->title }}" data-testid="eventPictureNow">
+                                                <x-picture class="mh-event-picture mh-event-picture--thumb mb-2" :picture="$event->picture" :alt="$event->title" testid="eventPictureNow" />
                                             @else
                                                 <p class="text-secondary" data-testid="noPicture">{{ EventWords::NO_PICTURE }}</p>
                                             @endif
@@ -612,7 +612,7 @@
                 <x-record-section id="eventPictureSection" title="Picture" testid="sectionPicture">
                     <x-card title="Picture" id="eventCanceledPictureTitle" testid="eventPicture" :level="3">
                         @if ($event->picture !== null)
-                            <img class="mh-event-picture mh-event-picture--small" src="{{ route('admin.events.picture', ['eventId' => $event->id, 'eventPictureId' => $event->picture->id]) }}" width="{{ $event->picture->width }}" height="{{ $event->picture->height }}" alt="{{ $event->title }}" data-testid="eventPictureImage">
+                            <x-picture class="mh-event-picture mh-event-picture--small" :picture="$event->picture" :alt="$event->title" testid="eventPictureImage" />
                         @else
                             <p class="text-secondary mb-0" data-testid="noPicture">{{ EventWords::NO_PICTURE }}</p>
                         @endif

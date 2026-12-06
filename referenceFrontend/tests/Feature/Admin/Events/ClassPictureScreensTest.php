@@ -29,7 +29,7 @@ final class ClassPictureScreensTest extends EventsScreenTestCase
      */
     private static function pictured(): array
     {
-        return ['etag' => '"r9f76e4d2257c0ab20756c533c26a38c8"', ...self::course(self::COURSE, 'Sample course'), 'picture' => ['id' => self::PICTURE, 'type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360]];
+        return ['etag' => '"r9f76e4d2257c0ab20756c533c26a38c8"', ...self::course(self::COURSE, 'Sample course'), 'picture' => ['id' => self::PICTURE, 'etag' => '"r8185df34f56a01a91133834e14358c06"', 'url' => 'https://server.example.org/api/v1/courses/'.self::COURSE.'/pictures/'.self::PICTURE, 'width' => 640, 'height' => 360]];
     }
 
     /**
@@ -43,7 +43,7 @@ final class ClassPictureScreensTest extends EventsScreenTestCase
         self::assertStringNotContainsString('name="removePicture"', $html);
         self::assertStringNotContainsString('name="description"', $html);
         self::assertStringContainsString(self::LINE, $html);
-        self::assertStringContainsString('src="http://localhost/admin/courses/'.self::COURSE.'/pictures/'.self::PICTURE.'" width="640" height="360" alt="Sample course"', $html);
+        self::assertStringContainsString('src="/photos/courses/'.self::COURSE.'/pictures/'.self::PICTURE.'" width="640" height="360" alt="Sample course"', $html);
     }
 
     public function test_a_classs_edit_form_asks_no_description_or_picture_and_draws_the_courses_with_a_link_to_edit_the_course(): void
@@ -51,7 +51,7 @@ final class ClassPictureScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::pictured());
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['picture' => ['id' => self::PICTURE, 'type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360]]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['picture' => ['id' => self::PICTURE, 'etag' => '"r8185df34f56a01a91133834e14358c06"', 'url' => 'https://server.example.org/api/v1/events/'.self::EVENT.'/pictures/'.self::PICTURE, 'width' => 640, 'height' => 360]]));
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
 

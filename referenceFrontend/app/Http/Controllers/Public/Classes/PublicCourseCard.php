@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Public\Classes;
 
 use App\ApiClient\CalendarNamed;
 use App\ApiClient\Course;
+use App\ApiClient\CoursePicture;
 use App\ApiClient\EventAudience;
 use App\ApiClient\Money;
 use App\ApiClient\PricingLevel;
@@ -50,7 +51,7 @@ final readonly class PublicCourseCard
      * @param  string  $name  Its name.
      * @param  string  $href  Where the card leads: the course's page, or signing in for a course for members.
      * @param  bool  $whole  Whether the course was answered whole; false for one for members, in its short form.
-     * @param  ?array{path: string, width: int, height: int}  $picture  Its picture, at the address anyone may fetch; null for none.
+     * @param  ?CoursePicture  $picture  Its picture, as the API gives it, which the tile draws at the address anyone may fetch; null for none.
      * @param  list<array{id: string, name: string}>  $categories  Its categories, in the order the server gives them.
      * @param  list<string>  $who  Who can come, each a small mark, "Members" first for a course for members.
      * @param  ?string  $line  The first line of its description that holds words; null for none.
@@ -66,7 +67,7 @@ final readonly class PublicCourseCard
         public string $name,
         public string $href,
         public bool $whole,
-        public ?array $picture,
+        public ?CoursePicture $picture,
         public array $categories,
         public array $who,
         public ?string $line,
@@ -99,7 +100,7 @@ final readonly class PublicCourseCard
             $course->name,
             $href,
             $course->whole,
-            $course->picture === null ? null : ['path' => ShowCoursePicture::path($course->id, $course->picture->id), 'width' => $course->picture->width, 'height' => $course->picture->height],
+            $course->picture,
             array_map(static fn (CalendarNamed $category): array => ['id' => $category->id, 'name' => $category->name], $course->categories),
             $who,
             self::firstLine($course->description),

@@ -75,7 +75,7 @@ final class StoreScreensTest extends AdminScreenTestCase
      */
     private static function picture(string $word): array
     {
-        return ['id' => A::id($word), 'type' => 'png', 'sizeBytes' => 2048, 'width' => 400, 'height' => 300];
+        return ['id' => A::id($word), 'etag' => '"r8cfd1d69229908c3f71b16f1fe664814"', 'url' => 'https://server.example.org/api/v1/items/'.A::id('tote').'/pictures/'.A::id($word), 'width' => 400, 'height' => 300];
     }
 
     /**
@@ -1078,7 +1078,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/store')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<img class="mh-item-name__picture" src="'.preg_quote(url('/store/pictures/'.A::id('tote').'/'.A::id('pic1')), '#').'" width="400" height="300" alt=""\s+data-testid="itemPicture">\s*<a href="[^"]+" data-testid="itemName">Storage bin</a>#', $html);
+        $this->assertMatchesRegularExpression('#<img class="mh-item-name__picture" src="'.preg_quote('/items/'.A::id('tote').'/pictures/'.A::id('pic1'), '#').'" width="400" height="300" alt=""\s+data-testid="itemPicture">\s*<a href="[^"]+" data-testid="itemName">Storage bin</a>#', $html);
         $this->assertSame(1, substr_count($html, 'data-testid="itemPicture"'), 'An item with no picture shows none, and one with two shows its first.');
         $this->assertStringNotContainsString(A::id('pic2'), $html);
     }
@@ -1102,7 +1102,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertSame(3, substr_count($html, 'data-testid="removePicture"'));
         $this->assertStringContainsString('action="'.url('/admin/store/'.$toteId.'/pictures/'.A::id('pic2').'/first').'"', $html);
         $this->assertStringContainsString('action="'.url('/admin/store/'.$toteId.'/pictures/'.A::id('pic3')).'"', $html);
-        $this->assertStringContainsString('src="'.url('/store/pictures/'.$toteId.'/'.A::id('pic2')).'" width="400" height="300" alt="Picture 2"', $html);
+        $this->assertStringContainsString('src="/items/'.$toteId.'/pictures/'.A::id('pic2').'" width="400" height="300" alt="Picture 2"', $html);
         $this->assertStringNotContainsString('src="'.url('/admin/store/'), $html);
     }
 

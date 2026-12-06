@@ -97,7 +97,6 @@ final readonly class ShowCourseText
             'back' => $eventId === null ? $this->urls->route('portal.classes') : $this->urls->route('portal.teaching.class', ['eventId' => $eventId]),
             'eventId' => $eventId,
             'othersSaved' => EventPictureInput::othersSaved($this->feedback),
-            'pictureAddress' => $course->picture === null ? null : $this->urls->route('portal.teaching.courses.picture', ['courseId' => $course->id, 'coursePictureId' => $course->picture->id]),
         ])->render());
     }
 }

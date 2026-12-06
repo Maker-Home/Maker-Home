@@ -9,18 +9,18 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
 /**
- * An event's picture on the pages people see (docs/design.md EVT-42): under the title on the event's own
- * page, with the Open Graph tags that let a place that shows a link draw it, and small beside each line
- * of the calendar's list. A visitor's pages and the tags draw from the address anyone may fetch, the one
- * the server hands to each place, which gives an event for members to nobody, so a visitor draws none for
- * one. A signed-in person's pages draw from the address read by their session, so a member draws the
- * picture of an event for members. An event answered in its short form has none, and the month and the
- * week draw none.
+ * An event's picture on the pages people see (docs/design.md EVT-1, EVT-38), drawn from the URL the API
+ * gives (<x-picture>): under the title on the event's own page, with the Open Graph tags that let a place
+ * that shows a link draw it, and small beside each line of the calendar's list. A visitor's pages and the
+ * tags draw from the public address, the one the server hands to each place, and the tags are written for
+ * an event open to everyone alone. A signed-in person's pages draw through the pictures' one address, by
+ * their own credentials, so a member draws the picture of an event for members. An event answered in its
+ * short form has none, and the month and the week draw none.
  */
 final class EventPicturePageTest extends PortalTestCase
 {
     /** The picture as every answer of the event carries it. */
-    private const array PICTURE = ['type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360];
+    private const array PICTURE = ['width' => 640, 'height' => 360];
 
     /**
      * A drop-in in a few days, with the picture or without.
@@ -32,19 +32,19 @@ final class EventPicturePageTest extends PortalTestCase
     {
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(19, 0);
 
-        return C::dropIn('openNight', 'Open night', $starts, $withPicture ? ['picture' => ['id' => A::id('nightPic'), ...self::PICTURE]] : []);
+        return C::dropIn('openNight', 'Open night', $starts, $withPicture ? ['picture' => ['id' => A::id('nightPic'), 'etag' => '"r0febe1f6f1be271a71a7211f6dd7d48c"', 'url' => 'https://server.example.org/api/v1'.self::address(), ...self::PICTURE]] : []);
     }
 
-    /** The picture's address, the one the server hands to each place. */
+    /** The picture's public address, the API's path under the frontend's, the one the server hands to each place. */
     private static function address(): string
     {
         return '/events/'.A::id('openNight').'/pictures/'.A::id('nightPic');
     }
 
-    /** The picture's address read by a signed-in person's session. */
+    /** The picture's address through the pictures' one address, read by a signed-in person's own credentials. */
     private static function sessionAddress(): string
     {
-        return '/portal/events/'.A::id('openNight').'/pictures/'.A::id('nightPic');
+        return '/photos'.self::address();
     }
 
     /**
@@ -70,6 +70,8 @@ final class EventPicturePageTest extends PortalTestCase
         $this->assertStringContainsString('<meta property="og:type" content="website">', $head);
         $this->assertStringContainsString('<meta property="og:url" content="http://localhost/events/'.A::id('openNight').'">', $head);
         $this->assertStringContainsString('<meta property="og:image" content="http://localhost'.self::address().'">', $head);
+        $this->assertStringContainsString('<meta property="og:image:width" content="640">', $head);
+        $this->assertStringContainsString('<meta property="og:image:height" content="360">', $head);
     }
 
     public function test_an_event_with_no_picture_and_an_event_answered_short_draw_none_and_no_og_image(): void
@@ -100,13 +102,6 @@ final class EventPicturePageTest extends PortalTestCase
 
         $response->assertSee('<img class="mh-event-picture mb-3" src="'.self::sessionAddress().'" width="640" height="360" alt="" data-testid="eventPicture">', false);
         $response->assertDontSee('og:image', false)->assertDontSee('src="'.self::address().'"', false);
-    }
-
-    public function test_a_visitors_page_of_an_event_for_members_draws_none_even_were_it_answered_whole(): void
-    {
-        $this->api->answer('GET', '/api/v1/events/'.A::id('openNight'), 200, self::forMembers());
-
-        $this->get('/events/'.A::id('openNight'))->assertOk()->assertDontSee('data-testid="eventPicture"', false)->assertDontSee('og:image', false);
     }
 
     public function test_an_event_open_to_everyone_draws_its_picture_for_a_visitor_and_for_a_member_each_from_their_address(): void

@@ -25,7 +25,6 @@ use App\Http\Controllers\Api\Events\ListEventAreas;
 use App\Http\Controllers\Api\Events\PublishEvent;
 use App\Http\Controllers\Api\Events\ReadClassScheduling;
 use App\Http\Controllers\Api\Events\ReadEventNeighbors;
-use App\Http\Controllers\Api\Events\ReadManagedEventPicture;
 use App\Http\Controllers\Api\Events\RemoveEventPicture;
 use App\Http\Controllers\Api\Events\RepeatEvent;
 use App\Http\Controllers\Api\Events\ScheduleClass;
@@ -190,13 +189,6 @@ Route::get('/eventAreas', [ListEventAreas::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-]);
-Route::get('/managedEvents/{eventId}/pictures/{eventPictureId}', [ReadManagedEventPicture::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'event'),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 // A course's coming classes, from today on, in every state, for a caller who reads every event; the read of the
 // course gives the first page as an include (EVT-1, API-25).

@@ -9,6 +9,7 @@ use App\Http\Resources\Items\ItemPicture;
 use App\Models\Items\Item;
 use App\Services\Items\ItemPictures;
 use App\Support\Files\FileRefused;
+use App\Support\Files\PictureAddresses;
 use App\Support\Refusal;
 
 /**
@@ -20,8 +21,9 @@ final readonly class AddItemPicture
 {
     /**
      * @param  ItemPictures  $pictures  Keeps the picture.
+     * @param  PictureAddresses  $addresses  The URL of the picture's read.
      */
-    public function __construct(private ItemPictures $pictures) {}
+    public function __construct(private ItemPictures $pictures, private PictureAddresses $addresses) {}
 
     /**
      * Add it.
@@ -45,6 +47,6 @@ final readonly class AddItemPicture
             return $kept->refusal();
         }
 
-        return $kept instanceof Refusal ? $kept : ItemPicture::of($kept[0], $kept[1]);
+        return $kept instanceof Refusal ? $kept : ItemPicture::of($kept[0], $this->addresses->ofItemPicture($itemId->publicId(), $kept[0]->publicId()));
     }
 }

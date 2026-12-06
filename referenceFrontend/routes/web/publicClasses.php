@@ -5,8 +5,8 @@
  * public layout: every course the organization teaches, grouped by category, with the courses looking for an
  * instructor at the end; and a course's own page (App\Http\Controllers\Public\Classes\ShowPublicCourse),
  * which the Classes page opens over itself. A person signed in is sent on to their own Classes page, and to
- * the member's page of a course (routes/web/portalClasses.php). A course's picture for anyone is served
- * beside its other addresses (routes/web/coursePictures.php).
+ * the member's page of a course (routes/web/portalClasses.php). A course's picture for anyone is served at
+ * its public address (routes/web/publicPictures.php).
  */
 
 declare(strict_types=1);

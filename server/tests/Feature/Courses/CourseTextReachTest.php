@@ -182,9 +182,9 @@ final class CourseTextReachTest extends InstructorClassActsTestCase
         $words = 'Words of '.$who.'.';
         $this->answered($this->changeCourseText($course, ['description' => $words], $as), 200, $who.', text')->assertJsonPath('description', $words);
         $set = $this->answered($this->setCoursePicture($course, $as, self::png(6, 4)), 200, $who.', picture');
-        $this->assertSame(['png', 6, 4], [$set->json('picture.type'), $set->json('picture.width'), $set->json('picture.height')], $who);
+        $this->assertSame([6, 4], [$set->json('picture.width'), $set->json('picture.height')], $who);
         $this->assertSame([$set->json('picture.id')], $this->stored(CoursePicture::class)->where('course_id', $course->id)->pluck('public_id')->all(), $who);
-        $this->answered($this->removeCoursePicture($course, $as), 200, $who.', picture removed');
+        $this->answered($this->removeCoursePicture($course, $as), 200, $who.', picture removed')->assertJsonMissingPath('picture');
         $this->assertSame(0, $this->stored(CoursePicture::class)->where('course_id', $course->id)->count(), $who);
     }
 

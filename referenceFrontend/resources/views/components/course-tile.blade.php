@@ -18,11 +18,7 @@
 @props(['card', 'lazy' => false, 'testid' => 'courseTile'])
 <a {{ $attributes->class(['mh-course-tile']) }} href="{{ $card->href }}" data-testid="{{ $testid }}" data-mh-page>
     <span class="mh-course-tile__picture">
-        @if ($card->picture !== null)
-            <img src="{{ $card->picture['path'] }}" width="{{ $card->picture['width'] }}" height="{{ $card->picture['height'] }}" alt=""@if ($lazy) loading="lazy"@endif data-testid="courseTilePicture">
-        @else
-            <span class="mh-course-tile__placeholder" data-testid="courseTileNoPicture"><x-icon name="calendar-event" /></span>
-        @endif
+        <x-picture :picture="$card->picture" public :lazy="$lazy" testid="courseTilePicture" icon="calendar-event" tile-class="mh-course-tile__placeholder" tile-testid="courseTileNoPicture" />
     </span>
     <span class="mh-course-tile__body">
         @if ($card->who !== [])

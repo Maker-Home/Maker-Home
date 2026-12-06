@@ -7,6 +7,7 @@ namespace App\Services\Items;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Items\Item as ItemAnswer;
+use App\Http\Resources\Items\ItemPicture;
 use App\Http\Resources\Items\ItemUnit as ItemUnitAnswer;
 use App\Http\Resources\Items\ItemUnitsByState;
 use App\Http\Resources\Reference;
@@ -16,6 +17,7 @@ use App\Models\Items\ItemUnit;
 use App\Models\Items\RecurringItem;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Api\Caller;
+use App\Support\Files\PictureAddresses;
 use App\Support\Items\ItemBuyer;
 use App\Support\Items\UnitStateView;
 
@@ -46,6 +48,7 @@ final readonly class ItemAnswers
      * @param  ItemPurchases  $purchases  Whether a purchase at a price saves the card entered.
      * @param  PaymentMethods  $methods  Whether the person signed in has a saved method.
      * @param  UnitStates  $states  Where each unit stands today.
+     * @param  PictureAddresses  $addresses  The URL of each picture.
      */
     public function __construct(
         private Items $items,
@@ -57,6 +60,7 @@ final readonly class ItemAnswers
         private ItemPurchases $purchases,
         private PaymentMethods $methods,
         private UnitStates $states,
+        private PictureAddresses $addresses,
     ) {}
 
     /**
@@ -94,7 +98,7 @@ final readonly class ItemAnswers
         $savesMethods = $buyer === null ? [] : $this->savesMethods($items, $terms, $buyer);
         $byState = $caller !== null && $this->permissions->holdsForEveryRecord($caller, Permission::MembersItemUnitView) === true ? $this->states->countsOf($items) : [];
 
-        return array_map(static function (Item $item) use ($terms, $counts, $asked, $lengths, $pictures, $whole, $included, $savesMethods, $byState): ItemAnswer {
+        return array_map(function (Item $item) use ($terms, $counts, $asked, $lengths, $pictures, $whole, $included, $savesMethods, $byState): ItemAnswer {
             $count = $counts[$item->id];
 
             return ItemAnswer::of(
@@ -102,7 +106,7 @@ final readonly class ItemAnswers
                 $whole ? $terms[$item->id] : array_values(array_filter($terms[$item->id], static fn (ItemPrice $term): bool => $term->offered)),
                 $count === null ? null : ['units' => $count['units'], 'free' => max(0, $count['free'] - ($asked[$item->id] ?? 0)), 'waiting' => $lengths[$item->id] ?? 0],
                 $whole,
-                $pictures[$item->id] ?? [],
+                array_map(fn (array $picture): ItemPicture => ItemPicture::of($picture[0], $this->addresses->ofItemPicture($item->publicId(), $picture[0]->publicId())), $pictures[$item->id] ?? []),
                 $included[$item->id] ?? [],
                 $savesMethods,
                 isset($byState[$item->id]) ? ItemUnitsByState::of($byState[$item->id]) : null,

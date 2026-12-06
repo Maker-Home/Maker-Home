@@ -16,7 +16,7 @@ use App\ApiClient\Relationship;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Api\OperationPermission;
-use App\Support\Kit\PhotoAddress;
+use App\Support\Kit\PictureAddress;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -147,7 +147,7 @@ final class CurrentPerson
 
     /**
      * The address the account mark draws the signed-in person's picture from, at the frontend's address for
-     * pictures ({@see PhotoAddress}), from the address the read of who is calling gives (`photoUrl`), which
+     * pictures ({@see PictureAddress}), from the address the read of who is calling gives (`photoUrl`), which
      * changes when the picture does.
      *
      * @return ?string Null when nobody is signed in, the API did not answer who, or they have no picture.
@@ -156,7 +156,7 @@ final class CurrentPerson
     {
         $token = $this->token();
 
-        return $token instanceof CurrentToken ? PhotoAddress::of($token->photoUrl) : null;
+        return $token instanceof CurrentToken ? PictureAddress::of($token->photoUrl) : null;
     }
 
     /**

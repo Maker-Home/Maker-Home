@@ -335,7 +335,6 @@ final class OperationPermissions
         'publishEvent' => ['permission' => PermissionKey::EventsEventPublish, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'repeatEvent' => ['permission' => PermissionKey::EventsEventRepeat, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'changeEventText' => ['permission' => PermissionKey::EventsEventTextEdit, 'public' => false, 'for' => [Relationship::Instructor], 'forEach' => [], 'alsoAsks' => []],
-        'readManagedEventPicture' => ['permission' => PermissionKey::EventsEventView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readClassScheduling' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'listEventPublishers' => ['permission' => PermissionKey::EventsEventPublisherView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'setEventPublisherDefaults' => ['permission' => PermissionKey::EventsEventPublisherEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

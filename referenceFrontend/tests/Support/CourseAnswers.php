@@ -56,14 +56,15 @@ final class CourseAnswers
     }
 
     /**
-     * A course's picture, as the course's answer carries it: a file, with no version tag of its own.
+     * A course's picture, as the course's answer carries it: the URL of its read, with its id, width and height.
      *
      * @param  string  $word  The word its id is made from.
+     * @param  string  $course  The word the course's id is made from.
      * @return array<string, int|string>
      */
-    public static function picture(string $word): array
+    public static function picture(string $word, string $course = 'course'): array
     {
-        return ['id' => A::id($word), 'type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360];
+        return ['id' => A::id($word), 'etag' => '"r8e6919cb45aaf2bd9167c2523d23bd0f"', 'url' => 'https://server.example.org/api/v1/courses/'.A::id($course).'/pictures/'.A::id($word), 'width' => 640, 'height' => 360];
     }
 
     /**

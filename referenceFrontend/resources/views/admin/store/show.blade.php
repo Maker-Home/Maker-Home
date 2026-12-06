@@ -266,7 +266,7 @@
                     <ol class="mh-item-pictures__list" aria-label="Pictures in order">
                         @foreach ($item->pictures as $picture)
                             <li class="mh-item-pictures__entry" data-testid="pictureEntry">
-                                <img class="mh-item-pictures__small" src="{{ route('store.picture', ['itemId' => $item->id, 'itemPictureId' => $picture->id]) }}" width="{{ $picture->width }}" height="{{ $picture->height }}" alt="Picture {{ $loop->iteration }}">
+                                <x-picture class="mh-item-pictures__small" :picture="$picture" public :alt="'Picture '.$loop->iteration" />
                                 <div class="d-flex flex-wrap gap-2">
                                     @unless ($loop->first)
                                         <x-permitted-action operation="changeItem" label="Make first" testid="makeFirst" small>

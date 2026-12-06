@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Public;
 
-use App\Http\Controllers\Public\Classes\ShowCoursePicture;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
@@ -65,7 +64,7 @@ final class ClassesTest extends PortalTestCase
         $wood = C::category('wood', 'Woodshop');
         $laser = C::category('laser', 'Laser');
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([
-            self::course('lathe', 'Wood lathe', ['categories' => [$wood], 'picture' => CourseAnswers::picture('lathePic'), 'description' => "Turning between centers.\nBring glasses.",
+            self::course('lathe', 'Wood lathe', ['categories' => [$wood], 'picture' => CourseAnswers::picture('lathePic', 'lathe'), 'description' => "Turning between centers.\nBring glasses.",
                 'nextClass' => self::next('latheClass', self::at(3))]),
             self::course('engrave', 'Engraving', ['categories' => [$laser, $wood]]),
         ], 'nextPage'));
@@ -86,7 +85,7 @@ final class ClassesTest extends PortalTestCase
             'Other classes', 'Soldering', 'Courses looking for an instructor (1)', 'Interested in teaching', 'TIG welding']);
         $html = (string) $page->getContent();
         $this->assertSame(5, substr_count($html, 'data-testid="courseTile"'), 'A course stands under every category it names, and the fold\'s in none.');
-        $this->assertStringContainsString('src="'.ShowCoursePicture::path(A::id('lathe'), A::id('lathePic')).'"', $html);
+        $this->assertStringContainsString('src="/courses/'.A::id('lathe').'/pictures/'.A::id('lathePic').'"', $html);
         $this->assertStringContainsString('href="'.url('/courses/'.A::id('lathe')).'" data-testid="courseTile" data-mh-page>', $html);
         $this->assertStringContainsString('href="http://localhost/signIn?returnTo=%2Fportal%2Fclasses%2F'.A::id('cnc').'"', $html);
         $this->assertStringContainsString('href="http://localhost/signIn?returnTo=%2Fportal%2Fteaching%2Fapplications%2Fnew"', $html);
@@ -117,7 +116,7 @@ final class ClassesTest extends PortalTestCase
     public function test_a_course_page_draws_its_picture_facts_coming_classes_with_register_and_the_way_to_ask(): void
     {
         $this->api->answer('GET', '/api/v1/courses/'.A::id('lathe'), 200, self::course('lathe', 'Wood lathe', [
-            'categories' => [C::category('wood', 'Woodshop')], 'picture' => CourseAnswers::picture('lathePic'), 'description' => "Turning between centers.\nBring glasses.",
+            'categories' => [C::category('wood', 'Woodshop')], 'picture' => CourseAnswers::picture('lathePic', 'lathe'), 'description' => "Turning between centers.\nBring glasses.",
         ]));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([
             C::event('latheClass', 'Wood lathe class', self::at(4), ['seats' => ['limit' => 6, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]),
@@ -131,7 +130,7 @@ final class ClassesTest extends PortalTestCase
         $html = (string) $page->getContent();
         $this->assertStringNotContainsString('data-mh-modal-body', $html, 'The course\'s page is a page of its own.');
         $this->assertStringContainsString('class="btn btn-outline-primary w-100" data-testid="publicCourseSignIn"', $html, 'While a class is coming, Register is the page\'s act.');
-        $this->assertStringContainsString('src="'.ShowCoursePicture::path(A::id('lathe'), A::id('lathePic')).'"', $html);
+        $this->assertStringContainsString('src="/courses/'.A::id('lathe').'/pictures/'.A::id('lathePic').'"', $html);
         $this->assertStringContainsString('href="http://localhost/events/'.A::id('latheClass').'"', $html);
         $this->assertStringContainsString('<input type="hidden" name="returnTo" value="/portal/classes/'.A::id('lathe').'">', $html);
         $this->assertSame(['state' => 'published', 'audience' => 'everyone', 'type' => 'class', 'courseId' => A::id('lathe'), 'coming' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);

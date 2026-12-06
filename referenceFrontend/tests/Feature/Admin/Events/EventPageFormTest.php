@@ -50,7 +50,7 @@ final class EventPageFormTest extends EventsScreenTestCase
         $this->managing();
         $this->scriptChoices();
         $general = static fn (?string $pictureId): array => self::managed([], ['type' => 'generalEvent', 'course' => null,
-            ...($pictureId === null ? [] : ['picture' => ['id' => $pictureId, 'type' => 'png', 'sizeBytes' => 1200, 'width' => 640, 'height' => 360]])]);
+            ...($pictureId === null ? [] : ['picture' => ['id' => $pictureId, 'etag' => '"rfb5ff656390935ab3817f727ac188b89"', 'url' => 'https://server.example.org/api/v1/events/'.self::EVENT.'/pictures/'.$pictureId, 'width' => 640, 'height' => 360]])]);
         // Each read of the page is answered the next of these, in turn.
         foreach (['PicturePicturePicture1', 'PicturePicturePicture1', 'PicturePicturePicture2', null] as $pictureId) {
             $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $general($pictureId));

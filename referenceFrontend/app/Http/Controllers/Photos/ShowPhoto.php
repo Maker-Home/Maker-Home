@@ -6,22 +6,24 @@ namespace App\Http\Controllers\Photos;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\FileAnswer;
-use App\Support\Kit\PhotoAddress;
+use App\Support\Kit\PictureAddress;
 use App\Support\Portal\PictureData;
 use Illuminate\Http\Response;
 
 /**
- * `GET /photos/{path}`: a picture the API gives as the address of its read (docs/design.md MEM-13, SEC-62,
- * `photoUrl`), passed on with the caller's own credentials, as the signed-in person where there is one and as
- * a visitor otherwise, so the server alone decides who is given it. Its path is the API's path, one of the
- * picture reads alone ({@see PhotoAddress::PATTERN}), so nothing else is ever passed on; its query (`v`) is the
- * version the API gave, which changes with the picture. Its bytes are given with the type the server read from
- * them, inline, with the header that stops a browser guessing another type. A person's given photo, an
- * instructor's and the photo of who is in the building are at an address that changes with the picture, so
- * the person's own browser keeps each for a year and never asks again, the admin area's pages included, and no
- * shared cache keeps it (docs/design.md SEC-62, App\Http\Middleware\MarkCacheControl). A roster's photo,
- * which may be the private photo, is kept by no one, wherever it is drawn. A refusal, and any file that is no
- * picture a page draws, are not found, with nothing in the answer and nothing kept.
+ * `GET /photos/{path}`: a picture the API gives as the URL of its read (docs/design.md MEM-13, EVT-1, SVC-1,
+ * SEC-62, `photoUrl` and `picture`), passed on with the caller's own credentials, as the signed-in person
+ * where there is one and as a visitor otherwise, so the server alone decides who is given it. Its path is the
+ * API's path, one of the picture reads alone ({@see PictureAddress::PATTERN}), so nothing else is ever passed
+ * on; its query (`v`) is the version the API gave a person's photo, which changes with the picture, and an
+ * event's, a course's or an item's picture is a new path each time it changes. Its bytes are given with the
+ * type the server read from them, inline, with the header that stops a browser guessing another type. A
+ * person's given photo, an instructor's, the photo of who is in the building and an event's, a course's or an
+ * item's picture are at an address that changes with the picture, so the person's own browser keeps each for
+ * a year and never asks again, the admin area's pages included, and no shared cache keeps it (docs/design.md
+ * SEC-62, App\Http\Middleware\MarkCacheControl). A roster's photo, which may be the private photo, is kept
+ * by no one, wherever it is drawn. A refusal, and any file that is no picture a page draws, are not found,
+ * with nothing in the answer and nothing kept.
  */
 final readonly class ShowPhoto
 {
@@ -46,7 +48,7 @@ final readonly class ShowPhoto
      */
     public function __invoke(string $path): Response
     {
-        $file = PhotoAddress::read($this->api, $path);
+        $file = PictureAddress::read($this->api, $path);
         $type = $file instanceof FileAnswer ? PictureData::typeOf($file) : null;
         if (! $file instanceof FileAnswer || $type === null) {
             return new Response('', 404, ['Cache-Control' => self::NOT_KEPT, 'X-Content-Type-Options' => 'nosniff']);

@@ -56,9 +56,6 @@ final readonly class CalendarFeedFiles
     /** The path of the frontend's page of an event, before its id. */
     public const string EVENT_PAGE_PATH = '/events/';
 
-    /** The path of the frontend's address of an event's picture, after the event's page and before the picture's id. */
-    public const string EVENT_PICTURE_PATH = '/pictures/';
-
     /** What a place online is called in a feed. */
     private const string ONLINE = 'Online';
 

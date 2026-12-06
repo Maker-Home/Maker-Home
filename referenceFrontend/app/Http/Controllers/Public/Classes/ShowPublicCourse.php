@@ -116,7 +116,7 @@ final readonly class ShowPublicCourse
             'course' => $course,
             'mark' => $first ?? CourseCard::CLASS_MARK,
             'who' => ClassRequestWords::whoCanCome($course->whoCanCome),
-            'picture' => $course->picture === null ? null : ['path' => ShowCoursePicture::path($course->id, $course->picture->id), 'width' => $course->picture->width, 'height' => $course->picture->height],
+            'picture' => $course->picture,
             'text' => array_values(array_filter(array_map(trim(...), preg_split('/\R/', $course->description ?? '') ?: []), static fn (string $line): bool => $line !== '')),
             'facts' => self::facts($course),
             'price' => $prices['price'],

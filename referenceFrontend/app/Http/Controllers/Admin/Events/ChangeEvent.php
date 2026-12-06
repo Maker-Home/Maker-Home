@@ -64,7 +64,7 @@ use Illuminate\Http\Request;
  *    type's fields alone and each instructor's percent, or clearEventPayArrangement where From the course
  *    was ticked on a class that had its own. Its answer carries no tag of the event, so nothing that needs
  *    a tag may follow it: a class sends no picture.
- * 6. Its picture (EVT-42, {@see EventPictureInput}), a general event's alone, since a class's is its course's:
+ * 6. Its picture (EVT-1, {@see EventPictureInput}), a general event's alone, since a class's is its course's:
  *    a file chosen is set, the tick removes it.
  * 7. How it repeats (repeatEvent), where a rule is chosen on an event of no run, last, so its repeats take
  *    everything above, with the form's idempotency key; it takes no tag. An event of a run draws its rule

@@ -26,7 +26,7 @@ final readonly class EventListingRequest
      *                                               event's, or a run of repeats' dates to come (R421).
      * @param  string  $place  Where it is, in words, as the event's page names it (EVT-29).
      * @param  EventRegistration  $registration  How a person comes, in the event's own terms (EVT-28).
-     * @param  ?EventListingPicture  $picture  The event's picture, by an address anyone can read; null where
+     * @param  ?EventListingPicture  $picture  The event's picture, by a URL anyone can read; null where
      *                                         it has none, and for the short listing of an event for
      *                                         members, which carries none. A publisher that shows no
      *                                         picture leaves it.

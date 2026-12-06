@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Feedback;
 
-use App\Http\Controllers\Public\Store\ShowItemPicture;
+use App\Http\Controllers\Pictures\ShowPublicPicture;
 use App\Support\FeedbackWidget;
 use Illuminate\Http\Response;
 
@@ -34,6 +34,6 @@ final readonly class ServeFeedbackWidget
             return new Response('', 404, ['Cache-Control' => 'no-store']);
         }
 
-        return new Response($script, 200, ['Content-Type' => 'text/javascript; charset=utf-8', 'Cache-Control' => ShowItemPicture::KEPT]);
+        return new Response($script, 200, ['Content-Type' => 'text/javascript; charset=utf-8', 'Cache-Control' => ShowPublicPicture::KEPT_PUBLIC]);
     }
 }
