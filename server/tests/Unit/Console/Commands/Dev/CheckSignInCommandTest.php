@@ -37,7 +37,8 @@ final class CheckSignInCommandTest extends TestCase
     {
         parent::setUp();
         $this->certificate = (string) tempnam(sys_get_temp_dir(), 'certificate');
-        config(['app.url' => self::SERVER]);
+        // The second address is the test's to give: the machine's own, from its environment, is not read.
+        config(['app.url' => self::SERVER, 'app.development.second_address' => null]);
         $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
     }
 

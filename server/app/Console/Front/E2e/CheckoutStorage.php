@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Front\E2e;
 
+use App\Console\Front\FeatureRuns;
+
 /**
  * What stands in the two apps' storage folders of the checkout, `server/storage` and
  * `referenceFrontend/storage`, looked at once: every folder, and every file with its size and the time it
@@ -19,6 +21,9 @@ final readonly class CheckoutStorage
     /** The storage folders, from the checkout's root. */
     public const array FOLDERS = ['server/storage', 'referenceFrontend/storage'];
 
+    /** The folder the test runs keep their own logs and reports in, which a look passes over ({@see FeatureRuns::FOLDER}). */
+    public const string OWN_RUNS = 'server/'.FeatureRuns::FOLDER;
+
     /**
      * @param  array<string, string>  $entries  Each entry's path from the checkout's root, to `folder` or
      *                                          to a file's size and last write.
@@ -26,7 +31,8 @@ final readonly class CheckoutStorage
     private function __construct(private array $entries) {}
 
     /**
-     * Look at the storage folders of a checkout now. A folder that is not there holds nothing.
+     * Look at the storage folders of a checkout now. A folder that is not there holds nothing, and the
+     * test runs' own folder is passed over: a run beside this one writes its logs there.
      *
      * @param  string  $root  The checkout's root.
      */
@@ -46,6 +52,9 @@ final readonly class CheckoutStorage
                 foreach ($walk as $entry) {
                     /** @var \SplFileInfo $entry */
                     $path = substr($entry->getPathname(), strlen($root) + 1);
+                    if ($path === self::OWN_RUNS || str_starts_with($path, self::OWN_RUNS.'/')) {
+                        continue;
+                    }
                     $entries[$path] = $entry->isDir() ? 'folder' : $entry->getSize().' bytes at '.$entry->getMTime();
                 }
             } catch (\UnexpectedValueException|\RuntimeException) {

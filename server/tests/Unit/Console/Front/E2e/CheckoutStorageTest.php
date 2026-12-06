@@ -35,10 +35,12 @@ final class CheckoutStorageTest extends TestCase
         ], CheckoutStorage::look($this->checkout)->changesSince($before));
     }
 
-    public function test_only_the_two_storage_folders_are_looked_at_and_a_missing_one_holds_nothing(): void
+    public function test_only_the_two_storage_folders_are_looked_at_but_the_test_runs_own_and_a_missing_one_holds_nothing(): void
     {
         $before = CheckoutStorage::look($this->checkout);
         touch($this->checkout.'/server/elsewhere');
+        mkdir($this->checkout.'/'.CheckoutStorage::OWN_RUNS.'/runs', 0700, true);
+        touch($this->checkout.'/'.CheckoutStorage::OWN_RUNS.'/runs/1.log');
         StageRunFolder::removeTree($this->checkout.'/referenceFrontend');
 
         $this->assertSame([

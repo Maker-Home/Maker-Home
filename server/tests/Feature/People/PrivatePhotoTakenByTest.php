@@ -48,7 +48,7 @@ final class PrivatePhotoTakenByTest extends PersonProfileTestCase
         $again = $this->read($person, $asFirst)->assertJsonPath('privatePhoto.takenBy.id', $second->public_id);
 
         $this->assertGreaterThan(strtotime((string) $taken), strtotime((string) $again->json('privatePhoto.takenAt')), 'When the picture on record now was taken.');
-        $this->assertSame(['takenAt', 'takenBy', 'takenByIntegrationKey'], array_keys((array) $again->json('privatePhoto')));
+        $this->assertSame(['takenAt', 'takenBy', 'takenByIntegrationKey', 'url'], array_keys((array) $again->json('privatePhoto')));
         [, $asOwn] = $this->signedIn(person: $person);
         $own = $this->read($person, $asOwn);
         $this->assertSame($again->json('privatePhoto.takenAt'), $own->json('privatePhoto.takenAt'), 'The person is given it.');

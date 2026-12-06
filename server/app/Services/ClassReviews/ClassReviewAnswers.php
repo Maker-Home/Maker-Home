@@ -24,11 +24,11 @@ use App\Services\Events\EventBook;
 final readonly class ClassReviewAnswers
 {
     /**
-     * @param  ClassReviews  $reviews  Where each stands and when it closes.
+     * @param  ClassReviewStanding  $standing  Where a review stands and when it closes.
      * @param  EventBook  $events  Each class's title and first meeting.
      */
     public function __construct(
-        private ClassReviews $reviews,
+        private ClassReviewStanding $standing,
         private EventBook $events,
     ) {}
 
@@ -78,9 +78,9 @@ final readonly class ClassReviewAnswers
                 $person === null ? null : Reference::of($person),
                 $summaries[$review->event_id],
                 Reference::of($courses[$review->course_id]),
-                $this->reviews->stateOf($review),
+                $this->standing->stateOf($review),
                 $review->created_at,
-                $this->reviews->closesAt($review),
+                $this->standing->closesAt($review),
                 $review->answered_at,
                 $withQuestions ? ($questions[$review->id] ?? []) : null,
                 $review->quotable,

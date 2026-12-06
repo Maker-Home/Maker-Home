@@ -27,13 +27,13 @@ use App\Support\PublicId;
 final readonly class ClassReviewAskedReceivers implements SequenceReceivers
 {
     /**
-     * @param  ClassReviews  $reviews  Where the review stands and when it closes.
+     * @param  ClassReviewStanding  $standing  Where a review stands and when it closes.
      * @param  ClassReviewLinks  $links  The link each message carries.
      * @param  EventBook  $events  The class's title and its first meeting.
      * @param  EventDays  $days  The organization's day of a moment.
      */
     public function __construct(
-        private ClassReviews $reviews,
+        private ClassReviewStanding $standing,
         private ClassReviewLinks $links,
         private EventBook $events,
         private EventDays $days,
@@ -50,7 +50,7 @@ final readonly class ClassReviewAskedReceivers implements SequenceReceivers
     public function targets(NotificationSequence $sequence, PublicId $subjectId): array
     {
         $review = ClassReview::query()->where('public_id', $subjectId->value)->first();
-        if ($review === null || $this->reviews->stateOf($review) !== ClassReviewState::Open) {
+        if ($review === null || $this->standing->stateOf($review) !== ClassReviewState::Open) {
             return [];
         }
         $registration = Registration::query()->whereKey($review->event_registration_id)->first();
@@ -66,7 +66,7 @@ final readonly class ClassReviewAskedReceivers implements SequenceReceivers
             'name' => $person->display_name,
             'class' => $this->events->rulesOf($event)->title,
             'day' => $first === null ? 'a day still to be set' : $this->days->local($first->starts_at)->format('l j F'),
-            'closesOn' => $this->days->local($this->reviews->closesAt($review))->format('l j F'),
+            'closesOn' => $this->days->local($this->standing->closesAt($review))->format('l j F'),
             'classReviewId' => $review->public_id,
         ], ['link' => $link])];
     }

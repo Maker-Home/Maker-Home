@@ -32,8 +32,7 @@ use Psr\Clock\ClockInterface;
  * is started in the same transaction (NTF-4). A review is keyed on its registration, so a second delivery of
  * the hook makes none. A review is answered once, while it is open, and never changed; every question is
  * optional, and so is the fixed question whether the person's words may be quoted, which the person withdraws
- * later and gives no more. A review's state is worked out from when it was asked, when it was answered and
- * the days a review stays open, and never stored (P6).
+ * later and gives no more. Where a review stands is {@see ClassReviewStanding}'s.
  */
 final readonly class ClassReviews
 {
@@ -41,12 +40,14 @@ final readonly class ClassReviews
      * @param  ConnectionResolverInterface  $connections  The transactions it writes in. Its default connection is asked at each call.
      * @param  SettingsReader  $settings  The questions and the days a review stays open.
      * @param  Sequences  $sequences  Starts the notice that asks for each review.
+     * @param  ClassReviewStanding  $standing  Where a review stands and when it closes.
      * @param  ClockInterface  $clock  The moment now.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private SettingsReader $settings,
         private Sequences $sequences,
+        private ClassReviewStanding $standing,
         private ClockInterface $clock,
     ) {}
 
@@ -106,26 +107,6 @@ final readonly class ClassReviews
     }
 
     /**
-     * When a review closes: the days a review stays open after it was asked.
-     *
-     * @param  ClassReview  $review  The review.
-     */
-    public function closesAt(ClassReview $review): CarbonImmutable
-    {
-        return $review->created_at->addDays($this->settings->integer(ClassReviewSettings::OPEN_DAYS));
-    }
-
-    /**
-     * Where a review stands now.
-     *
-     * @param  ClassReview  $review  The review.
-     */
-    public function stateOf(ClassReview $review): ClassReviewState
-    {
-        return ClassReviewState::of($review->answered_at !== null, $this->closesAt($review), $this->clock->now());
-    }
-
-    /**
      * Answer a review, once, while it is open: each answer by its question's key, every question optional,
      * and whether the person's words may be quoted.
      *
@@ -140,7 +121,7 @@ final readonly class ClassReviews
     {
         return $this->connections->connection()->transaction(function () use ($review, $answers, $quotable): ClassReview|Refusal {
             $locked = ClassReview::query()->whereKey($review->id)->lockForUpdate()->firstOrFail();
-            $state = $this->stateOf($locked);
+            $state = $this->standing->stateOf($locked);
             if ($state === ClassReviewState::Answered) {
                 return new Refusal(RefusalCode::AlreadyAnswered, 'You already sent this review. A review is sent once.', 'The class review was answered already.');
             }

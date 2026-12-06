@@ -118,7 +118,8 @@ final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
 
         $this->assertIsString($read->json('decidedBy.id'), 'The block\'s own person is told who decided it.');
         $this->assertIsString($read->json('endedBy.id'), 'And who ended it.');
-        $this->assertSame($this->read($block, $this->reader())->json('decidedBy'), $read->json('decidedBy'), 'As a caller who sees every person is told.');
+        $byReader = $this->read($block, $this->reader())->json('decidedBy');
+        $this->assertSame([$byReader['id'], $byReader['name']], [$read->json('decidedBy.id'), $read->json('decidedBy.name')], 'As a caller who sees every person is told, by id and name; the picture follows what each sees of the admin.');
     }
 
     /**
