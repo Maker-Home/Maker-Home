@@ -58,13 +58,13 @@ final class WaitlistAdminRegistrationTest extends WaitlistTestCase
         $this->more($event, 4);
         [$admin, $as] = $this->admin();
         $reader = $this->app->make(WaitlistReader::class);
-        $this->assertSame(2, $reader->positionOf($this->entry($next)));
+        $this->assertSame(2, $reader->positionsOf([$this->entry($next)])[$this->entry($next)->id]);
 
         $this->registerBy($event, $member, $as)->assertStatus(201);
 
         $entry = $this->entry($mine);
         $this->assertSame(['accepted', $admin->id], [$entry->ended_as?->value, $entry->ended_by_person_id]);
-        $this->assertSame(1, $reader->positionOf($this->entry($next)), 'The next in line moves up.');
+        $this->assertSame(1, $reader->positionsOf([$this->entry($next)])[$this->entry($next)->id], 'The next in line moves up.');
         $this->assertSame(1, $this->registered($event, $member));
     }
 

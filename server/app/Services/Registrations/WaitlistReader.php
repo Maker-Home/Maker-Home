@@ -119,19 +119,9 @@ final readonly class WaitlistReader
     }
 
     /**
-     * A place's place in line: its place among the places of its event waiting or offered for the same
-     * pricing level, or on the event's one list, by joining (EVT-31); null for one ended.
-     *
-     * @param  EventWaitlistEntry  $entry  The place.
-     */
-    public function positionOf(EventWaitlistEntry $entry): ?int
-    {
-        return $this->positionsOf([$entry])[$entry->id] ?? null;
-    }
-
-    /**
-     * Each of some places' place in line, as {@see positionOf()} says it for one, in one statement: for
-     * each not ended, the places of its event waiting or offered that joined no later than it.
+     * Each of some places' place in line: its place among the places of its event waiting or offered for the
+     * same pricing level, or on the event's one list, by joining (EVT-31), in one statement: for each not
+     * ended, the places of its event waiting or offered that joined no later than it.
      *
      * @param  list<EventWaitlistEntry>  $entries  The places.
      * @return array<int, int> By the place's row key; one ended is left out.
