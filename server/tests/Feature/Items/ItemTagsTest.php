@@ -25,8 +25,8 @@ use Tests\Support\Api\GuardedWrites;
  * finding its unit empty and renewing it are each refused from a tag another's change moved past, with nothing
  * written and no audit entry, and taken from the current one, answering the record with its new tag where it
  * answers one. What is worked out at each read from other records leaves the tag: an item's counts of units,
- * free units and people waiting, whether a unit is held, and a holding's days paid, its state and whether its
- * unit is paid for, as a term is covered.
+ * free units and people waiting, where a unit stands, and a holding's days paid, its state and where its unit
+ * stands, as a term is covered.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -144,7 +144,10 @@ final class ItemTagsTest extends IncludedUnitsTestCase
         $read = '/api/v1/items/'.$item->public_id;
         $rows = $read.'/units';
         $before = $this->callOperation('GET', $read, headers: $as)->assertStatus(200)->assertJsonPath('units', 1)->assertJsonPath('freeUnits', 1)->assertJsonPath('waitlistLength', 0);
-        $row = $this->callOperation('GET', $rows, headers: $as)->assertStatus(200)->assertJsonPath('items.0.held', false);
+        // The unit's own row, wherever the list places it among the units added after it.
+        $rowOf = fn (): array => (array) collect((array) $this->callOperation('GET', $rows, headers: $as)->assertStatus(200)->json('items'))->firstWhere('id', $unit->public_id);
+        $row = $rowOf();
+        $this->assertSame('free', $row['state'] ?? null);
 
         $this->holdings->brought($this->people->person(), $this->yearly($item), $unit);
         $this->assertInstanceOf(ItemWaitlistEntry::class, DB::transaction(fn (): object => $this->app->make(ItemWaitlists::class)->join($this->stored(Item::class)->whereKey($item->id)->sole(), $this->member())));
@@ -153,8 +156,9 @@ final class ItemTagsTest extends IncludedUnitsTestCase
         $this->assertSame($before->json('etag'), $after->json('etag'), 'Its counts are worked out at each read.');
         $this->items->unit($item);
         $this->assertSame($before->json('etag'), $this->callOperation('GET', $read, headers: $as)->assertJsonPath('units', 2)->json('etag'), 'Its count of units is worked out at each read.');
-        $held = $this->callOperation('GET', $rows, headers: $as)->assertStatus(200)->assertJsonPath('items.0.held', true);
-        $this->assertSame($row->json('items.0.etag'), $held->json('items.0.etag'), 'Whether a unit is held is worked out at each read.');
+        $held = $rowOf();
+        $this->assertSame('paid', $held['state'] ?? null);
+        $this->assertSame($row['etag'] ?? null, $held['etag'] ?? null, 'Where a unit stands is worked out at each read.');
     }
 
     public function test_a_term_covered_leaves_the_tag_of_its_holding_and_of_its_unit(): void
@@ -171,15 +175,15 @@ final class ItemTagsTest extends IncludedUnitsTestCase
         $read = '/api/v1/recurringItems/'.$holding->public_id;
         $unit = '/api/v1/itemUnits/'.$this->stored(ItemUnit::class)->whereKey($this->stored(RecurringItem::class)->whereKey($holding->id)->value('item_unit_id'))->value('public_id');
         $before = $this->callOperation('GET', $read, headers: $own)->assertStatus(200)->assertJsonPath('paidThrough', $this->dayOf(20));
-        $unitBefore = $this->callOperation('GET', $unit, headers: $admin)->assertStatus(200)->assertJsonPath('paid', false);
+        $unitBefore = $this->callOperation('GET', $unit, headers: $admin)->assertStatus(200)->assertJsonPath('unit.state', 'overdue');
 
         $this->cover();
 
         $after = $this->callOperation('GET', $read, headers: $own)->assertStatus(200)->assertJsonPath('paidThrough', $this->dayOf(50));
         $this->assertNotSame($before->json('nextDueOn'), $after->json('nextDueOn'));
         $this->assertSame($before->json('etag'), $after->json('etag'), 'Its days paid and its state are worked out at each read.');
-        $unitAfter = $this->callOperation('GET', $unit, headers: $admin)->assertStatus(200)->assertJsonPath('paid', true);
-        $this->assertSame($unitBefore->json('etag'), $unitAfter->json('etag'), 'Whether its unit is paid for is worked out at each read.');
+        $unitAfter = $this->callOperation('GET', $unit, headers: $admin)->assertStatus(200)->assertJsonPath('unit.state', 'paid');
+        $this->assertSame($unitBefore->json('etag'), $unitAfter->json('etag'), 'Where its unit stands is worked out at each read.');
     }
 
     /**

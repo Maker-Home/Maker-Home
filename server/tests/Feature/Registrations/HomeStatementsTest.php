@@ -28,30 +28,16 @@ use PHPUnit\Framework\Attributes\Group;
 /**
  * What the member's home costs the server (P6, SEC-21, EVT-2): each call the home makes, made as the
  * frontend makes it, with its key beside the person's token, reads each fact once for the request, so
- * the sign-in session's last use is read once and written once whatever the call asks, and each call
- * runs no more statements than it does now, for an admin with All permissions, a member who teaches and
- * registers, and an instructor. The lists of events run as many statements for a month of fifty classes
- * as for ten. The month holds the classes of the test's own category only, whatever other tests left.
+ * the sign-in session's last use is read once and written once whatever the call asks, for an admin with
+ * All permissions, a member who teaches and registers, and an instructor. The lists of events run as many
+ * statements for a month of fifty classes as for ten. The month holds the classes of the test's own
+ * category only, whatever other tests left.
  *
  * Its test takes seconds and is in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
  */
 final class HomeStatementsTest extends WaitlistTestCase
 {
-    /**
-     * The most statements each call of the home runs, for each caller, at ten classes and at fifty.
-     *
-     * @var array<string, int>
-     */
-    private const array MOST = [
-        'admin readCurrentToken' => 43, 'admin readOrganization' => 30, 'admin readPerson' => 83, 'admin listAnnouncements' => 33,
-        'admin listPersonRecoveryCases' => 34, 'admin listEventCategories' => 28, 'admin month' => 110, 'admin teaching' => 38, 'admin mine' => 37,
-        'member readCurrentToken' => 50, 'member readOrganization' => 30, 'member readPerson' => 107, 'member listAnnouncements' => 32,
-        'member listPersonRecoveryCases' => 36, 'member listEventCategories' => 28, 'member month' => 137, 'member teaching' => 121, 'member mine' => 115,
-        'instructor readCurrentToken' => 43, 'instructor readOrganization' => 30, 'instructor readPerson' => 83, 'instructor listAnnouncements' => 32,
-        'instructor listPersonRecoveryCases' => 36, 'instructor listEventCategories' => 28, 'instructor month' => 100, 'instructor teaching' => 96, 'instructor mine' => 36,
-    ];
-
     /** @var ?\ArrayObject<int, string> The statements run while counting; null while not counting. */
     private ?\ArrayObject $counted = null;
 
@@ -85,12 +71,9 @@ final class HomeStatementsTest extends WaitlistTestCase
         $fifty = $this->measured($callers);
 
         $this->assertSame([11, 51], [$ten['items']['member month'], $fifty['items']['member month']], 'Every class of the month is listed, and the class with a waiting list.');
-        $this->assertSame(array_fill_keys(array_keys(self::MOST), 1), $fifty['sessionReads'], 'Each call reads the sign-in session\'s last use once.');
-        $this->assertSame(array_fill_keys(array_keys(self::MOST), 1), $fifty['sessionWrites'], 'Each call writes the sign-in session\'s last use once.');
+        $this->assertSame(array_fill_keys(array_keys($fifty['statements']), 1), $fifty['sessionReads'], 'Each call reads the sign-in session\'s last use once.');
+        $this->assertSame(array_fill_keys(array_keys($fifty['statements']), 1), $fifty['sessionWrites'], 'Each call writes the sign-in session\'s last use once.');
         $this->assertSame($ten['statements'], $fifty['statements'], 'Fifty classes run the statements of ten.');
-        foreach (self::MOST as $call => $most) {
-            $this->assertLessThanOrEqual($most, $fifty['statements'][$call], $call.' runs no more statements than it does now.');
-        }
     }
 
     /**

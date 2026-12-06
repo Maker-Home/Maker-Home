@@ -507,6 +507,9 @@ final class PersonPageTest extends AdminTestCase
 
     public function test_an_imported_person_is_brought_up_to_date_on_the_spot_and_a_run_under_way_is_refused(): void
     {
+        // The answer's moment and the one the page is held to are read from one stopped clock, so a minute
+        // that turns between them changes neither.
+        $this->freezeTime();
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersImportRefreshCreate, PermissionKey::MembersImportRefreshView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['inChargeElsewhere' => true, 'importedAt' => self::at('-2 hours')]));
         $this->api->answer('POST', self::PERSON.'/importRefreshes', 202, self::importRun());

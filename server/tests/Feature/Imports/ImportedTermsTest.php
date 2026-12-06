@@ -17,6 +17,7 @@ use App\Enums\Memberships\Standing;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
+use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Services\Imports\ImportedTerms;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
@@ -135,7 +136,7 @@ final class ImportedTermsTest extends ImportsTestCase
         $again = $this->importFrom($source);
 
         $this->assertSame($written, $this->periodRows($membership), 'The same days are derived, so nothing is written.');
-        $this->assertSame(0, $this->rows('membership_period_corrections'));
+        $this->assertSame(0, $this->stored(MembershipPeriodCorrection::class)->whereIn('membership_period_id', $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->select('id'))->count(), 'None of its terms is corrected.');
         $this->assertSame([], array_values(array_filter($this->differencesOf($again), static fn (array $line): bool => $line[0] === ImportType::Memberships->value)));
 
         $this->held->clear($source->name());

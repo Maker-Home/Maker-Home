@@ -68,7 +68,7 @@ final class CallerFixture
     /** What the fixture calls the authenticator app it sets up. */
     public const string AUTHENTICATOR_NAME = 'Sample phone';
 
-    /** @var array<int, array{id: string, secret: string, step: int}> The app the fixture set up for each person, by row key, with the last time step whose code it used. */
+    /** @var array<int, array{id: string, secret: string, step: int, sent: list<string>}> The app the fixture set up for each person, by row key, with the last time step whose code it used and every code it sent. */
     private array $apps = [];
 
     /**
@@ -295,10 +295,15 @@ final class CallerFixture
         if ($app === null || $app['step'] > $now || $this->factors->findAuthenticator($person, $app['id']) === null) {
             $app = $this->newAuthenticator($person, $now);
         }
-        $step = max($now, $app['step'] + 1);
-        $this->apps[$person->id] = ['id' => $app['id'], 'secret' => $app['secret'], 'step' => $step];
+        // Each code is good once, and an app's code for one time step is now and then the same six digits as
+        // its code for another, so a code the app sent before, its set-up's among them, is refused as used:
+        // the fixture then sets up another app, as a person would scan a new one.
+        while (in_array($code = $this->codes->oathTotp($app['secret'], max($now, $app['step'] + 1)), $app['sent'], true)) {
+            $app = $this->newAuthenticator($person, $now);
+        }
+        $this->apps[$person->id] = ['id' => $app['id'], 'secret' => $app['secret'], 'step' => max($now, $app['step'] + 1), 'sent' => [...$app['sent'], $code]];
 
-        return $this->codes->oathTotp($app['secret'], $step);
+        return $code;
     }
 
     /**
@@ -307,7 +312,7 @@ final class CallerFixture
      *
      * @param  Person  $person  The person.
      * @param  int  $now  The time step now.
-     * @return array{id: string, secret: string, step: int}
+     * @return array{id: string, secret: string, step: int, sent: list<string>} The app, with its set-up's code as sent.
      *
      * @throws \LogicException When the app is refused.
      */
@@ -319,7 +324,7 @@ final class CallerFixture
             throw new \LogicException('The fixture\'s authenticator app was refused: '.$setUp->devMessage);
         }
 
-        return ['id' => $setUp->id->value, 'secret' => $secret, 'step' => $now];
+        return ['id' => $setUp->id->value, 'secret' => $secret, 'step' => $now, 'sent' => [$this->codes->oathTotp($secret, $now)]];
     }
 
     /**

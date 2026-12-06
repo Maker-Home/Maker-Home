@@ -103,12 +103,14 @@ final readonly class AccountPaymentsInclude implements RecordInclude
     }
 
     /**
-     * Sixteen: the page, and each payment's receipt and each fact its rows name, read once for the whole page. Two more count the list's total.
+     * Nineteen: two count the list's total, then the page, and each payment's receipt and each fact its rows
+     * name, read once for the whole page, three of them the totals of the refunds where a payment on the page
+     * was refunded.
      */
     #[\Override]
     public function statements(): int
     {
-        return 16;
+        return 19;
     }
 
     /**

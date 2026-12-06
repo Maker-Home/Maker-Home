@@ -31,8 +31,9 @@ final class ReadClientNeighborsTest extends SignInTestCase
 
     public function test_the_clients_on_either_side_are_those_beside_it_on_the_lists_own_pages(): void
     {
+        $this->afterEveryClientOnRecord();
         [, $viewer] = $this->holding([Permission::SystemClientView]);
-        $made = [$this->callers->client()['client'], $this->callers->client()['client'], $this->callers->client()['client']];
+        $made = [$this->newestClient(), $this->newestClient(), $this->newestClient()];
 
         $walked = $this->assertStepsAsListed($viewer, $this->idsOf($made), 'a viewer');
 
@@ -45,6 +46,7 @@ final class ReadClientNeighborsTest extends SignInTestCase
 
     public function test_every_type_of_caller_the_list_answers_steps_through_it_and_every_caller_it_refuses_is_refused_in_the_same_words_and_counted_the_same(): void
     {
+        $this->afterEveryClientOnRecord();
         $through = $this->callers->client();
         [$person, $asViewer] = $this->holding([Permission::SystemClientView], $through);
         $answered = [
@@ -62,7 +64,7 @@ final class ReadClientNeighborsTest extends SignInTestCase
             'a personal token narrowed to reading members, of a person who holds the permission' => [$narrowed, 403],
         ];
         // The clients stepped through are made last, so they are the newest.
-        $made = [$this->callers->client()['client'], $this->callers->client()['client']];
+        $made = [$this->newestClient(), $this->newestClient()];
         foreach ($answered as $who => $headers) {
             $walked = $this->assertStepsAsListed($headers, $this->idsOf($made), $who);
             $this->assertSame(array_reverse($this->idsOf($made)), array_values(array_intersect($walked, $this->idsOf($made))), "{$who} steps through the clients the list gives them.");
@@ -97,6 +99,29 @@ final class ReadClientNeighborsTest extends SignInTestCase
         foreach (['cursor' => 'abc', 'limit' => '2', 'returnTotalSize' => 'true'] as $field => $value) {
             $this->callOperation('GET', "{$path}?{$field}={$value}", headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
+    }
+
+    /**
+     * Move the test's time past the newest client on record, so the clients the test makes are the newest and
+     * the list starts with them: other tests leave clients of theirs, some made at a time they moved ahead of
+     * the machine's clock, and a walk past all of those would meet the rate limit.
+     */
+    private function afterEveryClientOnRecord(): void
+    {
+        $newest = DB::table('oauth_clients')->max('created_at');
+        if (is_string($newest) && CarbonImmutable::parse($newest)->greaterThanOrEqualTo(CarbonImmutable::now())) {
+            $this->travelTo(CarbonImmutable::parse($newest)->addSecond());
+        }
+    }
+
+    /**
+     * A client made a second after the last, so the list, the newest first, places it before every other.
+     */
+    private function newestClient(): Client
+    {
+        $this->travel(1)->seconds();
+
+        return $this->callers->client()['client'];
     }
 
     /**

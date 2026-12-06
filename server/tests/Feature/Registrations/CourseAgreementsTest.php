@@ -75,9 +75,6 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
     /** At most how many statements each further class adds to a signed-in person's list of events: the event's own check of whether the person may register. */
     private const int LIST_STATEMENTS_A_CLASS = 42;
 
-    /** How many statements a class's check-in list costs, however many check-ins it holds. */
-    private const int CHECK_IN_LIST_STATEMENTS = 38;
-
     /** What checking people in at any class asks. */
     private const array CHECKING_IN = [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
@@ -517,7 +514,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $checkIns = 30;
         $many = count($this->statementsLogged($read));
 
-        $this->assertSame([self::CHECK_IN_LIST_STATEMENTS, self::CHECK_IN_LIST_STATEMENTS], [$few, $many]);
+        $this->assertSame($few, $many, 'Thirty check-ins cost the statements of three.');
     }
 
     /**

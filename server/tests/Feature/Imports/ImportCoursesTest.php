@@ -299,6 +299,10 @@ final class ImportCoursesTest extends ImportsTestCase
         $token = $this->ids->next()->value;
         $this->callers->accept($token, $this->app->make(CallerFixture::class)->caller($admin));
         $as = ['Authorization' => 'Bearer '.$token];
+        // The class has no place, so it would ask what the areas at the top list, which other tests leave;
+        // this test is of what completing it grants, so its course asks no place's agreements.
+        $course = $this->stored(Course::class)->whereKey($class->course_id)->sole();
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['agreementsAsked' => false], $as)->assertStatus(200);
         $this->travelTo($meeting->starts_at);
 
         foreach ([$holder, $newcomer] as $person) {
