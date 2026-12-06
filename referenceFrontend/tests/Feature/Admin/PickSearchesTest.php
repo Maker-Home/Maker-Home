@@ -113,6 +113,6 @@ final class PickSearchesTest extends AdminScreenTestCase
     private static function document(string $word, string $title, ?array $signing, ?string $retiredAt = null): array
     {
         return ['id' => A::id($word), 'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'title' => $title, 'audience' => null, 'audienceInUse' => true, 'inMenu' => true, 'signing' => $signing, 'version' => 1,
-            'changedAt' => A::MOMENT, 'retiredAt' => $retiredAt, 'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true]];
+            'changedAt' => A::MOMENT, 'retiredAt' => $retiredAt, 'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true]];
     }
 }

@@ -68,7 +68,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     {
         return ['id' => A::id('page'), 'etag' => '"rfc7b2ede966456b3d0dbb0385a735411"', 'title' => 'Sample shop rules', 'body' => "# Before you start\nRead *all* of it.\n",
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true], 'audienceInUse' => true,
+            'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true,
             'files' => [self::file('rulesFile', 'rules.pdf', 'pdf'), self::file('mapFile', 'map.png', 'png')], ...$fields];
     }
 
@@ -97,7 +97,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     private static function heading(string $word, string $title, ?array $audience, array $fields = []): array
     {
         return ['id' => A::id($word), 'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'title' => $title, 'audience' => $audience, 'audienceInUse' => true, 'inMenu' => true, 'signing' => null, 'version' => 1, 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true], ...$fields];
+            'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], ...$fields];
     }
 
     /**
@@ -227,7 +227,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['messages.document.view']);
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false]]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
 
         $list = $this->get('/admin/documents');
         $page = $this->get('/admin/documents/'.A::id('page'));
@@ -273,7 +273,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->sessionId, self::MANAGER));
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([self::heading('rules', 'Sample shop rules', null)]));
         // While the role's powers do not count, the server answers that the person may change nothing.
-        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false]]));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
         $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
 
         foreach (['/admin/documents', '/admin/documents/'.A::id('page')] as $path) {
@@ -757,6 +757,47 @@ final class DocumentsScreensTest extends AdminScreenTestCase
             'The document is read with its versions included, and the lists Who can read it is chosen from in the next round.');
         $this->assertSame('versions', $this->api->callsTo('GET', '/api/v1/documents/'.A::id('page'))[0]['query']['include'] ?? null);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/'.A::id('page').'/versions'), 'No list is read for the first page.');
+    }
+
+    public function test_delete_is_offered_on_a_version_nobody_signed_and_drawn_disabled_with_why_on_a_signed_and_the_current_one(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $shown = url('/admin/documents/'.A::id('page'));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([self::version(1, ['signed' => true]), self::version(2, ['signed' => false]), self::version(3, ['signed' => false])]));
+        $this->api->answer('DELETE', '/api/v1/documents/'.A::id('page').'/versions/2', 204, null);
+
+        $versions = InPlace::part((string) $this->get($shown)->assertOk()->getContent(), ShowDocument::VERSIONS);
+        $this->call('DELETE', '/admin/documents/'.A::id('page').'/versions/2', [], [], [], InPlace::pressed(ShowDocument::VERSIONS, $shown))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $shown);
+
+        $this->assertMatchesRegularExpression('#disabled="" title="Signed" data-testid="deleteVersion">Delete#', $versions);
+        $this->assertMatchesRegularExpression('#disabled="" title="Current" data-testid="deleteVersion">Delete#', $versions);
+        $this->assertStringContainsString('action="'.url('/admin/documents/'.A::id('page').'/versions/2').'"', $versions);
+        $this->assertSame(1, substr_count($versions, 'data-mh-confirm-action=""'), 'Only version 2 can be deleted.');
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/documents/'.A::id('page').'/versions/2'));
+    }
+
+    public function test_versions_before_the_current_one_and_the_three_before_it_fold_under_show_older(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['version' => 6]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list(array_map(static fn (int $number): array => self::version($number), range(1, 6))));
+
+        $versions = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), ShowDocument::VERSIONS);
+
+        $folded = strpos($versions, 'data-testid="olderVersions"');
+        $inView = strpos($versions, 'aria-label="Versions"');
+        $this->assertIsInt($folded);
+        $this->assertIsInt($inView);
+        $older = substr($versions, $folded, $inView - $folded);
+        $after = substr($versions, $inView);
+        $this->assertMatchesRegularExpression('#^data-testid="olderVersions">\s*<summary[^>]*>Show older versions \(2\)</summary>.*Version 1<.*Version 2<#s', $older);
+        $this->assertStringNotContainsString('Version 3<', $older);
+        foreach ([3, 4, 5, 6] as $number) {
+            $this->assertStringContainsString('Version '.$number.'<', $after, 'Version '.$number.' stays in view.');
+        }
+        $this->assertStringNotContainsString('Version 2<', $after);
     }
 
     public function test_the_versions_pager_reads_a_later_page_on_the_pages_own_address(): void

@@ -49,17 +49,21 @@
     (a ShownRefusal where it was refused, said in the card) and $cursor its cursor. Each row is a link to the
     version, read only, keeping the list's address, with the title it gave the document, how many files the
     document held, who made it and when, a badge PDF after the title of a version given as a PDF, and for an
-    agreement the day by which everyone who signed an earlier version must sign it, where it asks that. Its
-    pager redraws the card alone (ShowDocument::VERSIONS).
+    agreement the day by which everyone who signed an earlier version must sign it, where it asks that, and
+    Delete (admin.documents.versionRow). On the page that holds the current version, the versions before the
+    current one and the ShowDocument::NEWEST_SHOWN - 1 before it are folded under Show older versions, a
+    <details> as the kit folds what would make a card long, so it opens in place with script off. Its pager
+    redraws the card alone (ShowDocument::VERSIONS), and so does a version deleted, the row then gone and
+    nothing said; a refusal of a delete stands in the card, above the rows.
 --}}
 @use('App\Support\Admin\RecordTags')
 @use('App\Support\Kit\NoPermission')
+@use('App\Http\Controllers\Admin\Documents\DeleteDocumentVersion')
 @use('App\Http\Controllers\Admin\Documents\DocumentForm')
 @use('App\Http\Controllers\Admin\Documents\DocumentInput')
 @use('App\Http\Controllers\Admin\Documents\DocumentWords')
 @use('App\Http\Controllers\Admin\Documents\RetireDocument')
 @use('App\Http\Controllers\Admin\Documents\ShowDocument')
-@use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Api\ShownRefusal')
 @php
@@ -260,29 +264,31 @@
                 <div class="card-body pb-0">
                     <p class="text-secondary" data-testid="versionsLine">Every change to the text or the files is a version, with who made it. The document stands at version {{ $document->version }}.</p>
                 </div>
+                @if ($faults->refusalFor(DeleteDocumentVersion::FORM) !== null)
+                    <div class="card-body pb-0">@include('admin.shared.formRefusal', ['form' => DeleteDocumentVersion::FORM])</div>
+                @endif
                 @if ($versions instanceof ShownRefusal)
                     <div class="card-body"><x-refusal :refusal="$versions" /></div>
                 @elseif ($versions->items === [])
                     <x-empty testid="noVersions">No version on this page of the list.</x-empty>
                 @else
-                    <x-table label="Versions" :headings="$agreement ? ['Version', 'Title', 'Files', 'Made by', 'Saved', 'Sign again by'] : ['Version', 'Title', 'Files', 'Made by', 'Saved']">
-                        @foreach ($versions->items as $version)
-                            <tr data-testid="versionRow">
-                                <td><a href="{{ route('admin.documents.version', ['documentId' => $document->id, 'versionNumber' => $version->number, ...$fromList]) }}">Version {{ $version->number }}</a></td>
-                                <td>{{ $version->title }}@if ($version->bodyFormat === \App\ApiClient\DocumentBodyFormat::Pdf) <x-status tone="neutral" data-testid="versionPdf">PDF</x-status>@endif</td>
-                                <td>{{ count($version->files) }}</td>
-                                <td>
-                                    @if ($version->madeByPersonId !== null)
-                                        <a href="{{ route('admin.people.show', ['personId' => $version->madeByPersonId]) }}">Who made it</a>
-                                    @elseif ($version->madeByIntegrationKey !== null)
-                                        {{ $version->madeByIntegrationKey->name }}
-                                    @endif
-                                </td>
-                                <td><x-moment :at="$version->createdAt" /></td>
-                                @if ($agreement)
-                                    <td data-testid="versionSignAgainBy">{{ $version->signAgainBy === null ? '' : MembershipWords::day($version->signAgainBy) }}</td>
-                                @endif
-                            </tr>
+                    @php
+                        [$older, $newest] = ShowDocument::folded($versions->items, $document->version);
+                        $headings = $agreement ? ['Version', 'Title', 'Files', 'Made by', 'Saved', 'Sign again by', 'Actions'] : ['Version', 'Title', 'Files', 'Made by', 'Saved', 'Actions'];
+                    @endphp
+                    @if ($older !== [])
+                        <details class="card-body py-2" data-testid="olderVersions">
+                            <summary class="link-primary">Show older versions ({{ count($older) }})</summary>
+                            <x-table label="Older versions" :headings="$headings" actions>
+                                @foreach ($older as $version)
+                                    @include('admin.documents.versionRow')
+                                @endforeach
+                            </x-table>
+                        </details>
+                    @endif
+                    <x-table label="Versions" :headings="$headings" actions>
+                        @foreach ($newest as $version)
+                            @include('admin.documents.versionRow')
                         @endforeach
                     </x-table>
                 @endif

@@ -13942,6 +13942,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Delete a version of a document.
+     *
+     * `DELETE /api/v1/documents/{documentId}/versions/{documentVersionNumber}`, permission messages.documentVersion.delete.
+     *
+     * @param  string  $documentId  The document's id.
+     * @param  string  $documentVersionNumber  The number of a version of the document, from 1.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function deleteDocumentVersion(string $documentId, string $documentVersionNumber): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/documents/{documentId}/versions/{documentVersionNumber}', ['{documentId}' => rawurlencode((string) $documentId), '{documentVersionNumber}' => rawurlencode((string) $documentVersionNumber)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
      * Fetch a file as a version of a document held it.
      *
      * `GET /api/v1/documents/{documentId}/versions/{documentVersionNumber}/files/{documentFileId}`, public.

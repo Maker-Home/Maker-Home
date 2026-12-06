@@ -16,6 +16,7 @@ use App\Support\Secrets\Keyring;
 use App\Support\Secrets\UnreadableSecret;
 use App\Support\Settings\StoredSecret;
 use Illuminate\Database\Query\Builder;
+use Psr\Log\LoggerInterface;
 
 /**
  * What was typed for each purchase not yet completed (docs/design.md PAY-2, SEC-64, LOG-3): one row for an
@@ -41,10 +42,12 @@ final readonly class PurchaseDetailsStore implements ReencryptableStore
     /**
      * @param  WorkingStore  $working  The one way a working table is written.
      * @param  Keyring  $keyring  Encrypts what is kept.
+     * @param  LoggerInterface  $log  Says when what is kept for an open purchase cannot be read.
      */
     public function __construct(
         private WorkingStore $working,
         private Keyring $keyring,
+        private LoggerInterface $log,
     ) {}
 
     /**
@@ -83,6 +86,57 @@ final readonly class PurchaseDetailsStore implements ReencryptableStore
         $stored = $this->working->table(WorkingTable::PurchaseDetails)->where('purchase_id', $purchase->id)->value('encrypted_details');
 
         return is_string($stored) ? self::decode($this->keyring->decrypt(self::purpose(), $stored)) : null;
+    }
+
+    /**
+     * Whether a purchase still open keeps a signature of one version of an agreement, given before its person is on
+     * record and recorded only when the purchase completes (AGR-1, AGR-2): such a version counts as signed, so it is
+     * not deleted from under the checkout. A purchase is open while it is not completed, canceled or unfulfilled,
+     * and it has not run out, or a checkout of it can still be paid, or a charge of it is not yet settled; one that
+     * ended so can no longer record the signature. Only the open purchases' details are read and decrypted, which
+     * are few and short-lived, since what is kept is encrypted and cannot be asked by version in the database. What
+     * is kept for an open purchase that does not decrypt with the keys this process holds may hold the signature, so
+     * the version counts as signed, with a line in the log, and never fails the call.
+     *
+     * @param  string  $documentId  The agreement's public id.
+     * @param  int  $versionNumber  The version's number.
+     * @param  \DateTimeInterface  $now  Now.
+     */
+    public function signedInOpenPurchase(string $documentId, int $versionNumber, \DateTimeInterface $now): bool
+    {
+        $moment = $now->format(self::MOMENT_FORMAT);
+        $unsettled = [PaymentsChargeState::Ordered->value, PaymentsChargeState::Sending->value, PaymentsChargeState::Pending->value];
+        $kept = $this->working->table(WorkingTable::PurchaseDetails)
+            ->whereIn('purchase_id', static function (Builder $open) use ($moment, $unsettled): void {
+                $open->from('purchases')->select('purchases.id')->whereNull('purchases.completed_at')->whereNull('purchases.canceled_at')->whereNull('purchases.unfulfilled_reason')
+                    ->where(static function (Builder $running) use ($moment, $unsettled): void {
+                        $running->where('purchases.expires_at', '>', $moment)
+                            ->orWhereExists(static function (Builder $payable) use ($moment): void {
+                                $payable->from('checkouts')->whereColumn('checkouts.purchase_id', 'purchases.id')->whereNull('checkouts.completed_at')
+                                    ->whereRaw('coalesce(checkouts.expires_at, purchases.expires_at) >= ?', [$moment]);
+                            })
+                            ->orWhereExists(static function (Builder $charging) use ($unsettled): void {
+                                $charging->from('checkouts')->join('charges', 'charges.public_id', '=', 'checkouts.charge_reference')
+                                    ->whereColumn('checkouts.purchase_id', 'purchases.id')->whereIn('charges.state', $unsettled);
+                            });
+                    });
+            })->orderBy('purchase_id')->pluck('encrypted_details', 'purchase_id');
+        foreach ($kept as $purchaseId => $stored) {
+            try {
+                $details = self::decode($this->keyring->decrypt(self::purpose(), (string) $stored));
+            } catch (UnreadableSecret) {
+                $this->log->warning('What is kept for an open purchase could not be read, so the version is kept as signed', ['purchaseId' => Purchase::query()->whereKey((int) $purchaseId)->value('public_id'), 'documentId' => $documentId, 'versionNumber' => $versionNumber]);
+
+                return true;
+            }
+            foreach ($details->signatures as $signature) {
+                if ($signature->documentId === $documentId && $signature->versionNumber === $versionNumber) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

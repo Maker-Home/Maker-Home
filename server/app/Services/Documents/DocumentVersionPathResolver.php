@@ -11,7 +11,9 @@ use App\Support\Documents\DocumentForAudience;
 
 /**
  * Resolves `documentVersionNumber` in a path (docs/design.md CNT-4): a version of the document the path named
- * before it, by its number. A number of the wrong shape, or one the document has no version of, is not found.
+ * before it, by its number. A number of the wrong shape, or one the document has no version of, is not found. The
+ * version says whether its document must be signed and whose stewards write it, as a file of the document does,
+ * so whoever writes the document writes its versions.
  */
 final readonly class DocumentVersionPathResolver implements PathRecordResolver
 {
@@ -37,7 +39,9 @@ final readonly class DocumentVersionPathResolver implements PathRecordResolver
             return null;
         }
 
-        return $this->book->findVersion(DocumentForAudience::documentOf($named), (int) $value);
+        $document = DocumentForAudience::documentOf($named);
+
+        return $this->book->findVersion($document, (int) $value)?->namedOn($document->mustBeSigned(), $document);
     }
 
     /**

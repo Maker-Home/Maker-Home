@@ -8,6 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Document;
 use App\ApiClient\DocumentBodyFormat;
 use App\ApiClient\DocumentFile;
+use App\ApiClient\DocumentVersion;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
@@ -63,7 +64,9 @@ use Illuminate\Http\Response;
  * once, reading the list from the card (`data-mh-document-files`). An agreement holds files as any document
  * does. A link holds no file, and draws no card, its part left empty.
  * Versions lists every version, the first first, a page of the API's list at a time (listDocumentVersions),
- * each a link to the version; its pager redraws the list alone ({@see self::VERSIONS}).
+ * each a link to the version, with the older ones folded ({@see self::folded()}) and Delete on each, drawn
+ * disabled with why on the current version and a signed one ({@see DeleteDocumentVersion}); its pager and a
+ * delete redraw the list alone ({@see self::VERSIONS}).
  *
  * The page reads who is calling first, then, in one round, the organization, the document and the page of
  * its versions ({@see DocumentScreen::openedWithVersions()}), then the list's neighbors where the address
@@ -106,6 +109,9 @@ final readonly class ShowDocument
     /** The query field of the cursor of the page of the versions. */
     public const string CURSOR = 'cursor';
 
+    /** How many versions stay in view on the page that holds the current one: the current and those just before it. */
+    public const int NEWEST_SHOWN = 4;
+
     /**
      * @param  DocumentScreen  $screen  Whether the screen opens for the person, the document's read, whether their roles manage it, and where its head leads back to.
      * @param  DocumentAudiences  $audiences  The plans, roles and certifications to choose from.
@@ -128,6 +134,26 @@ final readonly class ShowDocument
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
+
+    /**
+     * A page of the versions split for the card: on the page that holds the current version, those before the
+     * current one and the {@see NEWEST_SHOWN} - 1 before it, folded under Show older versions, and the rest in
+     * view; on any other page, which the person paged to, none folded (AGR-1).
+     *
+     * @param  list<DocumentVersion>  $versions  The page, the first first.
+     * @param  int  $current  The number of the version the document stands at.
+     * @return array{list<DocumentVersion>, list<DocumentVersion>} The folded, then those in view.
+     */
+    public static function folded(array $versions, int $current): array
+    {
+        $at = array_find_key($versions, static fn (DocumentVersion $version): bool => $version->number === $current);
+        if ($at === null) {
+            return [[], $versions];
+        }
+        $from = max(0, $at - self::NEWEST_SHOWN + 1);
+
+        return [array_slice($versions, 0, $from), array_slice($versions, $from)];
+    }
 
     /**
      * The list a document's page was opened from, as its address carries it ({@see Stepping}), so a page a

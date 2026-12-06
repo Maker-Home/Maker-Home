@@ -10,6 +10,7 @@ use App\Enums\Documents\DocumentBodyFormat;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Format;
 use App\Support\Contract\References;
+use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
@@ -19,7 +20,7 @@ use App\Support\PublicId;
  * version. A version is never changed. A change to the document's
  * files is a version too: it says what the version before it says, and lists the files after the change.
  */
-final readonly class DocumentVersion
+final readonly class DocumentVersion implements ShownForRecord
 {
     /**
      * @param  PublicId  $documentId  The document's id.
@@ -47,6 +48,13 @@ final readonly class DocumentVersion
      *                                sign this one. From that day, in the organization's time zone, a signature of
      *                                an earlier version no longer counts. Null where earlier signatures still count.
      * @param  \DateTimeInterface  $createdAt  When it was made.
+     * @param  bool  $signed  Whether anyone has signed it, whatever has become of the signature since. A signed
+     *                        version is never deleted, and one nobody signed may be, but for the current one
+     *                        (deleteDocumentVersion). Given to a caller who reads every document or who may delete
+     *                        a version of this one, whoever manages agreements and a certification's stewards
+     *                        among them, as the document is asked.
+     * @param  ?object  $document  The document as a path names it, which a field shown with a permission is asked of;
+     *                             not part of the answer.
      */
     public function __construct(
         public PublicId $documentId,
@@ -61,5 +69,16 @@ final readonly class DocumentVersion
         #[References('integrationKey')] public ?Reference $madeByIntegrationKey,
         #[Format(StringFormat::Date)] public ?string $signAgainBy,
         public \DateTimeInterface $createdAt,
+        #[ShownWith(Permission::MessagesDocumentView, Permission::MessagesDocumentVersionDelete, Permission::MessagesDocumentVersionMineDelete)] public bool $signed,
+        private ?object $document = null,
     ) {}
+
+    /**
+     * The document, as a path names it: the fields shown with a permission are asked of it.
+     */
+    #[\Override]
+    public function shownFor(): ?object
+    {
+        return $this->document;
+    }
 }

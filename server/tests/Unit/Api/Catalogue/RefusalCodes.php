@@ -122,6 +122,8 @@ final class RefusalCodes
         'documentIsPdf' => 409,
         'documentIsLink' => 409,
         'documentInUse' => 409,
+        'documentVersionCurrent' => 409,
+        'documentVersionSigned' => 409,
         'channelNeeded' => 422,
         'consentNeeded' => 422,
         'phoneNotConfirmed' => 422,

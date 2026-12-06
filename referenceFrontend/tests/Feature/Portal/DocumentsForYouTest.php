@@ -158,7 +158,7 @@ final class DocumentsForYouTest extends PortalTestCase
         $items = [];
         for ($at = 1; $at <= $count; $at++) {
             $items[] = ['id' => A::id('menu'.$at), 'etag' => '"r'.md5('menu'.$at).'"', 'title' => 'Menu document '.$at, 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
-                'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false]];
+                'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]];
         }
         $this->api->answer('GET', '/api/v1/documents', 200, A::list($items));
     }

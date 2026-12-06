@@ -553,6 +553,7 @@ final class OperationPermissions
         'listDocumentVersions' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MessagesDocumentView, PermissionKey::MessagesDocumentMineView]],
         'publishDocumentVersion' => ['permission' => PermissionKey::MessagesDocumentVersionCreate, 'public' => false, 'for' => [Relationship::AgreementManager, Relationship::CertificationSteward], 'forEach' => [], 'alsoAsks' => []],
         'readDocumentVersion' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MessagesDocumentView, PermissionKey::MessagesDocumentMineView]],
+        'deleteDocumentVersion' => ['permission' => PermissionKey::MessagesDocumentVersionDelete, 'public' => false, 'for' => [Relationship::AgreementManager, Relationship::CertificationSteward], 'forEach' => [], 'alsoAsks' => []],
         'readDocumentVersionFile' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MessagesDocumentView, PermissionKey::MessagesDocumentMineView]],
         'readDocumentVersionPdf' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MessagesDocumentView, PermissionKey::MessagesDocumentMineView]],
         'listBroadcasts' => ['permission' => PermissionKey::MessagesBroadcastView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

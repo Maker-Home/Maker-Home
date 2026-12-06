@@ -11,6 +11,7 @@ use App\Enums\Documents\DocumentBodyFormat;
 use App\Enums\Files\StoredFileType;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentFile;
+use App\Models\Documents\DocumentVersion;
 use App\Models\Documents\DocumentVersionFile;
 use App\Models\Files\StoredFile;
 use App\Services\Files\StoredFiles;
@@ -37,9 +38,11 @@ use Illuminate\Database\ConnectionResolverInterface;
  * document's next version, with who made it and the files it then holds ({@see DocumentVersions}). A version
  * keeps its files whole: nothing here removes a stored file, so the one replaced, and one taken off, stays with
  * every version that held it, and is read through that version ({@see downloadOfVersion()}). Taking a file off
- * deletes its document file alone. A retired document takes no file, and retiring a document deletes every
- * document file it has ({@see removeAllOf()}). The storage plugin is asked to put a file and to open one, never
- * to remove one.
+ * deletes its document file alone. A version nobody signed that is deleted by its own rule (AGR-1) takes with it
+ * what it held, and each stored file that neither the document nor another version still holds
+ * ({@see removeHeldBy()}). A retired document takes no file, and retiring a document deletes every
+ * document file it has ({@see removeAllOf()}). The storage plugin is asked to put a file and to open one, and
+ * to remove one only when a version nobody signed is deleted and nothing else holds the file.
  */
 final readonly class DocumentFiles
 {
@@ -180,6 +183,34 @@ final readonly class DocumentFiles
         foreach (DocumentFile::query()->where('document_id', $document->id)->orderBy('id')->lockForUpdate()->get() as $file) {
             $file->delete();
             $removed++;
+        }
+
+        return $removed;
+    }
+
+    /**
+     * Remove what a version held, inside the transaction that removes the version by its own rule (AGR-1), which
+     * holds the document's lock: each file it held, and each stored file among them that neither the document nor
+     * another of its versions still holds, so no bytes are left that nothing reaches.
+     *
+     * @param  Document  $document  The version's document, locked.
+     * @param  DocumentVersion  $version  The version, being removed ({@see DocumentVersion::removeUnderRule()}).
+     * @return int How many stored files were removed.
+     */
+    public function removeHeldBy(Document $document, DocumentVersion $version): int
+    {
+        $stored = [];
+        foreach (DocumentVersionFile::query()->where('document_version_id', $version->id)->orderBy('id')->lockForUpdate()->get() as $file) {
+            $stored[$file->stored_file_id] = true;
+            $file->removeWithVersion($version);
+        }
+        $removed = 0;
+        foreach (StoredFile::query()->whereKey(array_keys($stored))->orderBy('id')->get() as $file) {
+            $held = DocumentFile::query()->where('stored_file_id', $file->id)->exists()
+                || DocumentVersionFile::query()->where('stored_file_id', $file->id)->exists();
+            if (! $held && $this->files->remove(self::PURPOSE, $document, $file->public_id) === true) {
+                $removed++;
+            }
         }
 
         return $removed;

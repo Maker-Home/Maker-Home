@@ -19,6 +19,7 @@ use App\Models\Files\StoredFile;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RecordPermissions;
+use App\Services\Purchases\PurchaseDetailsStore;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
@@ -78,6 +79,9 @@ use Psr\Clock\ClockInterface;
  * read it as they write it, whoever it is for, and neither retire it nor put it in the menu, which is the
  * admins' who manage documents.
  *
+ * A version nobody has signed and that is not current may be deleted, and a signed one never is
+ * ({@see deleteVersion()}).
+ *
  * Retiring a document removes its files and keeps the document and every version of it: it is shown to nobody
  * then but the admins who read every document, and is changed no more. Where it held files, taking them off is a
  * version of its own. A document retired already is answered as it is.
@@ -93,6 +97,9 @@ final readonly class DocumentBook
     /** Publishing a version of a document, by its key for every record and its mine twin. */
     public const array PUBLISH = [Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentVersionMineCreate];
 
+    /** Deleting a version of a document nobody signed, by its key for every record and its mine twin (AGR-1). */
+    public const array DELETE_VERSION = [Permission::MessagesDocumentVersionDelete, Permission::MessagesDocumentVersionMineDelete];
+
     /** Retiring a document, by its key for every record and its mine twin. */
     public const array RETIRE = [Permission::MessagesDocumentDelete, Permission::MessagesDocumentMineDelete];
 
@@ -100,7 +107,7 @@ final readonly class DocumentBook
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Documents the lists.
      * @param  PeopleSets  $sets  The sets an audience may name.
-     * @param  DocumentFiles  $files  Removes a retired document's files, and lists a document's files for a version.
+     * @param  DocumentFiles  $files  Removes a retired document's files, lists a document's files for a version, and removes what a deleted version held.
      * @param  DocumentVersions  $versions  Writes and reads the versions, and reads who may read a document.
      * @param  ClockInterface  $clock  The time a document is retired.
      * @param  PermissionAnswer  $permissions  Whether a caller reads every document, or reaches one for a set.
@@ -109,11 +116,12 @@ final readonly class DocumentBook
      * @param  MembershipDays  $days  Today, in the organization's days, from which a document holds memberships.
      * @param  DocumentLocks  $locks  The lock every change to a document takes, which asks the caller again.
      * @param  HookAnnouncer  $hooks  Announces a version of an agreement published.
-     * @param  AgreementDocuments  $agreements  Whether an agreement is signed, or asked, still, and who signed a version.
+     * @param  AgreementDocuments  $agreements  Whether an agreement is signed, or asked, still, who signed a version, and whether anyone did.
      * @param  RefusedPermissions  $refused  Counts a steward refused what only an admin who manages documents does.
      * @param  AttachedDocuments  $attached  The courses and certifications that carry a document, and whose stewards write it.
      * @param  ReadableDocuments  $readable  Which documents a caller reads by their audience.
-     * @param  DocumentVersionPdfs  $pdfs  Keeps and reads the PDF of a version given as one.
+     * @param  DocumentVersionPdfs  $pdfs  Keeps, reads and removes with its version the PDF of a version given as one.
+     * @param  PurchaseDetailsStore  $purchaseDetails  Whether a purchase still open has signed a version.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -133,6 +141,7 @@ final readonly class DocumentBook
         private AttachedDocuments $attached,
         private ReadableDocuments $readable,
         private DocumentVersionPdfs $pdfs,
+        private PurchaseDetailsStore $purchaseDetails,
     ) {}
 
     /**
@@ -435,6 +444,51 @@ final readonly class DocumentBook
     }
 
     /**
+     * Delete a version of a document that nobody has signed and that is not current (AGR-1), under the document's
+     * lock, which signing takes as well, so no signature of it is recorded meanwhile; asked of whoever may delete
+     * a version of the document as it now stands, built in for whoever writes it as publishing one is. A version a purchase still open has signed counts as signed,
+     * since the purchase records that signature when it completes. The version goes with the files it held, each stored file that
+     * nothing else holds, and its PDF, each through the audit path. The numbers of the other versions stay.
+     *
+     * @param  Document  $document  The document.
+     * @param  DocumentVersion  $version  One of its versions.
+     * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
+     * @return true|Refusal The permission function's refusal where the caller may not delete a version of the
+     *                      document as it now stands; `notFound` for a version deleted meanwhile; a refusal with
+     *                      code `documentRetired` for a retired document, `documentVersionCurrent` for the version
+     *                      the document stands at, or `documentVersionSigned` for a version anyone has signed,
+     *                      an open purchase among them.
+     */
+    public function deleteVersion(Document $document, DocumentVersion $version, ?Caller $caller): true|Refusal
+    {
+        return $this->connections->connection()->transaction(function () use ($document, $version, $caller): true|Refusal {
+            $locked = $this->locks->lockToWrite($document, $caller, self::DELETE_VERSION);
+            if ($locked instanceof Refusal) {
+                return $locked;
+            }
+            if ($locked->retired_at !== null) {
+                return DocumentFiles::retired();
+            }
+            $held = DocumentVersion::query()->whereKey($version->id)->where('document_id', $locked->id)->lockForUpdate()->first();
+            if ($held === null) {
+                return StandardRefusals::notFound();
+            }
+            if ($this->versions->current($locked)->id === $held->id) {
+                return new Refusal(RefusalCode::DocumentVersionCurrent, 'You can\'t delete the current version. Publish a new one first.', 'The version is the one the document stands at.');
+            }
+            if ($this->agreements->signedByAnyone($held) || $this->purchaseDetails->signedInOpenPurchase($locked->public_id, $held->number, $this->clock->now())) {
+                return new Refusal(RefusalCode::DocumentVersionSigned, 'You can\'t delete a version someone has signed.', 'A signature points to the version, so it is kept.');
+            }
+            $held->removeUnderRule(function () use ($locked, $held): void {
+                $this->pdfs->removeWithVersion($held);
+                $this->files->removeHeldBy($locked, $held);
+            });
+
+            return true;
+        });
+    }
+
+    /**
      * Make a document one that must be signed, an agreement, or set the terms of one that must be already, under
      * the document's lock, through its own audit path (CNT-7, AGR-1): whoever may read it will be asked to sign it,
      * whoever it is for and whatever files it holds. Holding memberships follows an agreement's
@@ -542,7 +596,7 @@ final readonly class DocumentBook
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Document  $document  The document.
-     * @param  Permission  ...$permissions  The acts asked, any one of which answers ({@see CHANGE}, {@see PUBLISH}, {@see RETIRE}): all three where none is named.
+     * @param  Permission  ...$permissions  The acts asked, any one of which answers ({@see CHANGE}, {@see PUBLISH}, {@see RETIRE}, {@see DELETE_VERSION}): the first three where none is named.
      */
     public function mayChange(Caller $caller, Document $document, Permission ...$permissions): bool
     {
@@ -627,6 +681,18 @@ final readonly class DocumentBook
     public function findVersion(Document $document, int $number): ?DocumentVersion
     {
         return DocumentVersion::query()->where('document_id', $document->id)->where('number', $number)->first();
+    }
+
+    /**
+     * Which of some versions anyone has signed, whatever has become of the signature since, in one statement
+     * (AGR-1).
+     *
+     * @param  list<DocumentVersion>  $versions  The versions.
+     * @return array<int, true> By the row keys of those signed.
+     */
+    public function signedAmong(array $versions): array
+    {
+        return $this->agreements->signedAmong($versions);
     }
 
     /**

@@ -965,8 +965,14 @@ enum Permission: string
     /** Publish a version of a document. */
     case MessagesDocumentVersionCreate = 'messages.documentVersion.create';
 
+    /** Delete document versions. */
+    case MessagesDocumentVersionDelete = 'messages.documentVersion.delete';
+
     /** Publish a version of a document. */
     case MessagesDocumentVersionMineCreate = 'messages.documentVersion.mine.create';
+
+    /** Delete document versions. */
+    case MessagesDocumentVersionMineDelete = 'messages.documentVersion.mine.delete';
 
     /** Edit their mailing list choices. */
     case MessagesListSubscriptionMineEdit = 'messages.listSubscription.mine.edit';
@@ -1774,6 +1780,7 @@ enum Permission: string
             self::MessagesDocumentMineEdit => ['agreementManager', 'certificationSteward'],
             self::MessagesDocumentMineView => ['audience'],
             self::MessagesDocumentVersionMineCreate => ['agreementManager', 'certificationSteward'],
+            self::MessagesDocumentVersionMineDelete => ['agreementManager', 'certificationSteward'],
             self::MessagesListSubscriptionMineEdit => ['own', 'scopeSubject'],
             self::MessagesListSubscriptionMineView => ['own', 'scopeSubject'],
             self::MessagesMessageMineView => ['own'],

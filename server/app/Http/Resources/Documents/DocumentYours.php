@@ -19,10 +19,13 @@ final readonly class DocumentYours
      * @param  bool  $mayChange  Whether the caller may change it (`changeDocument`).
      * @param  bool  $mayPublish  Whether the caller may publish a new version of it (`publishDocumentVersion`).
      * @param  bool  $mayRetire  Whether the caller may retire it (`retireDocument`).
+     * @param  bool  $mayDeleteVersions  Whether the caller may delete a version of it nobody signed that is not
+     *                                   current (`deleteDocumentVersion`).
      */
     public function __construct(
         #[Derived] public bool $mayChange,
         #[Derived] public bool $mayPublish,
         #[Derived] public bool $mayRetire,
+        #[Derived] public bool $mayDeleteVersions,
     ) {}
 }

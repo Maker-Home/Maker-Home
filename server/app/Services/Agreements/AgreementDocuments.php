@@ -206,6 +206,37 @@ final readonly class AgreementDocuments
     }
 
     /**
+     * Whether anyone has signed a version, whatever has become of the signature since: a signature that ran out,
+     * was voided or was given by a guardian is still a signature of it (AGR-1, AGR-2). A version so signed is never
+     * deleted.
+     *
+     * @param  DocumentVersion  $version  The version.
+     */
+    public function signedByAnyone(DocumentVersion $version): bool
+    {
+        return $this->connections->connection()->table('agreement_signatures')->where('document_version_id', $version->id)->exists();
+    }
+
+    /**
+     * Which of some versions anyone has signed ({@see signedByAnyone()}), in one statement.
+     *
+     * @param  list<DocumentVersion>  $versions  The versions.
+     * @return array<int, true> By the row keys of those signed.
+     */
+    public function signedAmong(array $versions): array
+    {
+        if ($versions === []) {
+            return [];
+        }
+        $signed = [];
+        foreach ($this->connections->connection()->table('agreement_signatures')->whereIn('document_version_id', array_map(static fn (DocumentVersion $version): int => $version->id, $versions))->distinct()->pluck('document_version_id') as $id) {
+            $signed[(int) $id] = true;
+        }
+
+        return $signed;
+    }
+
+    /**
      * Why an agreement may not be retired now, or null where it may: it holds memberships, or a certification
      * not deleted or an area not retired requires it (MEM-6, AGR-4, CERT-15, ACC-30). Retired, it would ask
      * nobody, so a membership, a certification or a place, and the events held there, would stop asking it

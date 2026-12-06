@@ -412,6 +412,12 @@ enum RefusalCode: string
      */
     case DocumentInUse = 'documentInUse';
 
+    /** The version is the one the document stands at, which is never deleted: a new version is published first (AGR-1). */
+    case DocumentVersionCurrent = 'documentVersionCurrent';
+
+    /** Someone has signed the version, whatever has become of the signature since, so it is kept (AGR-1, AGR-2). */
+    case DocumentVersionSigned = 'documentVersionSigned';
+
     // The notifications part.
 
     /** The person has no channel this can be sent by (NTF-6). */
@@ -1192,7 +1198,9 @@ enum RefusalCode: string
             self::DocumentNotAgreement,
             self::DocumentIsPdf,
             self::DocumentIsLink,
-            self::DocumentInUse => RefusalType::Conflict,
+            self::DocumentInUse,
+            self::DocumentVersionCurrent,
+            self::DocumentVersionSigned => RefusalType::Conflict,
             // The notifications part.
             self::ChannelNeeded,
             self::ConsentNeeded,

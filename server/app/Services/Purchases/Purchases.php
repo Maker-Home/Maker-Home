@@ -547,6 +547,11 @@ final readonly class Purchases
         if ($state !== PurchaseState::Open) {
             return self::notOpen($state);
         }
+        // The agreement is held as a signature holds it, so a version deleted meanwhile is never the one kept (AGR-1).
+        $agreement = $this->book->find($documentId);
+        if ($agreement !== null) {
+            $this->book->lockToSign($agreement);
+        }
         $facts = $this->facts($fresh);
         if ($attendee === 0 && $facts->buyer !== null) {
             return StandardRefusals::malformed(['attendee' => 'A buyer on record signs on their own record.'], 'A buyer on record signs with signAgreement, and the purchase reads their record.');

@@ -318,7 +318,9 @@ messages.document.view
 messages.documentSigning.delete		
 messages.documentSigning.edit		
 messages.documentVersion.create		
+messages.documentVersion.delete		
 messages.documentVersion.mine.create		
+messages.documentVersion.mine.delete		
 messages.listSubscription.mine.edit		
 messages.listSubscription.mine.view		
 messages.mailingList.create		

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Documents;
 
 use App\Contracts\AuditedRecord;
+use App\Enums\AuditAction;
 use App\Enums\AuditClass;
 use App\Enums\Files\StoredFileType;
 use App\Models\Concerns\Audited;
@@ -24,8 +25,9 @@ use Illuminate\Database\Eloquent\Model;
  * One file a version of a document held when it was made (docs/design.md CNT-4): the document file it was, by its
  * public id, the name it was put at, its type and its size, and the stored file that holds its bytes. The
  * document file may since be replaced or taken off; the stored file stays for as long as a version lists it,
- * which the database holds, so the version is read with its files whole. Like its version it is never changed
- * and never removed. Written only through {@see DocumentVersions}.
+ * which the database holds, so the version is read with its files whole. Like its version it is never changed,
+ * and it is removed only with its version, when that version is removed by its own rule (AGR-1,
+ * {@see removeWithVersion()}). Written only through {@see DocumentVersions}.
  *
  * @property int $id
  * @property string $public_id
@@ -45,6 +47,9 @@ final class DocumentVersionFile extends Model implements AuditedRecord
     use Audited;
     use HasPublicId;
     use WritesMoments;
+
+    /** Whether it is being removed with its version ({@see removeWithVersion()}). */
+    private bool $removingWithVersion = false;
 
     /**
      * Each column's audit class: nothing of a document's file is a person's.
@@ -106,14 +111,41 @@ final class DocumentVersionFile extends Model implements AuditedRecord
     }
 
     /**
-     * Refuse a delete.
+     * Remove it with its version, which is being removed by its own rule (AGR-1), through the audit path.
      *
-     * @throws AuditPathViolation Always: what a version held is never removed.
+     * @param  DocumentVersion  $version  Its version, being removed ({@see DocumentVersion::removeUnderRule()}).
+     *
+     * @throws \LogicException When the version is not its own, or is not being removed.
+     */
+    public function removeWithVersion(DocumentVersion $version): void
+    {
+        if ($version->id !== $this->document_version_id || ! $version->isBeingRemovedUnderRule()) {
+            throw new \LogicException('What a version of a document held is removed only with that version.');
+        }
+        $this->removingWithVersion = true;
+        try {
+            $this->delete();
+        } finally {
+            $this->removingWithVersion = false;
+        }
+    }
+
+    /**
+     * Refuse a delete, but for a removal with its version ({@see removeWithVersion()}).
+     *
+     * @throws AuditPathViolation When the delete is anything but a removal with its version.
      */
     #[\Override]
     protected function performDeleteOnModel(): void
     {
-        throw new AuditPathViolation('What a version of a document held is never removed (CNT-4).');
+        if (! $this->removingWithVersion) {
+            throw new AuditPathViolation('What a version of a document held is removed only with that version (CNT-4, AGR-1).');
+        }
+        $this->auditedConnection()->recordServices()->auditPath->write($this, AuditAction::Deleted, function (): bool {
+            parent::performDeleteOnModel();
+
+            return true;
+        });
     }
 
     /**

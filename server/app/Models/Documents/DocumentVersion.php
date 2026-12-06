@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Models\Documents;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\AgreementManagedRecord;
+use App\Contracts\Permissions\CertificationStewardedRecord;
 use App\Enums\AuditClass;
 use App\Enums\Documents\DocumentBodyFormat;
 use App\Models\Concerns\Audited;
@@ -37,9 +39,10 @@ use Illuminate\Database\Eloquent\Model;
  * written; it holds no column of its own, and its size and digest are read from the file's record. A version
  * that is a link, `body_format` `link`, has an empty body and keeps the web address it sends a person to,
  * `link_address`, as {@see WebAddress} reads it; every other version keeps none. A
- * version is kept as it was written: never changed and never removed, a person's details deleted included,
- * but for a merge of two people moving the person who made it to the person kept (MEM-14).
- * Written only through {@see DocumentBook}.
+ * version is kept as it was written: never changed, a person's details deleted included, but for a merge of two
+ * people moving the person who made it to the person kept (MEM-14). It is never removed but by its own rule: a
+ * version nobody has signed and that is not current may be deleted, with its files and its PDF, and a signed one
+ * never is (AGR-1). Written and removed only through {@see DocumentBook}.
  *
  * @property int $id
  * @property string $public_id
@@ -58,7 +61,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('document_versions')]
 #[Fillable(['document_id', 'number', 'title', 'body', 'body_format', 'link_address', 'made_by_person_id', 'made_by_integration_key_id', 'sign_again_by'])]
-final class DocumentVersion extends Model implements AuditedRecord
+final class DocumentVersion extends Model implements AgreementManagedRecord, AuditedRecord, CertificationStewardedRecord
 {
     use Audited, KeptAsWritten {
         KeptAsWritten::performUpdate insteadof Audited;
@@ -66,6 +69,12 @@ final class DocumentVersion extends Model implements AuditedRecord
     }
     use HasPublicId;
     use WritesMoments;
+
+    /** Whether the document a path names it on must be signed, as the path's resolver found it. */
+    private bool $onAgreement = false;
+
+    /** The document a path names it on, which says whose stewards write it; null for a version not named by a path. */
+    private ?Document $namedOnDocument = null;
 
     /**
      * Whether the versions still keep the audience, as the database was last found by
@@ -118,6 +127,51 @@ final class DocumentVersion extends Model implements AuditedRecord
             'made_by_person_id' => AuditReference::toRecord(Person::class),
             'made_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * Say whether the document a path names this version on must be signed, as the path is resolved, so that
+     * whoever writes the document writes its versions, as deleting one asks (AGR-1).
+     *
+     * @param  bool  $onAgreement  Whether it must be signed.
+     * @param  ?Document  $document  The document, which says whose stewards write it and so its versions.
+     */
+    public function namedOn(bool $onAgreement, ?Document $document = null): static
+    {
+        $this->onAgreement = $onAgreement;
+        $this->namedOnDocument = $document;
+
+        return $this;
+    }
+
+    /**
+     * Whether the document a path names it on must be signed; false for a version not named by a path.
+     */
+    #[\Override]
+    public function mustBeSigned(): bool
+    {
+        return $this->onAgreement;
+    }
+
+    /**
+     * The certifications whose stewards write the document a path names it on; none for a version not named by a
+     * path.
+     *
+     * @return list<object>
+     */
+    #[\Override]
+    public function stewardedBy(): array
+    {
+        return $this->namedOnDocument?->stewardedBy() ?? [];
+    }
+
+    /**
+     * A version may be removed by its own rule: one nobody has signed and that is not current (AGR-1), which
+     * {@see DocumentBook} checks under the document's lock. It stands in place of the trait's answer, which is no.
+     */
+    public static function removableUnderRule(): bool
+    {
+        return true;
     }
 
     /**

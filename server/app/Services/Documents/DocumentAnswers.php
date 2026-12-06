@@ -112,7 +112,7 @@ final readonly class DocumentAnswers
         return array_map(function (Document $document) use ($caller, $current, $audiences, $names, $everyDocument, $oneByOne, &$inUse, &$yours): DocumentAnswer {
             $audience = $audiences[$document->id];
             $audienceInUse = $everyDocument ? ($inUse[self::keyOf($audience)] ??= $this->book->audienceInUse($audience)) : null;
-            $acts = $document->retired_at !== null ? new DocumentYours(false, false, false) : ($oneByOne && ! $document->mustBeSigned()
+            $acts = $document->retired_at !== null ? new DocumentYours(false, false, false, false) : ($oneByOne && ! $document->mustBeSigned()
                 ? $this->yours($caller, $document)
                 : ($yours[$document->mustBeSigned() ? 'signed' : 'unsigned'] ??= $this->yours($caller, $document)));
 
@@ -133,6 +133,7 @@ final readonly class DocumentAnswers
             $this->book->mayChange($caller, $document, ...DocumentBook::CHANGE),
             $this->book->mayChange($caller, $document, ...DocumentBook::PUBLISH),
             $this->book->mayChange($caller, $document, ...DocumentBook::RETIRE),
+            $this->book->mayChange($caller, $document, ...DocumentBook::DELETE_VERSION),
         );
     }
 
@@ -177,8 +178,8 @@ final readonly class DocumentAnswers
     }
 
     /**
-     * Versions of one document, each with the files it held; and each given as a PDF with its PDF, read for them all
-     * in one statement.
+     * Versions of one document, each with the files it held and whether anyone signed it; and each given as a PDF
+     * with its PDF, read for them all in one statement.
      *
      * @param  Document  $document  Their document.
      * @param  list<DocumentVersionRecord>  $versions  The versions.
@@ -193,8 +194,10 @@ final readonly class DocumentAnswers
         $keyIds = $this->keys->referencesOf(array_map(static fn (DocumentVersionRecord $version): ?int => $version->made_by_integration_key_id, $versions));
         $held = $this->versions->filesOf($versions);
         $pdfs = $this->pdfsOf($versions);
+        $signed = $this->book->signedAmong($versions);
+        $named = $this->book->inPath($document);
 
-        return array_map(static function (DocumentVersionRecord $version) use ($document, $ids, $keyIds, $held, $pdfs): DocumentVersion {
+        return array_map(static function (DocumentVersionRecord $version) use ($document, $ids, $keyIds, $held, $pdfs, $signed, $named): DocumentVersion {
             $maker = $version->made_by_person_id === null ? null : ($ids[$version->made_by_person_id] ?? null);
             $files = array_map(static fn (DocumentVersionFileRecord $file): DocumentVersionFile => DocumentVersionFile::of($file), $held[$version->id] ?? []);
 
@@ -211,6 +214,8 @@ final readonly class DocumentAnswers
                 $version->made_by_integration_key_id === null ? null : ($keyIds[$version->made_by_integration_key_id] ?? null),
                 $version->sign_again_by,
                 $version->created_at,
+                isset($signed[$version->id]),
+                $named,
             );
         }, $versions);
     }

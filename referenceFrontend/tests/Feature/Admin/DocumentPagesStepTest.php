@@ -47,7 +47,7 @@ final class DocumentPagesStepTest extends AdminScreenTestCase
     {
         return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'markdown', 'linkAddress' => null, 'pdf' => null,
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'audienceInUse' => true, 'files' => [], 'courses' => [], 'certifications' => [], 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true], ...$fields];
+            'audienceInUse' => true, 'files' => [], 'courses' => [], 'certifications' => [], 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], ...$fields];
     }
 
     /**
@@ -162,7 +162,7 @@ final class DocumentPagesStepTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => null, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false],
-            'yours' => ['mayChange' => true, 'mayPublish' => false, 'mayRetire' => false]]));
+            'yours' => ['mayChange' => true, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
 
         $html = (string) $this->get(self::page().'/versions/new')->assertOk()->getContent();
 

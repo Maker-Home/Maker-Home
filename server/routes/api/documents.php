@@ -4,7 +4,7 @@
  * The operations of the documents tag (docs/design.md CNT-1 to CNT-7): one list, one read and one read of a
  * file, which anyone may call and which answer each caller the documents they may read (API-25); and the
  * versions of every document, with each version's PDF and files, which whoever may read the document reads, and
- * one version its signer too; and the documents the admins who manage documents make, publish versions of, change, retire and attach files to; and whether a document must
+ * one version its signer too; and the documents the admins who manage documents make, publish versions of, delete a version nobody signed of, change, retire and attach files to; and whether a document must
  * be signed, which the admins who manage agreements set, and who alone write a document that must be signed
  * (CNT-7, AGR-1). Each write that changes a document or acts on the text a person read takes the document's
  * version tag in If-Match (API-26); making one, and adding a file to its set of files or taking one from it,
@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\Documents\AddDocumentFile;
 use App\Http\Controllers\Api\Documents\ChangeDocument;
 use App\Http\Controllers\Api\Documents\ClearDocumentSigning;
 use App\Http\Controllers\Api\Documents\CreateDocument;
+use App\Http\Controllers\Api\Documents\DeleteDocumentVersion;
 use App\Http\Controllers\Api\Documents\ListDocuments;
 use App\Http\Controllers\Api\Documents\ListDocumentVersions;
 use App\Http\Controllers\Api\Documents\PublishDocumentVersion;
@@ -169,6 +170,18 @@ Route::get('/documents/{documentId}/versions/{documentVersionNumber}', [ReadDocu
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes),
+]);
+// A version nobody has signed and that is not current is deleted by whoever holds the delete of versions, built in
+// as publishing one is for whoever manages agreements and a certification's stewards; a signed one never is
+// (AGR-1). Taking it from the document's versions leaves the version the document stands at, and its tag, as
+// they were.
+Route::delete('/documents/{documentId}/versions/{documentVersionNumber}', [DeleteDocumentVersion::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'documentVersion', alsoFor: [Relationship::AgreementManager, Relationship::CertificationSteward]),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentVersionCurrent, RefusalCode::DocumentVersionSigned),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 // A version given as a PDF is read by whoever reads the version, and by nobody else (AGR-1, AGR-2).
 Route::get('/documents/{documentId}/versions/{documentVersionNumber}/pdf', [ReadDocumentVersionPdf::class, '__invoke'])->middleware([

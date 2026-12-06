@@ -33,7 +33,7 @@ final class MemberDocumentsTest extends PortalTestCase
     private static function document(string $body): array
     {
         return ['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'body' => $body, 'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null,
-            'version' => 2, 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false],
+            'version' => 2, 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false],
             'files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1200, 'putAt' => A::MOMENT],
                 ['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 900, 'putAt' => A::MOMENT]]];
     }
@@ -42,7 +42,7 @@ final class MemberDocumentsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
-            'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false]]]));
+            'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]]));
 
         $page = $this->get('/portal/documents');
 
@@ -109,9 +109,9 @@ final class MemberDocumentsTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([
             ['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
-                'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false]],
+                'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]],
             ['id' => A::id('supplier'), 'etag' => '"r5f2a8c1d3e4b6a7980c1d2e3f4a5b6c7"', 'title' => 'Wood supplier', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
-                'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => 'https://wood.example.org/catalog', 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false]],
+                'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => 'https://wood.example.org/catalog', 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]],
         ]));
 
         $html = (string) $this->get('/portal/documents')->assertOk()->getContent();
@@ -125,7 +125,7 @@ final class MemberDocumentsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/documents/'.A::id('supplier'), 200, ['id' => A::id('supplier'), 'etag' => '"r5f2a8c1d3e4b6a7980c1d2e3f4a5b6c7"', 'title' => 'Wood supplier', 'body' => '', 'bodyFormat' => 'link',
-            'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1, 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => 'https://wood.example.org/catalog', 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false], 'files' => []]);
+            'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1, 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => 'https://wood.example.org/catalog', 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false], 'files' => []]);
 
         $page = $this->get('/portal/documents/'.A::id('supplier'));
 
