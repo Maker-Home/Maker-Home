@@ -19,7 +19,7 @@ final class KitPillsFieldTest extends TestCase
     public function test_each_chosen_thing_is_a_pill_that_sends_it_with_its_remove_mark_and_the_add_control_under_them(): void
     {
         $html = (string) $this->blade('<x-pills-field form="sample" field="categoryIds" name="categoryIds" label="Categories" hint="Up to eight." :chosen="$chosen" search="http://localhost/admin/picks/categories" add-label="+ Add a category" testid="samplePills" />', [
-            'chosen' => [['id' => 'sewing', 'name' => 'Sewing'], ['id' => 'wood', 'name' => 'Woodworking']],
+            'chosen' => [['id' => 'sewing', 'etag' => '"rd9da564a87cee493bd4eec1bf6dd04c8"', 'name' => 'Sewing'], ['id' => 'wood', 'etag' => '"ra9dd1ea9f004b51cfec60441f32674ae"', 'name' => 'Woodworking']],
         ]);
 
         $this->assertStringContainsString('<legend class="form-label">Categories</legend>', $html);
@@ -55,7 +55,7 @@ final class KitPillsFieldTest extends TestCase
     public function test_a_line_of_several_types_says_each_pills_type_and_sends_it_by_the_shape_of_its_type(): void
     {
         $html = (string) $this->blade('<x-pills-field field="access.places" name="accessPlaces" label="Places" :chosen="$chosen" :shapes="$shapes" search="http://localhost/admin/picks/places" add-label="+ Add" />', [
-            'chosen' => [['id' => 'shop', 'name' => 'Wood shop', 'type' => 'Area'], ['id' => 'laser', 'name' => 'Laser cutter', 'type' => 'Tool']],
+            'chosen' => [['id' => 'shop', 'etag' => '"r5edd81a0c7f736ce32ac8b621c097653"', 'name' => 'Wood shop', 'type' => 'Area'], ['id' => 'laser', 'etag' => '"rabf00de3b57ac85b640108880916b48c"', 'name' => 'Laser cutter', 'type' => 'Tool']],
             'shapes' => ['Area' => [['access[areaIds][]', Pills::ID]], 'Tool' => [['access[tools]['.Pills::ID.'][on]', '1']]],
         ]);
 
