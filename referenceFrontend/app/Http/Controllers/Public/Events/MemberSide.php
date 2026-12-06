@@ -120,7 +120,7 @@ final readonly class MemberSide
     public const string REMINDER_MANY_WORDS = 'You still need to sign these before the class:';
 
     /** What the side says while a payment goes through. */
-    public const string PAYING_WORDS = 'Your payment is going through. Your registration is confirmed once it is.';
+    public const string PAYING_WORDS = 'Payment started';
 
     /** The side's head where the person may register, or nothing is known yet. */
     public const string REGISTER_TITLE = 'Register';

@@ -9,7 +9,6 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
-use App\Support\Portal\StoreWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,6 +60,6 @@ final readonly class EndRecurringItem
             return $this->outcome->refused($request, $ended, 'endRecurringItem', self::FORM, $page, ['recurringItemId' => $recurringItemId]);
         }
 
-        return $this->outcome->done($request, $page, StoreWords::ended($ended));
+        return $this->outcome->done($request, $page, 'Item ended');
     }
 }

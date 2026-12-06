@@ -20,7 +20,7 @@ test('a member changes their own phone number on the page and Save redraws it in
     await page.getByTestId('detailsForm').getByLabel('Phone', { exact: true }).fill(phone);
     await page.getByTestId('recordHead').getByTestId('save').click();
 
-    await expect(page.getByTestId('notice').filter({ hasText: 'Your details were saved.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Profile saved' })).toBeVisible();
     await expect(page.getByTestId('detailsForm').getByLabel('Phone', { exact: true })).toHaveValue(phone);
     expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
 });
@@ -50,7 +50,7 @@ test.describe('with script off', () => {
         await page.getByTestId('recordHead').getByTestId('save').click();
 
         await expect(page).toHaveURL(/\/portal\/profile$/);
-        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Your details were saved.');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Profile saved');
         await expect(page.getByTestId('detailsForm').getByLabel('Phone', { exact: true })).toHaveValue(phone);
     });
 });
@@ -78,6 +78,6 @@ test('a guardian changes their child\'s phone number', async ({ page, request })
     await page.getByTestId('childDetailsForm').getByLabel('Phone', { exact: true }).fill(phone);
     await page.getByTestId('recordHead').getByTestId('save').click();
 
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Their details were saved.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Profile saved');
     await expect(page.getByTestId('childDetailsForm').getByLabel('Phone', { exact: true })).toHaveValue(phone);
 });

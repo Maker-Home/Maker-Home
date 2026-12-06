@@ -94,7 +94,7 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await checkNoSidewaysScroll(page);
 
             await side.getByTestId('eventPurchaseLetGoButton').click();
-            await expect(side.getByTestId('eventNonmemberDone')).toHaveText('Your seat was released.');
+            await expect(side.getByTestId('eventNonmemberDone')).toHaveText('Seat released');
             await expect(side.getByTestId('eventPurchaseButton')).toBeVisible();
         });
 
@@ -168,7 +168,7 @@ test('over the calendar the press leaves the panel\'s window for the checkout pa
     await expect(modal.getByRole('heading', { name: 'Your seat is held', level: 2 })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}$`));
     await modal.getByTestId('eventPurchaseLetGoButton').click();
-    await expect(modal.getByTestId('eventNonmemberDone')).toHaveText('Your seat was released.');
+    await expect(modal.getByTestId('eventNonmemberDone')).toHaveText('Seat released');
 });
 
 test.describe('with script off', () => {

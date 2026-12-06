@@ -44,6 +44,6 @@ final readonly class RemoveGuardian
             return $this->outcome->refused($request, $removed, 'removeGuardian', 'guardians', $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'The guardian was removed.');
+        return $this->outcome->shown($request, $backTo, ShowPerson::GUARDIANS);
     }
 }

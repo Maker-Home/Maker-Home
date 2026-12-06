@@ -437,7 +437,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
         $send = [...self::chosen(), 'choices' => [self::FIRST => 'cancel', self::SECOND => 'keep', self::THIRD => 'cancel'], IdempotencyKeys::FIELD => self::KEY];
 
-        $this->post('/admin/closures', $send)->assertStatus(303)->assertRedirect('http://localhost/admin/closures/'.A::id('closure'))->assertSessionHas(AdminFeedback::DONE, 'Closure declared');
+        $this->post('/admin/closures', $send)->assertStatus(303)->assertRedirect('http://localhost/admin/closures/'.A::id('closure'))->assertSessionMissing(AdminFeedback::DONE);
 
         $sent = $this->api->callsTo('POST', self::CLOSURES);
         $this->assertCount(1, $sent);
@@ -449,7 +449,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
             'events' => [['eventId' => self::FIRST, 'action' => 'cancel'], ['eventId' => self::THIRD, 'action' => 'cancel']],
         ], $sent[0]['body']);
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
-        $this->get('/admin/closures/'.A::id('closure'))->assertSee('Closure declared');
+        $this->get('/admin/closures/'.A::id('closure'))->assertDontSee('data-testid="done"', false);
         $this->get('/admin/closures/'.A::id('closure'))->assertDontSee('Closure declared');
     }
 
@@ -463,7 +463,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $send = [...self::chosen(), IdempotencyKeys::FIELD => self::KEY];
 
         $this->post('/admin/closures', $send)->assertStatus(303);
-        $this->post('/admin/closures', [...$send, ...$this->confirmed()])->assertRedirect('http://localhost/admin/closures/'.A::id('closure'))->assertSessionHas(AdminFeedback::DONE, 'Closure declared');
+        $this->post('/admin/closures', [...$send, ...$this->confirmed()])->assertRedirect('http://localhost/admin/closures/'.A::id('closure'))->assertSessionMissing(AdminFeedback::DONE);
 
         $calls = $this->api->callsTo('POST', self::CLOSURES);
         $this->assertCount(2, $calls);

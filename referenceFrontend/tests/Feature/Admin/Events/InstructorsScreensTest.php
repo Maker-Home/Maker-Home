@@ -6,7 +6,6 @@ namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\AddEventInstructor;
-use App\Http\Controllers\Admin\Events\RemoveEventInstructor;
 use App\Http\Controllers\Admin\Events\ShowEvent;
 use App\Http\Middleware\AnswerModal;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -88,7 +87,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $this->post('/admin/events/'.self::EVENT.'/instructors', ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('blake')])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
         $this->assertSame(['personIds' => [A::id('avery'), A::id('blake')]], $this->api->callsTo('PUT', self::SET)[0]['body']);
-        $this->get('/admin/events/'.self::EVENT)->assertSee(AddEventInstructor::DONE);
+        $this->get('/admin/events/'.self::EVENT)->assertDontSee('data-testid="done"', false);
     }
 
     public function test_an_event_with_no_course_finds_a_person_and_adds_the_one_chosen(): void
@@ -126,7 +125,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
         $search->assertSee('data-mh-modal-body data-mh-modal-stays', false)->assertSee('data-mh-modal-close>Cancel</a>', false);
         $this->assertStringContainsString('Casey Example', InPlace::part($html, 'eventInstructors'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">'.AddEventInstructor::DONE.'</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_removing_sends_the_list_without_that_person(): void
@@ -138,7 +137,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $this->delete('/admin/events/'.self::EVENT.'/instructors/'.A::id('avery'), ['etag' => self::EVENT_TAG])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
         $this->assertSame(['personIds' => [A::id('blake')]], $this->api->callsTo('PUT', self::SET)[0]['body']);
-        $this->get('/admin/events/'.self::EVENT)->assertSee(RemoveEventInstructor::DONE);
+        $this->get('/admin/events/'.self::EVENT)->assertDontSee('data-testid="done"', false);
     }
 
     public function test_a_refusal_is_shown_at_the_card_in_the_servers_words(): void
@@ -172,7 +171,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
 
         $this->assertMatchesRegularExpression('#data-mh-modal-refusal.*This person is not an instructor of the course\..*addInstructorChoice#s', $refused);
         $this->assertStringContainsString('Blake Example', InPlace::part($html, 'eventInstructors'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">'.AddEventInstructor::DONE.'</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_with_eight_named_no_add_is_drawn(): void

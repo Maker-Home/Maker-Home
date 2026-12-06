@@ -13,8 +13,10 @@ use App\ApiClient\RefusalError;
 use App\ApiClient\ReplacementForInput;
 use App\ApiClient\StartEventPurchaseRequest;
 use App\ApiClient\StartEventPurchaseRequestChildren;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\PricingLevelChoices;
@@ -57,6 +59,7 @@ use Illuminate\Http\Request;
  * with what was typed. The children's rows left empty are left out before anything is sent, so a field
  * the server refuses names the row it is drawn on.
  */
+#[AnswersWith(PageReason::FlowStep)]
 final readonly class StartEventPurchase
 {
     /** The field of the tick that says the buyer attends along with their children. */
@@ -186,9 +189,8 @@ final readonly class StartEventPurchase
     private function firstChild(Request $request, int $rows, string $backTo): RedirectResponse
     {
         $request->merge([self::ROWS_FIELD => (string) max(1, $rows), ...($rows === 0 ? [self::ATTENDS_FIELD => '1'] : [])]);
-        $request->flashExcept(['_token', IdempotencyKeys::FIELD, self::MORE_FIELD]);
 
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->shownAgain($request, NonmemberSide::START_FORM, $backTo, $request->except(['_token', IdempotencyKeys::FIELD, self::MORE_FIELD]));
     }
 
     /**

@@ -125,6 +125,7 @@
     <x-list-bar :bar="$bar" label="Past and canceled" class="mb-3" />
     <x-list-bar.results>
         <x-card title="Past and canceled" id="earlierTitle" part="earlierList" testid="earlierRegistrations" flush>
+        <x-kept-line :of="\App\Http\Controllers\Portal\Registrations\Cancellations::REFUNDED" card testid="refunded" />
             @if ($earlierRefused !== null)
                 <div class="card-body"><x-refusal :refusal="$earlierRefused" /></div>
             @elseif ($earlier === [])

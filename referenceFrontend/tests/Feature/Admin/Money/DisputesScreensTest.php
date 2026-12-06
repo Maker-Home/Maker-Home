@@ -107,7 +107,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
         $this->post('/admin/disputes/'.A::id('dispute').'/notes', ['words' => 'Called the payer.', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('http://localhost/admin/disputes/'.A::id('dispute'));
         $this->assertSame(['words' => 'Called the payer.'], $this->api->callsTo('POST', $path)[0]['body']);
         $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', $path)[0]['headers']['Idempotency-Key']);
-        $this->assertSame('The note is added.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
 
         $this->assertBackWithRefusal($this->post('/admin/disputes/'.A::id('dispute').'/notes', ['words' => 'Again.']), '/admin/disputes/'.A::id('dispute').'/note',
             'You may not work disputes. Ask for a role that holds the permission.');

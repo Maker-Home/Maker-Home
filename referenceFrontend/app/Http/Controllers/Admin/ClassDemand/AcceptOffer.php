@@ -11,9 +11,11 @@ use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
+use App\Enums\PageReason;
 use App\Http\Controllers\Admin\Events\EventInput;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Events\MeetingAreaRows;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -33,6 +35,7 @@ use Illuminate\Http\Request;
  * ({@see EventInput::DOUBLE_BOOKING}), as the admin's event form does. The browser then lands on the
  * draft class that was made. A refusal goes back where it was sent from, in the server's words.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class AcceptOffer
 {
     /** The choice of the start that says it is typed. */
@@ -83,10 +86,10 @@ final readonly class AcceptOffer
             return $this->outcome->refused($request, $accepted, 'acceptTeachingOffer', self::form($teachingOfferId), $backTo);
         }
         if ($forCourse && $accepted->event !== null) {
-            return $this->outcome->done($request, $this->urls->route('admin.events.show', ['eventId' => $accepted->event->id]), 'Offer accepted');
+            return $this->outcome->to($this->urls->route('admin.events.show', ['eventId' => $accepted->event->id]));
         }
 
-        return $this->outcome->done($request, ClassDemandTabs::asPressedOn($request, $this->urls->route('admin.classDemand.offers')), 'Offer accepted');
+        return $this->outcome->shown($request, ClassDemandTabs::asPressedOn($request, $this->urls->route('admin.classDemand.offers')), 'offersList');
     }
 
     /**

@@ -48,6 +48,6 @@ final readonly class ReleaseQueueItem
             return $this->outcome->refused($request, $answer, 'releaseQueueItem', QueueItemForm::name('release', $queueItemId), $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'You let go of the item.');
+        return $this->outcome->shown($request, $backTo, ShowQueue::ITEMS);
     }
 }

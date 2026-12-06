@@ -115,7 +115,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
         $this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['etag' => self::TAG, 'reason' => 'Moved away; agreed with the treasurer.'])
             ->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
         $this->assertSame(['reason' => 'Moved away; agreed with the treasurer.'], $this->api->callsTo('POST', $path)[0]['body']);
-        $this->assertSame('The case is closed. No more messages or retries follow, and what it owes stays owed.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_closing_a_recovered_case_is_refused_in_the_apis_words(): void

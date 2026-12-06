@@ -82,6 +82,6 @@ final readonly class GiveTextConsent
         }
         $this->steps->forget();
 
-        return $this->outcome->done($request, $this->urls->route('portal.notifications'), 'You agreed to texts at '.($given->phone ?? FormInput::text($request, self::PHONE_FIELD)).'.');
+        return $this->outcome->done($request, $this->urls->route('portal.notifications'), 'Consent given');
     }
 }

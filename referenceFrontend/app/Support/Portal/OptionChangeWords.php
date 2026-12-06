@@ -61,10 +61,10 @@ final class OptionChangeWords
     public const string CODE_CHOICE_WORDS = 'Show a code to pay on their phone';
 
     /** What a change says once the saved card is charged. */
-    public const string CHARGED = 'Paid. The option is changed.';
+    public const string CHARGED = 'Option paid';
 
     /** What a change says while the charge of the saved card is still going through. */
-    public const string WAITING = 'The payment is still going through. The option changes once it is paid. You do not need to pay again.';
+    public const string WAITING = 'Payment started';
 
     /** What a change says where the saved card was not charged. */
     public const string NOT_CHARGED = 'The card was not charged, so the option did not change. Try again, or choose another way to pay.';

@@ -115,7 +115,7 @@ final class ModalTest extends AdminTestCase
         $saved = $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::FROM_MODAL);
 
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/memberships/'.self::MEMBERSHIP.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER)->assertHeaderMissing('Location');
-        $this->assertSame('The membership was assigned.', session(AdminFeedback::DONE));
+        $this->assertNull(session(AdminFeedback::DONE));
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/memberships'));
     }
 
@@ -153,7 +153,7 @@ final class ModalTest extends AdminTestCase
 
         $saved = $this->post('/components/modal', ['name' => 'A sample', 'kept' => 'week', 'note' => ''], self::FROM_MODAL);
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/components');
-        $this->get('/components')->assertOk()->assertSee('The sample was saved.')
+        $this->get('/components')->assertOk()->assertSee('Sample saved')
             ->assertSee('data-mh-modal data-mh-page data-testid="openSampleForm"', false)->assertSee('data-testid="sampleConfirm"', false);
     }
 

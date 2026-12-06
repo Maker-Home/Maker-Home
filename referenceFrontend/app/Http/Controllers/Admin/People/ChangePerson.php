@@ -153,11 +153,7 @@ final readonly class ChangePerson
             }
         }
 
-        return $this->outcome->done($request, $this->pages->person($personId, OpenedFrom::keptOrSent($request)), match (true) {
-            $calls > 0 || count($done) > 1 => 'The details were saved.',
-            $done !== [] => $done[0],
-            default => 'Nothing was changed.',
-        });
+        return $this->outcome->done($request, $this->pages->person($personId, OpenedFrom::keptOrSent($request)), $calls > 0 || $done !== [] ? 'Person saved' : 'Nothing changed');
     }
 
     /**

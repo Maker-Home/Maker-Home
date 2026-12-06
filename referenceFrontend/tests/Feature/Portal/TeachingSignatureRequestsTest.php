@@ -228,7 +228,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->api->answer('POST', $this->createPath(), 201, $this->request('mail2', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org']));
 
         $this->post($this->requestsAt(), ['delivery' => 'email', 'email' => 'typed@example.org', 'idempotencyKey' => $key, 'fromSheet' => '1'])->assertStatus(303)->assertRedirect(self::card());
-        $this->get(self::card())->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Link sent.');
+        $this->get(self::card())->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Link sent');
         $this->post($this->requestsAt(), ['delivery' => 'email', 'email' => '', 'idempotencyKey' => str_repeat('e', 32), 'fromSheet' => '1'])->assertRedirect(self::card());
 
         $calls = $this->api->callsTo('POST', $this->createPath());

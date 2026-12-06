@@ -60,6 +60,6 @@ final readonly class EndBlock
             return $this->outcome->refused($request, $ended, 'endRegistrationBlock', NoShowForms::end($registrationBlockId), $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, NoShowForms::grantsAppeal($request) ? 'The block was ended, so the appeal is granted.' : 'Block ended');
+        return $this->outcome->shown($request, $backTo, NoShowForms::grantsAppeal($request) ? ShowAppeal::WHOLE : ShowBlock::WHOLE);
     }
 }

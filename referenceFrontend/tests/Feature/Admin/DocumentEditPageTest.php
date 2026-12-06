@@ -149,7 +149,7 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $calls = $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions');
         $this->assertSame(['title' => 'Sample shop rules', 'body' => "First line  \nsecond line with <b>markup</b>."], $calls[0]['body'], 'The text goes as typed, its line ends as line feeds and its break of two spaces kept.');
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')));
-        $this->assertSame('The document was saved as version 4.', session('admin.done'));
+        $this->assertSame('Document saved', session('admin.done'));
     }
 
     public function test_a_document_in_the_older_marks_is_loaded_unchanged_with_the_line_that_says_it_is_now_read_as_markdown(): void
@@ -186,7 +186,7 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $this->assertSame(self::TAG, $version[0]['headers']['If-Match'] ?? null, 'The text goes first, with the tag the form was drawn with.');
         $this->assertSame([['audience' => ['set' => 'roleHolders', 'recordId' => A::id('steward')], 'inMenu' => false]], array_column($change, 'body'), 'Who can read it and the menu go in one change.');
         $this->assertSame(self::PUBLISHED, $change[0]['headers']['If-Match'] ?? null, 'The change goes with the tag the version answered.');
-        $this->assertSame('The document was saved as version 4.', session('admin.done'));
+        $this->assertSame('Document saved', session('admin.done'));
     }
 
     public function test_each_part_is_sent_only_where_it_changed(): void
@@ -204,7 +204,7 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $this->assertSame([['inMenu' => false], ['audience' => null]], array_column($change, 'body'));
         $this->assertSame([self::TAG, self::TAG], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $change), 'With no version before it, the change goes with the form\'s tag.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'), 'A text left as it was writes no version.');
-        $this->assertSame('Nothing was changed.', session('admin.done'));
+        $this->assertSame('Nothing changed', session('admin.done'));
     }
 
     public function test_a_change_refused_after_the_text_was_saved_draws_the_page_again_with_the_refusal_the_other_changes_saved_and_the_text_kept(): void
@@ -267,7 +267,7 @@ final class DocumentEditPageTest extends AdminScreenTestCase
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'), 'A text sent as it was loaded writes no version, its line ends aside.');
         $this->assertSame([['inMenu' => false], ['audience' => null]], array_column($this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')), 'body'));
-        $this->assertSame(['The document was saved.', 'The document was saved.', 'Nothing was changed.'], [$menuAlone, $audienceAlone, session('admin.done')]);
+        $this->assertSame(['Document saved', 'Document saved', 'Nothing changed'], [$menuAlone, $audienceAlone, session('admin.done')]);
     }
 
     public function test_who_can_read_an_agreement_is_sent_as_any_documents_and_a_missing_audience_is_not_sent(): void
@@ -321,7 +321,7 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $this->assertNotSame(self::KEY, $drawn, 'The version published took the key it was sent with.');
         $versions = $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions');
         $this->assertSame([self::KEY, $drawn], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $versions));
-        $this->assertSame('The document was saved as version 5.', session('admin.done'));
+        $this->assertSame('Document saved', session('admin.done'));
     }
 
     public function test_after_preview_a_menus_tick_drawn_disabled_is_drawn_as_the_document_has_it(): void

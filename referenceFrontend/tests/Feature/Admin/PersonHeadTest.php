@@ -226,7 +226,7 @@ final class PersonHeadTest extends AdminTestCase
         $this->assertStringContainsString('Reinstate Sample Person?', $parts['personHead']);
         InPlace::assertDisabledIn($parts['personHead'], 'resetSecondFactor');
         $this->assertStringContainsString('data-testid="noMemberships"', $parts['membershipsList']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The person is suspended and has been signed out everywhere.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertStringContainsString('This person is already suspended.', $refused, 'The refusal is drawn under the head.');
         $this->assertCount(2, $this->api->callsTo('POST', self::PERSON.'/suspend'));
         $this->assertSame([self::PERSON_TAG, self::NEWER], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('POST', self::PERSON.'/suspend')),
@@ -309,7 +309,7 @@ final class PersonHeadTest extends AdminTestCase
         $this->assertStringNotContainsString('data-testid="suspendedBadge"', $parts['personHead']);
         $this->assertStringContainsString('Suspend Sample Person?', $parts['personHead']);
         $this->assertStringContainsString('hidden', $parts['membershipsList'], 'A card the caller may not see is drawn as an empty part.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The suspension was lifted.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertCount(1, $this->api->callsTo('POST', self::PERSON.'/reinstate'), 'The suspension is lifted once.');
     }
 
@@ -326,7 +326,7 @@ final class PersonHeadTest extends AdminTestCase
 
         $this->assertStringNotContainsString('Reset second factor', $parts['personHead']);
         $this->assertStringContainsString('Not set up', $parts['personSignIn']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The second factor was reset.', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertCount(1, $this->api->callsTo('POST', self::PERSON.'/secondFactors/reset'), 'The second factor is reset once.');
     }
 

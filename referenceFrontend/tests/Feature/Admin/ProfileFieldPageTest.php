@@ -161,13 +161,13 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $skills = self::sentAsDrawn((string) $this->get('/admin/profileFields/skills?'.self::FROM)->assertOk()->getContent());
         $size = self::sentAsDrawn((string) $this->get('/admin/profileFields/size')->assertOk()->getContent());
 
-        $this->patch('/admin/profileFields/skills', $skills)->assertRedirect(url('/admin/profileFields/skills?'.self::FROM))->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
-        $this->patch('/admin/profileFields/size', ['choices' => "S\r\nM\r\n"] + $size)->assertRedirect(url('/admin/profileFields/size'))->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch('/admin/profileFields/skills', $skills)->assertRedirect(url('/admin/profileFields/skills?'.self::FROM))->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
+        $this->patch('/admin/profileFields/size', ['choices' => "S\r\nM\r\n"] + $size)->assertRedirect(url('/admin/profileFields/size'))->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->assertSame([], $this->api->callsTo('PATCH', self::FIELDS.'/skills'), 'A form sent as drawn calls nothing.');
         $this->assertSame([], $this->api->callsTo('PATCH', self::FIELDS.'/size'));
 
         $this->patch('/admin/profileFields/skills', ['name' => 'Skills and trades', 'visibility' => 'profile', 'key' => 'other', 'type' => 'number'] + $skills)
-            ->assertRedirect(url('/admin/profileFields/skills?'.self::FROM))->assertSessionHas(AdminFeedback::DONE, 'Saved Skills and trades.');
+            ->assertRedirect(url('/admin/profileFields/skills?'.self::FROM))->assertSessionHas(AdminFeedback::DONE, 'Profile field saved');
         $this->patch('/admin/profileFields/size', ['choices' => " M \r\n\r\nL"] + $size)->assertRedirect(url('/admin/profileFields/size'));
 
         $call = $this->api->callsTo('PATCH', self::FIELDS.'/skills');
@@ -223,9 +223,9 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->assertStringContainsString('<input type="hidden" name="name" value="Skills">', $head);
         $this->delete($page, ['etag' => self::ETAG, 'name' => 'Skills'])->assertRedirect(url($page));
         $this->get($page)->assertOk()->assertSee(self::CHANGED_SINCE);
-        $this->delete($page, ['etag' => self::ETAG, 'name' => 'Skills'])->assertRedirect(url('/admin/profileFields?cursor=two'))->assertSessionHas(AdminFeedback::DONE, 'Deleted Skills. 3 values removed.');
+        $this->delete($page, ['etag' => self::ETAG, 'name' => 'Skills'])->assertRedirect(url('/admin/profileFields?cursor=two'))->assertSessionMissing(AdminFeedback::DONE);
         $this->delete('/admin/profileFields/skills?from='.urlencode('https://elsewhere.example/admin/profileFields'), ['etag' => self::ETAG, 'name' => 'Skills'])
-            ->assertRedirect(url('/admin/profileFields'))->assertSessionHas(AdminFeedback::DONE, 'Deleted Skills. 1 value removed.');
+            ->assertRedirect(url('/admin/profileFields'))->assertSessionMissing(AdminFeedback::DONE);
 
         $sent = $this->api->callsTo('DELETE', self::FIELDS.'/skills');
         $this->assertCount(3, $sent, 'Each press sends one call.');

@@ -60,6 +60,6 @@ final readonly class DeclineBlock
             return $this->outcome->refused($request, $declined, 'declineRegistrationBlock', NoShowForms::DECLINE, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'Block declined');
+        return $this->outcome->shown($request, $backTo, ShowBlock::WHOLE);
     }
 }

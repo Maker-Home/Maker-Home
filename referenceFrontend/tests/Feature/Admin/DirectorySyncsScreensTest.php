@@ -199,7 +199,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->assertSame(['pluginId' => A::id('chatPlugin'), 'peopleSet' => ['set' => 'onPlan', 'recordId' => A::id('monthly')], 'place' => 'C0TALK'], $sent[0]['body']);
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
         $this->assertStringContainsString('Plan directory: Monthly plan', InPlace::part($html, ListDirectorySyncs::PART));
-        $this->assertStringContainsString('data-testid="done">Chat channel talk is now synced.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_a_new_channel_is_made_by_its_name_private_at_the_chosen_service(): void
@@ -214,7 +214,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $sent = $this->api->callsTo('POST', self::CHANNELS)[0];
         $this->assertSame(['pluginId' => A::id('chatPlugin'), 'peopleSet' => ['set' => 'goodStandingOrGrace'], 'channelName' => 'laser-people', 'channelPrivate' => true], $sent['body']);
         $this->assertSame(self::KEY, $sent['headers']['Idempotency-Key']);
-        $this->assertSame('Chat channel laser-people is now synced.', session(AdminFeedback::DONE));
+        $this->assertNull(session(AdminFeedback::DONE));
     }
 
     public function test_an_add_that_asks_a_reauthentication_draws_the_dialog_over_its_page_and_is_sent_again_with_its_key_or_cancelled_with_it_kept(): void
@@ -362,9 +362,9 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('<input type="hidden" name="channelName" value="members">', $list);
         $this->assertStringContainsString('data-mh-target="directorySyncsList"', $list);
         $this->assertStringContainsString('No directory syncs yet.', InPlace::part($html, ListDirectorySyncs::PART));
-        $this->assertStringContainsString('data-testid="done">Stopped syncing members.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $plain->assertRedirect($page);
-        $this->assertSame('Stopped syncing helpers.', session(AdminFeedback::DONE));
+        $this->assertNull(session(AdminFeedback::DONE));
         $this->assertCount(1, $this->api->callsTo('DELETE', self::CHANNELS.'/'.A::id('helpers')));
     }
 
@@ -424,7 +424,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $sent = $this->api->callsTo('PATCH', self::CHANNELS.'/'.A::id('team'));
         $this->assertSame(['peopleSet' => ['set' => 'onPlan', 'recordId' => A::id('monthly')]], $sent[0]['body']);
         $this->assertSame(self::TAG, $sent[0]['headers']['If-Match'] ?? null);
-        $this->assertSame('front-team now follows Plan directory: Monthly plan.', session(AdminFeedback::DONE));
+        $this->assertSame('Sync saved', session(AdminFeedback::DONE));
     }
 
     public function test_a_person_who_may_view_and_not_change_a_directory_sync_sees_its_fields_save_and_stop_syncing_disabled(): void

@@ -17,10 +17,10 @@ use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\KeptCheckout;
 use App\Support\Admin\AnswersWith;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `POST /checkout/{checkoutId}/completions`: the press that pays (decisions 23 and 58 of the phase 2
@@ -63,12 +63,13 @@ final readonly class CompleteCheckout
      *
      * @param  Request  $request  The form.
      * @param  string  $checkoutId  The checkout's id.
-     *
-     * @throws NotFoundHttpException When this session did not start the checkout.
      */
     public function __invoke(Request $request, string $checkoutId): RedirectResponse
     {
-        $kept = $this->checkouts->find($checkoutId) ?? throw new NotFoundHttpException;
+        $kept = $this->checkouts->find($checkoutId);
+        if ($kept === null) {
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::NotFound->value, ShowCheckout::NOT_HERE), null, '/', []);
+        }
         $key = $this->keyOf($request);
         $given = $request->request->get(self::ENTRY_FIELD);
         $entry = is_string($given) && strlen($given) <= self::LONGEST_ENTRY ? json_decode($given) : null;

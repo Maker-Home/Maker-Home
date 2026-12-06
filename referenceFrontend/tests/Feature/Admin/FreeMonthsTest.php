@@ -41,7 +41,7 @@ final class FreeMonthsTest extends AdminTestCase
         $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/freeMonths', ['months' => '2', 'reason' => 'Ran the open night.', 'idempotencyKey' => $found[1] ?? ''])
             ->assertRedirect('/admin/memberships/'.self::MEMBERSHIP);
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/freeMonths', $this->confirmed())
-            ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertSessionHas('admin.done', '2 free months were given.');
+            ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertSessionMissing('admin.done');
 
         $page->assertSee('data-testid="giveFreeMonthsForm"', false)->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/freeMonths"', false)
             ->assertSee('The member sees the reason on their invoice.')->assertSee('0 free months left');

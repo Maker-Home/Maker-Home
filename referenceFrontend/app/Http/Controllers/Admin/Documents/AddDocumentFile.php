@@ -85,7 +85,7 @@ final readonly class AddDocumentFile
             return $this->refused($request, $this->refusals->forPerson($put, 'addDocumentFile'), $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.documents.show', ['documentId' => $documentId, ...ShowDocument::fromList($request)]), $put->name.' was added to the document.');
+        return $this->outcome->shown($request, $this->urls->route('admin.documents.show', ['documentId' => $documentId, ...ShowDocument::fromList($request)]), ShowDocument::FILES);
     }
 
     /**

@@ -72,7 +72,6 @@ final readonly class AddRecoveryCaseNote
             return $this->outcome->refused($request, $note, 'addRecoveryCaseNote', $form, $backTo);
         }
 
-        return $this->outcome->done($request, $logsContact ? $this->cases->doneTo($request, $recoveryCaseId) : $this->cases->casePage($request, $recoveryCaseId),
-            $contact ? 'The contact is logged.' : 'The note is added.');
+        return $this->outcome->done($request, $logsContact ? $this->cases->doneTo($request, $recoveryCaseId) : $this->cases->casePage($request, $recoveryCaseId), $logsContact ? 'Contact recorded' : 'Note added');
     }
 }

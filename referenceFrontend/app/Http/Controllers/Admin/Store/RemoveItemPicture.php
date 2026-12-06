@@ -44,6 +44,6 @@ final readonly class RemoveItemPicture
             return $this->outcome->refused($request, $removed, 'removeItemPicture', AddItemPicture::FORM, $back);
         }
 
-        return $this->outcome->done($request, $back, 'The picture was removed.');
+        return $this->outcome->shown($request, $back, ShowItem::PICTURES);
     }
 }

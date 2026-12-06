@@ -121,7 +121,7 @@ final class AccessCardAssigningTest extends AdminTestCase
         $this->assertTrue($sent[0]['body'] === ['number' => self::NUMBER, 'name' => 'Blue fob'], 'The number is sent with its zeros, as typed.');
         $this->assertTrue($sent[1]['body'] === ['number' => 'ab12CD'], 'Its letters keep their case, and a name left empty is not sent.');
         $this->assertStringContainsString('Blue fob', InPlace::part($after, 'personAccessCards'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Blue fob was assigned.</div>', $after);
+        $this->assertStringNotContainsString('data-testid="done"', $after);
         $this->assertNumberKeptNowhere(self::NUMBER, $after);
         $this->assertNumberKeptNowhere('ab12CD');
     }
@@ -143,7 +143,7 @@ final class AccessCardAssigningTest extends AdminTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::ACCESS.'#access');
 
         $this->assertTrue($this->api->callsTo('POST', self::PERSON.'/accessCards')[0]['body'] === ['number' => self::NUMBER, 'name' => 'Green fob', 'replacementFor' => self::CARD], 'The card it replaces is sent with the number.');
-        $this->assertSame('Green fob was assigned, and the card it replaces stopped working.', $this->doneSentence());
+        $this->assertSame('', $this->doneSentence());
     }
 
     public function test_replace_for_a_card_that_is_not_a_current_one_says_so_and_offers_no_form(): void

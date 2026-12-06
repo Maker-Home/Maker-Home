@@ -58,7 +58,7 @@ final class InPlaceAnswerTest extends AdminTestCase
         $saved = $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::IN_PLACE);
 
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/memberships/'.self::MEMBERSHIP.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER)->assertHeaderMissing('Location');
-        $this->assertSame('The membership was assigned.', session(AdminFeedback::DONE));
+        $this->assertNull(session(AdminFeedback::DONE));
     }
 
     public function test_a_form_refused_in_place_keeps_its_redirect_so_the_page_is_read_with_the_refusal(): void

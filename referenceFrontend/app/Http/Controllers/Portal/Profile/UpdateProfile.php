@@ -75,7 +75,7 @@ final readonly class UpdateProfile
     public const string PHOTO_AGAIN = 'Choose the photo again.';
 
     /** What the profile says where the form was sent with nothing changed. */
-    public const string NOTHING = 'Nothing was changed.';
+    public const string NOTHING = 'Nothing changed';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -145,7 +145,7 @@ final readonly class UpdateProfile
             $save->fileSaved($sent);
         }
 
-        return $this->outcome->done($request, $profile, 'Your details were saved.');
+        return $this->outcome->done($request, $profile, 'Profile saved');
     }
 
     /**

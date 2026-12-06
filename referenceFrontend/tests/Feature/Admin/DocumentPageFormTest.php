@@ -231,7 +231,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->assertSame([['holdsMemberships' => true, 'signatureLifetimeDays' => null]], $this->bodies('PUT', '/signing'));
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'), 'The title drawn disabled is not read.');
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')), 'Who can read it and the menu drawn disabled are not read.');
-        $this->assertSame('Sample shop rules must be signed.', session('admin.done'));
+        $this->assertSame('Document saved', session('admin.done'));
     }
 
     public function test_a_person_who_may_set_signing_and_not_clear_it_sees_the_tick_disabled_and_a_tick_posted_off_calls_nothing(): void
@@ -347,8 +347,8 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $calls = array_values(array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => str_starts_with($call['path'], '/api/v1/documents/'.A::id('page')) && $call['method'] !== 'GET'));
         $this->assertSame([['DELETE', self::TAG], ['PATCH', self::CLEARED], ['POST', self::TAG], ['PATCH', self::PUBLISHED], ['PUT', self::CHANGED]],
             array_map(static fn (array $call): array => [$call['method'], $call['headers']['If-Match'] ?? null], $calls), 'Signing taken off first, a version, then who can read it, then signing put on last.');
-        $this->assertSame('The document was saved. Sample shop rules no longer needs to be signed.', $first);
-        $this->assertSame('The document was saved as version 4. Sample shop rules must be signed.', session('admin.done'));
+        $this->assertSame('Document saved', $first);
+        $this->assertSame('Document saved', session('admin.done'));
     }
 
     public function test_an_agreements_page_publishes_no_version_from_a_title_or_a_text_posted_to_it(): void
@@ -362,7 +362,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->assertNull(self::dom($html)->querySelector('[data-testid="textGroup"]'), 'An agreement\'s text is no field of its page.');
         $this->assertStringContainsString('href="'.url(self::page().'/versions/new').'"', InPlace::part($html, ShowDocument::FORM_PART), 'Publish version N leads to its own page.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));
-        $this->assertSame('Nothing was changed.', session('admin.done'));
+        $this->assertSame('Nothing changed', session('admin.done'));
     }
 
     public function test_the_three_types_are_drawn_in_their_sections_with_the_heads_links(): void
@@ -460,7 +460,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->patch(self::page(), self::sent(['title' => 'Typed again', 'etag' => self::TAG]))->assertRedirect(self::page());
         $html = (string) $this->get(self::page())->getContent();
 
-        $this->assertSame('The document was saved as version 5.', $saved);
+        $this->assertSame('Document saved', $saved);
         $this->assertSame([self::FILED, self::TAG], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions')));
         $this->assertNotNull(self::dom($html)->querySelector('input[name="title"][value="Typed again"]'), 'What was typed is kept.');
         $this->assertSame(self::TAG, self::dom($html)->querySelector('#documentForm input[name="etag"]')?->getAttribute('value'), 'With the tag it was sent with.');

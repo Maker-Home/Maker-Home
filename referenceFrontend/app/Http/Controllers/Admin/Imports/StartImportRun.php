@@ -84,6 +84,6 @@ final readonly class StartImportRun
             return $this->outcome->refused($request, $answer, 'startImportRun', $form, $back);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $answer->id]), $answer->dryRun ? 'A dry run was started. It changes nothing.' : 'A real run was started. It saves what it finds.');
+        return $this->outcome->done($request, $this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $answer->id]), $answer->dryRun ? 'Dry run started' : 'Run started');
     }
 }

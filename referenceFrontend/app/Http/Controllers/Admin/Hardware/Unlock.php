@@ -69,6 +69,6 @@ final readonly class Unlock
         }
         $until = $unlocked->unlock === null ? '' : ' until '.\DateTimeImmutable::createFromInterface($unlocked->unlock->endsAt)->setTimezone($this->time->zone())->format('g:i A');
 
-        return $this->outcome->done($request, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), $unlocked->name.' is unlocked'.$until.'. Anyone can use it, and nobody is recorded.');
+        return $this->outcome->shown($request, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), ShowHardware::DETAILS);
     }
 }

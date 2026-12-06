@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Checkout;
 
 use App\Contracts\RandomSource;
+use App\Http\Controllers\Checkout\ShowCheckout;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Http\Middleware\StartBrowserSession;
 use App\Services\Checkout\CheckoutSessions;
@@ -321,8 +322,9 @@ final class CheckoutPageTest extends CheckoutTestCase
         $other = A::id('otherCheckout');
 
         $this->get('/checkout/'.$other)->assertNotFound();
-        $this->post('/checkout/'.$other.'/completions', ['entry' => '{"testOutcome":"succeeded"}'])->assertNotFound();
-        $this->post('/checkout/'.$other.'/retries')->assertNotFound();
+        $this->post('/checkout/'.$other.'/completions', ['entry' => '{"testOutcome":"succeeded"}'])->assertRedirect('/');
+        $this->assertSame(ShowCheckout::NOT_HERE, session('admin.refusal')['message'] ?? null, 'A press on a checkout this browser did not start is refused on the home page.');
+        $this->post('/checkout/'.$other.'/retries')->assertRedirect('/');
 
         $this->assertSame([], array_values(array_filter($this->api->calls, static fn (array $call): bool => str_starts_with($call['path'], '/api/v1/checkouts'))));
     }

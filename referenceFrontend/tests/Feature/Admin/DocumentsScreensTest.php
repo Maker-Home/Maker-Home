@@ -317,7 +317,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $call = $this->api->callsTo('POST', '/api/v1/documents')[0];
         $this->assertSame(['title' => 'Sample shop rules', 'audience' => ['set' => 'onPlan', 'recordId' => A::id('basicPlan')], 'body' => "# Before you start\nRead it.", 'inMenu' => true], $call['body']);
         $this->assertSame(str_repeat('k', 32), $call['headers']['Idempotency-Key']);
-        $this->assertSame('The document was created.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_a_document_unticked_is_created_off_the_menu_and_one_for_everyone_with_no_audience(): void
@@ -448,7 +448,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->assertSame(str_repeat('k', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->assertSame(self::TAG, $call['headers']['If-Match'] ?? null);
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')), 'Edit changes the text alone.');
-        $this->assertSame('The document was saved as version 4.', session('admin.done'));
+        $this->assertSame('Document saved', session('admin.done'));
     }
 
     public function test_edit_with_nothing_changed_sends_nothing(): void
@@ -459,7 +459,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "# Before you start\nRead *all* of it.", 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)])
             ->assertRedirect('/admin/documents/'.A::id('page'));
 
-        $this->assertSame('Nothing was changed.', session('admin.done'));
+        $this->assertSame('Nothing changed', session('admin.done'));
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));
     }
 
@@ -542,7 +542,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('>Sample shop rules, revised</h1>', InPlace::part($html, 'documentHead'));
         $this->assertStringContainsString('Version 4, saved', InPlace::part($html, 'documentVersionLine'));
         $this->assertStringContainsString('Read it twice.</textarea>', InPlace::part($html, ShowDocument::FORM_PART));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The document was saved as version 4.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Document saved</div>', $html);
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::NEWER).'">', InPlace::part($html, 'documentHead'), 'Delete carries the new tag.');
         $this->assertStringNotContainsString(e(self::TAG), $html, 'No form of the page keeps the old tag.');
     }
@@ -585,7 +585,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/documents/'.A::id('page')));
         $this->assertSame(self::TAG, $this->api->callsTo('DELETE', '/api/v1/documents/'.A::id('page'))[0]['headers']['If-Match'] ?? null);
-        $this->assertSame('The document was deleted.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_a_refused_delete_is_shown_on_the_page(): void
@@ -623,7 +623,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
 
         $this->post('/admin/documents/'.A::id('page').'/files', ['name' => '', 'etag' => self::TAG, 'file' => UploadedFile::fake()->createWithContent('Shop rules (final).pdf', $pdf)])
             ->assertRedirect('/admin/documents/'.A::id('page'));
-        $this->assertSame('Shop-rules-final.pdf was added to the document.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
         $this->post('/admin/documents/'.A::id('page').'/files', ['name' => 'rules.pdf', 'etag' => self::TAG, 'file' => UploadedFile::fake()->createWithContent('other.pdf', $pdf)]);
 
         $this->assertSame($pdf, $this->api->callsTo('PUT', '/api/v1/documents/'.A::id('page').'/fileNames/Shop-rules-final.pdf')[0]['body']);
@@ -672,7 +672,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('rules.pdf', $files);
         $this->assertSame(1, substr_count($files, 'data-testid="removeFile"'));
         $this->assertStringContainsString('Version 4, saved', InPlace::part($removed, 'documentVersionLine'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The file was removed.</div>', $removed);
+        $this->assertStringNotContainsString('data-testid="done"', $removed);
         $this->assertMatchesRegularExpression('#You may not manage documents\..*data-testid="pageFile"#s', InPlace::part($refused, 'documentFiles'), 'The refusal stands in the files\' card, above the rows.');
         $this->assertStringNotContainsString('data-mh-notice', InPlace::part($refused, 'documentFiles'));
     }
@@ -689,7 +689,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $html = (string) $this->get($shown, InPlace::read(ShowDocument::FILES))->assertOk()->getContent();
 
         $this->assertStringContainsString('plan.pdf', InPlace::part($html, 'documentFiles'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">plan.pdf was added to the document.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_delete_is_a_page_of_its_own(): void

@@ -49,6 +49,6 @@ final readonly class RevokeIntegrationKey
             return $this->answers->actionRefused($revoked, 'revokeIntegrationKey', ['integrationKeyId' => $integrationKeyId], $request, $backTo);
         }
 
-        return $this->answers->done($backTo, 'The key was revoked. It no longer works.');
+        return $this->answers->shown($backTo, ShowIntegrationKey::DETAILS);
     }
 }

@@ -130,7 +130,7 @@ final class RolePageTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/roles/'.self::id(), 200, A::role('front', 'Front of house', ['members.person.view']));
 
         $this->from($page)->patch($page, self::form(['name' => 'Front of house', 'permissions' => ['members.person.view'], 'reviewed' => '1']))
-            ->assertRedirect('http://localhost'.$page)->assertSessionHas(AdminFeedback::DONE, 'Front of house saved.');
+            ->assertRedirect('http://localhost'.$page)->assertSessionHas(AdminFeedback::DONE, 'Role saved');
 
         $sent = $this->api->callsTo('PATCH', '/api/v1/roles/'.self::id());
         $this->assertCount(1, $sent);
@@ -155,7 +155,7 @@ final class RolePageTest extends AdminScreenTestCase
         $this->script(self::role(['system.globalAdmin', 'system.signIn.pass'], ['laser' => 'Laser cutter']));
 
         $drawn = self::drawnForm((string) $this->get(self::page())->assertOk()->getContent());
-        $this->from(self::page())->patch(self::page(), $drawn)->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->from(self::page())->patch(self::page(), $drawn)->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
 
         $this->assertArrayHasKey('name', $drawn, 'The page drew its fields open.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/roles/'.self::id().'/previewNeeds'), 'No review is drawn.');
@@ -187,7 +187,7 @@ final class RolePageTest extends AdminScreenTestCase
 
         // The dialog's answer comes to the bare address, so the way back is read from the form.
         $this->sendThroughReauthentication('PATCH', '/api/v1/roles/'.self::id(), 200, A::role('front', 'Front of house'), self::page(), 'PATCH', self::page(), self::form(['name' => 'Front of house', 'reviewed' => '1', 'from' => '/admin/roles?cursor=two']), 'changeRole', ['roleId' => self::id()])
-            ->assertRedirect(self::page().'?from=%2Fadmin%2Froles%3Fcursor%3Dtwo')->assertSessionHas(AdminFeedback::DONE, 'Front of house saved.');
+            ->assertRedirect(self::page().'?from=%2Fadmin%2Froles%3Fcursor%3Dtwo')->assertSessionHas(AdminFeedback::DONE, 'Role saved');
 
         $sent = $this->api->callsTo('PATCH', '/api/v1/roles/'.self::id());
         $this->assertCount(2, $sent, 'Refused once for the dialog, then sent once.');
@@ -252,7 +252,7 @@ final class RolePageTest extends AdminScreenTestCase
         $head = InPlace::part((string) $this->get(self::page().'?from=%2Fadmin%2Froles%3Fcursor%3Dtwo')->assertOk()->getContent(), ShowRole::HEAD);
         $this->assertStringContainsString('action="http://localhost/admin/roles/'.self::id().'?from=%2Fadmin%2Froles%3Fcursor%3Dtwo"', $head);
         $this->delete(self::page().'?from=%2Fadmin%2Froles%3Fcursor%3Dtwo', ['etag' => self::TAG])->assertRedirect(self::page().'?from=%2Fadmin%2Froles%3Fcursor%3Dtwo');
-        $this->delete(self::page().'?from=%2Fadmin%2Froles%3Fcursor%3Dtwo', ['etag' => self::TAG])->assertRedirect('/admin/roles?cursor=two')->assertSessionHas(AdminFeedback::DONE, 'The role was deleted.');
+        $this->delete(self::page().'?from=%2Fadmin%2Froles%3Fcursor%3Dtwo', ['etag' => self::TAG])->assertRedirect('/admin/roles?cursor=two')->assertSessionMissing(AdminFeedback::DONE);
         $this->delete(self::page().'?from='.urlencode('//elsewhere.example/admin/roles'), ['etag' => self::TAG])->assertRedirect('/admin/roles');
     }
 

@@ -227,7 +227,7 @@ final class SignAgreementPageTest extends PortalTestCase
         $this->get('/portal/agreements/liabilityWaiver/versions/3')->assertStatus(303)->assertRedirect('http://localhost/portal/profile')->assertSessionHas('admin.done', ShowSignAgreement::MOVED);
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/liabilityWaiver'), 'A key is no id, so the server is not asked.');
-        $this->assertSame('This link no longer works. Your agreements are below, with anything to sign.', ShowSignAgreement::MOVED);
+        $this->assertSame('Agreement link moved', ShowSignAgreement::MOVED);
     }
 
     public function test_an_agreement_the_server_does_not_give_or_one_that_need_not_be_signed_goes_to_the_profile_with_the_notice(): void

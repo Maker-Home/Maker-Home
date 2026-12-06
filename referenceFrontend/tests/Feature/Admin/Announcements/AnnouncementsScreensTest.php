@@ -234,7 +234,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/announcements', 201, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast')]));
         $this->api->answer('POST', '/api/v1/announcements', 201, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast')]));
 
-        $this->from($review)->post('/admin/announcements/new', self::typed())->assertRedirect(url(self::PAGE))->assertSessionHas(AdminFeedback::DONE, 'Posted.');
+        $this->from($review)->post('/admin/announcements/new', self::typed())->assertRedirect(url(self::PAGE))->assertSessionMissing(AdminFeedback::DONE);
         $this->travelTo(new \DateTimeImmutable('2030-01-15T21:10:07Z'));
         $this->from($review)->post('/admin/announcements/new', self::typed())->assertRedirect(url(self::PAGE));
         // Back to the review and press again, or a reload of the review that sends its form again: the same fields, the same key.
@@ -318,7 +318,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->get('/admin/announcements/new')->assertOk()->assertSee('data-testid="confirmDialog"', false)->assertSee('data-testid="announcementForm"', false);
         $sendTo = session(Reauthentications::DIALOG_KEY.'.sendTo');
         $this->assertSame('/admin/announcements/new', $sendTo, 'The dialog is drawn over the New page, and its answer goes to that address.');
-        $this->from(url('/admin/announcements/new'))->post($sendTo, $this->confirmed())->assertRedirect(url(self::PAGE))->assertSessionHas(AdminFeedback::DONE, 'Posted.');
+        $this->from(url('/admin/announcements/new'))->post($sendTo, $this->confirmed())->assertRedirect(url(self::PAGE))->assertSessionMissing(AdminFeedback::DONE);
 
         $begun = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
         $this->assertSame(['operationId' => 'postAnnouncement', 'pathParameters' => []], $begun);
@@ -486,7 +486,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertSame(self::TAG, $call['headers']['If-Match'] ?? null);
         $this->assertStringContainsString('Shop closed Sunday', $parts['announcementHead']);
         $this->assertStringContainsString('value="Shop closed Sunday"', $parts['announcementDetails']);
-        $this->assertSame('Saved.', $done);
+        $this->assertSame('Announcement saved', $done);
     }
 
     public function test_save_of_a_current_one_draws_starts_disabled_and_sends_no_start(): void
@@ -512,7 +512,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $fields = self::fieldsOf((string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent());
         $this->api->answer('PATCH', self::API, 200, self::announcement(['title' => 'Shop closed Sunday']));
 
-        $this->patch(self::PAGE.'?'.self::kept(), $fields)->assertRedirect(url(self::PAGE).'?'.self::kept())->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch(self::PAGE.'?'.self::kept(), $fields)->assertRedirect(url(self::PAGE).'?'.self::kept())->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->patch(self::PAGE, [...$fields, 'title' => 'Shop closed Sunday'])->assertRedirect(url(self::PAGE).'?'.self::kept());
 
         $calls = $this->api->callsTo('PATCH', self::API);
@@ -532,7 +532,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->get(self::PAGE.'?'.self::kept())->assertOk()->assertSee('data-testid="confirmDialog"', false)->assertSee('data-testid="announcementForm"', false);
         $sendTo = session(Reauthentications::DIALOG_KEY.'.sendTo');
         $this->assertSame('/admin/announcements/'.self::NOTICE, $sendTo, 'The dialog\'s answer goes to the bare address, as a browser sends it.');
-        $this->from($page)->patch($sendTo, $this->confirmed())->assertRedirect($page)->assertSessionHas(AdminFeedback::DONE, 'Saved.');
+        $this->from($page)->patch($sendTo, $this->confirmed())->assertRedirect($page)->assertSessionHas(AdminFeedback::DONE, 'Announcement saved');
 
         $calls = $this->api->callsTo('PATCH', self::API);
         $this->assertCount(2, $calls);

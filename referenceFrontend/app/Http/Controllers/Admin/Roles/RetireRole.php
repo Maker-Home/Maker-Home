@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\AdminAnswers;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -20,6 +22,7 @@ use Illuminate\Http\Request;
  * page it goes back to keeps where it was opened from; once the role is deleted the browser goes to that place
  * where it is a page of the admin screens ({@see OpenedFrom::afterGone()}), and to the roles otherwise.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class RetireRole
 {
     /**
@@ -51,6 +54,6 @@ final readonly class RetireRole
             return $this->answers->actionRefused($retired, 'retireRole', ['roleId' => $roleId], $request, $backTo);
         }
 
-        return $this->answers->done($this->urls->to(OpenedFrom::afterGone($request, $this->urls->route(RoleList::ROUTE, [], false))), 'The role was deleted.');
+        return $this->answers->to($this->urls->to(OpenedFrom::afterGone($request, $this->urls->route(RoleList::ROUTE, [], false))));
     }
 }

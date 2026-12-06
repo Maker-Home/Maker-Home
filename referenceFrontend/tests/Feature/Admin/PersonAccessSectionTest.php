@@ -239,7 +239,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         $card = InPlace::part($unassigned, 'personAccessCards');
         $this->assertStringContainsString('Unassigned', $card);
         $this->assertStringNotContainsString('data-testid="unassignAccessCard"', $card, 'An unassigned card is offered no Unassign.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Blue fob was unassigned.</div>', $unassigned);
+        $this->assertStringNotContainsString('data-testid="done"', $unassigned);
         $this->assertMatchesRegularExpression('#data-testid="accessCard".*data-testid="unassignAccessCard".*That was not found\.#s', $refused, 'The refusal is drawn on the card\'s row.');
         $this->assertCount(2, $this->api->callsTo('DELETE', self::PERSON.'/accessCards/'.self::CARD));
     }
@@ -258,7 +258,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         $badge = InPlace::part($html, 'personBadge');
         $this->assertStringContainsString('Revoked', $badge);
         $this->assertStringNotContainsString('data-testid="revokeBadge"', $badge, 'A revoked phone is offered no Revoke.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The badge on Pixel was revoked.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertCount(1, $this->api->callsTo('DELETE', self::PERSON.'/badgeEnrollments/'.self::PHONE));
     }
 

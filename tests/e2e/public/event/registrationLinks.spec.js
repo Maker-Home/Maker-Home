@@ -33,7 +33,7 @@ test('the link that manages a registration shows it and cancels it', async ({ pa
     await expect(page.getByTestId('manageGivenBack')).toBeVisible();
     await page.getByRole('button', { name: 'Cancel my registration' }).click();
 
-    await expect(page.getByTestId('manageDone')).toContainText('Your registration is canceled.');
+    await expect(page.getByTestId('manageDone')).toContainText('Registration canceled');
     await expect(page.getByTestId('manageState')).toHaveText('This registration is canceled.');
 });
 
@@ -64,6 +64,6 @@ test.describe('with script off', () => {
         await page.goto(made.manage);
         await page.getByText('Cancel my registration', { exact: true }).click();
         await page.getByRole('button', { name: 'Cancel my registration' }).click();
-        await expect(page.getByTestId('manageDone')).toContainText('Your registration is canceled.');
+        await expect(page.getByTestId('manageDone')).toContainText('Registration canceled');
     });
 });

@@ -75,7 +75,6 @@ final readonly class AdjustInvoice
 
         $page = $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId, ...OpenedFrom::keptOrSent($request)]);
 
-        return $this->outcome->done($request, $page,
-            $type === LedgerAdjustmentType::Waive ? 'The amount is waived.' : 'The amount is voided.');
+        return $this->outcome->done($request, $page, $type === LedgerAdjustmentType::Waive ? 'Amount waived' : 'Amount voided');
     }
 }

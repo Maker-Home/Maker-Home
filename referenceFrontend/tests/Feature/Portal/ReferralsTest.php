@@ -136,7 +136,7 @@ final class ReferralsTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-copy="referralLinkAddress"', $card);
         $this->assertStringContainsString('<code data-testid="referralCode">'.self::CODE.'</code>', $card);
         $this->assertStringNotContainsString('getReferralLink', $card);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Your referral link is ready.</div>', $page);
+        $this->assertStringNotContainsString('data-testid="done"', $page);
         $this->assertStringContainsString('/assets/copy.js', $page);
     }
 

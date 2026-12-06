@@ -67,6 +67,6 @@ final readonly class ConfirmListSubscription
         }
         $this->tokens->forget($requestId, SinglePurposeLinkType::ConfirmSubscription->value);
 
-        return $this->outcome->done($request, $page, 'You are subscribed to '.$confirmed->name.'. Thank you.');
+        return $this->outcome->done($request, $page, 'Subscription confirmed');
     }
 }

@@ -70,6 +70,6 @@ final readonly class SetPrivatePhoto
             return $this->outcome->refused($request, $kept, 'setPersonPrivatePhoto', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]), 'Photo saved.');
+        return $this->outcome->done($request, $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]), 'Photo saved');
     }
 }

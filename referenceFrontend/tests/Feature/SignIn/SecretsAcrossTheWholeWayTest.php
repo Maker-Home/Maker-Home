@@ -97,7 +97,7 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
             Reauthentications::WAY_FIELD => 'authenticatorCode',
             Reauthentications::ANSWER_FIELD => self::DIALOG_CODE,
             Reauthentications::PASSWORD_IN_USE_FIELD => self::PASSWORD_IN_USE,
-        ])->assertSessionHas('admin.done');
+        ])->assertSessionMissing('admin.done');
         $this->assertSame(['reason' => 'Left the door propped open.'], $this->api->callsTo('POST', self::SUSPENSION)[1]['body']);
 
         $this->api->answer('GET', '/api/v1/people/'.self::ME.'/signInSecurity', 200, [

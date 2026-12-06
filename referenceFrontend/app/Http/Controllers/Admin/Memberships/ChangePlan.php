@@ -82,7 +82,7 @@ final readonly class ChangePlan
         }
         $body = PlanLimitsInput::changeWithLimits($change, $areas, $hours);
         if ($body === null) {
-            return $this->outcome->done($request, $page, 'Nothing was changed.');
+            return $this->outcome->done($request, $page, 'Nothing changed');
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -93,6 +93,6 @@ final readonly class ChangePlan
             return $this->outcome->refused($request, $hours === null ? $plan : HoursInput::byRow($plan, $hours['rows']), 'changePlan', CreatePlan::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, 'The plan was changed.');
+        return $this->outcome->done($request, $page, 'Plan saved');
     }
 }

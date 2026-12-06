@@ -466,7 +466,7 @@ final class StoreTest extends CheckoutTestCase
         $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/charges/'.$chargeId));
 
         $this->scriptStore([S::holding('holding', 'signedIn', 'Sample Member')], []);
-        $this->get('/portal/store')->assertSeeInOrder(['Paid. Thank you. Your receipt is on your Billing page.', 'Recurring', 'Storage bin', '14, Rack B']);
+        $this->get('/portal/store')->assertSeeInOrder(['Item paid', 'Recurring', 'Storage bin', '14, Rack B']);
     }
 
     public function test_an_item_paid_once_shows_no_days_holds_nothing_and_says_it_is_paid(): void
@@ -486,7 +486,7 @@ final class StoreTest extends CheckoutTestCase
         $this->get('/portal/store/charges/'.A::id('charge'))->assertRedirect('/portal/store');
 
         $this->scriptStore([], [$item]);
-        $this->get('/portal/store')->assertSeeInOrder(['Paid. Thank you.', 'Laser class fee', '$25.00', 'You have nothing recurring.']);
+        $this->get('/portal/store')->assertSeeInOrder(['Item paid', 'Laser class fee', '$25.00', 'You have nothing recurring.']);
         $this->api->answer('GET', '/api/v1/items/'.A::id('class'), 200, $item);
         $this->get(self::itemPage('class'))->assertSee('Buy for $25.00')->assertSee($page, false);
     }
@@ -670,7 +670,7 @@ final class StoreTest extends CheckoutTestCase
         $this->get(self::totePage())->assertSee('Buy</button>', false)->assertDontSee('Add card')->assertDontSee('Charged to your');
         $this->api->answer('POST', $this->person().'/recurringItems/take', 202, ['recurringItem' => S::holding('holding', 'signedIn', 'Sample Member'), 'charge' => null]);
         $this->post(self::totePage().'/purchases', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '0 USD'])->assertRedirect('/portal/store');
-        $this->assertSame('You now have Storage bin. Yours is 14, Rack B.', session('admin.done'));
+        $this->assertSame('Item paid', session('admin.done'));
     }
 
     public function test_a_price_the_item_is_not_offered_at_is_not_found(): void
@@ -690,7 +690,7 @@ final class StoreTest extends CheckoutTestCase
 
         $this->put('/portal/store/recurring/'.$id.'/ending', ['from' => 'store', 'etag' => self::TAG])->assertRedirect('/portal/store');
 
-        $this->assertSame('Storage bin is ended. It is yours until '.MembershipWords::day(S::day('+16 days')).', and you will not be charged for it again.', session('admin.done'));
+        $this->assertSame('Item ended', session('admin.done'));
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/recurringItems/'.$id.'/end'));
     }
 
@@ -702,7 +702,7 @@ final class StoreTest extends CheckoutTestCase
 
         $this->put('/portal/store/recurring/'.$id.'/ending', ['from' => 'payments', 'etag' => self::TAG])->assertRedirect('/portal/payments');
 
-        $this->assertSame('Space fund is stopped. You will not be charged for it again.', session('admin.done'));
+        $this->assertSame('Item ended', session('admin.done'));
     }
 
     public function test_ending_an_item_in_place_redraws_the_card_recurring_on_the_store_with_the_notice(): void
@@ -719,7 +719,7 @@ final class StoreTest extends CheckoutTestCase
         $card = InPlace::part($html, RecurringPage::PART);
         $this->assertStringContainsString('Ends after '.MembershipWords::day(S::day('+16 days')), $card);
         $this->assertStringNotContainsString('data-testid="endRecurring"', $card);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Storage bin is ended.', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Item ended', $html);
     }
 
     public function test_the_card_recurring_on_the_billing_page_names_itself_and_what_you_owe(): void

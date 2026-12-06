@@ -166,7 +166,7 @@ test.describe('at 360 pixels', () => {
         await openPractice(page, request);
         await page.getByTestId('startClass').getByRole('button', { name: 'Start class' }).click();
 
-        await expect(page.getByTestId('notice').filter({ hasText: 'Class started.' })).toBeVisible();
+        await expect(page.getByTestId('notice').filter({ hasText: 'Class started' })).toBeVisible();
         await expect(page.getByTestId('startClass')).toHaveCount(0);
         const place = await focusPlace(page);
         expect(place.body, 'the focus is not on the body').toBe(false);

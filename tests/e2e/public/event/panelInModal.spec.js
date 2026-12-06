@@ -82,7 +82,7 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
 
             await modal.getByText('Cancel my registration', { exact: true }).click();
             await modal.getByRole('button', { name: 'Cancel my registration' }).click();
-            await expect(modal.getByTestId('done')).toContainText('Your registration is canceled.');
+            await expect(modal.getByTestId('done')).toContainText('Registration canceled');
             await expect(modal.getByTestId('eventRegisterButton')).toBeVisible();
             await expectPageUnderKept(page);
         });
@@ -113,7 +113,7 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await modal.getByLabel('Your name, as you sign it').fill('Sample Member');
             await modal.getByRole('button', { name: 'Sign' }).click();
 
-            await expect(modal.getByTestId('done')).toHaveText('Signed. It is kept on your profile.');
+            await expect(modal.getByTestId('done')).toHaveText('Agreement signed');
             await expect(modal.getByTestId('eventToSignOne')).toHaveCount(0);
             await modal.getByRole('button', { name: 'Register and pay $160.00' }).click();
 

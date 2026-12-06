@@ -70,6 +70,6 @@ final readonly class ClearSetting
             return $this->refusals->forPerson($unset, 'clearSetting');
         }
 
-        return "The setting {$settingKey} is back to its default.";
+        return 'Setting cleared';
     }
 }

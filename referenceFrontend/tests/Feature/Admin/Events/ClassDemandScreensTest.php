@@ -490,7 +490,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->assertNull($call['body']);
         $this->assertSame(str_repeat('e', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([]));
-        $this->get('/admin/classDemand/applications')->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Sample Applicant is an instructor of Sample course.');
+        $this->get('/admin/classDemand/applications')->assertOk()->assertDontSee('data-testid="done"', false);
     }
 
     public function test_accept_goes_with_the_applications_tag_and_a_change_since_is_drawn_with_the_row_keeping_the_tag_it_sent(): void
@@ -555,7 +555,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->assertSame(['reason' => 'We need a second year of practice.'], $call['body']);
         $this->assertSame(str_repeat('g', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([]));
-        $this->get('/admin/classDemand/applications')->assertOk()->assertSeeText('Application declined');
+        $this->get('/admin/classDemand/applications')->assertOk()->assertDontSee('data-testid="done"', false);
     }
 
     public function test_without_the_permission_to_decide_applications_accept_and_decline_are_drawn_disabled(): void
@@ -622,7 +622,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
         $this->assertSame(['reason' => 'We have no loom.'], $this->api->callsTo('DELETE', '/api/v1/classRequests/'.self::SUGGESTION)[0]['query']);
         $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([]));
-        $this->get('/admin/classDemand/suggestions')->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Request closed');
+        $this->get('/admin/classDemand/suggestions')->assertOk()->assertDontSee('data-testid="done"', false);
     }
 
     public function test_a_refused_close_is_shown_at_the_top_of_its_tab(): void
@@ -704,7 +704,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->assertSame([], $call['body']);
         $this->assertSame(str_repeat('a', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([]));
-        $this->get('/admin/classDemand/offers')->assertOk()->assertSeeText('Offer accepted');
+        $this->get('/admin/classDemand/offers')->assertOk()->assertDontSee('data-testid="done"', false);
     }
 
     public function test_accept_for_a_course_sends_the_start_the_end_and_the_area_and_leads_to_the_class_made(): void
@@ -775,7 +775,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([]));
         $html = (string) $this->get($offers, InPlace::read('offersList'))->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="noOffers"', InPlace::part($html, 'offersList'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Offer declined</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $suggestions = 'http://localhost/admin/classDemand/suggestions';
         $this->api->answer('DELETE', '/api/v1/classRequests/'.self::SUGGESTION, 200, ['etag' => '"r8baee2a116bb98e18ee5640a5e1d4f55"', ...self::suggestion(), 'status' => 'closed']);

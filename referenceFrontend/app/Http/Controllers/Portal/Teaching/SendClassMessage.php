@@ -28,7 +28,7 @@ final readonly class SendClassMessage
     public const string FORM = 'classMessage';
 
     /** What the card says once the message is sent. */
-    public const string SENT = 'Your message is on its way to the people registered.';
+    public const string SENT = 'Message sent';
 
     /**
      * @param  ApiClient  $api  The API.

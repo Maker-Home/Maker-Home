@@ -5,24 +5,24 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Kit;
 
 use App\Enums\KitInPlacePress;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\InPlaceSamples;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\HttpException;
+use Illuminate\Http\Response;
 
 /**
  * `POST /components/inPlace/{press}`: a press of the kit's parts that act in place (ShowInPlaceParts). It
  * answers as a screen's form answers once the API has (App\Services\Admin\FormOutcome): the change kept
- * in what the samples hold (InPlaceSamples), the sentence that says what was done, and the browser sent
- * back to the page the press was made on; or a refusal kept for the form it answers, and the browser sent
+ * in what the samples hold (InPlaceSamples), and the browser sent back to the page the press was made on,
+ * where the part drawn again shows it or the notice says it in one short line; or a refusal kept for the form it answers, and the browser sent
  * back with it. The note's form goes back to its own page when it is refused, and the guests' Fewer and
  * More always go back to their sheet, so each works as a page of its own with script off. The press
  * that fails counts that its route was reached and answers with a fault (500), so a person can see the
- * script never sends it twice; the press of a page's own form says it was sent as a page; the two
+ * script never sends it twice; the press of a page's own form is answered as a page; the two
  * buttons of one form keep which route they reached; and the press that draws a part with what would run
  * a script keeps that for the next page alone. It calls no API. It is served where the component page is, and nowhere else (routes/web/kit.php).
  */
@@ -45,12 +45,12 @@ final readonly class SendInPlaceSample
 
     /**
      * @param  InPlaceSamples  $samples  What the samples hold.
-     * @param  AdminFeedback  $feedback  Where the sentence or the refusal is kept for the next page.
+     * @param  FormOutcome  $outcome  Where the sentence or the refusal is kept for the next page.
      * @param  UrlGenerator  $urls  The kit's pages.
      */
     public function __construct(
         private InPlaceSamples $samples,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
 
@@ -60,178 +60,131 @@ final readonly class SendInPlaceSample
      * @param  Request  $request  The form.
      * @param  KitInPlacePress  $press  Which press.
      */
-    public function __invoke(Request $request, KitInPlacePress $press): RedirectResponse
+    public function __invoke(Request $request, KitInPlacePress $press): RedirectResponse|Response
     {
         $page = $this->urls->route('kit.inPlace');
         $which = (int) FormInput::text($request, self::WHICH);
 
         return match ($press) {
-            KitInPlacePress::CheckIn => $this->checkIn($which, $page),
+            KitInPlacePress::CheckIn => $this->checkIn($request, $which, $page),
             KitInPlacePress::Note => $this->note($request, $page),
-            KitInPlacePress::Fewer, KitInPlacePress::More => $this->guests($press === KitInPlacePress::More ? 1 : -1),
-            KitInPlacePress::Delete => $this->delete($which, $page),
-            KitInPlacePress::PutBack => $this->putBack($page),
-            KitInPlacePress::Refuse => $this->refused(new ShownRefusal('notRegistered', 'You can\'t check in Sample Person 31: they are not registered for this class. Add them as a walk-in instead.'), ShowInPlaceParts::REFUSED_FORM, $page),
-            KitInPlacePress::Lost => $this->lost($page),
+            KitInPlacePress::Fewer, KitInPlacePress::More => $this->guests($request, $press === KitInPlacePress::More ? 1 : -1),
+            KitInPlacePress::Delete => $this->delete($request, $which, $page),
+            KitInPlacePress::PutBack => $this->putBack($request, $page),
+            KitInPlacePress::Refuse => $this->outcome->refusedShown($request, new ShownRefusal('notRegistered', 'You can\'t check in Sample Person 31: they are not registered for this class. Add them as a walk-in instead.'), ShowInPlaceParts::REFUSED_FORM, $page, []),
+            KitInPlacePress::Lost => $this->lost($request, $page),
             KitInPlacePress::Fail => $this->fail(),
-            KitInPlacePress::Plain => $this->done('Sent as a page of its own.', $page),
-            KitInPlacePress::First, KitInPlacePress::Second => $this->routeTo($press, $page),
-            KitInPlacePress::Hostile => $this->hostile($page),
-            KitInPlacePress::Start => $this->done($this->samples->toggleStarted() ? 'Started.' : 'The start is undone.', $page),
-            KitInPlacePress::Code => $this->done($this->samples->toggleCode() ? 'The code is shown.' : 'The code is closed.', $page),
+            KitInPlacePress::Plain => $this->outcome->done($request, $page, 'Sample sent'),
+            KitInPlacePress::First, KitInPlacePress::Second => $this->routeTo($request, $press, $page),
+            KitInPlacePress::Hostile => $this->hostile($request, $page),
+            KitInPlacePress::Start => $this->start($request, $page),
+            KitInPlacePress::Code => $this->code($request, $page),
         };
     }
 
     /**
-     * Check a sample person in, or take it back.
+     * Check a sample person in, or take it back, and draw the roster again.
      *
+     * @param  Request  $request  The press.
      * @param  int  $number  The person's number.
      * @param  string  $page  The page.
      */
-    private function checkIn(int $number, string $page): RedirectResponse
+    private function checkIn(Request $request, int $number, string $page): RedirectResponse
     {
         if ($number < 1 || $number > InPlaceSamples::PEOPLE) {
-            return $this->refused(new ShownRefusal('notFound', 'That person is not on the list.'), null, $page);
+            return $this->outcome->refusedShown($request, new ShownRefusal('notFound', 'That person is not on the list.'), null, $page, []);
         }
-        $name = InPlaceSamples::name($number);
+        $this->samples->toggle($number);
 
-        return $this->done($this->samples->toggle($number) ? 'Checked in '.$name : $name.' is no longer checked in', $page);
+        return $this->outcome->shown($request, $page, ShowInPlaceParts::ROSTER);
     }
 
-    /**
-     * Save the note, or refuse an empty one back to its own page with what was typed.
-     *
-     * @param  Request  $request  The form.
-     * @param  string  $page  The page.
-     */
+    /** Keep the note, or refuse an empty one beside its field on the note's own page. */
     private function note(Request $request, string $page): RedirectResponse
     {
         $note = trim(FormInput::text($request, self::NOTE));
         if ($note === '') {
-            $request->flashExcept(['_token']);
-
-            return $this->refused(new ShownRefusal('malformed', 'Some of what was entered needs another look.', [self::NOTE => 'Write the note.']), self::NOTE_FORM, $this->urls->route('kit.inPlace.note'));
+            return $this->outcome->refusedShown($request, new ShownRefusal('malformed', 'Some of what was entered needs another look.', [self::NOTE => 'Write the note.']), self::NOTE_FORM, $this->urls->route('kit.inPlace.note'));
         }
         $this->samples->setNote($note);
 
-        return $this->done('The note was saved.', $page);
+        return $this->outcome->done($request, $page, 'Note saved');
     }
 
-    /**
-     * One guest more or one fewer, back to the sheet.
-     *
-     * @param  int  $by  One or minus one.
-     */
-    private function guests(int $by): RedirectResponse
+    /** Count a guest up or down on the guests' sheet, refused past the limit or below none. */
+    private function guests(Request $request, int $by): RedirectResponse
     {
         $sheet = $this->urls->route('kit.inPlace.guests');
         if (! $this->samples->changeGuests($by)) {
             $words = $by > 0 ? 'You can\'t bring more than '.InPlaceSamples::MOST_GUESTS.' guests.' : 'There are no guests to take away.';
 
-            return $this->refused(new ShownRefusal('outOfRange', $words), self::GUESTS_FORM, $sheet);
+            return $this->outcome->refusedShown($request, new ShownRefusal('outOfRange', $words), self::GUESTS_FORM, $sheet, []);
         }
 
-        return new RedirectResponse($sheet, 303);
+        return $this->outcome->to($sheet);
     }
 
-    /**
-     * Take a sample file off the list.
-     *
-     * @param  int  $file  Its place among the files.
-     * @param  string  $page  The page.
-     */
-    private function delete(int $file, string $page): RedirectResponse
+    /** Delete a file of the list and draw the list again, or say it is already gone. */
+    private function delete(Request $request, int $file, string $page): RedirectResponse
     {
-        $name = $this->samples->delete($file);
-
-        return $name === null ? $this->refused(new ShownRefusal('notFound', 'That file is already deleted.'), null, $page) : $this->done($name.' was deleted.', $page);
+        return $this->samples->delete($file) === null
+            ? $this->outcome->refusedShown($request, new ShownRefusal('notFound', 'That file is already deleted.'), null, $page, [])
+            : $this->outcome->shown($request, $page, 'inPlaceFiles');
     }
 
-    /**
-     * Count one more sending of the press whose answer can be lost.
-     *
-     * @param  string  $page  The page.
-     */
-    private function lost(string $page): RedirectResponse
+    /** Count the press whose answer the page is to lose, and answer it. */
+    private function lost(Request $request, string $page): RedirectResponse
     {
         $this->samples->send();
 
-        return $this->done('Sent.', $page);
+        return $this->outcome->done($request, $page, 'Sample sent');
     }
 
-    /**
-     * Count that the route was reached, then answer with a fault.
-     *
-     * @throws HttpException Always: the sample's answer is a 500.
-     */
-    private function fail(): never
+    /** Count the press that fails, and answer it with a fault. */
+    private function fail(): Response
     {
         $this->samples->reach();
 
-        throw new HttpException(500);
+        return new Response('', 500);
     }
 
-    /**
-     * Keep which of the form's two routes was reached.
-     *
-     * @param  KitInPlacePress  $press  The first route or the second.
-     * @param  string  $page  The page.
-     */
-    private function routeTo(KitInPlacePress $press, string $page): RedirectResponse
+    /** Keep which of the form's two routes the press reached, and draw the pages' part again. */
+    private function routeTo(Request $request, KitInPlacePress $press, string $page): RedirectResponse
     {
         $this->samples->route($press->value);
 
-        return $this->done($press === KitInPlacePress::First ? 'Sent to the first route.' : 'Sent to the second route.', $page);
+        return $this->outcome->shown($request, $page, 'inPlacePages');
     }
 
-    /**
-     * Have the next page draw the part with what would run a script.
-     *
-     * @param  string  $page  The page.
-     */
-    private function hostile(string $page): RedirectResponse
+    /** Keep, for the next page alone, that the part is drawn with what would run a script. */
+    private function hostile(Request $request, string $page): RedirectResponse
     {
-        $this->feedback->keep(self::HOSTILE, ['drawn' => '1']);
+        $this->outcome->keep(self::HOSTILE, ['drawn' => '1']);
 
-        return $this->done('The part was drawn.', $page);
+        return $this->outcome->shown($request, $page, 'inPlaceHostile');
     }
 
-    /**
-     * List every sample file again.
-     *
-     * @param  string  $page  The page.
-     */
-    private function putBack(string $page): RedirectResponse
+    /** Put every deleted file back and draw the list again. */
+    private function putBack(Request $request, string $page): RedirectResponse
     {
         $this->samples->putBack();
 
-        return $this->done('Every file is back.', $page);
+        return $this->outcome->shown($request, $page, 'inPlaceFiles');
     }
 
-    /**
-     * Back to a page that says what was done.
-     *
-     * @param  string  $sentence  What was done.
-     * @param  string  $to  The page.
-     */
-    private function done(string $sentence, string $to): RedirectResponse
+    /** Start the sample class, or undo the start, and draw its parts again. */
+    private function start(Request $request, string $page): RedirectResponse
     {
-        $this->feedback->done($sentence);
+        $this->samples->toggleStarted();
 
-        return new RedirectResponse($to, 303);
+        return $this->outcome->shown($request, $page, ShowInPlaceParts::START);
     }
 
-    /**
-     * Back to a page with a refusal, beside its form or at the page's top.
-     *
-     * @param  ShownRefusal  $refusal  The refusal.
-     * @param  ?string  $form  The form it answers; null for the page's own.
-     * @param  string  $to  The page.
-     */
-    private function refused(ShownRefusal $refusal, ?string $form, string $to): RedirectResponse
+    /** Show the sample code, or close it, and draw its part again. */
+    private function code(Request $request, string $page): RedirectResponse
     {
-        $this->feedback->refused($refusal, $form);
+        $this->samples->toggleCode();
 
-        return new RedirectResponse($to, 303);
+        return $this->outcome->shown($request, $page, 'inPlaceCode');
     }
 }

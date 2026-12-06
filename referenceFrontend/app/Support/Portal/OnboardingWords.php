@@ -41,7 +41,7 @@ final class OnboardingWords
     public const string ASSIGN_ANOTHER = 'Assign another';
 
     /** What the person's page says once a card is assigned. */
-    public const string CARD_ASSIGNED = 'Card assigned.';
+    public const string CARD_ASSIGNED = 'Card assigned';
 
     /** What Scan badge says where the badge scanned is not the person's. */
     public const string SOMEONE_ELSES_BADGE = 'That badge is someone else\'s.';

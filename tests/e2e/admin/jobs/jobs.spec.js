@@ -55,7 +55,7 @@ test('a job is scheduled through the reauthentication, listed, and removed after
     const confirm = page.getByRole('dialog', { name: `Remove ${NAME} from the schedule?` });
     await confirm.getByRole('button', { name: 'Remove' }).click();
 
-    await expect(page.getByTestId('notice').filter({ hasText: 'The task was removed from the schedule.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Task removed' })).toBeVisible();
     await expect(page.locator(`[data-testid="scheduledJob"][data-job="${JOB}"]`)).toHaveCount(before);
     expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
 });

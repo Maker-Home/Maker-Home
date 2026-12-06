@@ -59,6 +59,6 @@ final readonly class ChangeSavedView
             return $this->outcome->refused($request, $changed, 'changeSavedView', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.reports.view', ['reportKey' => $reportKey, 'savedViewId' => $savedViewId]), 'The view was updated.');
+        return $this->outcome->done($request, $this->urls->route('admin.reports.view', ['reportKey' => $reportKey, 'savedViewId' => $savedViewId]), 'View saved');
     }
 }

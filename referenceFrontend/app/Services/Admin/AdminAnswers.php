@@ -161,14 +161,37 @@ final readonly class AdminAnswers
     }
 
     /**
-     * On to a page once an action was done, with the sentence that says so.
+     * On to a page once an action was done, with the line that says so ({@see FormOutcome::done()}).
      *
      * @param  string  $address  The page.
-     * @param  string  $sentence  What was done, for the person.
+     * @param  string  $sentence  What was done, as "Item saved".
      */
     public function done(string $address, string $sentence): RedirectResponse
     {
         return $this->outcome->done($this->request, $address, $sentence);
+    }
+
+    /**
+     * Back to the page once an action was done whose result the parts drawn again show, with nothing said
+     * ({@see FormOutcome::shown()}).
+     *
+     * @param  string  $address  The page the press was made on.
+     * @param  string  $parts  The parts drawn again, as the press names them, one of them holding the control pressed.
+     */
+    public function shown(string $address, string $parts): RedirectResponse
+    {
+        return $this->outcome->shown($this->request, $address, $parts);
+    }
+
+    /**
+     * On to another page that is the whole answer, with nothing said, as the list after a Delete
+     * ({@see FormOutcome::to()}).
+     *
+     * @param  string  $address  The page.
+     */
+    public function to(string $address): RedirectResponse
+    {
+        return $this->outcome->to($address);
     }
 
     /**

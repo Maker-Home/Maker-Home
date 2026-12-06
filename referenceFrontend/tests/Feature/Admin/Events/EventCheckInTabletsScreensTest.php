@@ -97,7 +97,7 @@ final class EventCheckInTabletsScreensTest extends EventsScreenTestCase
         $this->put(self::PAGE.'/checkInTablets/'.A::id('free'))->assertStatus(303)->assertRedirect(self::PAGE);
 
         $this->assertStringContainsString(TabletWords::POINTED_HERE, InPlace::part($read, CheckInTabletsCard::PART));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">'.TabletWords::pointed('Front door tablet').'</div>', $read);
+        $this->assertStringNotContainsString('data-testid="done"', $read);
         $this->assertSame([['hardwareId' => A::id('free')], ['hardwareId' => A::id('free')]], array_column($this->api->callsTo('POST', self::TABLETS), 'body'), 'One call for each press.');
     }
 
@@ -114,7 +114,7 @@ final class EventCheckInTabletsScreensTest extends EventsScreenTestCase
         $this->delete(self::PAGE.'/checkInTablets/'.A::id('here'))->assertStatus(303)->assertRedirect(self::PAGE);
 
         $this->assertStringContainsString(TabletWords::POINT, InPlace::part($read, CheckInTabletsCard::PART));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">'.TabletWords::RELEASED.'</div>', $read);
+        $this->assertStringNotContainsString('data-testid="done"', $read);
         $this->assertCount(2, $this->api->callsTo('DELETE', self::TABLETS.'/'.A::id('here')));
     }
 

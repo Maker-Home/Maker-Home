@@ -51,6 +51,6 @@ final readonly class RetireHardware
             return $this->outcome->refused($request, $retired, 'retireHardware', ShowHardware::ACT_FORM, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), ['hardwareId' => $hardwareId]);
         }
 
-        return $this->answers->done($this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), $retired->name.' was deleted. It works no more.');
+        return $this->answers->shown($this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), ShowHardware::DETAILS);
     }
 }

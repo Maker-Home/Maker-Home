@@ -191,7 +191,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
             $from, 'POST', $from.'/claims/'.A::id('claim').'/release', ['etag' => '"rTestTag"'], 'releaseDiscountCodeClaim', ['discountCodeClaimId' => A::id('claim')]);
 
         $again->assertRedirect('http://localhost'.$from);
-        $this->assertSame('The use is released. It no longer counts against the code\'s limits.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_a_code_is_created_with_an_amount_off_and_a_field_that_cannot_be_sent_sends_nothing(): void
@@ -214,7 +214,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
             ->assertRedirect('http://localhost/admin/discountCodes/'.A::id('new'));
         $this->assertSame(['code' => 'sample-code', 'words' => 'Sample discount', 'lineType' => 'membershipTerm', 'amountOff' => ['amount' => 1000, 'currency' => 'USD'],
             'usesAllowed' => 10, 'usesPerPerson' => null, 'startsOn' => M::DAY, 'endsOn' => null], $this->api->callsTo('POST', '/api/v1/discountCodes')[0]['body']);
-        $this->assertSame('The code SAMPLE-CODE is created.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_where_the_organizations_currency_cannot_be_read_the_form_is_refused_and_no_currency_is_assumed(): void
@@ -254,6 +254,6 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $calls = $this->api->callsTo('PATCH', $path);
         $this->assertSame(['usesAllowed' => null, 'endsOn' => '2030-12-31'], $calls[0]['body']);
         $this->assertSame(['endNow' => true], $calls[1]['body']);
-        $this->assertSame('The code SAMPLE-CODE is ended. Nobody can use it from now on.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 }

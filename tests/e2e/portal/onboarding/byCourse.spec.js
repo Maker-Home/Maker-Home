@@ -32,10 +32,10 @@ test('the sample guide onboards a sample new member by the course and is taken b
     await check.getByLabel('Document type').selectOption('drivingLicense');
     await check.getByRole('button', { name: 'Save' }).click();
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('notices')).toContainText('ID check recorded.');
+    await expect(page.getByTestId('notices')).toContainText('ID check recorded');
 
     await page.getByTestId('stepPhotoUse').getByRole('button', { name: 'Use this photo' }).click();
-    await expect(page.getByTestId('notices')).toContainText('Photo saved.');
+    await expect(page.getByTestId('notices')).toContainText('Photo saved');
     await expect(page.getByTestId('stepPhotoLine')).toHaveText(/^Photo taken /);
 
     for (const step of ['stepDateOfBirth', 'stepEmergencyContact']) {

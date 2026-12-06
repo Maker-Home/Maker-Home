@@ -62,6 +62,6 @@ final readonly class AcceptApplication
             return $this->outcome->refused($request, $accepted, 'acceptInstructorApplication', self::form($instructorApplicationId), $backTo, ['instructorApplicationId' => $instructorApplicationId]);
         }
 
-        return $this->outcome->done($request, $backTo, ($accepted->person->name ?? 'This person').' is an instructor of '.$accepted->course->name.'.');
+        return $this->outcome->shown($request, $backTo, 'applicationsList');
     }
 }

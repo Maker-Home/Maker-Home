@@ -98,7 +98,7 @@ final readonly class ChangeNotification
             isset($drawn['placeCount']) ? self::placesSent(is_array($drawn['places'] ?? null) ? $drawn['places'] : []) : null,
         );
         if ($body === null) {
-            return $this->outcome->done($request, $page, 'Nothing was changed.');
+            return $this->outcome->done($request, $page, 'Nothing changed');
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -109,7 +109,7 @@ final readonly class ChangeNotification
             return $this->outcome->refused($request, self::fieldsOfTheForm($answer, array_keys(self::placeRows($sentPlaces))), 'changeNotification', self::FORM, $page, ['notificationKey' => $notificationKey]);
         }
 
-        return $this->outcome->done($request, $page, 'The notification was saved.');
+        return $this->outcome->done($request, $page, 'Notification saved');
     }
 
     /**

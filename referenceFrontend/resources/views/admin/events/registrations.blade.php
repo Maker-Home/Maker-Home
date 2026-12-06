@@ -57,6 +57,7 @@
                 <x-button small :href="route('admin.events.registrations.people', ['eventId' => $event->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" modal :target="\App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS" testid="addRegistrant" operation="registerPersonForEvent">Add a person</x-button>
             </div>
         </div>
+        <x-kept-line :of="\App\Http\Controllers\Admin\Events\CancelRegistrant::REFUNDED" card testid="refunded" />
         @if ($attendance['submittedAt'] !== null)
             <div class="card-body pb-0"><p class="mb-0" data-testid="attendanceSubmitted">Attendance submitted <x-moment :at="$attendance['submittedAt']" /></p></div>
         @endif

@@ -260,7 +260,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
 
         $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', self::API_BLOCK.'/approve')[0]['headers']['Idempotency-Key'] ?? null);
         $this->scriptBlock(self::block('active'));
-        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Block approved');
+        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="done"', false);
     }
 
     public function test_approve_sends_the_tag_of_the_block_as_its_page_read_it_and_a_change_made_since_is_drawn_with_the_block_as_it_stands(): void
@@ -296,7 +296,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->assertSame(['reason' => 'The class was moved.'], $call['body']);
         $this->assertSame(str_repeat('d', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->scriptBlock(self::block('declined'));
-        $this->get(self::PAGE)->assertOk()->assertSeeText('Block declined');
+        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="done"', false);
 
         $this->post(self::PAGE.'/decline', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('e', 32), 'reason' => 'Again.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
         $this->scriptBlock(self::block('declined'));
@@ -315,7 +315,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->put(self::PAGE.'/end', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Talked it over.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'#registrations');
 
         $this->assertSame(['reason' => 'Talked it over.'], $this->api->callsTo('POST', self::API_BLOCK.'/end')[0]['body']);
-        $this->get('/admin/people/'.self::PERSON)->assertOk()->assertSeeText('Block ended');
+        $this->get('/admin/people/'.self::PERSON)->assertOk()->assertDontSee('data-testid="done"', false);
 
         $this->put(self::PAGE.'/end', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Again.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'#registrations');
         $this->get('/admin/people/'.self::PERSON)->assertOk()->assertSee('data-testid="noShowRefused"', false)->assertSeeText('This block has already ended.');
@@ -342,7 +342,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
 
         $this->assertSame(['reason' => 'Their car broke down.'], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/excuseNoShow')[0]['body']);
         $this->scriptBlock(self::block('withdrawn', ['noShowCount' => null]), null, [self::noShow(noShow: ['counts' => false, 'step' => null, 'excusedAt' => self::at('-1 hour')], excuse: ['reason' => 'Their car broke down.', 'excusedBy' => null])]);
-        $this->get(self::PAGE)->assertOk()->assertSeeText('No-show excused')->assertSee('data-testid="clearExcuse"', false)->assertDontSee('data-testid="excuseNoShow"', false);
+        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="done"', false)->assertSee('data-testid="clearExcuse"', false)->assertDontSee('data-testid="excuseNoShow"', false);
     }
 
     public function test_excuse_and_clear_excuse_carry_the_tag_of_the_no_shows_row_and_read_no_registration(): void
@@ -374,7 +374,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->api->forgetAnswers();
         $this->holding(...self::EVERY);
         $this->scriptPerson([self::block()], [self::noShow()]);
-        $this->get('/admin/people/'.self::PERSON)->assertOk()->assertSeeText('Excuse cleared')->assertSee('data-testid="excuseNoShow"', false);
+        $this->get('/admin/people/'.self::PERSON)->assertOk()->assertDontSee('data-testid="done"', false)->assertSee('data-testid="excuseNoShow"', false);
     }
 
     public function test_the_block_page_draws_each_no_show_with_its_count_and_what_became_of_it(): void
@@ -571,7 +571,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('data-testid="endBlock"', $parts['blockHead']);
         $this->assertStringContainsString('Active', $parts['blockFacts']);
         $this->assertStringContainsString('data-testid="blockHistoryRow"', $parts[NoShowHistory::PART]);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Block approved', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertStringContainsString('This block was already decided.', $refused, 'The refusal is drawn under the head, as the page\'s notice.');
         $this->assertStringContainsString('data-mh-notice', $refused);
         $this->assertCount(1, $this->api->callsTo('POST', self::API_BLOCK.'/approve'), 'Approved once.');
@@ -592,7 +592,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
 
         $this->assertStringNotContainsString('data-testid="endBlock"', $parts['blockHead']);
         $this->assertStringContainsString('Ended', $parts['blockFacts']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Block ended', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertCount(1, $this->api->callsTo('POST', self::API_BLOCK.'/end'), 'Ended once.');
     }
 
@@ -617,9 +617,9 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $refused = InPlace::part((string) $this->get($person, InPlace::read(NoShowHistory::PART))->assertOk()->getContent(), NoShowHistory::PART);
 
         $this->assertStringContainsString('data-testid="clearExcuse"', InPlace::part($excused, NoShowHistory::PART));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">No-show excused</div>', $excused);
+        $this->assertStringNotContainsString('data-testid="done"', $excused);
         $this->assertStringContainsString('data-testid="excuseNoShow"', InPlace::part($cleared, NoShowHistory::PART));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Excuse cleared', $cleared);
+        $this->assertStringNotContainsString('data-testid="done"', $cleared);
         $this->assertStringContainsString('data-testid="noShowRefused"', $refused);
         $this->assertStringContainsString('This block has already ended.', $refused);
     }

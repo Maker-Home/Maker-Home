@@ -48,6 +48,6 @@ final readonly class AddGuardian
             return $this->outcome->refused($request, $added, 'addGuardian', 'guardians', $this->pages->findGuardian($personId, $find, OpenedFrom::keptOrSent($request)));
         }
 
-        return $this->outcome->done($request, $this->pages->person($personId, OpenedFrom::keptOrSent($request)), 'The guardian was added.');
+        return $this->outcome->shown($request, $this->pages->person($personId, OpenedFrom::keptOrSent($request)), ShowPerson::GUARDIANS);
     }
 }

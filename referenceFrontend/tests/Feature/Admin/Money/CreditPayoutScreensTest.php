@@ -116,7 +116,7 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
             ['idempotencyKey' => str_repeat('b', 32)], 'confirmCreditPayout', ['creditPayoutOrderId' => A::id('order')]);
 
         $again->assertRedirect('http://localhost'.$from);
-        $this->assertSame('The payout is confirmed, and Sample Payer\'s credit is spent by $20.00.', session('admin.done'));
+        $this->assertSame('Payout confirmed', session('admin.done'));
     }
 
     public function test_a_lapsed_payout_offers_no_confirmation_and_one_refused_is_shown_beside_its_box(): void

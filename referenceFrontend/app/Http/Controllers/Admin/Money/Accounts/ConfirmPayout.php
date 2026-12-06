@@ -10,7 +10,6 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\Lists\OpenedFrom;
-use App\Support\Admin\MoneyWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,6 +56,6 @@ final readonly class ConfirmPayout
             return $this->outcome->refused($request, $confirmed, 'confirmCreditPayout', ShowPayoutOrder::CONFIRM_FORM, $backTo, ['creditPayoutOrderId' => $creditPayoutOrderId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'The payout is confirmed, and '.$confirmed->payer->name.'\'s credit is spent by '.MoneyWords::money($confirmed->amount).'.');
+        return $this->outcome->done($request, $backTo, 'Payout confirmed');
     }
 }

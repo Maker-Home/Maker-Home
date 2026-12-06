@@ -146,7 +146,7 @@ final readonly class CheckInTabletsCard
         $pointed = $this->api->pointCheckInTablet($eventId, new PointCheckInTabletRequest($hardwareId));
 
         return $pointed instanceof CheckInTablet
-            ? $this->outcome->done($request, $this->back($request, $eventId), TabletWords::pointed($pointed->name))
+            ? $this->outcome->shown($request, $this->back($request, $eventId), self::PART)
             : $this->outcome->refused($request, $pointed, 'pointCheckInTablet', self::form($hardwareId), $this->back($request, $eventId));
     }
 
@@ -162,7 +162,7 @@ final readonly class CheckInTabletsCard
         $released = $this->api->releaseCheckInTablet($eventId, $hardwareId);
 
         return $released === true
-            ? $this->outcome->done($request, $this->back($request, $eventId), TabletWords::RELEASED)
+            ? $this->outcome->shown($request, $this->back($request, $eventId), self::PART)
             : $this->outcome->refused($request, $released, 'releaseCheckInTablet', self::form($hardwareId), $this->back($request, $eventId));
     }
 

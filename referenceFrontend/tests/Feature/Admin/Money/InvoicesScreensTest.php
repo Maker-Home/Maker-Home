@@ -456,7 +456,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
             'lines' => [['type' => 'materialsFee', 'words' => 'Acrylic sheet', 'amount' => ['amount' => 1250, 'currency' => 'USD']], ['type' => 'fee', 'words' => 'Blade', 'amount' => ['amount' => 300, 'currency' => 'USD']]],
             'reason' => 'Used in class.', 'dueOn' => '2030-02-01',
         ], $this->api->callsTo('POST', $path)[1]['body']);
-        $this->assertSame('Invoice I-RAISED is created, and Sample Payer is told of it.', session('admin.done'));
+        $this->assertSame('Invoice created', session('admin.done'));
     }
 
     public function test_lines_left_after_a_remove_are_sent_in_order_and_with_script_off_add_line_sends_nothing(): void
@@ -521,7 +521,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
         $again->assertRedirect('http://localhost/admin/charges/'.A::id('charge').'?from='.rawurlencode('/admin/invoices/'.A::id('invoice')));
         $this->assertSame(str_repeat('b', 32), $this->api->callsTo('POST', $path)[1]['headers']['Idempotency-Key']);
-        $this->assertSame('The saved card is being charged. This page says when the payment company has answered.', session('admin.done'));
+        $this->assertSame('Charge started', session('admin.done'));
     }
 
     public function test_the_box_names_what_the_card_is_charged_once_the_credit_comes_off_and_sends_it_back(): void
@@ -578,7 +578,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
             ['type' => 'void', 'amount' => '15', 'reason' => 'Charged twice.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('d', 32)], 'createInvoiceAdjustment', ['invoiceId' => A::id('invoice')]);
 
         $this->assertSame(['type' => 'void', 'lineId' => A::id('line'), 'amount' => ['amount' => 1500, 'currency' => 'USD'], 'reason' => 'Charged twice.'], $this->api->callsTo('POST', $path)[1]['body']);
-        $this->assertSame('The amount is voided.', session('admin.done'));
+        $this->assertSame('Amount voided', session('admin.done'));
     }
 
     public function test_an_adjustment_of_a_line_the_invoice_lacks_is_not_found_and_one_refused_is_in_the_apis_words(): void
@@ -604,7 +604,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
             ['method' => 'check', 'amount' => '15.00', 'receivedOn' => '2030-01-14', 'note' => 'Check 1042.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('e', 32)], 'recordOutsidePayment', ['invoiceId' => A::id('invoice')]);
 
         $this->assertSame(['method' => 'check', 'amount' => ['amount' => 1500, 'currency' => 'USD'], 'receivedOn' => '2030-01-14', 'note' => 'Check 1042.'], $this->api->callsTo('POST', $path)[1]['body']);
-        $this->assertSame('Payment P-RECORD is recorded. Sample Payer is told of it.', session('admin.done'));
+        $this->assertSame('Payment recorded', session('admin.done'));
     }
 
     public function test_a_payment_with_no_method_or_day_is_marked_and_nothing_is_sent(): void

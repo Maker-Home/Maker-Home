@@ -54,6 +54,6 @@ final readonly class RenameAffiliationType
             return $this->outcome->refused($request, $renamed, 'changeAffiliationType', self::FORM, $form);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.affiliationTypes.index'), 'The affiliation type was renamed.');
+        return $this->outcome->done($request, $this->urls->route('admin.affiliationTypes.index'), 'Affiliation type renamed');
     }
 }

@@ -32,6 +32,9 @@ use Illuminate\Session\Store;
  */
 final readonly class SecurityForms
 {
+    /** The name under which a press keeps, for the page it leads to, what the person does next. */
+    public const string NEXT = 'signInNext';
+
     /** The flashed key that names the operation whose reauthentication was given on the post before. */
     public const string GIVEN_KEY = 'portal.securityReauthenticationGiven';
 
@@ -125,13 +128,17 @@ final readonly class SecurityForms
     }
 
     /**
-     * On to a page that says what was done.
+     * On to a page whose notice says what was done, in one line, and which says under its head what the
+     * person does next (<x-kept-line> of {@see NEXT}).
      *
      * @param  string  $to  The page's address.
-     * @param  string  $done  What was done, for the person.
+     * @param  string  $done  What was done, as "Link sent".
+     * @param  string  $next  What the person does next, or what else came of it, for the page.
      */
-    public function done(string $to, string $done): RedirectResponse
+    public function done(string $to, string $done, string $next): RedirectResponse
     {
+        $this->outcome->keep(self::NEXT, ['words' => $next]);
+
         return $this->outcome->done($this->request, $to, $done);
     }
 }

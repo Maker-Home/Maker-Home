@@ -156,7 +156,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
 
-        $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'Nothing changed');
         $this->assertSame([], $this->changes(), 'A form left as drawn sends nothing, its access among it.');
 
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
@@ -168,7 +168,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $form['access']['startsBeforeMinutes'] = '20';
         $form['picture'] = UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\npicture");
 
-        $this->patch(self::PAGE, $form)->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch(self::PAGE, $form)->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame(['PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PATCH '.self::API, 'PUT /api/v1/events/'.self::EVENT.'/picture'], $this->changes(), 'The access goes inside the facts\' call.');
         $tags = array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, array_values(array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => $call['method'] !== 'GET')));
@@ -238,7 +238,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('name="etag" value="'.e(self::TAG_ONE).'"', $html, 'The tag is the event\'s as it now stands.');
 
         $before = count($this->changes());
-        $this->patch(self::PAGE, [...self::fieldsOf($html, 'eventFactsForm'), 'title' => 'Open evening for all'])->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch(self::PAGE, [...self::fieldsOf($html, 'eventFactsForm'), 'title' => 'Open evening for all'])->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame(['PATCH '.self::API], array_slice($this->changes(), $before), 'A second press sends only what still differs.');
         $this->assertSame(self::TAG_ONE, $this->api->callsTo('PATCH', self::API)[1]['headers']['If-Match'] ?? null);
@@ -369,7 +369,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $form['access']['startsBeforeMinutes'] = '20';
         unset($form['registration']);
 
-        $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame(['PATCH '.self::API], $this->changes());
         $this->assertSame(['access'], array_keys((array) $this->api->callsTo('PATCH', self::API)[0]['body']), 'The access alone is sent.');
@@ -437,7 +437,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $form = self::fieldsOf($html, 'eventFactsForm');
         $form['note'] = 'Bring gloves.';
 
-        $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame(['note' => 'Bring gloves.'], $this->api->callsTo('PATCH', self::API)[0]['body'], 'The places carried as they are send no access.');
     }
@@ -452,7 +452,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
         $form['access']['startsBeforeMinutes'] = '20';
 
-        $this->patch(self::PAGE, [...$form, 'registration' => 'none'])->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch(self::PAGE, [...$form, 'registration' => 'none'])->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame(['PATCH /api/v1/events/'.self::EVENT], $this->changes());
         $this->assertSame(['registration' => 'none'], $this->api->callsTo('PATCH', self::API)[0]['body'], 'No access is sent.');
@@ -480,7 +480,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $form = self::fieldsOf($html, 'eventFactsForm');
         $form['access']['startsBeforeMinutes'] = '20';
 
-        $this->patch(self::PAGE, [...$form, 'range' => 'thisAndFollowing'])->assertSessionHas('admin.done', 'The events were changed.');
+        $this->patch(self::PAGE, [...$form, 'range' => 'thisAndFollowing'])->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame(['PATCH '.self::API], $this->changes());
         $sent = $this->api->callsTo('PATCH', self::API)[0]['body'];

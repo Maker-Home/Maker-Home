@@ -54,7 +54,7 @@ final readonly class ApplyEventPurchaseCode
         $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
         $secret = $this->held->secretOf($eventId, $purchaseId);
         if ($secret === null) {
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->shown($request, $backTo, NonmemberSide::PART);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -65,6 +65,6 @@ final readonly class ApplyEventPurchaseCode
             return $this->outcome->refused($request, $set, 'setPurchaseDiscountCode', NonmemberSide::CODE_FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, DiscountCodeWords::APPLIED);
+        return $this->outcome->shown($request, $backTo, NonmemberSide::PART);
     }
 }

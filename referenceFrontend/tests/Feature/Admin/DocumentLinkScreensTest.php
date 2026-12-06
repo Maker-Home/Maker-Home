@@ -173,7 +173,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
         $this->assertSame(['title' => 'Laser basics video', 'linkAddress' => 'https://video.example.org/laser-basics-2'], $call['body'], 'A link stays a link: a Type sent is not read.');
         $this->assertSame(self::TAG, $call['headers']['If-Match'] ?? null);
         $this->assertSame(str_repeat('k', 32), $call['headers']['Idempotency-Key'] ?? null);
-        $this->assertSame('The document was saved as version 3.', session('admin.done'));
+        $this->assertSame('Document saved', session('admin.done'));
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('laserVideo')), 'Who can read it and the menu, left as they were, are not sent.');
     }
 
@@ -185,7 +185,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
         $this->patch(self::page(), ['title' => 'Laser basics video', 'linkAddress' => self::ADDRESS, 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)])->assertRedirect(self::page());
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('laserVideo').'/versions'));
-        $this->assertSame('Nothing was changed.', session('admin.done'));
+        $this->assertSame('Nothing changed', session('admin.done'));
     }
 
     public function test_a_text_documents_edit_offers_no_link_and_sends_its_text_as_before(): void

@@ -27,7 +27,7 @@ final readonly class SendRegistrationMessage
     public const string FORM = 'registrationMessage';
 
     /** What the thread says once the message is sent. */
-    public const string SENT = 'Your message was sent.';
+    public const string SENT = 'Message sent';
 
     /**
      * @param  ApiClient  $api  The API.

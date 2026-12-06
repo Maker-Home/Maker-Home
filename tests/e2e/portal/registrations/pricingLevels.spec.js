@@ -131,7 +131,7 @@ test('pricing levels: an admin adds VIP to a course, members register at each le
     await choice.getByRole('checkbox').check();
     await desk.getByTestId('save').click();
 
-    await expect(desk.getByTestId('notice').filter({ hasText: 'The course was changed.' })).toBeVisible();
+    await expect(desk.getByTestId('notice').filter({ hasText: 'Course saved' })).toBeVisible();
     await expect(rows.first().getByLabel('Level name')).toHaveValue('Regular');
     await expect(rows.last().getByLabel('Level name')).toHaveValue('VIP');
     const course = await readAs(request, first, `/courses/${made.course.publicId}`);

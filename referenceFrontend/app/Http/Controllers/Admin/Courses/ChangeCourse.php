@@ -10,7 +10,6 @@ use App\ApiClient\Refusal;
 use App\ApiClient\SetCoursePayArrangementRequest;
 use App\Http\Controllers\Admin\Events\EventTaxClasses;
 use App\Http\Controllers\Admin\InstructorPay\PayArrangementInput;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
@@ -63,7 +62,6 @@ final readonly class ChangeCourse
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The course's page, which is its form, where a save and a refusal come back to.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  The refusal of a later call, for the form's page.
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the picture chosen.
      * @param  CourseTaxClasses  $taxClasses  The tax class of the lines of every class of it.
@@ -73,7 +71,6 @@ final readonly class ChangeCourse
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private FileUploads $uploads,
         private CourseTaxClasses $taxClasses,
@@ -122,7 +119,7 @@ final readonly class ChangeCourse
             if ($refused !== null) {
                 $back = $save->refusedAfterSaving($request, $this->outcome, $this->refusals->forPerson(EventTaxClasses::onItsField($refused, $chosen['line'], $chosen['level']), 'setCourseTaxClass'), CreateCourse::FORM, $page)
                     ?? $this->taxClasses->refusedOnForm($request, $refused, $chosen['line'], $courseId, CreateCourse::FORM, $page, $chosen['level']);
-                $picture->chooseAgain($this->feedback, CreateCourse::FORM);
+                $picture->chooseAgain($this->outcome, CreateCourse::FORM);
 
                 return $back;
             }
@@ -136,13 +133,8 @@ final readonly class ChangeCourse
         $savedBefore = $save->saved();
         $sent = $manages ? $picture->sendTagged($courseId, $save->etag(), $this->api, $this->refusals) : null;
         if ($sent instanceof ShownRefusal) {
-            $back = $save->fileRefusedAfterSaving($request, $this->outcome, $sent, CreateCourse::FORM, $page);
-            if ($back === null) {
-                $this->feedback->refused($sent, CreateCourse::FORM);
-                $request->flashExcept(['_token']);
-            }
-
-            return $back ?? new RedirectResponse($page, 303);
+            return $save->fileRefusedAfterSaving($request, $this->outcome, $sent, CreateCourse::FORM, $page)
+                ?? $this->outcome->refusedShown($request, $sent, CreateCourse::FORM, $page);
         }
         if ($sent !== null) {
             $save->fileSaved($sent['etag']);
@@ -154,7 +146,7 @@ final readonly class ChangeCourse
             }
         }
 
-        return $this->outcome->done($request, $page, $savedBefore || $pay !== null ? 'The course was changed.' : ($sent === null ? 'Nothing was changed.' : $sent['words']));
+        return $this->outcome->done($request, $page, $savedBefore || $pay !== null || $sent !== null ? 'Course saved' : 'Nothing changed');
     }
 
     /**
@@ -233,7 +225,7 @@ final readonly class ChangeCourse
     private function unsendable(Request $request, Refusal $refused, string $operation, string $form, CoursePictureInput $picture): RedirectResponse
     {
         $back = $this->outcome->refused($request, $refused, $operation, CreateCourse::FORM, $form);
-        $picture->chooseAgain($this->feedback, CreateCourse::FORM);
+        $picture->chooseAgain($this->outcome, CreateCourse::FORM);
 
         return $back;
     }
@@ -254,7 +246,7 @@ final readonly class ChangeCourse
     {
         $back = $save->refusedAfterSaving($request, $this->outcome, $this->refusals->forPerson($refused, $operation), CreateCourse::FORM, $form)
             ?? $this->outcome->refused($request, $refused, $operation, CreateCourse::FORM, $form);
-        $picture?->chooseAgain($this->feedback, CreateCourse::FORM);
+        $picture?->chooseAgain($this->outcome, CreateCourse::FORM);
 
         return $back;
     }

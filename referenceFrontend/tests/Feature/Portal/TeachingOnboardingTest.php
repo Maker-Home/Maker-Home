@@ -279,7 +279,7 @@ final class TeachingOnboardingTest extends PortalTestCase
 
         $parts = InPlace::parts($html, ShowTeachingCard::ROSTER);
         $this->assertMatchesRegularExpression('#Here \(1\).*id="rosterRow-'.A::id('nia').'".*data-testid="rosterRowOnboard">Onboard<#s', $parts['cardRoster']);
-        $this->assertStringContainsString('Nia Notyet is checked in.', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html, 'The roster drawn again shows the check-in: nothing more is said.');
         $this->assertStringNotContainsString('Not here yet', $parts['cardRoster']);
     }
 

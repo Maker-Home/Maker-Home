@@ -526,7 +526,7 @@ final class PaymentsTest extends CheckoutTestCase
         $this->delete('/portal/payments/methods/'.$this->methodId)->assertRedirect('/portal/payments');
         $this->scriptPage(false);
 
-        $this->get('/portal/payments')->assertSee('Your saved card was removed.');
+        $this->get('/portal/payments')->assertDontSee('data-testid="done"', false);
         $this->assertCount(1, $this->api->callsTo('DELETE', $this->person().'/paymentMethods/'.$this->methodId));
     }
 
@@ -544,7 +544,7 @@ final class PaymentsTest extends CheckoutTestCase
         $this->assertStringContainsString('data-testid="saveMethodForm"', $parts['savedCard']);
         $this->assertStringContainsString('Also save the card for renewals', $parts['toPay']);
         $this->assertStringNotContainsString('payWithSavedMethodForm', $parts['toPay']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Your saved card was removed.', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_the_page_asks_a_sign_in(): void

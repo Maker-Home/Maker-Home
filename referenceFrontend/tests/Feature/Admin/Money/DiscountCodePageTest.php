@@ -130,7 +130,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->assertCount(1, $calls);
         $this->assertSame(['usesAllowed' => null, 'endsOn' => '2030-12-31'], $calls[0]['body'], 'A field typed as it stands is not sent.');
         $this->assertSame(self::TAG, $calls[0]['headers']['If-Match'] ?? null);
-        $this->assertSame('The code SAMPLE-CODE is saved.', session('admin.done'));
+        $this->assertSame('Code saved', session('admin.done'));
     }
 
     public function test_each_field_typed_otherwise_is_sent_and_nothing_typed_otherwise_sends_nothing(): void
@@ -142,7 +142,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->api->answer('PATCH', self::path(), 200, B::discountCode('code', ['words' => 'Spring discount', 'usesPerPerson' => null, 'startsOn' => '2001-02-03']));
 
         $this->patch(self::page(), self::typed([]))->assertRedirect(self::page());
-        $this->assertSame('Nothing was changed.', session('admin.done'));
+        $this->assertSame('Nothing changed', session('admin.done'));
         $this->assertCount(0, $this->api->callsTo('PATCH', self::path()));
 
         $this->patch(self::page(), self::typed(['words' => ' Spring discount ', 'usesPerPerson' => '', 'startsOn' => '2001-02-03']))->assertRedirect(self::page());
@@ -152,7 +152,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $typed = self::typed(['words' => 'Sample discount']);
         unset($typed['usesAllowed'], $typed['endsOn']);
         $this->patch(self::page(), $typed)->assertRedirect(self::page());
-        $this->assertSame('Nothing was changed.', session('admin.done'), 'A field the form did not send is not read as empty: no limit is lifted for it.');
+        $this->assertSame('Nothing changed', session('admin.done'), 'A field the form did not send is not read as empty: no limit is lifted for it.');
         $this->assertCount(1, $this->api->callsTo('PATCH', self::path()));
     }
 

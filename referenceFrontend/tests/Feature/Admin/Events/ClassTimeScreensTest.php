@@ -15,7 +15,7 @@ use Tests\Support\InPlace;
  * Submit reading Submit attendance and end class; no card where the list gives no entry, as for a class
  * that is not timed, and Submit reading Submit attendance; no card without the permission to read the times; Edit only with the permission to
  * correct; the form filled; the call as sent, a time emptied sent as null, through the reauthentication;
- * a refusal shown by its field; and "Class time corrected." said once.
+ * a refusal shown by its field; and 'Class time corrected' said once.
  */
 final class ClassTimeScreensTest extends EventsScreenTestCase
 {
@@ -207,9 +207,9 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
         $this->assertSame(['startedAt' => null, 'stoppedAt' => $stopped, 'reason' => 'Start was pressed by mistake.'], $this->api->callsTo('POST', $path)[1]['body']);
         $this->scriptPage([self::corrected()]);
-        $this->get(self::roster())->assertOk()->assertSeeText('Class time corrected.');
+        $this->get(self::roster())->assertOk()->assertSeeText('Class time corrected');
         $this->scriptPage([self::corrected()]);
-        $this->get(self::roster())->assertOk()->assertDontSeeText('Class time corrected.');
+        $this->get(self::roster())->assertOk()->assertDontSeeText('Class time corrected');
     }
 
     public function test_a_save_from_the_modal_redraws_the_card_in_place_and_says_so(): void
@@ -225,7 +225,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
         $html = (string) $this->get(self::roster(), InPlace::read('classTime'))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-testid="classTimeCorrected"', InPlace::part($html, 'classTime'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Class time corrected.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Class time corrected</div>', $html);
     }
 
     public function test_a_refusal_is_shown_on_the_form_by_its_field(): void

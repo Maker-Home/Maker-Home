@@ -64,7 +64,7 @@ final readonly class TeachingSignatureRequests
     public const string CLOSE_FORM = 'signingClose';
 
     /** The sentence the roster says once a link is sent. */
-    public const string SENT = 'Link sent.';
+    public const string SENT = 'Link sent';
 
     /** What the waiting row says until a link is sent. */
     public const string ASK = 'Ask them to sign it on their phone.';

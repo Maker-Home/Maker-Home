@@ -54,6 +54,6 @@ final readonly class RevokePersonalToken
             return $this->answers->actionRefused($revoked, 'revokePersonalToken', ['personId' => $token->person->id, 'personalTokenId' => $personalTokenId], $request, $backTo);
         }
 
-        return $this->answers->done($this->urls->route('admin.sessions.index'), 'The token was revoked. It no longer works.');
+        return $this->answers->shown($this->urls->route('admin.sessions.index'), 'tokensList');
     }
 }

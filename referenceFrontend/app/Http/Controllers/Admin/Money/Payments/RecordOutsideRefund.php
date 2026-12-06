@@ -91,6 +91,6 @@ final readonly class RecordOutsideRefund
         // Back to the queue, or to the payment's page as it was opened, its way back and its stepping kept.
         $page = $this->urls->route('admin.payments.show', ['paymentId' => $paymentId, ...OpenedFrom::keptOrSent($request)]);
 
-        return $this->outcome->done($request, RefererPage::at($request, RefundOfItem::queue($this->urls)) ?? $page, 'The refund made outside the system is recorded.');
+        return $this->outcome->done($request, RefererPage::at($request, RefundOfItem::queue($this->urls)) ?? $page, 'Refund recorded');
     }
 }

@@ -65,6 +65,6 @@ final readonly class GiveRole
             return $this->outcome->refused($request, $given, 'giveRole', self::FORM, $backTo, ['personId' => $personId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.roles.person', ['personId' => $personId]), 'The role was given.');
+        return $this->outcome->shown($request, $this->urls->route('admin.roles.person', ['personId' => $personId]), ShowPersonRoles::HELD);
     }
 }

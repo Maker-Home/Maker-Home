@@ -107,7 +107,9 @@ final class PlanPeopleTest extends PortalTestCase
         $this->signInAsMember([], [$family]);
         $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
 
-        $this->get('/portal/payments')->assertOk()->assertSee('id="sendAgain-'.A::id('child').'"', false)
+        $this->get('/portal/payments')->assertOk()->assertSee('href="http://localhost/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/setUpLink" data-mh-modal data-mh-target="'.PlanPeoplePages::PART.'" data-testid="sendAgain">Send again</a>', false);
+        $this->get('/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/setUpLink')->assertOk()
+            ->assertSee('action="http://localhost/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/setUpLinks"', false)
             ->assertSeeText('A child\'s email is given once. To change it later, remove them and add them again.');
     }
 
@@ -127,7 +129,7 @@ final class PlanPeopleTest extends PortalTestCase
         $key = str_repeat('ab', 16);
 
         $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => ' Robin Example ', 'email' => '', 'ageBand' => '0', 'idempotencyKey' => $key])
-            ->assertStatus(303)->assertRedirect('http://localhost/portal/payments')->assertSessionHas('admin.done', 'Robin Example is on the plan.');
+            ->assertStatus(303)->assertRedirect('http://localhost/portal/payments')->assertSessionMissing('admin.done');
 
         $calls = $this->api->callsTo('POST', self::people());
         $this->assertCount(1, $calls);
@@ -140,10 +142,10 @@ final class PlanPeopleTest extends PortalTestCase
         $this->signInAsMember([], [self::family()]);
         $this->api->answer('POST', self::people(), 200, self::family());
         $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => 'Sam Example', 'email' => 'sam@example.org', 'ageBand' => '18'])
-            ->assertSessionHas('admin.done', 'Sam Example is invited. They join the plan when they accept.');
+            ->assertSessionHas('admin.done', 'Invitation sent');
         $this->api->answer('POST', self::people(), 200, self::family());
         $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => 'Sam Example', 'email' => 'sam@example.org', 'ageBand' => '18', 'again' => '1'])
-            ->assertSessionHas('admin.done', 'The invitation to Sam Example is sent again.');
+            ->assertSessionHas('admin.done', 'Invitation sent');
         $calls = $this->api->callsTo('POST', self::people());
         $this->assertSame(['legalName' => 'Sam Example', 'ageBand' => 18, 'email' => 'sam@example.org'], $calls[0]['body']);
         $this->assertSame(['legalName' => 'Sam Example', 'ageBand' => 18, 'email' => 'sam@example.org'], $calls[1]['body'], 'Send again carries the legal name.');
@@ -174,9 +176,9 @@ final class PlanPeopleTest extends PortalTestCase
         $this->api->answer('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation'), 204, null);
         $base = '/portal/memberships/'.A::id('membershipgood');
 
-        $this->post($base.'/people/'.A::id('child').'/setUpLinks', ['etag' => '"rTestTag"', 'email' => 'robin@example.org'])->assertSessionHas('admin.done', 'The link to set up their sign-in is sent.');
-        $this->post($base.'/people/'.A::id('child').'/remove', ['etag' => '"rTestTag"'])->assertSessionHas('admin.done', 'They are no longer on the plan. Today is their last day on it, and they have been told.');
-        $this->post($base.'/invitations/'.A::id('invitation').'/remove', ['etag' => '"rTestTag"'])->assertSessionHas('admin.done', 'The invitation is canceled, and its link no longer works.');
+        $this->post($base.'/people/'.A::id('child').'/setUpLinks', ['etag' => '"rTestTag"', 'email' => 'robin@example.org'])->assertSessionHas('admin.done', 'Link sent');
+        $this->post($base.'/people/'.A::id('child').'/remove', ['etag' => '"rTestTag"'])->assertSessionMissing('admin.done');
+        $this->post($base.'/invitations/'.A::id('invitation').'/remove', ['etag' => '"rTestTag"'])->assertSessionMissing('admin.done');
 
         $this->assertSame(['email' => 'robin@example.org'], $this->api->callsTo('POST', $person.'/sendSetUpLink')[0]['body']);
         $this->assertCount(1, $this->api->callsTo('DELETE', $person));
@@ -210,10 +212,10 @@ final class PlanPeopleTest extends PortalTestCase
         $base = '/portal/memberships/'.A::id('membershipgood');
         $person = self::people().'/'.A::id('child');
         $presses = [
-            'Add a person' => [$base.'/people', ['legalName' => 'Lee Example', 'email' => '', 'ageBand' => '0', 'idempotencyKey' => str_repeat('ab', 16)], 'Lee Example is on the plan.'],
-            'Send again' => [$base.'/people/'.A::id('child').'/setUpLinks', ['email' => 'robin@example.org'], 'The link to set up their sign-in is sent.'],
-            'Remove' => [$base.'/people/'.A::id('child').'/remove', [], 'They are no longer on the plan. Today is their last day on it, and they have been told.'],
-            'Remove the invitation' => [$base.'/invitations/'.A::id('invitation').'/remove', [], 'The invitation is canceled, and its link no longer works.'],
+            'Add a person' => [$base.'/people', ['legalName' => 'Lee Example', 'email' => '', 'ageBand' => '0', 'idempotencyKey' => str_repeat('ab', 16)], null],
+            'Send again' => [$base.'/people/'.A::id('child').'/setUpLinks', ['email' => 'robin@example.org'], 'Link sent'],
+            'Remove' => [$base.'/people/'.A::id('child').'/remove', [], null],
+            'Remove the invitation' => [$base.'/invitations/'.A::id('invitation').'/remove', [], null],
         ];
         $added = self::family();
         $added['people'][] = ['person' => A::personSummary('added', 'Lee Example'), 'ageBand' => 0, 'state' => 'added'];
@@ -237,7 +239,11 @@ final class PlanPeopleTest extends PortalTestCase
             if ($press === 'Add a person') {
                 $this->assertStringContainsString('Lee Example', $card, 'The card is drawn with the person added.');
             }
-            $this->assertStringContainsString('data-mh-notice data-testid="done">'.e($done).'</div>', $html, $press);
+            if ($done === null) {
+                $this->assertStringNotContainsString('data-testid="done"', $html, $press.': the card drawn again shows it.');
+            } else {
+                $this->assertStringContainsString('data-mh-notice data-testid="done">'.e($done).'</div>', $html, $press);
+            }
         }
     }
 

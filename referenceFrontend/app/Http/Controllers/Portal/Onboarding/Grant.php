@@ -148,6 +148,6 @@ final readonly class Grant implements ProvenAction
             $granted[] = $holding->certification->name;
         }
 
-        return $person->displayName.' is granted '.OnboardingWords::names($granted).'.';
+        return 'Certifications granted';
     }
 }

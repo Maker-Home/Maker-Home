@@ -13,7 +13,6 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\MoneyWords;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -79,6 +78,6 @@ final readonly class SetLineTypeClass
             }
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.taxes.index'), MoneyWords::lineType($type).' lines are '.($inClass ? 'taxed as their class is.' : 'in no class, so they are not taxed.'));
+        return $this->outcome->done($request, $this->urls->route('admin.taxes.index'), 'Tax class set');
     }
 }

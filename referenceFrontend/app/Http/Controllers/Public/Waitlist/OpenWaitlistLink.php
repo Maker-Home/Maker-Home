@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Public\Waitlist;
 use App\ApiClient\ExchangeSinglePurposeLinkRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\SinglePurposeLinkType;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
@@ -37,14 +37,14 @@ final readonly class OpenWaitlistLink
      * @param  LinkApi  $links  The API with no token, for the exchange.
      * @param  LinkTokens  $tokens  Where the token is kept.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
-     * @param  AdminFeedback  $feedback  The refusal for the page that says the link does not work.
+     * @param  FormOutcome  $outcome  Back to the page that says the link no longer works, with the refusal.
      * @param  UrlGenerator  $urls  The pages it leads to.
      */
     public function __construct(
         private LinkApi $links,
         private LinkTokens $tokens,
         private RefusalsForPeople $refusals,
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
 
@@ -62,9 +62,7 @@ final readonly class OpenWaitlistLink
         }
         $exchanged = $this->links->client(null)->exchangeSinglePurposeLink(new ExchangeSinglePurposeLinkRequest($secret));
         if ($exchanged instanceof Refusal) {
-            $this->feedback->refused($this->refusals->forPerson($exchanged, 'exchangeSinglePurposeLink'));
-
-            return $notWorking;
+            return $this->outcome->refusedShown($request, $this->refusals->forPerson($exchanged, 'exchangeSinglePurposeLink'), null, $this->urls->route('waitlistLinks.notWorking', [], false), []);
         }
         if ($exchanged->type !== SinglePurposeLinkType::WaitlistEntry) {
             return $notWorking;

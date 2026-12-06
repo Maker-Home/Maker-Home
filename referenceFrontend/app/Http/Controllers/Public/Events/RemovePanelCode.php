@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Events;
 
 use App\Services\Admin\FormOutcome;
-use App\Services\Purchases\DiscountCodeWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,8 +37,7 @@ final readonly class RemovePanelCode
     public function __invoke(Request $request, string $eventId): RedirectResponse
     {
         $this->choices->forgetCode($eventId);
-        $request->flashOnly(['who']);
 
-        return $this->outcome->done($request, $this->urls->route('events.event', ['eventId' => $eventId]), DiscountCodeWords::REMOVED);
+        return $this->outcome->shown($request, $this->urls->route('events.event', ['eventId' => $eventId]), ShowEvent::YOURS, $request->only(['who']));
     }
 }

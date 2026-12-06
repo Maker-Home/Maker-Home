@@ -29,7 +29,7 @@ final readonly class ReissueRegistrantPass
     public const string FORM = 'reissueRegistrantPass';
 
     /** What the page and the row say once the server has taken it. */
-    public const string DONE = 'A new pass is on its way.';
+    public const string DONE = 'Pass sent';
 
     /** The name under which the registration a new pass was sent for is kept for the page drawn next. */
     public const string SENT = 'registrantPassSent';
@@ -58,13 +58,11 @@ final readonly class ReissueRegistrantPass
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the event's page.
-     * @param  AdminFeedback  $feedback  The row the press was made on, for the page drawn next.
      * @param  UrlGenerator  $urls  The event's page.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -82,7 +80,7 @@ final readonly class ReissueRegistrantPass
         if ($sent instanceof Refusal) {
             return $this->outcome->refused($request, $sent, 'reissueRegistrationPass', self::form($eventRegistrationId), $backTo);
         }
-        $this->feedback->keep(self::SENT, ['registrationId' => $eventRegistrationId]);
+        $this->outcome->keep(self::SENT, ['registrationId' => $eventRegistrationId]);
 
         return $this->outcome->done($request, $backTo, self::DONE);
     }

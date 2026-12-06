@@ -42,7 +42,7 @@ test('wording saved through the reauthentication is read back, and put back as i
     await page.getByTestId('recordHead').getByRole('button', { name: 'Save' }).click();
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('notice')).toHaveText('The notification was saved.');
+    await expect(page.getByTestId('notice')).toHaveText('Notification saved');
     await openPage(page, notificationPage);
     await expect(body).toHaveValue(changed);
 
@@ -52,7 +52,7 @@ test('wording saved through the reauthentication is read back, and put back as i
     if (await page.getByTestId('confirmDialog').isVisible()) {
         await answerReauthentication(page, admin);
     }
-    await expect(page.getByTestId('notice')).toHaveText('The notification was saved.');
+    await expect(page.getByTestId('notice')).toHaveText('Notification saved');
     await page.goto(notificationPage);
     await expect(body).toHaveValue(saved);
 });

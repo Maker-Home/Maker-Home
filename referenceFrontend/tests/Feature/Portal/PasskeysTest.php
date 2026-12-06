@@ -161,7 +161,7 @@ final class PasskeysTest extends PortalTestCase
         $again = $this->sendThroughReauthentication('DELETE', '/api/v1/people/'.$this->personId.'/passkeys/'.$passkey, 204, null, '/portal/security/signIn', 'DELETE', '/portal/security/passkeys/'.$passkey, [], 'removePasskey', ['personId' => $this->personId, 'passkeyId' => $passkey]);
 
         $again->assertRedirect('http://localhost/portal/security/signIn');
-        $this->get('/portal/security/signIn')->assertSee('The passkey or security key was removed. It no longer signs you in.');
+        $this->get('/portal/security/signIn')->assertSee('Passkey removed');
     }
 
     public function test_a_passkey_the_api_does_not_find_comes_back_in_its_words(): void

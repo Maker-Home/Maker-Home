@@ -28,7 +28,7 @@ use Psr\Clock\ClockInterface;
 final readonly class SendManagedRegistrationMessage
 {
     /** What the page says once the message is sent. */
-    public const string SENT = 'Your message was sent.';
+    public const string SENT = 'Message sent';
 
     /**
      * @param  LinkApi  $links  The API with the link's token.

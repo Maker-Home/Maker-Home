@@ -61,6 +61,6 @@ final readonly class ApproveChangeRequest
             return $this->outcome->refused($request, $approved, 'approveEventChangeRequest', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, 'Request approved');
+        return $this->outcome->shown($request, $page, ShowChangeRequest::WHOLE);
     }
 }

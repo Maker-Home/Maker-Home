@@ -347,11 +347,11 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $sent = $this->api->callsTo('POST', $path)[0];
         $this->assertSame(['words' => 'Called them.', 'contact' => true], $sent['body']);
         $this->assertSame(str_repeat('n', 32), $sent['headers']['Idempotency-Key']);
-        $this->assertSame('The contact is logged.', session('admin.done'));
+        $this->assertSame('Note added', session('admin.done'));
 
         $this->post($casePage.'/notes', ['form' => 'addNote', 'words' => 'Waiting on them.', 'idempotencyKey' => str_repeat('o', 32)]);
         $this->assertSame(['words' => 'Waiting on them.', 'contact' => false], $this->api->callsTo('POST', $path)[1]['body']);
-        $this->assertSame('The note is added.', session('admin.done'));
+        $this->assertSame('Note added', session('admin.done'));
     }
 
     public function test_a_contact_logged_from_the_board_always_records_a_contact_and_goes_back_to_the_board(): void
@@ -397,7 +397,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $this->post('/admin/recoveryCases/'.A::id('case').'/reminders', ['idempotencyKey' => str_repeat('r', 32)])
             ->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
         $this->assertSame(str_repeat('r', 32), $this->api->callsTo('POST', $path)[0]['headers']['Idempotency-Key']);
-        $this->assertSame('A reminder is on its way to Sample Payer, with a new link.', session('admin.done'));
+        $this->assertSame('Reminder sent', session('admin.done'));
 
         $this->assertBackWithRefusal($this->post('/admin/recoveryCases/'.A::id('case').'/reminders', ['idempotencyKey' => str_repeat('s', 32)]),
             'http://localhost/admin/recoveryCases/'.A::id('case'), 'This case is on hold. Release it first.');
@@ -444,11 +444,11 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $this->put('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG, 'reason' => 'Promised to pay.', 'expectedPaymentOn' => '2030-01-25'])
             ->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
         $this->assertSame(['reason' => 'Promised to pay.', 'expectedPaymentOn' => '2030-01-25'], $this->api->callsTo('POST', $path)[0]['body']);
-        $this->assertSame('The case is on hold until 25 Jan 2030. No message or retry follows until then.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
 
         $this->put('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG, 'reason' => 'Lost their job.', 'expectedPaymentOn' => '']);
         $this->assertSame(['reason' => 'Lost their job.'], $this->api->callsTo('POST', $path)[1]['body']);
-        $this->assertSame('The case is on hold. No message or retry follows until it is released.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
 
         $this->assertBackWithRefusal($this->put('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG, 'reason' => 'Late.']), $formPage, 'This case is recovered, so it is not held.');
     }
@@ -463,7 +463,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
 
         $this->delete('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG])->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
         $this->assertCount(1, $this->api->callsTo('POST', $path));
-        $this->assertSame('The hold is released. The messages start again from the first.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
 
         $this->assertBackWithRefusal($this->delete('/admin/recoveryCases/'.A::id('case').'/hold', ['etag' => self::TAG]),
             'http://localhost/admin/recoveryCases/'.A::id('case'), 'This case is ended, so it has no hold to release.');

@@ -7,7 +7,9 @@ namespace App\Http\Controllers\Admin\Roles;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CreateRoleRequest;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Roles\RoleForm;
 use App\Support\Admin\Roles\RoleNeeds;
@@ -20,6 +22,7 @@ use Illuminate\Http\Request;
  * needs where the form drew them ({@see RoleNeeds}), which asks for a reauthentication each time. A refusal sends the browser back to the form's own page, never to the page it was
  * opened over, so a form sent from a modal is drawn again in the modal (public/assets/modal.js).
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class CreateRole
 {
     /** The form's name on its page. */
@@ -53,6 +56,6 @@ final readonly class CreateRole
             return $this->outcome->refused($request, $made, 'createRole', self::FORM, $backTo, []);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.roles.show', ['roleId' => $made->id]), 'The role was created.');
+        return $this->outcome->to($this->urls->route('admin.roles.show', ['roleId' => $made->id]));
     }
 }

@@ -93,8 +93,7 @@ final class MinorSigningPageTest extends SigningTestCase
         $body = $this->api->callsTo('POST', $this->signatures)[0]['body'];
         $this->assertIsArray($body);
         $this->assertSame('person', $body['signer'] ?? null);
-        $page->assertSeeInOrder([SignSignatureRequest::personSigned('Sample Child'), ShowSignatureRequest::GUARDIAN_SIGNS])->assertDontSee('Sample Child signs</h2>', false);
-        $this->assertSame('✓ Sample Child signed. Now a parent or guardian signs.', SignSignatureRequest::personSigned('Sample Child'));
+        $page->assertSeeInOrder([SignSignatureRequest::DONE, ShowSignatureRequest::personSignedLine('Sample Child').' Now a parent or guardian signs.', ShowSignatureRequest::GUARDIAN_SIGNS])->assertDontSee('Sample Child signs</h2>', false);
         $this->assertSame(self::SECRET, session(SigningCodes::SESSION)[$this->requestId]['secret'] ?? null, 'The code is kept for the other part.');
     }
 
@@ -110,9 +109,8 @@ final class MinorSigningPageTest extends SigningTestCase
         $body = $this->api->callsTo('POST', $this->signatures)[0]['body'];
         $this->assertIsArray($body);
         $this->assertSame('guardian', $body['signer'] ?? null);
-        $page->assertSeeInOrder([SignSignatureRequest::guardianSigned('Sample Child'), ShowSignatureRequest::minorLine('Sample Child'), 'Sample Child signs', ShowSignatureRequest::NAME_LABEL])
+        $page->assertSeeInOrder([SignSignatureRequest::DONE, ShowSignatureRequest::minorLine('Sample Child'), ShowSignatureRequest::guardianSignedLine().' Now Sample Child signs.', 'Sample Child signs', ShowSignatureRequest::NAME_LABEL])
             ->assertDontSee(ShowSignatureRequest::GUARDIAN_NAME_LABEL);
-        $this->assertSame('✓ A parent or guardian signed. Now Sample Child signs.', SignSignatureRequest::guardianSigned('Sample Child'));
     }
 
     public function test_after_both_parts_the_page_says_it_is_signed_and_forgets_the_code(): void

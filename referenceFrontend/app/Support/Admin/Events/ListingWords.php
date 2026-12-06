@@ -53,7 +53,7 @@ final class ListingWords
     public const string DEFAULTS_LINE = 'A new event starts with these. Each event can change them.';
 
     /** What the defaults' modal says where it saved. */
-    public const string DEFAULTS_SAVED = 'The posting defaults were saved.';
+    public const string DEFAULTS_SAVED = 'Listing defaults saved';
 
     /** The tick of a place's default for a class. */
     public const string CLASSES = 'Classes';

@@ -33,7 +33,7 @@ final readonly class SetDateOfBirth
     public const string FIELD = 'dateOfBirth';
 
     /** What the profile says once it is saved. */
-    public const string SAVED = 'Your date of birth is saved.';
+    public const string SAVED = 'Date of birth saved';
 
     /**
      * @param  ApiClient  $api  The API.

@@ -117,7 +117,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 200, self::general([], self::withPicture()));
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Bring gloves.', 'picture' => self::chosen()])
-            ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The event was changed.');
+            ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame(['PATCH /api/v1/events/'.self::EVENT, 'PUT /api/v1/events/'.self::EVENT.'/picture'], $this->changes());
         $this->assertSame(self::BYTES, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/picture')[0]['body']);
@@ -131,7 +131,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
         $this->api->answer('DELETE', '/api/v1/events/'.self::EVENT.'/picture', 200, self::general());
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'removePicture' => '1'])
-            ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The picture was removed.');
+            ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame(['DELETE /api/v1/events/'.self::EVENT.'/picture'], $this->changes());
     }
@@ -142,7 +142,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
         $this->api->answer('DELETE', '/api/v1/events/'.self::EVENT.'/picture', 404, self::refused('notFound', 'This was not found.'));
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'removePicture' => '1'])
-            ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The picture was removed.');
+            ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'Event saved');
     }
 
     public function test_the_tick_is_kept_where_the_save_of_the_fields_is_refused(): void
@@ -198,7 +198,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
         $chosen = UploadedFile::fake()->createWithContent('picture.png', self::BYTES);
         $asTheRequestHoldsIt = new \Symfony\Component\HttpFoundation\File\UploadedFile($chosen->getPathname(), 'picture.png', 'image/png', UPLOAD_ERR_OK, true);
 
-        $this->call('PATCH', self::PAGE, self::unchanged(), [], ['picture' => $asTheRequestHoldsIt])->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The picture was saved.');
+        $this->call('PATCH', self::PAGE, self::unchanged(), [], ['picture' => $asTheRequestHoldsIt])->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame(self::BYTES, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/picture')[0]['body']);
     }

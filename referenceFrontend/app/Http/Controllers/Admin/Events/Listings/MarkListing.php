@@ -6,13 +6,12 @@ namespace App\Http\Controllers\Admin\Events\Listings;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\EventListing;
-use App\ApiClient\EventListingDue;
 use App\ApiClient\MarkEventListingPostedRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Courses\ChangeCourse;
+use App\Http\Controllers\Admin\Events\ShowEvent;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\Events\ListingWords;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -71,6 +70,6 @@ final readonly class MarkListing
         $listing = array_values(array_filter($marked->listings ?? [], static fn (EventListing $listing): bool => $listing->publisher->id === $publisherId))[0] ?? null;
         $page = $this->urls->route('admin.events.show', ['eventId' => $eventId, ...ChangeCourse::listOf($request)]);
 
-        return $this->outcome->done($request, $page, $listing === null ? 'Saved.' : ListingWords::marked(EventListingDue::tryFrom(FormInput::text($request, self::DUE)), $listing->publisher->name));
+        return $this->outcome->shown($request, $page, ShowEvent::LISTING_MARKS);
     }
 }

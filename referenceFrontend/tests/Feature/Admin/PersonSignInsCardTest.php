@@ -99,8 +99,8 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->api->answer('GET', self::SESSIONS, 200, A::list([]));
         $this->api->answer('GET', self::TOKENS, 200, A::list([]));
         $presses = [
-            ['/admin/sessions/people/'.self::OTHER.'/signInSessions/'.A::id('phone'), 'That device is signed out.'],
-            ['/admin/sessions/people/'.self::OTHER.'/personalTokens/'.A::id('script'), 'The token was revoked. It no longer works.'],
+            ['/admin/sessions/people/'.self::OTHER.'/signInSessions/'.A::id('phone'), 'Session ended'],
+            ['/admin/sessions/people/'.self::OTHER.'/personalTokens/'.A::id('script'), 'Token revoked'],
             ['/admin/sessions/people/'.self::OTHER, 'They are signed out everywhere.'],
         ];
 
@@ -109,7 +109,7 @@ final class PersonSignInsCardTest extends AdminTestCase
             $this->call('DELETE', $address, [], [], [], InPlace::pressed(ShowPerson::SIGN_INS, 'http://localhost'.self::PAGE))
                 ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
             $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::SIGN_INS))->assertOk()->getContent();
-            $this->assertStringContainsString('data-mh-notice data-testid="done">'.$done, $html);
+            $this->assertStringNotContainsString('data-testid="done"', $html);
             $cards[] = InPlace::part($html, ShowPerson::SIGN_INS);
         }
 

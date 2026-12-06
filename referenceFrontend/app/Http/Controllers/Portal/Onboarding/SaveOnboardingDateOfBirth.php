@@ -59,6 +59,6 @@ final readonly class SaveOnboardingDateOfBirth
             return $this->outcome->refused($request, $changed, 'changePersonDateOfBirth', ShowOnboardingPerson::AGE_FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, 'Date of birth saved.');
+        return $this->outcome->done($request, $page, 'Date of birth saved');
     }
 }

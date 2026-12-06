@@ -66,6 +66,6 @@ final readonly class CloseRequest
             return $this->outcome->refused($request, $closed, 'withdrawClassRequest', self::form($classRequestId), $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'Request closed');
+        return $this->outcome->shown($request, $backTo, 'classRequests');
     }
 }

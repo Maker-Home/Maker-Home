@@ -34,6 +34,7 @@ use App\Http\Controllers\Portal\Membership\CancelMembershipInvitation;
 use App\Http\Controllers\Portal\Membership\RemoveMembershipPerson;
 use App\Http\Controllers\Portal\Membership\SendMembershipPersonSetUpLink;
 use App\Http\Controllers\Portal\Membership\ShowAddMembershipPerson;
+use App\Http\Controllers\Portal\Membership\ShowSendSetUpLink;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
@@ -56,6 +57,7 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::post('/memberships/{membershipId}/planChanges/{planChangeId}/remove', CancelPlanChange::class)->name('memberships.cancelPlanChange');
     Route::get('/memberships/{membershipId}/people/new', ShowAddMembershipPerson::class)->name('memberships.people.new');
     Route::post('/memberships/{membershipId}/people', AddMembershipPerson::class)->name('memberships.people.add');
+    Route::get('/memberships/{membershipId}/people/{personId}/setUpLink', ShowSendSetUpLink::class)->name('memberships.people.sendAgainForm');
     Route::post('/memberships/{membershipId}/people/{personId}/setUpLinks', SendMembershipPersonSetUpLink::class)->name('memberships.people.sendAgain');
     Route::post('/memberships/{membershipId}/people/{personId}/remove', RemoveMembershipPerson::class)->name('memberships.people.remove');
     Route::post('/memberships/{membershipId}/invitations/{membershipInvitationId}/remove', CancelMembershipInvitation::class)->name('memberships.invitations.cancel');

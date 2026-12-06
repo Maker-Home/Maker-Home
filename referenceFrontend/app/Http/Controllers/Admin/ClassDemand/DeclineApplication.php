@@ -67,6 +67,6 @@ final readonly class DeclineApplication
             return $this->outcome->refused($request, $declined, 'declineInstructorApplication', self::form($instructorApplicationId), $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'Application declined');
+        return $this->outcome->shown($request, $backTo, 'applicationsList');
     }
 }

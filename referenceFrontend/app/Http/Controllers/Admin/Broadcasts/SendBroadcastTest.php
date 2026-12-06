@@ -69,6 +69,6 @@ final readonly class SendBroadcastTest
             return $this->outcome->refused($request, $sent, 'sendBroadcastTest', self::formOf($version), $page);
         }
 
-        return $this->outcome->done($request, $page, 'Sent to you.');
+        return $this->outcome->done($request, $page, 'Test sent');
     }
 }

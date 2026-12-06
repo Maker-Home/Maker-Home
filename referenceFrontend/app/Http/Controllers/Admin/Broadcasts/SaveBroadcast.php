@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Admin\Broadcasts;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Http\Controllers\Admin\Notifications\ChangeNotification;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -23,6 +25,7 @@ use Illuminate\Http\Request;
  * press of "+ Add channel" or a row's Remove sent with script off saves nothing and draws the page again with
  * one row more or one row less ({@see FormOutcome::rowsChanged()}).
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class SaveBroadcast
 {
     /** The form's name on its page. */
@@ -57,6 +60,6 @@ final readonly class SaveBroadcast
             return $this->outcome->refused($request, ChangeNotification::fieldsOfTheForm($saved, $input->placeRows()), 'createBroadcast', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.broadcasts.show', ['broadcastId' => $saved->id]), $saved->name.' was saved as a draft.');
+        return $this->outcome->to($this->urls->route('admin.broadcasts.show', ['broadcastId' => $saved->id]));
     }
 }

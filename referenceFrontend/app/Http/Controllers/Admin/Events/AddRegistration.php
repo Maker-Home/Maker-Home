@@ -60,6 +60,6 @@ final readonly class AddRegistration
             return $this->outcome->refused($request, $made, 'registerPersonForEvent', ShowAddRegistration::FORM, $this->urls->route('admin.events.registrations.new', ['eventId' => $eventId, 'personId' => $personId, ...ChangeCourse::listOf($request)]));
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.events.show', ['eventId' => $eventId, ...ChangeCourse::listOf($request)]), self::DONE);
+        return $this->outcome->shown($request, $this->urls->route('admin.events.show', ['eventId' => $eventId, ...ChangeCourse::listOf($request)]), ShowEvent::REGISTRATIONS);
     }
 }

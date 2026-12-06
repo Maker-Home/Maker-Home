@@ -158,7 +158,7 @@ final class PlanChangeTest extends PortalTestCase
         $this->givePaymentsReads();
         $this->signInAsMember([], [self::membershipAnswer('good')]);
         $html = (string) $this->get('/portal/payments', InPlace::read(ShowPayments::MEMBERSHIP))->assertOk()->getContent();
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The plan stays Sample plan.', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertStringNotContainsString('Cancel change', InPlace::parts($html, ShowPayments::MEMBERSHIP)['membershipCard']);
 
         $this->drawAfresh();
@@ -283,7 +283,7 @@ final class PlanChangeTest extends PortalTestCase
         $send = ['idempotencyKey' => str_repeat('cd', 16), 'planId' => A::id('family'), 'effectiveOn' => self::day('+0 days'), 'shownTotal' => '0 USD'];
 
         $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', [...$send, 'etag' => '"rTestTag"'])->assertRedirect('http://localhost/portal/payments')
-            ->assertSessionHas('admin.done', 'Your plan is now Family.');
+            ->assertSessionHas('admin.done', 'Plan changed');
         $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', [...$send, 'etag' => '"rTestTag"'])->assertRedirect('http://localhost/portal/membership/plan/'.A::id('family'));
     }
 

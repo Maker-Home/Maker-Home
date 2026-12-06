@@ -38,7 +38,7 @@ test('a member cancels from the membership card on Billing and keeps it again fr
     await page.getByTestId('standingKeep').getByRole('button', { name: 'Keep membership' }).click();
 
     await expect(page).toHaveURL(/\/portal$/);
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Your membership is kept. It renews as before.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Membership kept');
     await expect(page.getByTestId('standing').getByTestId('paidThrough')).toContainText('Paid through');
     await expect(page.getByTestId('standingKeep')).toHaveCount(0);
 });

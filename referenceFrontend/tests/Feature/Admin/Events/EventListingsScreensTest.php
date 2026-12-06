@@ -233,8 +233,8 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $place = static fn (?string $ticked, string $drawnAs): array => ['shown' => ['class' => '1'], 'default' => ['class' => '1', 'generalEvent' => '0'], 'drawn' => $drawnAs,
             'posted' => $ticked === null ? [] : ['class' => $ticked]];
 
-        $this->patch(self::PAGE, ['etag' => self::EVENT_TAG, ...$form, 'listing' => [self::CHANNEL => $place('1', '1'), self::BOARD => $place(null, '0')]])->assertSessionHas('admin.done', 'Nothing was changed.');
-        $this->patch(self::PAGE, ['etag' => self::EVENT_TAG, ...$form, 'listing' => [self::CHANNEL => $place(null, '1'), self::BOARD => $place(null, '0')]])->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch(self::PAGE, ['etag' => self::EVENT_TAG, ...$form, 'listing' => [self::CHANNEL => $place('1', '1'), self::BOARD => $place(null, '0')]])->assertSessionHas('admin.done', 'Nothing changed');
+        $this->patch(self::PAGE, ['etag' => self::EVENT_TAG, ...$form, 'listing' => [self::CHANNEL => $place(null, '1'), self::BOARD => $place(null, '0')]])->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame([['listingChoices' => [['publisherId' => self::CHANNEL, 'posted' => false], ['publisherId' => self::BOARD, 'posted' => false]]]],
             array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
@@ -353,7 +353,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
         $form->assertSee('Mark as changed')->assertSee(ListingWords::ADDRESS)->assertSee('name="_method" value="PUT"', false)->assertSee('name="etag" value="'.e(self::EVENT_TAG).'"', false);
         InPlace::part($read, ShowEvent::LISTINGS);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Marked as changed at Sample calendar.</div>', $read);
+        $this->assertStringNotContainsString('data-testid="done"', $read);
         $this->assertSame([['address' => 'https://example.org/listing/2'], []], array_column($this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/listings/'.self::CALENDAR.'/markPosted'), 'body'));
     }
 

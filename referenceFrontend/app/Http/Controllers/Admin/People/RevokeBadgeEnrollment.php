@@ -48,6 +48,6 @@ final readonly class RevokeBadgeEnrollment
             return $this->outcome->refused($request, $revoked, 'revokeBadgeEnrollment', PersonAccessReader::formFor($badgeEnrollmentId), $backTo, ['personId' => $personId, 'badgeEnrollmentId' => $badgeEnrollmentId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'The badge on '.$revoked->name.' was revoked.');
+        return $this->outcome->shown($request, $backTo, PersonAccessReader::BADGE);
     }
 }

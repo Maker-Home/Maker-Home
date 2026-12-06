@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Links;
 
+use App\Http\Controllers\Portal\Registrations\Cancellations;
 use App\Http\Controllers\Public\Registrations\ConfirmAddress;
 use App\Http\Controllers\Public\Registrations\ShowManagedRegistration;
 use App\Services\Admin\AdminFeedback;
@@ -98,7 +99,7 @@ final class RegistrationLinksTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, $this->registration('confirmed'));
         $this->scriptEvent();
 
-        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee('You are registered.')->assertDontSee('Open that link again');
+        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertDontSee('data-testid="done"', false)->assertDontSee('Open that link again');
         $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk()->assertSee('Confirm my email address</button>', false)->assertDontSee('Press that button again.');
     }
 
@@ -144,7 +145,7 @@ final class RegistrationLinksTest extends PortalTestCase
         $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel')[0];
         $this->assertSame(str_repeat('d', 32), $call['headers']['Idempotency-Key'] ?? null);
         $after = $this->get('/registrations/'.$this->registrationId)->assertOk();
-        $after->assertSeeInOrder(['Your registration is canceled. $35.00 is being refunded to the payment method you used.', 'This registration is canceled.'], false);
+        $after->assertSeeInOrder([Cancellations::DONE, 'This registration is canceled.', '$35.00 is being refunded to the payment method you used.'], false);
         $after->assertDontSee('Cancel my registration</summary>', false);
         $after->assertDontSee('to your card', false);
     }
@@ -157,7 +158,7 @@ final class RegistrationLinksTest extends PortalTestCase
         return [
             'credit alone' => [null, 3500, 'Your registration is canceled. $35.00 was added to your credit. It shows on your Billing page.'],
             'a refund and credit' => [2000, 1500, 'Your registration is canceled. $20.00 is being refunded to the payment method you used. $15.00 was added to your credit. It shows on your Billing page.'],
-            'nothing' => [null, null, 'Your registration is canceled.'],
+            'nothing' => [null, null, 'Registration canceled'],
         ];
     }
 
@@ -173,7 +174,7 @@ final class RegistrationLinksTest extends PortalTestCase
         ]);
 
         $this->post('/registrations/'.$this->registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('f', 32)])->assertRedirect('/registrations/'.$this->registrationId)
-            ->assertSessionHas('admin.done', $words);
+            ->assertSessionHas('admin.done', Cancellations::DONE);
     }
 
     public function test_the_registrations_page_says_what_is_given_back_by_the_registrations_own_full_refund_not_the_events(): void
@@ -286,7 +287,7 @@ final class RegistrationLinksTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"rd8a43359c2aef49430fd57c969e6ad0c"', ...$this->registration('confirmed'), 'heldUp' => [$later]]);
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel', 200, ['registration' => $this->registration('canceled'), 'givenBack' => null, 'refundOrderId' => null]);
         $this->post('/registrations/'.$this->registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('e', 32), 'cancelLater' => '1'])->assertRedirect('/registrations/'.$this->registrationId)
-            ->assertSessionHas('admin.done', 'Your registration is canceled. Your registration for Router Table on '.$laterStarts->format('l, F j').' is canceled too.');
+            ->assertSessionHas('admin.done', Cancellations::DONE);
 
         $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel')[0];
         $this->assertSame(['cancelLater' => true], $call['body']);

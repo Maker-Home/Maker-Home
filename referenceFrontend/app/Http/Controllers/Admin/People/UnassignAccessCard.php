@@ -48,6 +48,6 @@ final readonly class UnassignAccessCard
             return $this->outcome->refused($request, $unassigned, 'unassignAccessCard', PersonAccessReader::formFor($accessCardId), $backTo, ['personId' => $personId, 'accessCardId' => $accessCardId]);
         }
 
-        return $this->outcome->done($request, $backTo, $unassigned->name.' was unassigned.');
+        return $this->outcome->shown($request, $backTo, PersonAccessReader::CARDS);
     }
 }

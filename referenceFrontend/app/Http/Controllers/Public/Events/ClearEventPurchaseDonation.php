@@ -48,7 +48,7 @@ final readonly class ClearEventPurchaseDonation
         $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
         $secret = $this->held->secretOf($eventId, $purchaseId);
         if ($secret === null) {
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->shown($request, $backTo, NonmemberSide::PART);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -59,6 +59,6 @@ final readonly class ClearEventPurchaseDonation
             return $this->outcome->refused($request, $cleared, 'clearPurchaseDonation', NonmemberSide::DONATION_FORM, $backTo);
         }
 
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->shown($request, $backTo, NonmemberSide::PART);
     }
 }

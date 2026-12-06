@@ -50,6 +50,6 @@ final readonly class RemoveWebhookSubscription
             ? $this->urls->to(OpenedFrom::afterGone($request, $this->urls->route(WebhookSubscriptionList::ROUTE, [], false)))
             : $backTo;
 
-        return $this->answers->settle($answer, 'removeWebhookSubscription', $page, 'The webhook was removed. Nothing more is sent to its URL.', null, [RecordTags::FIELD => $etag]);
+        return $this->answers->settle($answer, 'removeWebhookSubscription', $page, 'Webhook deleted', null, [RecordTags::FIELD => $etag]);
     }
 }

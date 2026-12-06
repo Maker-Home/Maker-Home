@@ -258,7 +258,7 @@ final class OnboardingGrantTest extends PortalTestCase
         $this->assertSame($key.'.'.A::id('tools'), $calls[1]['headers']['Idempotency-Key'] ?? null);
         $this->api->fallback('GET', '/api/v1/people', 200, A::list([]));
         $html = (string) $this->get('/portal/onboarding')->assertOk()->getContent();
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Sam is granted Orientation and Hand tools.</div>', $html, 'The grant goes back to the tool\'s first page with its line.');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Certifications granted</div>', $html, 'The grant goes back to the tool\'s first page with its line.');
     }
 
     public function test_a_refusal_after_one_went_through_says_so_and_the_confirm_names_only_what_is_still_not_held(): void

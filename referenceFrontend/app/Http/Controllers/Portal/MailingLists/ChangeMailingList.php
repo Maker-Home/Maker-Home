@@ -59,6 +59,6 @@ final readonly class ChangeMailingList
             return $this->outcome->refused($request, $changed, 'changePersonSubscription', ShowMailingLists::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, $changed->subscribed ? 'You joined '.$changed->name.'.' : 'You left '.$changed->name.'.');
+        return $this->outcome->shown($request, $page, ShowMailingLists::LISTS);
     }
 }

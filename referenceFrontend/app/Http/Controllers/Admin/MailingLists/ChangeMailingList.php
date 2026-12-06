@@ -57,7 +57,7 @@ final readonly class ChangeMailingList
     {
         $page = $this->urls->route('admin.mailingLists.show', ['mailingListId' => $mailingListId, ...OpenedFrom::kept($request)]);
         if (self::typed($request) === FormInput::text($request, self::DRAWN)) {
-            return $this->outcome->done($request, $page, 'Nothing was changed.');
+            return $this->outcome->done($request, $page, 'Nothing changed');
         }
         $list = $this->api->readMailingList($mailingListId);
         if ($list instanceof Refusal) {
@@ -72,7 +72,7 @@ final readonly class ChangeMailingList
             return $this->outcome->refused($request, $changed, 'changeMailingList', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, $changed->name.' was changed.');
+        return $this->outcome->done($request, $page, 'Mailing list saved');
     }
 
     /**

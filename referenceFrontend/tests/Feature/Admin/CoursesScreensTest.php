@@ -354,7 +354,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             $this->api->answer('PATCH', $path, 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => $active]);
 
             $this->patch($address, ['etag' => self::ROW_TAG, 'active' => (string) $sent])
-                ->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionHas(AdminFeedback::DONE, $words);
+                ->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionMissing(AdminFeedback::DONE);
         }
 
         $this->assertSame([['active' => false], ['active' => true]], array_column($this->api->callsTo('PATCH', $path), 'body'));
@@ -397,7 +397,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         $parts = InPlace::parts($html, ShowCourse::INSTRUCTORS);
         $this->assertStringContainsString('data-mh-target="'.ShowCourse::INSTRUCTORS.'"', $parts['instructorsList']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Marked not active.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $this->call('PATCH', $address, ['etag' => self::ROW_TAG, 'active' => '0'], [], [], InPlace::pressed(ShowCourse::INSTRUCTORS, $page.'?instructors=next'))->assertRedirect($page.'?instructors=next');
         $refused = InPlace::part((string) $this->get($page, InPlace::read(ShowCourse::INSTRUCTORS))->getContent(), 'instructorsList');
@@ -420,7 +420,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-testid="retireCourse"', $parts['courseHead']);
         $this->assertStringContainsString('data-testid="save">Save</button>', $parts['courseHead']);
         $this->assertStringContainsString('data-mh-target="'.ShowCourse::WHOLE.'" data-testid="courseForm"', $parts['courseBody'], 'Save redraws the same parts.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The course was deleted.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_a_course_with_no_instructors_says_so(): void
@@ -482,7 +482,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $opener->assertSee('data-mh-modal data-mh-target="'.ShowCourse::INSTRUCTORS.'" data-testid="addInstructor">Add an instructor</a>', false);
         $search->assertSee('data-mh-modal-body data-mh-modal-stays', false)->assertSee('data-mh-modal-close>Cancel</a>', false);
         $this->assertStringContainsString('Avery Example', InPlace::parts($html, ShowCourse::INSTRUCTORS)['instructorsList']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Avery Example is an instructor of this course.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_removing_an_instructor_sends_the_removal(): void
@@ -657,7 +657,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             'lengthMinutes' => '120', 'seats' => '', 'idempotencyKey' => str_repeat('k', 20),
         ]);
 
-        $sent->assertRedirect('http://localhost/admin/courses/'.A::id('made'))->assertSessionHas(AdminFeedback::DONE, 'The course was created.');
+        $sent->assertRedirect('http://localhost/admin/courses/'.A::id('made'))->assertSessionMissing(AdminFeedback::DONE);
         $call = $this->api->callsTo('POST', '/api/v1/courses')[0];
         $this->assertSame([
             'name' => 'Safety class one',
@@ -979,7 +979,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $kept = [...self::edited([]), 'whoCanCome' => $group, 'whoCanComeDrawn' => $drawn, 'agreementsAsked' => '1', 'categoryIds' => [A::id('sewing')]];
         $kept['drawn'] = [...$kept['drawn'], 'agreementsAsked' => '1', 'categoryIds' => A::id('sewing')];
 
-        $this->patch('/admin/courses/'.A::id('two'), $kept)->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch('/admin/courses/'.A::id('two'), $kept)->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->patch('/admin/courses/'.A::id('two'), [...$kept, 'whoCanCome' => [...$group, 'audience' => 'everyone', 'ageLines' => [...array_slice($group['ageLines'], 0, 1), ['fromAge' => '13', 'line' => 'alone'], $group['ageLines'][2]]], 'agreementsAsked' => '0', 'categoryIds' => [A::id('woodwork'), A::id('sewing')]]);
 
         $this->assertSame([[
@@ -1070,7 +1070,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $form->assertSee('name="drawn[lengthMinutes]" value="90"', false);
         $form->assertSee('A person already registered keeps their seat and what they paid.')->assertSee('<legend class="form-label">Pricing levels, in USD</legend>', false)->assertDontSee('Default prices')->assertDontSee('no default');
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $this->get($page, InPlace::read(ShowCourse::WHOLE))->assertOk()->assertSee('data-mh-notice data-testid="done">The course was changed.</div>', false);
+        $this->get($page, InPlace::read(ShowCourse::WHOLE))->assertOk()->assertSee('data-mh-notice data-testid="done">Course saved</div>', false);
         $this->assertSame([
             'pricingLevels' => [['id' => PricingLevelAnswers::ID, 'memberPrice' => ['amount' => 2000, 'currency' => 'USD'], 'materialsFee' => ['amount' => 0, 'currency' => 'USD']]],
             'seats' => 10,
@@ -1113,7 +1113,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
 
         $this->patch('/admin/courses/'.A::id('two'), self::edited(['description' => "How to use the sample machine safely.\r\nBring closed shoes.\r\n"]))
-            ->assertRedirect('http://localhost/admin/courses/'.A::id('two'))->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+            ->assertRedirect('http://localhost/admin/courses/'.A::id('two'))->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->assertSame([], $this->api->callsTo('PATCH', $this->coursePath('two')));
 
         $this->api->answer('PATCH', $this->coursePath('two'), 200, ['etag' => '"r3db048a626795ff6b24aecf2e593449a"', ...self::twoPrices('two'), 'description' => '']);
@@ -1130,7 +1130,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
 
         $this->from('/admin/courses/'.A::id('members'))->delete('/admin/courses/'.A::id('members'), ['etag' => self::COURSE_TAG])
-            ->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionHas(AdminFeedback::DONE, 'The course was deleted.');
+            ->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionMissing(AdminFeedback::DONE);
         $page = $this->get('/admin/courses/'.A::id('members'));
 
         $this->assertCount(1, $this->api->callsTo('DELETE', $this->coursePath('members')));

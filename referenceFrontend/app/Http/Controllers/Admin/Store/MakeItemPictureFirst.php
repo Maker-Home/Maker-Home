@@ -64,6 +64,6 @@ final readonly class MakeItemPictureFirst
             return $this->outcome->refused($request, $changed, 'changeItem', AddItemPicture::FORM, $back);
         }
 
-        return $this->outcome->done($request, $back, 'The picture is now first.');
+        return $this->outcome->shown($request, $back, ShowItem::PICTURES);
     }
 }

@@ -314,8 +314,8 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', self::COURSE_PATH, 200, self::courseWith(self::arrangement(self::flat())));
         $form = self::fieldsOf((string) $this->get(self::COURSE_PAGE)->assertOk()->getContent(), 'courseForm');
 
-        $this->patch(self::COURSE_PAGE, $form)->assertSessionHas('admin.done', 'Nothing was changed.');
-        $this->patch(self::COURSE_PAGE, [...$form, 'pay' => [...$form['pay'], 'hourlyAmount' => '30', 'perAttendeeAmount' => '4']])->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch(self::COURSE_PAGE, $form)->assertSessionHas('admin.done', 'Nothing changed');
+        $this->patch(self::COURSE_PAGE, [...$form, 'pay' => [...$form['pay'], 'hourlyAmount' => '30', 'perAttendeeAmount' => '4']])->assertSessionHas('admin.done', 'Nothing changed');
         $this->assertSame([], $this->changes(), 'A group left as drawn sends nothing, nor a field of a type not chosen.');
 
         $this->api->answer('PATCH', self::COURSE_PATH, 200, self::courseWith(self::arrangement(self::flat()), ['etag' => self::TAG_ONE]));
@@ -324,7 +324,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
         $this->patch(self::COURSE_PAGE, [...$form, 'name' => 'Sample course two', 'picture' => UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\npicture"),
             'pay' => [...$form['pay'], 'type' => 'feePercent', 'percent' => '60', 'materialsFeeCounts' => '1']])
-            ->assertRedirect(self::COURSE_PAGE)->assertSessionHas('admin.done', 'The course was changed.');
+            ->assertRedirect(self::COURSE_PAGE)->assertSessionHas('admin.done', 'Course saved');
 
         $this->assertSame(['PATCH '.self::COURSE_PATH, 'PUT '.self::COURSE_PATH.'/picture', 'PUT '.self::COURSE_PATH.'/payArrangement'], $this->changes());
         $this->assertSame([self::COURSE_TAG, self::TAG_ONE, self::TAG_TWO], $this->tags(), 'Each call goes with the tag the one before answered.');
@@ -413,8 +413,8 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $course = self::fieldsOf((string) $this->get(self::COURSE_PAGE)->assertOk()->getContent(), 'courseForm');
         $class = self::fieldsOf((string) $this->get(self::EVENT_PAGE)->assertOk()->getContent(), 'eventFactsForm');
 
-        $this->patch(self::COURSE_PAGE, $course)->assertSessionHas('admin.done', 'Nothing was changed.');
-        $this->patch(self::EVENT_PAGE, $class)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch(self::COURSE_PAGE, $course)->assertSessionHas('admin.done', 'Nothing changed');
+        $this->patch(self::EVENT_PAGE, $class)->assertSessionHas('admin.done', 'Nothing changed');
 
         $this->assertSame('flat', $course['pay']['type'] ?? null, 'Nothing set opens on a flat fee.');
         $this->assertSame([], $this->changes(), 'The flat fee it opens on is not sent unless it is typed in.');
@@ -427,7 +427,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', self::COURSE_PATH, 200, self::courseWith(self::arrangement(self::flat())));
         $form = self::fieldsOf((string) $this->get(self::COURSE_PAGE)->assertOk()->getContent(), 'courseForm');
 
-        $this->patch(self::COURSE_PAGE, [...$form, 'pay' => [...$form['pay'], 'fromCourse' => '1']])->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch(self::COURSE_PAGE, [...$form, 'pay' => [...$form['pay'], 'fromCourse' => '1']])->assertSessionHas('admin.done', 'Nothing changed');
         $this->from(self::COURSE_PAGE)->patch(self::COURSE_PAGE, [...$form, 'pay' => ['drawn' => $form['pay']['drawn'], 'currency' => 'USD', 'fromCourse' => '1', 'flatAmount' => '12.345']])
             ->assertRedirect(self::COURSE_PAGE);
 
@@ -523,13 +523,13 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', self::EVENT_PATH, 200, self::classWith($arrangement));
         $form = self::fieldsOf((string) $this->get(self::EVENT_PAGE)->assertOk()->getContent(), 'eventFactsForm');
 
-        $this->patch(self::EVENT_PAGE, $form)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch(self::EVENT_PAGE, $form)->assertSessionHas('admin.done', 'Nothing changed');
         $this->assertSame([], $this->changes(), 'A group left as drawn sends nothing.');
 
         $this->api->answer('PATCH', self::EVENT_PATH, 200, self::classWith($arrangement, ['etag' => self::TAG_ONE]));
         $this->api->answer('PUT', self::EVENT_PATH.'/payArrangement', 200, $arrangement);
         $this->patch(self::EVENT_PAGE, [...$form, 'note' => 'Bring gloves.', 'pay' => [...$form['pay'], 'flatAmount' => '60',
-            'shares' => [A::id('ann') => '70', A::id('bo') => '30']]])->assertRedirect(self::EVENT_PAGE)->assertSessionHas('admin.done', 'The event was changed.');
+            'shares' => [A::id('ann') => '70', A::id('bo') => '30']]])->assertRedirect(self::EVENT_PAGE)->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame(['PATCH '.self::EVENT_PATH, 'PUT '.self::EVENT_PATH.'/payArrangement'], $this->changes());
         $this->assertSame([self::EVENT_TAG, self::TAG_ONE], $this->tags(), 'The pay goes with the tag the facts answered.');
@@ -627,9 +627,9 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->assertStringNotContainsString('pay[fromCourse]', $html, 'A course\'s arrangement never reaches a class already submitted.');
         $form = self::fieldsOf($html, 'eventFactsForm');
 
-        $this->patch(self::EVENT_PAGE, $form)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch(self::EVENT_PAGE, $form)->assertSessionHas('admin.done', 'Nothing changed');
         $this->patch(self::EVENT_PAGE, [...$form, 'pay' => [...$form['pay'], 'flatAmount' => '80', 'shares' => [A::id('ann') => '60', A::id('bo') => '40']]])
-            ->assertRedirect(self::EVENT_PAGE)->assertSessionHas('admin.done', 'The event was changed.');
+            ->assertRedirect(self::EVENT_PAGE)->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame(['PUT '.self::EVENT_PATH.'/payArrangement'], $this->changes());
         $this->assertSame(['type' => 'flat', 'amount' => ['amount' => 8000, 'currency' => 'USD'], 'per' => 'class',
@@ -662,10 +662,10 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $form['note'] = 'Bring gloves.';
         $form['pay']['flatAmount'] = '60';
 
-        $this->patch(self::EVENT_PAGE, [...$form, 'range' => 'thisAndFollowing'])->assertSessionHas('admin.done', 'The events were changed.');
+        $this->patch(self::EVENT_PAGE, [...$form, 'range' => 'thisAndFollowing'])->assertSessionHas('admin.done', 'Event saved');
         $this->assertSame([], $this->api->callsTo('PUT', self::EVENT_PATH.'/payArrangement'), 'A range sends no pay.');
 
-        $this->patch(self::EVENT_PAGE, [...$form, 'range' => 'thisEvent'])->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch(self::EVENT_PAGE, [...$form, 'range' => 'thisEvent'])->assertSessionHas('admin.done', 'Event saved');
         $this->assertCount(1, $this->api->callsTo('PUT', self::EVENT_PATH.'/payArrangement'));
 
         $this->api->answer('PATCH', self::EVENT_PATH, 400, self::refused('malformed', $words, ['note' => $words]));

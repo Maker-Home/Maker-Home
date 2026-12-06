@@ -14,7 +14,6 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
-use App\Support\Admin\MembershipWords;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -92,7 +91,6 @@ final readonly class ExtendGrace
             return $this->outcome->refused($request, $extended, 'extendGrace', ShowExtendGrace::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->cases->casePage($request, $recoveryCaseId),
-            'Grace is extended to '.MembershipWords::day($until).'.');
+        return $this->outcome->shown($request, $this->cases->casePage($request, $recoveryCaseId), ShowRecoveryCase::HEAD);
     }
 }

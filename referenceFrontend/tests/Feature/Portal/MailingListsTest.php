@@ -79,7 +79,7 @@ final class MailingListsTest extends PortalTestCase
 
         $this->assertSame(['subscribed' => true], $this->api->callsTo('PUT', $this->lists().'/'.A::id('classes'))[0]['body']);
         $this->api->answer('GET', $this->lists(), 200, ['etag' => '"r37507e93f681f608cf3b401173701ab4"', 'addressKnown' => true, 'unsubscribedFromEveryList' => false, 'lists' => []]);
-        $this->get('/portal/lists')->assertSeeText('You joined Sample classes.');
+        $this->get('/portal/lists')->assertDontSee('data-testid="done"', false);
     }
 
     public function test_join_acts_in_place_redrawing_the_card_of_lists_and_saying_so(): void
@@ -93,7 +93,7 @@ final class MailingListsTest extends PortalTestCase
         $html = (string) $this->get('/portal/lists', InPlace::read(ShowMailingLists::LISTS))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="mailingListSubscribed"[^>]*>Yes</td>.*?name="subscribed" value="0">\s*<button[^>]*>Leave#s', InPlace::part($html, ShowMailingLists::LISTS));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">You joined Sample classes.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_leaving_a_list_refused_shows_the_servers_words(): void

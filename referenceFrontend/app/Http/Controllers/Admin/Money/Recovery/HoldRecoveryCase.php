@@ -13,7 +13,6 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
-use App\Support\Admin\MembershipWords;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -79,9 +78,6 @@ final readonly class HoldRecoveryCase
             return $this->outcome->refused($request, $held, 'holdRecoveryCase', ShowHoldRecoveryCase::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->cases->casePage($request, $recoveryCaseId),
-            $day !== null
-                ? 'The case is on hold until '.MembershipWords::day($day).'. No message or retry follows until then.'
-                : 'The case is on hold. No message or retry follows until it is released.');
+        return $this->outcome->shown($request, $this->cases->casePage($request, $recoveryCaseId), ShowRecoveryCase::HEAD);
     }
 }

@@ -49,7 +49,7 @@ final class StoreWords
     public const string JOIN_WAITLIST = 'Join the waitlist';
 
     /** What is said once the person is on the waitlist. */
-    public const string JOINED_WAITLIST = 'You are on the waitlist.';
+    public const string JOINED_WAITLIST = 'Waitlist joined';
 
     /** The words before the moment a unit offered is held until, on the item's page. */
     public const string HELD_UNTIL = 'A unit is held for you until';
@@ -64,7 +64,7 @@ final class StoreWords
     public const string LEAVE_WAITLIST_WARNING = 'You lose your place in line.';
 
     /** What is said once the person left the waitlist. */
-    public const string LEFT_WAITLIST = 'You left the waitlist.';
+    public const string LEFT_WAITLIST = 'Waitlist left';
 
     /** The press that turns down a unit offered from the waitlist. */
     public const string NO_THANKS = 'No thanks';
@@ -76,7 +76,7 @@ final class StoreWords
     public const string NO_THANKS_WARNING = 'It is offered to the next person, and you leave the waitlist.';
 
     /** What is said once the person turned down the unit offered. */
-    public const string TURNED_DOWN = 'You turned down the unit.';
+    public const string TURNED_DOWN = 'Unit declined';
 
     /** The title of the Store's card of the units offered to the person. */
     public const string OFFERED_TO_YOU = 'Offered to you';

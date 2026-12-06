@@ -75,6 +75,6 @@ final readonly class AddTaxClass
             return $this->outcome->refused($request, $added, 'changeTaxClass', ShowAddTaxClass::FORM, $backTo, ['taxClassKey' => $key]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.taxes.index'), 'The class '.$added->name.' is added. It is not taxed until it has a rate and you switch it on.');
+        return $this->outcome->shown($request, $this->urls->route('admin.taxes.index'), ShowTaxTable::TABLE);
     }
 }

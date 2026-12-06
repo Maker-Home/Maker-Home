@@ -52,6 +52,6 @@ final readonly class CancelPlanChange
             return $this->outcome->refused($request, $kept, 'removeMembershipPlanChange', self::FORM, $backTo, ['membershipId' => $membershipId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'The plan stays '.$kept->plan->name.'.');
+        return $this->outcome->shown($request, $backTo, ShowMembership::FROM_HEAD);
     }
 }

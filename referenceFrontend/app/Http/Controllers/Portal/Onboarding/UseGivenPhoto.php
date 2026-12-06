@@ -56,6 +56,6 @@ final readonly class UseGivenPhoto
             return $this->outcome->refused($request, $kept, 'setPersonPrivatePhoto', ShowOnboardingPerson::USE_PHOTO_FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, 'Photo saved.');
+        return $this->outcome->done($request, $page, 'Photo saved');
     }
 }

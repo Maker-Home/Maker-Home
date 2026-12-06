@@ -50,10 +50,10 @@ final readonly class EventInstructorList
      * @param  Request  $request  The form's request, with the tag it was drawn with.
      * @param  string  $eventId  The event's id.
      * @param  \Closure(list<string>): list<string>  $change  The list of people's ids as it is to be, from the list as it stands.
-     * @param  string  $done  What was done, for the person.
+     * @param  string  $parts  The parts the press redraws, the event's instructors among them.
      * @param  ?string  $refusedTo  The form's own page, where a refusal is drawn beside the form that sent it; null for the event's page.
      */
-    public function change(Request $request, string $eventId, \Closure $change, string $done, ?string $refusedTo = null): RedirectResponse
+    public function change(Request $request, string $eventId, \Closure $change, string $parts, ?string $refusedTo = null): RedirectResponse
     {
         $page = $this->urls->route('admin.events.show', ['eventId' => $eventId, ...ChangeCourse::listOf($request)]);
         $backTo = $refusedTo ?? $page;
@@ -75,6 +75,6 @@ final readonly class EventInstructorList
             return $this->outcome->refused($request, $set, 'setEventInstructors', EventInstructorCard::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $page, $done);
+        return $this->outcome->shown($request, $page, $parts);
     }
 }

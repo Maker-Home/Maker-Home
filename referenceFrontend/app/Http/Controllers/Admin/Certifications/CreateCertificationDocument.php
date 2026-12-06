@@ -6,10 +6,12 @@ namespace App\Http\Controllers\Admin\Certifications;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Http\Controllers\Admin\Documents\DocumentForm;
 use App\Http\Controllers\Admin\Documents\DocumentInput;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
@@ -27,6 +29,7 @@ use Illuminate\Http\Response;
  * the new document's page is drawn again with what was typed, the text shown as members will see it, and
  * the same key. A refusal goes back to that page in the API's words, with what was typed put back.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class CreateCertificationDocument
 {
     /**
@@ -72,6 +75,6 @@ final readonly class CreateCertificationDocument
             return $this->outcome->refused($request, $made, 'createCertificationDocument', DocumentForm::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.documents.show', ['documentId' => $made->id]), 'The document was created.');
+        return $this->outcome->to($this->urls->route('admin.documents.show', ['documentId' => $made->id]));
     }
 }

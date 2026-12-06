@@ -31,7 +31,7 @@ test('an admin adds a person\'s photo and a value of a sample field in the Detai
     await form.getByLabel(FIELD).fill('they/them');
     await form.getByTestId('photoGroup').getByLabel('Picture').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PIXEL });
     await page.getByTestId('recordHead').getByTestId('save').click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The details were saved.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Person saved' })).toBeVisible();
 
     await expect(page.getByTestId('personForm').getByLabel(FIELD)).toHaveValue('they/them');
     await expect(page.getByTestId('personForm').getByTestId('photoGroupPicture')).toBeVisible();

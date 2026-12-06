@@ -87,6 +87,6 @@ final readonly class SignChildAgreement
             return $this->outcome->refused($request, $signed, 'signAgreement', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $back->address($this->urls, $personId), 'Signed for '.$child->name.'.');
+        return $this->outcome->done($request, $back->address($this->urls, $personId), 'Agreement signed');
     }
 }

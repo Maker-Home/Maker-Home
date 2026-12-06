@@ -52,6 +52,6 @@ final readonly class ReinstatePerson
             return $this->outcome->refused($request, $reinstated, 'reinstatePerson', self::FORM, $backTo, ['personId' => $personId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'The suspension was lifted.');
+        return $this->outcome->shown($request, $backTo, ShowPerson::STANDING);
     }
 }

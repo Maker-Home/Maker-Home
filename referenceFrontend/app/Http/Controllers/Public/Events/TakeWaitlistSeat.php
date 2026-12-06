@@ -12,9 +12,11 @@ use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\PricingLevelChoices;
@@ -44,6 +46,7 @@ use Illuminate\Http\Request;
  * choice no longer offered, or none where several are, takes nothing, and the panel is drawn again with
  * the ways offered now and the place as it stands.
  */
+#[AnswersWith(PageReason::Payment)]
 final readonly class TakeWaitlistSeat
 {
     /**

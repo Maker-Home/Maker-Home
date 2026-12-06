@@ -37,6 +37,7 @@
         <x-list-bar.results>
             <section class="card" aria-labelledby="storageTitle" id="{{ \App\Http\Controllers\Admin\BillingSwitch\ListStorageAtTheStore::ROWS }}" data-mh-part data-testid="storageAtTheStore">
                 <div class="card-header"><h2 class="card-title" id="storageTitle">Storage billed at the store</h2></div>
+                <x-kept-line :of="\App\Http\Controllers\Admin\BillingSwitch\SwitchStorageBiller::SWITCHED" card testid="switchedNext" />
                 @if ($refusal !== null)
                     <div class="card-body"><x-refusal :refusal="$refusal" /></div>
                 @elseif ($holdings->items === [])

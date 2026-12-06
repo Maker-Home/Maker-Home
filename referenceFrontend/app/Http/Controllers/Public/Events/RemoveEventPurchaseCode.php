@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
-use App\Services\Purchases\DiscountCodeWords;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -50,7 +49,7 @@ final readonly class RemoveEventPurchaseCode
         $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
         $secret = $this->held->secretOf($eventId, $purchaseId);
         if ($secret === null) {
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->shown($request, $backTo, NonmemberSide::PART);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -61,6 +60,6 @@ final readonly class RemoveEventPurchaseCode
             return $this->outcome->refused($request, $cleared, 'clearPurchaseDiscountCode', NonmemberSide::CODE_FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, DiscountCodeWords::REMOVED);
+        return $this->outcome->shown($request, $backTo, NonmemberSide::PART);
     }
 }

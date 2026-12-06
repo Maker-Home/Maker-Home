@@ -56,10 +56,7 @@ final readonly class RequestChange
     /** The field Move anyway sends, which allows a double booking. */
     public const string DOUBLE_BOOKING = 'allowDoubleBooking';
 
-    /** What the card says where the form said Move or Cancel class and the request went to an admin. */
-    public const string SENT_TO_ADMIN = 'Someone has signed up, so your request was sent to an admin.';
-
-    /** What the card says once a request is sent to an admin. */
+    /** What the card says once a request is sent to an admin, or where the form said Move or Cancel class and the request went to one. */
     public const string SENT = 'Request sent';
 
     /**
@@ -102,7 +99,7 @@ final readonly class RequestChange
                 : $this->outcome->done($request, $this->urls->route('portal.classes'), 'Class canceled');
         }
 
-        return $this->outcome->done($request, $card, FormInput::text($request, self::AT_ONCE) === '1' ? self::SENT_TO_ADMIN : self::SENT);
+        return $this->outcome->done($request, $card, self::SENT);
     }
 
     /**

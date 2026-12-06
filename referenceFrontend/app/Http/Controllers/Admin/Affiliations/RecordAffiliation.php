@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Affiliations;
 use App\ApiClient\ApiClient;
 use App\ApiClient\RecordAffiliationRequest;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\People\ShowPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -52,6 +53,6 @@ final readonly class RecordAffiliation
             return $this->outcome->refused($request, $made, 'recordAffiliation', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]), 'Affiliation recorded.');
+        return $this->outcome->shown($request, $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]), ShowPerson::AFFILIATIONS);
     }
 }

@@ -43,6 +43,6 @@ final readonly class RemoveOrganizationLogo
             return $this->outcome->refused($request, $removed, 'removeOrganizationLogo', SetOrganizationLogo::FORM, $back);
         }
 
-        return $this->outcome->done($request, $back, 'The logo was removed.');
+        return $this->outcome->shown($request, $back, 'organizationCard siteBrand');
     }
 }

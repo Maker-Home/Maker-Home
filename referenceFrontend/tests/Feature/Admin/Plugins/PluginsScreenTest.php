@@ -471,7 +471,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
         $this->patch('/admin/plugins/'.self::PLUGIN_ID, ['etag' => self::TAG, 'settings' => ['senderAddress' => 'sender@example.org', 'apiKey' => '', 'batchSize' => '10', 'sandbox' => '1'], 'drawn' => self::DRAWN])
             ->assertRedirect('http://localhost/admin/plugins/'.self::PLUGIN_ID)
-            ->assertSessionHas('admin.done', 'Nothing was changed.');
+            ->assertSessionHas('admin.done', 'Nothing changed');
         $this->assertSame([], $this->api->callsTo('PATCH', self::PLUGIN_PATH.'/settings'));
     }
 
@@ -517,7 +517,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
         $this->sendAgainAfterTheReauthentication('PATCH', '/admin/plugins/'.self::PLUGIN_ID)
             ->assertRedirect('http://localhost/admin/plugins/'.self::PLUGIN_ID)
-            ->assertSessionHas('admin.done', 'The settings were saved.');
+            ->assertSessionHas('admin.done', 'Settings saved');
         $sent = $this->api->callsTo('PATCH', self::PLUGIN_PATH.'/settings');
         $this->assertCount(2, $sent);
         $this->assertSame(['settings' => ['apiKey' => 'a new secret']], $sent[1]['body']);
@@ -546,7 +546,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', self::PLUGIN_PATH.'/enable', 200, self::plugin(['state' => 'inUse']));
 
         $this->sendAgainAfterTheReauthentication('POST', '/admin/plugins/'.self::PLUGIN_ID.'/enable')
-            ->assertSessionHas('admin.done', 'The plugin is now on.');
+            ->assertSessionMissing('admin.done');
         $this->assertCount(2, $this->api->callsTo('POST', self::PLUGIN_PATH.'/enable'));
         $this->assertSame([], $this->api->callsTo('POST', self::PLUGIN_PATH.'/disable'));
     }
@@ -572,7 +572,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
         $this->api->answer('POST', self::PLUGIN_PATH.'/test', 200, ['passed' => true, 'detail' => 'The key can send.']);
         $this->post('/admin/plugins/'.self::PLUGIN_ID.'/tests', ['idempotencyKey' => 'anotherKey'])
-            ->assertSessionHas('admin.done', 'The test passed. The key can send.');
+            ->assertSessionHas('admin.done', 'Test passed');
     }
 
     public function test_after_a_self_test_whose_outcome_is_not_known_the_page_draws_the_key_that_was_sent(): void
@@ -588,7 +588,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $key = $found[1] ?? '';
         $this->from('/admin/plugins/'.self::PLUGIN_ID)->post('/admin/plugins/'.self::PLUGIN_ID.'/tests', ['idempotencyKey' => $key])->assertRedirect('http://localhost/admin/plugins/'.self::PLUGIN_ID);
         $again = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
-        $this->post('/admin/plugins/'.self::PLUGIN_ID.'/tests', ['idempotencyKey' => $key])->assertSessionHas('admin.done', 'The test passed. The key can send.');
+        $this->post('/admin/plugins/'.self::PLUGIN_ID.'/tests', ['idempotencyKey' => $key])->assertSessionHas('admin.done', 'Test passed');
         $after = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
 
         $again->assertSee('may have gone through')->assertSee('name="idempotencyKey" value="'.$key.'"', false);
@@ -686,7 +686,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
         $this->post('/admin/plugins/'.self::PLUGIN_ID.'/disable', ['etag' => self::TAG])
             ->assertRedirect('http://localhost/admin/plugins/'.self::PLUGIN_ID)
-            ->assertSessionHas('admin.done', 'The plugin is now off.');
+            ->assertSessionMissing('admin.done');
         $this->onlyCallTo('POST', self::PLUGIN_PATH.'/disable');
         $this->assertSame([], $this->api->callsTo('POST', self::PLUGIN_PATH.'/enable'));
     }
@@ -751,7 +751,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->assertStringNotContainsString('switchOffForm', $parts['pluginHead']);
         $this->assertStringContainsString('It is off.', $parts['pluginUnfit']);
         $this->assertStringContainsString('but not used here', $parts['pluginManifest']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The plugin is now off.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_a_test_in_place_redraws_the_head_with_a_new_key_and_says_what_it_found_as_a_notice(): void
@@ -771,7 +771,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
         $parts = InPlace::parts($passed, ShowPlugin::TEST);
         $this->assertStringNotContainsString('pageDrawnKey', $parts['pluginHead']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The test passed. The key can send.</div>', $passed);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Test passed</div>', $passed);
         $this->assertMatchesRegularExpression('#data-testid="refusal" data-code="testNotPassed" data-mh-notice\s*>#', $failed);
     }
 

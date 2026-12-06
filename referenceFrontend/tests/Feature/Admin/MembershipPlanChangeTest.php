@@ -114,7 +114,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
 
         $this->from($review)->post('/admin/memberships/'.self::MEMBERSHIP.'/planChanges', [...$send, 'etag' => '"rTestTag"'])->assertRedirect($review);
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/planChanges', ['etag' => '"rTestTag"', ...$send, ...$this->confirmed()])->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)
-            ->assertSessionHas('admin.done', 'The payer\'s card is being charged. The plan changes to Family as soon as the payment goes through.');
+            ->assertSessionHas('admin.done', 'Plan change started');
 
         $calls = $this->api->callsTo('POST', $path.'/planChanges');
         $this->assertCount(2, $calls);
@@ -171,9 +171,9 @@ final class MembershipPlanChangeTest extends AdminTestCase
             ->assertDontSee('The payer is charged');
         $send = ['idempotencyKey' => str_repeat('ab', 16), 'planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'atTermEnd' => self::on('+21 days'), 'shownTotal' => '0 USD', 'refundAmount' => '0', 'refundCurrency' => 'USD'];
         $this->post(self::CHANGES, ['etag' => '"rTestTag"', ...$send, 'takesEffect' => 'termEnd'])->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)
-            ->assertSessionHas('admin.done', 'The plan changes to Regular on '.MembershipWords::day(self::on('+21 days')).'. Nothing is charged today.');
+            ->assertSessionHas('admin.done', 'Plan changed');
         $this->post(self::CHANGES, ['etag' => '"rTestTag"', ...$send, 'idempotencyKey' => str_repeat('cd', 16), 'takesEffect' => 'now'])->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)
-            ->assertSessionHas('admin.done', 'The plan is now Regular.');
+            ->assertSessionHas('admin.done', 'Plan changed');
         $calls = $this->api->callsTo('POST', $path.'/planChanges');
         $this->assertSame(['planId' => self::FAMILY, 'effectiveOn' => self::on('+21 days'), 'expectedTotal' => ['amount' => 0, 'currency' => 'USD'], 'takesEffect' => 'termEnd'], $calls[0]['body']);
         $this->assertSame(['planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'expectedTotal' => ['amount' => 0, 'currency' => 'USD'], 'takesEffect' => 'now', 'refundAmount' => ['amount' => 0, 'currency' => 'USD']], $calls[1]['body']);
@@ -247,11 +247,11 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $send = ['idempotencyKey' => str_repeat('ab', 16), 'planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'atTermEnd' => self::on('+21 days'), 'shownTotal' => '0 USD', 'takesEffect' => 'now', 'refundAmount' => '600', 'refundCurrency' => 'USD'];
 
         $pressed = $this->post(self::CHANGES, [...$send, 'etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/refundOrders/RefundRefundRefund0001?from='.rawurlencode('/admin/memberships/'.self::MEMBERSHIP))
-            ->assertSessionHas('admin.done', 'The plan changed to Regular today. The payment company is refunding the difference, and this page says when it has.');
+            ->assertSessionHas('admin.done', 'Refund ordered');
         $this->api->answer('GET', '/api/v1/refundOrders/RefundRefundRefund0001', 200, M::refundOrder('order'));
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
         $this->withHeader('referer', 'http://localhost/admin/memberships/'.self::MEMBERSHIP.'/plan/'.self::FAMILY)->get((string) $pressed->headers->get('Location'))->assertOk()
-            ->assertSee('The plan changed to Regular today. The payment company is refunding the difference, and this page says when it has.')
+            ->assertSee('Refund ordered')
             ->assertSee('href="/admin/memberships/'.self::MEMBERSHIP.'" title="Back to the page you came from"', false);
 
         $this->assertSame(['planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'expectedTotal' => ['amount' => 0, 'currency' => 'USD'], 'takesEffect' => 'now', 'refundAmount' => ['amount' => 600, 'currency' => 'USD']], $this->api->callsTo('POST', $path.'/planChanges')[0]['body']);
@@ -283,7 +283,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('The plan changes to Family on '.MembershipWords::day(self::on('+21 days')).'.')
             ->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/planChanges/ChangeChangeChange0001/remove" data-testid="cancelPlanChangeForm"', false)->assertSee('Cancel change</button>', false)->assertDontSee('data-testid="changePlanLink"', false);
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/planChanges/ChangeChangeChange0001/remove')->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)
-            ->assertSessionHas('admin.done', 'The plan stays Sample plan.');
+            ->assertSessionMissing('admin.done');
         $this->assertCount(1, $this->api->callsTo('DELETE', $path.'/planChanges/ChangeChangeChange0001'));
     }
 

@@ -73,7 +73,7 @@ test('a plugin\'s settings are saved through the reauthentication, and a secret 
     await page.getByTestId('save').click();
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('notice')).toHaveText('The settings were saved.');
+    await expect(page.getByTestId('notice')).toHaveText('Settings saved');
     await openPage(page, pluginPage);
     await expect(accountId).toHaveValue(account);
     await expect(page.getByLabel('Api key', { exact: true })).toHaveValue('');
@@ -84,7 +84,7 @@ test('a plugin\'s settings are saved through the reauthentication, and a secret 
     await page.getByTestId('save').click();
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('notice')).toHaveText('The settings were saved.');
+    await expect(page.getByTestId('notice')).toHaveText('Settings saved');
     await page.goto(pluginPage);
     await expect(page.locator('[data-testid="pluginSetting"][data-key="apiKey"]')).toContainText('Not set yet. Once saved, it is never shown again.');
     await expect(accountId).toHaveValue(before);

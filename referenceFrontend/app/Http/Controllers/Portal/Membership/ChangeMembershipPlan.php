@@ -75,6 +75,6 @@ final readonly class ChangeMembershipPlan
             return new RedirectResponse($this->urls->route('portal.membership.planCharge', ['chargeId' => $changed->chargeId], false), 303);
         }
 
-        return $this->outcome->done($request, $this->urls->route('portal.payments'), PlanChangeWords::done($changed));
+        return $this->outcome->done($request, $this->urls->route('portal.payments'), 'Plan changed');
     }
 }

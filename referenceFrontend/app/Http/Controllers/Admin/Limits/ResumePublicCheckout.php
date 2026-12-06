@@ -49,6 +49,6 @@ final readonly class ResumePublicCheckout
             return $this->answers->actionRefused($resumed, 'resumePublicCheckout', [], $request, $backTo);
         }
 
-        return $this->answers->done($this->urls->route('admin.limits.checkout'), 'Public checkout is resumed.');
+        return $this->answers->shown($this->urls->route('admin.limits.checkout'), ShowPublicCheckout::PARTS);
     }
 }

@@ -81,6 +81,6 @@ final readonly class RecordPaperSignature
             return $this->outcome->refused($request, $signature, 'recordPaperSignature', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]), 'Paper signature recorded.');
+        return $this->outcome->done($request, $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]), 'Paper signature recorded');
     }
 }

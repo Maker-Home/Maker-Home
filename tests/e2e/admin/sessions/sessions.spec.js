@@ -28,7 +28,7 @@ test('this browser is listed, a token is made and shown once, and revoked', asyn
     });
     await page.getByTestId('personalTokens').getByRole('row').filter({ hasText: name }).locator('summary').click();
     await page.getByTestId('modalDialog').getByRole('button', { name: 'Revoke it' }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The token was revoked. It no longer works.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Token revoked' })).toBeVisible();
     expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
     await expect(page.getByTestId('personalTokens')).not.toContainText(name);
 });

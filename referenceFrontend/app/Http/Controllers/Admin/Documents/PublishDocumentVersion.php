@@ -12,7 +12,6 @@ use App\ApiClient\RefusalCode;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\MembershipWords;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUpload;
@@ -84,7 +83,7 @@ final readonly class PublishDocumentVersion
             return $this->outcome->refused($request, $document, 'readDocument', DocumentForm::FORM, $backTo);
         }
         if ($document->signing === null) {
-            return $this->outcome->done($request, $shown, 'Nothing was changed.');
+            return $this->outcome->done($request, $shown, 'Nothing changed');
         }
         $input = DocumentInput::fromRequest($request);
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
@@ -104,33 +103,14 @@ final readonly class PublishDocumentVersion
             return $this->outcome->refusedShown($request, $version, DocumentForm::FORM, $backTo);
         }
         if ($version === null) {
-            return $this->outcome->done($request, $shown, 'Nothing was changed.');
+            return $this->outcome->done($request, $shown, 'Nothing changed');
         }
         $published = $this->api->publishDocumentVersion($documentId, $version, $key, $etag);
         if ($published instanceof Refusal) {
             return $this->outcome->refused($request, $published, 'publishDocumentVersion', DocumentForm::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $shown, $this->doneWords($document, $published, $pdf, $signAgainBy));
-    }
-
-    /**
-     * What the publish closes with: the version published, with whether everyone signs it again; that nothing
-     * was changed, where a PDF and a title the same as the agreement's were answered at the version it stood at.
-     *
-     * @param  Document  $document  The agreement as it stood.
-     * @param  Document  $published  The publish's answer.
-     * @param  bool  $pdf  Whether the version was given as a PDF.
-     * @param  ?string  $signAgainBy  The day everyone who signed an earlier version must sign it by; null for none.
-     */
-    private function doneWords(Document $document, Document $published, bool $pdf, ?string $signAgainBy): string
-    {
-        if ($pdf && $published->version === $document->version) {
-            return 'Nothing was changed.';
-        }
-
-        return 'Version '.$published->version.' of '.$published->title.' is published. Everyone who signed an earlier version '
-            .($signAgainBy === null ? 'stays current.' : 'must sign it by '.MembershipWords::day($signAgainBy).'.');
+        return $this->outcome->done($request, $shown, $pdf && $published->version === $document->version ? 'Nothing changed' : 'Version published');
     }
 
     /**

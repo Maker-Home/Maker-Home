@@ -52,7 +52,7 @@ final readonly class ChangeEventPurchaseAddress
         $secret = $this->held->secretOf($eventId, $purchaseId);
         $email = $this->held->find($eventId)['email'] ?? null;
         if ($secret === null) {
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->shown($request, $backTo, NonmemberSide::PART);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -63,14 +63,10 @@ final readonly class ChangeEventPurchaseAddress
             return $this->outcome->refused($request, $canceled, 'cancelPurchase', NonmemberSide::HELD_FORM, $backTo);
         }
         if ($canceled->state !== PurchaseState::Canceled) {
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->shown($request, $backTo, NonmemberSide::PART);
         }
         $this->held->forget($eventId);
-        if ($email !== null) {
-            $request->merge(['email' => $email]);
-            $request->flashOnly(['email']);
-        }
 
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->shown($request, $backTo, NonmemberSide::PART, $email === null ? [] : ['email' => $email]);
     }
 }

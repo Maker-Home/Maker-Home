@@ -33,6 +33,9 @@ use Illuminate\Http\Request;
  */
 final readonly class SwitchMembershipBiller
 {
+    /** The name under which a hand back keeps, for the rows it redraws, what is still to be done at the source. */
+    public const string HANDED_BACK = 'membershipHandedBack';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The list's address.
@@ -82,10 +85,10 @@ final readonly class SwitchMembershipBiller
         if ($answer instanceof Refusal) {
             return $this->outcome->refused($request, $answer, 'switchMembershipBiller', $form, $backTo, ['membershipId' => $membershipId]);
         }
-        $name = $answer->membership->person->name;
+        if ($answer->billedBy !== MembershipBiller::Here) {
+            $this->outcome->keep(self::HANDED_BACK, ['words' => "{$answer->membership->person->name}'s membership is billed at the source again. Turn its automatic renewal back on there."]);
+        }
 
-        return $this->outcome->done($request, $backTo, $answer->billedBy === MembershipBiller::Here
-            ? "{$name}'s membership is billed here now."
-            : "{$name}'s membership is handed back to the source. Turn its automatic renewal back on there.");
+        return $this->outcome->shown($request, $backTo, ListBillerSwitches::ROWS);
     }
 }

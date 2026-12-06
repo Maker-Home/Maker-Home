@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Kit;
 
+use App\Services\Admin\AdminFeedback;
 use App\Support\Admin\Permissions\PermissionGrid;
 use App\Support\Kit\PermissionSamples;
 use Illuminate\Contracts\Routing\UrlGenerator;
-use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 
@@ -45,13 +45,13 @@ final readonly class ShowPermissionParts
      * @param  Factory  $views  Blade.
      * @param  PermissionSamples  $samples  The sample catalogues.
      * @param  UrlGenerator  $urls  The frontend's addresses.
-     * @param  Session  $session  The browser's session, which holds the list sent last.
+     * @param  AdminFeedback  $feedback  What the last press kept: the list sent.
      */
     public function __construct(
         private Factory $views,
         private PermissionSamples $samples,
         private UrlGenerator $urls,
-        private Session $session,
+        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -63,7 +63,7 @@ final readonly class ShowPermissionParts
         $role = $this->samples->eventsRole();
         $every = self::every($grid);
         $all = $grid->allPermissions();
-        $sent = $this->session->get(SendPermissionsSample::SENT);
+        $sent = $this->feedback->kept(SendPermissionsSample::SENT);
         $unusable = self::unusable($grid);
 
         return $this->views->make('kit.permissions', [

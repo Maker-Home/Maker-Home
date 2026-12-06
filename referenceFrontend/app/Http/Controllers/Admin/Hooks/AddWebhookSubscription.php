@@ -106,6 +106,6 @@ final readonly class AddWebhookSubscription
             ]);
         }
 
-        return $answers->settle($answer, 'addWebhookSubscription', $urls->route('admin.webhooks.new'), '', $reauthentication, $typed);
+        return $answers->refused($answer, 'addWebhookSubscription', $urls->route('admin.webhooks.new'), $reauthentication, $typed, null);
     }
 }

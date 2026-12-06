@@ -61,6 +61,6 @@ final readonly class RefreshSwitchMember
         }
         $this->outcome->keep(ListBillerSwitches::REFRESHING, ['membershipId' => $membershipId]);
 
-        return $this->outcome->done($request, $backTo, 'The refresh from the source has started.');
+        return $this->outcome->done($request, $backTo, 'Refresh started');
     }
 }

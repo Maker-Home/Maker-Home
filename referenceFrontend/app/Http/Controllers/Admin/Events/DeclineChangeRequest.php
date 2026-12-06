@@ -64,6 +64,6 @@ final readonly class DeclineChangeRequest
             return $this->outcome->refused($request, $declined, 'declineEventChangeRequest', self::FORM, $form);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.events.changeRequests.show', $at), 'Request declined');
+        return $this->outcome->shown($request, $this->urls->route('admin.events.changeRequests.show', $at), ShowChangeRequest::WHOLE);
     }
 }

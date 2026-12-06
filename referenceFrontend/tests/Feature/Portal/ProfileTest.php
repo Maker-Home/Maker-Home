@@ -138,7 +138,7 @@ final class ProfileTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#<form id="profileForm"[^>]*data-mh-target="'.ShowProfile::EMAIL.'"#', $parts['profileDetails'], 'Save redraws the section Email.');
         $this->assertMatchesRegularExpression('#data-mh-target="'.ShowProfile::EMAIL.'"[^>]*data-testid="discard"#', $parts['profileHead'], 'Discard redraws it too.');
         $this->assertMatchesRegularExpression('#data-testid="removeMessageEmail">.*name="etag" value="'.preg_quote(e(self::SAVED_TAG), '#').'"#s', $parts['profileEmail'], 'Remove carries the tag the save answered.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Your details were saved.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Profile saved</div>', $html);
     }
 
     public function test_a_form_sent_as_drawn_calls_nothing_and_says_so(): void
@@ -149,7 +149,7 @@ final class ProfileTest extends PortalTestCase
         $this->patch('/portal/profile', $sent)->assertRedirect('http://localhost/portal/profile');
 
         $this->assertSame([], $this->writes($this->personId));
-        $this->get('/portal/profile')->assertSee('Nothing was changed.');
+        $this->get('/portal/profile')->assertSee('Nothing changed');
     }
 
     public function test_the_two_names_stand_first_and_only_the_name_that_changed_is_sent(): void
@@ -286,7 +286,7 @@ final class ProfileTest extends PortalTestCase
         $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::EMAIL))->assertOk()->getContent();
         $this->assertSame(['profileHead', 'profileDetails', 'profileEmail'], array_keys(InPlace::parts($html, ShowProfile::EMAIL)), 'The form, whose tag moved, is drawn again with the section.');
         $section = InPlace::part($html, 'profileEmail');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">We sent a link to other@example.org. Your messages go there once you open it.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Email saved</div>', $html);
         $this->assertMatchesRegularExpression('#<dt class="col-12 col-sm-5">Email for messages</dt>\s*<dd class="col-12 col-sm-7 mb-0" data-testid="detailsEmailForMessages">\s*<span class="text-break">other@example.org</span>\s*<span class="badge bg-warning-lt" data-testid="emailNotConfirmed">Not confirmed</span>#', $section);
         $this->assertStringContainsString('We send your messages to member@example.org until you open the link we sent to other@example.org.', $section);
         $this->assertStringContainsString('<a class="btn btn-outline-primary btn-sm" href="http://localhost/portal/profile/messageEmail" data-mh-modal="" data-mh-target="profileHead profileDetails profileEmail" data-testid="changeMessageEmail">Edit</a>', $section);
@@ -323,7 +323,7 @@ final class ProfileTest extends PortalTestCase
         $this->drawAfresh();
         $this->signInAsMember();
         $after = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::EMAIL))->assertOk()->getContent();
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Your messages go to member@example.org again.</div>', $after);
+        $this->assertStringNotContainsString('data-testid="done"', $after);
         $this->assertStringContainsString('data-testid="addMessageEmail"', InPlace::part($after, 'profileEmail'));
     }
 
@@ -373,7 +373,7 @@ final class ProfileTest extends PortalTestCase
         $this->drawAfresh();
         $this->signInAsMember(['dateOfBirth' => '1990-04-02']);
         $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::DETAILS))->assertOk()->getContent();
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Your date of birth is saved.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Date of birth saved</div>', $html);
         $this->assertStringContainsString('2 Apr 1990', InPlace::part($html, 'profileDetails'));
     }
 
@@ -471,7 +471,7 @@ final class ProfileTest extends PortalTestCase
         $this->assertSame(self::MEMBER_TAG, $calls[0]['headers']['If-Match'] ?? null);
         $html = (string) $this->get('/portal/profile/children/'.$child, InPlace::read(ShowChild::DETAILS))->getContent();
         $this->assertSame(['childHead', 'childDetails'], array_keys(InPlace::parts($html, ShowChild::DETAILS)));
-        $this->assertStringContainsString('Their details were saved.', $html);
+        $this->assertStringContainsString('Profile saved', $html);
     }
 
     public function test_a_childs_page_never_reads_what_it_does_not_offer_from_what_is_sent(): void

@@ -77,6 +77,6 @@ final readonly class SetPluginUse
             return $this->outcome->refused($request, $set, 'setSetting', self::FORM, $page, ['settingKey' => self::SETTING]);
         }
 
-        return $this->outcome->done($request, $page, 'The payment settings are saved.');
+        return $this->outcome->done($request, $page, 'Payment settings saved');
     }
 }

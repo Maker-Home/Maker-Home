@@ -119,7 +119,7 @@ test('a form sent while the role\'s powers are lapsed is sent once the second fa
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await giveSecondFactor(page, admin);
 
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The key was changed.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Key saved');
     await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
     await openAdminPage(page, `/admin/keys/${key.publicId}/edit`);
     await expect(page.getByLabel('Warn if not used for (seconds)')).toHaveValue('900');

@@ -122,7 +122,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/checkoutState/pause', 200, self::state('paused', A::MOMENT, 'byHand'));
 
         $this->put('/admin/limits/checkout/pause', ['etag' => '"rTestTag"', 'reason' => 'Declines from many addresses at once.'])
-            ->assertRedirect('/admin/limits/checkout')->assertSessionHas(AdminFeedback::DONE, 'Public checkout is paused. Nobody can pay on the public pages until it is resumed.');
+            ->assertRedirect('/admin/limits/checkout')->assertSessionMissing(AdminFeedback::DONE);
         $this->assertSame(['reason' => 'Declines from many addresses at once.'], $this->api->callsTo('POST', '/api/v1/checkoutState/pause')[0]['body']);
     }
 
@@ -160,7 +160,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('open'));
         $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
 
-        $this->delete('/admin/limits/checkout/pause', ['etag' => '"rTestTag"'])->assertRedirect('/admin/limits/checkout')->assertSessionHas(AdminFeedback::DONE, 'Public checkout is resumed.');
+        $this->delete('/admin/limits/checkout/pause', ['etag' => '"rTestTag"'])->assertRedirect('/admin/limits/checkout')->assertSessionMissing(AdminFeedback::DONE);
         $this->assertBackWithRefusal($this->from('/admin/limits/checkout')->delete('/admin/limits/checkout/pause', ['etag' => '"rTestTag"']), '/admin/limits/checkout', 'You may not resume public checkout.');
         $this->assertCount(2, $this->api->callsTo('POST', '/api/v1/checkoutState/resume'));
     }
@@ -182,7 +182,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="openPauseForm">Pause checkout</a>', $parts['checkoutHead']);
         $this->assertStringNotContainsString('resumeForm', $parts['checkoutHead']);
         $this->assertStringContainsString('Open', $parts['checkoutState']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Public checkout is resumed.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_a_pause_saved_in_the_modal_closes_into_the_head_with_resume_and_the_status_paused(): void
@@ -200,7 +200,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $parts = InPlace::parts($html, ShowPublicCheckout::PARTS);
         $this->assertStringContainsString('data-mh-target="'.ShowPublicCheckout::PARTS.'" data-testid="resumeForm">', $parts['checkoutHead']);
         $this->assertStringContainsString('data-testid="checkoutSince"', $parts['checkoutState']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Public checkout is paused.', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_a_person_who_may_only_look_is_drawn_resume_disabled_inside_the_head(): void

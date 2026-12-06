@@ -29,6 +29,9 @@ use Illuminate\Http\Request;
  */
 final readonly class SwitchStorageBiller
 {
+    /** The name under which a switch keeps, for the list it redraws, what is still to be done at the store. */
+    public const string SWITCHED = 'storageSwitched';
+
     /** The form's field of the day the store is paid through now. */
     public const string PAID_THROUGH = 'paidThrough';
 
@@ -77,6 +80,8 @@ final readonly class SwitchStorageBiller
             return $this->outcome->refused($request, $answer, 'switchRecurringItemBiller', self::form($recurringItemId), $backTo, ['recurringItemId' => $recurringItemId]);
         }
 
-        return $this->outcome->done($request, $backTo, "{$answer->holder->name}'s {$answer->item->name} is billed here now. Stop its charge at the store.");
+        $this->outcome->keep(self::SWITCHED, ['words' => "{$answer->holder->name}'s {$answer->item->name} is billed here now. Stop its charge at the store."]);
+
+        return $this->outcome->shown($request, $backTo, ListStorageAtTheStore::ROWS);
     }
 }

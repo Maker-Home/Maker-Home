@@ -76,10 +76,8 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
         $this->signInHolding(PermissionKey::SystemSearchStateView, PermissionKey::SystemSearchStateRebuild);
         $this->answer('POST', '/api/v1/searchState/rebuild', 202, ['group' => 'people', 'startedAt' => gmdate('Y-m-d\TH:i:s\Z')]);
 
-        $this->post('/admin/searchEngine/rebuilds', ['group' => 'people'])->assertRedirect('http://localhost/admin/searchEngine');
-        $this->assertSame('The search index of people is being rebuilt. It may take a few minutes.', session('admin.done'));
-        $this->post('/admin/searchEngine/rebuilds')->assertRedirect('http://localhost/admin/searchEngine');
-        $this->assertSame('The search index is being rebuilt. It may take a few minutes.', session('admin.done'));
+        $this->post('/admin/searchEngine/rebuilds', ['group' => 'people'])->assertRedirect('http://localhost/admin/searchEngine')->assertSessionHas('admin.done', 'Rebuild started');
+        $this->post('/admin/searchEngine/rebuilds')->assertRedirect('http://localhost/admin/searchEngine')->assertSessionHas('admin.done', 'Rebuild started');
 
         $this->assertSame([['group' => 'people'], []], array_map(static fn (SentRequest $request): array => self::bodyOf($request), $this->sent('POST', '/api/v1/searchState/rebuild')));
     }
@@ -112,7 +110,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
         $html = (string) $this->get($page, InPlace::read(ShowSearchEngine::INDEX))->assertOk()->getContent();
 
         $this->assertStringContainsString('The search index is being brought up to date now.</p>', InPlace::part($html, ShowSearchEngine::INDEX));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The search index of people is being rebuilt. It may take a few minutes.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Rebuild started</div>', $html);
 
         $this->call('POST', '/admin/searchEngine/rebuilds', ['group' => 'clients'], [], [], InPlace::pressed(ShowSearchEngine::INDEX, $page))->assertRedirect($page);
         $index = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowSearchEngine::INDEX);

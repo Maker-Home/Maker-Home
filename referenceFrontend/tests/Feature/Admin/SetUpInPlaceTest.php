@@ -41,7 +41,7 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
         $parts = InPlace::parts($html, ShowIntegrationKey::DETAILS);
         $this->assertStringContainsString('>Front door</h1>', $parts['keyHead']);
         $this->assertStringContainsString('value="600"', $parts['keyDetails']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The key was changed.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Key saved</div>', $html);
     }
 
     public function test_revoke_redraws_the_head_with_nothing_left_to_press_and_the_key_revoked(): void
@@ -61,7 +61,7 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-testid="save"', $parts['keyHead']);
         $this->assertStringContainsString('Revoked', $parts['keyHead']);
         $this->assertMatchesRegularExpression('#<fieldset\s+disabled(="")? data-testid="keyFields">#', $parts['keyDetails']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The key was revoked. It no longer works.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_a_key_draws_its_presses_disabled_inside_its_head_for_a_person_who_may_only_view_it(): void
@@ -113,6 +113,6 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
         $this->assertStringContainsString('>Renamed app</h1>', $parts['clientHead']);
         $this->assertStringContainsString('https://app.example.org/back</textarea>', $parts['clientDetails']);
         $this->assertMatchesRegularExpression('#action="'.preg_quote($appPage, '#').'" data-mh-page(="")?>#', $parts['clientHead']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The app was saved.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">App saved</div>', $html);
     }
 }

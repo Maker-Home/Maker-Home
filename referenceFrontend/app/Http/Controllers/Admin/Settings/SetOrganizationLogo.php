@@ -63,6 +63,6 @@ final readonly class SetOrganizationLogo
 
         return $set instanceof Refusal
             ? $this->outcome->refusedShown($request, $this->refusals->forPerson($set, 'setOrganizationLogo'), self::FORM, $back, [])
-            : $this->outcome->done($request, $back, 'The logo was set.');
+            : $this->outcome->shown($request, $back, 'organizationCard siteBrand');
     }
 }

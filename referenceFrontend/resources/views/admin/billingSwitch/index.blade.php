@@ -50,6 +50,7 @@
         <x-list-bar.results>
             <section class="card" aria-labelledby="switchesTitle" data-testid="billerSwitches">
                 <div class="card-header"><h2 class="card-title" id="switchesTitle">Memberships</h2></div>
+                <x-kept-line :of="\App\Http\Controllers\Admin\BillingSwitch\SwitchMembershipBiller::HANDED_BACK" card testid="switchedNext" />
                 @if ($refusal !== null)
                     <div class="card-body"><x-refusal :refusal="$refusal" /></div>
                 @elseif ($switches->items === [])

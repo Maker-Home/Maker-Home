@@ -64,6 +64,6 @@ final readonly class RevokeCertification
             ? $this->urls->route('admin.certifications.show', ['certificationId' => $revoked->certification->id])
             : $this->urls->route('admin.people.show', ['personId' => $revoked->person->id, ...OpenedFrom::keptOrSent($request)]).'#'.PersonSections::ACCESS;
 
-        return $this->outcome->done($request, $to, $revoked->certification->name.' was revoked from '.$revoked->person->name.'. It no longer opens anything.');
+        return $this->outcome->shown($request, $to, $fromCertification ? ShowCertification::HOLDERS : 'personCertifications personSummary personGettingStarted');
     }
 }

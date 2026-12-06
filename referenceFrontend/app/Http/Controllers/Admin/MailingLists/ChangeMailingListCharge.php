@@ -45,7 +45,7 @@ final readonly class ChangeMailingListCharge
      */
     public function takeOver(Request $request, string $mailingListId): RedirectResponse
     {
-        return $this->send($request, $mailingListId, new ChangeMailingListRequest(inCharge: ChangeMailingListRequestInCharge::System), ' is now kept here. The import no longer changes it.');
+        return $this->send($request, $mailingListId, new ChangeMailingListRequest(inCharge: ChangeMailingListRequestInCharge::System));
     }
 
     /**
@@ -56,7 +56,7 @@ final readonly class ChangeMailingListCharge
      */
     public function retire(Request $request, string $mailingListId): RedirectResponse
     {
-        return $this->send($request, $mailingListId, new ChangeMailingListRequest(retired: true), ' was retired. Nothing more is sent to it.');
+        return $this->send($request, $mailingListId, new ChangeMailingListRequest(retired: true));
     }
 
     /**
@@ -65,9 +65,8 @@ final readonly class ChangeMailingListCharge
      * @param  Request  $request  The form, with the tag the list's page was drawn with.
      * @param  string  $mailingListId  The list's id.
      * @param  ChangeMailingListRequest  $change  The change.
-     * @param  string  $done  What was done, after the list's name.
      */
-    private function send(Request $request, string $mailingListId, ChangeMailingListRequest $change, string $done): RedirectResponse
+    private function send(Request $request, string $mailingListId, ChangeMailingListRequest $change): RedirectResponse
     {
         $backTo = $this->urls->route('admin.mailingLists.show', ['mailingListId' => $mailingListId, ...OpenedFrom::kept($request)]);
         $etag = RecordTags::sent($request);
@@ -79,6 +78,6 @@ final readonly class ChangeMailingListCharge
             return $this->answers->actionRefused($changed, 'changeMailingList', ['mailingListId' => $mailingListId], $request, $backTo);
         }
 
-        return $this->answers->done($backTo, $changed->name.$done);
+        return $this->answers->shown($backTo, ShowMailingList::PARTS);
     }
 }

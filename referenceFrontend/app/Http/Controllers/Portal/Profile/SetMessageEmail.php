@@ -7,13 +7,11 @@ namespace App\Http\Controllers\Portal\Profile;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangePersonRequest;
 use App\ApiClient\CurrentToken;
-use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
-use App\Support\Portal\EmailLines;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -72,24 +70,6 @@ final readonly class SetMessageEmail
             return $this->outcome->refused($request, $changed, 'changePerson', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('portal.profile'), self::said($changed));
-    }
-
-    /**
-     * What the profile says once it is saved: that the link was sent and what opening it does, that the
-     * messages go to the separate address already, or that they go to the sign-in address again.
-     *
-     * @param  Person  $changed  The record as the change answered it.
-     */
-    private static function said(Person $changed): string
-    {
-        $forMessages = EmailLines::forMessages($changed);
-        if ($forMessages === null) {
-            return RemoveMessageEmail::said($changed);
-        }
-
-        return EmailLines::waits($changed)
-            ? 'We sent a link to '.$forMessages.'. Your messages go there once you open it.'
-            : 'Your messages go to '.$forMessages.'.';
+        return $this->outcome->done($request, $this->urls->route('portal.profile'), 'Email saved');
     }
 }

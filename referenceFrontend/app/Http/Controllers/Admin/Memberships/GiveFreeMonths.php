@@ -63,6 +63,6 @@ final readonly class GiveFreeMonths
             return $this->outcome->refused($request, $given, 'giveFreeMonths', self::FORM, $backTo, ['membershipId' => $membershipId]);
         }
 
-        return $this->outcome->done($request, $backTo, $given->months === 1 ? 'One free month was given.' : $given->months.' free months were given.');
+        return $this->outcome->shown($request, $backTo, ShowMembership::FROM_GIVE);
     }
 }

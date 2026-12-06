@@ -124,7 +124,7 @@ final class QueuesTest extends AdminTestCase
         $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/take', 200, self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('now')]));
 
         $page = $this->get('/admin/queues/guardianMissing')->assertOk();
-        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['etag' => self::TAG])->assertSessionHas('admin.done');
+        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['etag' => self::TAG])->assertSessionMissing('admin.done');
 
         $this->assertMatchesRegularExpression('#action="http://localhost/admin/queues/guardianMissing/items/'.self::ITEM.'/take" data-mh-target="queueItemsList">\s*<input type="hidden" name="_token"[^>]*>\s*<input type="hidden" name="etag" value="[^"]*">\s*<button type="submit" class="btn btn-primary">Keep it</button>#', (string) $page->getContent());
         $this->assertCount(1, $this->api->callsTo('POST', self::ITEMS.'/'.self::ITEM.'/take'));
@@ -140,7 +140,7 @@ final class QueuesTest extends AdminTestCase
             ->assertStatus(303)->assertRedirect('http://localhost/admin/queues/guardianMissing?taken=no');
 
         $this->assertCount(1, $this->api->callsTo('POST', self::ITEMS.'/'.self::ITEM.'/take'));
-        $this->get('/admin/queues/guardianMissing?taken=no')->assertSee('data-testid="done"', false)->assertSee('The item is yours.');
+        $this->get('/admin/queues/guardianMissing?taken=no')->assertDontSee('data-testid="done"', false);
     }
 
     public function test_an_item_another_person_took_is_refused_in_the_apis_words_beside_it(): void
@@ -159,7 +159,7 @@ final class QueuesTest extends AdminTestCase
         $this->holding();
         $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/release', 200, self::item());
 
-        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/release', ['etag' => self::TAG])->assertStatus(303)->assertSessionHas('admin.done', 'You let go of the item.');
+        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/release', ['etag' => self::TAG])->assertStatus(303)->assertSessionMissing('admin.done');
 
         $this->assertCount(1, $this->api->callsTo('POST', self::ITEMS.'/'.self::ITEM.'/release'));
     }
@@ -171,7 +171,7 @@ final class QueuesTest extends AdminTestCase
         $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/notes', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['text' => 'A note is at most 2000 characters.']));
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
 
-        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/notes', ['text' => '  Left a message.  '])->assertSessionHas('admin.done', 'The note was added.');
+        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/notes', ['text' => '  Left a message.  '])->assertSessionMissing('admin.done');
         $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/notes', ['text' => 'Too long a note'])->assertStatus(303);
         $page = $this->get('/admin/queues/guardianMissing');
 
@@ -236,7 +236,7 @@ final class QueuesTest extends AdminTestCase
         $html = (string) $this->get($page, InPlace::read(ShowQueue::ITEMS))->assertOk()->getContent();
 
         $this->assertStringContainsString('Let it go</button>', InPlace::part($html, ShowQueue::ITEMS));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The item is yours.', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $this->call('POST', '/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['etag' => self::TAG, 'taken' => 'no'], [], [], InPlace::pressed(ShowQueue::ITEMS, $page))->assertRedirect($page);
         $items = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowQueue::ITEMS);
@@ -566,9 +566,9 @@ final class QueuesTest extends AdminTestCase
 
         $page = $this->get('/admin/queues/guardianMissing/settings')->assertOk();
         $this->post('/admin/queues/guardianMissing/settings', ['etag' => self::TAG, 'roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'none', 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => $drawn])
-            ->assertSessionHas('admin.done', 'Nothing was changed.');
+            ->assertSessionHas('admin.done', 'Nothing changed');
         $this->post('/admin/queues/guardianMissing/settings', ['etag' => self::TAG, 'roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'dailySummary', 'places' => [['pluginId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel'], ['pluginId' => '', 'place' => '']], 'drawn' => $drawn])
-            ->assertRedirect('http://localhost/admin/queues/guardianMissing/settings')->assertSessionHas('admin.done', 'The list\'s settings were saved.');
+            ->assertRedirect('http://localhost/admin/queues/guardianMissing/settings')->assertSessionHas('admin.done', 'Settings saved');
 
         $this->assertMatchesRegularExpression('#name="roleIds\[\]" value="RoleRoleRoleRoleRole01"\s+checked#', (string) $page->getContent());
         $page->assertSee('Board member')->assertSee('Sample chat')->assertSee('name="drawn[mode]" value="none"', false);
@@ -597,7 +597,7 @@ final class QueuesTest extends AdminTestCase
         $this->post('/admin/queues/guardianMissing/settings', ['etag' => self::TAG,
             'roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'eachItem', 'places' => [['pluginId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel'], ['pluginId' => '', 'place' => '']],
             'drawn' => ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'eachItem', 'places' => [['pluginId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel']]],
-        ])->assertSessionHas('admin.done', 'Nothing was changed.');
+        ])->assertSessionHas('admin.done', 'Nothing changed');
         $this->assertCount(0, $this->api->callsTo('PATCH', $path));
         $this->assertControlsDisabledNotLeftOut('/admin/queues/guardianMissing/settings', [PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView], function () use ($path, $queue): void {
             $this->api->always('GET', $path, 200, $queue);

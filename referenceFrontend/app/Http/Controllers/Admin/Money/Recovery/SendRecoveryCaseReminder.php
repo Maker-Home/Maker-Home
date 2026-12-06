@@ -52,6 +52,6 @@ final readonly class SendRecoveryCaseReminder
             return $this->outcome->refused($request, $sent, 'sendRecoveryCaseReminder', $form, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'A reminder is on its way to '.$sent->payer->name.', with a new link.');
+        return $this->outcome->done($request, $backTo, 'Reminder sent');
     }
 }

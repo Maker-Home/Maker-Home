@@ -56,6 +56,6 @@ final readonly class RevokeEnrollment
             return $this->outcome->refused($request, $revoked, 'revokeBadgeEnrollment', self::FORM, $backTo, ['personId' => $token->person->id, 'badgeEnrollmentId' => $badgeEnrollmentId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'The phone was revoked. Its badge no longer works.');
+        return $this->outcome->done($request, $backTo, 'Phone revoked');
     }
 }

@@ -87,13 +87,10 @@ final readonly class ChangeMembershipPlan
             // The refund's page goes back to the membership.
             $order = OpenedFrom::on($request, $this->urls->route('admin.refundOrders.show', ['refundOrderId' => $changed->refundOrderId]), $this->urls->route('admin.memberships.show', ['membershipId' => $membershipId], false));
 
-            return $this->outcome->done($request, $order, PlanChangeWords::refunding($changed));
+            return $this->outcome->done($request, $order, 'Refund ordered');
         }
-        $done = $changed->state === PlanChangeState::Pending
-            ? 'The payer\'s card is being charged. The plan changes to '.$changed->toPlan->name.' as soon as the payment goes through.'
-            : PlanChangeWords::done($changed, false);
 
-        return $this->outcome->done($request, $this->urls->route('admin.memberships.show', ['membershipId' => $membershipId, ...OpenedFrom::keptOrSent($request)]), $done);
+        return $this->outcome->done($request, $this->urls->route('admin.memberships.show', ['membershipId' => $membershipId, ...OpenedFrom::keptOrSent($request)]), $changed->state === PlanChangeState::Pending ? 'Plan change started' : 'Plan changed');
     }
 
     /**

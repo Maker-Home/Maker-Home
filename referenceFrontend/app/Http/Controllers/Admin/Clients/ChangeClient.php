@@ -67,13 +67,13 @@ final readonly class ChangeClient
         $addresses = FormInput::lines($request, 'returnAddresses');
         // Fields drawn disabled post nothing: a form that sent none of them changes nothing.
         if (! $request->has('name') || trim($name) === FormInput::text($request, self::DRAWN_NAME) && array_map(trim(...), $addresses) === array_map(trim(...), FormInput::lines($request, self::DRAWN_ADDRESSES))) {
-            return $this->outcome->done($request, $page, 'Nothing was changed.');
+            return $this->outcome->done($request, $page, 'Nothing changed');
         }
         $changed = $this->api->changeClient($clientId, new ChangeClientRequest($name, $addresses), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeClient', self::FORM, $page, ['clientId' => $clientId]);
         }
 
-        return $this->outcome->done($request, $page, 'The app was saved.');
+        return $this->outcome->done($request, $page, 'App saved');
     }
 }

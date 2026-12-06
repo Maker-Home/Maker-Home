@@ -6,10 +6,10 @@ namespace App\Http\Controllers\Admin\ProfileFields;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\AdminAnswers;
-use App\Support\Admin\FormInput;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Lists\OpenedFrom;
-use App\Support\Admin\ProfileFieldWords;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -24,6 +24,7 @@ use Illuminate\Http\Request;
  * ({@see RecordTags}). A refusal comes back to the field's page, keeping where it was opened from, in the
  * API's words.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class RetireProfileField
 {
     /** The name its version tag is drawn under. */
@@ -58,6 +59,6 @@ final readonly class RetireProfileField
             return $this->answers->actionRefused($retired, 'retireProfileField', ['profileFieldKey' => $profileFieldKey], $request, $backTo);
         }
 
-        return $this->answers->done($this->urls->to(OpenedFrom::afterGone($request, $this->urls->route(ProfileFieldList::ROUTE, [], false))), ProfileFieldWords::deleted(FormInput::text($request, 'name'), $retired->valuesRemoved));
+        return $this->answers->to($this->urls->to(OpenedFrom::afterGone($request, $this->urls->route(ProfileFieldList::ROUTE, [], false))));
     }
 }

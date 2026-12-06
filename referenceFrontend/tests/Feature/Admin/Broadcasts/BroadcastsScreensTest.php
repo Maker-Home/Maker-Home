@@ -266,7 +266,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
             'places' => [['pluginId' => A::id('chat'), 'place' => 'announcements'], ['pluginId' => '', 'place' => '']],
         ];
 
-        $this->from(url('/admin/broadcasts/new'))->post('/admin/broadcasts', $form)->assertRedirect(url(self::PAGE))->assertSessionHas(AdminFeedback::DONE, 'Spring open house was saved as a draft.');
+        $this->from(url('/admin/broadcasts/new'))->post('/admin/broadcasts', $form)->assertRedirect(url(self::PAGE))->assertSessionMissing(AdminFeedback::DONE);
         $this->from(url('/admin/broadcasts/new'))->post('/admin/broadcasts', $form)->assertRedirect(url(self::PAGE));
 
         $calls = $this->api->callsTo('POST', '/api/v1/broadcasts');
@@ -317,7 +317,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
             'lists' => [A::id('members')], 'sharedPlaces' => [],
         ], $call['body']);
         $this->assertSame(self::TAG, $call['headers']['If-Match'] ?? null);
-        $this->assertSame('Summer open house was saved.', $done);
+        $this->assertSame('Broadcast saved', $done);
         $this->assertStringContainsString('Summer open house', $parts['broadcastHead']);
         $this->assertStringContainsString('value="Summer open house"', $parts['broadcastDetails']);
         $this->assertSame([], $this->api->callsTo('POST', self::API.'/send'), 'Save sends nothing.');
@@ -334,7 +334,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', self::API, 200, self::broadcast());
         $fields = self::fieldsOf((string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent());
 
-        $this->patch(self::PAGE.'?'.self::kept(), $fields)->assertRedirect(url(self::PAGE).'?'.self::kept())->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch(self::PAGE.'?'.self::kept(), $fields)->assertRedirect(url(self::PAGE).'?'.self::kept())->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->patch(self::PAGE, [...$fields, 'name' => 'Summer open house'])->assertRedirect(url(self::PAGE));
 
         $calls = $this->api->callsTo('PATCH', self::API);
@@ -475,7 +475,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $calls = $this->api->callsTo('POST', self::API.'/sendTest');
         $this->assertSame([['version' => 'long'], ['version' => 'long'], ['version' => 'short']], array_column($calls, 'body'), 'No call names another person.');
         $this->assertSame([$keys[1][0], $keys[1][0], $keys[1][1]], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $calls));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Sent to you.</div>', $sent);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Test sent</div>', $sent);
         $this->assertMatchesRegularExpression('#data-mh-notice.*The member system is busy\. Try again in a minute\.#s', $refused, 'The refusal is the page\'s notice.');
         $this->assertStringContainsString('name="idempotencyKey" value="'.$keys[1][1].'"', $refused, 'After an outcome not known the press repeats that sending.');
     }
@@ -522,8 +522,8 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $later = (string) $this->get(self::PAGE, InPlace::read(ShowBroadcast::SEND))->assertOk()->getContent();
 
         $this->assertSame([['sendAt' => null], ['sendAt' => '2030-01-20T23:00:00Z']], array_column($this->api->callsTo('POST', self::API.'/send'), 'body'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Sent.</div>', $now);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Scheduled for 20 Jan 2030, 18:00 EST.</div>', $later);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Broadcast sent</div>', $now);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Broadcast scheduled</div>', $later);
         foreach (explode(' ', ShowBroadcast::SEND) as $part) {
             $this->assertNotSame('', InPlace::part($now, $part));
         }
@@ -571,7 +571,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
             ['when' => 'now', 'etag' => self::TAG, ListAddress::FIELD => '/admin/announcements/'.A::id('notice')], 'sendBroadcast', ['broadcastId' => self::BROADCAST]);
 
         $again->assertRedirect(url(self::PAGE).'?'.self::kept());
-        $this->assertSame('Sent.', session('admin.done'));
+        $this->assertSame('Broadcast sent', session('admin.done'));
         $this->assertSame(['sendAt' => null], $this->api->callsTo('POST', self::API.'/send')[1]['body']);
     }
 
@@ -584,7 +584,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
             ['when' => 'later', 'sendAt' => '2030-01-20T18:00', 'press' => 'later', 'etag' => self::TAG], 'sendBroadcast', ['broadcastId' => self::BROADCAST]);
 
         $again->assertRedirect(url(self::PAGE));
-        $this->assertSame('Scheduled for 20 Jan 2030, 18:00 EST.', session('admin.done'));
+        $this->assertSame('Broadcast scheduled', session('admin.done'));
         $this->assertSame([['sendAt' => '2030-01-20T23:00:00Z'], ['sendAt' => '2030-01-20T23:00:00Z']], array_column($this->api->callsTo('POST', self::API.'/send'), 'body'), 'Refused once for the dialog, then sent once as it was typed.');
     }
 
@@ -649,8 +649,8 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $stopped = (string) $this->get(self::PAGE.'?'.self::kept(), InPlace::read(ShowBroadcast::SEND))->assertOk()->getContent();
         $this->call('DELETE', self::PAGE.'/send?'.self::kept(), ['etag' => self::TAG], [], [], InPlace::pressed(ShowBroadcast::SEND, $page))->assertRedirect($page);
 
-        $this->assertSame('The send was canceled. The broadcast is a draft again.', $draft);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The send was stopped.</div>', $stopped);
+        $this->assertNull($draft);
+        $this->assertStringNotContainsString('data-testid="done"', $stopped);
         $this->assertStringContainsString('Canceled', InPlace::part($stopped, 'broadcastHead'));
         $this->assertSame([self::TAG, self::TAG, self::TAG], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('POST', self::API.'/cancelSend')));
         $this->assertSame('This send has finished.', session('admin.refusal')['message'] ?? null);
@@ -666,7 +666,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
         $list = ListAddress::FIELD.'='.rawurlencode('/admin/broadcasts?status=draft');
 
-        $this->delete(self::PAGE.'?'.$list, ['etag' => self::TAG])->assertRedirect('/admin/broadcasts?status=draft')->assertSessionHas(AdminFeedback::DONE, 'Deleted.');
+        $this->delete(self::PAGE.'?'.$list, ['etag' => self::TAG])->assertRedirect('/admin/broadcasts?status=draft')->assertSessionMissing(AdminFeedback::DONE);
         $this->delete(self::PAGE.'?'.self::kept(), ['etag' => self::TAG])->assertRedirect(url('/admin/broadcasts'));
         $this->from(self::PAGE)->delete(self::PAGE.'?'.self::kept(), ['etag' => self::TAG])->assertRedirect(url(self::PAGE).'?'.self::kept());
         $html = (string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent();

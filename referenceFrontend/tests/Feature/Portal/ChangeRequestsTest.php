@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Teaching\RequestChange;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Middleware\AnswerModal;
 use App\Services\SignIn\SessionSignInStore;
@@ -433,7 +434,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->from(self::card('/changeRequests/cancel'))->post(self::card('/changeRequests'), ['idempotencyKey' => str_repeat('e', 32), 'type' => 'cancel', 'reason' => 'Too few registered.', 'mayMoveOrCancel' => '1', 'mayMessage' => false, 'maySetLinks' => false])
             ->assertRedirect(self::card());
 
-        $this->get(self::card())->assertOk()->assertSeeTextInOrder(['Someone has signed up, so your request was sent to an admin.', 'You asked to cancel this class.'])->assertDontSeeText('Request sent');
+        $this->get(self::card())->assertOk()->assertSeeTextInOrder([RequestChange::SENT, 'You asked to cancel this class.']);
         $this->get(self::card())->assertOk()->assertDontSeeText('Someone has signed up');
     }
 

@@ -21,6 +21,7 @@ use App\Http\Controllers\Admin\Money\Payments\SetCompanyReference;
 use App\Http\Controllers\Admin\Money\Payments\SettleCharge;
 use App\Http\Controllers\Admin\Money\Payments\SettleRefund;
 use App\Http\Controllers\Admin\Money\Payments\ShowCharge;
+use App\Http\Controllers\Admin\Money\Payments\ShowCompanyReferenceForm;
 use App\Http\Controllers\Admin\Money\Payments\ShowOutsideRefundForm;
 use App\Http\Controllers\Admin\Money\Payments\ShowPayment;
 use App\Http\Controllers\Admin\Money\Payments\ShowRefundForm;
@@ -40,6 +41,7 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::get('/payments/{paymentId}/outsideRefund', ShowOutsideRefundForm::class)->where('paymentId', $id)->name('payments.outsideRefund');
     Route::post('/payments/{paymentId}/outsideRefunds', RecordOutsideRefund::class)->where('paymentId', $id)->name('payments.recordOutsideRefund');
     Route::post('/payments/{paymentId}/creditRelease', ReleaseCredit::class)->where('paymentId', $id)->name('payments.release');
+    Route::get('/payments/{paymentId}/companyReference', ShowCompanyReferenceForm::class)->where('paymentId', $id)->name('payments.companyReferenceForm');
     Route::post('/payments/{paymentId}/companyReference', SetCompanyReference::class)->where('paymentId', $id)->name('payments.companyReference');
     Route::get('/refundOrders/stuck', ListStuckRefunds::class)->name('refundOrders.stuck');
     Route::get('/refundOrders/{refundOrderId}', ShowRefundOrder::class)->where('refundOrderId', $id)->name('refundOrders.show');

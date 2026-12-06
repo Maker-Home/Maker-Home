@@ -31,7 +31,7 @@ test('a report is run, saved as a view and scheduled', async ({ page, request })
     await modal.getByLabel('Name', { exact: true }).fill(viewName);
     await modal.getByRole('button', { name: 'Save' }).click();
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The view was saved.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('View saved');
     await expect(page.getByTestId('viewOpen')).toContainText(viewName);
     const chosen = await page.getByLabel('Standing').inputValue();
     expect(chosen).not.toBe('');
@@ -51,7 +51,7 @@ test('a report is run, saved as a view and scheduled', async ({ page, request })
     await page.getByTestId('save').click();
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('notice')).toHaveText('The schedule was created.');
+    await expect(page.getByTestId('notice')).toHaveText('Schedule created');
     const row = page.getByTestId('schedule').filter({ hasText: viewName });
     await expect(row).toContainText('Weekly');
     await expect(row).toContainText('You');

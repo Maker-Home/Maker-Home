@@ -13,7 +13,6 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\PortalRefusals;
-use App\Support\Portal\StoreWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,6 +65,6 @@ final readonly class JoinItemWaitlist
 
         return $joined instanceof Refusal
             ? $this->outcome->refused($request, $joined, 'joinItemWaitlist', self::FORM, $backTo)
-            : $this->outcome->done($request, $backTo, StoreWords::JOINED_WAITLIST);
+            : $this->outcome->shown($request, $backTo, ShowStoreItem::WAITLIST);
     }
 }

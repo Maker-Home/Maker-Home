@@ -73,7 +73,7 @@ final readonly class BlockAddress
             return $next instanceof RedirectResponse ? $next : $this->backToTheForm($next, $request);
         }
 
-        return $this->answers->done($this->urls->route('admin.limits.blocked'), 'The IP address is blocked. It can no longer reach the site.');
+        return $this->answers->shown($this->urls->route('admin.limits.blocked'), 'blockedList');
     }
 
     /**

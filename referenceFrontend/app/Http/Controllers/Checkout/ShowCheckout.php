@@ -67,6 +67,9 @@ final readonly class ShowCheckout
     /** The name of the page's forms, for a refusal shown above them. */
     public const string FORM = 'checkout';
 
+    /** What a press on a checkout this browser did not start is answered with, on the site's home. */
+    public const string NOT_HERE = 'That payment is not open in this browser.';
+
     /** The session key that says the person came back from a company's page without going through with it. */
     public const string TURNED_BACK = 'checkout.turnedBack';
 

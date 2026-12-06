@@ -82,7 +82,6 @@ final readonly class RecordOutsidePayment
 
         $page = $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId, ...OpenedFrom::keptOrSent($request)]);
 
-        return $this->outcome->done($request, $page,
-            'Payment '.$recorded->reference.' is recorded. '.$recorded->payer->name.' is told of it.');
+        return $this->outcome->done($request, $page, 'Payment recorded');
     }
 }

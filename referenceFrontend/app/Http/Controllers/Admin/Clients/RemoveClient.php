@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Admin\Clients;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\AdminAnswers;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -21,6 +23,7 @@ use Illuminate\Http\Request;
  * the browser goes to where the page was opened from, where that is a page of the admin screens
  * ({@see OpenedFrom::afterGone()}), and to the list of apps otherwise.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class RemoveClient
 {
     /**
@@ -52,6 +55,6 @@ final readonly class RemoveClient
             return $this->answers->actionRefused($removed, 'removeClient', ['clientId' => $clientId], $request, $backTo);
         }
 
-        return $this->answers->done($this->urls->to(OpenedFrom::afterGone($request, $this->urls->route(AppList::ROUTE, [], false))), 'The app was removed.');
+        return $this->answers->to($this->urls->to(OpenedFrom::afterGone($request, $this->urls->route(AppList::ROUTE, [], false))));
     }
 }

@@ -6,7 +6,6 @@ namespace Tests\Feature\PublicEvents;
 
 use App\Contracts\Pause;
 use App\Http\Controllers\Portal\Agreements\SignAgreement;
-use App\Http\Controllers\Portal\Registrations\Cancellations;
 use App\Http\Controllers\Public\Events\ChargeOutcome;
 use App\Http\Controllers\Public\Events\RegisterForEvent;
 use App\Http\Controllers\Public\Events\ShowEvent;
@@ -123,7 +122,7 @@ final class PanelInModalTest extends PortalTestCase
         $this->assertBackToThePanel($this->press($modal, '/events/'.$this->eventId.'/registrations/'.$registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"']), $modal);
 
         $this->scriptEvent(null);
-        $this->assertStringContainsString(Cancellations::DONE.' $20.00 is being refunded to the payment method you used.', $this->panel($modal));
+        $this->assertStringContainsString('$20.00 is being refunded to the payment method you used.', $this->panel($modal), 'The side drawn again says what is refunded and how.');
     }
 
     #[DataProvider('ways')]

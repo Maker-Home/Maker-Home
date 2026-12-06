@@ -64,6 +64,6 @@ final readonly class ApplyJoiningCode
             return $this->outcome->refused($request, $set, 'setPurchaseDiscountCode', ShowJoining::CODE_FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, DiscountCodeWords::APPLIED);
+        return $this->outcome->shown($request, $page, ShowJoining::PRICE);
     }
 }

@@ -48,6 +48,6 @@ final readonly class CreateEventCategory
             return $this->outcome->refused($request, $made, 'createEventCategory', self::FORM, $this->urls->route('admin.eventCategories.create'));
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.eventCategories.index'), 'The category was added.');
+        return $this->outcome->shown($request, $this->urls->route('admin.eventCategories.index'), 'categoriesList');
     }
 }

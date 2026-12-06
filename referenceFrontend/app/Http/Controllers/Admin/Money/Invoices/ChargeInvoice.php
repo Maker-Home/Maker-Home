@@ -47,7 +47,7 @@ final readonly class ChargeInvoice
     public const string SHOWN = 'shown';
 
     /** What the invoice's page says where the payer's credit paid it in full. */
-    public const string PAID_WITH_CREDIT = 'Paid with the payer\'s credit. Nothing was charged to the card.';
+    public const string PAID_WITH_CREDIT = 'Invoice paid';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -94,8 +94,7 @@ final readonly class ChargeInvoice
         // The charge's page goes back to the invoice, as it was opened.
         $charge = OpenedFrom::on($request, $this->urls->route('admin.charges.show', ['chargeId' => $paid->charge->id]), $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId], false));
 
-        return $this->outcome->done($request, $charge,
-            'The saved card is being charged. This page says when the payment company has answered.');
+        return $this->outcome->done($request, $charge, 'Charge started');
     }
 
     /**

@@ -90,7 +90,7 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
         $this->delete($press)->assertStatus(303)->assertRedirect('http://localhost/portal/teaching/'.A::id(self::CLASS_WORD));
 
         InPlace::part($read, CheckInTabletsCard::PART);
-        $this->assertStringContainsString('data-testid="done">'.TabletWords::pointed('Front door tablet').'</div>', $read);
+        $this->assertStringNotContainsString('data-testid="done"', $read);
         $this->assertCount(2, $this->api->callsTo('DELETE', self::tablets().'/'.$tablet));
     }
 

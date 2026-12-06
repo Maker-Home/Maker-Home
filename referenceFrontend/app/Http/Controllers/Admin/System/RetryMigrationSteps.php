@@ -86,6 +86,6 @@ final readonly class RetryMigrationSteps implements ProvenAction
 
         return $scheduled instanceof Refusal
             ? $this->refusals->forPerson($scheduled, 'scheduleJob')
-            : "The deferred steps of {$migration} will run again in the background.";
+            : 'Steps scheduled';
     }
 }

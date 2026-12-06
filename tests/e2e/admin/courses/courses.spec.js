@@ -63,7 +63,7 @@ test('a course is made on its new page, it is edited with who can come, and it i
     await page.getByLabel('Seats', { exact: true }).fill('8');
     await checkAccessibility(page);
     await save.click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The course was changed.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Course saved' })).toBeVisible();
     await expect(page.getByLabel('Materials fee')).toHaveValue('');
     await expect(page.getByLabel('Seats', { exact: true })).toHaveValue('8');
     await expect(page.getByTestId('courseWhoCanCome').getByRole('radio', { name: 'Members only' })).toBeChecked();

@@ -76,7 +76,7 @@ function categoryWords() {
         row: 'category',
         retire: 'Delete the category',
         made: 'The category was added.',
-        renamed: 'The category was renamed.',
+        renamed: 'Category renamed',
         retired: 'The category was deleted. Events in it keep it.',
         name: ownWord('Aa category '),
         newName: ownWord('Aa category renamed '),

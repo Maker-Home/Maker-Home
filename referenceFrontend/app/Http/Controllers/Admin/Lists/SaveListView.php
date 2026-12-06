@@ -74,6 +74,6 @@ final readonly class SaveListView
             return $this->outcome->refused($request, $made, 'createSavedView', self::FORM, $this->urls->route('admin.listViews.create', [ListAddress::FIELD => $list->address]));
         }
 
-        return $this->outcome->done($request, $this->forms->backWith($list, $made->id), 'The view was saved.');
+        return $this->outcome->done($request, $this->forms->backWith($list, $made->id), 'View saved');
     }
 }

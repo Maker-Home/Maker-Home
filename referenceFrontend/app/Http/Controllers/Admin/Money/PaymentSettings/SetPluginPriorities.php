@@ -95,7 +95,7 @@ final readonly class SetPluginPriorities
             return $this->outcome->refused($request, $set, 'setSetting', SetPluginUse::FORM, $page, ['settingKey' => SetPluginUse::SETTING]);
         }
 
-        return $this->outcome->done($request, $page, 'The payment settings are saved.');
+        return $this->outcome->done($request, $page, 'Payment settings saved');
     }
 
     /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Kit;
 
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -21,11 +21,11 @@ use Illuminate\Http\Request;
 final readonly class SaveSampleForm
 {
     /**
-     * @param  AdminFeedback  $feedback  Where the refusal or the sentence is kept for the next page.
+     * @param  FormOutcome  $outcome  Where the refusal or the sentence is kept for the next page.
      * @param  UrlGenerator  $urls  The form's page and the component page.
      */
     public function __construct(
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
 
@@ -37,13 +37,9 @@ final readonly class SaveSampleForm
     public function __invoke(Request $request): RedirectResponse
     {
         if (trim(FormInput::text($request, 'name')) === '') {
-            $this->feedback->refused(new ShownRefusal('malformed', 'Some of what was entered needs another look.', ['name' => 'Give the sample a name.']));
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($this->urls->route('kit.modal'), 303);
+            return $this->outcome->refusedShown($request, new ShownRefusal('malformed', 'Some of what was entered needs another look.', ['name' => 'Give the sample a name.']), null, $this->urls->route('kit.modal'));
         }
-        $this->feedback->done('The sample was saved.');
 
-        return new RedirectResponse($this->urls->route('kit.components'), 303);
+        return $this->outcome->done($request, $this->urls->route('kit.components'), 'Sample saved');
     }
 }

@@ -131,7 +131,7 @@ final readonly class UpdateAllHardware
             return $this->sayRefused($request, new ShownRefusal(RefusalCode::Malformed->value, $said), $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.hardware.index'), $said);
+        return $this->outcome->done($request, $this->urls->route('admin.hardware.index'), 'Updates ordered');
     }
 
     /**

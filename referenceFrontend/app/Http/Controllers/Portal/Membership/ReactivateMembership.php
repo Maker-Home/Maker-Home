@@ -59,6 +59,6 @@ final readonly class ReactivateMembership
             return $this->outcome->refused($request, $kept, 'reactivateMembership', ShowPayments::MEMBERSHIP_FORM, $page, ['membershipId' => $membershipId]);
         }
 
-        return $this->outcome->done($request, $page, 'Your membership is kept. It renews as before.');
+        return $this->outcome->done($request, $page, 'Membership kept');
     }
 }

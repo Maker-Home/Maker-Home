@@ -107,7 +107,7 @@ final readonly class ChangePricingLevel
         }
         $started = $changed->purchase;
         if ($started === null) {
-            return $this->outcome->done($request, $backTo, OptionChangeWords::done($changed));
+            return $this->outcome->done($request, $backTo, 'Option changed');
         }
         if ($place->paidByCode()) {
             $this->payments->keep($started->purchase->id, $started->secret);

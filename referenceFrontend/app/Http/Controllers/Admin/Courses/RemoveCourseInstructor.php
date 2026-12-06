@@ -47,6 +47,6 @@ final readonly class RemoveCourseInstructor
             return $this->outcome->refused($request, $removed, 'removeCourseInstructor', CourseInstructorCard::FORM, CourseInstructorCard::backTo($request, $this->urls->route('admin.courses.show', ['courseId' => $courseId])), ['courseId' => $courseId, 'personId' => $personId]);
         }
 
-        return $this->answers->done($this->urls->route('admin.courses.show', ['courseId' => $courseId]), 'Instructor removed.');
+        return $this->answers->shown($this->urls->route('admin.courses.show', ['courseId' => $courseId]), ShowCourse::INSTRUCTORS);
     }
 }

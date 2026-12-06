@@ -49,6 +49,6 @@ final readonly class TakeQueueItem
             return $this->outcome->refused($request, $answer, 'takeQueueItem', QueueItemForm::name('take', $queueItemId), $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'The item is yours. Nobody else will take it while you work on it.');
+        return $this->outcome->shown($request, $backTo, ShowQueue::ITEMS);
     }
 }

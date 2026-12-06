@@ -106,7 +106,7 @@ final readonly class ChangeQueue
         }
         $doneTo = $this->doneTo($request, $queue, $backTo);
         if ($change->toArray() === []) {
-            return $this->outcome->done($request, $doneTo, 'Nothing was changed.');
+            return $this->outcome->done($request, $doneTo, 'Nothing changed');
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -126,7 +126,7 @@ final readonly class ChangeQueue
             return $this->outcome->refused($request, self::onFormRows($changed, array_keys($rows)), 'changeQueue', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $doneTo, 'The list\'s settings were saved.');
+        return $this->outcome->done($request, $doneTo, 'Settings saved');
     }
 
     /**

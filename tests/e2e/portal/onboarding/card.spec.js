@@ -72,7 +72,7 @@ test('a sample card assigned from onboarding turns the step done, and its line n
     await saveAndConfirm(page, modal, 'Assign', admin);
     await expect(modal).toBeHidden();
     await expect(page).toHaveURL(address);
-    await expect(page.getByTestId('notices')).toContainText('Card assigned.');
+    await expect(page.getByTestId('notices')).toContainText('Card assigned');
     await expect(page.getByTestId('stepCredentialMark')).toContainText('Done');
     await expect(page.getByTestId('stepCredentialLine')).toHaveText(/^Card assigned at \d{1,2}:\d{2} by .+$/);
     await expect(step.getByTestId('stepCredentialCard')).toHaveText('Assign another');

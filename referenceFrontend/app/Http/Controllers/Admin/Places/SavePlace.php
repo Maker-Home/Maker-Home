@@ -10,8 +10,10 @@ use App\ApiClient\PostalAddressInput;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\ToolSessionMode;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\Places;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\PlaceWords;
@@ -29,6 +31,7 @@ use Illuminate\Http\Request;
  * sent, and goes back to the page marked. A refusal goes back to the new one's page in the API's words, with
  * what was typed and the same idempotency key, so a second press adds nothing more.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class SavePlace
 {
     /** The form's name on its page. */
@@ -81,7 +84,7 @@ final readonly class SavePlace
             return $this->outcome->refused($request, $saved, Places::operation('create', $type), self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route($routes.'show', ['placeId' => $saved->id]), PlaceWords::noun($type).' added.');
+        return $this->outcome->to($this->urls->route($routes.'show', ['placeId' => $saved->id]));
     }
 
     /**

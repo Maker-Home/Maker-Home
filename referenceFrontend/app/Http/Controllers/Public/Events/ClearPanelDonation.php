@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Events;
 
+use App\Services\Admin\FormOutcome;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,10 +19,12 @@ final readonly class ClearPanelDonation
 {
     /**
      * @param  PanelChoices  $choices  The donation kept for the event.
+     * @param  FormOutcome  $outcome  Back to the page.
      * @param  UrlGenerator  $urls  The event's page.
      */
     public function __construct(
         private PanelChoices $choices,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
 
@@ -34,8 +37,7 @@ final readonly class ClearPanelDonation
     public function __invoke(Request $request, string $eventId): RedirectResponse
     {
         $this->choices->forgetDonation($eventId);
-        $request->flashOnly(['who']);
 
-        return new RedirectResponse($this->urls->route('events.event', ['eventId' => $eventId]), 303);
+        return $this->outcome->shown($request, $this->urls->route('events.event', ['eventId' => $eventId]), ShowEvent::YOURS, $request->only(['who']));
     }
 }

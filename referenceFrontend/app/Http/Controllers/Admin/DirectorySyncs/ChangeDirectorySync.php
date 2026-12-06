@@ -10,7 +10,6 @@ use App\ApiClient\PeopleSetKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\MailingLists\MailingListChoices;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\DirectorySyncWords;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
@@ -63,7 +62,7 @@ final readonly class ChangeDirectorySync
             return $this->outcome->refusedShown($request, $sets, self::FORM, $page);
         }
         if (DirectorySyncInput::typed($request, $sets) === FormInput::text($request, self::DRAWN)) {
-            return $this->outcome->done($request, $page, 'Nothing was changed.');
+            return $this->outcome->done($request, $page, 'Nothing changed');
         }
         $change = DirectorySyncInput::toChange($request, $sets);
         if ($change instanceof ShownRefusal) {
@@ -78,7 +77,7 @@ final readonly class ChangeDirectorySync
             return $this->outcome->refused($request, $changed, 'changeDirectorySync', self::FORM, $page, ['directorySyncId' => $directorySyncId]);
         }
 
-        return $this->outcome->done($request, $page, $changed->channelName.' now follows '.DirectorySyncWords::directory($changed, $sets).'.');
+        return $this->outcome->done($request, $page, 'Sync saved');
     }
 
     /**

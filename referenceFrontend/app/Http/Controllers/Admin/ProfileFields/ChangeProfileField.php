@@ -74,7 +74,7 @@ final readonly class ChangeProfileField
             return $this->outcome->untagged($request, 'changeProfileField', self::FORM, $page);
         }
         if (! self::changed($request)) {
-            return $this->outcome->done($request, $page, 'Nothing was changed.');
+            return $this->outcome->done($request, $page, 'Nothing changed');
         }
         $visibility = CreateProfileField::visibility($request);
         if ($visibility === null) {
@@ -90,7 +90,7 @@ final readonly class ChangeProfileField
             return $this->outcome->refused($request, $changed, 'changeProfileField', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, 'Saved '.$changed->name.'.');
+        return $this->outcome->done($request, $page, 'Profile field saved');
     }
 
     /**

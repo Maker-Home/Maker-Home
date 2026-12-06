@@ -12,7 +12,9 @@ use App\ApiClient\ProfileFieldVisibility;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\ProfileFieldInput;
@@ -31,6 +33,7 @@ use Illuminate\Http\Request;
  * with no type it offers, or no choice of who sees the field, is refused here, on that field, since the API
  * is not sent a field without one.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class CreateProfileField
 {
     /** The form's name on its page. */
@@ -75,7 +78,7 @@ final readonly class CreateProfileField
             return $this->outcome->refused($request, $made, 'createProfileField', self::FORM, $form);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.profileFields.show', ['profileFieldKey' => $made->key]), 'Created '.$made->name.'.');
+        return $this->outcome->to($this->urls->route('admin.profileFields.show', ['profileFieldKey' => $made->key]));
     }
 
     /**

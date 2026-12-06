@@ -124,14 +124,14 @@ final class KeyPageTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, ['heartbeatIntervalSeconds' => 300] + A::integrationKey('door', 'Door reader'));
         $drawn = self::fieldsOf((string) $this->get('/admin/keys/'.$keyId)->assertOk()->getContent());
 
-        $this->patch('/admin/keys/'.$keyId, $drawn)->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch('/admin/keys/'.$keyId, $drawn)->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->assertCount(0, $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$keyId));
         $this->assertCount(0, $this->api->callsTo('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks'));
 
         $this->api->answer('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 200, ['etag' => self::NEWER] + A::integrationKey('door', 'Door reader'));
         $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Front door'));
         $this->patch('/admin/keys/'.$keyId, ['name' => 'Front door', 'heartbeatIntervalSeconds' => '', 'ranges' => '203.0.113.7'] + $drawn)
-            ->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'The key was changed.');
+            ->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'Key saved');
 
         $set = $this->api->callsTo('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks');
         $change = $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$keyId);
@@ -152,7 +152,7 @@ final class KeyPageTest extends AdminScreenTestCase
         $this->assertSame(['1', '1', ''], [$drawn['buildingNetwork'] ?? null, $drawn['drawnBuildingNetwork'] ?? null, $drawn['ranges'] ?? null]);
 
         $this->api->answer('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 200, ['etag' => self::NEWER, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => ['198.51.100.0/24']]] + A::integrationKey('door', 'Door reader'));
-        $this->patch('/admin/keys/'.$keyId, ['ranges' => '198.51.100.0/24'] + $drawn)->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'The key was changed.');
+        $this->patch('/admin/keys/'.$keyId, ['ranges' => '198.51.100.0/24'] + $drawn)->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'Key saved');
         $set = $this->api->callsTo('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks');
         $this->assertSame(['buildingNetwork' => true, 'ranges' => ['198.51.100.0/24']], $set[0]['body']);
         $this->assertSame($drawn['etag'] ?? null, $set[0]['headers']['If-Match'] ?? null, 'The networks go with the tag the form was drawn with.');
@@ -171,7 +171,7 @@ final class KeyPageTest extends AdminScreenTestCase
         $this->assertCount(1, $clear, 'Both left blank on a key that had some clears them.');
         $this->assertSame($withRange['etag'] ?? null, $clear[0]['headers']['If-Match'] ?? null, 'The clearing goes with the tag the form was drawn with.');
 
-        $this->patch('/admin/keys/'.$otherId, ['ranges' => "198.51.100.0/24\r\n"] + $withRange)->assertRedirect('/admin/keys/'.$otherId)->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch('/admin/keys/'.$otherId, ['ranges' => "198.51.100.0/24\r\n"] + $withRange)->assertRedirect('/admin/keys/'.$otherId)->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/integrationKeys/'.$otherId.'/allowedNetworks'), 'Networks left as they were call nothing.');
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/integrationKeys/'.$otherId.'/allowedNetworks'));
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$otherId));
@@ -259,7 +259,7 @@ final class KeyPageTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader', revokedAt: A::MOMENT));
         $this->api->answer('DELETE', '/api/v1/integrationKeys/'.$keyId, 412, A::refusal('changedSinceRead', 'Someone changed this key since you opened it.'));
 
-        $this->delete('/admin/keys/'.$keyId.'?'.$kept, ['etag' => self::SAMPLE_TAG])->assertRedirect(url('/admin/keys/'.$keyId).'?'.$kept)->assertSessionHas(AdminFeedback::DONE, 'The key was revoked. It no longer works.');
+        $this->delete('/admin/keys/'.$keyId.'?'.$kept, ['etag' => self::SAMPLE_TAG])->assertRedirect(url('/admin/keys/'.$keyId).'?'.$kept)->assertSessionMissing(AdminFeedback::DONE);
         $this->from('/admin/keys/'.$keyId)->delete('/admin/keys/'.$keyId.'?'.$kept, ['etag' => self::SAMPLE_TAG])->assertRedirect(url('/admin/keys/'.$keyId).'?'.$kept);
 
         $sent = $this->api->callsTo('DELETE', '/api/v1/integrationKeys/'.$keyId);

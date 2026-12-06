@@ -10,9 +10,11 @@ use App\ApiClient\CreateDiscountCodeRequestLineType;
 use App\ApiClient\MoneyInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\BillingWords;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -27,6 +29,7 @@ use Illuminate\Http\Request;
  * ({@see ShowCreateDiscountCode}), sent as a page: on to the code's page; a refusal, a code taken already
  * among them, goes back to the new code's page in the API's words, with what was typed.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class CreateDiscountCode
 {
     /**
@@ -92,6 +95,6 @@ final readonly class CreateDiscountCode
             return $this->outcome->refused($request, $created, 'createDiscountCode', ShowCreateDiscountCode::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $created->id]), 'The code '.$created->code.' is created.');
+        return $this->outcome->to($this->urls->route('admin.discountCodes.show', ['discountCodeId' => $created->id]));
     }
 }

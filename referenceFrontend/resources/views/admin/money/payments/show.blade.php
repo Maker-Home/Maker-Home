@@ -16,17 +16,16 @@
     is offered and lead to each; a payment that waits for the decision says so, with what it paid for and
     why that was not given. Then the part #paymentFacts holds the page's two sections, which the head links
     to. Payment: the receipt, the whole width, each line it paid on its invoice. Refunds: for a payment the import brought
-    ($asksCompanyReference), the card Refund from here, which asks for its charge's id at the payment company
-    until one is given and matched, its field drawn disabled for a person who may not set it; Check this
-    charge is its act, on the card, and once an id matches, while nothing is refunded, Check another charge
-    opens the form again; a refusal of the id is the server's sentence, with the way to refund it at the
-    company and record that here. Then Refunds waiting, each refund ordered and not yet settled leading to
+    ($asksCompanyReference), the card Refund from here, which says whether its charge's id at the payment
+    company is given and matched; Check a charge, or once an id matches and while nothing is refunded Check
+    another charge, opens the form that asks it in a modal (admin.money.payments.companyReference), drawn
+    disabled for a person who may not set it, and a refusal of the id is drawn there. Then Refunds waiting, each refund ordered and not yet settled leading to
     its own page, and the refunds, each with the dispute it answers and what of it nothing could take.
     Beside the sections, the At a glance column (admin.money.payments.glance): the status with the amount,
     and the Summary of what became of the money.
 
     Every press acts in place (public/assets/parts.js) and redraws every part, the part it is made in
-    first: Keep it as credit and Check this charge by ShowPayment::ACTS, the modals of More by
+    first: Keep it as credit and the save of Check a charge by ShowPayment::ACTS, the modals of More by
     ShowPayment::HEAD. A press the API asks a reauthentication of loads the page with the dialog that
     confirms it is you, as before. The refund's save leads on to the refund's own page.
 --}}
@@ -130,30 +129,13 @@
             <x-record-section id="paymentRefunds" title="Refunds" testid="sectionRefunds">
                 @if ($asksCompanyReference)
                     <x-card title="Refund from here" id="companyReferenceTitle" testid="companyReference" :level="3">
-                        @php($refusedId = $faults->refusalFor(ShowPayment::COMPANY_REFERENCE_FORM))
                         @if ($payment->companyReference !== null)
                             <p data-testid="companyReferenceMatched">Charge ID {{ $payment->companyReference }}. It matches this payment.</p>
                         @else
                             <p data-testid="companyReferenceAsked">This payment was charged before this system. To refund it from here, copy the charge's ID from the payment company's dashboard.</p>
                         @endif
-                        @include('admin.shared.formRefusal', ['form' => ShowPayment::COMPANY_REFERENCE_FORM])
-                        @if ($refusedId !== null)
-                            <p data-testid="companyReferenceOutside">You can also refund it on the payment company's dashboard and <a href="{{ route('admin.payments.outsideRefund', ['paymentId' => $payment->id, ...$kept]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS }}">record it here</a>.</p>
-                        @endif
                         @if ($payment->companyReference === null || $payment->refunds === [])
-                            <details @if ($payment->companyReference === null || $refusedId !== null) open @endif>
-                                @if ($payment->companyReference !== null)
-                                    <summary data-testid="companyReferenceChange">Check another charge</summary>
-                                @endif
-                                <form method="post" action="{{ route('admin.payments.companyReference', ['paymentId' => $payment->id, ...$kept]) }}" data-testid="companyReferenceForm" data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS }}">
-                                    @csrf
-                                    @foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
-                                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowPayment::COMPANY_REFERENCE_FORM, $payment->etag)" />
-                                    <x-field :form="ShowPayment::COMPANY_REFERENCE_FORM" :faults="$faults" field="companyReference" label="Charge ID" width="long" value="" required :no-permission="! $maySetCompanyReference" />
-                                    <p class="text-secondary">You may be asked to confirm it is you.</p>
-                                    <x-button variant="primary" testid="companyReferenceCheck" operation="setPaymentCompanyReference">Check this charge</x-button>
-                                </form>
-                            </details>
+                            <x-button :variant="$payment->companyReference === null ? 'primary' : 'secondary'" :href="route('admin.payments.companyReferenceForm', ['paymentId' => $payment->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS" testid="companyReferenceCheck" operation="setPaymentCompanyReference">{{ $payment->companyReference === null ? 'Check a charge' : 'Check another charge' }}</x-button>
                         @endif
                     </x-card>
                 @endif

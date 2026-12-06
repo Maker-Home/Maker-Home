@@ -274,7 +274,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
             ['job' => 'database.deferredSteps', 'schedule' => 'once', 'runAt' => Carbon::now('UTC')->format('Y-m-d\TH:i:s\Z'), 'parameters' => ['migration' => self::FAILED]],
             self::bodyOf($calls[1]),
         );
-        $this->assertSame('The deferred steps of '.self::FAILED.' will run again in the background.', session('admin.done'));
+        $this->assertSame('Steps scheduled', session('admin.done'));
     }
 
     public function test_try_again_in_place_redraws_the_cards_and_the_list_with_the_done_line(): void
@@ -294,7 +294,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
         $this->assertStringContainsString('data-testid="stepsState">Waiting</span>', $parts[ListBar::RESULTS]);
         $this->assertStringNotContainsString('/retry"', $parts[ListBar::RESULTS], 'Steps that wait again are not offered Try again.');
         $this->assertStringContainsString('0 waiting, 0 failed.', $parts[ShowSystemStatus::SERVER]);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The deferred steps of '.self::FAILED.' will run again in the background.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Steps scheduled</div>', $html);
     }
 
     public function test_a_refused_try_again_is_drawn_beside_the_migration_in_the_servers_words(): void

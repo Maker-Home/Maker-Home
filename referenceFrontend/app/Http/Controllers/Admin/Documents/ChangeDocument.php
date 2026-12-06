@@ -125,7 +125,7 @@ final readonly class ChangeDocument
         $count = count(array_filter([$clear, $version !== null, $change !== null, $set !== null]));
         if ($count === 0) {
             // A field the page drew open may have closed since (signing turned on, the document deleted): what was typed is not dropped as no change.
-            return $etag === $document->etag ? $this->outcome->done($request, $backTo, 'Nothing was changed.')
+            return $etag === $document->etag ? $this->outcome->done($request, $backTo, 'Nothing changed')
                 : $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::ChangedSinceRead->value, self::CHANGED_SINCE), DocumentForm::FORM, $backTo);
         }
         $save = new SeveralCallSave($etag, $count);
@@ -172,7 +172,7 @@ final readonly class ChangeDocument
             }
         }
 
-        return $this->outcome->done($request, $backTo, $this->doneWords($last, $published, $change !== null, $clear, $set !== null && ! $agreement, $set !== null && $agreement));
+        return $this->outcome->done($request, $backTo, 'Document saved');
     }
 
     /**
@@ -252,35 +252,6 @@ final readonly class ChangeDocument
         }
 
         return new SetDocumentSigningRequest($holds, $lifetime);
-    }
-
-    /**
-     * What the save closes with: the version published, or that the document was saved; and that it must
-     * now be signed, or no longer needs to be.
-     *
-     * @param  Document  $last  The document as the last call answered it.
-     * @param  Document|Refusal|null  $published  The publish's answer; null where no version was sent.
-     * @param  bool  $changed  Whether who can read it or the menu was changed.
-     * @param  bool  $cleared  Whether it no longer needs to be signed.
-     * @param  bool  $signed  Whether it must now be signed.
-     * @param  bool  $terms  Whether an agreement's terms were changed.
-     */
-    private function doneWords(Document $last, Document|Refusal|null $published, bool $changed, bool $cleared, bool $signed, bool $terms): string
-    {
-        $words = [];
-        if ($published instanceof Document) {
-            $words[] = 'The document was saved as version '.$published->version.'.';
-        } elseif ($changed || $terms) {
-            $words[] = 'The document was saved.';
-        }
-        if ($cleared) {
-            $words[] = $last->title.' no longer needs to be signed.';
-        }
-        if ($signed) {
-            $words[] = $last->title.' must be signed.';
-        }
-
-        return implode(' ', $words);
     }
 
     /**

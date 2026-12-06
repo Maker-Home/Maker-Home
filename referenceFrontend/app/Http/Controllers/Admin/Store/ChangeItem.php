@@ -119,7 +119,7 @@ final readonly class ChangeItem
             }
         }
         if ($tax === null && $change === null) {
-            return $this->outcome->done($request, $backTo, 'Nothing was changed.');
+            return $this->outcome->done($request, $backTo, 'Nothing changed');
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -145,7 +145,7 @@ final readonly class ChangeItem
             }
         }
 
-        return $this->outcome->done($request, $backTo, ($name ?? 'The item').' was saved.');
+        return $this->outcome->done($request, $backTo, 'Item saved');
     }
 
     /**

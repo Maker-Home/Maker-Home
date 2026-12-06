@@ -60,6 +60,6 @@ final readonly class ExcuseNoShow
             return $this->outcome->refused($request, $excused, 'excuseNoShow', NoShowForms::excuse($eventRegistrationId), $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, NoShowForms::grantsAppeal($request) ? 'The no-show was excused, so the appeal is granted.' : 'No-show excused');
+        return $this->outcome->shown($request, $backTo, NoShowForms::grantsAppeal($request) ? ShowAppeal::WHOLE : NoShowHistory::PART);
     }
 }

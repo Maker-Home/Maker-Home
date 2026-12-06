@@ -154,7 +154,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $sent = $this->api->callsTo('POST', self::CHANNELS);
         $this->assertSame(['pluginId' => A::id('chatPlugin'), 'peopleSet' => ['set' => 'completedCourse', 'recordId' => A::id('course')], 'place' => 'C0LASER'], $sent[0]['body']);
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
-        $this->assertSame('Chat channel laser-cutting is now synced.', $done);
+        $this->assertNull($done);
         $unfixed->assertRedirect(url('/admin/directorySyncs'));
     }
 
@@ -189,7 +189,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-mh-target="courseDirectorySync"', $card);
         $this->assertStringContainsString('<input type="hidden" name="courseId" value="'.A::id('course').'">', $card);
         $this->assertStringContainsString('Not synced.', InPlace::part($html, CourseDirectorySyncCard::PART));
-        $this->assertStringContainsString('data-testid="done">Stopped syncing laser-cutting.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_each_rows_delete_sends_its_own_tag_and_after_a_change_since_only_the_refused_row_keeps_the_tag_it_sent(): void

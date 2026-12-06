@@ -14,7 +14,7 @@ import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 
 /** What the row and the notice say once the server has taken it. */
-const DONE = 'A new pass is on its way. The one you had no longer works.';
+const DONE = 'Pass sent';
 
 test.use({ viewport: { width: 390, height: 900 } });
 

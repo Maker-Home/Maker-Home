@@ -16,7 +16,6 @@ use App\Services\Portal\PortalPerson;
 use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\ItemWords;
 use App\Support\Payments\AmountShown;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -84,10 +83,9 @@ final readonly class BuyItem
         $store = $this->urls->route('portal.store', [], false);
         $recurring = $bought->recurringItem;
         if ($recurring === null) {
-            return $this->outcome->done($request, $store, 'Thank you.');
+            return $this->outcome->done($request, $store, 'Item paid');
         }
 
-        return $this->outcome->done($request, $store, 'You now have '.$recurring->item->name.'.'
-            .($recurring->unit !== null ? ' Yours is '.ItemWords::unit($recurring->unit).'.' : ''));
+        return $this->outcome->done($request, $store, 'Item paid');
     }
 }

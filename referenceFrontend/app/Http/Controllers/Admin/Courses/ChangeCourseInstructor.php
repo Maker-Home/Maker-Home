@@ -70,6 +70,6 @@ final readonly class ChangeCourseInstructor
             return $this->outcome->refused($request, $changed, 'changeCourseInstructor', CourseInstructorCard::FORM, $backTo, ['courseId' => $courseId, 'personId' => $personId]);
         }
 
-        return $this->answers->done($this->urls->route('admin.courses.show', ['courseId' => $courseId]), $active ? 'Marked active.' : 'Marked not active.');
+        return $this->answers->shown($this->urls->route('admin.courses.show', ['courseId' => $courseId]), ShowCourse::INSTRUCTORS);
     }
 }

@@ -55,7 +55,7 @@ test('an admin limits a plan to an area on Mondays, gives the area its hours, an
     await row.getByLabel('Closes').fill('17:00');
     await checkAccessibility(page);
     await page.getByTestId('recordHead').getByTestId('save').click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The plan was changed.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Plan saved' })).toBeVisible();
     await expect(edit.getByTestId('planAreasGroup').getByLabel(areaName)).toBeChecked();
     expect(await page.evaluate(() => window.mhNotLoaded === true), 'the save redraws the form in place').toBe(true);
 

@@ -68,7 +68,6 @@ final readonly class CloseRecoveryCase
             return $this->outcome->refused($request, $closed, 'closeRecoveryCase', ShowCloseRecoveryCase::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->cases->casePage($request, $recoveryCaseId),
-            'The case is closed. No more messages or retries follow, and what it owes stays owed.');
+        return $this->outcome->shown($request, $this->cases->casePage($request, $recoveryCaseId), ShowRecoveryCase::HEAD);
     }
 }

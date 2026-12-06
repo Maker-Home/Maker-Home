@@ -6,10 +6,10 @@ namespace App\Http\Controllers\Admin\DirectorySyncs;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\DirectorySyncWords;
-use App\Support\Admin\FormInput;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +23,7 @@ use Illuminate\Http\Request;
  * carries. The channel and the people in it stay at the chat service, and nobody is added or removed any
  * more. A refusal is drawn at the top of the list, in the API's words.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class RemoveDirectorySync
 {
     /** The name its refusal carries, which the list draws inside itself. */
@@ -65,6 +66,6 @@ final readonly class RemoveDirectorySync
             return $this->outcome->refused($request, $removed, 'removeDirectorySync', self::FORM, $list);
         }
 
-        return $this->answers->done($list, DirectorySyncWords::stopped(FormInput::text($request, self::CHANNEL_NAME)));
+        return $this->answers->to($list);
     }
 }

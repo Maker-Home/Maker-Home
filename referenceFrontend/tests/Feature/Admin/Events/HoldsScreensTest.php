@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Controllers\Admin\Events\LetHoldGo;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CreditAnswers;
@@ -48,7 +47,7 @@ final class HoldsScreensTest extends EventsScreenTestCase
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/events/'.self::EVENT.'/purchases/'.A::id('held')));
         $this->scriptPage();
-        $this->get('/admin/events/'.self::EVENT)->assertSee(LetHoldGo::DONE);
+        $this->get('/admin/events/'.self::EVENT)->assertDontSee('data-testid="done"', false);
     }
 
     public function test_a_refused_let_go_is_drawn_in_the_servers_words(): void

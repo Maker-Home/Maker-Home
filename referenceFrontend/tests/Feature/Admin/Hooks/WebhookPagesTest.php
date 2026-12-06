@@ -113,12 +113,12 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->api->always('GET', self::SUBSCRIPTION_PATH.'/neighbors', 200, self::neighbors('Subscription'));
         $drawn = self::fieldsOf((string) $this->get(self::PAGE.'?'.$kept)->assertOk()->getContent(), 'subscriptionForm');
 
-        $this->patch(self::PAGE.'?'.$kept, $drawn)->assertRedirect(url(self::PAGE).'?'.$kept)->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch(self::PAGE.'?'.$kept, $drawn)->assertRedirect(url(self::PAGE).'?'.$kept)->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->assertSame([], $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH));
 
         $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(['hooks' => ['person.created']])]);
         $this->patch(self::PAGE.'?'.$kept, ['hooks' => ['person.created']] + $drawn)
-            ->assertRedirect(url(self::PAGE).'?'.$kept)->assertSessionHas(AdminFeedback::DONE, 'The webhook was saved.');
+            ->assertRedirect(url(self::PAGE).'?'.$kept)->assertSessionHas(AdminFeedback::DONE, 'Webhook saved');
 
         $sent = $this->onlyCallTo('PATCH', self::SUBSCRIPTION_PATH);
         $this->assertSame(['hooks' => ['person.created']], $sent['body'], 'Only what changed is sent.');
@@ -268,7 +268,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->assertMatchesRegularExpression('/<fieldset\s+disabled>/', $new);
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")?[^>]*title="'.preg_quote(NoPermission::WORDS, '/').'"[^>]*data-testid="modalSave">Add the webhook/', $new);
 
-        $this->patch(self::PAGE, ['hooks' => ['person.created']] + self::fieldsOf($html, 'subscriptionForm'))->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch(self::PAGE, ['hooks' => ['person.created']] + self::fieldsOf($html, 'subscriptionForm'))->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->assertSame([], $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH), 'A form whose fields were drawn disabled changes nothing.');
     }
 
@@ -289,7 +289,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->api->answer('DELETE', self::SUBSCRIPTION_PATH, 404, self::refusal('notFound', 'There is no such subscription.'));
 
         $this->delete(self::PAGE.'?'.$trusted, ['etag' => self::DRAWN_TAG])
-            ->assertRedirect(url('/admin/plugins/PluginId00000000000001'))->assertSessionHas(AdminFeedback::DONE, 'The webhook was removed. Nothing more is sent to its URL.');
+            ->assertRedirect(url('/admin/plugins/PluginId00000000000001'))->assertSessionHas(AdminFeedback::DONE, 'Webhook deleted');
         $this->delete(self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode('https://elsewhere.example/admin/plugins'), ['etag' => self::DRAWN_TAG])->assertRedirect(url('/admin/webhooks'));
         $this->delete(self::PAGE.'?'.$trusted, ['etag' => self::DRAWN_TAG])
             ->assertRedirect(url(self::PAGE).'?'.$trusted)->assertSessionHas('admin.refusal', ['code' => 'notFound', 'message' => 'There is no such subscription.', 'fields' => []]);

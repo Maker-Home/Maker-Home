@@ -15,7 +15,7 @@ use Tests\TestCase;
 /**
  * A form opens in a modal only where it has five fields or fewer, and every record that has a page of
  * its own is edited on that page, under the record head, stepping through its list (docs/codingStandards.md,
- * Pages). Every view and every route is walked, comments removed, and six rules are held:
+ * Pages). Every view and every route is walked, comments removed, and seven rules are held:
  * - A. A modal holds five fields or fewer. Every view, not a component's nor the kit's, that writes
  *   `<x-modal-page>` or marks an element `data-mh-modal-body` by hand is counted, and one of more than
  *   five fields fails. The failure prints every form's count.
@@ -48,6 +48,13 @@ use Tests\TestCase;
  *   its `line`, includes followed, writes that form or a button that sends it by its form attribute
  *   (`<button>`, `<x-button>` or `<x-dropdown.item>` not of the type button or reset, an `<input>` of the
  *   type submit or image, or an `<x-confirm-action>` given that form). It has no list of what is not moved.
+ * - G. No card holds an open form. On a record's page, includes followed, a card (`<x-card>`) that stands
+ *   outside the form its head names is a card of attached records, and it fails where it holds a
+ *   `<form>` sent by any method but GET that holds a field: an `<input>` that is not hidden or a button,
+ *   a `<select>`, a `<textarea>`, or a field of the kit (FIELD_COMPONENTS). `<x-confirm-action>` writes its
+ *   own form and is not read. It fails too where its Add, a link or `<x-button>` whose words begin with
+ *   Add, leads to a page without opening it in the modal (`modal`, `data-mh-modal`): Add opens its form in
+ *   the modal or posts with no fields. It has no list of what is not moved.
  *
  * How a form's fields are counted (Tests\Support\FormFieldCount):
  * 1. The views read are the form's view and every view it includes, each read once, at its first place,
@@ -76,6 +83,9 @@ use Tests\TestCase;
 #[Group('rules')]
 final class RecordPagesTest extends TestCase
 {
+    /** The fields of the kit that a form holds, as rule G reads them. */
+    private const array FIELD_COMPONENTS = ['x-field', 'x-choices', 'x-pills-field', 'x-photo-field', 'x-repeater', 'x-who-can-come', 'x-permissions'];
+
     /** The most fields a form that opens in a modal writes. */
     private const int MOST_IN_A_MODAL = 5;
 
@@ -350,6 +360,35 @@ final class RecordPagesTest extends TestCase
         $this->assertSame([], $this->sentBeforeTheTwin('kept.blade.php', $sample), 'A button of another form, and buttons after the twin, keep the rule.');
         $this->assertNotSame([], $heads, 'The walk finds the record heads that name a form.');
         $this->assertSame([], $faults, "A button that sends a record's form stands before Save's twin, so Enter in a field would press it:\n".implode("\n", $faults));
+    }
+
+    public function test_a_card_of_attached_records_holds_no_open_form(): void
+    {
+        $views = ViewMarkup::views(resource_path('views'));
+        [$pages] = $this->recordPages($views);
+        $faults = [];
+        foreach (array_keys($pages) as $path) {
+            $head = $this->recordHead($path, $views);
+            $form = $head === null ? null : ViewMarkup::attribute($head, 'form');
+            $formId = $form === null ? null : $this->value($form['value'], $form['bound'], ViewMarkup::imports($views[$path]));
+            foreach ($this->withIncludes($path, $views) as $file => $blade) {
+                foreach ($this->openFormsOnCards($blade, $formId) as $fault) {
+                    $faults[] = "{$path}, in {$file}: {$fault}";
+                }
+            }
+        }
+
+        $this->assertSame([], array_values(array_unique($faults)), 'Each of these cards of attached records holds an open form, or an Add that is not a modal or a press with no fields.');
+        $this->assertSame([], $this->openFormsOnCards(<<<'BLADE'
+            <x-card title="Pictures"><x-slot:actions><x-button small :href="route('a')" modal target="p">Add picture</x-button></x-slot:actions>
+            <form method="post" action="/first"><x-record-tag :etag="$tag" /><x-button small>Make first</x-button></form>
+            <x-confirm-action label="Remove" :action="route('b')" target="p" /><form method="get" action="/find"><input type="search" name="q"></form></x-card>
+            BLADE, null), 'A press with no fields, a confirm box and a search pass.');
+        $this->assertCount(2, $this->openFormsOnCards(<<<'BLADE'
+            <x-card title="Pictures"><x-button :href="route('a')">Add picture</x-button>
+            <form method="post" enctype="multipart/form-data" action="/add"><x-field type="file" field="picture" label="Picture" /><x-button>Add</x-button></form></x-card>
+            <form id="itemForm" method="post"><x-card title="Details"><x-field field="name" label="Name" /></x-card></form>
+            BLADE, 'itemForm'), 'An open form on a card and an Add that leads away fail; the record\'s own form does not.');
     }
 
     public function test_the_count_follows_its_rule_and_finds_the_forms_that_open_in_a_modal(): void
@@ -635,6 +674,59 @@ final class RecordPagesTest extends TestCase
         }
 
         return null;
+    }
+
+    /**
+     * What breaks rule G in a view: each form with a field, and each Add that leads away, inside a card
+     * that stands outside the record's form.
+     *
+     * @param  string  $blade  The view, its comments removed.
+     * @param  ?string  $formId  The id of the form the page's head names; null for none.
+     * @return list<string>
+     */
+    private function openFormsOnCards(string $blade, ?string $formId): array
+    {
+        $inside = $formId === null ? null : $this->insideForm($formId, $blade);
+        if ($inside !== null && $inside !== '') {
+            $blade = str_replace($inside, str_repeat(' ', strlen($inside)), $blade);
+        }
+        $tags = ViewMarkup::tags($blade);
+        $imports = ViewMarkup::imports($blade);
+        $faults = [];
+        $cards = 0;
+        foreach ($tags as $index => $tag) {
+            if ($tag['name'] === 'x-card' && ! $tag['selfClosing']) {
+                $cards += $tag['closing'] ? -1 : 1;
+
+                continue;
+            }
+            if ($cards <= 0 || $tag['closing']) {
+                continue;
+            }
+            if ($tag['name'] === 'form' && strtolower(ViewMarkup::attribute($tag['attributes'], 'method')['value'] ?? 'get') !== 'get') {
+                $fields = 0;
+                foreach (array_slice($tags, $index + 1) as $later) {
+                    if ($later['name'] === 'form' && $later['closing']) {
+                        break;
+                    }
+                    $type = strtolower(ViewMarkup::attribute($later['attributes'], 'type')['value'] ?? 'text');
+                    if (! $later['closing'] && (in_array($later['name'], ['select', 'textarea', ...self::FIELD_COMPONENTS], true)
+                        || ($later['name'] === 'input' && ! in_array($type, ['hidden', 'submit', 'button', 'image', 'reset'], true)))) {
+                        $fields++;
+                    }
+                }
+                if ($fields > 0) {
+                    $faults[] = 'a form with '.$fields.' field'.($fields === 1 ? '' : 's').' stands open on a card';
+                }
+            }
+            $words = in_array($tag['name'], ['a', 'x-button'], true) ? (ViewMarkup::content($blade, $tags, $index, $imports) ?? '') : '';
+            if (preg_match('/^\s*\+?\s*Add\b/', $words) === 1 && preg_match('/\s:?href=/', $tag['attributes']) === 1
+                && preg_match('/\s(?:modal|data-mh-modal)(?=[\s>=\/]|$)/', ' '.$tag['attributes']) !== 1) {
+                $faults[] = "its Add, \"{$words}\", leads to a page and opens no modal";
+            }
+        }
+
+        return $faults;
     }
 
     /**

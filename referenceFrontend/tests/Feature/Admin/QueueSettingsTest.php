@@ -162,7 +162,7 @@ final class QueueSettingsTest extends AdminTestCase
                 ['pluginId' => '', 'place' => ''],
                 ['pluginId' => self::PLUGIN, 'place' => 'second place'],
             ],
-        ])->assertRedirect('http://localhost/admin/queues/securityEvents/settings')->assertSessionHas('admin.done', 'The list\'s settings were saved.');
+        ])->assertRedirect('http://localhost/admin/queues/securityEvents/settings')->assertSessionHas('admin.done', 'Settings saved');
 
         $this->assertSame([
             'roleIds' => [self::BOARD, self::HELPERS],
@@ -210,7 +210,7 @@ final class QueueSettingsTest extends AdminTestCase
         self::assertNothingInline($confirm);
 
         $this->post('/admin/queues/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => $drawn, 'noRoleConfirmed' => '1'])
-            ->assertRedirect('http://localhost/admin/queues/securityEvents/settings')->assertSessionHas('admin.done', 'The list\'s settings were saved.');
+            ->assertRedirect('http://localhost/admin/queues/securityEvents/settings')->assertSessionHas('admin.done', 'Settings saved');
 
         $this->assertSame(['roleIds' => []], $this->api->callsTo('PATCH', self::QUEUE)[0]['body']);
         $this->assertSame(self::TAG, $this->api->callsTo('PATCH', self::QUEUE)[0]['headers']['If-Match'] ?? null);
@@ -257,7 +257,7 @@ final class QueueSettingsTest extends AdminTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/queues/securityEvents/settings');
 
         $this->assertStringContainsString('data-testid="queueSettings-securityEvents"', InPlace::part($list, ListQueueSettings::LIST));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The list&#039;s settings were saved.</div>', $list);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Settings saved</div>', $list);
         $this->assertStringContainsString('data-mh-target="'.ShowQueue::ITEMS.'"', (string) $this->get('/admin/queues/securityEvents')->getContent(), 'The queue\'s own page names its items for the modal.');
     }
 

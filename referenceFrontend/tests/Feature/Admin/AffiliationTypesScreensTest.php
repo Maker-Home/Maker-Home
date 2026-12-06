@@ -77,7 +77,7 @@ final class AffiliationTypesScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', self::TYPES, 201, self::type('student', 'Student'));
 
         $this->post('/admin/affiliationTypes', ['name' => 'Student', 'idempotencyKey' => str_repeat('b', 32)])
-            ->assertRedirect('http://localhost/admin/affiliationTypes')->assertSessionHas('admin.done', 'The affiliation type was added.');
+            ->assertRedirect('http://localhost/admin/affiliationTypes')->assertSessionMissing('admin.done');
 
         $sent = $this->api->callsTo('POST', self::TYPES);
         $this->assertSame([['name' => 'Student']], array_column($sent, 'body'));

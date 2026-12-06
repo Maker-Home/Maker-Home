@@ -65,6 +65,6 @@ final readonly class DeclineAppeal
             return $this->outcome->refused($request, $declined, 'declineNoShowAppeal', NoShowForms::DECLINE_APPEAL, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, self::DONE);
+        return $this->outcome->shown($request, $backTo, ShowAppeal::WHOLE);
     }
 }

@@ -63,6 +63,6 @@ final readonly class SetItemClass
             return $this->outcome->refused($request, $set, 'setItemTaxClass', ShowSetItemClass::FORM, $backTo, ['itemId' => $itemId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.taxes.index'), $key === null ? 'The item\'s lines are taxed as extra services are.' : 'The item\'s lines are set apart in their own class.');
+        return $this->outcome->done($request, $this->urls->route('admin.taxes.index'), 'Tax class set');
     }
 }

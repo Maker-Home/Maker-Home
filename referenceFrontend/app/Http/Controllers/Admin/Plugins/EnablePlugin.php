@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Plugins;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PluginState;
 use App\Services\Admin\IntegrationScreenAnswers;
-use App\Support\Admin\IntegrationWords;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\ReauthenticationFor;
 use App\Support\Admin\RecordTags;
@@ -48,11 +46,11 @@ final readonly class EnablePlugin
             return $this->answers->untagged('enablePlugin', $page, [RecordTags::FIELD => '']);
         }
 
-        return $this->answers->settle(
+        return $this->answers->settleShown(
             $this->api->enablePlugin($pluginId, $etag),
             'enablePlugin',
             $page,
-            IntegrationWords::pluginStateDone(PluginState::InUse),
+            ShowPlugin::STATE,
             new ReauthenticationFor(['pluginId' => $pluginId], $request),
             [RecordTags::FIELD => $etag],
         );

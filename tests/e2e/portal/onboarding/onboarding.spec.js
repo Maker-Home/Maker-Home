@@ -43,7 +43,7 @@ test('a person found by name has their ID checked with the legal name corrected 
     await check.getByLabel('Document type').selectOption('drivingLicense');
     await check.getByRole('button', { name: 'Save' }).click();
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('notices')).toContainText('ID check recorded.');
+    await expect(page.getByTestId('notices')).toContainText('ID check recorded');
     await expect(page.getByTestId('onboardingLegalName')).toHaveText(`Legal name: ${name} Corrected`);
     await expect(page.getByTestId('stepIdentityLine')).toHaveText(/^ID checked at \d{1,2}:\d{2} by .+ · Driving license$/);
 
@@ -53,7 +53,7 @@ test('a person found by name has their ID checked with the legal name corrected 
     await photo.getByLabel('Private photo').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PIXEL });
     await photo.getByRole('button', { name: 'Save' }).click();
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('notices')).toContainText('Photo saved.');
+    await expect(page.getByTestId('notices')).toContainText('Photo saved');
     await expect(page.getByTestId('onboardingPicture')).toBeVisible();
     await expect(page.getByTestId('stepPhotoLine')).toHaveText(/^Photo taken at \d{1,2}:\d{2} by .+$/);
     await checkNoSidewaysScroll(page);

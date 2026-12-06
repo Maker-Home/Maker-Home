@@ -47,10 +47,10 @@ test.describe('at 390 pixels', () => {
         await checkNoSidewaysScroll(page);
 
         await taught.getByTestId('markNotActive').click();
-        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Marked not active');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Status saved');
         await expect(taught.getByTestId('courseNotActive')).toHaveText('Not active');
         await taught.getByTestId('markActive').click();
-        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Marked active');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Status saved');
         await expect(taught.getByTestId('courseActive')).toHaveText('Active');
 
         await openPage(page, `/portal/teaching/offers/new?courseId=${course.publicId}`);

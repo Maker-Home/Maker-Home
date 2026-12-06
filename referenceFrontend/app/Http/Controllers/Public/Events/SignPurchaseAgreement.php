@@ -29,7 +29,7 @@ final readonly class SignPurchaseAgreement
     public const string FORM = 'signPurchaseAgreement';
 
     /** What the panel says once it is signed. */
-    public const string DONE = 'Signed.';
+    public const string DONE = 'Agreement signed';
 
     /**
      * @param  ApiClient  $api  The API, with no person's token for a visitor.
@@ -59,7 +59,7 @@ final readonly class SignPurchaseAgreement
         $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
         $secret = $this->held->secretOf($eventId, $purchaseId);
         if ($secret === null) {
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->shown($request, $backTo, NonmemberSide::PART);
         }
         $page = $this->urls->route('events.purchaseAgreement', ['eventId' => $eventId, 'purchaseId' => $purchaseId, 'documentId' => $documentId, 'versionNumber' => $versionNumber, 'attendee' => $attendee]);
         $signed = $this->api->signPurchaseAgreement(

@@ -22,10 +22,11 @@ use App\ApiClient\SetPurchaseDonationRequest;
 use App\ApiClient\SetPurchaseDonationRequestAmount;
 use App\ApiClient\StartEventPurchaseRequest;
 use App\ApiClient\WalkInCodeInput;
-use App\Services\Admin\AdminFeedback;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
@@ -84,10 +85,11 @@ use Illuminate\Http\Request;
  * the code and the donation are set on the purchase before its checkout, and the checkout is for the
  * `amountDue` of the last answer ({@see self::withAnotherCard()}).
  */
+#[AnswersWith(PageReason::Payment)]
 final readonly class RegisterForEvent
 {
     /** What the panel says once the server has registered everyone and nothing is left to pay. */
-    public const string DONE = 'You are registered.';
+    public const string DONE = 'Registration confirmed';
 
     /** The code the panel's refusal carries where the card was not charged. */
     public const string NOT_CHARGED = 'cardNotCharged';
@@ -104,7 +106,6 @@ final readonly class RegisterForEvent
      * @param  FormOutcome  $outcome  Back to the event's page.
      * @param  UrlGenerator  $urls  The event's page.
      * @param  ChargeWait  $charges  The wait for the charge ordered.
-     * @param  AdminFeedback  $feedback  Where the panel's words of the charge are kept for the page.
      * @param  HeldPurchases  $held  The seat held for a card that is not saved.
      * @param  PayForEventPurchase  $pay  The checkout of that seat.
      * @param  WalkInCodes  $walkIns  The event walk-in code kept for the event, which the calls carry.
@@ -117,7 +118,6 @@ final readonly class RegisterForEvent
         private FormOutcome $outcome,
         private UrlGenerator $urls,
         private ChargeWait $charges,
-        private AdminFeedback $feedback,
         private HeldPurchases $held,
         private PayForEventPurchase $pay,
         private WalkInCodes $walkIns,
@@ -156,10 +156,7 @@ final readonly class RegisterForEvent
         // other people, the page is drawn again with the amount for them, and nothing is sent.
         if ($shown !== null) {
             if ($this->pricedFor($request, $token->person->id) !== self::sorted($coming)) {
-                $this->feedback->refused(new ShownRefusal(RefusalCode::PriceChanged->value, self::PARTY_PRICED), MemberSide::REGISTER_FORM);
-                $request->flashExcept(['_token']);
-
-                return new RedirectResponse($backTo, 303);
+                return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::PriceChanged->value, self::PARTY_PRICED), MemberSide::REGISTER_FORM, $backTo);
             }
             $expected = AmountShown::sent($shown);
         }
@@ -367,21 +364,18 @@ final readonly class RegisterForEvent
         if ($outcome->waiting() && $outcome->chargeId !== null) {
             $this->charges->remember($eventId, $outcome->chargeId);
 
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->to($backTo);
         }
         $this->charges->forget($eventId);
         if ($outcome->words !== null) {
-            $this->feedback->refused(new ShownRefusal(self::NOT_CHARGED, $outcome->words), MemberSide::REGISTER_FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, new ShownRefusal(self::NOT_CHARGED, $outcome->words), MemberSide::REGISTER_FORM, $backTo);
         }
 
         if ($outcome->state === ChargeOutcome::TAKEN_STATE) {
             return $this->outcome->done($request, $backTo, self::DONE);
         }
 
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->to($backTo);
     }
 
     /**

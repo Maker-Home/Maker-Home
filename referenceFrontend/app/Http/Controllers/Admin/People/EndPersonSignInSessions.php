@@ -46,6 +46,6 @@ final readonly class EndPersonSignInSessions
             return $this->outcome->refused($request, $ended, 'endAllSignInSessions', PersonSignIns::FORM, $backTo, ['personId' => $personId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'They are signed out everywhere.');
+        return $this->outcome->shown($request, $backTo, ShowPerson::SIGN_INS);
     }
 }

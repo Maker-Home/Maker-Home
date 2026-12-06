@@ -10,7 +10,9 @@ use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -29,6 +31,7 @@ use Illuminate\Http\Request;
  * again are each answered with the first membership and assign no second one (API-4, R64). A payment choice
  * that is neither of the two cannot be sent, and is answered here as the API answers a malformed field.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class AssignMembership
 {
     /** The form's name on its page. */
@@ -82,6 +85,6 @@ final readonly class AssignMembership
         // The membership's page goes back to the person's, as it was opened, so the sentence is drawn there whole.
         $page = OpenedFrom::on($request, $this->urls->route('admin.memberships.show', ['membershipId' => $assigned->id]), $this->urls->route('admin.people.show', ['personId' => $personId], false));
 
-        return $this->outcome->done($request, $page, 'The membership was assigned.');
+        return $this->outcome->to($page);
     }
 }

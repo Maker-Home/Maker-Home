@@ -33,7 +33,7 @@ test('a client is registered in a modal with its secret shown once, changed on i
     await page.getByLabel('Redirect URIs').fill('https://app.example.org/signedIn\nhttps://app.example.org/reauthenticated');
     await page.getByTestId('recordHead').getByTestId('save').click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The app was saved.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('App saved');
     await expect(page.getByLabel('Redirect URIs')).toHaveValue(/https:\/\/app\.example\.org\/reauthenticated/);
 
     await page.getByTestId('more').click();

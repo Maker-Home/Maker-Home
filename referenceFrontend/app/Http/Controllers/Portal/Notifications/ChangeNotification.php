@@ -13,7 +13,6 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
-use App\Support\Portal\NoticeWords;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -70,7 +69,7 @@ final readonly class ChangeNotification
             return $this->outcome->refused($request, $changed, 'changePersonNotificationPreference', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('portal.notifications'), NoticeWords::saved($changed->notificationKey, $changed->wanted ? $changed->chosenChannels : []));
+        return $this->outcome->done($request, $this->urls->route('portal.notifications'), 'Notification saved');
     }
 
     /**

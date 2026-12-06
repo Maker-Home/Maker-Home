@@ -31,6 +31,6 @@ final readonly class RemoveEventInstructor
      */
     public function __invoke(Request $request, string $eventId, string $personId): RedirectResponse
     {
-        return $this->list->change($request, $eventId, static fn (array $now): array => array_values(array_filter($now, static fn (string $id): bool => $id !== $personId)), self::DONE);
+        return $this->list->change($request, $eventId, static fn (array $now): array => array_values(array_filter($now, static fn (string $id): bool => $id !== $personId)), ShowEvent::INSTRUCTORS);
     }
 }

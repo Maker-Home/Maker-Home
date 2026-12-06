@@ -14,10 +14,10 @@ use App\ApiClient\EventCheckIn;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\ApiClient\Registrant;
 use App\ApiClient\SetRegistrationCompletionRequest;
 use App\Contracts\RandomSource;
 use App\Enums\ScanTone;
+use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
@@ -244,7 +244,7 @@ final readonly class RosterActions
             $this->early->remember($meetingId);
         }
         if ($answer instanceof EventCheckIn) {
-            return $this->outcome->done($request, $backTo, self::accepted($answer)[0]);
+            return $this->outcome->shown($request, $backTo, ShowTeachingCard::ROSTER);
         }
 
         return $this->after($request, $answer, 'checkInRegistration', self::form('checkIn', $registrationId), $backTo);
@@ -273,7 +273,7 @@ final readonly class RosterActions
         $credential = FormInput::text($request, self::CREDENTIAL);
         if ($credential === '' && EarlyCheckIns::confirming($request)) {
             $this->early->remember($meetingId);
-            $this->feedback->keep(self::SCANNED, ['answer' => self::SCAN_AGAIN, 'tone' => ScanTone::Warning->value, 'notRegistered' => null]);
+            $this->outcome->keep(self::SCANNED, ['answer' => self::SCAN_AGAIN, 'tone' => ScanTone::Warning->value, 'notRegistered' => null]);
 
             return new RedirectResponse($backTo, 303);
         }
@@ -284,7 +284,7 @@ final readonly class RosterActions
         [$words, $tone] = $answer instanceof EventCheckIn ? self::accepted($answer) : $this->refused($answer);
         $notRegistered = $answer instanceof Refusal && $answer->error->code === RefusalCode::NotRegistered->value;
         $tooEarly = $answer instanceof Refusal && $answer->error->code === RefusalCode::TooEarly->value;
-        $this->feedback->keep(self::SCANNED, ['answer' => $words, 'tone' => $tone->value, 'notRegistered' => $notRegistered ? '1' : null, 'tooEarly' => $tooEarly ? '1' : null]);
+        $this->outcome->keep(self::SCANNED, ['answer' => $words, 'tone' => $tone->value, 'notRegistered' => $notRegistered ? '1' : null, 'tooEarly' => $tooEarly ? '1' : null]);
 
         return new RedirectResponse($backTo, 303);
     }
@@ -336,15 +336,10 @@ final readonly class RosterActions
             return $this->after($request, $answer, 'changeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt);
         }
         if (is_int($guests) && $sheetAt !== null && FormInput::sent($request, self::FROM_SHEET) === '1') {
-            return new RedirectResponse($sheetAt, 303);
+            return $this->outcome->to($sheetAt);
         }
-        $done = match (true) {
-            is_bool($late) => self::markedLine($answer->person->name, self::MARK_LATE, $late),
-            is_bool($leftEarly) => self::markedLine($answer->person->name, self::MARK_LEFT_EARLY, $leftEarly),
-            default => null,
-        };
 
-        return $done === null ? new RedirectResponse($backTo, 303) : $this->outcome->done($request, $backTo, $done);
+        return $this->outcome->shown($request, $backTo, ShowTeachingCard::ROSTER);
     }
 
     /**
@@ -363,7 +358,7 @@ final readonly class RosterActions
             return $this->untagged($request, 'removeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt);
         }
 
-        return $this->after($request, $this->api->removeEventCheckIn($checkInId, $etag), 'removeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt, static fn (): string => self::UNDONE);
+        return $this->after($request, $this->api->removeEventCheckIn($checkInId, $etag), 'removeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt);
     }
 
     /**
@@ -377,8 +372,7 @@ final readonly class RosterActions
      */
     public function markNoShow(Request $request, string $registrationId, string $meetingId, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
-        return $this->after($request, $this->api->markRegistrationNoShow($registrationId, $meetingId), 'markRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt,
-            static fn (Registrant $marked): string => self::markedLine($marked->person->name, self::MARK_NO_SHOW, true));
+        return $this->after($request, $this->api->markRegistrationNoShow($registrationId, $meetingId), 'markRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
     }
 
     /**
@@ -392,8 +386,7 @@ final readonly class RosterActions
      */
     public function clearNoShow(Request $request, string $registrationId, string $meetingId, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
-        return $this->after($request, $this->api->clearRegistrationNoShow($registrationId, $meetingId), 'clearRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt,
-            static fn (Registrant $cleared): string => self::markedLine($cleared->person->name, self::MARK_NO_SHOW, false));
+        return $this->after($request, $this->api->clearRegistrationNoShow($registrationId, $meetingId), 'clearRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
     }
 
     /**
@@ -420,8 +413,7 @@ final readonly class RosterActions
             return $this->outcome->refused($request, $answer, 'setRegistrationCompletion', self::form('completion', $registrationId), $formAt);
         }
 
-        return $this->after($request, $answer, 'setRegistrationCompletion', self::form('completion', $registrationId), $backTo, null,
-            static fn (Registrant $marked): string => self::markedLine($marked->person->name, self::MARK_COMPLETED, true));
+        return $this->after($request, $answer, 'setRegistrationCompletion', self::form('completion', $registrationId), $backTo);
     }
 
     /**
@@ -447,8 +439,7 @@ final readonly class RosterActions
             return $this->outcome->refused($request, $answer, 'setRegistrationCompletion', $form, $formAt);
         }
 
-        return $this->after($request, $answer, 'setRegistrationCompletion', $form, $backTo, null,
-            static fn (Registrant $marked): string => self::markedLine($marked->person->name, self::MARK_NOT_COMPLETED, true));
+        return $this->after($request, $answer, 'setRegistrationCompletion', $form, $backTo);
     }
 
     /**
@@ -467,8 +458,7 @@ final readonly class RosterActions
         }
         $mark = $request->request->get(self::UNDOING) === self::UNDOING_NOT_COMPLETED ? self::MARK_NOT_COMPLETED : self::MARK_COMPLETED;
 
-        return $this->after($request, $this->api->clearRegistrationCompletion($registrationId, $etag), 'clearRegistrationCompletion', self::form('completion', $registrationId), $backTo, null,
-            static fn (Registrant $cleared): string => self::markedLine($cleared->person->name, $mark, false));
+        return $this->after($request, $this->api->clearRegistrationCompletion($registrationId, $etag), 'clearRegistrationCompletion', self::form('completion', $registrationId), $backTo);
     }
 
     /**
@@ -492,7 +482,7 @@ final readonly class RosterActions
             return $this->outcome->refused($request, $answer, 'submitEventAttendance', self::SUBMIT_FORM, $backTo);
         }
 
-        return $done === null ? new RedirectResponse($doneTo, 303) : $this->outcome->done($request, $doneTo, $done);
+        return $done === null ? $this->outcome->to($doneTo) : $this->outcome->done($request, $doneTo, $done);
     }
 
     /**
@@ -523,9 +513,8 @@ final readonly class RosterActions
      * @param  string  $form  The form's name.
      * @param  string  $backTo  The page's address.
      * @param  ?string  $sheetAt  The person's sheet; null for none.
-     * @param  ?\Closure(mixed): string  $done  What the page says once it is done, from the answer; null for nothing.
      */
-    private function after(Request $request, object|true $answer, string $operation, string $form, string $backTo, ?string $sheetAt = null, ?\Closure $done = null): RedirectResponse
+    private function after(Request $request, object|true $answer, string $operation, string $form, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
         if ($answer instanceof Refusal) {
             $fromSheet = $sheetAt !== null && FormInput::sent($request, self::FROM_SHEET) === '1';
@@ -533,7 +522,7 @@ final readonly class RosterActions
             return $this->outcome->refused($request, $answer, $operation, $form, $fromSheet ? $sheetAt : $backTo);
         }
 
-        return $done === null ? new RedirectResponse($backTo, 303) : $this->outcome->done($request, $backTo, $done($answer));
+        return $this->outcome->shown($request, $backTo, ShowTeachingCard::ROSTER);
     }
 
     /**

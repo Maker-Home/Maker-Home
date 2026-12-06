@@ -39,11 +39,11 @@ final readonly class RefuseIncomingWebhook
      */
     public function __invoke(Request $request, string $incomingWebhookId): RedirectResponse
     {
-        return $this->answers->settle(
+        return $this->answers->settleShown(
             $this->api->refuseIncomingWebhook($incomingWebhookId),
             'refuseIncomingWebhook',
             $this->urls->route('admin.incomingWebhooks.show', ['incomingWebhookId' => $incomingWebhookId, ...OpenedFrom::kept($request)]),
-            'The message was given up. Later messages about the same record no longer wait for it.',
+            ShowIncomingWebhook::PARTS,
         );
     }
 }

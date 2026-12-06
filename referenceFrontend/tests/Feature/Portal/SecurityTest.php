@@ -166,7 +166,7 @@ final class SecurityTest extends PortalTestCase
         $this->delete('/portal/security/sessions/'.$other)->assertRedirect('http://localhost/portal/security');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$other));
-        $this->get('/portal/security')->assertSee('That device is signed out.')->assertDontSee('The session was ended.');
+        $this->get('/portal/security')->assertSee('Session ended')->assertDontSee('The session was ended.');
         $this->assertNotNull(session(SessionSignInStore::GRANT));
     }
 
@@ -380,7 +380,7 @@ final class SecurityTest extends PortalTestCase
         $this->delete('/portal/security/personalTokens/'.$token)->assertRedirect('http://localhost/portal/security');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/people/'.$this->personId.'/personalTokens/'.$token));
-        $this->get('/portal/security')->assertSee('The token was revoked. It no longer works.');
+        $this->get('/portal/security')->assertSee('Token revoked');
     }
 
     public function test_a_token_the_api_will_not_read_is_the_refusal_page(): void
@@ -436,7 +436,7 @@ final class SecurityTest extends PortalTestCase
         $this->delete('/portal/security/badgeEnrollments/'.$phone)->assertRedirect('http://localhost/portal/security');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', $path));
-        $this->get('/portal/security')->assertSee('The phone was revoked. Its badge no longer works.');
+        $this->get('/portal/security')->assertSee('Phone revoked');
     }
 
     public function test_a_refused_revoke_comes_back_in_the_apis_words(): void

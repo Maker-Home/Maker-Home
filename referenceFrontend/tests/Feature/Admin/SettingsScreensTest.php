@@ -108,7 +108,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $sent = $this->sent('PUT', '/api/v1/organization/logo');
         $this->assertCount(1, $sent);
         $this->assertSame($bytes, $sent[0]->body(), 'The bytes go to the API as they were chosen.');
-        $this->assertSame('The logo was set.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_a_file_the_server_refuses_is_said_in_the_card_in_its_words_and_nothing_else_is_lost(): void
@@ -140,7 +140,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
 
         $this->assertCount(1, $this->sent('DELETE', '/api/v1/organization/logo'));
-        $this->assertSame('The logo was removed.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_a_value_reads_in_words_with_the_unit_its_key_names(): void

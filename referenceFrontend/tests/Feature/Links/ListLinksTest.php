@@ -131,7 +131,7 @@ final class ListLinksTest extends AdminScreenTestCase
         $this->post('/lists/confirmations/'.$this->requestId)->assertRedirect('/lists/confirmations/'.$this->requestId);
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/addressSubscriptions/confirm'));
-        $this->get('/lists/confirmations/'.$this->requestId)->assertSeeText('You are subscribed to Sample news. Thank you.')->assertDontSee('Confirm my sign-up');
+        $this->get('/lists/confirmations/'.$this->requestId)->assertSeeText('Subscription confirmed')->assertDontSee('Confirm my sign-up');
         $this->assertSame([], (array) session(LinkTokens::SESSION), 'The link\'s work is done, so its token is dropped.');
     }
 
@@ -186,7 +186,7 @@ final class ListLinksTest extends AdminScreenTestCase
 
         $this->assertSame(['subscribed' => [], 'unsubscribedFromEveryList' => true], $this->api->callsTo('PUT', '/api/v1/addressSubscriptions')[0]['body']);
         $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, ['etag' => '"r22344530271854d9e79be55caa618ee1"', 'address' => 'someone@example.org', 'unsubscribedFromEveryList' => true, 'lists' => []]);
-        $this->get('/lists/addresses/'.$this->addressId)->assertSeeText('someone@example.org left every list.');
+        $this->get('/lists/addresses/'.$this->addressId)->assertSeeText('Subscriptions saved');
     }
 
     public function test_saving_the_choices_in_place_redraws_the_card_and_says_so(): void
@@ -206,7 +206,7 @@ final class ListLinksTest extends AdminScreenTestCase
         $card = InPlace::part($html, ShowAddressSubscriptions::PART);
         $this->assertMatchesRegularExpression('#value="'.A::id('classes').'"\s+checked#', $card);
         $this->assertStringContainsString('data-mh-target="'.ShowAddressSubscriptions::PART.'" data-testid="addressListsForm"', $card, 'The form is drawn again in the card, naming it.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Your choices were saved.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Subscriptions saved</div>', $html);
         $this->assertStringNotContainsString('data-mh-notice', $card, 'What was done is the notice, outside the card.');
     }
 

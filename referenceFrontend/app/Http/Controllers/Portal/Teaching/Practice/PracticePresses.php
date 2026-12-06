@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching\Practice;
 
+use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
+use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PracticeClass;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -21,10 +24,14 @@ final readonly class PracticePresses
     /**
      * @param  PracticeClass  $practice  The practice class.
      * @param  UrlGenerator  $urls  The card's address.
+     * @param  FormOutcome  $outcome  Back to the card, drawn again.
+     * @param  Request  $request  The press.
      */
     public function __construct(
         private PracticeClass $practice,
         private UrlGenerator $urls,
+        private FormOutcome $outcome,
+        private Request $request,
     ) {}
 
     /**
@@ -139,6 +146,6 @@ final readonly class PracticePresses
      */
     private function card(): RedirectResponse
     {
-        return new RedirectResponse($this->urls->route('portal.teaching.practice.card'), 303);
+        return $this->outcome->shown($this->request, $this->urls->route('portal.teaching.practice.card'), ShowTeachingCard::ROSTER);
     }
 }

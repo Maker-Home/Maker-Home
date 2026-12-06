@@ -9,7 +9,6 @@ use App\ApiClient\ChangeCourseTextRequest;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Courses\CoursePictureInput;
 use App\Http\Controllers\Admin\Events\EventPictureInput;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -45,7 +44,6 @@ final readonly class ChangeCourseText
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The page, and where a save lands.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  The refusal of the picture, for the page.
      * @param  RefusalsForPeople  $refusals  A refusal of the picture as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the picture chosen.
      */
@@ -53,7 +51,6 @@ final readonly class ChangeCourseText
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private FileUploads $uploads,
     ) {}
@@ -85,7 +82,7 @@ final readonly class ChangeCourseText
             $saved = $this->api->changeCourseText($courseId, new ChangeCourseTextRequest($description), $etag);
             if ($saved instanceof Refusal) {
                 $back = $this->outcome->refused($request, $saved, 'changeCourseText', self::FORM, $page);
-                $picture->chooseAgain($this->feedback, self::FORM);
+                $picture->chooseAgain($this->outcome, self::FORM);
 
                 return $back;
             }
@@ -93,15 +90,14 @@ final readonly class ChangeCourseText
         }
         $sent = $picture->sendPicture($courseId, $etag, $this->api, $this->refusals);
         if ($sent instanceof ShownRefusal) {
-            $this->feedback->refused($sent, self::FORM);
             if ($changed) {
-                $this->feedback->keep(EventPictureInput::OTHERS_SAVED, ['saved' => '1']);
+                $this->outcome->keep(EventPictureInput::OTHERS_SAVED, ['saved' => '1']);
             }
 
-            return new RedirectResponse($page, 303);
+            return $this->outcome->refusedShown($request, $sent, self::FORM, $page, []);
         }
 
-        return $this->outcome->done($request, $landing, $changed ? 'The course was changed.' : ($sent ?? 'Nothing was changed.'));
+        return $this->outcome->done($request, $landing, $changed || $sent !== null ? 'Course saved' : 'Nothing changed');
     }
 
     /**

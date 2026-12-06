@@ -163,7 +163,7 @@ final readonly class ChangeHardware
         }
         $shownName = $name !== null && is_string($name->name) ? $name->name : FormInput::text($request, self::DRAWN_NAME);
 
-        return $this->outcome->done($request, $form, $save->saved() ? $shownName.' was changed.' : 'Nothing was changed.');
+        return $this->outcome->done($request, $form, $save->saved() ? 'Hardware saved' : 'Nothing changed');
     }
 
     /**

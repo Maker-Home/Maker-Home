@@ -94,7 +94,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         $answer = $this->sendThroughReauthentication('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'), '/admin/roles/new', 'POST', '/admin/roles', $input, 'createRole', []);
 
-        $answer->assertRedirect('/admin/roles/'.A::id('helpers'))->assertSessionHas(AdminFeedback::DONE, 'The role was created.');
+        $answer->assertRedirect('/admin/roles/'.A::id('helpers'))->assertSessionMissing(AdminFeedback::DONE);
         $sent = $this->api->callsTo('POST', '/api/v1/roles')[1]['body'];
         $this->assertSame(['name' => 'Helpers', 'permissions' => $input['permissions']], $sent);
     }
@@ -185,7 +185,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $roleId = A::id('front');
         $this->api->answer('DELETE', '/api/v1/roles/'.$roleId, 204);
 
-        $this->delete('/admin/roles/'.$roleId, ['etag' => self::TAG])->assertRedirect('/admin/roles')->assertSessionHas(AdminFeedback::DONE, 'The role was deleted.');
+        $this->delete('/admin/roles/'.$roleId, ['etag' => self::TAG])->assertRedirect('/admin/roles')->assertSessionMissing(AdminFeedback::DONE);
     }
 
     public function test_the_catalogue_shows_every_permission_read_only_with_a_link_to_who_holds_it(): void
@@ -275,7 +275,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         $answer = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/givenRoles', 201, A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee'), '/admin/roles/people/'.$personId, 'POST', '/admin/roles/people/'.$personId, $input, 'giveRole', ['personId' => $personId]);
 
-        $answer->assertRedirect('/admin/roles/people/'.$personId)->assertSessionHas(AdminFeedback::DONE, 'The role was given.');
+        $answer->assertRedirect('/admin/roles/people/'.$personId)->assertSessionMissing(AdminFeedback::DONE);
         $this->assertSame(['roleId' => A::id('front'), 'endsAt' => '2030-06-01T22:00:00Z'], $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/givenRoles')[1]['body']);
     }
 
@@ -313,7 +313,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         $changed = $this->sendThroughReauthentication('PATCH', $path, 200, A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee'), '/admin/roles/people/'.$personId, 'PATCH', '/admin/roles/people/'.$personId.'/'.$givenRoleId, ['endsAt' => '', 'etag' => self::TAG], 'changeGivenRole', ['personId' => $personId, 'givenRoleId' => $givenRoleId]);
 
-        $changed->assertRedirect('/admin/roles/people/'.$personId)->assertSessionHas(AdminFeedback::DONE, 'The role was saved.');
+        $changed->assertRedirect('/admin/roles/people/'.$personId)->assertSessionHas(AdminFeedback::DONE, 'Role saved');
         $this->assertSame(['endsAt' => null], $this->api->callsTo('PATCH', $path)[1]['body']);
 
         $this->api->answer('DELETE', $path, 409, A::refusal('lastSystemAdmin', 'The last system admin cannot be removed.'));
@@ -580,7 +580,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         $answer = $this->sendThroughReauthentication('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam'), A::id('alex')]), '/admin/roles/holdings', 'PUT', '/admin/roles/shellAccess', $input, 'changeSetting', ['settingKey' => 'shellAccessPersonIds']);
 
-        $answer->assertRedirect('/admin/roles/holdings')->assertSessionHas(AdminFeedback::DONE, 'The list of who has access to the server was saved.');
+        $answer->assertRedirect('/admin/roles/holdings')->assertSessionHas(AdminFeedback::DONE, 'Server access saved');
         $this->assertEquals(['patch' => (object) [A::id('alex') => true, A::id('gone') => null]], $this->api->callsTo('PATCH', '/api/v1/settings/shellAccessPersonIds')[1]['body']);
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/shellAccessPersonIds'));
     }
@@ -617,11 +617,11 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('Employee', $parts['rolesHeld']);
         $this->assertStringContainsString('data-mh-target="'.ShowPersonRoles::HELD.'"', $parts['rolesHeld'], 'Change and End it name the same parts.');
         $this->assertStringContainsString('From System admin', $parts['mayList']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The role was given.</div>', $given);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The role was saved.</div>', $changed);
+        $this->assertStringNotContainsString('data-testid="done"', $given);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Role saved</div>', $changed);
         $this->assertStringContainsString('No roles.', InPlace::part($ended, 'rolesHeld'));
         $this->assertStringContainsString('No role gives them any permission.', InPlace::part($ended, 'mayList'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The role was ended.</div>', $ended);
+        $this->assertStringNotContainsString('data-testid="done"', $ended);
         $this->assertCount(1, $this->api->callsTo('POST', $path), 'The role is given once.');
         $this->assertCount(1, $this->api->callsTo('PATCH', $path.'/'.$givenRoleId), 'Its end is changed once.');
         $this->assertCount(1, $this->api->callsTo('DELETE', $path.'/'.$givenRoleId), 'It is ended once.');
@@ -657,7 +657,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('name="shellAccess[]" value="'.A::id('sam').'" checked', $card);
         $this->assertStringContainsString('data-mh-target="'.ListGivenRoles::SHELL.'"', $card);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The list of who has access to the server was saved.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Server access saved</div>', $html);
     }
 
     public function test_two_admins_saving_one_after_the_other_from_one_drawn_list_each_keep_their_change(): void

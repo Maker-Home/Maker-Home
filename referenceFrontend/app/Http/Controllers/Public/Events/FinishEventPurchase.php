@@ -52,7 +52,7 @@ final readonly class FinishEventPurchase
         $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
         $secret = $this->held->secretOf($eventId, $purchaseId);
         if ($secret === null) {
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->shown($request, $backTo, NonmemberSide::PART);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -63,6 +63,6 @@ final readonly class FinishEventPurchase
             return $this->outcome->refused($request, $completed, 'completePurchase', NonmemberSide::HELD_FORM, $backTo);
         }
 
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->shown($request, $backTo, NonmemberSide::PART);
     }
 }

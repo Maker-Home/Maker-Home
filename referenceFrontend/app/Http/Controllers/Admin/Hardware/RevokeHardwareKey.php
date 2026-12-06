@@ -56,6 +56,6 @@ final readonly class RevokeHardwareKey
         }
         $name = $revoked->hardware->name ?? $revoked->name;
 
-        return $this->outcome->done($request, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), $name.'\'s key is revoked. It stopped working at once. Set it up again to bring it back.');
+        return $this->outcome->shown($request, $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), ShowHardware::DETAILS);
     }
 }

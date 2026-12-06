@@ -101,11 +101,11 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
 
-        $this->from($page)->patch(self::PAGE, $drawn)->assertRedirect($page)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->from($page)->patch(self::PAGE, $drawn)->assertRedirect($page)->assertSessionHas('admin.done', 'Nothing changed');
         $this->assertSame([], $this->api->callsTo('PATCH', self::PLUGIN_PATH.'/settings'), 'The page sent as drawn sends nothing.');
         $changed = $drawn;
         $changed['settings']['batchSize'] = '25';
-        $this->from($page)->patch(self::PAGE, $changed)->assertRedirect($page)->assertSessionHas('admin.done', 'The settings were saved.');
+        $this->from($page)->patch(self::PAGE, $changed)->assertRedirect($page)->assertSessionHas('admin.done', 'Settings saved');
 
         $sent = $this->onlyCallTo('PATCH', self::PLUGIN_PATH.'/settings');
         $this->assertSame(['settings' => ['batchSize' => 25]], $sent['body']);
@@ -162,7 +162,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->reauthenticationAddressAnswered();
         $this->from($page)->patch(self::PAGE, $form)->assertRedirect($page);
         $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
-        $this->sendAgainAfterTheReauthentication('PATCH', self::PAGE)->assertRedirect($page)->assertSessionHas('admin.done', 'The settings were saved.');
+        $this->sendAgainAfterTheReauthentication('PATCH', self::PAGE)->assertRedirect($page)->assertSessionHas('admin.done', 'Settings saved');
 
         $this->assertFalse(str_contains($waiting, $key), 'The form waits for the dialog with nothing of the key in the clear.');
         $this->assertFalse(str_contains($cancelled, $key), 'Cancel puts nothing of the key back.');

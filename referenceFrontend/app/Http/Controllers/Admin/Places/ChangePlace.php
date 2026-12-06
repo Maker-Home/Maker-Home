@@ -163,7 +163,7 @@ final readonly class ChangePlace
         $rows = $manages && ! $tool ? self::requirementsToSet($request) : null;
         $facts = $manages && self::facts($request, $type, $areaSent) !== FormInput::text($request, self::DRAWN_FACTS);
         if ($lines === null && $hours === null && $rows === null && ! $facts) {
-            return $this->outcome->done($request, $backTo, 'Nothing was changed.');
+            return $this->outcome->done($request, $backTo, 'Nothing changed');
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -212,7 +212,7 @@ final readonly class ChangePlace
             }
         }
 
-        return $this->outcome->done($request, $backTo, PlaceWords::noun($type).' saved.');
+        return $this->outcome->done($request, $backTo, $type === HardwareLocationType::Tool ? 'Tool saved' : 'Area saved');
     }
 
     /**

@@ -31,13 +31,13 @@ final class WaitlistWords
     public const string OPEN = 'A seat is open. The first to sign up has it.';
 
     /** What a person reads once they joined, a visitor on the side, since the server gives a visitor no place in line. */
-    public const string JOINED = 'You are on the waiting list.';
+    public const string JOINED = 'Waitlist joined';
 
     /** The field of the join form that names the pricing level whose list is joined. */
     public const string LEVEL_FIELD = 'pricingLevelId';
 
     /** What a person reads once they left it. */
-    public const string LEFT = 'You left the waiting list.';
+    public const string LEFT = 'Waitlist left';
 
     /** How a time of day is written. */
     private const string TIME = 'g:i a';

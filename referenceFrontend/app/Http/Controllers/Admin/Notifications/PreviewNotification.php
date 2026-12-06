@@ -68,7 +68,7 @@ final readonly class PreviewNotification
         ));
         $kept = ChangeNotification::typed($wording);
         if (! $answer instanceof NotificationPreview) {
-            return $this->answers->settle($answer, 'previewNotification', $page, '', null, $kept, ChangeNotification::FORM);
+            return $this->answers->refused($answer, 'previewNotification', $page, null, $kept, ChangeNotification::FORM);
         }
         $this->outcome->keep(ShowNotification::PREVIEW, [
             'version' => NotificationVersions::name($answer->version),

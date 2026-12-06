@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Admin\Announcements;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -28,6 +30,7 @@ use Illuminate\Http\Response;
  * here too (`press` = {@see self::BACK}): it posts nothing, and draws the New page again with what was typed
  * and the same key.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class PostAnnouncement
 {
     /** The form's name on its page. */
@@ -72,6 +75,6 @@ final readonly class PostAnnouncement
             return $this->outcome->refused($request, $posted, 'postAnnouncement', self::FORM, $this->urls->route('admin.announcements.create'), []);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.announcements.show', ['announcementId' => $posted->id]), 'Posted.');
+        return $this->outcome->to($this->urls->route('admin.announcements.show', ['announcementId' => $posted->id]));
     }
 }

@@ -44,10 +44,10 @@ final readonly class TeachingTime
     public const string END_FORM = 'endClass';
 
     /** What the card says once Start class is taken. */
-    public const string STARTED = 'Class started.';
+    public const string STARTED = 'Class started';
 
     /** What the card says once End class is taken. */
-    public const string ENDED = 'Class ended.';
+    public const string ENDED = 'Class ended';
 
     /** What is said for a time not recorded once attendance is submitted. */
     private const string NOT_RECORDED = 'Not recorded. The scheduled time stands.';

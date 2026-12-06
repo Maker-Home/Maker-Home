@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\Lists\OpenedFrom;
-use App\Support\Admin\MembershipWords;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -54,10 +53,6 @@ final readonly class EndRecurringItem
             return $this->outcome->refused($request, $ended, 'endRecurringItem', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, $ended->item->donation
-            ? $ended->item->name.' was stopped.'
-            : ($ended->paidThrough === null
-            ? $ended->item->name.' renews no more.'
-            : $ended->item->name.' renews no more. It runs until '.MembershipWords::day($ended->paidThrough).'.'));
+        return $this->outcome->shown($request, $page, ShowRecurringItem::WHOLE);
     }
 }

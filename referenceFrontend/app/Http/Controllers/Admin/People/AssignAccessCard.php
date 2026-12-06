@@ -70,6 +70,6 @@ final readonly class AssignAccessCard
             return $this->outcome->refused($request, $assigned, 'assignAccessCard', ShowAssignAccessCard::FORM, $form, ['personId' => $personId]);
         }
 
-        return $this->outcome->done($request, $this->pages->access($personId, OpenedFrom::keptOrSent($request)), $accessCardId === null ? $assigned->name.' was assigned.' : $assigned->name.' was assigned, and the card it replaces stopped working.');
+        return $this->outcome->shown($request, $this->pages->access($personId, OpenedFrom::keptOrSent($request)), PersonAccessReader::CARDS);
     }
 }

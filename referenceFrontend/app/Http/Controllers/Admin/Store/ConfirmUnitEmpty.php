@@ -59,7 +59,8 @@ final readonly class ConfirmUnitEmpty
     public function __invoke(Request $request, string $itemUnitId): RedirectResponse
     {
         $holdingId = FormInput::filled($request, self::FROM_HOLDING);
-        $page = $holdingId !== null && preg_match('/^[A-Za-z0-9]{22}$/', $holdingId) === 1
+        $fromHolding = $holdingId !== null && preg_match('/^[A-Za-z0-9]{22}$/', $holdingId) === 1;
+        $page = $fromHolding
             ? $this->urls->route('admin.store.recurring', ['recurringItemId' => $holdingId, ...OpenedFrom::kept($request)])
             : $this->urls->route('admin.store.unit', ['itemUnitId' => $itemUnitId, ...OpenedFrom::kept($request)]);
         $etag = RecordTags::sent($request);
@@ -73,6 +74,6 @@ final readonly class ConfirmUnitEmpty
             return $this->outcome->refused($request, $released, 'confirmUnitEmpty', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, 'Unit '.$released->unit->number.' is free again.');
+        return $this->outcome->shown($request, $page, $fromHolding ? ShowRecurringItem::WHOLE : ShowUnit::UNIT);
     }
 }

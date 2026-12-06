@@ -48,6 +48,6 @@ final readonly class DeleteHardwareRelease
             return $this->outcome->refused($request, $removed, 'removeHardwareRelease', self::FORM, $back, ['hardwareReleaseId' => $hardwareReleaseId]);
         }
 
-        return $this->outcome->done($request, $back, 'The release was deleted.');
+        return $this->outcome->shown($request, $back, 'hardwareReleases hardwareList hardwareHead');
     }
 }

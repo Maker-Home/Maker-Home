@@ -47,7 +47,7 @@ final readonly class IntegrationScreenAnswers
      * @param  object|true  $answer  What the operation answered: its success, or a Refusal.
      * @param  string  $operationId  The operation, for the log and the reauthentication.
      * @param  string  $pageAddress  The page the form is on, where the browser goes back to.
-     * @param  string  $doneSentence  What the page says once the change is made.
+     * @param  string  $doneSentence  What the page's notice says once the change is made, as "Webhook saved".
      * @param  ?ReauthenticationFor  $reauthentication  The record and the form, where the operation asks for a reauthentication;
      *                                                  null where it never does.
      * @param  array<string, mixed>  $typed  What the person typed, to fill the
@@ -60,6 +60,45 @@ final readonly class IntegrationScreenAnswers
         if (! $answer instanceof Refusal) {
             return $this->outcome->done($this->request, $pageAddress, $doneSentence);
         }
+
+        return $this->refused($answer, $operationId, $pageAddress, $reauthentication, $typed, $form);
+    }
+
+    /**
+     * Settle the call of a press whose result the parts drawn again show, with nothing said
+     * ({@see FormOutcome::shown()}); a refusal as {@see settle()} answers it.
+     *
+     * @param  object|true  $answer  What the operation answered: its success, or a Refusal.
+     * @param  string  $operationId  The operation, for the log and the reauthentication.
+     * @param  string  $pageAddress  The page the press was made on.
+     * @param  string  $parts  The parts the press redraws, one of them holding the control pressed.
+     * @param  ?ReauthenticationFor  $reauthentication  The record and the form, where the operation asks for a reauthentication;
+     *                                                  null where it never does.
+     * @param  array<string, mixed>  $typed  What the person typed, to fill the form again after a refusal; never a secret.
+     * @param  ?string  $form  The form refused, on a page of several; null for none named.
+     */
+    public function settleShown(object|true $answer, string $operationId, string $pageAddress, string $parts, ?ReauthenticationFor $reauthentication = null, array $typed = [], ?string $form = null): RedirectResponse
+    {
+        if (! $answer instanceof Refusal) {
+            return $this->outcome->shown($this->request, $pageAddress, $parts);
+        }
+
+        return $this->refused($answer, $operationId, $pageAddress, $reauthentication, $typed, $form);
+    }
+
+    /**
+     * A refused call: through the dialog that confirms it is the person where the refusal asks it, or back
+     * to the page with the refusal, as {@see settle()} answers one.
+     *
+     * @param  Refusal  $answer  The refusal.
+     * @param  string  $operationId  The operation.
+     * @param  string  $pageAddress  The page.
+     * @param  ?ReauthenticationFor  $reauthentication  The record and the form, or null.
+     * @param  array<string, mixed>  $typed  What the person typed; never a secret.
+     * @param  ?string  $form  The form refused; null for none named.
+     */
+    public function refused(Refusal $answer, string $operationId, string $pageAddress, ?ReauthenticationFor $reauthentication, array $typed, ?string $form): RedirectResponse
+    {
         $shown = $this->reauthentications->roundTrip($this->refusals->forPerson($answer, $operationId), $operationId, $reauthentication?->pathParameters, $reauthentication === null ? $this->request : $reauthentication->request);
 
         return $shown instanceof RedirectResponse ? $shown : $this->back($shown, $pageAddress, $typed, $form);

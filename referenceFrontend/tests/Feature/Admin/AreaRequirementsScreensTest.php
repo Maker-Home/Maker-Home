@@ -112,7 +112,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/areas/'.$id, 200, $area);
         $fields = PlaceEditScreensTest::fieldsOf((string) $this->get('/admin/areas/'.$id)->assertOk()->getContent());
 
-        $this->patch('/admin/areas/'.$id, $fields)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch('/admin/areas/'.$id, $fields)->assertSessionHas('admin.done', 'Nothing changed');
         $this->patch('/admin/areas/'.$id, [...$fields, 'name' => 'Woodworking'])->assertRedirect('/admin/areas/'.$id);
         unset($fields[ChangePlace::DRAWN_REQUIREMENTS]);
         $this->patch('/admin/areas/'.$id, [...$fields, 'name' => 'Wood room', 'requirements' => []])->assertRedirect('/admin/areas/'.$id);

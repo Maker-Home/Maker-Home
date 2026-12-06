@@ -542,11 +542,11 @@ final class TeachingTest extends PortalTestCase
         $this->scriptRoster($this->tonight(), [self::registrant('zed', 'Zed Waiting', ['attendance' => 'attended'])], [self::checkIn('zed', 'Zed Waiting', $meeting)]);
 
         $this->from(self::card())->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::card());
-        $this->get(self::card())->assertOk()->assertSee('data-testid="done"', false)->assertSeeTextInOrder(['Amy Arrived is checked in.', '1', 'of 1 here', 'Here (1)', 'Amy Arrived']);
+        $this->get(self::card())->assertOk()->assertDontSee('data-testid="done"', false)->assertSeeTextInOrder(['1', 'of 1 here', 'Here (1)', 'Amy Arrived']);
 
         $this->from(self::card())->post(self::person('zed').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::card());
         $this->get(self::card())->assertOk()
-            ->assertSeeTextInOrder(['Zed Waiting has arrived. They can\'t be checked in until they sign Liability agreement.', '1 waiting to sign', 'Waiting to sign (1)', 'Zed Waiting', 'Waiting to sign: Liability agreement', 'Ask them to sign it on their phone.'])
+            ->assertSeeTextInOrder(['1 waiting to sign', 'Waiting to sign (1)', 'Zed Waiting', 'Waiting to sign: Liability agreement', 'Ask them to sign it on their phone.'])
             ->assertDontSee('data-testid="notHereYetGroup"', false);
 
         $this->get(self::card())->assertOk()->assertSeeTextInOrder(['Here (1)', 'Zed Waiting'])->assertDontSeeText('Waiting to sign: Liability agreement');
@@ -594,7 +594,7 @@ final class TeachingTest extends PortalTestCase
         $this->api->answer('PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $checkIn);
 
         $this->from(self::person('amy'))->patch(self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'late' => '1', 'fromSheet' => '1'])->assertRedirect(self::card())
-            ->assertSessionHas(AdminFeedback::DONE, 'Amy Arrived is marked late.');
+            ->assertSessionMissing(AdminFeedback::DONE);
         $this->from(self::person('amy'))->patch(self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'guestsPresent' => '2', 'fromSheet' => '1'])->assertRedirect(self::person('amy'))
             ->assertSessionMissing(AdminFeedback::DONE);
 
@@ -862,7 +862,7 @@ final class TeachingTest extends PortalTestCase
         $parts = InPlace::parts($html, ShowTeachingCard::ROSTER);
         $this->assertMatchesRegularExpression('#Not here yet \(1\).*id="rosterRow-'.A::id('bob').'".*Here \(1\).*id="rosterRow-'.A::id('amy').'"#s', $parts['cardRoster'], 'The row stands under Here, by its id.');
         $this->assertMatchesRegularExpression('#<span class="mh-teach__count">1</span> of 2 here#', $parts['cardFacts']);
-        $this->assertStringContainsString('<div class="alert alert-success" role="status" data-mh-notice data-testid="done">Amy Arrived is checked in.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertStringContainsString('data-mh-target="'.ShowTeachingCard::ROSTER.'"', $parts['cardRoster'], 'Bob\'s Check in names the same parts.');
     }
 
@@ -909,7 +909,7 @@ final class TeachingTest extends PortalTestCase
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#id="rosterRow-'.A::id('amy').'".*?<span class="mh-roster__mark">Late</span>#s', InPlace::part($html, 'cardRoster'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Amy Arrived is marked late.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_the_guests_steps_keep_the_sheet_open_and_redraw_its_count(): void
@@ -946,7 +946,7 @@ final class TeachingTest extends PortalTestCase
 
         $this->assertMatchesRegularExpression('#id="rosterRow-'.A::id('amy').'".*?aria-pressed="true">.*?Completed#s', InPlace::part($html, 'cardRoster'));
         $this->assertStringContainsString('1 completed', InPlace::part($html, 'cardFacts'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Amy Arrived is marked completed.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_submit_attendance_in_place_redraws_the_whole_card_as_submitted_and_says_so(): void
@@ -1010,7 +1010,7 @@ final class TeachingTest extends PortalTestCase
 
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, ['etag' => '"r5f90c9eaabb53a01b0082e82f7993458"', ...$amy, 'notCompletedAt' => A::MOMENT, 'completionNote' => 'Needs the router part again.']);
         $this->from(self::person('amy').'/didNotComplete')->put(self::person('amy').'/didNotComplete', ['etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'note' => 'Needs the router part again.'])
-            ->assertRedirect(self::card())->assertSessionHas(AdminFeedback::DONE, 'Amy Arrived is marked as not completing the class.');
+            ->assertRedirect(self::card())->assertSessionMissing(AdminFeedback::DONE);
 
         $this->assertSame(['status' => 'incomplete', 'note' => 'Needs the router part again.'], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion')[0]['body']);
     }
@@ -1040,6 +1040,6 @@ final class TeachingTest extends PortalTestCase
 
         $this->api->answer('DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, ['etag' => '"rca63e16d80e69da21164d86e1fc4eb35"', ...$people[0], 'notCompletedAt' => null, 'completionNote' => null]);
         $this->from(self::person('amy'))->delete(self::person('amy').'/completion', ['etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'undoing' => 'notCompleted', 'fromSheet' => '1'])
-            ->assertRedirect(self::card())->assertSessionHas(AdminFeedback::DONE, 'Amy Arrived is no longer marked as not completing the class.');
+            ->assertRedirect(self::card())->assertSessionMissing(AdminFeedback::DONE);
     }
 }

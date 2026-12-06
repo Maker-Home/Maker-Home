@@ -65,7 +65,7 @@ final class ReauthenticationTest extends AdminTestCase
         // A reload or Back draws it again while the form waits.
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="confirmDialog"', false);
 
-        $this->from(self::PAGE)->post(self::ACTION, $this->answer($state, '123456'))->assertSessionHas('admin.done');
+        $this->from(self::PAGE)->post(self::ACTION, $this->answer($state, '123456'))->assertSessionMissing('admin.done');
 
         $this->assertSame([['way' => 'authenticatorCode', 'answer' => '123456']], array_column($this->api->callsTo('POST', self::ANSWERS), 'body'));
         $sent = $this->api->callsTo('POST', self::SUSPENSION);
@@ -90,7 +90,7 @@ final class ReauthenticationTest extends AdminTestCase
         $store = $this->app->make('session.store');
         $before = $store->getId();
 
-        $this->withCookie('__Host-mhSession', $before)->from(self::PAGE)->post(self::ACTION, $this->answer($state, '123456'))->assertSessionHas('admin.done');
+        $this->withCookie('__Host-mhSession', $before)->from(self::PAGE)->post(self::ACTION, $this->answer($state, '123456'))->assertSessionMissing('admin.done');
         $this->assertNotSame($before, $store->getId());
         $store->flush();
 
@@ -109,7 +109,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->api->answer('POST', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
 
-        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Another reason typed with the answer.', 'extra' => 'A field the form never had.'] + $this->answer($this->drawnState(), '123456'))->assertSessionHas('admin.done');
+        $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Another reason typed with the answer.', 'extra' => 'A field the form never had.'] + $this->answer($this->drawnState(), '123456'))->assertSessionMissing('admin.done');
 
         $this->assertSame(['reason' => 'Left the door propped open.'], $this->api->callsTo('POST', self::SUSPENSION)[1]['body'], 'The API receives exactly the fields first typed.');
     }
@@ -132,7 +132,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->assertCount(1, $this->api->callsTo('POST', self::SUSPENSION), 'Nothing was sent.');
         $this->assertStringNotContainsString('999111', serialize($this->app['session.store']->all()));
 
-        $this->from(self::PAGE)->post(self::ACTION, $this->answer($state, '123456'))->assertSessionHas('admin.done');
+        $this->from(self::PAGE)->post(self::ACTION, $this->answer($state, '123456'))->assertSessionMissing('admin.done');
         $this->assertCount(2, $this->api->callsTo('POST', self::SUSPENSION));
     }
 
@@ -153,7 +153,7 @@ final class ReauthenticationTest extends AdminTestCase
 
         $this->assertNotSame('', $handler->read($before));
 
-        $this->withCookie('__Host-mhSession', $before)->from(self::PAGE)->post(self::ACTION, $this->answer($state, 'RightCode5151'))->assertSessionHas('admin.done');
+        $this->withCookie('__Host-mhSession', $before)->from(self::PAGE)->post(self::ACTION, $this->answer($state, 'RightCode5151'))->assertSessionMissing('admin.done');
 
         $this->assertNotSame($before, $this->app->make('session.store')->getId(), 'The session id is replaced at the reauthentication.');
         $left = $this->app->make('session.store')->getEncrypter()->decrypt((string) $handler->read($before));
@@ -215,7 +215,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG])->assertRedirect(self::PAGE);
         $page = $this->get(self::PAGE)->assertOk()->assertSee('<p data-testid="reauthentication-action">'.self::WORDS.'</p>', false);
 
-        $this->from(self::PAGE)->post(self::ACTION, $this->answer($this->stateDrawnIn((string) $page->getContent()), '123456'))->assertSessionHas('admin.done');
+        $this->from(self::PAGE)->post(self::ACTION, $this->answer($this->stateDrawnIn((string) $page->getContent()), '123456'))->assertSessionMissing('admin.done');
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps'), 'The reauthentication, which the operation declares, is asked in place of the second factor.');
         $this->assertCount(1, $this->api->callsTo('POST', self::ANSWERS));
@@ -335,7 +335,7 @@ final class ReauthenticationTest extends AdminTestCase
         $page->assertSee('With your password')->assertSee('Current password')->assertSee('name="passwordInUse"', false)
             ->assertDontSee('With a code from your authenticator app');
 
-        $this->from(self::PAGE)->post(self::ACTION, ['passwordInUse' => 'TheOldOne'] + $this->answer($this->stateDrawnIn((string) $page->getContent()), 'TheOldOne', 'password'))->assertSessionHas('admin.done');
+        $this->from(self::PAGE)->post(self::ACTION, ['passwordInUse' => 'TheOldOne'] + $this->answer($this->stateDrawnIn((string) $page->getContent()), 'TheOldOne', 'password'))->assertSessionMissing('admin.done');
 
         $this->assertSame([['way' => 'password', 'answer' => 'TheOldOne', 'passwordInUse' => 'TheOldOne']], array_column($this->api->callsTo('POST', self::ANSWERS), 'body'));
         $this->assertSame(['reason' => 'Left the door propped open.'], $this->api->callsTo('POST', self::SUSPENSION)[1]['body']);
@@ -377,7 +377,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->assertSame($state, app(Reauthentications::class)->waitingForReauthentication(self::REAUTHENTICATION)[0] ?? null, 'The opened link finds the form that waits for its reauthentication.');
         $this->linkLanded();
 
-        $this->post(self::ACTION, [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'emailedLink'])->assertSessionHas('admin.done');
+        $this->post(self::ACTION, [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'emailedLink'])->assertSessionMissing('admin.done');
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendReauthentications/linkPresses'));
         $this->assertSame(['reason' => 'Left the door propped open.'], $this->api->callsTo('POST', self::SUSPENSION)[1]['body']);
@@ -406,7 +406,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->assertCount(1, $this->api->callsTo('POST', self::SUSPENSION), 'Nothing was sent yet.');
         $this->linkLanded();
 
-        $this->post(self::ACTION, [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'emailedLink'])->assertSessionHas('admin.done');
+        $this->post(self::ACTION, [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'emailedLink'])->assertSessionMissing('admin.done');
         $this->assertSame(['reason' => 'Left the door propped open.'], $this->api->callsTo('POST', self::SUSPENSION)[1]['body']);
     }
 
@@ -443,7 +443,7 @@ final class ReauthenticationTest extends AdminTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
         $page = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::STANDING))->assertOk()->getContent();
         $state = $this->stateDrawnIn($page);
-        $this->from(self::PAGE)->post(self::ACTION, $this->answer($state, '123456'))->assertSessionHas('admin.done');
+        $this->from(self::PAGE)->post(self::ACTION, $this->answer($state, '123456'))->assertSessionMissing('admin.done');
 
         $this->assertStringContainsString('data-testid="confirmDialog"', $page, 'The page the script reads draws the dialog, so the script opens that page whole.');
         $this->assertStringNotContainsString('data-testid="confirmDialog"', InPlace::part($page, 'personHead'), 'The dialog is never drawn into a part.');

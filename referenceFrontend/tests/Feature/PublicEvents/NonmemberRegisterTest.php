@@ -727,7 +727,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/cancel')[0]['body']);
         $this->assertNull($this->app->make(HeldPurchases::class)->find($this->eventId));
         $html = (string) $this->get($this->path())->assertOk()->getContent();
-        $this->assertStringContainsString('data-testid="done">'.NonmemberSide::LET_GO, $html, 'What the press did is the page\'s notice.');
+        $this->assertStringNotContainsString('data-testid="done"', $html, 'The side drawn again shows the seat let go: nothing more is said.');
         $this->assertStringContainsString('name="email"', self::part($html, 'eventRegisterNonmember'));
     }
 

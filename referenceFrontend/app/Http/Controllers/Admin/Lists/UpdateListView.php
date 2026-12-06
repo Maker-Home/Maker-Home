@@ -61,6 +61,6 @@ final readonly class UpdateListView
             return $this->outcome->refused($request, $changed, 'changeSavedView', ListViewForms::FORM, $this->forms->back($list));
         }
 
-        return $this->outcome->done($request, $this->forms->back($list), 'The view was saved.');
+        return $this->outcome->done($request, $this->forms->back($list), 'View saved');
     }
 }

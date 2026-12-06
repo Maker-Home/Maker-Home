@@ -65,6 +65,6 @@ final readonly class EndMembership
             return $this->outcome->refused($request, $ended, 'endMembership', self::FORM, $backTo, ['membershipId' => $membershipId]);
         }
 
-        return $this->outcome->done($request, $backTo, $lastDay === null ? 'The membership was ended.' : 'The membership will end after its new last day.');
+        return $this->outcome->shown($request, $backTo, ShowMembership::FROM_HEAD);
     }
 }

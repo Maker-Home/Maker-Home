@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Controllers\Admin\Events\LetHoldGo;
-use App\Http\Controllers\Admin\Events\RemoveEventInstructor;
 use App\Http\Controllers\Admin\Events\ShowEvent;
 use App\Http\Middleware\AnswerModal;
 use Dom\HTMLDocument;
@@ -42,7 +40,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->assertStringContainsString('data-mh-target="'.ShowEvent::SAVED.'"', $parts['eventHead'], 'Cancel names the head, the notices, the form and the people.');
         $this->assertStringContainsString('data-testid="state">Published</span>', $parts['eventHead']);
         $this->assertStringContainsString('data-testid="courseFixed"', $parts['eventDetails'], 'The form is drawn again: a published event keeps its course.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The event was published. It is on the calendar now.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Event published</div>', $html);
     }
 
     public function test_a_refused_cancel_opens_its_box_again_in_the_head_with_the_servers_words(): void
@@ -101,7 +99,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $read = $this->read(ShowEvent::SAVED);
 
         InPlace::parts($read, ShowEvent::SAVED);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Created 1 event.</div>', $read);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Event saved</div>', $read);
     }
 
     public function test_a_registrations_cancel_redraws_the_list_the_seats_the_waiting_list_and_the_seats_held_and_never_the_form(): void
@@ -142,7 +140,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $parts = InPlace::parts($html, ShowEvent::HOLDS);
         $this->assertStringContainsString('data-mh-target="'.ShowEvent::HOLDS.'"', $parts['eventHolds']);
         $this->assertStringContainsString('data-testid="seats"', $parts['eventSeats']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">'.LetHoldGo::DONE.'</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/events/'.self::EVENT.'/purchases/'.A::id('held')), 'One press makes one call.');
     }
 
@@ -159,7 +157,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $parts = InPlace::parts($html, ShowEvent::INSTRUCTORS_AND_PAY);
         $this->assertStringContainsString('data-mh-target="'.ShowEvent::INSTRUCTORS_AND_PAY.'"', $parts['eventInstructors'], 'Its shares are fields of the form, so the form is drawn again, and the page asks first.');
         $this->assertStringContainsString('data-testid="instructorPayGroup"', $parts[ShowEvent::FORM_PART]);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">'.RemoveEventInstructor::DONE.'</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_add_and_remove_of_an_instructor_where_the_form_draws_no_instructor_pay_leave_the_form_alone(): void
@@ -208,7 +206,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $parts = InPlace::parts($html, ShowEvent::SAVED);
         $this->assertStringNotContainsString('data-testid="cancelBox"', $parts['eventHead'], 'A canceled event offers no Cancel.');
         $this->assertStringContainsString('data-testid="canceled"', $parts['eventNotices']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The event was canceled.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/cancel'), 'One press makes one call.');
     }
 

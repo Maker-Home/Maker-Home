@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Certifications;
 
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Places\PlaceType;
+use App\Http\Controllers\Admin\Places\ShowPlace;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\PlaceRequirements;
@@ -77,6 +78,6 @@ final readonly class RemoveRequirement
             return $this->outcome->refused($request, $set, PlaceRequirements::operation($type), self::FORM, $backTo, PlaceRequirements::pathParameters($type, $placeId));
         }
 
-        return $this->answers->done($backTo, 'Certification removed. It is no longer asked here.');
+        return $this->answers->shown($backTo, ShowPlace::REQUIRES);
     }
 }

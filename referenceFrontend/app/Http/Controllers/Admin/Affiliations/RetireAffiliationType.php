@@ -56,6 +56,6 @@ final readonly class RetireAffiliationType
             return $this->outcome->refused($request, $retired, 'retireAffiliationType', self::FORM, $list, ['affiliationTypeId' => $affiliationTypeId]);
         }
 
-        return $this->answers->done($this->urls->route('admin.affiliationTypes.index'), 'The affiliation type was retired. Affiliations and discounts that name it keep it.');
+        return $this->answers->shown($this->urls->route('admin.affiliationTypes.index'), 'affiliationTypesList');
     }
 }

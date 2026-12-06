@@ -84,7 +84,7 @@ final readonly class ChangeWebhookSubscription
         $page = $this->urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId, ...OpenedFrom::keptOrSent($request)]);
         // Fields drawn disabled post nothing: a form that sent none of them changes nothing.
         if (! $request->has('address')) {
-            return $this->outcome->done($request, $page, 'Nothing was changed.');
+            return $this->outcome->done($request, $page, 'Nothing changed');
         }
         $address = FormInput::sent($request, 'address') ?? $current->address;
         $hookNames = FormInput::values($request, 'hooks');
@@ -97,7 +97,7 @@ final readonly class ChangeWebhookSubscription
         }
         $body = self::changes($before, $address, $hookNames);
         if ($body === null) {
-            return $this->outcome->done($request, $page, 'Nothing was changed.');
+            return $this->outcome->done($request, $page, 'Nothing changed');
         }
 
         $answer = $this->api->changeWebhookSubscription($webhookSubscriptionId, $body, $etag);
@@ -183,7 +183,7 @@ final readonly class ChangeWebhookSubscription
     {
         $page = $urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId, ...OpenedFrom::keptOrSent($request)]);
         if ($answer instanceof Refusal) {
-            return $answers->settle($answer, 'changeWebhookSubscription', $page, '', $reauthentication, $typed);
+            return $answers->refused($answer, 'changeWebhookSubscription', $page, $reauthentication, $typed, null);
         }
         if ($answer->signingSecret !== null) {
             return $views->make('admin.hooks.secret', [
@@ -195,6 +195,6 @@ final readonly class ChangeWebhookSubscription
             ]);
         }
 
-        return $outcome->done($request, $page, 'The webhook was saved.');
+        return $outcome->done($request, $page, 'Webhook saved');
     }
 }

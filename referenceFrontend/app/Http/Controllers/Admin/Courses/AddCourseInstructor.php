@@ -50,6 +50,6 @@ final readonly class AddCourseInstructor
             return $this->answers->actionRefused($added, 'addCourseInstructor', ['courseId' => $courseId, 'personId' => $personId], $request, $backTo);
         }
 
-        return $this->answers->done($this->urls->route('admin.courses.show', ['courseId' => $courseId]), $added->person->name.' is an instructor of this course.');
+        return $this->answers->shown($this->urls->route('admin.courses.show', ['courseId' => $courseId]), ShowCourse::INSTRUCTORS);
     }
 }

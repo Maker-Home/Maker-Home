@@ -31,7 +31,7 @@ final readonly class BeginPhoneConfirmation
     public const string FORM = 'beginPhoneConfirmation';
 
     /** What the page says once a new code was texted in place of an earlier one. */
-    public const string SENT_AGAIN = 'A new code is on its way. The code before it no longer works.';
+    public const string SENT_AGAIN = 'Code sent';
 
     /** The field that says the press asks for a code in place of an earlier one. */
     public const string AGAIN_FIELD = 'again';

@@ -73,6 +73,6 @@ final readonly class EndSignInSession
             return new RedirectResponse($this->urls->route('public.home'));
         }
 
-        return $this->answers->done($this->urls->route('admin.sessions.index'), 'That device is signed out.');
+        return $this->answers->shown($this->urls->route('admin.sessions.index'), 'sessionsList');
     }
 }

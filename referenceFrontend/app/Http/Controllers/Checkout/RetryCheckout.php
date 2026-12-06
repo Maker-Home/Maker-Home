@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Checkout;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\ApiClient\RetryCheckoutRequest;
 use App\Contracts\RandomSource;
 use App\Enums\PageReason;
@@ -15,10 +16,10 @@ use App\Services\Checkout\ChallengePages;
 use App\Services\Checkout\CheckoutSessions;
 use App\Support\Admin\AnswersWith;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `POST /checkout/{checkoutId}/retries`: try a payment that did not go through again (docs/design.md
@@ -55,12 +56,13 @@ final readonly class RetryCheckout
      *
      * @param  Request  $request  The form.
      * @param  string  $checkoutId  The checkout's id.
-     *
-     * @throws NotFoundHttpException When this session did not start the checkout.
      */
     public function __invoke(Request $request, string $checkoutId): RedirectResponse
     {
-        $kept = $this->checkouts->find($checkoutId) ?? throw new NotFoundHttpException;
+        $kept = $this->checkouts->find($checkoutId);
+        if ($kept === null) {
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::NotFound->value, ShowCheckout::NOT_HERE), null, '/', []);
+        }
         $sent = $request->request->get(IdempotencyKeys::FIELD);
         $key = is_string($sent) && preg_match('/^[0-9a-f]{32}$/', $sent) === 1 ? $sent : bin2hex($this->random->bytes(16));
         $retried = $this->api->retryCheckout($kept->id, new RetryCheckoutRequest($kept->secret, ChallengePages::answer($request)), $key);

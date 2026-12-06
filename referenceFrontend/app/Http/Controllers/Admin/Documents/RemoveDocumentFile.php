@@ -48,6 +48,6 @@ final readonly class RemoveDocumentFile
             return $this->outcome->refused($request, $removed, 'removeDocumentFile', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, 'The file was removed.');
+        return $this->outcome->shown($request, $page, ShowDocument::FILES);
     }
 }

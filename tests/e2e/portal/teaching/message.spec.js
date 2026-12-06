@@ -42,7 +42,7 @@ test('an instructor sends the class a message from the card and reads the notice
     await form.getByLabel('Message').fill('See you at the start. Wear closed shoes.');
     await form.getByRole('button', { name: 'Send' }).click();
 
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Your message is on its way to the people registered.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Message sent');
     await expect(page.getByTestId('classMessageForm')).toHaveCount(0);
     await expect(page.getByTestId('messageClass')).toBeVisible();
     expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);

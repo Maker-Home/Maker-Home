@@ -53,6 +53,6 @@ final readonly class RetireCourse
             return $this->outcome->refused($request, $retired, 'retireCourse', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, 'The course was deleted.');
+        return $this->outcome->shown($request, $page, ShowCourse::WHOLE);
     }
 }

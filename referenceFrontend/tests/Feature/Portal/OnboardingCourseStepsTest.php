@@ -195,7 +195,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#data-testid="stepDateOfBirthConfirm"[^>]*>\s*<input type="hidden" name="_token"[^>]*>\s*<input type="hidden" name="_method" value="PATCH">\s*<input type="hidden" name="etag" value="'.preg_quote(e(self::MEMBER_TAG), '#').'">#',
             InPlace::part($html, ShowOnboardingPerson::STEPS), 'Confirm carries the tag of the person as the steps read them.');
         $this->assertSame(self::MEMBER_TAG, $this->api->callsTo('PATCH', self::PERSON.'/courseFields')[0]['headers']['If-Match'] ?? null);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Confirmed.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Field confirmed</div>', $html);
     }
 
     public function test_edit_opens_the_profiles_own_inputs_and_its_save_sets_the_field_and_a_refusal_comes_back_to_the_form(): void
@@ -321,7 +321,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $calls = $this->api->callsTo('POST', self::PERSON.'/certificationHoldings');
         $this->assertCount(1, $calls, 'Only what the course grants is granted.');
         $this->assertSame(A::id('orientationCert'), $calls[0]['body']['certificationId'] ?? null);
-        $this->assertSame('Sam is granted Orientation.', session(AdminFeedback::DONE), 'The class\'s page says what was granted.');
+        $this->assertSame('Certifications granted', session(AdminFeedback::DONE), 'The class\'s page says what was granted.');
     }
 
     /**

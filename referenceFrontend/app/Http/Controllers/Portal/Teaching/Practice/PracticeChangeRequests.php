@@ -8,7 +8,9 @@ use App\ApiClient\EventChangeRequestType;
 use App\Http\Controllers\Portal\Teaching\RequestChange;
 use App\Http\Controllers\Portal\Teaching\ShowAskToCancel;
 use App\Http\Controllers\Portal\Teaching\ShowAskToMove;
+use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Controllers\Portal\Teaching\WithdrawChangeRequest;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PracticeClass;
 use App\Support\Admin\FormFaults;
@@ -34,12 +36,16 @@ final readonly class PracticeChangeRequests
      * @param  OrganizationTime  $organization  The time zone the meeting's times are shown in.
      * @param  UrlGenerator  $urls  The forms' address and the card's.
      * @param  Factory  $views  Blade.
+     * @param  FormOutcome  $outcome  Back to the card, drawn again.
+     * @param  Request  $request  The press.
      */
     public function __construct(
         private PracticeClass $practice,
         private OrganizationTime $organization,
         private UrlGenerator $urls,
         private Factory $views,
+        private FormOutcome $outcome,
+        private Request $request,
     ) {}
 
     /**
@@ -137,6 +143,6 @@ final readonly class PracticeChangeRequests
      */
     private function card(): RedirectResponse
     {
-        return new RedirectResponse($this->urls->route('portal.teaching.practice.card'), 303);
+        return $this->outcome->shown($this->request, $this->urls->route('portal.teaching.practice.card'), ShowTeachingCard::ROSTER);
     }
 }

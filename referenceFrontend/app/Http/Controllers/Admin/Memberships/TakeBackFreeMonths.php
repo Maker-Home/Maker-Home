@@ -65,6 +65,6 @@ final readonly class TakeBackFreeMonths
             return $this->outcome->refused($request, $taken, 'revokeFreeMonthGrant', self::form($freeMonthGrantId), $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'The free months were taken back.');
+        return $this->outcome->shown($request, $backTo, ShowMembership::FROM_FREE_MONTHS);
     }
 }

@@ -124,7 +124,7 @@ final readonly class ChangeIntegrationKey
             }
         }
 
-        return $this->outcome->done($request, $page, $save->saved() ? 'The key was changed.' : 'Nothing was changed.');
+        return $this->outcome->done($request, $page, $save->saved() ? 'Key saved' : 'Nothing changed');
     }
 
     /**

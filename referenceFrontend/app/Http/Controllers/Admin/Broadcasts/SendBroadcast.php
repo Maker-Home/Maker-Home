@@ -94,8 +94,8 @@ final readonly class SendBroadcast
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.broadcasts.show', ['broadcastId' => $broadcastId, ...$kept]), $sendAt === null
-            ? 'Sent.'
-            : 'Scheduled for '.$this->time->show($ordered->sendAt ?? $sendAt).'.');
+            ? 'Broadcast sent'
+            : 'Broadcast scheduled');
     }
 
     /**

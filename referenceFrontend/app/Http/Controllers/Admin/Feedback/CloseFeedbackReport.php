@@ -54,6 +54,6 @@ final readonly class CloseFeedbackReport
             return $this->outcome->refused($request, $closed, 'closeFeedbackReport', ShowFeedbackReport::CLOSE_FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, $as === FeedbackClose::Done ? 'The report is closed as done.' : 'The report is closed as declined.');
+        return $this->outcome->shown($request, $backTo, ShowFeedbackReport::PARTS);
     }
 }

@@ -65,6 +65,6 @@ final readonly class MergePeople
             }
         }
 
-        return $this->outcome->done($request, $this->pages->person($merged->id, OpenedFrom::keptOrSent($request)), 'The records were merged.');
+        return $this->outcome->done($request, $this->pages->person($merged->id, OpenedFrom::keptOrSent($request)), 'Records merged');
     }
 }

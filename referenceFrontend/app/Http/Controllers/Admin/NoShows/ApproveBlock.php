@@ -56,6 +56,6 @@ final readonly class ApproveBlock
             return $this->outcome->refused($request, $approved, 'approveRegistrationBlock', NoShowForms::APPROVE, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'Block approved');
+        return $this->outcome->shown($request, $backTo, ShowBlock::WHOLE);
     }
 }

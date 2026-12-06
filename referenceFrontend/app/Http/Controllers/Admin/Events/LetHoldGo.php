@@ -52,6 +52,6 @@ final readonly class LetHoldGo
             return $this->outcome->refused($request, $canceled, 'cancelEventPurchase', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, self::DONE);
+        return $this->outcome->shown($request, $backTo, ShowEvent::HOLDS);
     }
 }

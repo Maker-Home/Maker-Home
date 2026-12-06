@@ -44,6 +44,6 @@ final readonly class RemoveMembershipPerson
             return $this->outcome->refused($request, $removed, 'removeMembershipPerson', PlanPeoplePages::FORM, $backTo, ['membershipId' => $membershipId, 'personId' => $personId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'They are no longer on the plan. Today is their last day on it, and they have been told.');
+        return $this->outcome->shown($request, $backTo, PlanPeoplePages::PART);
     }
 }

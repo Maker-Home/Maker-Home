@@ -67,6 +67,6 @@ final readonly class AttachScan
             return $this->outcome->refused($request, $kept, 'setSignatureScan', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]), 'The scan was attached.');
+        return $this->outcome->done($request, $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]), 'Scan added');
     }
 }

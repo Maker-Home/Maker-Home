@@ -77,8 +77,8 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent());
         $ticked = is_array($form['areaIds'] ?? null) ? $form['areaIds'] : [];
 
-        $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'Nothing was changed.');
-        $this->patch(self::PAGE, [...$form, 'areaIds' => array_reverse($ticked)])->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'Nothing changed');
+        $this->patch(self::PAGE, [...$form, 'areaIds' => array_reverse($ticked)])->assertSessionHas('admin.done', 'Nothing changed');
 
         $this->assertCount(2, $ticked);
         $this->assertSame([], $this->changes());
@@ -92,7 +92,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent());
 
         $this->patch(self::PAGE, [...$form, 'hours' => [0 => self::period('monday', '09:00', '17:00'), 2 => self::period('saturday', ' 10:00', '24:00')]])
-            ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The plan was changed.');
+            ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'Plan saved');
 
         $this->assertSame(['PATCH '.self::PATH], $this->changes());
         $this->assertSame([self::PLAN_TAG], $this->tags());
@@ -107,7 +107,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent());
 
         $this->patch(self::PAGE, [...$form, 'name' => 'Renamed', 'areaIds' => [self::id('laser')], 'hours' => [0 => self::period('sunday', '12:00', '18:00')]])
-            ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The plan was changed.');
+            ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'Plan saved');
 
         $this->assertSame(['PATCH '.self::PATH], $this->changes());
         $this->assertSame([self::PLAN_TAG], $this->tags());
@@ -285,7 +285,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $parts = InPlace::parts($redrawn, ShowPlan::DETAILS);
         $this->assertStringContainsString('name="hours[0][dayOfWeek]"', $parts[ShowPlan::FORM_PART]);
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG_ONE).'">', $parts[ShowPlan::FORM_PART], 'The form is drawn again with the new tag.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The plan was changed.</div>', $redrawn);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Plan saved</div>', $redrawn);
     }
 
     public function test_add_hours_with_script_off_saves_nothing_and_draws_the_form_with_one_row_more(): void
@@ -324,7 +324,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $form = self::fieldsOf($html);
         $this->post('/admin/plans', [...$form, 'name' => 'Plan A', 'price' => ['amount' => '25', 'currency' => 'USD'], 'term' => 'monthly', 'gracePeriodDays' => '14', 'idempotencyKey' => str_repeat('ab', 16),
             'areaIds' => [self::id('laser')], 'hours' => [0 => self::period('monday', '09:00', '17:00')]])
-            ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The plan was created.');
+            ->assertRedirect(self::PAGE)->assertSessionMissing('admin.done');
 
         $this->assertSame(['POST /api/v1/plans'], $this->changes());
         $body = $this->api->callsTo('POST', '/api/v1/plans')[0]['body'];
@@ -378,7 +378,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $page->assertSee('One of the areas is not one you can choose.')->assertDontSee('The plan was created.');
         $this->assertMatchesRegularExpression('#value="'.self::id('laser').'" checked#', $html, 'What was ticked is kept.');
         $this->assertStringContainsString('name="hours[0][opens]" value="09:00"', $html, 'The hours are kept as typed.');
-        $this->post('/admin/plans', [...self::fieldsOf($html), 'areaIds' => [self::id('wood')]])->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The plan was created.');
+        $this->post('/admin/plans', [...self::fieldsOf($html), 'areaIds' => [self::id('wood')]])->assertRedirect(self::PAGE)->assertSessionMissing('admin.done');
 
         $this->assertSame(['POST /api/v1/plans', 'POST /api/v1/plans'], $this->changes(), 'Only createPlan is called.');
         $calls = $this->api->callsTo('POST', '/api/v1/plans');
@@ -396,8 +396,8 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $form = self::fieldsOf((string) $this->get('/admin/plans/new')->assertOk()->getContent());
         $typed = [...$form, 'name' => 'Plan A', 'price' => ['amount' => '25', 'currency' => 'USD'], 'term' => 'monthly', 'gracePeriodDays' => '14', 'areaIds' => [self::id('laser')]];
 
-        $this->post('/admin/plans', $typed)->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The plan was created.');
-        $this->post('/admin/plans', $typed)->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The plan was created.');
+        $this->post('/admin/plans', $typed)->assertRedirect(self::PAGE)->assertSessionMissing('admin.done');
+        $this->post('/admin/plans', $typed)->assertRedirect(self::PAGE)->assertSessionMissing('admin.done');
 
         $this->get(self::EDIT)->assertOk()->assertDontSee('Someone changed this since you opened it.');
         $this->assertSame(['POST /api/v1/plans', 'POST /api/v1/plans'], $this->changes());
@@ -412,7 +412,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent());
 
         $this->patch(self::PAGE, [...$form, 'hours' => [0 => self::period('friday', '18:00', '24:00'), 1 => self::period('monday', '09:00', '17:00'), 2 => self::period('monday', '', '')]])
-            ->assertSessionHas('admin.done', 'Nothing was changed.');
+            ->assertSessionHas('admin.done', 'Nothing changed');
 
         $this->assertSame([], $this->changes());
     }

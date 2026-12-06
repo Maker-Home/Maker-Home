@@ -192,7 +192,7 @@ final class HomeTest extends PortalTestCase
         $this->delete('/portal/memberships/'.A::id('membershipgood').'/cancellation', ['etag' => '"rTestTag"', 'from' => 'home'])->assertStatus(303)->assertRedirect('/portal');
 
         $this->assertCount(1, $this->api->callsTo('POST', $path));
-        $this->get('/portal')->assertSeeText('Your membership is kept. It renews as before.');
+        $this->get('/portal')->assertSeeText('Membership kept');
     }
 
     public function test_keep_membership_acts_in_place_redrawing_the_membership_card_and_saying_so(): void
@@ -210,7 +210,7 @@ final class HomeTest extends PortalTestCase
         $standing = InPlace::part($html, ShowHome::STANDING);
         $this->assertStringContainsString('data-testid="standingWords"', $standing);
         $this->assertStringNotContainsString('data-testid="standingKeep"', $standing);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Your membership is kept. It renews as before.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Membership kept</div>', $html);
     }
 
     public function test_a_block_from_registering_is_said_at_the_top_with_the_day_it_ends(): void
@@ -246,14 +246,14 @@ final class HomeTest extends PortalTestCase
         $this->api->answer('POST', $path, 200, self::missedRegistration());
 
         $this->put('/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/portal');
-        $this->get('/portal')->assertOk()->assertSee('data-testid="done">You acknowledged the missed class.</div>', false);
+        $this->get('/portal')->assertOk()->assertSee('data-testid="done">Missed class acknowledged</div>', false);
         $this->call('PUT', '/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
 
         $this->assertCount(2, $this->api->callsTo('POST', $path));
         $this->assertStringNotContainsString('data-testid="noShowWarning"', InPlace::part($html, ShowHome::TO_FINISH));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">You acknowledged the missed class.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Missed class acknowledged</div>', $html);
     }
 
     public function test_a_refused_acknowledge_is_drawn_in_the_warnings_item_in_the_servers_words(): void

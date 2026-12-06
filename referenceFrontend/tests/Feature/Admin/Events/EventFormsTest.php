@@ -125,7 +125,7 @@ final class EventFormsTest extends EventsScreenTestCase
                 ['areaId' => 'AreaAreaAreaAreaArea02', 'startsAt' => '', 'endsAt' => ''],
                 ['areaId' => '', 'startsAt' => '', 'endsAt' => ''],
             ]]],
-        ])->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was created.');
+        ])->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionMissing('admin.done');
 
         $call = $this->api->callsTo('POST', '/api/v1/events')[0];
         $this->assertSame(self::KEY, $call['headers']['Idempotency-Key']);
@@ -241,9 +241,9 @@ final class EventFormsTest extends EventsScreenTestCase
         $class = [...$drawn, 'type' => 'class', 'drawn' => $drawn, 'etag' => self::EVENT_TAG];
 
         $page = $this->get('/admin/events/'.self::EVENT);
-        $this->patch('/admin/events/'.self::EVENT, $class)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch('/admin/events/'.self::EVENT, $class)->assertSessionHas('admin.done', 'Nothing changed');
         $this->patch('/admin/events/'.self::EVENT, [...$class, 'title' => 'Typed anyway', 'whoCanCome' => ['audience' => 'members'], 'note' => 'Bring gloves.', 'seats' => '', 'pricingLevels' => [['memberPrice' => '0', 'nonmemberPrice' => '35.00', 'materialsFee' => '5']]])
-            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was changed.');
+            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'Event saved');
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
@@ -270,7 +270,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $form = [...$drawn, 'categoryIds' => [self::CATEGORY], 'whoCanCome' => $group, 'whoCanComeDrawn' => 'everyone 0:withGuardian 18:alone', 'drawn' => $drawn, 'etag' => self::EVENT_TAG];
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->getContent();
-        $this->patch('/admin/events/'.self::EVENT, $form)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch('/admin/events/'.self::EVENT, $form)->assertSessionHas('admin.done', 'Nothing changed');
         $this->patch('/admin/events/'.self::EVENT, [...$form, 'whoCanCome' => [...$group, 'audience' => 'members']]);
 
         $this->assertStringContainsString('name="whoCanCome[ageLines][0][line]" value="withGuardian" checked', $html);
@@ -290,7 +290,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $form = [...$drawn, 'categoryIds' => [self::CATEGORY], 'drawn' => $drawn, 'etag' => self::EVENT_TAG];
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->getContent();
-        $this->patch('/admin/events/'.self::EVENT, $form)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch('/admin/events/'.self::EVENT, $form)->assertSessionHas('admin.done', 'Nothing changed');
         $this->patch('/admin/events/'.self::EVENT, [...$form, 'guestLimit' => '4']);
 
         $this->assertStringContainsString('Guests each person may bring', $html);
@@ -362,7 +362,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/publish', 200, self::managed(['state' => 'published']));
 
         $this->post('/admin/events/'.self::EVENT.'/publication', ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY])
-            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was published. It is on the calendar now.');
+            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'Event published');
     }
 
     public function test_canceling_sends_its_reason_and_a_refusal_opens_the_box_again_with_it(): void
@@ -372,7 +372,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 409, self::refused('eventEnded', 'This event is over, so it is not canceled.'));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
-        $this->post('/admin/events/'.self::EVENT.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'reason' => 'The instructor is ill.'])->assertSessionHas('admin.done', 'The event was canceled.');
+        $this->post('/admin/events/'.self::EVENT.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'reason' => 'The instructor is ill.'])->assertSessionMissing('admin.done');
         $this->post('/admin/events/'.self::EVENT.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'reason' => 'Again.'])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 

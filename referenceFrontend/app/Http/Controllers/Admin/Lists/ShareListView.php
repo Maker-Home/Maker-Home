@@ -9,6 +9,7 @@ use App\ApiClient\ChangeSavedViewRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListBar;
 use App\Support\Admin\RecordTags;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -58,6 +59,6 @@ final readonly class ShareListView
             return $this->outcome->refused($request, $changed, 'changeSavedView', ListViewForms::FORM, $this->forms->back($list));
         }
 
-        return $this->outcome->done($request, $this->forms->back($list), $shared ? 'The view is shared.' : 'The view is no longer shared.');
+        return $this->outcome->shown($request, $this->forms->back($list), ListBar::PART);
     }
 }

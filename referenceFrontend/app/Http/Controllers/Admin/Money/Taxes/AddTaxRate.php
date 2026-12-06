@@ -68,6 +68,6 @@ final readonly class AddTaxRate
             return $this->outcome->refused($request, $added, 'addTaxRate', ShowAddTaxRate::FORM, $backTo, ['taxClassKey' => $taxClassKey]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.taxes.index'), $added->name.' at '.BillingWords::percent($added->rateMillionths).' is added.');
+        return $this->outcome->shown($request, $this->urls->route('admin.taxes.index'), ShowTaxTable::TABLE);
     }
 }

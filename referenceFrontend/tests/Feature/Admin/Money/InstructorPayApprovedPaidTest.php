@@ -166,7 +166,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
         $this->assertSame(['personId' => A::id('instructor'), 'earningIds' => [A::id('pay'), A::id('lathe')], 'method' => 'check', 'paidOn' => '2030-01-20', 'reference' => '1042'], $sent[1]['body']);
         $this->assertSame(str_repeat('b', 32), $sent[1]['headers']['Idempotency-Key']);
         $again->assertRedirect('/admin/instructorPay/approved');
-        $this->get('/admin/instructorPay/approved')->assertSee('Payment of $75.00 recorded.')->assertSee('Nobody is owed anything.')->assertDontSee('data-testid="dueCard"', false);
+        $this->get('/admin/instructorPay/approved')->assertSee('Payment recorded')->assertSee('Nobody is owed anything.')->assertDontSee('data-testid="dueCard"', false);
     }
 
     public function test_record_payment_sends_the_same_key_again_after_an_answer_whose_outcome_is_unknown(): void
@@ -337,7 +337,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
         $this->assertSame(str_repeat('e', 32), $sent[1]['headers']['Idempotency-Key']);
         $again->assertRedirect('/admin/instructorPay/paid?personId='.A::id('instructor'));
         $page = $this->get('/admin/instructorPay/paid?personId='.A::id('instructor'));
-        $page->assertSee('The payment to Sample Instructor is voided.')->assertSee('Voided')->assertSee('Voided by Sample Treasurer: Recorded twice.');
+        $page->assertSee('Payment voided')->assertSee('Voided')->assertSee('Voided by Sample Treasurer: Recorded twice.');
         $page->assertDontSee('data-testid="void"', false);
     }
 

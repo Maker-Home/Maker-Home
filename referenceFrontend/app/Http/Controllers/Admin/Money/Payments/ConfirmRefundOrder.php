@@ -66,9 +66,9 @@ final readonly class ConfirmRefundOrder
         }
 
         if ($fromQueue) {
-            return $this->outcome->done($request, RefundOfItem::queue($this->urls), 'The refund is confirmed. The payment company now refunds the money.');
+            return $this->outcome->done($request, RefundOfItem::queue($this->urls), 'Refund confirmed');
         }
 
-        return $this->outcome->done($request, $backTo, 'The refund is confirmed. The payment company now refunds the money, and this page says when it has.');
+        return $this->outcome->done($request, $backTo, 'Refund confirmed');
     }
 }

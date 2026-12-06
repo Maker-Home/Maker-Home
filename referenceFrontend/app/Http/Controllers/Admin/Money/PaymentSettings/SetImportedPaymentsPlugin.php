@@ -75,6 +75,6 @@ final readonly class SetImportedPaymentsPlugin
             return $this->outcome->refused($request, $changed, 'changeSetting', $form, $page, ['settingKey' => self::SETTING]);
         }
 
-        return $this->outcome->done($request, $page, $pluginId === null ? "{$source}'s payments are not refunded here." : "Where {$source}'s payments are refunded is saved.");
+        return $this->outcome->done($request, $page, 'Payment settings saved');
     }
 }

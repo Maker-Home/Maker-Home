@@ -32,7 +32,7 @@ use Illuminate\Http\Request;
 final readonly class OrderPayout
 {
     /** What the order's page says once it is ordered. */
-    public const string ORDERED = 'The payout is ordered. Nothing is spent until you confirm it in More.';
+    public const string ORDERED = 'Payout ordered';
 
     /**
      * @param  ApiClient  $api  The API.

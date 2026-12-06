@@ -16,10 +16,10 @@ use App\Services\Api\RefusalsForPeople;
 use App\Services\SignIn\SecondFactorStepPage;
 use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `POST /signIn/secondFactor`: pass the person's second factor on to the step (docs/design.md SEC-2,
@@ -30,11 +30,14 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * in no session and drawn on no page. The browser is sent on only on the state the answer gives: to
  * finish the sign-in when it is signed in, to the new password page for a link that needs one.
  * Anything else draws the step again with its fields empty: a refusal in the server's words above it,
- * and for a sign-in that ran out, the page that says to start again.
+ * and for a sign-in that ran out, or a form that names no step, the page that says to start again.
  */
 #[AnswersWith(PageReason::SignInSecret)]
 final readonly class AnswerSecondFactorStep
 {
+    /** What a form that names no step is answered with: the page to start again. */
+    public const string NO_STEP = 'This sign-in step is not open. Start again.';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  SecondFactorStepPage  $page  The step's page.
@@ -51,14 +54,13 @@ final readonly class AnswerSecondFactorStep
      *
      * @param  Request  $request  The form.
      *
-     * @throws NotFoundHttpException When `step` names no step.
      * @throws UnexpectedAnswer When the API answers outside its contract.
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
         $step = SecondFactorStepType::tryFrom(FormInput::text($request, 'step'));
         if ($step === null) {
-            throw new NotFoundHttpException;
+            return $this->page->stopped(new ShownRefusal(RefusalCode::NotFound->value, self::NO_STEP), SecondFactorStepType::SignIn);
         }
         $way = AuthenticationWay::tryFrom(FormInput::text($request, 'way'));
         if ($way === null) {

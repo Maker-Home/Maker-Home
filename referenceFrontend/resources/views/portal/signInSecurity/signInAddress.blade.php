@@ -27,6 +27,7 @@
     @else
         <x-page-header :title="\App\Http\Controllers\Portal\SignInSecurity\ShowSignInAddressForm::TITLE" :back="route('portal.security.signIn')" back-label="How you sign in" />
     @endif
+    <x-kept-line :of="\App\Services\Portal\SecurityForms::NEXT" testid="signInNext" />
     <section class="card" aria-labelledby="addressTitle">
         <div class="card-header"><h2 class="card-title" id="addressTitle">A new email</h2></div>
         <div class="card-body">

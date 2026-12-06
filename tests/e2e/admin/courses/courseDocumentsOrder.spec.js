@@ -51,7 +51,7 @@ test('an admin moves a course\'s second document up and its page ticks it first'
     await expect(modal.getByRole('button', { name: `Move down ${first}` })).toBeDisabled();
     await page.getByTestId('save').click();
 
-    await expect(page.getByTestId('notice').filter({ hasText: 'The course was changed.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Course saved' })).toBeVisible();
     await expect(modal.getByTestId('documentChoice').first()).toContainText(second);
     await expect(modal.getByTestId('documentChoice').nth(1)).toContainText(first);
     expect(await page.evaluate(() => window.mhNotLoaded === true), 'the save did not load the page again').toBe(true);

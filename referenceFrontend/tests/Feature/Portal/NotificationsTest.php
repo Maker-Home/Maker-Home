@@ -157,7 +157,7 @@ final class NotificationsTest extends PortalTestCase
         $this->assertSame(['channels' => ['email', 'chatDirectMessage']], $this->api->callsTo('PUT', $this->person().'/notificationPreferences/events.weeklySummary')[0]['body']);
         $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([]));
         $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
-        $this->get('/portal/notifications')->assertSeeText('Events: weekly summary now goes by email, then chat direct message.');
+        $this->get('/portal/notifications')->assertSeeText('Notification saved');
     }
 
     public function test_a_change_saved_in_the_modal_closes_it_and_redraws_the_notifications_saying_so(): void
@@ -177,7 +177,7 @@ final class NotificationsTest extends PortalTestCase
         $html = (string) $this->get('/portal/notifications', InPlace::read(ShowNotifications::CHOICES))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="noticeChannels"[^>]*>Email</td>#', InPlace::part($html, ShowNotifications::CHOICES));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Events: weekly summary now goes by email.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Notification saved</div>', $html);
     }
 
     public function test_none_ticked_switches_a_notice_off(): void
@@ -239,7 +239,7 @@ final class NotificationsTest extends PortalTestCase
         $html = (string) $this->get('/portal/notifications', InPlace::read(ShowNotifications::TEXTS))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-testid="textConsentGiven">You agreed to texts at 15555550100.</p>', InPlace::part($html, ShowNotifications::TEXTS));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">You agreed to texts at 15555550100.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Consent given</div>', $html);
     }
 
     public function test_with_no_phone_number_the_consent_form_says_to_add_one_and_draws_no_button(): void
@@ -272,7 +272,7 @@ final class NotificationsTest extends PortalTestCase
         $this->assertCount(1, $this->api->callsTo('DELETE', $this->person().'/textConsent'));
         $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([]));
         $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
-        $this->get('/portal/notifications')->assertSeeText('You withdrew your consent to texts.');
+        $this->get('/portal/notifications')->assertDontSee('data-testid="done"', false);
     }
 
     public function test_withdraw_acts_in_place_redrawing_the_card_of_texts_saying_so(): void
@@ -287,6 +287,6 @@ final class NotificationsTest extends PortalTestCase
         $html = (string) $this->get('/portal/notifications', InPlace::read(ShowNotifications::TEXTS))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-testid="textConsentNone"', InPlace::part($html, ShowNotifications::TEXTS));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">You withdrew your consent to texts. No texts will be sent to you.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 }

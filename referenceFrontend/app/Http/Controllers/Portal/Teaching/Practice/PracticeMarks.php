@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching\Practice;
 
+use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
+use App\Services\Admin\FormOutcome;
 use App\Services\Events\RosterActions;
 use App\Services\Events\RosterSheet;
 use App\Services\Portal\PracticeClass;
@@ -37,12 +39,16 @@ final readonly class PracticeMarks
      * @param  UrlGenerator  $urls  The card's address.
      * @param  RosterSheet  $sheet  The person's sheet.
      * @param  Factory  $views  Blade.
+     * @param  FormOutcome  $outcome  Back to the card, drawn again.
+     * @param  Request  $request  The press.
      */
     public function __construct(
         private PracticeClass $practice,
         private UrlGenerator $urls,
         private RosterSheet $sheet,
         private Factory $views,
+        private FormOutcome $outcome,
+        private Request $request,
     ) {}
 
     /**
@@ -53,9 +59,9 @@ final readonly class PracticeMarks
      *
      * @throws NotFoundHttpException For a person not on the roster.
      */
-    public function sheet(string $person): Response
+    public function sheet(string $person): Response|RedirectResponse
     {
-        $id = $this->onRoster($person);
+        $id = $this->practice->onRoster($person);
         $line = null;
         foreach ($this->practice->lines() as $candidate) {
             if ($candidate->registrationId === $id) {
@@ -63,7 +69,7 @@ final readonly class PracticeMarks
             }
         }
         if ($line === null) {
-            throw new NotFoundHttpException('The practice class has no such person.');
+            return $this->card();
         }
         $at = ['person' => $id];
         $open = $this->practice->submittedAt() === null;
@@ -91,7 +97,7 @@ final readonly class PracticeMarks
      */
     public function checkIn(string $person): RedirectResponse
     {
-        $this->practice->checkIn($this->onRoster($person));
+        $this->practice->checkIn($this->practice->onRoster($person));
 
         return $this->card();
     }
@@ -105,7 +111,7 @@ final readonly class PracticeMarks
      */
     public function sign(string $person): RedirectResponse
     {
-        $this->practice->sign($this->onRoster($person));
+        $this->practice->sign($this->practice->onRoster($person));
 
         return $this->card();
     }
@@ -120,7 +126,7 @@ final readonly class PracticeMarks
      */
     public function requestSignature(Request $request, string $person): RedirectResponse
     {
-        $id = $this->onRoster($person);
+        $id = $this->practice->onRoster($person);
         if (FormInput::sent($request, TeachingSignatureRequests::DELIVERY) === 'email') {
             $this->practice->sendLink($id, FormInput::filled($request, TeachingSignatureRequests::EMAIL) !== null);
         } else {
@@ -139,7 +145,7 @@ final readonly class PracticeMarks
      */
     public function removeCheckIn(string $person): RedirectResponse
     {
-        $this->practice->removeCheckIn($this->onRoster($person));
+        $this->practice->removeCheckIn($this->practice->onRoster($person));
 
         return $this->card();
     }
@@ -157,13 +163,13 @@ final readonly class PracticeMarks
     {
         $guests = FormInput::sent($request, RosterActions::GUESTS_PRESENT);
         $this->practice->changeCheckIn(
-            $this->onRoster($person),
+            $this->practice->onRoster($person),
             self::toggle($request, RosterActions::LATE),
             self::toggle($request, RosterActions::LEFT_EARLY),
             $guests === null ? null : FormInput::wholeNumberOf($guests),
         );
         if ($guests !== null && FormInput::sent($request, RosterActions::FROM_SHEET) === '1') {
-            return new RedirectResponse($this->urls->route('portal.teaching.practice.person', ['person' => $person]), 303);
+            return $this->outcome->to($this->urls->route('portal.teaching.practice.person', ['person' => $person]));
         }
 
         return $this->card();
@@ -178,7 +184,7 @@ final readonly class PracticeMarks
      */
     public function markNoShow(string $person): RedirectResponse
     {
-        $this->practice->noShow($this->onRoster($person), true);
+        $this->practice->noShow($this->practice->onRoster($person), true);
 
         return $this->card();
     }
@@ -192,7 +198,7 @@ final readonly class PracticeMarks
      */
     public function clearNoShow(string $person): RedirectResponse
     {
-        $this->practice->noShow($this->onRoster($person), false);
+        $this->practice->noShow($this->practice->onRoster($person), false);
 
         return $this->card();
     }
@@ -206,7 +212,7 @@ final readonly class PracticeMarks
      */
     public function markCompleted(string $person): RedirectResponse
     {
-        $this->practice->completed($this->onRoster($person), true);
+        $this->practice->completed($this->practice->onRoster($person), true);
 
         return $this->card();
     }
@@ -220,26 +226,9 @@ final readonly class PracticeMarks
      */
     public function clearCompleted(string $person): RedirectResponse
     {
-        $this->practice->completed($this->onRoster($person), false);
+        $this->practice->completed($this->practice->onRoster($person), false);
 
         return $this->card();
-    }
-
-    /**
-     * The person, where they are on the practice class's roster.
-     *
-     * @param  string  $person  The person.
-     *
-     * @throws NotFoundHttpException For a person not on the roster, or a person to whom teaching is not offered.
-     */
-    private function onRoster(string $person): string
-    {
-        $this->practice->ensureOffered();
-        if ($this->practice->nameOf($person) === null) {
-            throw new NotFoundHttpException('The practice class has no such person.');
-        }
-
-        return $person;
     }
 
     /**
@@ -262,6 +251,6 @@ final readonly class PracticeMarks
      */
     private function card(): RedirectResponse
     {
-        return new RedirectResponse($this->urls->route('portal.teaching.practice.card'), 303);
+        return $this->outcome->shown($this->request, $this->urls->route('portal.teaching.practice.card'), ShowTeachingCard::ROSTER);
     }
 }

@@ -68,7 +68,7 @@ test('Email the link to an address typed says where it went', async ({ page, req
     await form.getByLabel(/email address/i).fill(`${name.toLowerCase()}@example.org`);
     await form.getByRole('button', { name: 'Send' }).click();
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('notices')).toContainText('Link sent.');
+    await expect(page.getByTestId('notices')).toContainText('Link sent');
     await expect(page.getByTestId('stepAgreementLine').first()).toContainText('Link sent to another address');
 });
 

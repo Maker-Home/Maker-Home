@@ -64,6 +64,6 @@ final readonly class ReleaseCredit
             return $this->outcome->refused($request, $released, 'releasePaymentCredit', ShowPayment::RELEASE_FORM, $backTo, ['paymentId' => $paymentId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'The money is kept as credit. '.$released->payer->name.' spends it on the next invoice they owe.');
+        return $this->outcome->done($request, $backTo, 'Credit released');
     }
 }

@@ -78,7 +78,7 @@ final class KeysPersonalTokensTest extends AdminTestCase
         $html = (string) $this->get(self::PAGE.'?tokensCursor=thisPage', InPlace::read(ListIntegrationKeys::TOKENS_PARTS))->assertOk()->getContent();
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/people/'.A::id('card').'/personalTokens/'.A::id('script')));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The token was revoked. It no longer works.', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertStringContainsString('No personal tokens.', InPlace::part($html, ListIntegrationKeys::TOKENS_PARTS));
     }
 

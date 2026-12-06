@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CorrectTimeEntryRequest;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
@@ -39,14 +38,12 @@ final readonly class CorrectTimeEntry
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the form, on to the attendance page, or on to the dialog that confirms it is you.
-     * @param  AdminFeedback  $feedback  Where a refusal found before the API is asked is kept for the form.
      * @param  OrganizationTime  $time  Reads the times typed.
      * @param  UrlGenerator  $urls  The attendance page and the form's.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private OrganizationTime $time,
         private UrlGenerator $urls,
     ) {}
@@ -66,10 +63,7 @@ final readonly class CorrectTimeEntry
         $started = $this->typed($request, 'startedAt');
         $stopped = $this->typed($request, 'stoppedAt');
         if ($started instanceof ShownRefusal || $stopped instanceof ShownRefusal) {
-            $this->feedback->refused($started instanceof ShownRefusal ? $started : $stopped, self::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, $started instanceof ShownRefusal ? $started : $stopped, self::FORM, $backTo);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -80,7 +74,7 @@ final readonly class CorrectTimeEntry
             return $this->outcome->refused($request, $corrected, 'correctTimeEntry', self::FORM, $backTo, ['meetingId' => $meetingId, 'personId' => $personId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'Class time corrected.');
+        return $this->outcome->done($request, $this->urls->route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'Class time corrected');
     }
 
     /**

@@ -287,7 +287,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $sent = $this->api->callsTo('PATCH', '/api/v1/hardware/'.A::id('front'))[0];
         $this->assertSame(['name' => 'Front gate'], $sent['body']);
         $this->assertSame(self::TAG, $sent['headers']['If-Match'] ?? null);
-        $this->assertSame('Front gate was changed.', session(AdminFeedback::DONE));
+        $this->assertSame('Hardware saved', session(AdminFeedback::DONE));
     }
 
     public function test_a_form_sent_as_it_was_drawn_calls_nothing(): void
@@ -296,7 +296,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->scriptForm(self::piece());
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
 
-        $this->patch(self::page(), ['credentialTypes' => ['classPass', 'badge']] + $fields)->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch(self::page(), ['credentialTypes' => ['classPass', 'badge']] + $fields)->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
 
         $this->assertSame([], $this->changes(), 'The same types in another order are no change.');
     }
@@ -315,7 +315,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->patch(self::page(), [
             'name' => 'Laser reader', 'location' => 'tool:'.A::id('laser'), 'credentialTypes' => ['accessCard'],
             'layout' => 'welcome', 'lineName0' => 'heading', 'lineText0' => 'Scan here', 'lineName1' => 'note', 'lineText1' => 'Lasers only',
-        ] + $fields)->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Laser reader was changed.');
+        ] + $fields)->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Hardware saved');
 
         $this->assertSame(['PUT /api/v1/hardware/'.$id.'/location', 'PUT /api/v1/hardware/'.$id.'/credentialTypes', 'PATCH /api/v1/hardware/'.$id, 'PUT /api/v1/hardware/'.$id.'/screen'], $this->changes());
         $calls = [
@@ -385,7 +385,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="'.ChangeHardware::DRAWN_LOCATION.'" value="tool:'.A::id('laser').'"', $html, 'What it was drawn with is the piece as it now stands.');
 
         $before = count($this->changes());
-        $this->patch(self::page(), ['name' => 'Laser door'] + self::fieldsOf($html))->assertSessionHas(AdminFeedback::DONE, 'Laser door was changed.');
+        $this->patch(self::page(), ['name' => 'Laser door'] + self::fieldsOf($html))->assertSessionHas(AdminFeedback::DONE, 'Hardware saved');
 
         $this->assertSame(['PATCH /api/v1/hardware/'.$id], array_slice($this->changes(), $before), 'A second press sends only what still differs.');
         $this->assertSame(self::TAG_ONE, $this->api->callsTo('PATCH', '/api/v1/hardware/'.$id)[1]['headers']['If-Match'] ?? null);

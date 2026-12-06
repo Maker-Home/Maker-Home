@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Lists;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\Lists\ListBar;
 use App\Support\Admin\RecordTags;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,6 +56,6 @@ final readonly class DeleteListView
 
         $open = $this->forms->viewOf($list);
 
-        return $this->outcome->done($request, $this->forms->backWith($list, $open === $savedViewId ? null : $open), 'The view was deleted.');
+        return $this->outcome->shown($request, $this->forms->backWith($list, $open === $savedViewId ? null : $open), ListBar::PART);
     }
 }

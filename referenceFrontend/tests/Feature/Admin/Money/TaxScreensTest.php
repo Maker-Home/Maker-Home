@@ -81,7 +81,7 @@ final class TaxScreensTest extends AdminScreenTestCase
         $this->post('/admin/taxes/classes', ['etag' => '"rTestTag"', 'name' => 'Goods'])->assertRedirect('http://localhost/admin/taxes');
 
         $this->assertSame(['name' => 'Goods', 'taxed' => false], $this->api->callsTo('PUT', '/api/v1/taxClasses/goods2')[0]['body']);
-        $this->assertSame('The class Goods is added. It is not taxed until it has a rate and you switch it on.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_a_class_switched_on_sends_its_advice_through_a_reauthentication(): void
@@ -94,7 +94,7 @@ final class TaxScreensTest extends AdminScreenTestCase
 
         $again->assertRedirect('http://localhost/admin/taxes');
         $this->assertSame(['name' => 'Goods', 'taxed' => true, 'advisedBy' => 'The accountant'], $this->api->callsTo('PUT', '/api/v1/taxClasses/goods')[1]['body']);
-        $this->assertSame('The class Goods is saved, and its lines are taxed.', session('admin.done'));
+        $this->assertSame('Tax class saved', session('admin.done'));
     }
 
     public function test_a_class_switched_on_with_no_rate_is_refused_in_the_apis_words(): void
@@ -124,7 +124,7 @@ final class TaxScreensTest extends AdminScreenTestCase
 
         $this->post('/admin/taxes/classes/goods/rates', ['name' => 'County tax', 'rate' => '1.25%', 'startsOn' => '2030-02-01'])->assertRedirect('http://localhost/admin/taxes');
         $this->assertSame(['name' => 'County tax', 'rateMillionths' => 12500, 'startsOn' => '2030-02-01'], $this->api->callsTo('POST', '/api/v1/taxClasses/goods/taxes')[0]['body']);
-        $this->assertSame('County tax at 1.25% is added.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_a_type_of_line_is_put_in_a_class_and_in_none(): void
@@ -145,7 +145,7 @@ final class TaxScreensTest extends AdminScreenTestCase
         $calls = $this->api->callsTo('PUT', $path);
         $this->assertSame(['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $calls[0]['body']);
         $this->assertSame(['taxClassKey' => null], $calls[1]['body']);
-        $this->assertSame('Materials fee lines are in no class, so they are not taxed.', session('admin.done'));
+        $this->assertSame('Tax class set', session('admin.done'));
         $this->get('/admin/taxes/lineTypes/noSuchType/edit')->assertStatus(404);
     }
 
@@ -162,6 +162,6 @@ final class TaxScreensTest extends AdminScreenTestCase
 
         $this->post('/admin/taxes/items/'.A::id('item'), ['etag' => '"rTestTag"', 'taxClassKey' => 'goods', 'advisedBy' => 'The accountant'])->assertRedirect('http://localhost/admin/taxes');
         $this->assertSame(['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $this->api->callsTo('PUT', '/api/v1/items/'.A::id('item').'/taxClass')[0]['body']);
-        $this->assertSame('The item\'s lines are set apart in their own class.', session('admin.done'));
+        $this->assertSame('Tax class set', session('admin.done'));
     }
 }

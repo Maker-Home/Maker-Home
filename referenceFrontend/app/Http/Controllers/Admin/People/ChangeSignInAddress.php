@@ -59,6 +59,6 @@ final readonly class ChangeSignInAddress
             return $this->outcome->refused($request, $changed, 'changeSignInAddressForPerson', ShowChangeSignInAddress::FORM, $backTo, ['personId' => $personId]);
         }
 
-        return $this->outcome->done($request, $this->pages->person($personId, OpenedFrom::keptOrSent($request)), 'If the new email address can be used, a message was sent to it. The sign-in email changes once the person confirms it from that message.');
+        return $this->outcome->done($request, $this->pages->person($personId, OpenedFrom::keptOrSent($request)), 'Confirmation sent');
     }
 }

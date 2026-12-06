@@ -336,7 +336,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 200, self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day')));
 
         $this->post(self::PAGE.'/paperSignatures', [...self::typed(), 'idempotencyKey' => $key, 'scan' => UploadedFile::fake()->createWithContent('release.pdf', self::PDF)])
-            ->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'The paper signature was recorded with its scan.');
+            ->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'Paper signature recorded');
 
         $recorded = $this->api->callsTo('POST', self::PERSON.'/paperSignatures');
         $this->assertCount(1, $recorded);
@@ -354,7 +354,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day'))]]);
 
         $this->post(self::PAGE.'/paperSignatures', [...self::typed(), 'idempotencyKey' => str_repeat('ab', 16)])
-            ->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'The paper signature was recorded.');
+            ->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'Paper signature recorded');
 
         $this->assertCount(1, $this->api->callsTo('POST', self::PERSON.'/paperSignatures'));
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan'), 'The scan is optional (AGR-7): none chosen, none sent.');
@@ -457,7 +457,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiverxxxxxxx', 'Liability waiver', false, [self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day'))])])));
 
         $drawn = $this->get($form.'/new')->assertOk();
-        $this->put($form, ['scan' => UploadedFile::fake()->createWithContent('release.pdf', self::PDF), 'etag' => self::SIGNATURE_TAG])->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'The scan was attached.');
+        $this->put($form, ['scan' => UploadedFile::fake()->createWithContent('release.pdf', self::PDF), 'etag' => self::SIGNATURE_TAG])->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'Scan added');
         $this->put($form, ['scan' => UploadedFile::fake()->createWithContent('release.pdf', self::PDF), 'etag' => self::SIGNATURE_TAG])->assertRedirect('http://localhost'.$form.'/new');
         $this->get($form.'/new')->assertOk()->assertSee('This signature has its scan already. A scan is never replaced.');
         $this->put($form, [])->assertRedirect('http://localhost'.$form.'/new')->assertSessionHas('admin.refusal.fields.scan', 'Choose the scan of the paper.');
@@ -507,8 +507,8 @@ final class PersonAgreementsTest extends AdminTestCase
 
         $this->assertStringContainsString('/paperSignatures/new" data-testid="recordPaper"', $card, 'A plain link: the form is a page of its own.');
         $this->assertStringContainsString('data-testid="downloadScan"', InPlace::part($recorded, 'personAgreements'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The paper signature was recorded with its scan.</div>', $recorded);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The scan was attached.</div>', $attached);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Paper signature recorded</div>', $recorded);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Scan added</div>', $attached);
     }
 
     /**

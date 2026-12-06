@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Payments\ShowPayments;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\MembershipWords;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -53,6 +52,6 @@ final readonly class CancelMembership
             return $this->outcome->refused($request, $canceled, 'cancelMembership', ShowPayments::MEMBERSHIP_FORM, $page, ['membershipId' => $membershipId]);
         }
 
-        return $this->outcome->done($request, $page, 'Your membership is canceled. It ends on '.MembershipWords::day($canceled->endsOn).', and you will not be charged again.');
+        return $this->outcome->done($request, $page, 'Membership canceled');
     }
 }

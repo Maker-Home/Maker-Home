@@ -29,7 +29,7 @@ final readonly class ReissuePass
     public const string FORM = 'reissuePass';
 
     /** What the page and the row say once the server has taken it. */
-    public const string DONE = 'A new pass is on its way. The one you had no longer works.';
+    public const string DONE = 'Pass sent';
 
     /** The name under which the registration a new pass was sent for is kept for the page drawn next. */
     public const string SENT = 'passSent';

@@ -33,7 +33,7 @@ test('a person is found on the roll and their details are changed', async ({ pag
     });
     await page.getByTestId('recordHead').getByTestId('save').click();
 
-    await expect(page.getByTestId('notice').filter({ hasText: 'The details were saved.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Person saved' })).toBeVisible();
     expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(renamed);
     await expect(page.getByTestId('personForm').locator('input[name="phone"]')).toHaveValue('+15555550142');
@@ -169,7 +169,7 @@ test('two lookalikes are merged from Merge records', async ({ page, request }) =
     await openPage(page, new URL(page.url()).pathname);
     await page.getByTestId('mergeForm').getByRole('button', { name: 'Merge' }).click();
 
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The records were merged.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Records merged');
     await expect(page).toHaveURL(new RegExp(`/admin/people/${pair.kept.publicId}$`));
     await openPage(page, `/admin/people/${pair.kept.publicId}/merges?find=${name}`);
     await expect(page.getByTestId('foundPerson')).toHaveCount(0);

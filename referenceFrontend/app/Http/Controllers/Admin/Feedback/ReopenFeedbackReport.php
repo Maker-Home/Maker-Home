@@ -51,6 +51,6 @@ final readonly class ReopenFeedbackReport
             return $this->outcome->refused($request, $reopened, 'reopenFeedbackReport', ShowFeedbackReport::REOPEN_FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'The report is new again.');
+        return $this->outcome->shown($request, $backTo, ShowFeedbackReport::PARTS);
     }
 }

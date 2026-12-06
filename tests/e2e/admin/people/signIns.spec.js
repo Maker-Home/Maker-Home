@@ -28,7 +28,7 @@ test('an admin revokes a member\'s token and ends their sign-in from the member\
     await card.getByRole('row').filter({ hasText: name }).locator('summary').click();
     await expect(page.getByTestId('modalDialog')).toContainText('is told.');
     await page.getByTestId('modalDialog').getByRole('button', { name: 'Revoke', exact: true }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The token was revoked. It no longer works.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Token revoked' })).toBeVisible();
     await expect(card).not.toContainText(name);
     await expect(card).toContainText('No personal access tokens.');
 
@@ -36,7 +36,7 @@ test('an admin revokes a member\'s token and ends their sign-in from the member\
     const before = await sessions.count();
     await sessions.nth(1).locator('summary').click();
     await page.getByTestId('modalDialog').getByRole('button', { name: 'End', exact: true }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'That device is signed out.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Session ended' })).toBeVisible();
     if (before > 2) {
         await expect(sessions).toHaveCount(before - 1);
     } else {

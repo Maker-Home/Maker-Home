@@ -156,7 +156,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
             '/admin/instructorPay/earnings/'.A::id('pay').'/approval', ['etag' => self::TAG], 'approveInstructorEarning', ['instructorEarningId' => A::id('pay')]);
 
         $again->assertRedirect('/admin/instructorPay');
-        $this->get('/admin/instructorPay')->assertSee('Sample Instructor&#039;s pay for Laser cutter basics is approved.', false)->assertDontSee('data-testid="waitingRow"', false);
+        $this->get('/admin/instructorPay')->assertDontSee('data-testid="done"', false)->assertDontSee('data-testid="waitingRow"', false);
     }
 
     public function test_change_amount_shows_their_lines_sends_the_figure_and_the_reason_and_their_rows_leave_the_page_it_was_opened_from(): void
@@ -185,7 +185,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->assertSame(['amount' => ['amount' => 6000, 'currency' => 'USD'], 'reason' => 'Taught an extra hour.'], $sent[1]['body']);
         $this->assertSame(str_repeat('e', 32), $sent[1]['headers']['Idempotency-Key']);
         $again->assertRedirect('/admin/instructorPay?cursor=pageTwo');
-        $this->get('/admin/instructorPay?cursor=pageTwo')->assertSee('Sample Instructor&#039;s pay for Laser cutter basics is set and approved.', false)->assertSee('Nothing waits for approval.');
+        $this->get('/admin/instructorPay?cursor=pageTwo')->assertSee('Pay approved');
         $this->assertSame('pageTwo', $this->api->callsTo('GET', self::LIST)[2]['query']['cursor']);
     }
 

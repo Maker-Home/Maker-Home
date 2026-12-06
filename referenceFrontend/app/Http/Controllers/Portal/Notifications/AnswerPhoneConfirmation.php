@@ -68,6 +68,6 @@ final readonly class AnswerPhoneConfirmation
         }
         $this->steps->confirmed((string) $record->phone);
 
-        return $this->outcome->done($request, $page, 'Your phone number is confirmed.');
+        return $this->outcome->done($request, $page, 'Phone confirmed');
     }
 }

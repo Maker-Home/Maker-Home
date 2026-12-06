@@ -57,6 +57,6 @@ final readonly class RemovePasskey
             return $this->outcome->refused($request, $removed, 'removePasskey', self::FORM, $backTo, ['personId' => $token->person->id, 'passkeyId' => $passkeyId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'The passkey or security key was removed. It no longer signs you in.');
+        return $this->outcome->done($request, $backTo, 'Passkey removed');
     }
 }

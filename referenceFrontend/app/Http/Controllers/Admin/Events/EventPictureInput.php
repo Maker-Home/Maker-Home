@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\ChosenFiles;
 use App\Support\Admin\Events\EventWords;
@@ -107,16 +108,14 @@ final readonly class EventPictureInput
      * picture field that the file must be chosen again, where one was, or one was lost on the way through
      * the dialog.
      *
-     * @param  AdminFeedback  $feedback  Where the refusal was kept.
+     * @param  FormOutcome  $outcome  Where the refusal was kept.
      * @param  string  $form  The form's name on its page.
      */
-    public function chooseAgain(AdminFeedback $feedback, string $form): void
+    public function chooseAgain(FormOutcome $outcome, string $form): void
     {
-        $kept = $feedback->refusal();
-        if (($this->bytes === '' && ! $this->lost) || $kept === null) {
-            return;
+        if ($this->bytes !== '' || $this->lost) {
+            $outcome->alsoAtField($form, self::FILE_FIELD, EventWords::PICTURE_AGAIN);
         }
-        $feedback->refused(new ShownRefusal($kept->code, $kept->message, [...$kept->fields, self::FILE_FIELD => EventWords::PICTURE_AGAIN], $kept->permission), $form);
     }
 
     /**

@@ -150,10 +150,10 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed()]]);
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchangedEdit($event), 'repeat' => 'weekly', 'recurrence' => ['count' => '4'], 'ends' => 'after'])
-            ->assertSessionHas('admin.done', 'Created 3 events.');
+            ->assertSessionHas('admin.done', 'Event saved');
         $this->patch('/admin/events/'.self::EVENT, [...self::unchangedEdit($event), 'idempotencyKey' => str_repeat('b', 32), 'repeat' => 'daily', 'ends' => 'never'])
-            ->assertSessionHas('admin.done', 'The event now repeats.');
-        $this->patch('/admin/events/'.self::EVENT, self::unchangedEdit($event))->assertSessionHas('admin.done', 'Nothing was changed.');
+            ->assertSessionHas('admin.done', 'Event saved');
+        $this->patch('/admin/events/'.self::EVENT, self::unchangedEdit($event))->assertSessionHas('admin.done', 'Nothing changed');
 
         $this->assertSame([self::KEY, str_repeat('b', 32)], array_map(static fn (array $call): mixed => $call['headers']['Idempotency-Key'] ?? null, $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeat')));
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'), 'Nothing moves, so nobody is told.');
@@ -172,7 +172,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $sent['meetings'][0]['startsAt'] = $later->format('Y-m-d\TH:i');
 
         $this->patch('/admin/events/'.self::EVENT, [...$sent, 'repeat' => 'weekly', 'recurrence' => ['count' => '3'], 'ends' => 'after'])
-            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was changed. Created 2 events.');
+            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'));
         $this->assertSame([strtoupper(substr($later->format('D'), 0, 2))], $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeat')[0]['body']['recurrence']['byDay'] ?? null, 'The rule is worked out from the start as typed.');
@@ -219,7 +219,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $html = (string) $page->getContent();
         $this->patch('/admin/events/'.self::EVENT, [...self::unchangedEdit($saved), 'repeat' => 'weekly', 'ends' => 'after', 'recurrence' => ['count' => '4']])
-            ->assertSessionHas('admin.done', 'Created 1 event.');
+            ->assertSessionHas('admin.done', 'Event saved');
 
         $page->assertSee('data-testid="othersSaved">The other changes were saved.</div>', false);
         $this->assertMatchesRegularExpression('#id="eventFacts-repeat" name="repeat".*?</select>\s*<div class="invalid-feedback" id="eventFacts-repeat-error">You can&\#039;t repeat a canceled event.</div>#s', $html, 'The refusal is drawn on Repeat.');
@@ -263,7 +263,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/new')->assertOk();
         $html = (string) $page->getContent();
         $this->post('/admin/events', [...self::newEvent($local), 'repeat' => 'monthlyWeekday', 'ends' => 'after', 'recurrence' => ['count' => '4']])
-            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was created. Created 3 events.');
+            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionMissing('admin.done');
 
         $page->assertSeeInOrder(['<legend class="form-label">Date and time</legend>', '>Starts</label>', '>Ends</label>', '>Repeat</label>', 'data-testid="repeatEnds"', '</fieldset>'], false);
         $this->assertSame(['Does not repeat', 'Weekly', 'Daily', 'Every weekday (Monday to Friday)', 'Monthly', 'Annually', 'Custom…'], self::choicesOf($html, 'repeat'), 'With no day, the choices say how often alone.');
@@ -377,9 +377,9 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $this->post('/admin/events/'.self::EVENT.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'reason' => 'The shop is closed.', 'range' => 'thisAndFollowing'])
-            ->assertSessionHas('admin.done', 'The events were canceled.');
+            ->assertSessionMissing('admin.done');
         $this->post('/admin/events/'.self::EVENT.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('b', 32), 'reason' => 'Ill.', 'range' => 'thisEvent'])
-            ->assertSessionHas('admin.done', 'The event was canceled.');
+            ->assertSessionMissing('admin.done');
 
         $box = self::between((string) $page->getContent(), 'data-testid="cancelBox"', '</details>');
         preg_match_all('#<label class="form-check-label" for="[^"]+">([^<]+)#', $box, $choices);
@@ -437,7 +437,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $moved['meetings'][0]['startsAt'] = self::typed(self::at('+3 days'));
 
         $page = $this->get('/admin/events/'.self::EVENT);
-        $this->patch('/admin/events/'.self::EVENT, [...$moved, 'range' => 'allEvents'])->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The events were changed.');
+        $this->patch('/admin/events/'.self::EVENT, [...$moved, 'range' => 'allEvents'])->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'Event saved');
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();

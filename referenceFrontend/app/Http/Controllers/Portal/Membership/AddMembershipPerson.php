@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
  * is on the plan at once; an adult is sent an invitation, and one sent before goes again with a new time. The
  * form sends its key once, so the same press made twice adds one person. The API asks an admin for a recent
  * reauthentication, so the first answer may draw the dialog that confirms it is you. Back to the page the card
- * stands on, which says what was done; a refusal of Add a person draws its form again with the API's words
+ * stands on, its card drawn again with the person added, or its notice saying the invitation was sent; a refusal of Add a person draws its form again with the API's words
  * and what was typed, and a refusal of Send again is shown on the card. Send again names
  * its invitation ({@see PlanPeoplePages::INVITATION_FIELD}), so its refusal, and the key kept after an unsure
  * one, are its own and not Add a person's.
@@ -67,12 +67,10 @@ final readonly class AddMembershipPerson
             return $this->outcome->refused($request, $added, 'addMembershipPerson', $form, $refusedTo, ['membershipId' => $membershipId]);
         }
         $invited = $email !== '' && in_array(strtolower($email), array_map(static fn (MembershipInvitation $invitation): string => strtolower($invitation->email), $added->invitations ?? []), true);
-        $done = match (true) {
-            $request->boolean(self::AGAIN_FIELD) => 'The invitation to '.$name.' is sent again.',
-            $invited => $name.' is invited. They join the plan when they accept.',
-            default => $name.' is on the plan.',
-        };
 
-        return $this->outcome->done($request, $backTo, $done);
+        // An invitation sent, or sent again, goes elsewhere and is said; a person added is in view on the card.
+        return $request->boolean(self::AGAIN_FIELD) || $invited
+            ? $this->outcome->done($request, $backTo, 'Invitation sent')
+            : $this->outcome->shown($request, $backTo, PlanPeoplePages::PART);
     }
 }

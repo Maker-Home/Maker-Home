@@ -54,6 +54,6 @@ final readonly class AddEventInstructor
 
         $refusedTo = $request->input(self::FROM) === self::FROM_CHOICE ? $this->urls->route('admin.events.instructors.choose', ['eventId' => $eventId, ...ChangeCourse::listOf($request)]) : null;
 
-        return $this->list->change($request, $eventId, static fn (array $now): array => in_array($personId, $now, true) ? $now : [...$now, $personId], self::DONE, $refusedTo);
+        return $this->list->change($request, $eventId, static fn (array $now): array => in_array($personId, $now, true) ? $now : [...$now, $personId], ShowEvent::INSTRUCTORS, $refusedTo);
     }
 }

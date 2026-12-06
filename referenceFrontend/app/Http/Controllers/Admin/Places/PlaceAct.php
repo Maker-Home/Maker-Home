@@ -82,7 +82,7 @@ final readonly class PlaceAct
             return $this->outcome->refused($request, $done, $operation, self::FORM, $backTo, [($type->value).'Id' => $placeId]);
         }
 
-        return $this->answers->done($backTo, $retiring ? PlaceWords::noun($type).' deleted. It is kept in the history and can no longer be used.' : 'Access allowed again. Scans there are checked as usual.');
+        return $this->answers->shown($backTo, ShowPlace::WHOLE);
     }
 
     /**
@@ -104,6 +104,6 @@ final readonly class PlaceAct
             return $this->outcome->refused($request, $done, 'retireArea', self::RETIRE_FORM, $backTo, ['areaId' => $placeId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.areas.show', ['placeId' => $placeId, ...$kept]), 'Area deleted. It is kept in the history and can no longer be used.');
+        return $this->outcome->shown($request, $this->urls->route('admin.areas.show', ['placeId' => $placeId, ...$kept]), ShowPlace::WHOLE);
     }
 }

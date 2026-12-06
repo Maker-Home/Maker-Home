@@ -82,6 +82,6 @@ final readonly class ChangeActive
             return $this->outcome->refused($request, $changed, 'changeCourseInstructor', self::FORM, $teaching);
         }
 
-        return $this->outcome->done($request, $teaching, $active ? 'Marked active' : 'Marked not active');
+        return $this->outcome->done($request, $teaching, 'Status saved');
     }
 }

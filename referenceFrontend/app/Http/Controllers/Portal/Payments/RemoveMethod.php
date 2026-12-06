@@ -52,6 +52,6 @@ final readonly class RemoveMethod
             return $this->outcome->refused($request, $removed, 'removePaymentMethod', ShowPayments::METHOD_FORM, $backTo, ['personId' => $token->person->id, 'paymentMethodId' => $paymentMethodId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'Your saved card was removed. Renewals are no longer charged to it, so pay them here when they fall due.');
+        return $this->outcome->shown($request, $backTo, ShowPayments::METHOD);
     }
 }

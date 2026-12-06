@@ -74,7 +74,7 @@ final readonly class ChangeEarningAmount
         }
 
         return $this->outcome->done($request, InstructorPayTabs::atPage($this->urls->route('admin.instructorPay.index'), $cursor),
-            $corrected->instructor->name.'\'s pay for '.$corrected->event->name.' is set and approved.');
+            'Pay approved');
     }
 
     /**

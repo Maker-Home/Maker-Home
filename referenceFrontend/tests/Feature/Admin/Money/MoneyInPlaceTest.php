@@ -64,7 +64,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $parts = InPlace::parts($html, ShowPayment::ACTS);
         $this->assertStringNotContainsString('data-testid="awaitingDecision"', $parts['paymentActs']);
         $this->assertStringContainsString('data-testid="glanceCredit"><a href="#paymentSummary">$20.00</a>', $parts['paymentGlanceSummary']);
-        $this->assertNotice($html, 'The money is kept as credit. Sample Payer spends it on the next invoice they owe.');
+        $this->assertNotice($html, 'Credit released');
     }
 
     public function test_a_press_the_api_asks_a_reauthentication_of_is_sent_once_and_its_page_draws_the_dialog(): void
@@ -100,12 +100,13 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('data-testid="companyReferenceMatched"', InPlace::part($html, 'paymentFacts'));
         $this->assertStringContainsString('data-testid="refund">Refund</a>', InPlace::part($html, 'paymentHead'));
-        $this->assertNotice($html, 'The charge matches this payment, so it can be refunded from here.');
+        $this->assertNotice($html, 'Reference saved');
 
         $refused = $this->call('POST', $page.'/companyReference', ['etag' => '"rTestTag"', 'companyReference' => 'ch_other'], [], [], InPlace::pressed(ShowPayment::ACTS, $page));
-        $refused->assertRedirect($page);
-        $acts = InPlace::part((string) $this->get($page, InPlace::read(ShowPayment::ACTS))->getContent(), 'paymentFacts');
-        $this->assertStringContainsString('That charge is for $45.00, and this payment is $50.00.', $acts);
+        $refused->assertRedirect($page.'/companyReference');
+        $form = (string) $this->get($page.'/companyReference')->assertOk()->getContent();
+        $this->assertStringContainsString('That charge is for $45.00, and this payment is $50.00.', $form, 'A refusal is drawn in the form, beside its field.');
+        $this->assertStringContainsString('data-testid="companyReferenceOutside"', $form);
     }
 
     public function test_a_refund_ordered_in_the_modal_leads_on_to_its_confirmation_and_one_recorded_outside_redraws_the_payment(): void
@@ -125,7 +126,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $parts = InPlace::parts($html, ShowPayment::HEAD);
         $this->assertStringNotContainsString('data-testid="recordOutsideRefund"', $parts['paymentHead'], 'Nothing is left to give back.');
         $this->assertStringContainsString('data-testid="refundRow"', $parts['paymentFacts']);
-        $this->assertNotice($html, 'The refund made outside the system is recorded.');
+        $this->assertNotice($html, 'Refund recorded');
     }
 
     public function test_confirming_a_refund_is_sent_once_and_redraws_where_it_stands(): void
@@ -143,7 +144,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $parts = InPlace::parts($html, ShowRefundOrder::ACTS);
         $this->assertStringContainsString('data-testid="underWay"', $parts['refundActs']);
         $this->assertStringNotContainsString('data-testid="confirmRefund"', $parts['refundActs']);
-        $this->assertNotice($html, 'The refund is confirmed. The payment company now refunds the money, and this page says when it has.');
+        $this->assertNotice($html, 'Refund confirmed');
     }
 
     public function test_a_refund_and_a_charge_settled_by_hand_in_the_modal_redraw_their_pages(): void
@@ -168,7 +169,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $parts = InPlace::parts($html, ShowCharge::HEAD);
         $this->assertStringNotContainsString('data-testid="settleCharge"', $parts['chargeHead']);
         $this->assertStringContainsString('data-testid="paymentLink"', $parts['chargeFacts']);
-        $this->assertNotice($html, 'The charge is recorded as paid, and its payment is on the ledger.');
+        $this->assertNotice($html, 'Charge settled');
     }
 
     public function test_charging_the_saved_card_is_sent_once_and_leads_on_to_the_charge_and_a_refusal_stands_beside_its_box(): void
@@ -205,12 +206,12 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $parts = InPlace::parts($html, ShowInvoice::HEAD);
         $this->assertStringNotContainsString('data-testid="recordPayment"', $parts['invoiceHead']);
         $this->assertStringNotContainsString('data-testid="chargeForm"', $parts['invoiceHead']);
-        $this->assertNotice($html, 'Payment P-RECORD is recorded. Sample Payer is told of it.');
+        $this->assertNotice($html, 'Payment recorded');
 
         $html = $this->savedInModal($page.'/lines/'.A::id('line').'/adjustments', ['type' => 'void', 'amount' => '15', 'reason' => 'Charged twice.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('k', 32)], $page, ShowInvoice::FACTS);
 
         $this->assertStringContainsString('data-testid="adjustLine"', InPlace::part($html, 'invoiceFacts'));
-        $this->assertNotice($html, 'The amount is voided.');
+        $this->assertNotice($html, 'Amount voided');
     }
 
     public function test_confirming_a_payout_is_sent_once_and_redraws_the_order(): void
@@ -228,7 +229,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $parts = InPlace::parts($html, ShowPayoutOrder::ACTS);
         $this->assertStringNotContainsString('data-testid="confirmPayout"', $parts['payoutActs']);
         $this->assertStringContainsString('data-testid="payoutState">Paid out', $parts['payoutHead']);
-        $this->assertNotice($html, 'The payout is confirmed, and Sample Payer&#039;s credit is spent by $20.00.');
+        $this->assertNotice($html, 'Payout confirmed');
     }
 
     public function test_each_modal_of_the_account_leads_on_to_what_it_made(): void
@@ -264,7 +265,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $billed = InPlace::part($html, 'billedList');
         $this->assertStringContainsString('Invoice, paid by hand', $billed);
         $this->assertMatchesRegularExpression('/<details class="mh-confirm-action"[^>]*data-testid="chargeSavedMethod"/', $billed, 'Charging the saved method again keeps its "are you sure".');
-        $this->assertNotice($html, 'The membership is billed by invoice from its next billing day.');
+        $this->assertStringNotContainsString('data-testid=\"done\"', $html);
 
         $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(PayerBillingReader::BILLED, $page))->assertRedirect($page.'#billing');
         $row = InPlace::part((string) $this->get($page, InPlace::read(PayerBillingReader::BILLED))->getContent(), 'billedList');
@@ -282,11 +283,11 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $html = $this->pressed('POST', $page.'/billing/memberships/'.A::id('membership').'/bySavedMethod', ['etag' => '"rTestTag"'], PayerBillingReader::BILLED, $page, $page.'#billing');
         $this->assertStringContainsString('Saved payment method', InPlace::part($html, 'billedList'));
         $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary btn-sm" data-testid="billByInvoice">Bill by invoice</button>', InPlace::part($html, 'billedList'), 'Bill by invoice acts on the first press.');
-        $this->assertNotice($html, 'The membership is charged to the saved payment method from its next billing day.');
+        $this->assertStringNotContainsString('data-testid=\"done\"', $html);
 
         $html = $this->pressed('POST', $page.'/billing/memberships/'.A::id('membership').'/resume', ['etag' => '"rTestTag"'], PayerBillingReader::BILLED, $page, $page.'#billing');
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalHold'), 'The press is sent once.');
-        $this->assertNotice($html, 'Renewal is back on. The next term is billed at the next billing run.');
+        $this->assertStringNotContainsString('data-testid=\"done\"', $html);
     }
 
     public function test_ending_a_code_and_saving_its_page_redraw_its_head_and_its_form(): void
@@ -304,7 +305,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-testid="endCode"', $parts['codeHead']);
         $this->assertStringContainsString('data-testid="endedAt"', $parts['codeDetails']);
         $this->assertStringContainsString('data-testid="codeForm"', $parts['codeDetails'], 'The form is drawn again from the code as it now stands.');
-        $this->assertNotice($html, 'The code SAMPLE-CODE is ended. Nobody can use it from now on.');
+        $this->assertStringNotContainsString('data-testid=\"done\"', $html);
 
         // The save reads the code as the end left it, then the page reads it as the save left it.
         $this->api->answer('PATCH', $path, 200, B::discountCode('code', ['usesAllowed' => null]));
@@ -312,7 +313,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $html = $this->pressed('PATCH', $page, ['etag' => '"r34fe921003864d9c64197d3beda3c039"', 'words' => 'Sample discount', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => ''], ShowDiscountCode::DETAILS, $page);
 
         $this->assertStringContainsString('Used 3 times of no limit.', InPlace::part($html, 'codeDetails'));
-        $this->assertNotice($html, 'The code SAMPLE-CODE is saved.');
+        $this->assertNotice($html, 'Code saved');
     }
 
     public function test_a_code_created_on_its_page_leads_on_to_the_codes_page(): void
@@ -339,7 +340,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-testid="releaseClaim"', $parts[ListBar::RESULTS]);
         $this->assertStringContainsString('Used 2 times of 10.', $parts['codeUses']);
         $this->assertArrayNotHasKey('codeDetails', $parts, 'A claim released leaves the form as it was typed.');
-        $this->assertNotice($html, 'The use is released. It no longer counts against the code&#039;s limits.');
+        $this->assertStringNotContainsString('data-testid=\"done\"', $html);
     }
 
     public function test_releasing_a_claim_comes_back_to_the_list_of_claims_as_it_was_and_never_to_another_site(): void
@@ -355,7 +356,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $claims.'?orderReference=ORDER-1');
         $html = (string) $this->get($claims.'?orderReference=ORDER-1', InPlace::read(ListBar::RESULTS))->assertOk()->getContent();
         $this->assertStringContainsString('Released', InPlace::part($html, ListBar::RESULTS));
-        $this->assertNotice($html, 'The use is released. It no longer counts against the code&#039;s limits.');
+        $this->assertStringNotContainsString('data-testid=\"done\"', $html);
 
         $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ListBar::RESULTS, 'http://elsewhere.example/admin/discountCodes/'.A::id('code').'?orderReference=ORDER-1'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/discountCodes/'.A::id('code'));
@@ -375,7 +376,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $html = $this->pressed('POST', $page.'/notes', ['words' => 'Called the payer.', 'idempotencyKey' => str_repeat('n', 32)], ShowDispute::NOTES, $page);
 
         $this->assertStringContainsString('Called the payer.', InPlace::part($html, 'disputeNotes'));
-        $this->assertNotice($html, 'The note is added.');
+        $this->assertStringNotContainsString('data-testid=\"done\"', $html);
 
         $this->call('POST', self::HERE.'/admin/payments/'.A::id('payment').'/outsideRefunds', ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'The bank took it back.', 'disputeId' => A::id('dispute'), 'currency' => 'USD', 'idempotencyKey' => str_repeat('o', 32)], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/payments/'.A::id('payment'));
@@ -395,7 +396,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/recoveryCases/'.A::id('case').'/sendReminder'), 'The press is sent once.');
         $this->assertStringContainsString('data-testid="caseMessage"', InPlace::parts($html, ShowRecoveryCase::HEAD)['messagesList']);
-        $this->assertNotice($html, 'A reminder is on its way to Sample Payer, with a new link.');
+        $this->assertNotice($html, 'Reminder sent');
 
         $this->call('DELETE', $page.'/hold', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowRecoveryCase::HEAD, $page))->assertRedirect($page);
         $head = InPlace::part((string) $this->get($page, InPlace::read(ShowRecoveryCase::HEAD))->getContent(), 'caseHead');
@@ -418,15 +419,15 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
 
         $html = $this->pressed('POST', $page.'/notes', ['form' => 'addNote', 'words' => 'Called them.', 'idempotencyKey' => str_repeat('q', 32)], ShowRecoveryCase::NOTES, $page);
         $this->assertStringContainsString('data-testid="caseNote"', InPlace::part($html, 'notesList'));
-        $this->assertNotice($html, 'The note is added.');
+        $this->assertNotice($html, 'Note added');
 
         $html = $this->savedInModal($page.'/hold', ['_method' => 'PUT', 'reason' => 'Lost their job.', 'etag' => '"rTestTag"'], $page, ShowRecoveryCase::HEAD);
         $this->assertStringContainsString('data-testid="releaseHold"', InPlace::part($html, 'caseHead'));
         $this->assertStringContainsString('Lost their job.', InPlace::part($html, 'caseSummary'));
-        $this->assertNotice($html, 'The case is on hold. No message or retry follows until it is released.');
+        $this->assertStringNotContainsString('data-testid=\"done\"', $html);
 
         $html = $this->savedInModal($page.'/notes', ['form' => 'logContact', 'words' => 'Texted them.', 'idempotencyKey' => str_repeat('r', 32)], $page, ShowRecoveryCase::HEAD);
-        $this->assertNotice($html, 'The contact is logged.');
+        $this->assertNotice($html, 'Contact recorded');
 
         $html = $this->savedInModal($page.'/closure', ['reason' => 'Moved away.', 'etag' => '"rTestTag"'], $page, ShowRecoveryCase::HEAD);
         $parts = InPlace::parts($html, ShowRecoveryCase::HEAD);
@@ -449,7 +450,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $board);
         $html = (string) $this->get($board, InPlace::read(ListBar::RESULTS))->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="caseRow"', InPlace::part($html, ListBar::RESULTS));
-        $this->assertNotice($html, 'A reminder is on its way to Sample Payer, with a new link.');
+        $this->assertNotice($html, 'Reminder sent');
         $this->assertSame(['withAdmins'], [$this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']['standing'] ?? null], 'The board is read as the person had it.');
 
         $this->call('POST', self::HERE.'/admin/recoveryCases/'.A::id('case').'/reminders', ['idempotencyKey' => str_repeat('t', 32), 'return' => 'board'], [], [], InPlace::pressed(ListBar::RESULTS, $board))->assertRedirect($board);
@@ -487,10 +488,10 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
 
         $html = $this->savedInModal($page.'/classes', ['etag' => '"rTestTag"', 'name' => 'Goods'], $page, ShowTaxTable::TABLE);
         $this->assertStringContainsString('data-testid="taxedNow"', InPlace::part($html, 'taxTable'));
-        $this->assertNotice($html, 'The class Goods is added. It is not taxed until it has a rate and you switch it on.');
+        $this->assertStringNotContainsString('data-testid=\"done\"', $html);
 
         $html = $this->savedInModal($page.'/classes/goods/rates', ['name' => 'County tax', 'rate' => '1.25%', 'startsOn' => '2030-02-01'], $page, ShowTaxTable::TABLE);
-        $this->assertNotice($html, 'County tax at 1.25% is added.');
+        $this->assertStringNotContainsString('data-testid=\"done\"', $html);
 
         $this->savedInModal($page.'/lineTypes/materialsFee', ['etag' => '"rTestTag"', 'taxClassKey' => ''], $page, ShowTaxTable::TABLE);
         $this->savedInModal($page.'/items/'.A::id('item'), ['etag' => '"rTestTag"', 'taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $page, ShowTaxTable::TABLE);

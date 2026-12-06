@@ -157,7 +157,7 @@ final class KitInPlaceTest extends TestCase
         $this->assertStringContainsString('3 of 30 here', self::part($html, 'inPlaceCount'));
         $roster = self::part($html, 'inPlaceRoster');
         $this->assertMatchesRegularExpression('#Here \(3\).*id="inPlaceRow-7".*?>Undo<#s', $roster, 'The row stands under Here, with its id, and says Undo.');
-        $this->assertStringContainsString('role="status" data-mh-notice data-testid="done">Checked in Sample Person 7</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertSame([], $this->api->callsBesideTheOrganization(), 'The kit calls nothing.');
 
         $this->pressInPlace('checkIn', [SendInPlaceSample::WHICH => '7'], ShowInPlaceParts::ROSTER)->assertNoContent();
@@ -175,7 +175,7 @@ final class KitInPlaceTest extends TestCase
         $html = (string) $this->get(self::PAGE)->getContent();
 
         $this->assertStringContainsString('Wear closed shoes.', self::part($html, 'inPlaceNote'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The note was saved.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Note saved</div>', $html);
     }
 
     public function test_the_guests_steps_come_back_to_their_sheet_and_a_step_past_the_edge_is_refused_there(): void
@@ -200,7 +200,7 @@ final class KitInPlaceTest extends TestCase
 
         $this->assertStringNotContainsString('The price list', $files);
         $this->assertStringContainsString('data-testid="inPlacePutBack"', $files);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The price list was deleted.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $this->pressInPlace('putBack', [], 'inPlaceFiles')->assertNoContent();
         $this->assertStringContainsString('The price list', self::part((string) $this->get(self::PAGE)->getContent(), 'inPlaceFiles'));
@@ -217,7 +217,7 @@ final class KitInPlaceTest extends TestCase
         $start = self::part($html, 'inPlaceStart');
         $this->assertStringNotContainsString('data-testid="inPlaceStartButton"', $start, 'The pressed button is gone.');
         $this->assertStringContainsString('<h3 class="h4">Started</h3>', $start, 'The part that held it has a heading to take the focus.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Started.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $this->pressInPlace('start', [], ShowInPlaceParts::START)->assertNoContent();
         $this->assertStringContainsString('data-testid="inPlaceStartButton"', self::part((string) $this->get(self::PAGE)->getContent(), 'inPlaceStart'));
@@ -230,7 +230,7 @@ final class KitInPlaceTest extends TestCase
         $this->pressInPlace('code', [], 'inPlaceCode')->assertNoContent();
         $html = (string) $this->get(self::PAGE)->getContent();
         $this->assertStringContainsString('<div class="card" id="inPlaceCodePanel" data-mh-reveal="" data-testid="inPlaceCodePanel">', self::part($html, 'inPlaceCode'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The code is shown.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $this->pressInPlace('code', [], 'inPlaceCode')->assertNoContent();
         $this->assertStringNotContainsString('inPlaceCodePanel', self::part((string) $this->get(self::PAGE)->getContent(), 'inPlaceCode'));
@@ -300,7 +300,7 @@ final class KitInPlaceTest extends TestCase
 
     public function test_the_press_answered_with_a_fault_counts_each_time_its_route_is_reached(): void
     {
-        $this->pressInPlace('fail', [], 'inPlaceFail')->assertStatus(500)->assertSee('Something went wrong');
+        $this->pressInPlace('fail', [], 'inPlaceFail')->assertStatus(500)->assertDontSee('data-testid="done"', false);
 
         $this->assertStringContainsString('Its route was reached once.', self::part((string) $this->get(self::PAGE)->getContent(), 'inPlaceFail'));
     }
@@ -332,7 +332,7 @@ final class KitInPlaceTest extends TestCase
         $this->assertStringContainsString('formaction="'.self::PAGE.'/second"', $pages);
 
         $this->post(self::PAGE.'/plain', ['samplePassword' => 'not kept'])->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE);
-        $this->assertStringContainsString('data-testid="done">Sent as a page of its own.</div>', (string) $this->get(self::PAGE)->getContent());
+        $this->assertStringContainsString('data-testid="done">Sample sent</div>', (string) $this->get(self::PAGE)->getContent());
         $this->pressInPlace('second', [], 'inPlacePages')->assertNoContent();
         $this->assertStringContainsString('Sent last to the second route.', self::part((string) $this->get(self::PAGE)->getContent(), 'inPlacePages'));
         $this->pressInPlace('first', [], 'inPlacePages')->assertNoContent();

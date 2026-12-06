@@ -190,7 +190,7 @@ final class PeopleTest extends AdminTestCase
         $this->assertStringContainsString('value="+15555550123"', $again, 'What was typed is put back.');
         $this->assertStringContainsString('data-mh-record-changed', $again, 'The head starts with its changes not saved.');
         $created->assertStatus(303)->assertRedirect('http://localhost/admin/people/'.self::OTHER);
-        $this->assertSame('Created. Sample Person is on the roll.', session(AdminFeedback::DONE), 'Create leads to the person\'s page, which says they are on the roll.');
+        $this->assertNull(session(AdminFeedback::DONE), 'Create leads to the person\'s page, which says they are on the roll.');
         $calls = $this->api->callsTo('POST', self::PEOPLE);
         $this->assertCount(2, $calls);
         $this->assertSame([str_repeat('ab', 16), str_repeat('cd', 16)], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $calls), 'Each press sends its form\'s key.');
@@ -237,7 +237,7 @@ final class PeopleTest extends AdminTestCase
         $this->assertSame(['POST '.self::PEOPLE, 'PUT '.self::PEOPLE.'/'.self::OTHER.'/photo', 'POST '.self::PEOPLE.'/'.self::OTHER.'/guardians'], $made, 'The person is made, then the photo is set, then the guardian is added.');
         $this->assertSame(self::PERSON_TAG, $this->api->callsTo('PUT', self::PEOPLE.'/'.self::OTHER.'/photo')[0]['headers']['If-Match'] ?? null, 'The photo is sent with the tag the new record carries.');
         $this->assertSame(['guardianPersonId' => self::ME], $this->api->callsTo('POST', self::PEOPLE.'/'.self::OTHER.'/guardians')[0]['body']);
-        $this->assertSame('Created. Young Sample is on the roll.', session(AdminFeedback::DONE));
+        $this->assertNull(session(AdminFeedback::DONE));
     }
 
     public function test_the_persons_page_leads_with_its_actions_and_a_refused_suspension_opens_its_box_again_with_the_reason(): void
@@ -490,11 +490,11 @@ final class PeopleTest extends AdminTestCase
         $contact = ['name' => '', 'phone' => '', 'relationship' => ''];
         $drawn = ['legalName' => 'Sample Person', 'displayName' => 'Sample Person', 'dateOfBirth' => '2000-01-02', 'email' => 'sample@example.org', 'phone' => '+15555550100', 'postalAddress' => $address, 'emergencyContact' => $contact];
 
-        $this->patch('/admin/people/'.self::OTHER, [...$drawn, 'drawn' => $drawn, 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch('/admin/people/'.self::OTHER, [...$drawn, 'drawn' => $drawn, 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'Nothing changed');
         $this->patch('/admin/people/'.self::OTHER, [...$drawn, 'legalName' => 'Right Name', 'dateOfBirth' => '', 'phone' => '+15555550123', 'drawn' => $drawn, 'etag' => self::PERSON_TAG])
-            ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionHas('admin.done', 'The details were saved.');
+            ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionHas('admin.done', 'Person saved');
         $this->patch('/admin/people/'.self::OTHER, [...$drawn, 'displayName' => 'Sam', 'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => ''], 'drawn' => $drawn, 'etag' => self::PERSON_TAG])
-            ->assertSessionHas('admin.done', 'The details were saved.');
+            ->assertSessionHas('admin.done', 'Person saved');
 
         $order = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['method'] !== 'GET')));
         $this->assertSame(['PUT '.$path.'/legalName', 'PUT '.$path.'/dateOfBirth', 'PATCH '.$path, 'PATCH '.$path], $order, 'The form drawn and saved unchanged calls nothing.');
@@ -563,7 +563,7 @@ final class PeopleTest extends AdminTestCase
             'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => ''],
             'drawn' => ['postalAddress' => ['lines' => ['', ''], 'city' => '', 'region' => '', 'postalCode' => '', 'country' => ''], 'emergencyContact' => ['name' => '', 'phone' => '', 'relationship' => '']],
             'etag' => self::PERSON_TAG,
-        ])->assertSessionHas('admin.done', 'The details were saved.');
+        ])->assertSessionHas('admin.done', 'Person saved');
 
         $this->assertSame([], $this->api->callsTo('PUT', $path.'/legalName'));
         $this->assertSame([
@@ -588,10 +588,10 @@ final class PeopleTest extends AdminTestCase
         $empty = $this->get($find)->assertOk();
         $found = $this->get($find.'?find=found')->assertOk();
         $this->post('/admin/people/'.self::OTHER.'/guardians', ['guardianPersonId' => self::ME, 'find' => 'found'])
-            ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionHas('admin.done', 'The guardian was added.');
+            ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionMissing('admin.done');
         $this->post('/admin/people/'.self::OTHER.'/guardians', ['guardianPersonId' => self::ME, 'find' => 'found'])->assertRedirect('http://localhost'.$find.'?find=found');
         $this->get($find.'?find=found&cursor=moreFound')->assertOk()->assertSee('A guardian is an adult on record.')->assertSee('data-code="guardianNotAdult"', false);
-        $this->post('/admin/people/'.self::OTHER.'/guardians/'.self::THIRD.'/removal')->assertSessionHas('admin.done', 'The guardian was removed.');
+        $this->post('/admin/people/'.self::OTHER.'/guardians/'.self::THIRD.'/removal')->assertSessionMissing('admin.done');
 
         $card->assertSee('href="http://localhost'.$find.'" data-mh-modal data-mh-target="'.ShowPerson::GUARDIANS.'" data-testid="addGuardian">Add guardian</a>', false);
         $card->assertSee('grown@example.org')->assertSee('+15555550142')->assertSee('Remove Grown Up as a guardian?');
@@ -627,7 +627,7 @@ final class PeopleTest extends AdminTestCase
 
         $opener->assertSee('data-mh-modal data-mh-target="'.ShowPerson::GUARDIANS.'" data-testid="addGuardian"', false);
         $this->assertStringContainsString('Found Adult', InPlace::part($html, 'personGuardians'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The guardian was added.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_merge_records_finds_the_other_record_and_leads_to_the_page_that_compares_them(): void
@@ -673,7 +673,7 @@ final class PeopleTest extends AdminTestCase
         $this->api->answer('POST', self::PEOPLE.'/'.self::OTHER.'/merge', 422, self::refusal('signInOnRecord', 'One of the records has a sign-in: choose whose is kept.'));
 
         $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD, 'etag' => self::PERSON_TAG])
-            ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionHas('admin.done', 'The records were merged.');
+            ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionHas('admin.done', 'Records merged');
         $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD, 'etag' => self::PERSON_TAG])
             ->assertRedirect('http://localhost/admin/people/'.self::OTHER.'/merges/'.self::THIRD);
 
@@ -686,7 +686,7 @@ final class PeopleTest extends AdminTestCase
         $this->api->answer('POST', self::PEOPLE.'/'.self::OTHER.'/mergeWithSignIn', 200, self::person(self::OTHER));
 
         $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD, 'keepSignInOfPersonId' => self::THIRD, 'etag' => self::PERSON_TAG])
-            ->assertSessionHas('admin.done', 'The records were merged.');
+            ->assertSessionHas('admin.done', 'Records merged');
 
         $this->assertSame(['mergedPersonId' => self::THIRD, 'keepSignInOfPersonId' => self::THIRD], $this->api->callsTo('POST', self::PEOPLE.'/'.self::OTHER.'/mergeWithSignIn')[0]['body']);
         $this->assertSame([], $this->api->callsTo('POST', self::PEOPLE.'/'.self::OTHER.'/merge'));
@@ -710,7 +710,7 @@ final class PeopleTest extends AdminTestCase
         $state = session(Reauthentications::DIALOG_KEY.'.state');
         $this->assertIsString($state);
         $this->post('/admin/people/'.self::OTHER.'/merges', [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
-            ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionHas('admin.done', 'The records were merged.');
+            ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionHas('admin.done', 'Records merged');
 
         $sent = $this->api->callsTo('POST', $merges);
         $this->assertCount(2, $sent);
@@ -738,7 +738,7 @@ final class PeopleTest extends AdminTestCase
         $this->assertStringContainsString('data-mh-target="'.ShowPerson::DETAILS.'" data-testid="personForm"', $opener);
         $this->assertStringContainsString('+15555550123', $parts['personDetails']);
         $this->assertStringContainsString('<h1 class="page-title">Sam</h1>', $parts['personHead']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The details were saved.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Person saved</div>', $html);
     }
 
     public function test_a_guardian_is_removed_in_place_and_added_from_the_search_whose_refusal_is_drawn_in_the_results(): void
@@ -765,7 +765,7 @@ final class PeopleTest extends AdminTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.$page);
 
         $this->assertStringContainsString('data-testid="noGuardians"', $guardians);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The guardian was removed.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertStringContainsString('A guardian is an adult on record.', $found, 'A refused Add is drawn in the results, beside the press.');
         $this->assertStringContainsString('data-mh-target="foundList"', $found);
         $this->assertCount(1, $this->api->callsTo('DELETE', $path.'/guardians/'.self::THIRD), 'The guardian is removed once.');

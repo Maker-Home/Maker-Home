@@ -102,7 +102,7 @@ final readonly class ChangeSetting
             return $this->outcome->refusedShown($request, $patch, self::FORM, $page, $typed);
         }
         if ($set === null && $patch === null) {
-            return $this->outcome->done($request, $page, 'Nothing was changed.');
+            return $this->outcome->done($request, $page, 'Nothing changed');
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -123,7 +123,7 @@ final readonly class ChangeSetting
             }
         }
 
-        return $this->outcome->done($request, $page, $set !== null ? "The setting {$settingKey} is saved." : "The setting {$settingKey} is changed.");
+        return $this->outcome->done($request, $page, 'Setting saved');
     }
 
     /**

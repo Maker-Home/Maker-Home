@@ -168,7 +168,7 @@ final class PersonEditPhotosTest extends AdminTestCase
         $this->assertSame([['PATCH', self::PERSON, self::PERSON_TAG], ['PUT', self::PERSON.'/photo', self::TAGS[0]], ['PUT', self::PERSON.'/privatePhoto', self::TAGS[1]]],
             array_map(static fn (array $call): array => [$call['method'], $call['path'], $call['headers']['If-Match'] ?? null], $calls));
         $this->assertTrue($calls[1]['body'] === self::PICTURE && $calls[2]['body'] === self::PRIVATE_PICTURE, 'Each file goes as it came.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The details were saved.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Person saved</div>', $html);
         $this->assertStringContainsString('data-testid="photoGroupPicture"', InPlace::part($html, 'personDetails'));
         $this->assertStringContainsString('data-testid="privatePhotoGroupPicture"', InPlace::part($html, 'personDetails'));
     }
@@ -178,9 +178,9 @@ final class PersonEditPhotosTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersPrivatePhotoEdit);
         $this->api->answer('PUT', self::PERSON.'/privatePhoto', 200, self::person(self::OTHER, ['privatePhoto' => self::TAKEN]));
 
-        $this->patch(self::SAVE, [...self::UNCHANGED, 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch(self::SAVE, [...self::UNCHANGED, 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'Nothing changed');
         $this->patch(self::SAVE, [...self::UNCHANGED, 'etag' => self::PERSON_TAG, 'privatePhoto' => UploadedFile::fake()->createWithContent('private.png', self::PRIVATE_PICTURE)])
-            ->assertSessionHas('admin.done', 'The private photo was saved.');
+            ->assertSessionHas('admin.done', 'Person saved');
 
         $this->assertSame([], $this->api->callsTo('PUT', self::PERSON.'/photo'));
         $this->assertSame([], $this->api->callsTo('DELETE', self::PERSON.'/photo'));
@@ -195,7 +195,7 @@ final class PersonEditPhotosTest extends AdminTestCase
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
-        $this->patch(self::SAVE, [...self::UNCHANGED, 'removePhoto' => '1', 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'The photo was removed.');
+        $this->patch(self::SAVE, [...self::UNCHANGED, 'removePhoto' => '1', 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'Person saved');
         $this->patch(self::SAVE, [...self::UNCHANGED, 'removePhoto' => '1', 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost'.self::FORM);
         $again = $this->get(self::FORM)->assertOk();
 

@@ -108,7 +108,6 @@ final readonly class ShowPayment
             'disputes' => $disputes,
             'left' => $left,
             'refundable' => $disputes === [] && $left->amount > 0 && self::refundsHere($payment),
-            'maySetCompanyReference' => $this->access->mayCall('setPaymentCompanyReference'),
             'releaseKey' => $this->keys->forForm($request, self::RELEASE_FORM),
             'asksCompanyReference' => $payment->broughtByImport && $payment->method === LedgerPaymentMethod::Plugin,
             'steps' => $steps ?? OpenedFrom::backAlone($request, $this->urls->route(PaymentList::ROUTE), self::BACK_TO),

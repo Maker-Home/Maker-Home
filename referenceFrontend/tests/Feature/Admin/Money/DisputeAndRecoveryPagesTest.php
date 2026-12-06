@@ -99,7 +99,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $sent = $this->api->callsTo('POST', '/api/v1/disputes/'.A::id('dispute').'/notes');
         $this->assertCount(1, $sent);
         $this->assertSame(str_repeat('a', 32), $sent[0]['headers']['Idempotency-Key']);
-        $this->assertSame('The note is added.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_a_dispute_opened_from_another_page_carries_that_pages_address_and_goes_back_there(): void

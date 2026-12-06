@@ -72,6 +72,6 @@ final readonly class RecordInstructorPayment
             return $this->outcome->refused($request, $recorded, 'recordInstructorPayment', ShowRecordInstructorPayment::FORM, $backTo, []);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.instructorPay.approved'), 'Payment of '.InstructorPaymentWords::amount($recorded).' recorded.');
+        return $this->outcome->done($request, $this->urls->route('admin.instructorPay.approved'), 'Payment recorded');
     }
 }

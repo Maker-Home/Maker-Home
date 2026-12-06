@@ -143,7 +143,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', self::FIELDS, 201, self::field('hamRadioCallSign', 'Ham radio call sign', 'profile', true));
 
         $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'Ham radio call sign', 'key' => 'hamRadioCallSign', 'type' => 'text', 'choices' => "Kept back\n", 'visibility' => 'profile', 'inWebsiteDirectory' => '1', IdempotencyKeys::FIELD => self::KEY])
-            ->assertRedirect(self::LIST.'/hamRadioCallSign')->assertSessionHas(AdminFeedback::DONE, 'Created Ham radio call sign.');
+            ->assertRedirect(self::LIST.'/hamRadioCallSign')->assertSessionMissing(AdminFeedback::DONE);
 
         $sent = $this->api->callsTo('POST', self::FIELDS);
         $this->assertCount(1, $sent);
@@ -212,7 +212,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', self::FIELDS, 201, self::field('tShirtSize', 'T-shirt size', 'profile', false, 'choice', ['S', 'M', 'L']));
 
         $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'T-shirt size', 'key' => 'tShirtSize', 'type' => 'choice', 'choices' => " S \r\n\r\nM\nL\n", 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY])
-            ->assertRedirect(self::LIST.'/tShirtSize')->assertSessionHas(AdminFeedback::DONE, 'Created T-shirt size.');
+            ->assertRedirect(self::LIST.'/tShirtSize')->assertSessionMissing(AdminFeedback::DONE);
 
         $this->assertSame(['key' => 'tShirtSize', 'name' => 'T-shirt size', 'type' => 'choice', 'visibility' => 'profile', 'choices' => ['S', 'M', 'L'], 'inWebsiteDirectory' => false], $this->api->callsTo('POST', self::FIELDS)[0]['body']);
     }

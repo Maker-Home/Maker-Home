@@ -51,6 +51,6 @@ final readonly class CancelMembershipInvitation
             return $this->outcome->refused($request, $canceled, 'cancelMembershipInvitation', PlanPeoplePages::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'The invitation is canceled, and its link no longer works.');
+        return $this->outcome->shown($request, $backTo, PlanPeoplePages::PART);
     }
 }

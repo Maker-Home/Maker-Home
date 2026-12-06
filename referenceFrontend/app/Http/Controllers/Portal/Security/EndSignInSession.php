@@ -74,6 +74,6 @@ final readonly class EndSignInSession
             return new RedirectResponse($this->urls->route('public.home'), 303);
         }
 
-        return $this->outcome->done($request, $backTo, 'That device is signed out.');
+        return $this->outcome->done($request, $backTo, 'Session ended');
     }
 }

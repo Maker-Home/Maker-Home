@@ -119,7 +119,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         // Any value marks the ticks drawn; one the dialog's own words cannot hold by chance.
         $input = ['needsDrawn' => 'drawn', 'reviewed' => 'afterReview'] + $sent;
         $this->sendThroughReauthentication('PATCH', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward'), '/admin/roles/'.$roleId, 'PATCH', '/admin/roles/'.$roleId, $input, 'changeRole', ['roleId' => $roleId])
-            ->assertRedirect('/admin/roles/'.$roleId)->assertSessionHas(AdminFeedback::DONE, 'Shop steward saved.');
+            ->assertRedirect('/admin/roles/'.$roleId)->assertSessionHas(AdminFeedback::DONE, 'Role saved');
         $body = $this->api->callsTo('PATCH', '/api/v1/roles/'.$roleId)[1]['body'];
         $this->assertIsArray($body);
         $this->assertSame([A::id('laser'), A::id('wood')], $body['needsCertifications'] ?? null);

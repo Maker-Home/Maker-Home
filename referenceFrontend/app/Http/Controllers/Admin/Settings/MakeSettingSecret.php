@@ -77,6 +77,6 @@ final readonly class MakeSettingSecret
             return $this->refusals->forPerson($set, 'setSetting');
         }
 
-        return "The setting {$settingKey} is saved and kept secret.";
+        return 'Setting saved';
     }
 }

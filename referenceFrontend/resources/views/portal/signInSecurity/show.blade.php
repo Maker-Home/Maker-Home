@@ -36,6 +36,7 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header :title="$shownPage::TITLE" part="tabHead" />
+    <x-kept-line :of="\App\Services\Portal\SecurityForms::NEXT" testid="signInNext" />
     @include('portal.security.tabs')
     <x-tab-panel>
     <div id="{{ \App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity::SET_UP_DUE }}" data-mh-part>

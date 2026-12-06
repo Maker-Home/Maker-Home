@@ -27,7 +27,8 @@ use Illuminate\Http\Request;
  * page then says what is refunded and what was added to the person's credit, in the amounts the server
  * answered, and that the materials fee is not refunded where the server says the cancel came after the
  * time from which it is kept (EVT-7). A second press is answered as
- * the first, by the server, and gives nothing more back. A refusal goes back to the page in the server's
+ * the first, by the server, and gives nothing more back. The notice says it is canceled, and the part the
+ * press redraws says the rest ({@see REFUNDED}). A refusal goes back to the page in the server's
  * own words, beside the form that was sent. Where later registrations of the person rest on this one
  * (CERT-5), the box that confirms says so and sends {@see LaterCancels::FIELD}: the cancel then says to
  * cancel them too, and the page says which were. A cancel the server refuses as `registrationsRestOnThis`
@@ -37,7 +38,10 @@ use Illuminate\Http\Request;
 final readonly class Cancellations
 {
     /** What a page says once a registration is canceled and nothing is given back. */
-    public const string DONE = 'Your registration is canceled.';
+    public const string DONE = 'Registration canceled';
+
+    /** The name under which a cancel keeps, for the part it redraws, what was given back and what else went with it. */
+    public const string REFUNDED = 'registrationRefunded';
 
     /** What a page says once it is canceled after the time from which the materials fee is kept (EVT-7). */
     public const string FEE_KEPT = 'The materials fee is not refunded.';
@@ -88,21 +92,27 @@ final readonly class Cancellations
             return $this->outcome->refused($request, $canceled, 'cancelEventRegistration', $form, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, self::done($canceled, $named, $done));
+        $refunded = self::refundLine($canceled, $named);
+        if ($refunded !== null) {
+            $this->outcome->keep(self::REFUNDED, ['words' => $refunded]);
+        }
+
+        return $this->outcome->done($request, $backTo, self::DONE);
     }
 
     /**
-     * What a page says once the server has canceled: that it is canceled, what is being refunded to the
-     * payment method used, what was added to the person's credit where it could not go back that way, and
-     * which later registrations were canceled with it. Each amount is the server's.
+     * What the part the cancel redraws says beside the canceled registration (<x-kept-line>): what is being
+     * refunded to the payment method used, what was added to the person's credit where it could not go back
+     * that way, that the materials fee is not refunded, and which later registrations were canceled with it.
+     * Each amount is the server's.
      *
      * @param  RegistrationCancellation  $canceled  The server's answer.
      * @param  list<array{title: string, day: string}>  $later  The later registrations canceled with it; empty for none.
-     * @param  string  $first  What it says first: {@see DONE} for the person's own.
+     * @return ?string Null where the cancel gave nothing back and took nothing else with it.
      */
-    public static function done(RegistrationCancellation $canceled, array $later = [], string $first = self::DONE): string
+    public static function refundLine(RegistrationCancellation $canceled, array $later = []): ?string
     {
-        $words = [$first];
+        $words = [];
         $back = $canceled->givenBack;
         if ($back !== null && $back->amount > 0) {
             $words[] = MoneyAmount::shown($back->amount, $back->currency).' is being refunded to the payment method you used.';
@@ -121,6 +131,6 @@ final readonly class Cancellations
             $words[] = $too;
         }
 
-        return implode(' ', $words);
+        return $words === [] ? null : implode(' ', $words);
     }
 }

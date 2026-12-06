@@ -65,10 +65,10 @@ final readonly class SignSignatureRequest
     public const string NO_NAME = 'Type your full legal name.';
 
     /** What the page says once it is signed. */
-    public const string DONE = '✓ Signed. Your instructor will see you checked in. You can close this page.';
+    public const string DONE = 'Agreement signed';
 
     /** The line after signing a request made for a person at onboarding, which checks nobody in. */
-    public const string DONE_FOR_PERSON = '✓ Signed. You can close this page.';
+    public const string DONE_FOR_PERSON = 'Agreement signed';
 
     /** The name under which the request's words are kept for the page that says it is signed. */
     public const string SIGNED = 'signing.signed';
@@ -147,7 +147,7 @@ final readonly class SignSignatureRequest
             return $this->outcome->refused($request, $signed, 'signSignatureRequestAgreement', $form, $page);
         }
         if ($signed->status === SignatureRequestStatus::Open && $signed->stillToSign !== []) {
-            return $this->outcome->done($request, $page, $signer === AgreementSigner::Guardian ? self::guardianSigned($signed->forName) : self::personSigned($signed->forName));
+            return $this->outcome->done($request, $page, self::DONE);
         }
         $place->keeper->forget($signatureRequestId);
         if ($place->finished !== null) {
@@ -155,28 +155,6 @@ final readonly class SignSignatureRequest
         }
         $this->outcome->keep(self::SIGNED, ShowSignatureRequest::heading($signed, $place->time->zone()));
 
-        return $this->outcome->done($request, $page, $signed->event === null ? self::DONE_FOR_PERSON : self::DONE);
-    }
-
-    /**
-     * The line after a minor's own part, with the parent or guardian's still to sign: "✓ Sample Child
-     * signed. Now a parent or guardian signs."
-     *
-     * @param  string  $name  The person's display name.
-     */
-    public static function personSigned(string $name): string
-    {
-        return '✓ '.$name.' signed. Now a parent or guardian signs.';
-    }
-
-    /**
-     * The line after a parent or guardian's part, with the minor's own still to sign: "✓ A parent or
-     * guardian signed. Now Sample Child signs."
-     *
-     * @param  string  $name  The person's display name.
-     */
-    public static function guardianSigned(string $name): string
-    {
-        return '✓ A parent or guardian signed. Now '.$name.' signs.';
+        return $this->outcome->done($request, $page, self::DONE);
     }
 }

@@ -61,6 +61,19 @@ final class FormOutcomeTest extends TestCase
         $this->assertSame([], $transport->calls, 'No other reauthentication is begun.');
     }
 
+    public function test_a_result_in_view_goes_back_to_its_page_with_no_notice_and_puts_back_only_what_it_is_given(): void
+    {
+        $press = Request::create('https://frontend.mh.test/events/E', 'POST', ['who' => ['P'], 'code' => 'SPRING', '_token' => 'secret']);
+        $press->setLaravelSession($this->session);
+
+        $answer = $this->outcome(new FakeApiTransport)->shown($press, '/events/E', 'eventYours', ['who' => ['P']]);
+
+        $this->assertSame(['/events/E', 303], [$answer->getTargetUrl(), $answer->getStatusCode()]);
+        $this->assertNull($this->session->get(AdminFeedback::DONE), 'The part drawn again is the whole answer: no notice.');
+        $this->assertNull($this->session->get(AdminFeedback::REFUSAL));
+        $this->assertSame(['who' => ['P']], $this->session->get('_old_input'), 'Only what the press puts back is kept for the page.');
+    }
+
     public function test_a_refusal_the_frontend_makes_goes_back_beside_its_form_with_what_was_typed_and_its_key(): void
     {
         $form = Request::create('https://frontend.mh.test/form', 'POST', ['name' => 'Typed', IdempotencyKeys::FIELD => 'key-1', '_token' => 'secret']);

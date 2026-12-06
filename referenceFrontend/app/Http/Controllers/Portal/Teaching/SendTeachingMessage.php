@@ -27,7 +27,7 @@ final readonly class SendTeachingMessage
     public const string FORM = 'teachingMessage';
 
     /** What the thread says once the reply is sent. */
-    public const string SENT = 'Your reply was sent.';
+    public const string SENT = 'Reply sent';
 
     /**
      * @param  ApiClient  $api  The API.

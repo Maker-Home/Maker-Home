@@ -74,7 +74,7 @@ final class OptionChangeTest extends PortalTestCase
 
         $this->post('/portal/registrations/'.$id.'/option', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ab', 16), 'pricingLevelId' => A::id('basic')])
             ->assertStatus(303)->assertRedirect('/portal/registrations')
-            ->assertSessionHas('admin.done', 'The option is now Basic. $5.00 is being refunded to the payment method used.');
+            ->assertSessionHas('admin.done', 'Option changed');
 
         $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/changePricingLevel')[0];
         $body = $call['body'];

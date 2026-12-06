@@ -100,7 +100,7 @@ final class TabletWords
     public const string CANT_POINT = 'You can\'t point a tablet at this class.';
 
     /** What a class's page says once a tablet is released. */
-    public const string RELEASED = 'The tablet is released.';
+    public const string RELEASED = 'Tablet released';
 
     /** The title of the box that asks before a release. */
     public const string RELEASE_TITLE = 'Release this tablet?';

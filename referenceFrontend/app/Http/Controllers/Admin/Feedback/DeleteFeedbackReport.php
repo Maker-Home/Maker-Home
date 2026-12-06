@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Admin\Feedback;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -19,6 +21,7 @@ use Illuminate\Http\Request;
  * are gone. On to the page the report's page was opened from, where it is believed, and to the list
  * otherwise; a refusal goes back to the report's page in the API's words, keeping that place.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class DeleteFeedbackReport
 {
     /**
@@ -52,6 +55,6 @@ final readonly class DeleteFeedbackReport
 
         $list = $this->urls->route(FeedbackList::ROUTE, [], false);
 
-        return $this->outcome->done($request, $this->urls->to(OpenedFrom::afterGone($request, $list)), 'The report is deleted, with its screenshot and recording.');
+        return $this->outcome->to($this->urls->to(OpenedFrom::afterGone($request, $list)));
     }
 }

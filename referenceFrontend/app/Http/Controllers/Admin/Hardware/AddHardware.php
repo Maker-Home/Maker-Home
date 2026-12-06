@@ -77,7 +77,7 @@ final readonly class AddHardware
             return $this->outcome->refused($request, $added, 'addHardware', self::FORM, $backTo, []);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.hardware.index'), $added->name.' was added. Set it up to give it its key.');
+        return $this->outcome->shown($request, $this->urls->route('admin.hardware.index'), 'hardwareList');
     }
 
     /**

@@ -56,6 +56,6 @@ final readonly class CreateSavedView
             return $this->outcome->refused($request, $made, 'createSavedView', self::FORM, $this->urls->route('admin.reports.views.create', ['reportKey' => $reportKey, ...$choices->query()]));
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.reports.view', ['reportKey' => $reportKey, 'savedViewId' => $made->id]), 'The view was saved.');
+        return $this->outcome->done($request, $this->urls->route('admin.reports.view', ['reportKey' => $reportKey, 'savedViewId' => $made->id]), 'View saved');
     }
 }

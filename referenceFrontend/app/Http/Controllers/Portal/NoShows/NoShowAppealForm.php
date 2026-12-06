@@ -45,7 +45,7 @@ final readonly class NoShowAppealForm
     public const int REASON_MAX = 1000;
 
     /** What is said once the appeal is sent. */
-    public const string DONE = 'Your appeal was sent. You\'ll be told when it is decided.';
+    public const string DONE = 'Appeal sent';
 
     /** The modal's title. */
     public const string TITLE = 'Appeal';

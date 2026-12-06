@@ -7,12 +7,10 @@ namespace App\Http\Controllers\Portal\Profile;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangePersonRequest;
 use App\ApiClient\CurrentToken;
-use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\RecordTags;
-use App\Support\Portal\EmailLines;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -64,18 +62,6 @@ final readonly class RemoveMessageEmail
             return $this->outcome->refused($request, $changed, 'changePerson', self::FORM, $profile);
         }
 
-        return $this->outcome->done($request, $profile, self::said($changed));
-    }
-
-    /**
-     * What the profile says once the messages go to the address the person signs in with again.
-     *
-     * @param  Person  $changed  The record as the change answered it.
-     */
-    public static function said(Person $changed): string
-    {
-        $email = EmailLines::email($changed);
-
-        return $email === null ? 'Your details were saved.' : 'Your messages go to '.$email.' again.';
+        return $this->outcome->shown($request, $profile, ShowProfile::EMAIL);
     }
 }

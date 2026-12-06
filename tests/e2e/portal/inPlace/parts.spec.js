@@ -180,7 +180,7 @@ test('the note\'s modal is refused in place, closes on Escape and Back, and its 
 
     await expect(modal).toBeHidden();
     await expect(page.getByTestId('inPlaceNoteText')).toHaveText('Wear closed shoes.');
-    await expect(notice(page, 'The note was saved.')).toBeVisible();
+    await expect(notice(page, 'Note saved')).toBeVisible();
     expect(await notLoaded(page)).toBe(true);
 });
 
@@ -323,7 +323,7 @@ test('a form with a password and one marked for a passkey are left to the browse
 
         await page.getByTestId(form).getByRole('button').click();
 
-        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Sent as a page of its own.');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Sample sent');
         expect(await notLoaded(page)).toBe(false);
     }
 });
@@ -381,9 +381,9 @@ test('a revealed panel stands below the page\'s fixed header and holds the focus
 test('one success shows at a time in the shell\'s place for notices, a status', async ({ page }) => {
     await openMarked(page);
     await page.getByTestId('inPlaceCodeShow').click();
-    await expect(notice(page, 'The code is shown.')).toBeVisible();
+    await expect(notice(page, 'Sample sent')).toBeVisible();
     await page.getByTestId('inPlaceCodeClose').click();
-    await expect(notice(page, 'The code is closed.')).toBeVisible();
+    await expect(notice(page, 'Sample sent')).toBeVisible();
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveCount(1);
     await expect(page.getByTestId('notices')).toHaveAttribute('role', 'status');
     expect(await notLoaded(page)).toBe(true);

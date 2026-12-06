@@ -113,7 +113,7 @@ final readonly class ChangeCertification
         $fieldsChanged = $request->request->has(CertificationInput::DRAWN)
             && (CertificationInput::digest($request) !== FormInput::text($request, CertificationInput::DRAWN) || CarriedDocuments::toSend($request) !== null);
         if (! $gridChanged && ! $fieldsChanged) {
-            return $this->outcome->done($request, $page, 'Nothing was changed.');
+            return $this->outcome->done($request, $page, 'Nothing changed');
         }
         if (($fieldsChanged && ! $reads['fields']) || ($gridChanged && ! $reads['grid'])) {
             return $this->outcome->notPermitted($request, $form, $page);
@@ -189,7 +189,7 @@ final readonly class ChangeCertification
             }
         }
 
-        return $this->outcome->done($request, $page, ($name ?? 'The certification').' saved.');
+        return $this->outcome->done($request, $page, 'Certification saved');
     }
 
     /**

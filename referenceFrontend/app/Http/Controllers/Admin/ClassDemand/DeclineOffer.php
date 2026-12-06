@@ -67,6 +67,6 @@ final readonly class DeclineOffer
             return $this->outcome->refused($request, $declined, 'declineTeachingOffer', self::form($teachingOfferId), $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'Offer declined');
+        return $this->outcome->shown($request, $backTo, 'offersList');
     }
 }

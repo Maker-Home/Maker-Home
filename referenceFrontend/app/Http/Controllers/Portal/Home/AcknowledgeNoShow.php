@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 final readonly class AcknowledgeNoShow
 {
     /** What the home says once the warning is acknowledged. */
-    public const string DONE = 'You acknowledged the missed class.';
+    public const string DONE = 'Missed class acknowledged';
 
     /**
      * @param  ApiClient  $api  The API.

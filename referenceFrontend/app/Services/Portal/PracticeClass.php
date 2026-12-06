@@ -147,6 +147,24 @@ final readonly class PracticeClass
     }
 
     /**
+     * The person, where they are on the practice class's roster, refused as a page that is not there where
+     * they are not, or where teaching is not offered to the person asking.
+     *
+     * @param  string  $person  The person.
+     *
+     * @throws NotFoundHttpException For a person not on the roster, or a person to whom teaching is not offered.
+     */
+    public function onRoster(string $person): string
+    {
+        $this->ensureOffered();
+        if ($this->nameOf($person) === null) {
+            throw new NotFoundHttpException('The practice class has no such person.');
+        }
+
+        return $person;
+    }
+
+    /**
      * The class, as the card draws it: its one meeting, the people registered and their guests, its one
      * certification, and when its attendance was submitted.
      */

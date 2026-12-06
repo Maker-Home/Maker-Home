@@ -61,6 +61,6 @@ final readonly class PausePublicCheckout
             return $this->outcome->refusedShown($request, $this->refusals->forPerson($paused, 'pausePublicCheckout'), null, $this->urls->route('admin.limits.pauseForm'));
         }
 
-        return $this->answers->done($this->urls->route('admin.limits.checkout'), 'Public checkout is paused. Nobody can pay on the public pages until it is resumed.');
+        return $this->answers->shown($this->urls->route('admin.limits.checkout'), ShowPublicCheckout::PARTS);
     }
 }

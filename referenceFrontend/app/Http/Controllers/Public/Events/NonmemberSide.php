@@ -138,7 +138,7 @@ final readonly class NonmemberSide
     public const string RAN_OUT = 'Your hold expired, so your seat was released. You can start again.';
 
     /** What the side says once the seats are let go by a press. */
-    public const string LET_GO = 'Your seat was released.';
+    public const string LET_GO = 'Seat released';
 
     /** What an agreement's row says where a parent or guardian signs it for the buyer, who is under 18, and the server gives no title. */
     public const string GUARDIAN_SIGNS_WORDS = 'A parent or guardian signs each agreement with you. Bring one when you attend.';

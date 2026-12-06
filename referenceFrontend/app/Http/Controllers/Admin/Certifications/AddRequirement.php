@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Certifications;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Places\PlaceType;
+use App\Http\Controllers\Admin\Places\ShowPlace;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\PlaceRequirements;
 use App\Services\Admin\Places;
@@ -70,6 +71,6 @@ final readonly class AddRequirement
             return $this->outcome->refused($request, $set, PlaceRequirements::operation($type), self::FORM, $backTo, PlaceRequirements::pathParameters($type, $placeId));
         }
 
-        return $this->outcome->done($request, $this->urls->route($routes.'show', ['placeId' => $placeId, ...OpenedFrom::keptOrSent($request)]), 'Certification added. Scans here are checked against it from now on.');
+        return $this->outcome->shown($request, $this->urls->route($routes.'show', ['placeId' => $placeId, ...OpenedFrom::keptOrSent($request)]), ShowPlace::REQUIRES);
     }
 }

@@ -54,6 +54,6 @@ final readonly class RenameEventCategory
             return $this->outcome->refused($request, $renamed, 'changeEventCategory', self::FORM, $form);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.eventCategories.index'), 'The category was renamed.');
+        return $this->outcome->done($request, $this->urls->route('admin.eventCategories.index'), 'Category renamed');
     }
 }

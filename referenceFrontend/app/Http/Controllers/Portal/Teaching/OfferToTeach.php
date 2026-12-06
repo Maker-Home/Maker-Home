@@ -21,7 +21,6 @@ use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `POST /portal/teaching/offers`: Submit, from Offer to teach ({@see ShowOfferToTeach}), which calls
@@ -36,6 +35,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final readonly class OfferToTeach
 {
+    /** What a form that names neither a course nor a class, or both, is answered with. */
+    public const string NOTHING_OFFERED = 'Choose a course or a class to offer to teach.';
+
     /** The form's name on its page. */
     public const string FORM = 'offerToTeach';
 
@@ -67,7 +69,7 @@ final readonly class OfferToTeach
         $courseId = FormInput::text($request, 'courseId');
         $eventId = FormInput::text($request, 'eventId');
         if (($courseId === '') === ($eventId === '')) {
-            throw new NotFoundHttpException;
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, self::NOTHING_OFFERED), null, $this->urls->route('portal.classes'), []);
         }
         $backTo = $this->urls->route('portal.teaching.offers.new', $courseId !== '' ? ['courseId' => $courseId] : ['eventId' => $eventId]);
         $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);

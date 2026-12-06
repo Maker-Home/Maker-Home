@@ -73,6 +73,6 @@ final readonly class UpdateChild
             return $this->outcome->refused($request, $changed, 'changePerson', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, 'Their details were saved.');
+        return $this->outcome->done($request, $page, 'Profile saved');
     }
 }

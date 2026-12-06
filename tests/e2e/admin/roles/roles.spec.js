@@ -125,7 +125,7 @@ test('at a phone\'s width an admin gives a role limited to a course, then change
     await change.getByTestId('roleLimit').selectOption(await firstLimitIn(change, 'Areas'));
     await modal.getByRole('button', { name: 'Save', exact: true }).click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The role was saved.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Role saved');
     await expect(page.getByTestId('rolesHeld').locator('.list-group-item').filter({ hasText: name }).getByTestId('holdingLimit')).toContainText('Limited to the area');
 });
 
@@ -241,7 +241,7 @@ test('an admin ticks who has a shell, saves through a reauthentication, and the 
     await card.getByRole('button', { name: 'Save' }).click();
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The list of who has access to the server was saved.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Server access saved');
     await expect(page.getByTestId('shellAccess').getByRole('checkbox', { name: admin.name, exact: true })).toBeChecked();
     await openAdminPage(page, '/admin/settings/shellAccessPersonIds');
     await expect(page.getByTestId('settingNow')).toContainText(admin.person.publicId);
@@ -250,7 +250,7 @@ test('an admin ticks who has a shell, saves through a reauthentication, and the 
     await page.getByTestId('shellAccess').getByRole('checkbox', { name: admin.name, exact: true }).uncheck();
     await page.getByTestId('shellAccess').getByRole('button', { name: 'Save' }).click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The list of who has access to the server was saved.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Server access saved');
     await openAdminPage(page, '/admin/settings/shellAccessPersonIds');
     await expect(page.getByTestId('settingNow')).not.toContainText(admin.person.publicId);
 });

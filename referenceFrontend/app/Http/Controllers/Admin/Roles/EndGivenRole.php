@@ -44,6 +44,6 @@ final readonly class EndGivenRole
             return $this->answers->actionRefused($ended, 'endGivenRole', ['personId' => $personId, 'givenRoleId' => $givenRoleId], $request, $backTo);
         }
 
-        return $this->answers->done($this->urls->route('admin.roles.person', ['personId' => $personId]), 'The role was ended.');
+        return $this->answers->shown($this->urls->route('admin.roles.person', ['personId' => $personId]), ShowPersonRoles::HELD);
     }
 }

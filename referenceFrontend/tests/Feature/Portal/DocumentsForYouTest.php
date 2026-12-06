@@ -42,10 +42,10 @@ final class DocumentsForYouTest extends PortalTestCase
         $this->answerDocuments(3);
         $this->answerRegistrations([]);
 
-        $html = (string) $this->withSession([AdminFeedback::DONE => 'Your details were saved.'])->get('/portal/documents')->assertOk()->getContent();
+        $html = (string) $this->withSession([AdminFeedback::DONE => 'Profile saved'])->get('/portal/documents')->assertOk()->getContent();
 
-        $this->assertSame(1, substr_count($html, 'data-mh-notice data-testid="done">Your details were saved.</div>'));
-        $this->assertLessThan(strpos($html, '<h1'), strpos($html, 'Your details were saved.'));
+        $this->assertSame(1, substr_count($html, 'data-mh-notice data-testid="done">Profile saved</div>'));
+        $this->assertLessThan(strpos($html, '<h1'), strpos($html, 'Profile saved'));
     }
 
     public function test_a_person_who_took_many_classes_sees_a_card_for_each_course_newest_first_five_open_each_document_once(): void

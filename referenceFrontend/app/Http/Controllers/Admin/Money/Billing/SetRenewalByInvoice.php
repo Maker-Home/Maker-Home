@@ -60,6 +60,6 @@ final readonly class SetRenewalByInvoice
             return $this->outcome->refused($request, $set, 'setRenewalByInvoice', PayerBillingReader::formFor($membershipId), $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'The membership is billed by invoice from its next billing day.');
+        return $this->outcome->shown($request, $backTo, PayerBillingReader::BILLED);
     }
 }

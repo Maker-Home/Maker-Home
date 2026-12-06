@@ -55,6 +55,6 @@ final readonly class VoidInstructorPayment
             return $this->outcome->refused($request, $voided, 'voidInstructorPayment', ShowVoidInstructorPayment::FORM, $backTo, ['instructorPaymentId' => $instructorPaymentId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.instructorPay.paid', $kept), 'The payment to '.$voided->instructor->name.' is voided.');
+        return $this->outcome->done($request, $this->urls->route('admin.instructorPay.paid', $kept), 'Payment voided');
     }
 }

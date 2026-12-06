@@ -31,6 +31,9 @@ final readonly class CancelRegistrant
     /** The form's name on the event's page, as its refusal names it. */
     public const string FORM = 'cancelRegistrant';
 
+    /** The name under which a cancel keeps what it refunded, for the list of who is registered it redraws. */
+    public const string REFUNDED = 'registrantRefunded';
+
     /**
      * The name of one row's form, as its refusal names it and as its idempotency key is kept: each row
      * has its own, so a key kept for one row after an unsure refusal is never sent for another.
@@ -73,9 +76,10 @@ final readonly class CancelRegistrant
             return $this->outcome->refused($request, $canceled, 'cancelEventRegistration', self::form($eventRegistrationId), $backTo);
         }
         $back = $canceled->givenBack;
+        if ($back !== null && $back->amount > 0) {
+            $this->outcome->keep(self::REFUNDED, ['words' => MoneyAmount::shown($back->amount, $back->currency).' is refunded to the card it was paid with.']);
+        }
 
-        return $this->outcome->done($request, $backTo, $back === null || $back->amount === 0
-            ? 'The registration is canceled.'
-            : 'The registration is canceled. '.MoneyAmount::shown($back->amount, $back->currency).' is refunded to the card it was paid with.');
+        return $this->outcome->done($request, $backTo, $back === null || $back->amount === 0 ? 'Registration canceled' : 'Registration refunded');
     }
 }

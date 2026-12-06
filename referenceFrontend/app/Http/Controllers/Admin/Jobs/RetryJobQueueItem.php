@@ -73,6 +73,6 @@ final readonly class RetryJobQueueItem implements ProvenAction
     {
         $retried = $this->api->retryJobQueueItem(is_string($data['jobQueueItemId'] ?? null) ? $data['jobQueueItemId'] : '');
 
-        return $retried instanceof Refusal ? $this->refusals->forPerson($retried, 'retryJobQueueItem') : 'The task is waiting to run again.';
+        return $retried instanceof Refusal ? $this->refusals->forPerson($retried, 'retryJobQueueItem') : 'Retry ordered';
     }
 }

@@ -43,9 +43,9 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $form = [...self::DRAWN, 'type' => 'class', 'drawn' => self::DRAWN, 'etag' => self::EVENT_TAG];
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
-        $this->patch('/admin/events/'.self::EVENT, [...$form, 'note' => 'Bring gloves.', 'range' => 'allEvents'])->assertSessionHas('admin.done', 'The events were changed.');
-        $this->patch('/admin/events/'.self::EVENT, [...$form, 'range' => 'allEvents'])->assertSessionHas('admin.done', 'Nothing was changed.');
-        $this->patch('/admin/events/'.self::EVENT, [...$form, 'note' => 'Bring a jacket.', 'range' => 'thisEvent'])->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch('/admin/events/'.self::EVENT, [...$form, 'note' => 'Bring gloves.', 'range' => 'allEvents'])->assertSessionHas('admin.done', 'Event saved');
+        $this->patch('/admin/events/'.self::EVENT, [...$form, 'range' => 'allEvents'])->assertSessionHas('admin.done', 'Nothing changed');
+        $this->patch('/admin/events/'.self::EVENT, [...$form, 'note' => 'Bring a jacket.', 'range' => 'thisEvent'])->assertSessionHas('admin.done', 'Event saved');
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
@@ -72,8 +72,8 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $form = [...self::DRAWN, 'type' => 'class', 'drawn' => self::DRAWN, 'etag' => self::EVENT_TAG, 'note' => 'Bring gloves.', 'listing' => [self::BOARD => $place]];
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
-        $this->patch('/admin/events/'.self::EVENT, [...$form, 'range' => 'thisAndFollowing'])->assertSessionHas('admin.done', 'The events were changed.');
-        $this->patch('/admin/events/'.self::EVENT, [...$form, 'range' => 'thisEvent'])->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch('/admin/events/'.self::EVENT, [...$form, 'range' => 'thisAndFollowing'])->assertSessionHas('admin.done', 'Event saved');
+        $this->patch('/admin/events/'.self::EVENT, [...$form, 'range' => 'thisEvent'])->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertMatchesRegularExpression('#<div data-mh-shown-when="range:thisAndFollowing allEvents" title="'.ListingWords::SET_ON_THE_FIRST.'" data-testid="listingTicksOff">\s*<label class="form-check">\s*<input class="form-check-input" type="checkbox" disabled checked>\s*<span class="form-check-label">Sample board<span class="visually-hidden">, '.ListingWords::SET_ON_THE_FIRST.'</span>#', $html);
         $this->assertStringContainsString('<div data-mh-shown-when="range:thisEvent">', $html);

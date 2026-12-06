@@ -90,7 +90,7 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
         $this->assertSame(self::USES_TAG, $sent[0]['headers']['If-Match']);
         $card = InPlace::part($html, ShowPaymentSettings::USES);
         $this->assertSame(3, substr_count($card, 'aria-checked="true"'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The payment settings are saved.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Payment settings saved</div>', $html);
 
         $this->api->answer('PUT', '/api/v1/settings/paymentsPluginUses', 200, self::setting('paymentsPluginUses', $matrix));
         $this->post('/admin/paymentSettings/uses', ['etag' => self::USES_TAG, 'matrix' => (string) json_encode($matrix), 'use' => 'adminCharges', 'pluginId' => A::id('first'), 'change' => 'no'])->assertRedirect(self::PAGE);
@@ -134,7 +134,7 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
         $this->assertSame(self::USES_TAG, $sent[0]['headers']['If-Match']);
         $card = InPlace::part($redrawn, ShowPaymentSettings::USES);
         $this->assertSame(['2', '3', '1'], self::priorities($card, 'recurringCharges'), 'The card is drawn with the numbers as they now stand, the rows in the server\'s order.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The payment settings are saved.</div>', $redrawn);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Payment settings saved</div>', $redrawn);
     }
 
     public function test_a_priority_moved_down_the_column_lets_the_others_keep_their_order(): void
@@ -238,7 +238,7 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
         $this->assertSame(['patch' => ['Old Books' => A::id('first')]], self::body($sent[0]));
         $this->assertSame(self::REFUNDS_TAG, $sent[0]['headers']['If-Match']);
         $this->assertSame(['patch' => ['Other Books' => null]], self::body($sent[1]), 'Not refunded here takes the source\'s entry out.');
-        $this->assertSame('Other Books\'s payments are not refunded here.', session('admin.done'));
+        $this->assertSame('Payment settings saved', session('admin.done'));
     }
 
     public function test_no_import_source_says_so(): void
@@ -405,7 +405,7 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
             ['etag' => self::USES_TAG, 'matrix' => (string) json_encode($matrix), 'use' => 'adminCharges', 'pluginId' => A::id('first'), 'change' => 'yes'], 'setSetting', ['settingKey' => 'paymentsPluginUses']);
 
         $again->assertRedirect(self::PAGE);
-        $this->assertSame('The payment settings are saved.', session('admin.done'));
+        $this->assertSame('Payment settings saved', session('admin.done'));
     }
 
     /**

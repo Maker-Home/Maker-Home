@@ -73,7 +73,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $parts = InPlace::parts($html, ShowPlace::WHOLE);
         $this->assertStringContainsString('data-testid="placeHeadStatus">Deleted</span>', $parts['placeHead']);
         $this->assertStringNotContainsString('data-testid="retirePlace"', $parts['placeHead']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Area deleted.', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_a_refusal_is_drawn_in_the_dialog_in_the_apis_words(): void

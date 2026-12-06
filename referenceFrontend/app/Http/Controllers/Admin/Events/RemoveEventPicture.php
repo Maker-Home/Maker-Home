@@ -56,6 +56,6 @@ final readonly class RemoveEventPicture
             return $this->outcome->refused($request, $removed, 'removeEventPicture', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, 'The picture was removed.');
+        return $this->outcome->shown($request, $page, ShowEvent::PICTURE);
     }
 }

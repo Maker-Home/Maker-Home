@@ -419,14 +419,14 @@ final class TeachingBoardTest extends PortalTestCase
         $this->assertSame(['active' => false], $this->api->callsTo('PATCH', $path)[0]['body']);
         $this->drawAgain();
         $this->scriptBoard([self::course('laser', 'Laser cutting', false)]);
-        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done">Marked not active</div>', false);
+        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done">Status saved</div>', false);
 
         $this->api->answer('PATCH', $path, 200, ['etag' => '"r79e8b72e49052074a9bd28de65115fcf"', 'person' => A::personSummary('signedIn', 'Sample Member'), 'active' => true]);
         $this->patch('/portal/teaching/courses/'.A::id('laser').'/instructor', ['etag' => '', 'active' => '1'])->assertStatus(303);
         $this->assertSame(['active' => true], $this->api->callsTo('PATCH', $path)[1]['body']);
         $this->drawAgain();
         $this->scriptBoard([self::course('laser', 'Laser cutting')]);
-        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done">Marked active</div>', false);
+        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done">Status saved</div>', false);
     }
 
     public function test_mark_not_active_acts_in_place_redrawing_the_instructors_cards_and_saying_so(): void
@@ -442,7 +442,7 @@ final class TeachingBoardTest extends PortalTestCase
         $html = (string) $this->get('/portal/classes', InPlace::read(ShowClasses::BOARD))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#Laser cutting</span>\s*<span class="badge bg-secondary-lt" data-testid="courseNotActive">Not active</span>.*?>Mark active</button>#s', InPlace::part($html, 'teachingBoard'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Marked not active</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Status saved</div>', $html);
     }
 
     public function test_a_mark_with_another_value_is_refused_with_no_call_and_a_refusal_of_a_press_is_drawn_over_the_cards(): void

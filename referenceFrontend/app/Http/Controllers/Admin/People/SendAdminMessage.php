@@ -28,7 +28,7 @@ use Illuminate\Http\Request;
 final readonly class SendAdminMessage
 {
     /** What the page says once the message is sent. */
-    public const string SENT = 'The message was kept, and sent where it could be.';
+    public const string SENT = 'Message sent';
 
     /**
      * @param  ApiClient  $api  The API.

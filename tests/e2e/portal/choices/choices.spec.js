@@ -94,7 +94,7 @@ test('a photo is added on the profile\'s form, shows there, and is removed the s
     await form.getByLabel('Picture').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PIXEL });
     await page.getByTestId('recordHead').getByTestId('save').click();
 
-    await expect(page.getByTestId('notice').filter({ hasText: 'Your details were saved.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Profile saved' })).toBeVisible();
     await expect(page.getByTestId('formPhoto')).toBeVisible();
     expect(await notLoaded(page)).toBe(true);
 

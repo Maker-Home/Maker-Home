@@ -69,6 +69,7 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
 <x-register.side id="eventYoursTitle" part="eventYours" :data-mh-read-again="$side->state === MemberSide::WAITING ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$side->state === MemberSide::WAITING ? ($side->chargeId ?? '') : null" :title="$side->title()" :line="$personName !== null ? 'As '.$personName : null" :price="$side->priceNote !== null && $side->quote !== null ? MoneyAmount::shown($side->quote->total->amount, $side->quote->total->currency) : $panel->yourPrice" :price-note="$side->priceNote ?? ($panel->yourPriceIsMembers ? 'member price' : null)" level="2" :good="$panel->yourFree">
+    <x-kept-line :of="\App\Http\Controllers\Portal\Registrations\Cancellations::REFUNDED" testid="refunded" />
     @if ($side->registered() && $side->toSign !== [])
         @if ($side->done !== null)
             @include('public.events.toSign', ['reminder' => true])

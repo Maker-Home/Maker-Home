@@ -46,6 +46,6 @@ final readonly class EndPersonSignInSession
             return $this->outcome->refused($request, $ended, 'endSignInSession', PersonSignIns::FORM, $backTo, ['personId' => $personId, 'signInSessionId' => $signInSessionId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'That device is signed out.');
+        return $this->outcome->shown($request, $backTo, ShowPerson::SIGN_INS);
     }
 }

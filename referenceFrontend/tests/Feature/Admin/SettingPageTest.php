@@ -200,7 +200,7 @@ final class SettingPageTest extends SystemScreenTestCase
         foreach (['organizationReasonsToJoin', 'organization.colors', 'checkoutPaused'] as $key) {
             $drawn = self::sentAsDrawn((string) $this->get('/admin/settings/'.$key)->assertOk()->getContent());
             $this->patch('/admin/settings/'.$key, $drawn)->assertRedirect('http://localhost/admin/settings/'.$key);
-            $this->assertSame('Nothing was changed.', session('admin.done'), "{$key}: a form sent as drawn says so.");
+            $this->assertSame('Nothing changed', session('admin.done'), "{$key}: a form sent as drawn says so.");
         }
         $this->assertSame([], $this->sent('PUT', '/api/v1/settings/organization.colors'));
         $this->assertSame([], $this->sent('PATCH', '/api/v1/settings/organization.colors'));
@@ -213,7 +213,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->assertCount(1, $sent, 'The form sent as drawn sent nothing, so this is the one call.');
         $this->assertSame(['value' => "Tools for members.\nClasses every week.\nOpen nights."], self::bodyOf($sent[0]), 'Each line ended by a line feed alone.');
         $this->assertSame(self::TAG, $sent[0]->header('If-Match')[0] ?? null);
-        $this->assertSame('The setting organizationReasonsToJoin is saved.', session('admin.done'));
+        $this->assertSame('Setting saved', session('admin.done'));
     }
 
     public function test_one_save_sends_the_whole_value_then_the_entries_each_with_the_tag_the_one_before_answered(): void
@@ -230,7 +230,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->assertSame('{"value":{"primary":"green","shades":{}}}', $put[0]->body());
         $this->assertSame('{"patch":{"accent":null,"shades":{},"7":"seven"}}', $patch[0]->body(), 'Objects stay objects, and a key that is a number stays a key.');
         $this->assertSame([self::TAG, self::SAVED_TAG], [$put[0]->header('If-Match')[0] ?? null, $patch[0]->header('If-Match')[0] ?? null]);
-        $this->assertSame('The setting organization.colors is saved.', session('admin.done'));
+        $this->assertSame('Setting saved', session('admin.done'));
     }
 
     public function test_entries_refused_after_the_whole_value_saved_come_back_with_what_was_typed_and_the_line_that_the_other_changes_were_saved(): void
@@ -371,7 +371,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->assertSame(['value' => 2525], self::bodyOf($this->sent('PUT', '/api/v1/settings/plugins.mail.port')[0]), 'A secret whole number goes as a number.');
         $this->assertStringContainsString('This is too short.', $page, 'The refusal is shown at its field.');
         $this->assertSame(['type' => 'text', 'etag' => self::TAG], $flashed['_old_input'] ?? null, 'Read before it is spent: what the refusal puts back is the type and the tag, never the value.');
-        $this->assertStringContainsString('The setting plugins.mail.key is saved.', $after, 'The page the save leads to is the one drawn after it.');
+        $this->assertStringContainsString('data-testid="done">Setting saved</div>', $after, 'The page the save leads to is the one drawn after it.');
         foreach (['the session after the refusal' => (string) json_encode($flashed), 'the page drawn again' => $page, 'the page the save leads to' => $after] as $where => $content) {
             $this->assertFalse(str_contains($content, $value), "The secret is not in {$where}.");
         }
@@ -422,7 +422,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->assertSame(['value' => $value, 'secret' => true], self::bodyOf($sent[0]));
         $this->assertSame(self::TAG, $sent[0]->header('If-Match')[0] ?? null);
         $this->assertSame(['value' => "{$value}\nmore", 'secret' => true], self::bodyOf($sent[1]), 'Text is sent with each line ended by a line feed alone.');
-        $this->assertSame('The setting organization.name is saved and kept secret.', $saved, 'An address off the admin screens posted as where the page was opened from leads back to the setting\'s own page, passed on only as a query value its Back does not follow.');
+        $this->assertSame('Setting saved', $saved, 'An address off the admin screens posted as where the page was opened from leads back to the setting\'s own page, passed on only as a query value its Back does not follow.');
         $this->assertSame(['value' => 'Typed with Enter'], self::bodyOf($sent[2]), 'Save sends no secret, whatever is posted to it.');
         $this->assertFalse(str_contains($flashed, $value), 'What was typed to be kept secret is not put back after a refusal.');
         $this->assertSame('Check the value.', $refusal['message'] ?? null, 'A refusal is the page\'s notice.');
@@ -450,7 +450,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $sets = $this->sent('PUT', '/api/v1/settings/organization.name');
         $this->assertCount(3, $sets);
         $this->assertSame(['value' => $value, 'secret' => true], self::bodyOf($sets[2]));
-        $this->assertSame('The setting organization.name is saved and kept secret.', session('admin.done'));
+        $this->assertSame('Setting saved', session('admin.done'));
         $this->assertEmpty(session(Reauthentications::SESSION_KEY), 'The form is sent once.');
     }
 
@@ -472,7 +472,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $sets = $this->sent('PUT', '/api/v1/settings/signIn.tokenSeconds');
         $this->assertCount(2, $sets);
         $this->assertSame(['value' => 900], self::bodyOf($sets[1]));
-        $this->assertSame('The setting signIn.tokenSeconds is saved.', session('admin.done'));
+        $this->assertSame('Setting saved', session('admin.done'));
         $this->assertEmpty(session(Reauthentications::SESSION_KEY), 'The form is sent once.');
         $this->assertCount(1, $this->sent('POST', '/api/v1/frontendReauthentications/Proof0000000000000000001/answers'), 'The reauthentication is given once.');
     }
@@ -518,7 +518,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $patches = $this->sent('PATCH', '/api/v1/settings/importChatTransport');
         $this->assertCount(2, $patches);
         $this->assertSame('{"patch":{"source":null}}', $patches[1]->body());
-        $this->assertSame('The setting importChatTransport is changed.', session('admin.done'));
+        $this->assertSame('Setting saved', session('admin.done'));
     }
 
     public function test_reset_to_default_goes_through_the_dialog_is_sent_once_and_a_refusal_is_the_pages_notice(): void
@@ -589,7 +589,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->assertStringContainsString('data-mh-record-changed', $refused[ShowSetting::HEAD], 'The head starts with its changes not saved.');
         $parts = InPlace::parts($html, ShowSetting::DETAILS);
         $this->assertStringContainsString('Yes, changed from the default', $parts[ShowSetting::FORM_PART]);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The setting signIn.tokenSeconds is saved.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Setting saved</div>', $html);
     }
 
     public function test_a_save_in_place_that_asks_for_the_dialog_answers_the_page_that_holds_it(): void
@@ -623,7 +623,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $parts = InPlace::parts($html, ShowSetting::DETAILS);
         $this->assertStringNotContainsString('unsetConfirm', $parts[ShowSetting::HEAD]);
         $this->assertStringContainsString('No, the default is used', $parts[ShowSetting::FORM_PART]);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The setting organization.name is back to its default.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Setting cleared</div>', $html);
     }
 
     public function test_without_the_permission_to_change_settings_save_make_secret_reset_and_the_fields_are_disabled_with_the_kits_words(): void

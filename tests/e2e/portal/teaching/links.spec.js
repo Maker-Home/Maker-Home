@@ -47,7 +47,7 @@ test('an instructor adds a link to the class from the card and the card names it
     await form.getByTestId('classLinkAddressField').last().fill('https://slides.example.org/night');
     await form.getByRole('button', { name: 'Save' }).click();
 
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The links were saved.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Links saved');
     await expect(page.getByTestId('classLinksForm')).toHaveCount(0);
     const link = page.getByTestId('classDocumentsClassLink');
     await expect(link).toHaveText('Slides');

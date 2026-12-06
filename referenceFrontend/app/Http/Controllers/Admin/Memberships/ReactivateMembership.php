@@ -58,6 +58,6 @@ final readonly class ReactivateMembership
             return $this->outcome->refused($request, $kept, 'reactivateMembership', self::FORM, $backTo, ['membershipId' => $membershipId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'The membership is kept. It renews as before.');
+        return $this->outcome->shown($request, $backTo, ShowMembership::FROM_HEAD);
     }
 }

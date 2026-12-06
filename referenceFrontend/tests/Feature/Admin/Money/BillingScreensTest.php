@@ -195,9 +195,9 @@ final class BillingScreensTest extends AdminScreenTestCase
         $base = '/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership');
 
         $this->post($base.'/byInvoice', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'#billing');
-        $this->assertSame('The membership is billed by invoice from its next billing day.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
         $this->post($base.'/bySavedMethod', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'#billing');
-        $this->assertSame('The membership is charged to the saved payment method from its next billing day.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
         $this->assertCount(1, $this->api->callsTo('PUT', $path));
         $this->assertCount(1, $this->api->callsTo('DELETE', $path));
     }
@@ -221,7 +221,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $again = $this->sendThroughReauthentication('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalHold', 200, B::membership(), $from, 'POST', $action, ['etag' => '"rTestTag"'], 'resumeRenewal', ['membershipId' => A::id('membership')]);
 
         $again->assertRedirect('http://localhost'.$from.'#billing');
-        $this->assertSame('Renewal is back on. The next term is billed at the next billing run.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     /**

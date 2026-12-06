@@ -422,7 +422,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Front door'));
 
         $this->patch('/admin/keys/'.$keyId, ['name' => 'Front door', 'heartbeatIntervalSeconds' => '', 'etag' => self::SAMPLE_TAG])
-            ->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'The key was changed.');
+            ->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'Key saved');
         $this->assertSame(['name' => 'Front door', 'heartbeatIntervalSeconds' => null], $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$keyId)[0]['body']);
     }
 
@@ -433,7 +433,7 @@ final class KeysScreensTest extends AdminScreenTestCase
 
         $answer = $this->sendThroughReauthentication('DELETE', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Front door'), '/admin/keys/'.$keyId, 'DELETE', '/admin/keys/'.$keyId, ['etag' => self::SAMPLE_TAG], 'revokeIntegrationKey', ['integrationKeyId' => $keyId]);
 
-        $answer->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'The key was revoked. It no longer works.');
+        $answer->assertRedirect('/admin/keys/'.$keyId)->assertSessionMissing(AdminFeedback::DONE);
     }
 
     public function test_replacing_a_key_shows_the_new_value_once(): void
@@ -517,10 +517,10 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->assertSame(1, substr_count((string) $list->getContent(), 'data-testid="keyForHardware"'), 'A key tied to nothing says nothing of hardware.');
         $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, ['name' => 'Front door key'] + $tied);
         $this->patch('/admin/keys/'.$keyId, ['name' => 'Front door key', 'heartbeatIntervalSeconds' => '60', 'etag' => self::SAMPLE_TAG, 'drawnBuildingNetwork' => '1', 'drawnRanges' => '198.51.100.0/24', 'buildingNetwork' => '1', 'ranges' => '198.51.100.0/24'])
-            ->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'The key was changed.');
+            ->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'Key saved');
         $this->api->answer('DELETE', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader', ['access.access.check', 'access.toolSession.end'], revokedAt: A::MOMENT));
         $this->from('/admin/keys/'.$keyId)->delete('/admin/keys/'.$keyId, ['etag' => self::SAMPLE_TAG])
-            ->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'The key was revoked. It no longer works.');
+            ->assertRedirect('/admin/keys/'.$keyId)->assertSessionMissing(AdminFeedback::DONE);
         $this->assertSame(['name' => 'Front door key', 'heartbeatIntervalSeconds' => 60], $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$keyId)[0]['body']);
     }
 

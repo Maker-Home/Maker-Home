@@ -104,7 +104,7 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
         $this->api->answer('PUT', self::AT_THE_API.'/picture', 200, C::course('course', ['picture' => C::picture('picture')]));
 
         $this->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'idempotencyKey' => str_repeat('k', 20), 'picture' => self::chosen()])
-            ->assertRedirect(self::PAGE)->assertSessionHas(AdminFeedback::DONE, 'The course was created.');
+            ->assertRedirect(self::PAGE)->assertSessionMissing(AdminFeedback::DONE);
 
         $this->assertSame(['POST /api/v1/courses', 'PUT '.self::AT_THE_API.'/picture'], $this->changes());
         $this->assertSame(self::BYTES, $this->api->callsTo('PUT', self::AT_THE_API.'/picture')[0]['body']);
@@ -117,7 +117,7 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
         $this->api->answer('PUT', self::AT_THE_API.'/picture', 200, C::course('course', ['name' => 'Safety class two', 'picture' => C::picture('newPicture')]));
 
         $this->patch(self::PAGE, self::edited(['name' => 'Safety class two', 'picture' => self::chosen()]))
-            ->assertRedirect(self::PAGE)->assertSessionHas(AdminFeedback::DONE, 'The course was changed.');
+            ->assertRedirect(self::PAGE)->assertSessionHas(AdminFeedback::DONE, 'Course saved');
 
         $this->assertSame(['PATCH '.self::AT_THE_API, 'PUT '.self::AT_THE_API.'/picture'], $this->changes());
         $this->assertSame(C::ETAG, $this->api->callsTo('PATCH', self::AT_THE_API)[0]['headers']['If-Match'] ?? null, 'The fields go with the tag the form was drawn with.');
@@ -130,7 +130,7 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', self::AT_THE_API.'/picture', 200, C::course('course'));
 
         $this->patch(self::PAGE, self::edited(['removePicture' => '1']))
-            ->assertRedirect(self::PAGE)->assertSessionHas(AdminFeedback::DONE, 'The picture was removed.');
+            ->assertRedirect(self::PAGE)->assertSessionHas(AdminFeedback::DONE, 'Course saved');
 
         $this->assertSame(['DELETE '.self::AT_THE_API.'/picture'], $this->changes());
     }

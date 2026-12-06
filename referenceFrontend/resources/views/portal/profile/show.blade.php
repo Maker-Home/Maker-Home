@@ -34,6 +34,7 @@
     </x-slot:scripts>
     <x-record-head title="Profile" :steps="$steps" part="profileHead" :form="ShowProfile::FORM_ID" :sections="$sections"
                    :discard="route('portal.profile')" :redraw="ShowProfile::redraws($person)" :changed="$faults->form === UpdateProfile::FORM" />
+    <x-kept-line :of="\App\Services\Portal\SecurityForms::NEXT" testid="signInNext" />
     <div class="mh-record">
         <div id="profileDetails" data-mh-part>
             @include('portal.profile.form', ['formId' => ShowProfile::FORM_ID, 'action' => route('portal.profile.update')])

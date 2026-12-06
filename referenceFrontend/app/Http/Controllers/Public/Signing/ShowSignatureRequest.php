@@ -166,7 +166,7 @@ final readonly class ShowSignatureRequest
                 'versionNumber' => (string) $agreement->versionNumber,
             ],
             'parts' => $this->parts($request, $read, $minor),
-            'signedParts' => $minor && $faults->done === null ? self::signedParts($read) : [],
+            'signedParts' => $minor ? self::signedParts($read) : [],
         ], $faults, $place);
     }
 
@@ -201,8 +201,9 @@ final readonly class ShowSignatureRequest
     }
 
     /**
-     * A line for each part the agreement takes (`signers`) that is signed already, as a fresh load of a
-     * minor's page says it: "✓ Sample Child signed." or "✓ A parent or guardian signed."
+     * A line for each part the agreement takes (`signers`) that is signed already, as a minor's page says
+     * it: "✓ Sample Child signed." or "✓ A parent or guardian signed.", each followed,
+     * while the other part waits, by who signs now ({@see nextLine()}).
      *
      * @param  SignatureRequest  $read  The request, as read.
      * @return list<string>
@@ -214,7 +215,9 @@ final readonly class ShowSignatureRequest
             if (in_array($signer, $read->stillToSign, true)) {
                 continue;
             }
-            $lines[] = $signer === AgreementSigner::Guardian ? self::guardianSignedLine() : self::personSignedLine($read->forName);
+            $line = $signer === AgreementSigner::Guardian ? self::guardianSignedLine() : self::personSignedLine($read->forName);
+            $next = $read->stillToSign[0] ?? null;
+            $lines[] = $next instanceof AgreementSigner ? $line.' '.self::nextLine($next, $read->forName) : $line;
         }
 
         return $lines;
@@ -228,6 +231,18 @@ final readonly class ShowSignatureRequest
     public static function personSignedLine(string $name): string
     {
         return '✓ '.$name.' signed.';
+    }
+
+    /**
+     * Who signs now, while one part of a minor's agreement waits: "Now a parent or guardian signs." or "Now
+     * Sample Child signs."
+     *
+     * @param  AgreementSigner  $signer  The part still to sign.
+     * @param  string  $name  The person's display name.
+     */
+    public static function nextLine(AgreementSigner $signer, string $name): string
+    {
+        return $signer === AgreementSigner::Guardian ? 'Now a parent or guardian signs.' : 'Now '.$name.' signs.';
     }
 
     /**

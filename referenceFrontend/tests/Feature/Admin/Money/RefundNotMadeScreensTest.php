@@ -99,7 +99,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->assertSame(str_repeat('k', 32), $sent['headers']['Idempotency-Key']);
         $html = (string) $this->get(self::QUEUE, InPlace::read(ShowQueue::ITEMS))->assertOk()->getContent();
         $this->assertStringContainsString('Nothing is in this list now.', InPlace::part($html, ShowQueue::ITEMS));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The refund made outside the system is recorded.', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Refund recorded', $html);
     }
 
     public function test_a_refused_refund_recorded_from_the_item_is_drawn_in_the_modal_still_holding_the_items_lines(): void
@@ -182,7 +182,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get(self::QUEUE)->assertOk()->getContent();
         $this->assertStringContainsString('Nothing is in this list now.', InPlace::part($html, ShowQueue::ITEMS));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The refund is confirmed. The payment company now refunds the money.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Refund confirmed</div>', $html);
     }
 
     public function test_a_confirmation_from_the_queue_given_its_reauthentication_goes_back_to_the_queue(): void

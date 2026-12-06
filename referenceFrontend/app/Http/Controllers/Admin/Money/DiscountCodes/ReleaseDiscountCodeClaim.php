@@ -58,6 +58,6 @@ final readonly class ReleaseDiscountCodeClaim
             return $this->outcome->refused($request, $released, 'releaseDiscountCodeClaim', ShowDiscountCode::RELEASE_FORM, $backTo, ['discountCodeClaimId' => $discountCodeClaimId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'The use is released. It no longer counts against the code\'s limits.');
+        return $this->outcome->shown($request, $backTo, ShowDiscountCode::CLAIMS);
     }
 }

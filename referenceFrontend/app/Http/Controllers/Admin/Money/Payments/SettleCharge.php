@@ -82,7 +82,6 @@ final readonly class SettleCharge
 
         $page = $this->urls->route('admin.charges.show', ['chargeId' => $chargeId, ...OpenedFrom::keptOrSent($request)]);
 
-        return $this->outcome->done($request, $page,
-            $taken ? 'The charge is recorded as paid, and its payment is on the ledger.' : 'The charge is recorded as not charged. What it was paying can be paid again.');
+        return $this->outcome->done($request, $page, 'Charge settled');
     }
 }

@@ -71,7 +71,7 @@ test('a subscription changed through the reauthentication keeps what was not tou
     await page.getByTestId('save').click();
     await answerReauthentication(page, admin);
 
-    await expect(page.getByTestId('notice')).toHaveText('The webhook was saved.');
+    await expect(page.getByTestId('notice')).toHaveText('Webhook saved');
     await openPage(page, subscriptionPage);
     await expect(page.getByLabel('Membership lapsed', { exact: true })).toBeChecked();
     await expect(page.getByLabel('Person created', { exact: true })).toBeChecked();

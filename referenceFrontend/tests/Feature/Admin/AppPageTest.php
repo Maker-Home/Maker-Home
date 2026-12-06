@@ -67,11 +67,11 @@ final class AppPageTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app', ['https://app.example.org/a', 'https://app.example.org/b']));
         $drawn = self::fieldsOf((string) $this->get('/admin/clients/'.$clientId)->assertOk()->getContent());
 
-        $this->patch('/admin/clients/'.$clientId, $drawn)->assertRedirect('/admin/clients/'.$clientId)->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch('/admin/clients/'.$clientId, $drawn)->assertRedirect('/admin/clients/'.$clientId)->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->assertCount(0, $this->api->callsTo('PATCH', '/api/v1/clients/'.$clientId));
 
         $this->api->answer('PATCH', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Renamed app'));
-        $this->patch('/admin/clients/'.$clientId, ['name' => 'Renamed app', 'secret' => 'chosen', 'grantTypes' => 'password'] + $drawn)->assertRedirect('/admin/clients/'.$clientId)->assertSessionHas(AdminFeedback::DONE, 'The app was saved.');
+        $this->patch('/admin/clients/'.$clientId, ['name' => 'Renamed app', 'secret' => 'chosen', 'grantTypes' => 'password'] + $drawn)->assertRedirect('/admin/clients/'.$clientId)->assertSessionHas(AdminFeedback::DONE, 'App saved');
 
         $sent = $this->api->callsTo('PATCH', '/api/v1/clients/'.$clientId);
         $this->assertCount(1, $sent);
@@ -113,7 +113,7 @@ final class AppPageTest extends AdminScreenTestCase
         $this->assertSame(['operationId' => 'changeClient', 'pathParameters' => ['clientId' => $clientId]], $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body']);
         $again = $this->from(url($page))->patch($dialog->sendTo, [Reauthentications::STATE_FIELD => $dialog->state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456']);
 
-        $again->assertRedirect(url($page))->assertSessionHas(AdminFeedback::DONE, 'The app was saved.');
+        $again->assertRedirect(url($page))->assertSessionHas(AdminFeedback::DONE, 'App saved');
         $sent = $this->api->callsTo('PATCH', '/api/v1/clients/'.$clientId);
         $this->assertCount(2, $sent);
         $this->assertSame($sent[0]['body'], $sent[1]['body'], 'The form is sent again as it was typed.');
@@ -127,7 +127,7 @@ final class AppPageTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/clients/'.$clientId, 204, null);
 
         $this->delete('/admin/clients/'.$clientId.'?'.ListAddress::FIELD.'='.rawurlencode('/admin/clients?cursor=abc'), ['etag' => self::SAMPLE_TAG])
-            ->assertRedirect(url('/admin/clients?cursor=abc'))->assertSessionHas(AdminFeedback::DONE, 'The app was removed.');
+            ->assertRedirect(url('/admin/clients?cursor=abc'))->assertSessionMissing(AdminFeedback::DONE);
         $this->delete('/admin/clients/'.$clientId.'?'.ListAddress::FIELD.'='.rawurlencode('https://elsewhere.example/admin/clients'), ['etag' => self::SAMPLE_TAG])
             ->assertRedirect(url('/admin/clients'));
 

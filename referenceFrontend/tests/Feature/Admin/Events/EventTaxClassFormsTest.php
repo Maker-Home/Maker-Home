@@ -201,7 +201,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::READ_AGAIN_TAG]));
 
         $this->patch('/admin/events/'.self::EVENT, self::changeForm(['note' => 'Bring shoes.', 'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies'], 'advisedBy' => 'The accountant']))
-            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was changed.');
+            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'Event saved');
 
         $calls = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass');
         $this->assertCount(1, $calls);
@@ -220,7 +220,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass', 200, self::general(['etag' => self::READ_AGAIN_TAG]));
 
         $this->patch('/admin/events/'.self::EVENT, self::changeForm(['taxClasses' => ['classSeat' => 'goods', 'materialsFee' => '']]))
-            ->assertSessionHas('admin.done', 'The event was changed.');
+            ->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT));
         $seat = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass');
@@ -250,7 +250,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
         $this->patch('/admin/events/'.self::EVENT, [...$drawn, 'categoryIds' => [self::CATEGORY], 'drawn' => $drawn, 'etag' => self::READ_TAG,
             'taxClasses' => ['levels' => [Levels::ID => ['classSeat' => 'supplies', 'materialsFee' => ''], self::SECOND_LEVEL => ['classSeat' => '', 'materialsFee' => 'supplies']]], 'advisedBy' => 'The accountant'])
-            ->assertSessionHas('admin.done', 'The event was changed.');
+            ->assertSessionHas('admin.done', 'Event saved');
 
         $calls = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass');
         $this->assertCount(1, $calls, 'Only the line chosen otherwise is set.');
@@ -279,8 +279,8 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::MoneyTaxTableView);
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general());
 
-        $this->patch('/admin/events/'.self::EVENT, self::changeForm(['note' => 'Bring shoes.', 'advisedBy' => 'The accountant']))->assertSessionHas('admin.done', 'The event was changed.');
-        $this->patch('/admin/events/'.self::EVENT, self::changeForm())->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch('/admin/events/'.self::EVENT, self::changeForm(['note' => 'Bring shoes.', 'advisedBy' => 'The accountant']))->assertSessionHas('admin.done', 'Event saved');
+        $this->patch('/admin/events/'.self::EVENT, self::changeForm())->assertSessionHas('admin.done', 'Nothing changed');
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass'));
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass'));
@@ -328,7 +328,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $again = $this->sendThroughReauthentication('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::READ_AGAIN_TAG]), $from, 'PATCH', '/admin/events/'.self::EVENT,
             $typed, 'setEventTaxClass', ['eventId' => self::EVENT, 'lineType' => 'classSeat']);
 
-        $again->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was changed.');
+        $again->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'Event saved');
         $this->assertCount(2, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass'));
     }
 
@@ -432,7 +432,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/events', 201, self::created());
 
         $html = (string) $this->get('/admin/events/new?from='.self::EVENT)->assertOk()->getContent();
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'fromEventId' => self::EVENT, 'courseId' => 'none'])->assertSessionHas('admin.done', 'The event was created.');
+        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'fromEventId' => self::EVENT, 'courseId' => 'none'])->assertSessionMissing('admin.done');
 
         $this->assertMatchesRegularExpression('/<select [^>]*name="taxClasses\\[materialsFee\\]"[^>]*disabled[^>]*>\\s*<option value="" selected>As materials fees/', $html, 'The new event takes the class of the type, so that is what is drawn.');
         $this->assertSame(['POST /api/v1/events'], $this->changes());
@@ -449,7 +449,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
         $this->post('/admin/events', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'goods'], 'advisedBy' => 'The accountant',
             'picture' => UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\nsample")]))
-            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was created.');
+            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionMissing('admin.done');
 
         $this->assertSame(['POST /api/v1/events', 'PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PUT /api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass',
             'PUT /api/v1/events/'.self::EVENT.'/picture'], $this->changes());
@@ -472,7 +472,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass', 200, self::general(['etag' => self::CHANGED_TAG]));
 
         $this->post('/admin/events', self::newForm(['taxClasses' => [], 'pricingLevels' => [['name' => 'Regular', 'memberPrice' => '10', 'taxClasses' => ['classSeat' => '', 'materialsFee' => '']], ['name' => 'VIP', 'memberPrice' => '20', 'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'goods']]], 'advisedBy' => 'The accountant']))
-            ->assertSessionHas('admin.done', 'The event was created.');
+            ->assertSessionMissing('admin.done');
 
         $seat = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass');
         $fee = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass');
@@ -488,7 +488,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass', 200, self::general(['etag' => self::CHANGED_TAG]));
 
         $this->post('/admin/events', self::newForm(['taxClasses' => ['classSeat' => '', 'materialsFee' => 'supplies'], 'advisedBy' => 'The accountant']))
-            ->assertSessionHas('admin.done', 'The event was created.');
+            ->assertSessionMissing('admin.done');
 
         $this->assertSame(['POST /api/v1/events', 'PUT /api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass'], $this->changes());
         $this->assertSame(self::CREATED_TAG, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass')[0]['headers']['If-Match']);
@@ -534,7 +534,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $form = self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'goods']]);
 
         $this->post('/admin/events', $form)->assertRedirect('http://localhost/admin/events/'.self::EVENT);
-        $this->post('/admin/events', $form)->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was created.')->assertSessionMissing('admin.kept.eventTaxClassesNotSaved');
+        $this->post('/admin/events', $form)->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionMissing('admin.done')->assertSessionMissing('admin.kept.eventTaxClassesNotSaved');
 
         $made = $this->api->callsTo('POST', '/api/v1/events');
         $this->assertSame([self::KEY, self::KEY], array_map(static fn (array $call): mixed => $call['headers']['Idempotency-Key'] ?? null, $made), 'Both presses carry the form\'s one key, which the server answers once.');
@@ -563,7 +563,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->managing();
         $this->api->answer('POST', '/api/v1/events', 201, self::created());
 
-        $this->post('/admin/events', self::newForm())->assertSessionHas('admin.done', 'The event was created.');
+        $this->post('/admin/events', self::newForm())->assertSessionMissing('admin.done');
 
         $this->assertSame(['POST /api/v1/events'], $this->changes());
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT));

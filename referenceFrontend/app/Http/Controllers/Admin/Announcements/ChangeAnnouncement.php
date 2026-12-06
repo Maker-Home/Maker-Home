@@ -72,7 +72,7 @@ final readonly class ChangeAnnouncement
     {
         $form = $this->urls->route('admin.announcements.show', ['announcementId' => $announcementId, ...OpenedFrom::keptOrSent($request)]);
         if (self::typed($request) === FormInput::text($request, self::DRAWN)) {
-            return $this->outcome->done($request, $form, 'Nothing was changed.');
+            return $this->outcome->done($request, $form, 'Nothing changed');
         }
         $endsAt = $this->moment($request, AnnouncementInput::ENDS);
         if ($endsAt === null) {
@@ -95,7 +95,7 @@ final readonly class ChangeAnnouncement
             return $this->outcome->refused($request, $saved, 'changeAnnouncement', self::FORM, $form, ['announcementId' => $announcementId]);
         }
 
-        return $this->outcome->done($request, $form, 'Saved.');
+        return $this->outcome->done($request, $form, 'Announcement saved');
     }
 
     /**

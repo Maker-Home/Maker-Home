@@ -40,7 +40,7 @@ final readonly class SetClassLinks
     public const string RANGE = 'range';
 
     /** What the card says once the links are saved. */
-    public const string SAVED = 'The links were saved.';
+    public const string SAVED = 'Links saved';
 
     /**
      * @param  ApiClient  $api  The API.

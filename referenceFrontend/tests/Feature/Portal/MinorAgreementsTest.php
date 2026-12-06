@@ -201,7 +201,7 @@ final class MinorAgreementsTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/people/'.$child.'/agreementSignatures', 201, self::signature($child, 'guardian', 'Jane Sample'));
 
         $this->post('/portal/profile/children/'.$child.'/agreements/'.A::id('liabilityWaiver').'/versions/3/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample', 'from' => 'registrations'])
-            ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child.'/registrations')->assertSessionHas('admin.done', 'Signed for Sample Child.');
+            ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child.'/registrations')->assertSessionHas('admin.done', 'Agreement signed');
     }
 
     public function test_signing_for_the_child_from_their_registrations_a_document_no_longer_asked_lands_on_them(): void

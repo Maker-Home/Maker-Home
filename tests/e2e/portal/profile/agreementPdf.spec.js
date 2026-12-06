@@ -47,5 +47,5 @@ test('a member opens a PDF agreement from the profile, opens the PDF and signs i
     await modal.getByRole('button', { name: 'Sign' }).click();
 
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('notice').filter({ hasText: 'Signed. It is kept on your profile.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Agreement signed' })).toBeVisible();
 });

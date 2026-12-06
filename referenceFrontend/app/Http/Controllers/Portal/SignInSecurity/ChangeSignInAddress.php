@@ -46,7 +46,7 @@ final readonly class ChangeSignInAddress
     public const string FROM_PROFILE = 'profile';
 
     /** What the page the form goes on to says once the link is sent. */
-    public const string SENT = 'We sent a link to the new address. Your email changes once you open that link.';
+    public const string SENT = 'Link sent';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -85,6 +85,6 @@ final readonly class ChangeSignInAddress
             return $this->forms->back($request, $this->forms->shown($asked, self::OPERATION), self::FORM, $backTo, $putBack);
         }
 
-        return $this->forms->done($this->urls->route($fromProfile ? 'portal.profile' : 'portal.security.signIn'), self::SENT);
+        return $this->forms->done($this->urls->route($fromProfile ? 'portal.profile' : 'portal.security.signIn'), self::SENT, 'We sent a link to the new address. Your email changes once you open that link.');
     }
 }

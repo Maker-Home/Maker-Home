@@ -59,6 +59,6 @@ final readonly class ResumeRenewal
             return $this->outcome->refused($request, $resumed, 'resumeRenewal', self::FORM, $backTo, ['membershipId' => $membershipId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'Renewal is back on. The next term is billed at the next billing run.');
+        return $this->outcome->shown($request, $backTo, ShowMembership::FROM_HEAD);
     }
 }

@@ -48,6 +48,6 @@ final readonly class CreateAffiliationType
             return $this->outcome->refused($request, $made, 'createAffiliationType', self::FORM, $this->urls->route('admin.affiliationTypes.create'));
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.affiliationTypes.index'), 'The affiliation type was added.');
+        return $this->outcome->shown($request, $this->urls->route('admin.affiliationTypes.index'), 'affiliationTypesList');
     }
 }

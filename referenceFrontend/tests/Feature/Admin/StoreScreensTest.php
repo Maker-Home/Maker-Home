@@ -315,7 +315,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $this->assertSame(['name' => 'Starter kit', 'prices' => [['term' => 'once', 'price' => 2000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0,
             'description' => 'Gloves and glasses.', 'donation' => false, 'offered' => true, 'shownInStore' => false], $this->api->callsTo('POST', '/api/v1/items')[0]['body'], 'Shown in the Store left unticked sends that the Store does not show it.');
-        $this->assertSame('Starter kit was added.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_a_recurring_item_with_numbered_units_is_sent_and_its_tax_class_set_after(): void
@@ -332,7 +332,7 @@ final class StoreScreensTest extends AdminScreenTestCase
             'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * 86400, 'description' => null, 'donation' => false, 'offered' => true, 'shownInStore' => false], $this->api->callsTo('POST', '/api/v1/items')[0]['body']);
         $this->assertSame(['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $this->api->callsTo('PUT', '/api/v1/items/'.A::id('tote').'/taxClass')[0]['body']);
         $this->assertSame(S::item('tote', 'Storage bin')['etag'], $this->api->callsTo('PUT', '/api/v1/items/'.A::id('tote').'/taxClass')[0]['headers']['If-Match'] ?? null, 'The class is set with the tag the item\'s save answered, and nothing is read again for it.');
-        $this->assertSame('Storage bin was added. Add its units next.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_a_tax_class_left_as_it_is_is_not_sent(): void
@@ -460,7 +460,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $this->assertSame(['name' => 'Storage bin', 'description' => 'A tote.', 'prices' => [['term' => 'monthly', 'price' => 600]], 'takenBy' => 'adminsAssign',
             'gracePeriodSeconds' => 7 * 86400, 'offered' => false, 'shownInStore' => false], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId)[0]['body']);
-        $this->assertSame('Storage bin was saved.', session('admin.done'));
+        $this->assertSame('Item saved', session('admin.done'));
     }
 
     public function test_editing_an_item_with_no_numbered_units_offers_one_time_beside_monthly_and_yearly(): void
@@ -624,7 +624,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/items/'.$toteId.'/units', 201, S::unit('unit', 'tote'));
         $this->post('/admin/store/'.$toteId.'/units', ['number' => '14', 'location' => 'Rack B'])->assertRedirect('/admin/store/'.$toteId);
         $this->assertSame(['number' => '14', 'location' => 'Rack B'], $this->api->callsTo('POST', '/api/v1/items/'.$toteId.'/units')[0]['body']);
-        $this->assertSame('Unit 14 was added. It is free.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_a_forms_page_whose_read_is_refused_answers_its_status_with_the_refusals_words_in_its_main_part(): void
@@ -666,9 +666,9 @@ final class StoreScreensTest extends AdminScreenTestCase
         $sent = $this->api->callsTo('PATCH', '/api/v1/itemUnits/'.$unitId)[0];
         $this->assertSame(['number' => '14', 'location' => 'Rack C'], $sent['body']);
         $this->assertSame(self::TAG, $sent['headers']['If-Match'] ?? null);
-        $this->assertSame('Unit 14 was changed.', session('admin.done'));
+        $this->assertSame('Unit saved', session('admin.done'));
         $this->patch('/admin/store/units/'.$unitId, ['number' => '14', 'location' => 'Rack B', 'drawnNumber' => '14', 'drawnLocation' => 'Rack B', 'etag' => self::TAG])
-            ->assertRedirect('/admin/store/units/'.$unitId)->assertSessionHas('admin.done', 'Nothing was changed.');
+            ->assertRedirect('/admin/store/units/'.$unitId)->assertSessionHas('admin.done', 'Nothing changed');
         $this->assertCount(1, $this->api->callsTo('PATCH', '/api/v1/itemUnits/'.$unitId), 'A form sent as it was drawn sends nothing.');
     }
 
@@ -700,7 +700,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertSame($key, $sent[0]['headers']['Idempotency-Key']);
         $this->assertSame(['note' => 'Two jars of screws, kept on the shelf.'], $sent[0]['body']);
         $this->assertSame([], $sent[1]['body'] ?? [], 'No line typed, none is sent.');
-        $this->assertSame('Unit 14 is free again.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_confirm_empty_is_drawn_disabled_for_a_person_who_may_not_confirm_a_unit_empty(): void
@@ -739,7 +739,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->get('/admin/store/units/'.$unitId)->assertSee('data-testid="retireUnit"', false)->assertSee('data-testid="unitState">Free<', false);
         $this->api->answer('DELETE', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r4e133b259b7b204fea4424f62eeba324"', 'unit' => S::unit('unit', 'tote', ['retiredAt' => A::MOMENT]), 'holding' => null]);
         $this->delete('/admin/store/units/'.$unitId, ['etag' => self::TAG])->assertRedirect('/admin/store/'.A::id('tote').'?from='.rawurlencode('/admin/store'));
-        $this->assertSame('Unit 14 was deleted. It is not given out again.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_retiring_a_held_unit_is_refused_in_the_apis_words(): void
@@ -771,7 +771,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $this->put('/admin/store/recurring/'.$id.'/ending', ['etag' => self::TAG])->assertRedirect('/admin/store/recurring/'.$id);
 
-        $this->assertSame('Storage bin renews no more. It runs until '.MembershipWords::day(S::day('+16 days')).'.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_a_monthly_donation_is_stopped(): void
@@ -786,7 +786,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Tool fund', 'Monthly Giver', 'Stop', 'Stop Tool fund for Monthly Giver?', 'It ends now and is not charged again.']);
         $this->api->answer('POST', '/api/v1/recurringItems/'.$id.'/end', 200, ['etag' => '"r37410ee651d468a505b4b7fb46df4ae8"', ...$gift, 'state' => 'ended', 'endingAskedAt' => A::MOMENT, 'nextDueOn' => null]);
         $this->put('/admin/store/recurring/'.$id.'/ending', ['etag' => self::TAG])->assertRedirect('/admin/store/recurring/'.$id);
-        $this->assertSame('Tool fund was stopped.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_a_recurring_item_the_person_may_not_end_draws_end_disabled_with_the_kits_sentence(): void
@@ -888,7 +888,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertCount(2, $calls, 'The price is sent once after the reauthentication.');
         $this->assertSame(['personId' => $personId, 'itemPriceId' => A::id('toteM'), 'expectedTotal' => ['amount' => 0, 'currency' => 'USD'], 'withoutCharge' => true, 'reason' => $reason], $calls[1]['body']);
         $this->assertSame($key, $calls[1]['headers']['Idempotency-Key'], 'The sending after the reauthentication carries the same key.');
-        $this->assertSame('Storage bin was assigned to Sample Member. Their unit is 14, Rack B.', session('admin.done'));
+        $this->assertSame('Item assigned', session('admin.done'));
     }
 
     public function test_a_charged_item_assigned_sends_no_reason(): void
@@ -899,7 +899,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $this->post('/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'reason' => 'Left over', 'shownTotal' => '500 USD', 'idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/admin/people/'.$personId);
         $this->assertSame(['personId' => $personId, 'itemPriceId' => A::id('toteM'), 'expectedTotal' => ['amount' => 500, 'currency' => 'USD'], 'withoutCharge' => false], $this->api->callsTo('POST', '/api/v1/recurringItems')[0]['body']);
-        $this->assertStringEndsWith('The saved card of the person who pays for them is being charged.', (string) session('admin.done'));
+        $this->assertSame('Item assigned and charged', session('admin.done'));
     }
 
     public function test_a_refused_assignment_goes_back_to_the_form_in_the_apis_words(): void
@@ -1095,8 +1095,9 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         self::assertStoreWords($page);
         $page->assertSeeInOrder(['Pictures', 'Add picture', A::id('pic1'), 'Remove picture 1?', A::id('pic2'), 'Make first', 'Remove picture 2?', A::id('pic3'), 'Make first', 'Remove picture 3?'], false);
-        $this->assertMatchesRegularExpression('#<div class="card-header">.*<div class="card-actions">.*href="'.preg_quote(url('/admin/store/'.$toteId.'/pictures/new'), '#').'" data-mh-modal(="")? data-mh-target="itemPictures" data-testid="addPicture">Add picture</a>#s', $card);
-        $this->assertStringNotContainsString('type="file"', $card, 'No form stands open on the card.');
+        $this->assertMatchesRegularExpression('#<div class="card-header">.*<div class="card-actions">.*href="'.preg_quote(url('/admin/store/'.$toteId.'/pictures/new'), '#').'" data-mh-modal(="")? data-mh-choose-file="itemPictureFile" data-mh-target="itemPictures" data-testid="addPicture">Add picture</a>#s', $card);
+        $this->assertStringContainsString('<template id="itemPictureFile" data-mh-action="'.url('/admin/store/'.$toteId.'/pictures').'?fromCard=1">', $card, 'Add picture opens the file chooser and sends the picture as it is chosen.');
+        $this->assertStringNotContainsString('enctype="multipart/form-data"', $card, 'No form stands open on the card.');
         $this->assertSame(2, substr_count($html, 'data-testid="makeFirst"'), 'The first picture offers no Make first.');
         $this->assertSame(3, substr_count($html, 'data-testid="removePicture"'));
         $this->assertStringContainsString('action="'.url('/admin/store/'.$toteId.'/pictures/'.A::id('pic2').'/first').'"', $html);
@@ -1153,7 +1154,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertCount(1, $sent);
         $this->assertSame($bytes, $sent[0]['body']);
         $this->assertSame($key, $sent[0]['headers']['Idempotency-Key']);
-        $this->assertSame('The picture was added.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_a_picture_refused_is_shown_in_the_servers_words_on_its_form(): void
@@ -1190,7 +1191,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->put('/admin/store/'.$toteId.'/pictures/'.A::id('pic3').'/first', ['etag' => self::TAG])->assertRedirect('/admin/store/'.$toteId);
 
         $this->assertSame(['pictureIds' => [A::id('pic3'), A::id('pic1'), A::id('pic2')]], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId)[0]['body']);
-        $this->assertSame('The picture is now first.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_make_first_for_a_picture_the_item_does_not_have_is_not_found_and_a_refusal_is_shown(): void
@@ -1218,7 +1219,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin'));
 
         $this->delete('/admin/store/'.$toteId.'/pictures/'.A::id('pic1'))->assertRedirect('/admin/store/'.$toteId);
-        $this->assertSame('The picture was removed.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
         $this->assertBackWithRefusal($this->delete('/admin/store/'.$toteId.'/pictures/'.A::id('pic1')), '/admin/store/'.$toteId, 'There is no such picture.');
         $this->assertCount(2, $this->api->callsTo('DELETE', $path));
     }
@@ -1239,7 +1240,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('Big tote', $parts['itemHead']);
         $this->assertStringContainsString('Now bigger.', $parts['itemBody']);
         $this->assertStringContainsString('data-mh-target="'.ShowItem::WHOLE.'"', $parts['itemBody'], 'Save redraws the head and the form.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Big tote was saved.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Item saved</div>', $html);
     }
 
     public function test_a_unit_added_redraws_the_units_in_place_at_the_page_of_them_the_person_had(): void
@@ -1258,7 +1259,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $units = InPlace::part($html, 'itemUnits');
         $this->assertStringContainsString('data-testid="unitNumber">14<', $units);
         $this->assertStringContainsString('data-mh-target="itemUnits" data-testid="addUnit"', $units, 'Add a unit stands in the card\'s head.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Unit 14 was added. It is free.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_a_units_save_comes_back_to_its_page_and_redraws_it_in_place(): void
@@ -1276,7 +1277,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $parts = InPlace::parts($html, ShowUnit::UNIT);
         $this->assertStringContainsString('Unit 15', $parts['unitHead']);
         $this->assertStringContainsString('Rack C', $parts['unitDetails']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Unit 15 was changed.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Unit saved</div>', $html);
     }
 
     public function test_a_unit_found_empty_acts_in_place_and_a_delete_refused_is_said_as_the_pages_notice(): void
@@ -1298,7 +1299,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $deleted = $this->call('DELETE', '/admin/store/units/'.$unitId, ['etag' => self::TAG], [], [], InPlace::pressed(ShowUnit::UNIT, $page));
 
         $this->assertStringContainsString('data-testid="unitState">Free<', InPlace::part($emptied, 'unitDetails'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Unit 14 is free again.</div>', $emptied);
+        $this->assertStringNotContainsString('data-testid="done"', $emptied);
         $this->assertStringContainsString('This unit is assigned, so it is deleted only once it is found empty.', $refused, 'The refusal is said as the page\'s notice.');
         $this->assertStringContainsString('data-testid="retireUnit"', InPlace::part($refused, ShowUnit::HEAD), 'Delete stays in More.');
         $deleted->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/admin/store/'.A::id('tote')).'?from='.rawurlencode('/admin/store'));
@@ -1325,8 +1326,30 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('This could not be ended. Try again in a minute.', $refused, 'The refusal is said as the page\'s notice.');
         $this->assertStringContainsString('data-testid="endRecurring"', InPlace::part($refused, ShowRecurringItem::HEAD), 'End stays where Save would.');
         $this->assertStringContainsString('data-testid="recurringNext"', InPlace::part($html, 'recurringFacts'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Storage bin renews no more.', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertCount(2, $this->api->callsTo('POST', '/api/v1/recurringItems/'.$id.'/end'));
+    }
+
+    public function test_a_picture_sent_from_the_cards_file_chooser_is_drawn_in_the_card_and_its_refusal_stands_in_the_card(): void
+    {
+        $this->signInHolding(['members.item.create', 'members.item.edit']);
+        $toteId = A::id('tote');
+        $page = url('/admin/store/'.$toteId);
+        $this->api->answer('POST', '/api/v1/items/'.$toteId.'/pictures', 422, A::refusal('itemPictureLimitReached', 'An item has six pictures at most. Remove one first.'));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin', ['pictures' => [self::picture('pic1')]]));
+        $this->api->answer('POST', '/api/v1/items/'.$toteId.'/pictures', 201, self::picture('pic2'));
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin', ['pictures' => [self::picture('pic1'), self::picture('pic2')]]));
+
+        $this->call('POST', '/admin/store/'.$toteId.'/pictures?fromCard=1', ['idempotencyKey' => str_repeat('ab', 16)], [], ['picture' => UploadedFile::fake()->createWithContent('a.png', "\x89PNG\r\n\x1a\nseventh")], InPlace::pressed('itemPictures', $page))
+            ->assertRedirect($page);
+        $refused = (string) $this->get($page, InPlace::read('itemPictures'))->getContent();
+        $this->call('POST', '/admin/store/'.$toteId.'/pictures?fromCard=1', ['idempotencyKey' => str_repeat('cd', 16)], [], ['picture' => UploadedFile::fake()->createWithContent('b.png', "\x89PNG\r\n\x1a\nsecond")], InPlace::pressed('itemPictures', $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $added = (string) $this->get($page, InPlace::read('itemPictures'))->getContent();
+
+        $this->assertStringContainsString('An item has six pictures at most. Remove one first.', InPlace::part($refused, 'itemPictures'), 'The refusal stands in the card the press was made on.');
+        $this->assertSame(2, substr_count(InPlace::part($added, 'itemPictures'), 'data-testid="pictureEntry"'));
+        $this->assertStringNotContainsString('data-testid="done"', $added, 'The new picture is in view: nothing more is said.');
     }
 
     public function test_the_pictures_act_in_place_and_add_pictures_save_redraws_them_from_the_modal(): void
@@ -1358,12 +1381,12 @@ final class StoreScreensTest extends AdminScreenTestCase
         $added = (string) $this->get($page, InPlace::read('itemPictures'))->getContent();
 
         $this->assertStringContainsString('data-testid="makeFirst" data-mh-target="itemPictures"', InPlace::part($first, 'itemPictures'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The picture is now first.</div>', $first);
+        $this->assertStringNotContainsString('data-testid="done"', $first);
         $this->assertSame(1, substr_count(InPlace::part($removed, 'itemPictures'), 'data-testid="pictureEntry"'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The picture was removed.</div>', $removed);
+        $this->assertStringNotContainsString('data-testid="done"', $removed);
         $this->assertMatchesRegularExpression('#data-mh-modal-refusal.*An item has six pictures at most\. Remove one first\..*type="file"#s', $refused, 'A refusal draws the form again, in the modal, with the server\'s words.');
         $this->assertSame(2, substr_count(InPlace::part($added, 'itemPictures'), 'data-testid="pictureEntry"'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The picture was added.</div>', $added);
+        $this->assertStringNotContainsString('data-testid="done"', $added, 'The new picture is in view: nothing more is said.');
         $this->assertCount(2, $this->api->callsTo('POST', '/api/v1/items/'.$toteId.'/pictures'));
     }
 
@@ -1388,7 +1411,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('data-mh-target="personRecurring" data-testid="giveItem"', $before);
         $this->assertStringContainsString('data-testid="personHolding"', InPlace::part($html, 'personRecurring'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Storage bin was assigned to Sample Member.', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Item assigned', $html);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/recurringItems'));
     }
 

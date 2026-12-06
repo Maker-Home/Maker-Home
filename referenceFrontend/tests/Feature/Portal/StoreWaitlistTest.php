@@ -210,7 +210,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $html = (string) $this->get(self::palletPage(), InPlace::read(ShowStoreItem::WAITLIST))->assertOk()->getContent();
         self::assertSaysNoNeverShownWord($html);
         $this->assertStringContainsString('You are number 3 on the waitlist.', self::waitlist($html));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">You are on the waitlist.', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_join_as_a_plain_form_goes_back_to_the_items_page(): void
@@ -219,7 +219,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $this->api->answer('POST', $this->person().'/itemWaitlistEntries', 201, $this->entry('wait', 'waiting'));
 
         $this->post(self::palletPage().'/waitlistEntries', ['idempotencyKey' => str_repeat('cd', 16)])->assertStatus(303)->assertRedirect(self::palletPage());
-        $this->assertSame('You are on the waitlist.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
     }
 
     public function test_leave_calls_leave_and_comes_back_to_the_items_page_in_place_and_as_a_plain_form(): void
@@ -236,7 +236,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $html = (string) $this->get(self::palletPage(), InPlace::read(ShowStoreItem::WAITLIST))->assertOk()->getContent();
         self::assertSaysNoNeverShownWord($html);
         $this->assertStringContainsString('Join the waitlist', self::waitlist($html));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">You left the waitlist.', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Waitlist left', $html);
 
         $this->delete('/portal/store/waitlistEntries/'.$id, $form)->assertStatus(303)->assertRedirect(self::palletPage());
         $this->assertCount(2, $this->api->callsTo('DELETE', '/api/v1/itemWaitlistEntries/'.$id));
@@ -256,10 +256,10 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $html = (string) $this->get('/portal/store', InPlace::read(ShowStore::OFFERS))->assertOk()->getContent();
         self::assertSaysNoNeverShownWord($html);
         $this->assertStringNotContainsString('Offered to you', InPlace::part($html, ShowStore::OFFERS));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">You turned down the unit.', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Unit declined', $html);
 
         $this->delete('/portal/store/waitlistEntries/'.$id, $form)->assertStatus(303)->assertRedirect('/portal/store');
-        $this->assertSame('You turned down the unit.', session('admin.done'));
+        $this->assertSame('Unit declined', session('admin.done'));
         $this->assertCount(2, $this->api->callsTo('DELETE', '/api/v1/itemWaitlistEntries/'.$id));
     }
 
@@ -270,7 +270,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $this->api->answer('DELETE', '/api/v1/itemWaitlistEntries/'.$id, 200, $this->entry('offer', 'left'));
 
         $this->delete('/portal/store/waitlistEntries/'.$id, ['from' => A::id('pallet'), 'itemWaitlistEntryId' => $id, 'turnedDown' => '1', 'etag' => self::TAG])->assertRedirect(self::palletPage());
-        $this->assertSame('You turned down the unit.', session('admin.done'));
+        $this->assertSame('Unit declined', session('admin.done'));
     }
 
     public function test_the_store_draws_offered_to_you_first_for_each_offer_and_no_card_without_one(): void

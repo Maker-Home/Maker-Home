@@ -133,11 +133,11 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $drawn = self::sentAsDrawn((string) $this->get('/admin/notifications/'.self::KEY)->assertOk()->getContent());
         // An address off the admin screens posted as where the page was opened from is never gone to: it is passed on only as a query value.
         $this->post('/admin/notifications/'.self::KEY, [...$drawn, 'from' => 'https://elsewhere.example.org/'])
-            ->assertRedirect(self::PAGE.'?from=https%3A%2F%2Felsewhere.example.org%2F')->assertSessionHas('admin.done', 'Nothing was changed.');
+            ->assertRedirect(self::PAGE.'?from=https%3A%2F%2Felsewhere.example.org%2F')->assertSessionHas('admin.done', 'Nothing changed');
         $this->assertSame([], $this->api->callsTo('PATCH', self::PATH));
 
         $this->post('/admin/notifications/'.self::KEY, [...$drawn, 'longVersion' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.']])
-            ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The notification was saved.');
+            ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'Notification saved');
         $call = $this->onlyCallTo('PATCH', self::PATH);
         $this->assertSame(['longVersion' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.']], $call['body']);
         $this->assertSame(self::TAG, $call['headers']['If-Match'] ?? null);
@@ -154,7 +154,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
 
         $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, ...$drawn, 'shortVersion' => ['body' => 'Your membership has lapsed: renew it to come back.'], 'drawn' => $drawn]);
         $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, 'shortVersion' => ['body' => 'A class was published.'], 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => ['shortVersion' => ['body' => 'A class was published.'], 'placeCount' => '0']])
-            ->assertSessionHas('admin.done', 'Nothing was changed.');
+            ->assertSessionHas('admin.done', 'Nothing changed');
         $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, 'longVersion' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.']]);
 
         $calls = $this->api->callsTo('PATCH', self::PATH);
@@ -247,7 +247,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $typedBack = (string) $this->get('/admin/notifications/'.self::KEY.'?'.self::FROM)->assertOk()->getContent();
         $this->from(self::PAGE.'?'.self::FROM)->post('/admin/notifications/'.self::KEY, [...$wording, 'etag' => self::TAG, 'from' => '/admin/notifications']);
         $body = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
-        $this->sendAgainAfterTheReauthentication('POST', '/admin/notifications/'.self::KEY)->assertRedirect(self::PAGE.'?'.self::FROM)->assertSessionHas('admin.done', 'The notification was saved.');
+        $this->sendAgainAfterTheReauthentication('POST', '/admin/notifications/'.self::KEY)->assertRedirect(self::PAGE.'?'.self::FROM)->assertSessionHas('admin.done', 'Notification saved');
 
         $this->assertStringContainsString('value="Changed"', $typedBack, 'Cancel puts what was typed back.');
         $this->assertIsArray($body);
@@ -283,7 +283,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $this->assertStringContainsString('My words.', $form, 'What was typed is put back.');
         $this->assertMatchesRegularExpression('#name="drawn\[shortVersion\]\[body\]" value="Changed by another admin\."#', $form, 'The form is drawn from the notification as it now stands.');
         $this->assertStringContainsString('data-mh-record-changed', $refused[ShowNotification::HEAD]);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The notification was saved.</div>', $saved);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Notification saved</div>', $saved);
     }
 
     public function test_preview_is_in_more_sends_the_text_in_the_form_and_draws_what_would_be_sent_after_the_form(): void
@@ -343,7 +343,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $this->assertSame(['version' => 'long'], $calls[0]['body']);
         $this->assertSame('pageKey0', $calls[0]['headers']['Idempotency-Key'] ?? null);
         $this->assertCount(2, $calls, 'A channel is never chosen for a test.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">A test of the long version was sent to you alone. It is marked as a test.</div>', $sent);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Test sent</div>', $sent);
         $this->assertStringNotContainsString('pageKey0', InPlace::part($sent, ShowNotification::TEST), 'The head is drawn with a new key.');
         $this->assertStringContainsString('You have no working chat account to send a test to.', $refused);
     }

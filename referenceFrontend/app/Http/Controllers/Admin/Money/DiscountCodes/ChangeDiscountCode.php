@@ -92,7 +92,7 @@ final readonly class ChangeDiscountCode
         $change = self::changeOf($request, $code, $words, $limits);
         if ($change === null) {
             // A field may have been changed by another person since the page was drawn: what was typed is not dropped as no change.
-            return $etag === $code->etag ? $this->outcome->done($request, $backTo, 'Nothing was changed.')
+            return $etag === $code->etag ? $this->outcome->done($request, $backTo, 'Nothing changed')
                 : $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::ChangedSinceRead->value, self::CHANGED_SINCE), ShowDiscountCode::FORM, $backTo);
         }
         $changed = $this->api->changeDiscountCode($discountCodeId, $change, $etag);
@@ -100,7 +100,7 @@ final readonly class ChangeDiscountCode
             return $this->outcome->refused($request, $changed, 'changeDiscountCode', ShowDiscountCode::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'The code '.$changed->code.' is saved.');
+        return $this->outcome->done($request, $backTo, 'Code saved');
     }
 
     /**

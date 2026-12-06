@@ -68,6 +68,6 @@ final readonly class EndDiscountCode
             return $this->outcome->refused($request, $ended, 'changeDiscountCode', ShowDiscountCode::END_FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'The code '.$ended->code.' is ended. Nobody can use it from now on.');
+        return $this->outcome->shown($request, $backTo, ShowDiscountCode::DETAILS);
     }
 }

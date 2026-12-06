@@ -470,7 +470,7 @@ final class RegistrationsTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
 
         $this->post('/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ef', 16), 'cancelLater' => '1'])->assertStatus(303)
-            ->assertSessionHas('admin.done', Cancellations::DONE.' Your registration for Router Table on '.self::shownDay(10).' is canceled too.');
+            ->assertSessionHas('admin.done', Cancellations::DONE);
 
         $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0];
         $this->assertSame(['cancelLater' => true], $call['body']);

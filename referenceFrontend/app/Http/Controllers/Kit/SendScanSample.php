@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Kit;
 
 use App\Enums\ScanTone;
-use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Events\EarlyCheckIns;
 use App\Services\Events\RosterActions;
 use App\Support\Admin\FormInput;
@@ -34,11 +34,11 @@ final readonly class SendScanSample
     public const string EARLY_ANSWER = 'This class starts Friday, December 4 at 6:00 pm. Check in anyway?';
 
     /**
-     * @param  AdminFeedback  $feedback  Where the answer is kept for the next page.
+     * @param  FormOutcome  $outcome  Where the answer is kept for the next page.
      * @param  UrlGenerator  $urls  The roster's parts.
      */
     public function __construct(
-        private AdminFeedback $feedback,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
 
@@ -55,8 +55,8 @@ final readonly class SendScanSample
             str_starts_with($code, self::EARLY) => ['answer' => self::EARLY_ANSWER, 'tone' => ScanTone::Warning->value, 'tooEarly' => '1'],
             default => ['answer' => self::ANSWER, 'tone' => ScanTone::Accepted->value],
         };
-        $this->feedback->keep(RosterActions::SCANNED, $answer);
+        $this->outcome->keep(RosterActions::SCANNED, $answer);
 
-        return new RedirectResponse($this->urls->route('kit.roster'), 303);
+        return $this->outcome->shown($request, $this->urls->route('kit.roster'), 'scanParts');
     }
 }

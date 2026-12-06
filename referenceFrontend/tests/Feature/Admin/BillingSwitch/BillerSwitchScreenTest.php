@@ -150,7 +150,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $rows = InPlace::part($html, ListBillerSwitches::ROWS);
         $this->assertSame(1, substr_count($rows, 'Refreshing from the source. Reload the row in a moment.'), 'Only the row refreshed says so.');
         $this->assertMatchesRegularExpression('#href="'.preg_quote($from, '#').'" data-mh-target="listResults" data-testid="switchReload">Reload</a>#', $rows);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The refresh from the source has started.', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Refresh started', $html);
     }
 
     public function test_a_refused_refresh_is_drawn_in_its_row_in_the_servers_words(): void
@@ -279,7 +279,8 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/memberships/'.A::id('samMembership').'/switchBiller', 200, self::row('sam', 'Sample Member', 'importSource'));
 
         $this->from(self::PAGE)->put('/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => '', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('8', 32)])
-            ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'Sample Member\'s membership is handed back to the source. Turn its automatic renewal back on there.');
+            ->assertRedirect(self::PAGE)->assertSessionMissing('admin.done');
+        $this->assertSame('Sample Member\'s membership is billed at the source again. Turn its automatic renewal back on there.', session('admin.kept.'.SwitchMembershipBiller::HANDED_BACK)['words'] ?? null, 'The rows drawn again say what is left to do at the source.');
     }
 
     public function test_switch_sends_here_with_the_reason_as_typed_and_its_key_in_place_and_without_a_reason_sends_none(): void
@@ -302,7 +303,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $this->assertSame($key, $sent[0]['headers']['Idempotency-Key']);
         $this->assertSame(['billedBy' => 'here'], $sent[1]['body'], 'No reason typed, none sent.');
         $this->assertStringContainsString('Switched on 15 Jan 2030', InPlace::part($html, ListBillerSwitches::ROWS));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Sample Member&#039;s membership is billed here now.', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     /**
@@ -404,7 +405,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $action = '/admin/billingSwitch/memberships/'.A::id('kaiMembership').'/biller';
 
         $this->from(self::PAGE)->put($action, ['billedBy' => 'importSource', 'reason' => self::REASON, 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('f', 32)])
-            ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'Kai Example\'s membership is handed back to the source. Turn its automatic renewal back on there.');
+            ->assertRedirect(self::PAGE)->assertSessionMissing('admin.done');
         $this->from(self::PAGE)->put($action, ['billedBy' => 'importSource', 'reason' => '', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('0', 32)])->assertRedirect(self::PAGE);
         $kai = self::rowOf((string) $this->get(self::PAGE)->getContent(), 'kai');
 

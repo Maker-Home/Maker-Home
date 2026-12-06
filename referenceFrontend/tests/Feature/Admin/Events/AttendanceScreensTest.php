@@ -211,7 +211,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $parts = InPlace::parts($html, ShowTeachingCard::ROSTER);
         $this->assertMatchesRegularExpression('#id="rosterRow-'.A::id('amy').'"#', $parts['cardRoster']);
         $this->assertStringContainsString('data-mh-target="'.ShowTeachingCard::ROSTER.'"', $parts['cardRoster'], 'The rows and More name the same parts here as on the card.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Amy Arrived is checked in.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $whole = 'http://localhost/admin/events/'.self::EVENT.'/attendance';
         $this->call('POST', self::person('bob').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, $whole))

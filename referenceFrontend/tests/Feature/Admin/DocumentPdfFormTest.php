@@ -15,7 +15,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  * An agreement's next version given as a PDF on Edit's form (docs/design.md AGR-1, AGR-3, CNT-7), with the
  * client faked: Type, Text or PDF, starting at the document's own, and PDF drawn disabled with why on a
  * document that need not be signed; with PDF, the one publish with the file's bytes in base64, the title,
- * the day and the key, its sentence, and "Nothing was changed." where the answer is the version drawn
+ * the day and the key, its sentence, and 'Nothing changed' where the answer is the version drawn
  * from; no file and a file over the limit answered on the field with nothing sent; the server's refusals
  * drawn in its words with the title put back and the file not; the key kept after an outcome not known;
  * Text sent as before; and the badge PDF on the versions list.
@@ -155,7 +155,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
         $this->assertSame(['title' => 'Kiln release form', 'signAgainBy' => '2030-02-01'], $body, 'No body goes beside the PDF.');
         $this->assertSame(self::KEY, $calls[0]['headers']['Idempotency-Key'] ?? null);
         $this->assertSame(self::TAG, $calls[0]['headers']['If-Match'] ?? null);
-        $this->assertSame('Version 3 of Kiln release form is published. Everyone who signed an earlier version must sign it by 1 Feb 2030.', session(AdminFeedback::DONE));
+        $this->assertSame('Version published', session(AdminFeedback::DONE));
     }
 
     public function test_no_file_and_a_file_one_byte_over_the_limit_are_answered_on_the_field_and_send_nothing(): void
@@ -257,7 +257,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
         $this->sendPdf([], self::pdf($bytes))->assertRedirect(self::page());
 
         $this->assertCount(1, $this->api->callsTo('POST', self::versions()));
-        $this->assertSame('Nothing was changed.', session(AdminFeedback::DONE));
+        $this->assertSame('Nothing changed', session(AdminFeedback::DONE));
     }
 
     public function test_with_text_chosen_the_save_sends_the_body_as_before(): void
@@ -270,7 +270,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
             ->assertRedirect(self::page());
 
         $this->assertSame(['title' => 'Kiln release form', 'body' => 'I unload the kiln cold.'], $this->api->callsTo('POST', self::versions())[0]['body']);
-        $this->assertSame('Version 3 of Kiln release form is published. Everyone who signed an earlier version stays current.', session(AdminFeedback::DONE));
+        $this->assertSame('Version published', session(AdminFeedback::DONE));
     }
 
     public function test_the_versions_list_marks_a_version_given_as_a_pdf(): void

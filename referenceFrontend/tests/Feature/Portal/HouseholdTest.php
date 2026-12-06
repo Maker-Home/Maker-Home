@@ -237,7 +237,7 @@ final class HouseholdTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('mine', 'Sample class I paid for', 'canceled', '+4 days'), 'givenBack' => S::money(2000), 'heldAsCredit' => null, 'refundOrderId' => null]);
         $this->post('/portal/household/people/'.$adult.'/registrations/'.$id.'/cancellation', ['etag' => '"ra6357daa83dd498b2db5baaf6abb2a9d"', 'idempotencyKey' => str_repeat('cd', 16)])
             ->assertStatus(303)->assertRedirect('http://localhost/portal/household/people/'.$adult)
-            ->assertSessionHas('admin.done', CancelHouseholdRegistration::DONE.' $20.00 is being refunded to the payment method you used.');
+            ->assertSessionHas('admin.done', CancelHouseholdRegistration::DONE);
         $this->assertSame(str_repeat('cd', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0]['headers']['Idempotency-Key']);
     }
 

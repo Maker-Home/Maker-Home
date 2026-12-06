@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
@@ -24,6 +26,7 @@ use Illuminate\Http\Response;
  * editor, and the same key. A refusal goes back to the new document's page in the API's words, with what
  * was typed put back and the head marked as holding changes.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class CreateDocument
 {
     /**
@@ -61,6 +64,6 @@ final readonly class CreateDocument
             return $this->outcome->refused($request, $made, 'createDocument', DocumentForm::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.documents.show', ['documentId' => $made->id]), 'The document was created.');
+        return $this->outcome->to($this->urls->route('admin.documents.show', ['documentId' => $made->id]));
     }
 }

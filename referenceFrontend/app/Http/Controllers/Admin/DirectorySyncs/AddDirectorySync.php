@@ -6,9 +6,10 @@ namespace App\Http\Controllers\Admin\DirectorySyncs;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Http\Controllers\Admin\MailingLists\MailingListChoices;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\DirectorySyncWords;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
@@ -28,6 +29,7 @@ use Illuminate\Http\Request;
  * directory fixed where it was opened so, and where it was opened from kept
  * ({@see DirectorySyncInput::formAgain()}).
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class AddDirectorySync
 {
     /** The form's name on its page. */
@@ -64,6 +66,6 @@ final readonly class AddDirectorySync
             return $this->outcome->refused($request, $made, 'createDirectorySync', self::FORM, $backTo, []);
         }
 
-        return $this->outcome->done($request, DirectorySyncInput::addedTo($request, $this->urls), DirectorySyncWords::added($made));
+        return $this->outcome->to(DirectorySyncInput::addedTo($request, $this->urls));
     }
 }

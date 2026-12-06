@@ -51,7 +51,7 @@ final readonly class OnboardingSignatureRequests
     public const string AGREEMENT = 'documentId';
 
     /** The sentence once a link is sent. */
-    public const string SENT = 'Link sent.';
+    public const string SENT = 'Link sent';
 
     /** The minutes a code lasts where the request does not say when it was made. */
     private const int MINUTES = 10;

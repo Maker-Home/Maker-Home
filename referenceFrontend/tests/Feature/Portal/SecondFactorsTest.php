@@ -149,7 +149,7 @@ final class SecondFactorsTest extends PortalTestCase
         $answer = $this->sendThroughReauthentication('DELETE', $this->path('authenticators/'.$app), 204, null, '/portal/security/signIn', 'DELETE', '/portal/security/secondFactors/authenticators/'.$app, [], 'removeAuthenticator', ['personId' => $this->personId, 'authenticatorId' => $app]);
 
         $answer->assertRedirect(route('portal.security.signIn'));
-        $this->get('/portal/security/signIn')->assertSee('The app was removed. Its codes no longer work.');
+        $this->get('/portal/security/signIn')->assertSee('Authenticator removed');
     }
 
     public function test_a_refused_removal_comes_back_in_the_apis_words(): void

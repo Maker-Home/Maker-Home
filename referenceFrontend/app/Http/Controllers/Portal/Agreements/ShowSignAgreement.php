@@ -59,7 +59,7 @@ final readonly class ShowSignAgreement
     public const string PLAIN_TITLE = 'Agreement to sign';
 
     /** What the profile says where a link names no agreement the server gives. */
-    public const string MOVED = 'This link no longer works. Your agreements are below, with anything to sign.';
+    public const string MOVED = 'Agreement link moved';
 
     /** What a document's id looks like; a link sent before names a key, which never does. */
     public const string DOCUMENT_ID = '/^[A-Za-z0-9]{22,64}$/';

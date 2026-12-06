@@ -68,6 +68,6 @@ final readonly class EditTaxClass
             return $this->outcome->refused($request, $changed, 'changeTaxClass', ShowEditTaxClass::FORM, $backTo, ['taxClassKey' => $taxClassKey]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.taxes.index'), $changed->taxed ? 'The class '.$changed->name.' is saved, and its lines are taxed.' : 'The class '.$changed->name.' is saved. Its lines are not taxed.');
+        return $this->outcome->done($request, $this->urls->route('admin.taxes.index'), 'Tax class saved');
     }
 }

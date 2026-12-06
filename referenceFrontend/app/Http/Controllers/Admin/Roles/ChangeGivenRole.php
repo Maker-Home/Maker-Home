@@ -78,7 +78,7 @@ final readonly class ChangeGivenRole
             return $this->outcome->refused($request, $changed, 'changeGivenRole', self::FORM, $backTo, ['personId' => $personId, 'givenRoleId' => $givenRoleId]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.roles.person', ['personId' => $personId]), 'The role was saved.');
+        return $this->outcome->done($request, $this->urls->route('admin.roles.person', ['personId' => $personId]), 'Role saved');
     }
 
     /**

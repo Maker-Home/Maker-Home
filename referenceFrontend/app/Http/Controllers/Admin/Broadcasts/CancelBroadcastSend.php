@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Broadcasts;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\BroadcastStatus;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -55,8 +54,6 @@ final readonly class CancelBroadcastSend
             return $this->outcome->refused($request, $canceled, 'cancelBroadcastSend', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, $canceled->status === BroadcastStatus::Draft
-            ? 'The send was canceled. The broadcast is a draft again.'
-            : 'The send was stopped.');
+        return $this->outcome->shown($request, $page, ShowBroadcast::SEND);
     }
 }

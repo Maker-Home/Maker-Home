@@ -159,7 +159,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', self::CATEGORIES, 201, self::category('made', 'Sample category three'));
 
         $this->post('/admin/eventCategories', ['name' => 'Sample category three', IdempotencyKeys::FIELD => self::KEY])
-            ->assertStatus(303)->assertRedirect('http://localhost/admin/eventCategories')->assertSessionHas(AdminFeedback::DONE, 'The category was added.');
+            ->assertStatus(303)->assertRedirect('http://localhost/admin/eventCategories')->assertSessionMissing(AdminFeedback::DONE);
 
         $sent = $this->api->callsTo('POST', self::CATEGORIES);
         $this->assertCount(1, $sent);
@@ -247,7 +247,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', self::CATEGORIES.'/'.A::id('first'), 200, self::heading('first', 'Sample category nine'));
 
         $this->patch('/admin/eventCategories/'.A::id('first'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'name' => 'Sample category nine'])
-            ->assertStatus(303)->assertRedirect('http://localhost/admin/eventCategories')->assertSessionHas(AdminFeedback::DONE, 'The category was renamed.');
+            ->assertStatus(303)->assertRedirect('http://localhost/admin/eventCategories')->assertSessionHas(AdminFeedback::DONE, 'Category renamed');
 
         $this->assertSame(['name' => 'Sample category nine'], $this->api->callsTo('PATCH', self::CATEGORIES.'/'.A::id('first'))[0]['body']);
     }
@@ -295,9 +295,9 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', self::CATEGORIES, 200, A::list([]));
 
         $this->from('/admin/eventCategories')->delete('/admin/eventCategories/'.A::id('first'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])
-            ->assertRedirect('http://localhost/admin/eventCategories')->assertSessionHas(AdminFeedback::DONE, 'The category was deleted. Events in it keep it.');
+            ->assertRedirect('http://localhost/admin/eventCategories')->assertSessionMissing(AdminFeedback::DONE);
         $this->assertCount(1, $this->api->callsTo('DELETE', self::CATEGORIES.'/'.A::id('first')));
-        $this->get('/admin/eventCategories')->assertSee('The category was deleted. Events in it keep it.');
+        $this->get('/admin/eventCategories')->assertDontSee('data-testid="done"', false);
     }
 
     public function test_a_refused_retire_is_shown_at_the_top_of_the_list_in_the_apis_words(): void
@@ -324,7 +324,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $this->call('DELETE', $list.'/'.A::id('first'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed('categoriesList', $list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
         $html = (string) $this->get($list, InPlace::read('categoriesList'))->assertOk()->getContent();
         $this->assertStringNotContainsString('Sample category one', InPlace::part($html, 'categoriesList'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The category was deleted. Events in it keep it.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $this->call('PATCH', $list.'/'.A::id('second'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'name' => 'Sample category renamed'], [], [], InPlace::fromModal($list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
         $this->assertStringContainsString('Sample category renamed', InPlace::part((string) $this->get($list, InPlace::read('categoriesList'))->getContent(), 'categoriesList'));

@@ -60,6 +60,6 @@ final readonly class ClearRenewalByInvoice
             return $this->outcome->refused($request, $cleared, 'clearRenewalByInvoice', PayerBillingReader::formFor($membershipId), $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'The membership is charged to the saved payment method from its next billing day.');
+        return $this->outcome->shown($request, $backTo, PayerBillingReader::BILLED);
     }
 }

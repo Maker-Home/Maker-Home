@@ -12,7 +12,6 @@ use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
-use App\Support\Admin\NotificationVersions;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -72,7 +71,7 @@ final readonly class SendNotificationTest
             $this->api->sendNotificationTest($notificationKey, new SendNotificationTestRequest($version), $key),
             'sendNotificationTest',
             $page,
-            'A test of the '.mb_strtolower(NotificationVersions::name($version)).' was sent to you alone. It is marked as a test.',
+            'Test sent',
             null,
             $key === null ? [] : [IdempotencyKeys::FIELD => $key],
             self::formOf($version),

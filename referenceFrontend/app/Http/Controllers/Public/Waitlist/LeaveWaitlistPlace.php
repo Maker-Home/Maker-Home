@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Public\Waitlist;
 
 use App\ApiClient\Refusal;
 use App\ApiClient\SinglePurposeLinkType;
-use App\Http\Controllers\Public\Events\WaitlistWords;
 use App\Services\Admin\FormOutcome;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
@@ -54,7 +53,7 @@ final readonly class LeaveWaitlistPlace
         $place = $this->urls->route('waitlistLinks.show', ['eventWaitlistEntryId' => $eventWaitlistEntryId]);
         $token = $this->tokens->tokenFor($eventWaitlistEntryId, SinglePurposeLinkType::WaitlistEntry->value, $this->clock->now()->getTimestamp());
         if ($token === null) {
-            return new RedirectResponse($place, 303);
+            return $this->outcome->shown($request, $place, ShowWaitlistPlace::PART);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -64,6 +63,6 @@ final readonly class LeaveWaitlistPlace
 
         return $left instanceof Refusal
             ? $this->outcome->refused($request, $left, 'leaveEventWaitlist', ShowWaitlistPlace::FORM, $place)
-            : $this->outcome->done($request, $place, WaitlistWords::LEFT);
+            : $this->outcome->shown($request, $place, ShowWaitlistPlace::PART);
     }
 }

@@ -195,7 +195,7 @@ final class JobsScreensTest extends SystemScreenTestCase
             'runAt' => $runAt->copy()->utc()->format('Y-m-d\TH:i:s\Z'),
             'parameters' => ['days' => 7, 'dryRun' => true],
         ], self::bodyOf($calls[1]));
-        $this->assertSame('The job integrationKeys.announceQuietKeys is scheduled.', session('admin.done'));
+        $this->assertSame('Job scheduled', session('admin.done'));
     }
 
     public function test_running_now_schedules_it_once_at_this_moment(): void
@@ -211,7 +211,7 @@ final class JobsScreensTest extends SystemScreenTestCase
             ['job' => 'scheduling.purgeRuns', 'schedule' => 'once', 'runAt' => Carbon::now('UTC')->format('Y-m-d\TH:i:s\Z')],
             self::bodyOf($this->sent('POST', '/api/v1/scheduledJobs')[0]),
         );
-        $this->assertSame('The job scheduling.purgeRuns will run now, in the background.', session('admin.done'));
+        $this->assertSame('Job started', session('admin.done'));
     }
 
     public function test_scheduling_from_the_modal_closes_it_on_a_save_and_redraws_it_refused_with_what_was_chosen(): void
@@ -287,7 +287,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->post('/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => self::TAG])->assertRedirect('http://localhost/admin/jobs');
 
         $this->assertCount(1, $this->sent('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID));
-        $this->assertSame('The task was removed from the schedule.', session('admin.done'));
+        $this->assertSame('Task removed', session('admin.done'));
     }
 
     public function test_a_refused_remove_is_shown_in_the_apis_words(): void
@@ -443,7 +443,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
         $this->post('/admin/jobs/queue/'.self::ITEM_ID.'/retry')->assertRedirect('http://localhost/admin/jobs/queue');
         $this->assertCount(1, $this->sent('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retry'));
-        $this->assertSame('The task is waiting to run again.', session('admin.done'));
+        $this->assertSame('Retry ordered', session('admin.done'));
     }
 
     public function test_an_item_that_has_not_failed_is_refused_in_the_apis_words(): void
@@ -471,7 +471,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $results = InPlace::part($html, ListBar::RESULTS);
         $this->assertStringNotContainsString('data-id="'.self::ITEM_ID.'"', $results, 'The task tried again has left the failed tasks.');
         $this->assertStringContainsString('name="state" value="failed"', $results, 'Each Try again carries the filters it was drawn with.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The task is waiting to run again.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Retry ordered</div>', $html);
         $this->assertSame(['state' => 'failed', 'type' => 'hook.deliver', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/jobQueueItems')[0]));
     }
 
@@ -542,7 +542,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $html = (string) $this->get($page, InPlace::read(ListScheduledJobs::LIST))->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-job="integrationKeys.announceQuietKeys"', InPlace::part($html, ListScheduledJobs::LIST));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The task was removed from the schedule.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Task removed</div>', $html);
         $this->assertSame(['cursor' => 'secondPage', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobs')[0]));
 
         $this->call('POST', '/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => self::TAG], [], [], InPlace::pressed(ListScheduledJobs::LIST, 'http://localhost/admin/jobs'))->assertRedirect('http://localhost/admin/jobs');

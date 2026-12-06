@@ -57,11 +57,11 @@ final readonly class TestPlugin
         $key = FormInput::filled($request, IdempotencyKeys::FIELD);
         $answer = $this->api->testPlugin($pluginId, $key);
         if (! $answer instanceof PluginTestResult) {
-            return $this->answers->settle($answer, 'testPlugin', $page, '', null, $key === null ? [] : [IdempotencyKeys::FIELD => $key], self::FORM);
+            return $this->answers->refused($answer, 'testPlugin', $page, null, $key === null ? [] : [IdempotencyKeys::FIELD => $key], self::FORM);
         }
 
         return $answer->passed
-            ? $this->outcome->done($request, $page, 'The test passed. '.$answer->detail)
+            ? $this->outcome->done($request, $page, 'Test passed')
             : $this->outcome->refusedShown($request, new ShownRefusal(self::NOT_PASSED, 'The test did not pass. '.$answer->detail), null, $page, []);
     }
 }

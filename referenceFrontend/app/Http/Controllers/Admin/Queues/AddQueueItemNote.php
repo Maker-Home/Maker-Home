@@ -48,6 +48,6 @@ final readonly class AddQueueItemNote
             return $this->outcome->refused($request, $answer, 'addQueueItemNote', QueueItemForm::name('note', $queueItemId), $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'The note was added.');
+        return $this->outcome->shown($request, $backTo, ShowQueue::ITEMS);
     }
 }

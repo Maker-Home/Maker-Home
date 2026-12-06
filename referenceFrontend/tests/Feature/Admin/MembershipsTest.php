@@ -53,7 +53,7 @@ final class MembershipsTest extends AdminTestCase
         $this->post('/admin/plans', [
             'name' => 'Plan A', 'price' => ['amount' => '25.00', 'currency' => 'USD'], 'term' => 'monthly',
             'peopleCovered' => '2', 'gracePeriodDays' => '14', 'needsApproval' => '1',
-        ])->assertRedirect('http://localhost/admin/plans/'.self::PLAN)->assertSessionHas('admin.done', 'The plan was created.');
+        ])->assertRedirect('http://localhost/admin/plans/'.self::PLAN)->assertSessionMissing('admin.done');
 
         $this->assertSame([
             'name' => 'Plan A', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 2,
@@ -97,7 +97,7 @@ final class MembershipsTest extends AdminTestCase
 
         $page = $this->get('/admin/plans/'.self::PLAN)->assertOk();
         $this->patch('/admin/plans/'.self::PLAN, self::planForm(['name' => 'Renamed', 'price' => ['amount' => '30', 'currency' => 'USD'], 'publicCanBuy' => '0']))
-            ->assertSessionHas('admin.done', 'The plan was changed.');
+            ->assertSessionHas('admin.done', 'Plan saved');
         $this->patch('/admin/plans/'.self::PLAN, self::planForm(['term' => 'yearly']))->assertRedirect('/admin/plans/'.self::PLAN);
 
         $page->assertSee('value="25.00"', false)->assertSee('value="14"', false);
@@ -128,9 +128,9 @@ final class MembershipsTest extends AdminTestCase
         ], $this->api->callsTo('POST', '/api/v1/plans')[0]['body']);
 
         $drawn = ['description' => "One adult.\n<b>Every</b> day."];
-        $this->patch('/admin/plans/'.self::PLAN, self::planForm(['description' => "One adult.\r\n<b>Every</b> day."], $drawn))->assertSessionHas('admin.done', 'Nothing was changed.');
-        $this->patch('/admin/plans/'.self::PLAN, self::planForm(['description' => 'Changed.'], $drawn))->assertSessionHas('admin.done', 'The plan was changed.');
-        $this->patch('/admin/plans/'.self::PLAN, self::planForm(['description' => '  '], $drawn))->assertSessionHas('admin.done', 'The plan was changed.');
+        $this->patch('/admin/plans/'.self::PLAN, self::planForm(['description' => "One adult.\r\n<b>Every</b> day."], $drawn))->assertSessionHas('admin.done', 'Nothing changed');
+        $this->patch('/admin/plans/'.self::PLAN, self::planForm(['description' => 'Changed.'], $drawn))->assertSessionHas('admin.done', 'Plan saved');
+        $this->patch('/admin/plans/'.self::PLAN, self::planForm(['description' => '  '], $drawn))->assertSessionHas('admin.done', 'Plan saved');
         $this->assertSame([['description' => 'Changed.'], ['description' => null]], array_column($this->api->callsTo('PATCH', $path), 'body'));
     }
 
@@ -140,8 +140,8 @@ final class MembershipsTest extends AdminTestCase
         $path = '/api/v1/plans/'.self::PLAN;
         $this->api->answer('PATCH', $path, 200, self::plan(self::PLAN));
 
-        $this->patch('/admin/plans/'.self::PLAN, self::planForm([], ['gracePeriodDays' => '0']))->assertSessionHas('admin.done', 'Nothing was changed.');
-        $this->patch('/admin/plans/'.self::PLAN, self::planForm(['peopleCovered' => '2'], ['gracePeriodDays' => '0']))->assertSessionHas('admin.done', 'The plan was changed.');
+        $this->patch('/admin/plans/'.self::PLAN, self::planForm([], ['gracePeriodDays' => '0']))->assertSessionHas('admin.done', 'Nothing changed');
+        $this->patch('/admin/plans/'.self::PLAN, self::planForm(['peopleCovered' => '2'], ['gracePeriodDays' => '0']))->assertSessionHas('admin.done', 'Plan saved');
 
         $this->assertCount(1, $this->api->callsTo('PATCH', $path));
         $this->assertSame(['peopleCovered' => 2], $this->api->callsTo('PATCH', $path)[0]['body'], 'A grace period of part of a day, drawn as 0 days and not changed, is not sent.');
@@ -272,7 +272,7 @@ final class MembershipsTest extends AdminTestCase
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
         $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/end', [...$entered, 'etag' => '"rTestTag"'])->assertRedirect('/admin/memberships/'.self::MEMBERSHIP);
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/end', $this->confirmed())
-            ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertSessionHas('admin.done', 'The membership was ended.');
+            ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertSessionMissing('admin.done');
 
         $page->assertSee('data-testid="endForm"', false)->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/end"', false);
         self::assertEveryFormCarriesTheToken($page);
@@ -524,7 +524,7 @@ final class MembershipsTest extends AdminTestCase
             'name' => 'Plan A', 'price' => ['amount' => '25', 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => '1', 'gracePeriodDays' => '14', 'idempotencyKey' => str_repeat('ef', 16),
         ])->assertRedirect('http://localhost/admin/plans/'.self::PLAN);
 
-        $this->assertSame('The plan was created.', session(AdminFeedback::DONE));
+        $this->assertNull(session(AdminFeedback::DONE));
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/plans'));
         $this->assertSame(str_repeat('ef', 16), $this->api->callsTo('POST', '/api/v1/plans')[0]['headers']['Idempotency-Key'] ?? null);
     }
@@ -583,7 +583,7 @@ final class MembershipsTest extends AdminTestCase
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
         $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/resumeRenewal', ['etag' => '"rTestTag"'])->assertRedirect('/admin/memberships/'.self::MEMBERSHIP);
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/resumeRenewal', $this->confirmed())
-            ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertSessionHas('admin.done', 'Renewal is back on. The next term is billed at the next billing run.');
+            ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertSessionMissing('admin.done');
 
         $page->assertSee('Renewal is on hold: the last term was refunded.')->assertSee('Resume renewal');
         $head = InPlace::part((string) $page->getContent(), 'membershipHead');
@@ -628,7 +628,7 @@ final class MembershipsTest extends AdminTestCase
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
         $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/cancel', ['etag' => '"rTestTag"'])->assertRedirect('/admin/memberships/'.self::MEMBERSHIP);
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/cancel', $this->confirmed())->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)
-            ->assertSessionHas('admin.done', 'The membership is canceled. It ends on '.MembershipWords::day(self::on('+20 days')).', and it is not charged again.');
+            ->assertSessionMissing('admin.done');
 
         $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="cancelMembership" data-mh-confirm-action\s+data-testid="cancelForm"\s*>#', (string) $page->getContent());
         $page->assertSee('<summary class="dropdown-item text-danger">Cancel membership</summary>', false)->assertSee('Nothing is refunded')->assertSee('data-mh-modal-close>Keep membership</a>', false)
@@ -718,7 +718,7 @@ final class MembershipsTest extends AdminTestCase
         $this->api->answer('POST', $path.'/reactivate', 200, self::membership(self::MEMBERSHIP));
 
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/keep', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)
-            ->assertSessionHas('admin.done', 'The membership is kept. It renews as before.');
+            ->assertSessionMissing('admin.done');
 
         $this->assertCount(1, $this->api->callsTo('POST', $path.'/reactivate'));
     }
@@ -745,7 +745,7 @@ final class MembershipsTest extends AdminTestCase
         $this->assertStringContainsString('data-testid="canceled"', $parts['membershipState']);
         $this->assertStringContainsString(MembershipWords::day(self::on('+20 days')), $parts['membershipSummary']);
         $this->assertStringContainsString('data-testid="membership"', $parts['membershipFacts']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The membership is canceled. It ends on '.MembershipWords::day(self::on('+20 days')).', and it is not charged again.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertCount(1, $this->api->callsTo('POST', $path.'/cancel'));
     }
 
@@ -781,7 +781,7 @@ final class MembershipsTest extends AdminTestCase
         $parts = InPlace::parts($html, ShowMembership::FROM_HEAD);
         $this->assertStringNotContainsString('data-testid="canceled"', $parts['membershipState']);
         $this->assertStringContainsString('data-testid="cancelForm"', $parts['membershipHead']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The membership is kept. It renews as before.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertCount(1, $this->api->callsTo('POST', $path.'/reactivate'));
     }
 
@@ -807,7 +807,7 @@ final class MembershipsTest extends AdminTestCase
         $this->assertSame(1, substr_count($refusedPage, 'This renewal could not be resumed.'), 'It is said once, in the box.');
         $this->assertCount(2, $this->api->callsTo('DELETE', $path.'/renewalHold'), 'Each confirmed press is sent once.');
         $this->assertStringNotContainsString('data-testid="renewalHold"', InPlace::part($html, 'membershipState'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Renewal is back on. The next term is billed at the next billing run.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_canceling_a_change_of_plan_acts_in_place(): void
@@ -824,7 +824,7 @@ final class MembershipsTest extends AdminTestCase
 
         $this->assertStringNotContainsString('data-testid="planChange"', InPlace::part($html, 'membershipState'));
         $this->assertStringContainsString('data-testid="changePlanLink"', InPlace::part($html, 'membershipHead'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The plan stays Sample plan.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_saving_a_plan_in_place_redraws_its_head_and_form_and_a_refusal_comes_back_at_its_field_with_what_was_typed(): void
@@ -845,7 +845,7 @@ final class MembershipsTest extends AdminTestCase
         $parts = InPlace::parts($html, ShowPlan::DETAILS);
         $this->assertStringContainsString('Renamed', $parts['planHead']);
         $this->assertStringContainsString('data-testid="planForm"', $parts[ShowPlan::FORM_PART]);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The plan was changed.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Plan saved</div>', $html);
         $form = InPlace::parts($refused, ShowPlan::DETAILS)[ShowPlan::FORM_PART];
         $this->assertStringContainsString('data-testid="termFault">Memberships on this plan still depend on its term.', $form);
         $this->assertStringContainsString('value="yearly" checked', $form, 'What was typed is kept.');

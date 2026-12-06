@@ -71,6 +71,6 @@ final readonly class ClearGraceExtension
             return $this->outcome->refused($request, $cleared, 'clearGraceExtension', ShowRecoveryCase::CLEAR_EXTENSION_FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'The extension is removed. Grace ends when the plan says.');
+        return $this->outcome->shown($request, $backTo, ShowRecoveryCase::HEAD);
     }
 }

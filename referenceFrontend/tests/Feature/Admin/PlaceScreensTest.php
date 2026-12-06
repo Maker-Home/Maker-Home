@@ -323,7 +323,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->call('DELETE', $list.'/'.$id.'/outOfService', ['etag' => self::TAG], [], [], InPlace::pressed('placesList', $list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
         $html = (string) $this->get($list, InPlace::read('placesList'))->assertOk()->getContent();
         $this->assertStringContainsString('data-mh-target="placesList" data-testid="takeOutOfService"', InPlace::part($html, 'placesList'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Access allowed again. Scans there are checked as usual.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/tools/'.$id.'/returnToService'), 'Return to service makes one call.');
 
         $this->call('DELETE', $list.'/'.$id, ['etag' => self::TAG], [], [], InPlace::pressed('placesList', $list))->assertRedirect($list);
@@ -346,7 +346,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $parts = InPlace::parts($html, ShowPlace::WHOLE);
         $this->assertStringContainsString('data-testid="returnToService"', $parts['placeHead']);
         $this->assertStringContainsString('Blade', $parts['placeBody']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Access stopped.', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $this->call('PUT', $page.'/outOfService', ['reason' => 'Blade', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/tools?cursor=next'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/tools?cursor=next');

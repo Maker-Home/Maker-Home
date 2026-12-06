@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Public\Join;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
-use App\Services\Purchases\DiscountCodeWords;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -60,6 +59,6 @@ final readonly class RemoveJoiningCode
             return $this->outcome->refused($request, $cleared, 'clearPurchaseDiscountCode', ShowJoining::CODE_FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, DiscountCodeWords::REMOVED);
+        return $this->outcome->shown($request, $page, ShowJoining::PRICE);
     }
 }

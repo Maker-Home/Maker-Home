@@ -32,7 +32,7 @@ use Psr\Clock\ClockInterface;
 final readonly class ConfirmAddress
 {
     /** What the page says once the address is confirmed. */
-    public const string DONE = 'Your email address is confirmed.';
+    public const string DONE = 'Email address confirmed';
 
     /** The name the press's answer is kept under for the page's next draw. */
     public const string OUTCOME = 'registrationAddress';

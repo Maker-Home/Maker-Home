@@ -52,6 +52,6 @@ final readonly class GetReferralLink
             return $this->outcome->refused($request, $made, 'setReferralCode', ShowReferrals::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, 'Your referral link is ready.');
+        return $this->outcome->shown($request, $page, ShowReferrals::LINK);
     }
 }

@@ -79,13 +79,16 @@ final readonly class ScheduleJob implements ProvenAction
             $input['parameters.'.$name] = $value;
         }
         $page = $this->urls->route('admin.jobs.schedule', ['job' => $job]);
+        if ($runAt instanceof ShownRefusal) {
+            return $this->answers->refused($runAt, $request, $input, $page);
+        }
 
         return $this->answers->carryOut(
             $this,
             $request,
             'scheduleJob',
             [],
-            ['job' => $job, 'schedule' => $schedule, 'runAt' => $runAt instanceof \DateTimeInterface ? $runAt->format(\DateTimeInterface::ATOM) : null, 'refused' => $runAt instanceof ShownRefusal ? $runAt : null, 'parameters' => $parameters, 'runNow' => $runNow],
+            ['job' => $job, 'schedule' => $schedule, 'runAt' => $runAt?->format(\DateTimeInterface::ATOM), 'parameters' => $parameters, 'runNow' => $runNow],
             $input,
             $page,
             $this->urls->route('admin.jobs'),
@@ -95,15 +98,11 @@ final readonly class ScheduleJob implements ProvenAction
     /**
      * Make the call.
      *
-     * @param  array<string, mixed>  $data  `job`, `schedule`, `runAt` (ISO 8601 or null), `refused` (the
-     *                                      refusal of the typed run time, or null), `parameters` and `runNow`.
+     * @param  array<string, mixed>  $data  `job`, `schedule`, `runAt` (ISO 8601 or null), `parameters` and `runNow`.
      */
     #[\Override]
     public function perform(array $data): string|ShownRefusal
     {
-        if (($data['refused'] ?? null) instanceof ShownRefusal) {
-            return $data['refused'];
-        }
         $schedule = Schedule::tryFrom(is_string($data['schedule'] ?? null) ? $data['schedule'] : '');
         if ($schedule === null) {
             return new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was scheduled. Choose when the task runs.', ['schedule' => 'Choose when the task runs.']);
@@ -122,9 +121,7 @@ final readonly class ScheduleJob implements ProvenAction
             return $this->refusals->forPerson($scheduled, 'scheduleJob');
         }
 
-        return ($data['runNow'] ?? false) === true
-            ? "The job {$scheduled->job} will run now, in the background."
-            : "The job {$scheduled->job} is scheduled.";
+        return ($data['runNow'] ?? false) === true ? 'Job started' : 'Job scheduled';
     }
 
     /**

@@ -29,7 +29,7 @@ test('a change saved in the details section shows in the history the activity se
         window.mhNotLoaded = true;
     });
     await page.getByTestId('recordHead').getByTestId('save').click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The details were saved.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Person saved' })).toBeVisible();
     expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
     await expect(page.getByTestId('personForm').getByLabel('Address line 1')).toHaveValue(`1 ${name} Street`);
 
@@ -55,7 +55,7 @@ test('a sign-in address is given from the sign-in card after a photo ID is check
 
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('If the new email address can be used, a message was sent to it. The sign-in email changes once the person confirms it from that message.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Confirmation sent');
     await expect(page).toHaveURL(new RegExp(`/admin/people/${person.publicId}$`));
 
     await openPage(page, `/admin/audit?operationId=changeSignInAddressForPerson&actorPersonId=${admin.person.publicId}`);
@@ -74,7 +74,7 @@ test('the link that confirms an email address not yet confirmed is sent again fr
     await page.getByTestId('recordHead').getByTestId('more').locator('summary').click();
     await page.getByTestId('recordHead').getByRole('button', { name: 'Resend confirmation email' }).click();
 
-    await expect(page.getByTestId('notice').filter({ hasText: 'A confirmation link is on its way, if the address can get one. An earlier link still works.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Confirmation link sent' })).toBeVisible();
     expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
     await expect(page.getByTestId('refusal')).toHaveCount(0);
     await expect(page.getByTestId('emailNotConfirmed')).toBeVisible();

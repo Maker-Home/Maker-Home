@@ -134,7 +134,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs', ['pluginId' => self::SOURCE_ID])
             ->assertRedirect('http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)
-            ->assertSessionHas('admin.done', 'A dry run was started. It changes nothing.');
+            ->assertSessionHas('admin.done', 'Dry run started');
         $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs', ['pluginId' => self::SOURCE_ID, 'mode' => 'real', 'dryRun' => 'false']);
 
         $sent = array_map(static fn (array $call): mixed => $call['body'], $this->api->callsTo('POST', '/api/v1/importRuns'));
@@ -209,7 +209,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs/real', ['pluginId' => self::SOURCE_ID])
             ->assertRedirect('http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/ImportRunId00000000002')
-            ->assertSessionHas('admin.done', 'A real run was started. It saves what it finds.');
+            ->assertSessionHas('admin.done', 'Run started');
         $this->api->answer('POST', '/api/v1/importRuns', 409, self::refusal('runInProgress', 'A run from this source is still going.'));
         $this->from('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->post('/admin/plugins/'.self::SOURCE_ID.'/runs/real', ['pluginId' => self::SOURCE_ID])
             ->assertRedirect('http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)
@@ -463,7 +463,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->sendAgainAfterTheReauthentication('POST', $action)
             ->assertRedirect('http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)
-            ->assertSessionHas('admin.done', 'The record is linked to the person. The next import updates their details from it.');
+            ->assertSessionHas('admin.done', 'Record linked');
         $sent = $this->api->callsTo('POST', $path);
         $this->assertCount(2, $sent);
         $this->assertSame(['pluginId' => self::SOURCE_ID, 'sourceReference' => 'source-4711'], $sent[1]['body']);
@@ -495,7 +495,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->sendAgainAfterTheReauthentication('DELETE', $action)
             ->assertRedirect('http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)
-            ->assertSessionHas('admin.done', 'The link was undone. The person\'s details stay as they are, and later imports no longer update them.');
+            ->assertSessionMissing('admin.done');
         $this->assertCount(2, $this->api->callsTo('DELETE', $path));
     }
 
@@ -526,7 +526,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->sendAgainAfterTheReauthentication('POST', $action)
             ->assertRedirect('http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)
-            ->assertSessionHas('admin.done', 'The record is marked as resolved. It is off the list and out of the counts.');
+            ->assertSessionMissing('admin.done');
         $sent = $this->api->callsTo('POST', '/api/v1/importRuns/settleGoneRecord');
         $this->assertCount(2, $sent);
         $this->assertSame(['pluginId' => self::SOURCE_ID, 'type' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day], $sent[1]['body']);
@@ -588,7 +588,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $parts = InPlace::parts($html, ShowImportRun::RECORDS);
         $this->assertStringContainsString('data-testid="unplacedSettled">Resolved</span>', $parts[ShowImportRun::LIST]);
         $this->assertStringContainsString('<dt>Records not matched</dt>', $parts[ShowImportRun::FACTS]);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The record is marked as resolved.', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertSame('pageTwo', $this->api->callsTo('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords')[0]['query']['cursor'] ?? null);
     }
 

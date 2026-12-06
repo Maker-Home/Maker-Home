@@ -23,7 +23,7 @@ final class JoinSteps
     public const string BACK_LABEL = 'Back to joining';
 
     /** The sentence a page says once an agreement is signed. */
-    public const string SIGNED = 'Signed.';
+    public const string SIGNED = 'Agreement signed';
 
     /** The step of giving one's details. */
     public const string DETAILS = 'Your details';

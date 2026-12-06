@@ -65,7 +65,7 @@ test('a paper signature is recorded on its own page, opened from the person\'s A
     await form.locator('input[name="versionNumber"]').fill('1');
     await form.locator('input[name="scan"]').setInputFiles(SCAN);
     await page.getByTestId('recordHead').getByTestId('save').click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The paper signature was recorded with its scan.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Paper signature recorded' })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/admin/people/${person.publicId}$`));
     await expect(page.getByTestId('agreements').getByTestId('downloadScan').first()).toBeVisible();
 

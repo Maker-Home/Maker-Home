@@ -52,7 +52,7 @@ final readonly class ApplyPanelCode
     {
         $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
         if ($this->walkIns->find($eventId) !== null) {
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->shown($request, $backTo, ShowEvent::YOURS);
         }
         $event = $this->api->readEvent($eventId);
         if ($event instanceof Refusal) {
@@ -63,12 +63,11 @@ final readonly class ApplyPanelCode
         if ($quote instanceof Refusal) {
             return $this->outcome->refused($request, $quote, 'quotePrice', MemberSide::CODE_FORM, $backTo);
         }
-        $request->flashOnly(['who']);
         if ($quote === null) {
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->shown($request, $backTo, ShowEvent::YOURS, $request->only(['who']));
         }
         $this->choices->keepCode($eventId, $code);
 
-        return $this->outcome->done($request, $backTo, DiscountCodeWords::APPLIED);
+        return $this->outcome->shown($request, $backTo, ShowEvent::YOURS, $request->only(['who']));
     }
 }

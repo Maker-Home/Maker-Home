@@ -362,7 +362,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $steps = InPlace::part($html, ShowOnboardingPerson::STEPS);
         $this->assertStringContainsString('Not signed yet. Both Sam and a parent or guardian sign. Still to sign: Sam and a parent or guardian.', $steps);
         $this->assertStringContainsString('Show code to sign', $steps);
-        $this->assertStringContainsString('Date of birth saved.', $html);
+        $this->assertStringContainsString('Date of birth saved', $html);
 
         $this->scriptPage(self::newMember([[...self::agreement(false), 'stillToSign' => ['guardian'], 'signers' => ['person', 'guardian']]], fields: ['dateOfBirth' => $born, 'under18' => true]));
         $this->assertStringContainsString('Still to sign: a parent or guardian.', InPlace::part((string) $this->get(self::PAGE)->getContent(), ShowOnboardingPerson::STEPS), 'The row follows the request as the steps are read again.');
@@ -406,7 +406,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->scriptPage(self::newMember([self::agreement(true, [self::signature('paper', $this->today('11:00'))])]));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent();
         $this->assertStringContainsString('Signed at 11:00, on paper.', InPlace::part($html, ShowOnboardingPerson::STEPS));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Paper signature recorded.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Paper signature recorded</div>', $html);
     }
 
     public function test_for_a_caller_not_shown_ages_record_paper_signature_draws_its_parts_from_the_agreements_signers(): void
@@ -473,7 +473,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $parts = InPlace::parts($html, ShowOnboardingPerson::HEAD_AND_STEPS);
         $this->assertStringContainsString('Legal name: Samuel Q. Sample', $parts[ShowOnboardingPerson::HEAD]);
         $this->assertStringContainsString('ID checked at 11:30 by Sample Member · Passport', $parts[ShowOnboardingPerson::STEPS]);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">ID check recorded.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">ID check recorded</div>', $html);
     }
 
     public function test_a_locked_legal_name_is_drawn_disabled_with_the_day_an_id_accepted_it(): void
@@ -511,7 +511,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $parts = InPlace::parts($html, ShowOnboardingPerson::HEAD_AND_STEPS);
         $this->assertStringContainsString('data-testid="onboardingPicture"', $parts[ShowOnboardingPerson::HEAD]);
         $this->assertStringContainsString('Photo taken at 11:45 by Sample Member', $parts[ShowOnboardingPerson::STEPS]);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Photo saved.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Photo saved</div>', $html);
     }
 
     public function test_another_persons_record_the_server_does_not_give_is_a_page_in_its_words(): void

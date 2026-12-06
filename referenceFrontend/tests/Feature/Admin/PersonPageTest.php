@@ -237,7 +237,7 @@ final class PersonPageTest extends AdminTestCase
         $address = ['lines' => ['', ''], 'city' => '', 'region' => '', 'postalCode' => '', 'country' => ''];
         $contact = ['name' => '', 'phone' => '', 'relationship' => ''];
         $drawn = ['displayName' => 'Sample Person', 'email' => 'sample@example.org', 'phone' => '+15555550100', 'postalAddress' => $address, 'emergencyContact' => $contact];
-        $this->patch(self::PAGE, [...$drawn, 'email' => '', 'drawn' => $drawn, 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'The details were saved.');
+        $this->patch(self::PAGE, [...$drawn, 'email' => '', 'drawn' => $drawn, 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'Person saved');
 
         $this->assertSame(['email' => null], $this->api->callsTo('PATCH', self::PERSON)[0]['body'], 'Emptied, the separate address is taken away.');
     }
@@ -278,7 +278,7 @@ final class PersonPageTest extends AdminTestCase
         $this->assertSame(1, preg_match('/name="'.Reauthentications::STATE_FIELD.'" value="([A-Za-z0-9_-]+)"/', (string) $drawn->getContent(), $state));
         $this->post(self::PAGE.'/signInAddress', [Reauthentications::STATE_FIELD => $state[1] ?? '', Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
             ->assertRedirect('http://localhost'.self::PAGE)
-            ->assertSessionHas('admin.done', 'If the new email address can be used, a message was sent to it. The sign-in email changes once the person confirms it from that message.');
+            ->assertSessionHas('admin.done', 'Confirmation sent');
 
         $calls = $this->api->callsTo('POST', self::PERSON.'/changeSignInAddress');
         $this->assertCount(2, $calls);
@@ -444,7 +444,7 @@ final class PersonPageTest extends AdminTestCase
 
         $page = $this->get($form)->assertOk();
         $this->post(self::PAGE.'/chatAccounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE01', 'etag' => self::PERSON_TAG])
-            ->assertRedirect('http://localhost'.self::MESSAGES)->assertSessionHas('admin.done', 'The chat account was linked.');
+            ->assertRedirect('http://localhost'.self::MESSAGES)->assertSessionMissing('admin.done');
         $this->post(self::PAGE.'/chatAccounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE02', 'etag' => self::PERSON_TAG])->assertRedirect('http://localhost'.$form);
         $again = $this->get($form)->assertOk();
         $this->post(self::PAGE.'/chatAccounts', ['account' => 'U0SAMPLE03', 'etag' => self::PERSON_TAG])->assertSessionHas('admin.refusal.fields.pluginId', 'Choose the chat service.');
@@ -480,7 +480,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 204);
         $this->api->answer('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 404, self::refusal('notFound', 'That was not found.'));
 
-        $this->post(self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal')->assertRedirect('http://localhost'.self::MESSAGES)->assertSessionHas('admin.done', 'The chat account was unlinked.');
+        $this->post(self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal')->assertRedirect('http://localhost'.self::MESSAGES)->assertSessionMissing('admin.done');
         $this->post(self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal')->assertRedirect('http://localhost'.self::MESSAGES);
 
         $this->get(self::PAGE)->assertOk()->assertSeeInOrder(['data-testid="channels"', 'data-code="notFound"'], false);
@@ -516,7 +516,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('POST', self::PERSON.'/importRefreshes', 409, self::refusal('runInProgress', 'A run of this source is already under way.'));
 
         $page = $this->get(self::PAGE)->assertOk();
-        $this->post(self::PAGE.'/importRefresh')->assertSessionHas('admin.done', 'This person is being imported again. Reload the page in a moment to see the result.')
+        $this->post(self::PAGE.'/importRefresh')->assertSessionHas('admin.done', 'Import started')
             ->assertRedirect('http://localhost'.self::PAGE.'?refreshRun=RunRunRunRunRunRunRun01');
         $this->post(self::PAGE.'/importRefresh')->assertRedirect('http://localhost'.self::PAGE);
 
@@ -636,7 +636,7 @@ final class PersonPageTest extends AdminTestCase
         $this->post(self::PAGE.'/emailConfirmationLinks', ['idempotencyKey' => $key])->assertRedirect('http://localhost'.self::PAGE);
         $again = $this->get(self::PAGE)->assertOk();
         $this->post(self::PAGE.'/emailConfirmationLinks', ['idempotencyKey' => $key])
-            ->assertSessionHas('admin.done', 'A confirmation link is on its way, if the address can get one. An earlier link still works.');
+            ->assertSessionHas('admin.done', 'Confirmation link sent');
 
         $page->assertSeeInOrder(['data-testid="more"', 'data-testid="emailLink"', 'Resend confirmation email', 'data-testid="sectionDetails"', 'data-testid="emailNotConfirmed"'], false);
         $page->assertDontSee('messages to it leave out anything a person typed');
@@ -732,7 +732,7 @@ final class PersonPageTest extends AdminTestCase
 
         $this->assertStringContainsString('data-mh-target="'.ShowPerson::EMAIL.'" data-testid="emailLink"', $head);
         $this->assertStringNotContainsString(ShowPerson::FORM_PART, ShowPerson::EMAIL, 'It sends and changes nothing of the person, so it leaves the form as typed.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">A confirmation link is on its way', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Confirmation link sent', $html);
     }
 
     public function test_import_now_acts_in_place_redrawing_the_import_card_with_its_run_and_a_refusal_in_the_card(): void
@@ -751,7 +751,7 @@ final class PersonPageTest extends AdminTestCase
         $refused = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowPerson::IMPORT))->assertOk()->getContent(), ShowPerson::IMPORT);
 
         $this->assertStringContainsString('Waiting to start.', $import);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">This person is being imported again.', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Import started', $html);
         $this->assertStringContainsString('A run of this source is already under way.', $refused);
     }
 
@@ -768,7 +768,7 @@ final class PersonPageTest extends AdminTestCase
 
         $this->assertStringContainsString('data-mh-target="'.ShowPerson::SIGN_IN.'" data-testid="changeSignIn"', $card);
         $this->assertStringContainsString('data-testid="signsInWith">None</dd>', InPlace::part($html, 'personSignIn'), 'The sign-in email changes only once the person confirms it.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">If the new email address can be used, a message was sent to it.', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Confirmation sent', $html);
     }
 
     public function test_unlink_moves_the_persons_tag_so_it_redraws_the_form_with_the_new_tag(): void
@@ -803,9 +803,9 @@ final class PersonPageTest extends AdminTestCase
 
         $this->assertStringContainsString('Sample chat: U0SAMPLE01', $channels);
         $this->assertStringContainsString('data-mh-target="'.PersonMessagesReader::CHANNELS.'"', $channels, 'Unlink names the card.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The chat account was linked.</div>', $linked);
+        $this->assertStringNotContainsString('data-testid="done"', $linked);
         $this->assertStringNotContainsString('U0SAMPLE01', InPlace::part($unlinked, 'personChannels'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The chat account was unlinked.</div>', $unlinked);
+        $this->assertStringNotContainsString('data-testid="done"', $unlinked);
         $this->assertCount(1, $this->api->callsTo('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT), 'Unlinked once.');
     }
 

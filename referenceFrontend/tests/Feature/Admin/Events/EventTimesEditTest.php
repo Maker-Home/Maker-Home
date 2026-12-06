@@ -80,7 +80,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $form['meetings'][] = ['startsAt' => '', 'endsAt' => ''];
 
         $this->patch('/admin/events/'.self::EVENT, [...$form, 'place' => ['type' => 'online', 'areaId' => self::AREA, 'onlineLink' => 'https://meet.example.org/class'], 'reason' => 'The room was needed.'])
-            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was changed.');
+            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame([
             'meetings' => [
@@ -129,7 +129,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
 
-        $this->patch('/admin/events/'.self::EVENT, [...self::unchangedEdit($event), 'note' => 'Bring gloves.', 'range' => 'allEvents'])->assertSessionHas('admin.done', 'The events were changed.');
+        $this->patch('/admin/events/'.self::EVENT, [...self::unchangedEdit($event), 'note' => 'Bring gloves.', 'range' => 'allEvents'])->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'), 'The range alone moves no times.');
         $this->assertSame([['note' => 'Bring gloves.', 'range' => 'allEvents']], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
@@ -156,7 +156,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
-        $this->patch('/admin/events/'.self::EVENT, [...self::editAsDrawn($html), 'note' => 'Bring gloves.'])->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch('/admin/events/'.self::EVENT, [...self::editAsDrawn($html), 'note' => 'Bring gloves.'])->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertStringContainsString('value="'.self::typed($starts).'"', $html);
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'), 'The repeated hour keeps its moment, so the meeting is not moved.');
@@ -169,8 +169,8 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchangedEdit($event), 'note' => 'Bring gloves.', 'reason' => 'Typed, with nothing moved.'])
-            ->assertSessionHas('admin.done', 'The event was changed.');
-        $this->patch('/admin/events/'.self::EVENT, self::unchangedEdit($event))->assertSessionHas('admin.done', 'Nothing was changed.');
+            ->assertSessionHas('admin.done', 'Event saved');
+        $this->patch('/admin/events/'.self::EVENT, self::unchangedEdit($event))->assertSessionHas('admin.done', 'Nothing changed');
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'));
         $this->assertSame([['note' => 'Bring gloves.']], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
@@ -192,7 +192,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
         $this->patch('/admin/events/'.self::EVENT, [...$form, ...$drawn, 'categoryIds' => [self::CATEGORY], 'type' => '', 'drawn' => [...$form['drawn'], ...$drawn],
             'note' => 'Bring shoes.', 'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => ''], 'advisedBy' => 'The accountant', 'repeat' => 'daily', 'ends' => 'after', 'recurrence' => ['count' => '3']])
-            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The event was changed. Created 2 events.');
+            ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'Event saved');
 
         $changes = array_values(array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => $call['method'] !== 'GET'));
         $this->assertSame([
@@ -240,10 +240,10 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $form = [...self::unchangedEdit($event), 'note' => 'Bring gloves.'];
         $form['meetings'][0]['startsAt'] = self::typed(self::at('+3 days'));
 
-        $this->patch('/admin/events/'.self::EVENT, [...$form, 'range' => 'thisAndFollowing'])->assertSessionHas('admin.done', 'The events were changed.');
+        $this->patch('/admin/events/'.self::EVENT, [...$form, 'range' => 'thisAndFollowing'])->assertSessionHas('admin.done', 'Event saved');
         $this->patch('/admin/events/'.self::EVENT, [...$form, 'range' => 'allEvents'])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
-        $this->patch('/admin/events/'.self::EVENT, [...$form, 'note' => '', 'range' => 'thisEvent'])->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch('/admin/events/'.self::EVENT, [...$form, 'note' => '', 'range' => 'thisEvent'])->assertSessionHas('admin.done', 'Event saved');
 
         $moves = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings');
         $this->assertSame(['thisAndFollowing', 'allEvents', 'thisEvent'], array_map(static fn (array $call): mixed => $call['body']['range'] ?? null, $moves));
@@ -301,7 +301,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->assertStringNotContainsString('data-mh-shown-on-change', $html);
         $page->assertSee('data-testid="savedNotice">'.ChangeEvent::TIMES_SAVED_WORDS.'</div>', false)->assertDontSee(ChangeEvent::TIMES_SAVED_TOLD);
 
-        $this->patch('/admin/events/'.self::EVENT, [...self::editAsDrawn($html), 'note' => 'Gloves.'])->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch('/admin/events/'.self::EVENT, [...self::editAsDrawn($html), 'note' => 'Gloves.'])->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'), 'The second press, built from the page drawn again, moves nothing.');
         $second = $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT)[1] ?? [];
@@ -344,7 +344,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
         $this->patch('/admin/events/'.self::EVENT, $typed)->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
-        $this->patch('/admin/events/'.self::EVENT, [...self::editAsDrawn($html), 'note' => 'Second.'])->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch('/admin/events/'.self::EVENT, [...self::editAsDrawn($html), 'note' => 'Second.'])->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertMatchesRegularExpression('#name="place\[type\]" value="area"\s+checked[\s>]#', $html, 'The event\'s area is chosen.');
         $this->assertMatchesRegularExpression('#<option value="'.self::AREA.'"\s+selected\s*>Area one</option>#', $html);
@@ -374,7 +374,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
         $again = self::editAsDrawn($html);
         $again['meetings'][0]['startsAt'] = $form['meetings'][0]['startsAt'];
-        $this->patch('/admin/events/'.self::EVENT, $again)->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch('/admin/events/'.self::EVENT, $again)->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertStringContainsString('name="drawn[meetingAreas]['.self::MEETING.']" value="'.self::AREA.'||"', $html);
         $this->assertStringContainsString('name="drawn[meetingIds][]" value="'.self::MEETING.'"', $html);
@@ -408,7 +408,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->patch('/admin/events/'.self::EVENT, $typed)->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $html = (string) $page->getContent();
-        $this->patch('/admin/events/'.self::EVENT, self::editAsDrawn($html))->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch('/admin/events/'.self::EVENT, self::editAsDrawn($html))->assertSessionHas('admin.done', 'Nothing changed');
 
         $page->assertSee('data-testid="savedNotice">'.ChangeEvent::TIMES_SAVED_TOLD.'</div>', false)->assertSee('This file is not a picture that can be used.');
         $page->assertSee('name="meetings[0][startsAt]" value="'.self::typed($moved).'"', false);
@@ -424,7 +424,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $form = [...self::unchangedEdit($event), 'note' => 'Bring gloves.'];
         $form['place']['onlineLink'] = 'https://meet.example.org/class';
 
-        $this->patch('/admin/events/'.self::EVENT, $form)->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch('/admin/events/'.self::EVENT, $form)->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'));
         $this->assertSame([['note' => 'Bring gloves.']], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
@@ -450,7 +450,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->patch('/admin/events/'.self::EVENT, $typed)->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'Nothing after the times is saved.');
-        $this->patch('/admin/events/'.self::EVENT, [...self::editAsDrawn((string) $page->getContent()), 'allowDoubleBooking' => '1'])->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch('/admin/events/'.self::EVENT, [...self::editAsDrawn((string) $page->getContent()), 'allowDoubleBooking' => '1'])->assertSessionHas('admin.done', 'Event saved');
 
         $page->assertSee('data-testid="othersSaved">Some changes were saved. Save again to send the rest.</div>', false)->assertSee('data-testid="doubleBooking"', false)->assertSee('data-testid="saveAnyway">Book anyway</button>', false);
         $page->assertSee('value="'.self::typed(self::at('+5 days')).'"', false)->assertSee('Bring gloves.');

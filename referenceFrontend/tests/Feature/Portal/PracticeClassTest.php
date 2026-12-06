@@ -241,7 +241,7 @@ final class PracticeClassTest extends PortalTestCase
         $this->get(self::CARD.'/people/notSigned')->assertOk()->assertSeeTextInOrder(['Person yet to sign', 'Email the link', 'Send to p•••@e•••.com', 'Or another email address', 'Send', 'Undo', 'They signed it']);
         $this->post(self::CARD.'/people/notSigned/signatureRequests', ['delivery' => 'email', 'fromSheet' => '1'])->assertRedirect(self::CARD);
         $page = $this->get(self::CARD)->assertOk();
-        $page->assertSeeText('Link sent.');
+        $page->assertSeeText('Link sent');
         $this->assertStringContainsString('Link sent to p•••@e•••.com at '.$this->now->format('g:i'), $this->rowOf((string) $page->getContent(), 'Person yet to sign'));
 
         $this->post(self::CARD.'/people/notSigned/signatureRequests', ['delivery' => 'email', 'email' => 'typed@example.org', 'fromSheet' => '1'])->assertRedirect(self::CARD);

@@ -67,7 +67,7 @@ final readonly class SaveUnit
 
         $units = $this->urls->route('admin.store.show', ['itemId' => $itemId]);
 
-        return $this->outcome->done($request, RefererPage::at($request, $units) ?? $units, 'Unit '.$added->number.' was added. It is free.');
+        return $this->outcome->shown($request, RefererPage::at($request, $units) ?? $units, 'itemUnits');
     }
 
     /**
@@ -83,7 +83,7 @@ final readonly class SaveUnit
         $location = FormInput::text($request, 'location');
         if (! $this->access->mayCall('changeItemUnit')
             || ($number === FormInput::text($request, self::DRAWN_NUMBER) && $location === FormInput::text($request, self::DRAWN_LOCATION))) {
-            return $this->outcome->done($request, $backTo, 'Nothing was changed.');
+            return $this->outcome->done($request, $backTo, 'Nothing changed');
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -94,6 +94,6 @@ final readonly class SaveUnit
             return $this->outcome->refused($request, $changed, 'changeItemUnit', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'Unit '.$changed->unit->number.' was changed.');
+        return $this->outcome->done($request, $backTo, 'Unit saved');
     }
 }

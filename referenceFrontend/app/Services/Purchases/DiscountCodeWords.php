@@ -25,10 +25,10 @@ final class DiscountCodeWords
     public const int MOST_CHARACTERS = 40;
 
     /** What the press that applies a code leaves. */
-    public const string APPLIED = 'The discount code was applied.';
+    public const string APPLIED = 'Discount code applied';
 
     /** What the press that removes it leaves. */
-    public const string REMOVED = 'The discount code was removed.';
+    public const string REMOVED = 'Discount code removed';
 
     /** What the part says where the server gave no answer it could stand by, so the press may have gone through. */
     public const string MAY_HAVE_GONE_THROUGH = 'This may have gone through. The price shown is as it stands now.';

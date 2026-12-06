@@ -60,7 +60,7 @@ final readonly class ChangeBroadcast
         }
         $input = BroadcastInput::fromRequest($request);
         if ($input->written() === FormInput::text($request, self::DRAWN)) {
-            return $this->outcome->done($request, $page, 'Nothing was changed.');
+            return $this->outcome->done($request, $page, 'Nothing changed');
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -71,6 +71,6 @@ final readonly class ChangeBroadcast
             return $this->outcome->refused($request, ChangeNotification::fieldsOfTheForm($saved, $input->placeRows()), 'changeBroadcast', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, $saved->name.' was saved.');
+        return $this->outcome->done($request, $page, 'Broadcast saved');
     }
 }

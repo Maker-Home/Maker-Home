@@ -14,7 +14,6 @@ use App\Contracts\ProvenAction;
 use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
-use App\Support\Search\SearchGroupWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -74,8 +73,6 @@ final readonly class RebuildSearchCopy implements ProvenAction
             return $this->refusals->forPerson($started, 'startSearchRebuild');
         }
 
-        return $group === null
-            ? 'The search index is being rebuilt. It may take a few minutes.'
-            : 'The search index of '.mb_strtolower(SearchGroupWords::heading($group)).' is being rebuilt. It may take a few minutes.';
+        return 'Rebuild started';
     }
 }

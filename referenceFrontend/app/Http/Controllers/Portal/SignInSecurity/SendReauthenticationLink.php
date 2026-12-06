@@ -85,6 +85,6 @@ final readonly class SendReauthenticationLink
         $pagePath = $this->urls->route($routeName, [], false);
         $this->reauthentications->pageWaitsForLink($reauthentication, $operationId, ['personId' => $token->person->id], $pagePath);
 
-        return $this->forms->done($backTo, 'We emailed you a link. Open it in this browser and press Confirm. This page then opens again, and you can make your change.');
+        return $this->forms->done($backTo, 'Link sent', 'We emailed you a link. Open it in this browser and press Confirm. This page then opens again, and you can make your change.');
     }
 }

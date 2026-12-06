@@ -54,6 +54,6 @@ final readonly class RemoveReportSchedule
             return $this->outcome->refused($request, $removed, 'removeReportSchedule', self::FORM, $list);
         }
 
-        return $this->outcome->done($request, $list, 'The schedule was deleted.');
+        return $this->outcome->shown($request, $list, 'schedulesList');
     }
 }

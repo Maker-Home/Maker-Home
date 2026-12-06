@@ -222,7 +222,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->post($payment.'/creditRelease'.$fromList('/admin/payments'), ['etag' => '"rTestTag"', 'reason' => 'Keep it.', 'idempotencyKey' => str_repeat('a', 32)])
             ->assertRedirect('http://localhost'.$payment.$fromList('/admin/payments'));
         $this->post($payment.'/companyReference'.$fromList('/admin/people'), ['etag' => '"rTestTag"', 'companyReference' => 'ch_other'])
-            ->assertRedirect('http://localhost'.$payment.$fromList('/admin/people'));
+            ->assertRedirect('http://localhost'.$payment.'/companyReference'.$fromList('/admin/people'));
         $this->post($payment.'/outsideRefunds'.$fromList('/admin/payments'), ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('h', 32)])
             ->assertRedirect('http://localhost'.$payment.$fromList('/admin/payments'));
         $this->post($order.'/confirmation'.$fromList('/admin/refundOrders/stuck'), ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('f', 32)])
@@ -249,7 +249,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $pressed->assertRedirect('http://localhost/admin/charges/'.A::id('charge').'?'.ListAddress::FIELD.'='.rawurlencode($invoice));
         $html = (string) $this->get((string) $pressed->headers->get('Location'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('The saved card is being charged. This page says when the payment company has answered.', $html, 'No redirect stands between the press and its page, so its sentence is drawn.');
+        $this->assertStringContainsString('Charge started', $html, 'No redirect stands between the press and its page, so its sentence is drawn.');
         $this->assertStringContainsString('href="'.e($invoice).'" title="Back to '.OpenedFrom::ELSEWHERE.'" data-testid="back"', InPlace::part($html, 'chargeHead'));
     }
 
@@ -265,7 +265,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $pressed->assertRedirect('http://localhost/admin/refundOrders/'.A::id('order').'?'.ListAddress::FIELD.'='.rawurlencode($payment));
         $html = (string) $this->get((string) $pressed->headers->get('Location'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('The refund is ordered. Nothing is refunded until you confirm it in More.', $html);
+        $this->assertStringContainsString('Refund ordered', $html);
         $this->assertStringContainsString('href="'.e($payment).'" title="Back to Payment P-PAYMEN" data-testid="back"', InPlace::part($html, 'refundHead'), 'Back leads to the payment as it was opened, its own stepping kept.');
     }
 

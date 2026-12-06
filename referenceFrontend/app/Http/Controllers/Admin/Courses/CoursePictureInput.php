@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Http\Controllers\Admin\Events\EventPictureInput;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
@@ -67,12 +68,12 @@ final readonly class CoursePictureInput
      * After a refusal of the course's own fields, say beside the picture field that the file must be
      * chosen again, where one was.
      *
-     * @param  AdminFeedback  $feedback  Where the refusal was kept.
+     * @param  FormOutcome  $outcome  Where the refusal was kept.
      * @param  string  $form  The form's name on its page.
      */
-    public function chooseAgain(AdminFeedback $feedback, string $form): void
+    public function chooseAgain(FormOutcome $outcome, string $form): void
     {
-        $this->picture->chooseAgain($feedback, $form);
+        $this->picture->chooseAgain($outcome, $form);
     }
 
     /**

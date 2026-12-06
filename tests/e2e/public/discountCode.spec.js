@@ -57,7 +57,7 @@ test('a visitor joins with the sample code, sees the total drop, removes it and 
     await expect(page.getByTestId('joinTotal')).not.toHaveText(fullTotal);
     const discounted = (await page.getByTestId('joinTotal').textContent()).trim();
     await expect(page.getByTestId('joinPayButton')).toHaveText(`Pay ${discounted}`);
-    await expect(page.getByTestId('notices')).toContainText('The discount code was applied.');
+    await expect(page.getByTestId('notices')).toContainText('Discount code applied');
     expect(page.url()).toBe(purchasePage);
     expect(await page.content()).not.toContain(SAMPLE_CODE);
     await checkNoSidewaysScroll(page);

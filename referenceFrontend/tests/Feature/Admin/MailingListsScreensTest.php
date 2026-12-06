@@ -176,7 +176,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
             $peopleSet = $record === null ? ['set' => $set] : ['set' => $set, 'recordId' => A::id($record[1])];
             $this->assertSame(['name' => 'Made', 'type' => 'computed', 'peopleSet' => $peopleSet], array_slice($this->api->callsTo('POST', self::LISTS), -1)[0]['body'], $set);
         }
-        $this->assertSame('Made was created.', session('admin.done'));
+        $this->assertNull(session('admin.done'));
         $this->assertSame(self::KEY, $this->api->callsTo('POST', self::LISTS)[0]['headers']['Idempotency-Key']);
     }
 
@@ -296,7 +296,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $call = $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('news'))[0];
         $this->assertSame(['name' => 'The newsletter', 'description' => 'News.', 'openToPublic' => false], $call['body'], 'What the old form sent: the box left unticked closes the list.');
         $this->assertSame(self::TAG, $call['headers']['If-Match'] ?? null);
-        $this->assertSame('The newsletter was changed.', $done);
+        $this->assertSame('Mailing list saved', $done);
         $this->assertStringContainsString('The newsletter', $parts['mailingListHead']);
         $this->assertStringContainsString('value="The newsletter"', $parts['mailingListDetails']);
     }
@@ -311,7 +311,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $fields = self::fieldsOf((string) $this->get('/admin/mailingLists/'.A::id('news').'?'.$kept)->assertOk()->getContent());
         $this->api->answer('PATCH', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
 
-        $this->patch('/admin/mailingLists/'.A::id('news').'?'.$kept, $fields)->assertRedirect(url('/admin/mailingLists/'.A::id('news')).'?'.$kept)->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch('/admin/mailingLists/'.A::id('news').'?'.$kept, $fields)->assertRedirect(url('/admin/mailingLists/'.A::id('news')).'?'.$kept)->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->patch('/admin/mailingLists/'.A::id('news').'?'.$kept, array_diff_key($fields, ['openToPublic' => true]));
 
         $calls = $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('news'));
@@ -394,7 +394,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->assertSame(self::TAG, $this->api->callsTo('PATCH', self::LISTS.'/'.A::id('imported'))[0]['headers']['If-Match'] ?? null);
         $this->assertStringNotContainsString('The import keeps this list.', InPlace::part($html, 'mailingListDetails'));
         $this->assertStringContainsString('In use', InPlace::part($html, 'mailingListHead'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Imported announcements is now kept here. The import no longer changes it.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_delete_retires_the_list_in_place_once_confirmed_keeping_where_it_was_opened_from_and_a_refusal_is_said_in_the_apis_words(): void
@@ -422,7 +422,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $head = InPlace::part($html, 'mailingListHead');
         $this->assertStringNotContainsString('retireMailingList', $head, 'A retired list has no More.');
         $this->assertStringNotContainsString('data-testid="save"', $head, 'and no Save.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Newsletter was retired. Nothing more is sent to it.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
         $refused->assertRedirect($page);
         $this->get($page)->assertSee('The import keeps this list. Take it over before you change it.');
     }

@@ -49,17 +49,17 @@ test('the development plugin is given a Yes for single payments, Priority 1, and
     const row = () => page.getByTestId('paymentPlugin').filter({ hasText: PLUGIN });
     const single = () => row().getByRole('switch', { name: /Single payments/ });
     if ((await single().getAttribute('aria-checked')) === 'true') {
-        await pressAndConfirm(page, single(), admin, 'The payment settings are saved.');
+        await pressAndConfirm(page, single(), admin, 'Payment settings saved');
         await expect(single()).toHaveAttribute('aria-checked', 'false');
     }
-    await pressAndConfirm(page, single(), admin, 'The payment settings are saved.');
+    await pressAndConfirm(page, single(), admin, 'Payment settings saved');
     await expect(single()).toHaveAttribute('aria-checked', 'true');
 
     const priority = () => row().getByRole('combobox', { name: /^Priority, Single payments/ });
     if (await priority().count() > 0 && (await priority().inputValue()) !== '1') {
         await priority().selectOption('1');
         await answerReauthentication(page, admin);
-        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The payment settings are saved.');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Payment settings saved');
         await expect(priority()).toHaveValue('1');
     }
 

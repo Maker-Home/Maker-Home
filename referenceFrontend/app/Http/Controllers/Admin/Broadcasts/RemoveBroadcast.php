@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Admin\Broadcasts;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -20,6 +22,7 @@ use Illuminate\Http\Request;
  * with a message on record, a test among them, is kept: the API's refusal is said under the page's head, in
  * its words, the page keeping the place it was opened from.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class RemoveBroadcast
 {
     /** The form's name on its page. */
@@ -57,6 +60,6 @@ final readonly class RemoveBroadcast
         $list = $this->urls->route(BroadcastsList::ROUTE, [], false);
         $back = OpenedFrom::afterGone($request, $list);
 
-        return $this->outcome->done($request, $this->urls->to(parse_url($back, PHP_URL_PATH) === $list ? $back : $list), 'Deleted.');
+        return $this->outcome->to($this->urls->to(parse_url($back, PHP_URL_PATH) === $list ? $back : $list));
     }
 }

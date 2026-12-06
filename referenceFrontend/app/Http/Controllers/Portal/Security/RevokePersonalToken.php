@@ -54,6 +54,6 @@ final readonly class RevokePersonalToken
             return $this->outcome->refused($request, $revoked, 'revokePersonalToken', self::FORM, $backTo, ['personId' => $token->person->id, 'personalTokenId' => $personalTokenId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'The token was revoked. It no longer works.');
+        return $this->outcome->done($request, $backTo, 'Token revoked');
     }
 }

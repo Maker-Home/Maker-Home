@@ -65,7 +65,7 @@ final class CourseTextTest extends PortalTestCase
         $this->patch(self::PAGE, [
             'eventId' => A::id('woodClass'), 'etag' => C::ETAG, 'drawn' => ['description' => 'Bring closed shoes.'], 'description' => 'Bring gloves and closed shoes.',
             'picture' => UploadedFile::fake()->createWithContent('picture.png', self::BYTES),
-        ])->assertRedirect('http://localhost/portal/teaching/'.A::id('woodClass'))->assertSessionHas(AdminFeedback::DONE, 'The course was changed.');
+        ])->assertRedirect('http://localhost/portal/teaching/'.A::id('woodClass'))->assertSessionHas(AdminFeedback::DONE, 'Course saved');
 
         $this->assertSame(['PATCH '.self::AT_THE_API.'/text', 'PUT '.self::AT_THE_API.'/picture'], $this->changes());
         $this->assertSame(['description' => 'Bring gloves and closed shoes.'], $this->api->callsTo('PATCH', self::AT_THE_API.'/text')[0]['body']);
@@ -80,7 +80,7 @@ final class CourseTextTest extends PortalTestCase
         $this->api->answer('DELETE', self::AT_THE_API.'/picture', 200, C::course('course', ['yours' => C::yoursAsInstructor()]));
 
         $this->patch(self::PAGE, ['etag' => C::ETAG, 'drawn' => ['description' => 'Bring closed shoes.'], 'description' => 'Bring closed shoes.', 'removePicture' => '1'])
-            ->assertRedirect('http://localhost/portal/classes')->assertSessionHas(AdminFeedback::DONE, 'The picture was removed.');
+            ->assertRedirect('http://localhost/portal/classes')->assertSessionHas(AdminFeedback::DONE, 'Course saved');
 
         $this->assertSame(['DELETE '.self::AT_THE_API.'/picture'], $this->changes());
     }

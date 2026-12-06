@@ -53,6 +53,6 @@ final readonly class Lock
         }
         $still = $locked->unlockedFor !== null ? ' '.$locked->unlockedFor->name.' still keeps it unlocked.' : '';
 
-        return $this->answers->done($page, $locked->name.' is locked.'.$still);
+        return $this->answers->shown($page, ShowHardware::DETAILS);
     }
 }

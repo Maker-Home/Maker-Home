@@ -234,7 +234,7 @@ final class ProfileMoreTest extends PortalTestCase
         $this->assertSame(self::MEMBER_TAG, $removed[0]['headers']['If-Match'] ?? null, 'Nothing else changed, so the photo goes first, with the form\'s tag.');
         $this->assertSame([], $this->api->callsTo('PATCH', $this->person()), 'Details typed as drawn are not sent.');
         $this->assertStringContainsString('data-testid="formNoPhoto"', $this->photoGroup($html));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Your details were saved.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Profile saved</div>', $html);
     }
 
     public function test_remove_ticked_where_the_picture_is_no_photo_they_gave_saves_as_done(): void
@@ -250,7 +250,7 @@ final class ProfileMoreTest extends PortalTestCase
         $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::DETAILS))->assertOk()->getContent();
 
         $this->assertCount(1, $this->api->callsTo('DELETE', $this->person().'/photo'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Your details were saved.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Profile saved</div>', $html);
         $this->assertStringNotContainsString('There is no such photo.', $html);
     }
 

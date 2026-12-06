@@ -35,7 +35,7 @@ final readonly class SignAgreement
     public const string FORM = 'signAgreement';
 
     /** What the page it goes back to says once it is signed. */
-    public const string DONE = 'Signed. It is kept on your profile.';
+    public const string DONE = 'Agreement signed';
 
     /**
      * @param  ApiClient  $api  The API.

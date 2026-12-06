@@ -112,7 +112,7 @@ final readonly class ChangeRole
             return $this->outcome->shownAgain($request, self::FORM, $page);
         }
         if (! self::changed($request)) {
-            return $this->outcome->done($request, $page, 'Nothing was changed.');
+            return $this->outcome->done($request, $page, 'Nothing changed');
         }
         if ($this->person->knownNotPermitted('changeRole')) {
             return $this->outcome->notPermitted($request, self::FORM, $page);
@@ -133,7 +133,7 @@ final readonly class ChangeRole
             return $this->outcome->refused($request, $changed, 'changeRole', self::FORM, $page, ['roleId' => $roleId]);
         }
 
-        return $this->outcome->done($request, $page, $changed->name.' saved.');
+        return $this->outcome->done($request, $page, 'Role saved');
     }
 
     /**

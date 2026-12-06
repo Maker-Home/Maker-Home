@@ -124,7 +124,6 @@ final class KitMarkupTest extends TestCase
             'events/linkRow.blade.php',
             'hardware/tablet/class.blade.php',
             'portal/classes/times.blade.php',
-            'portal/membership/people.blade.php',
             'portal/notifications/edit.blade.php',
             'portal/referrals/show.blade.php',
             'portal/registrations/calendarFeed.blade.php',
@@ -268,7 +267,7 @@ final class KitMarkupTest extends TestCase
     private const array KIT = [
         'notice' => ['components/notices.blade.php'],
         'button' => ['components/button.blade.php', 'components/dropdown.blade.php', 'components/dropdown/item.blade.php'],
-        'field' => ['components/choices.blade.php', 'components/field.blade.php', 'components/list-bar.blade.php', 'components/list-bar/choices.blade.php', 'components/search-box.blade.php'],
+        'field' => ['components/choices.blade.php', 'components/choose-file.blade.php', 'components/field.blade.php', 'components/list-bar.blade.php', 'components/list-bar/choices.blade.php', 'components/search-box.blade.php'],
         'badge' => ['components/status.blade.php'],
         'alert' => ['components/alert.blade.php', 'components/refusal.blade.php', 'components/notices.blade.php'],
         'head' => [],

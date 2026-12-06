@@ -207,7 +207,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         $answer = $this->sendThroughReauthentication('POST', '/api/v1/hardware', 201, $this->piece('new', 'Laser 2', 'notSetUp'), '/admin/hardware/new', 'POST', '/admin/hardware', ['name' => 'Laser 2', 'type' => 'reader', 'credentialTypes' => ['badge', 'accessCard'], 'idempotencyKey' => $key[1] ?? ''], 'addHardware', []);
 
-        $answer->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Laser 2 was added. Set it up to give it its key.');
+        $answer->assertRedirect('/admin/hardware')->assertSessionMissing(AdminFeedback::DONE);
         $sent = $this->api->callsTo('POST', '/api/v1/hardware')[1];
         $this->assertSame(['name' => 'Laser 2', 'type' => 'reader', 'credentialTypes' => ['badge', 'accessCard']], $sent['body'], 'The types ticked are sent, in the order of the list.');
         $this->assertSame($key[1] ?? null, $sent['headers']['Idempotency-Key'] ?? null);
@@ -227,7 +227,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->piece('new', 'Laser 2', 'notSetUp')]));
         $page = $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk();
 
-        $page->assertSee('data-mh-notice data-testid="done">Laser 2 was added. Set it up to give it its key.</div>', false);
+        $page->assertDontSee('data-testid="done"', false);
         $this->assertStringContainsString('data-testid="hardwareName"', InPlace::part((string) $page->getContent(), ListHardware::LIST));
     }
 
@@ -449,7 +449,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/hardware/'.$front, InPlace::read(ShowHardware::DETAILS))->assertOk();
 
         $this->assertSame('"r00000000000000000000000000000abc"', $this->api->callsTo('DELETE', '/api/v1/integrationKeys/'.$key)[0]['headers']['If-Match'] ?? null);
-        $page->assertSee('data-mh-notice data-testid="done">Front door&#039;s key is revoked. It stopped working at once. Set it up again to bring it back.</div>', false);
+        $page->assertDontSee('data-testid="done"', false);
         $head = InPlace::part((string) $page->getContent(), ShowHardware::HEAD);
         $this->assertStringContainsString('data-testid="setUpHardware"', $head, 'A piece revoked is offered Set up again.');
         $this->assertStringNotContainsString('data-testid="revokeHardwareKey"', $head);
@@ -481,7 +481,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $id = A::id('front');
         $this->api->answer('DELETE', '/api/v1/hardware/'.$id, 200, $this->piece('front', 'Front door', 'retired'));
 
-        $this->from('/admin/hardware/'.$id)->delete('/admin/hardware/'.$id, ['etag' => self::TAG])->assertRedirect('/admin/hardware/'.$id)->assertSessionHas(AdminFeedback::DONE, 'Front door was deleted. It works no more.');
+        $this->from('/admin/hardware/'.$id)->delete('/admin/hardware/'.$id, ['etag' => self::TAG])->assertRedirect('/admin/hardware/'.$id)->assertSessionMissing(AdminFeedback::DONE);
     }
 
     public function test_the_screen_column_says_a_wall_displays_layout_in_words_and_none_for_an_empty_one(): void
@@ -536,7 +536,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
 
         $page = $this->retireThroughTheDialog($this->piece('front', 'Front door'), 200, $this->piece('front', 'Front door', 'retired'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Front door was deleted. It works no more.</div>', $page);
+        $this->assertStringNotContainsString('data-testid="done"', $page);
 
         $page = $this->retireThroughTheDialog($this->piece('laser', 'Laser 1'), 404, A::refusal('notFound', 'This hardware is in use. Try again when it is idle.'));
         $this->assertMatchesRegularExpression('#data-mh-notice\s*>.*?This hardware is in use\. Try again when it is idle\.#s', $page, 'A refusal after the dialog is said as the notice.');
@@ -670,7 +670,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
         $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0')]));
         $after = $this->get('/admin/hardware', InPlace::read(ListHardware::RELEASE_PARTS))->assertOk();
-        $after->assertSee('data-mh-notice data-testid="done">Release 0.5.0 was uploaded.</div>', false);
+        $after->assertDontSee('data-testid="done"', false);
         $parts = InPlace::parts((string) $after->getContent(), ListHardware::RELEASE_PARTS);
         $this->assertStringContainsString('0.5.0', $parts[ListHardware::RELEASES]);
     }
@@ -708,7 +708,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->call('DELETE', '/admin/hardware/releases/'.A::id('r5'), [], [], [], InPlace::pressed(ListHardware::RELEASE_PARTS, 'http://localhost/admin/hardware'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
         $this->assertCount(2, $this->api->callsTo('DELETE', $path));
-        $this->assertSame('The release was deleted.', session(AdminFeedback::DONE));
+        $this->assertNull(session(AdminFeedback::DONE));
     }
 
     public function test_update_offers_the_releases_of_its_type_the_highest_chosen_marks_going_back_and_sends_the_version_it_showed(): void
@@ -732,7 +732,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $sent = $this->api->callsTo('POST', '/api/v1/hardware/'.$id.'/installRelease');
         $this->assertSame(['releaseId' => A::id('r6'), 'softwareVersion' => '0.5.0'], $sent[0]['body']);
         $this->assertSame(self::TAG, $sent[0]['headers']['If-Match'] ?? null);
-        $this->assertSame('Update to 0.6.0 ordered for Front door.', session(AdminFeedback::DONE));
+        $this->assertSame('Update ordered', session(AdminFeedback::DONE));
     }
 
     public function test_an_update_refused_as_changed_since_is_drawn_again_with_the_version_the_piece_states_now(): void
@@ -797,7 +797,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         foreach (['high', 'same', 'stale', 'new', 'wall'] as $word) {
             $this->assertSame([], $this->api->callsTo('POST', '/api/v1/hardware/'.A::id($word).'/installRelease'), $word.' is not ordered.');
         }
-        $this->assertSame('Update ordered for 2 readers. 1 left out: it runs a higher version. Update it on its row to go back. 1 already runs 0.5.0.', session(AdminFeedback::DONE));
+        $this->assertSame('Updates ordered', session(AdminFeedback::DONE));
     }
 
     public function test_update_all_says_how_many_were_refused_with_the_first_refusal_in_the_form_which_stays_open(): void
@@ -928,7 +928,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->call($method, $path, ['etag' => self::TAG], [], [], InPlace::pressed(ShowHardware::DETAILS, $page))->assertNoContent();
         $this->api->answer('GET', '/api/v1/hardware/'.$piece['id'], 200, $piece);
         $read = $this->get($page, InPlace::read(ShowHardware::DETAILS))->assertOk();
-        $read->assertSee('data-mh-notice data-testid="done">'.$done.'</div>', false);
+        $read->assertDontSee('data-testid="done"', false);
 
         return (string) $read->getContent();
     }

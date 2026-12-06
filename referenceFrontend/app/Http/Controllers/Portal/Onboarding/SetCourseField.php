@@ -83,7 +83,7 @@ final readonly class SetCourseField
             return $this->outcome->refused($request, $set, 'setPersonCourseFields', $form, $backTo);
         }
 
-        return $this->outcome->done($request, $page, $confirmed ? 'Confirmed.' : 'Saved.');
+        return $this->outcome->done($request, $page, $confirmed ? 'Field confirmed' : 'Field saved');
     }
 
     /**

@@ -18,11 +18,11 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/payments/{paymentId}/companyReference`: give the payment company's own id for the charge
- * of a payment the import brought (docs/design.md PAY-10, D217, setPaymentCompanyReference), from the box
- * on the payment's page, so it can be given back from here. The server reads that charge from the payment
- * company and keeps the id only where it matches the payment; a refusal names what does not match, and
- * the page then offers to refund it at the company and record that here. The API asks a recent
- * reauthentication, so the dialog may be drawn over the payment's page. Back on that page,
+ * of a payment the import brought (docs/design.md PAY-10, D217, setPaymentCompanyReference), from its form
+ * ({@see ShowCompanyReferenceForm}), so it can be given back from here. The server reads that charge from the
+ * payment company and keeps the id only where it matches the payment; a refusal names what does not match,
+ * and goes back to the form, which then offers to refund it at the company and record that here. The API
+ * asks a recent reauthentication. Once saved, back on the payment's page,
  * where it was opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}), so its way back and its stepping stand.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
@@ -51,7 +51,8 @@ final readonly class SetCompanyReference
     public function __invoke(Request $request, string $paymentId): RedirectResponse
     {
         // Back to the page as it was opened, its way back and its stepping kept.
-        $backTo = $this->urls->route('admin.payments.show', ['paymentId' => $paymentId, ...OpenedFrom::keptOrSent($request)]);
+        $page = $this->urls->route('admin.payments.show', ['paymentId' => $paymentId, ...OpenedFrom::keptOrSent($request)]);
+        $backTo = $this->urls->route('admin.payments.companyReferenceForm', ['paymentId' => $paymentId, ...OpenedFrom::keptOrSent($request)]);
         if ($this->access->knownNotPermitted('setPaymentCompanyReference')) {
             return $this->outcome->notPermitted($request, ShowPayment::COMPANY_REFERENCE_FORM, $backTo);
         }
@@ -64,6 +65,6 @@ final readonly class SetCompanyReference
             return $this->outcome->refused($request, $set, 'setPaymentCompanyReference', ShowPayment::COMPANY_REFERENCE_FORM, $backTo, ['paymentId' => $paymentId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'The charge matches this payment, so it can be refunded from here.');
+        return $this->outcome->done($request, $page, 'Reference saved');
     }
 }

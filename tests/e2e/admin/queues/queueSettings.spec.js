@@ -36,7 +36,7 @@ test('a queue is given to a role and posts each new item, and is put back', asyn
         await form.getByRole('button', { name: 'Save' }).click();
 
         await expect(modal).toBeHidden();
-        await expect(page.getByTestId('notice').filter({ hasText: 'The list\'s settings were saved.' })).toBeVisible();
+        await expect(page.getByTestId('notice').filter({ hasText: 'Settings saved' })).toBeVisible();
         await expect(page.getByTestId('queueSettings-unreachable')).toContainText('Sends each new item');
         expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
         await expect(page).toHaveURL(/\/admin\/queues$/);

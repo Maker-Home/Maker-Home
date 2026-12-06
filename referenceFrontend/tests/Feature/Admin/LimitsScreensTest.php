@@ -78,7 +78,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/blockedAddresses', 201, A::blockedAddress('block', '198.51.100.0/24', 'Guessing passwords'));
 
         $this->post('/admin/limits/blocked', ['range' => '198.51.100.0/24', 'reason' => 'Guessing passwords', 'endsAt' => '2030-02-01T08:00'])
-            ->assertRedirect('/admin/limits/blocked')->assertSessionHas(AdminFeedback::DONE);
+            ->assertRedirect('/admin/limits/blocked')->assertSessionMissing(AdminFeedback::DONE);
         $this->assertSame(['range' => '198.51.100.0/24', 'reason' => 'Guessing passwords', 'endsAt' => '2030-02-01T08:00:00Z'], $this->api->callsTo('POST', '/api/v1/blockedAddresses')[0]['body']);
     }
 
@@ -103,7 +103,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/blockedAddresses/'.A::id('gone'), 404, A::refusal('notFound', 'There is no such block.'));
         $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([]));
 
-        $this->delete('/admin/limits/blocked/'.A::id('block'))->assertRedirect('/admin/limits/blocked')->assertSessionHas(AdminFeedback::DONE, 'The IP address was unblocked.');
+        $this->delete('/admin/limits/blocked/'.A::id('block'))->assertRedirect('/admin/limits/blocked')->assertSessionMissing(AdminFeedback::DONE);
         $this->assertBackWithRefusal($this->from('/admin/people')->delete('/admin/limits/blocked/'.A::id('gone')), '/admin/limits/blocked', 'There is no such block.');
     }
 
@@ -193,7 +193,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $html = (string) $this->get($page, InPlace::read('blockedList'))->assertOk()->getContent();
 
         $this->assertStringContainsString('Nothing is blocked.', InPlace::part($html, 'blockedList'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The IP address was unblocked.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_a_block_saved_in_the_modal_closes_into_the_list_with_the_block(): void
@@ -210,7 +210,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $list = InPlace::part($html, 'blockedList');
         $this->assertStringContainsString('<code>192.0.2.0/24</code>', $list);
         $this->assertStringContainsString('data-mh-target="blockedList"', $list);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The IP address is blocked.', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_unblock_is_drawn_disabled_inside_the_list_for_a_person_who_may_only_look(): void

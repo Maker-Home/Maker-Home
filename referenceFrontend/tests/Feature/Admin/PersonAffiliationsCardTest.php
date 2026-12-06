@@ -65,7 +65,7 @@ final class PersonAffiliationsCardTest extends AdminTestCase
         $this->api->answer('POST', self::PERSON.'/affiliations', 201, self::affiliation('AffilHoldsHoldsHolds01', '2099-06-14', true));
         $key = str_repeat('a', 32);
         $this->post(self::PAGE.'/affiliations', ['affiliationTypeId' => 'TypeStudentStudentSt01', 'runsOutOn' => '2099-06-14', 'idempotencyKey' => $key])
-            ->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'Affiliation recorded.');
+            ->assertRedirect('http://localhost'.self::PAGE)->assertSessionMissing('admin.done');
         $sent = $this->api->callsTo('POST', self::PERSON.'/affiliations');
         $this->assertSame([['affiliationTypeId' => 'TypeStudentStudentSt01', 'runsOutOn' => '2099-06-14']], array_column($sent, 'body'));
         $this->assertSame($key, $sent[0]['headers']['Idempotency-Key']);
@@ -80,7 +80,7 @@ final class PersonAffiliationsCardTest extends AdminTestCase
 
         $this->api->answer('POST', self::PERSON.'/affiliations/AffilHoldsHoldsHolds01/end', 200, self::affiliation('AffilHoldsHoldsHolds01', '2099-06-14', false, 'Left the school'));
         $this->post(self::PAGE.'/affiliations/AffilHoldsHoldsHolds01/end', ['reason' => 'Left the school', 'etag' => self::TAG])
-            ->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'Affiliation ended.');
+            ->assertRedirect('http://localhost'.self::PAGE)->assertSessionMissing('admin.done');
         $sent = $this->api->callsTo('POST', self::PERSON.'/affiliations/AffilHoldsHoldsHolds01/end');
         $this->assertSame([['reason' => 'Left the school']], array_column($sent, 'body'));
         $this->assertSame(self::TAG, $sent[0]['headers']['If-Match']);

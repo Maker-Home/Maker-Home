@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Controllers\Admin\Events\AddRegistration;
+use App\Http\Controllers\Admin\Events\CancelRegistrant;
 use App\Http\Controllers\Admin\Events\ShowEvent;
 use App\Http\Middleware\AnswerModal;
 use Carbon\CarbonImmutable;
@@ -156,7 +156,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/registrations', 201, ['registrations' => [], 'charge' => null]);
         $this->post('/admin/events/'.self::EVENT.'/registrations/'.A::id('found'), ['reason' => 'Teaches it next time.', 'charge' => 'invoice', 'idempotencyKey' => str_repeat('ab', 16)])
-            ->assertStatus(303)->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', AddRegistration::DONE);
+            ->assertStatus(303)->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionMissing('admin.done');
         $call = $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/registrations')[0];
         $this->assertSame(['personId' => A::id('found'), 'reason' => 'Teaches it next time.', 'withoutCharge' => false], $call['body']);
         $this->assertSame(str_repeat('ab', 16), $call['headers']['Idempotency-Key']);
@@ -177,7 +177,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 
         $search->assertSee('data-mh-modal-body data-mh-modal-stays', false)->assertSee('data-mh-modal data-mh-page data-testid="personFound"', false);
         $this->assertStringContainsString('Found Person', InPlace::part($html, 'registrantsList'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">'.AddRegistration::DONE.'</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_the_form_names_the_certifications_the_class_requires_that_the_person_does_not_hold(): void
@@ -229,7 +229,8 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 
         $this->post('/admin/events/'.self::EVENT.'/registrations/'.$id.'/cancellation', ['etag' => self::ROW_TAG, 'reason' => 'Asked by phone.', 'idempotencyKey' => str_repeat('ef', 16)])
             ->assertStatus(303)->assertRedirect('http://localhost/admin/events/'.self::EVENT)
-            ->assertSessionHas('admin.done', 'The registration is canceled. $20.00 is refunded to the card it was paid with.');
+            ->assertSessionHas('admin.done', 'Registration refunded');
+        $this->assertStringEndsWith(' is refunded to the card it was paid with.', (string) (session('admin.kept.'.CancelRegistrant::REFUNDED)['words'] ?? ''), 'The list drawn again says what is refunded and how.');
 
         $this->assertSame(['reason' => 'Asked by phone.'], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0]['body']);
     }

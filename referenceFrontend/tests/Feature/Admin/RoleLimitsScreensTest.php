@@ -179,7 +179,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
 
         foreach (array_keys($sent) as $value) {
             $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => (string) $value])
-                ->assertRedirect('/admin/roles/people/'.$personId)->assertSessionHas(AdminFeedback::DONE, 'The role was given.');
+                ->assertRedirect('/admin/roles/people/'.$personId)->assertSessionMissing(AdminFeedback::DONE);
         }
 
         $bodies = array_column($this->api->callsTo('POST', $path), 'body');
@@ -270,7 +270,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
 
         foreach ([$shown, '', 'area:'.A::id('loft')] as $chosen) {
             $this->from('/admin/roles/people/'.$personId.'/'.$holdingId.'/change')->patch('/admin/roles/people/'.$personId.'/'.$holdingId, ['limit' => $chosen, 'limitShown' => $shown, 'endsAt' => '', 'endsAtShown' => '', 'etag' => self::TAG])
-                ->assertRedirect('/admin/roles/people/'.$personId)->assertSessionHas(AdminFeedback::DONE, 'The role was saved.');
+                ->assertRedirect('/admin/roles/people/'.$personId)->assertSessionHas(AdminFeedback::DONE, 'Role saved');
         }
 
         $calls = $this->api->callsTo('PATCH', $path);
@@ -301,7 +301,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $html = (string) $this->get($page, InPlace::read(ShowPersonRoles::HELD))->assertOk()->getContent();
 
         $this->assertStringContainsString('Limited to the area Quarry loft', InPlace::part($html, 'rolesHeld'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The role was saved.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Role saved</div>', $html);
         $this->assertCount(1, $this->api->callsTo('PATCH', '/api/v1/people/'.$personId.'/givenRoles/'.$holdingId));
     }
 

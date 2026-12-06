@@ -41,6 +41,7 @@
     @else
         <x-card :title="$registration->person === null ? 'A seat at '.$registration->event->name : $registration->event->name" id="manageEventTitle" testid="manageRegistration">
             <p data-testid="manageState">{{ $stateWords }}</p>
+            <x-kept-line :of="\App\Http\Controllers\Portal\Registrations\Cancellations::REFUNDED" testid="refunded" />
             @if (\App\Http\Controllers\Portal\Registrations\RegistrationsReader::refundOwedWords($registration) !== null)
                 <p data-testid="manageRefundOwed">{{ \App\Http\Controllers\Portal\Registrations\RegistrationsReader::refundOwedWords($registration) }}</p>
             @endif

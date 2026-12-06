@@ -54,7 +54,7 @@ final readonly class LinkImportedRecord
             $answer,
             'linkImportedRecord',
             $page,
-            'The record is linked to the person. The next import updates their details from it.',
+            'Record linked',
             new ReauthenticationFor(['personId' => $personId], $request),
         );
     }

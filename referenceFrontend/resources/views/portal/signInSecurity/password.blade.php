@@ -20,6 +20,7 @@
         </x-slot:scripts>
     @endif
     <x-page-header title="Change your password" :back="route('portal.security.signIn')" back-label="How you sign in" />
+    <x-kept-line :of="\App\Services\Portal\SecurityForms::NEXT" testid="signInNext" />
     <section class="card" aria-labelledby="passwordTitle">
         <div class="card-header"><h2 class="card-title" id="passwordTitle">{{ $security->hasPassword ? 'A new password' : 'Set a password' }}</h2></div>
         <div class="card-body">

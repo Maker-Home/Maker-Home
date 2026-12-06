@@ -66,6 +66,6 @@ final readonly class RecordIdentityCheck
             return $this->outcome->refused($request, $check, 'recordIdentityCheck', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]), 'ID check recorded.');
+        return $this->outcome->done($request, $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]), 'ID check recorded');
     }
 }

@@ -45,8 +45,9 @@ final readonly class FormOutcome
     ) {}
 
     /**
-     * Go on to the next page of a flow, with nothing said: a step of a flow, such as the checkout page a
-     * press opens, or the page of a code to scan.
+     * Go on to another page, with nothing said, where the page is the whole answer: a step of a flow, such
+     * as the checkout page a press opens, or the page of a code to scan; the new record's page after a
+     * Create; the list after a Delete. The controller says why with `#[AnswersWith]`.
      *
      * @param  string  $to  The page's address.
      */
@@ -56,11 +57,35 @@ final readonly class FormOutcome
     }
 
     /**
-     * The action was done: back to a page that says so.
+     * The action was done and its result is in view: back to the page, with nothing said, where the part
+     * that holds the control pressed is drawn again and shows the result, as a switch that now reads
+     * Enabled, a mark that now reads Checked in, or a row added to or taken from a card
+     * (docs/codingStandards.md, Pages: a write that succeeds is answered once, where the person is looking).
+     *
+     * @param  Request  $request  The press's request.
+     * @param  string  $to  The page the press was made on.
+     * @param  string  $parts  The parts drawn again, as the press's form names them in its `data-mh-target`,
+     *                         one of them holding the control pressed and the result.
+     * @param  array<string, mixed>  $typed  What is put back in the page's forms, such as who was ticked on a
+     *                                       side drawn again; never a secret. Empty for nothing.
+     */
+    public function shown(Request $request, string $to, string $parts, array $typed = []): RedirectResponse
+    {
+        if ($typed !== []) {
+            $request->session()->flash('_old_input', $typed);
+        }
+
+        return new RedirectResponse($to, 303);
+    }
+
+    /**
+     * The action was done and the page looks as it did before, as after a Save of a form, or an act whose
+     * effect is elsewhere, as a message sent or a refund recorded: back to a page whose notice says so, in
+     * one short line, the thing then what happened, as "Item saved" (docs/codingStandards.md, Pages).
      *
      * @param  Request  $request  The form's request.
      * @param  string  $to  The page's address.
-     * @param  string  $done  What was done, for the person.
+     * @param  string  $done  What was done, two to four words with no full stop, as "Message sent".
      */
     public function done(Request $request, string $to, string $done): RedirectResponse
     {

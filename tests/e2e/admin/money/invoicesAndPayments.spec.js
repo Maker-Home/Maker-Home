@@ -101,7 +101,7 @@ for (const width of [null, NARROWEST]) {
         await modal.getByLabel('Refund date').fill(pastDay());
         await modal.getByLabel('Reason').fill('Handed back at the front desk.');
         await modal.getByRole('button', { name: 'Record the refund' }).click();
-        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The refund made outside the system is recorded.');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Refund recorded');
         await expect(page.getByTestId('refunded')).toHaveText('$10.00');
         await expect(page.getByTestId('refundRow')).toContainText('Handed back at the front desk.');
     });
@@ -120,7 +120,7 @@ test('a line is waived, an invoice raised by hand, the list steps through what i
     await modal.getByLabel('Reason').fill('Forgiven for helping at the open night.');
     await modal.getByRole('button', { name: 'Adjust the line' }).click();
     await answerReauthentication(page, admin);
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The amount is waived.');
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Amount waived');
     await expect(page.getByTestId('owed')).toHaveText('$7.00');
     await expect(page.getByTestId('adjustment')).toContainText('Waived $15.00');
 

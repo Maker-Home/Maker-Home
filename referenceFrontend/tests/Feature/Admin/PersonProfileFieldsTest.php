@@ -58,7 +58,7 @@ final class PersonProfileFieldsTest extends AdminTestCase
         $this->patch(self::PAGE, [
             'displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person', 'profileFields' => ['pronouns' => self::text('they/them'), 'skills' => self::text('Welding'), 'tshirt' => self::text('')]],
             'profileFields' => ['pronouns' => self::text(''), 'skills' => self::text('Welding'), 'tshirt' => self::text('Large')], 'etag' => self::PERSON_TAG,
-        ])->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'The details were saved.');
+        ])->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'Person saved');
 
         $this->assertSame(['PATCH '.self::PERSON, 'PUT '.self::PERSON.'/profileFields'], array_values(array_filter(array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls), static fn (string $call): bool => ! str_starts_with($call, 'GET '))));
         $this->assertSame([['values' => [['fieldKey' => 'pronouns', 'value' => null], ['fieldKey' => 'tshirt', 'value' => 'Large']]]], array_column($this->api->callsTo('PUT', self::PERSON.'/profileFields'), 'body'));

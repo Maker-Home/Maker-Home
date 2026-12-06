@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Admin\Certifications;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -20,6 +22,7 @@ use Illuminate\Http\Request;
  * no change and is granted to nobody. One still required by a tool or an area is refused in the API's
  * words, shown on its page beside Delete. Back to the list.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class DeleteCertification
 {
     /** The form's name on its page. */
@@ -56,6 +59,6 @@ final readonly class DeleteCertification
             return $this->outcome->refused($request, $deleted, 'deleteCertification', self::FORM, $backTo, ['certificationId' => $certificationId]);
         }
 
-        return $this->answers->done($this->urls->route('admin.certifications.index'), $deleted->name.' deleted. It is kept on record with its holdings and is granted to nobody.');
+        return $this->answers->to($this->urls->route('admin.certifications.index'));
     }
 }

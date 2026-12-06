@@ -146,7 +146,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
         $this->assertSame([], $call['body']);
         $this->assertSame(str_repeat('a', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->scriptPage(self::request(['state' => 'approved', 'decidedBy' => A::personSummary('admin', 'Sample Admin'), 'decidedAt' => self::at('-1 minute')]));
-        $this->get(self::page())->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Request approved')->assertSeeTextInOrder(['Approved', 'By Sample Admin']);
+        $this->get(self::page())->assertOk()->assertDontSee('data-testid="done"', false)->assertSeeTextInOrder(['Approved', 'By Sample Admin']);
     }
 
     public function test_approve_and_declines_save_act_in_place_redrawing_the_head_and_the_body_as_decided(): void
@@ -164,7 +164,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
         $parts = InPlace::parts($html, ShowChangeRequest::WHOLE);
         $this->assertStringNotContainsString('data-testid="approveForm"', $parts['requestHead'], 'A decided request offers nothing.');
         $this->assertStringContainsString('data-testid="requestDecided"', $parts['requestBody']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Request approved</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $this->call('POST', self::page('/decline'), ['etag' => self::ROW_TAG, 'idempotencyKey' => str_repeat('c', 32), 'reason' => 'Booked.'], [], [], InPlace::fromModal(self::page()))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::page());

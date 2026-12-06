@@ -81,8 +81,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
             'name="_method" value="DELETE"', 'Discount code applied', '>Remove</button>',
             'name="'.MemberSide::SHOWN_FIELD.'" value="12000 USD"', 'Register and pay $120.00']);
         $this->assertStringNotContainsString(self::CODE, $side, 'An applied code is never drawn back.');
-        $this->assertStringNotContainsString(DiscountCodeWords::APPLIED, $side, 'What the press did is said once, as the notice.');
-        $this->assertStringContainsString('data-mh-notice data-testid="done">'.DiscountCodeWords::APPLIED, $this->page, 'What the press did is the page\'s notice.');
+        $this->assertStringNotContainsString('data-testid="done"', $this->page, 'The side drawn again shows what the press did: nothing more is said.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations'), 'Apply charges nothing.');
     }
 
@@ -114,7 +113,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
         $side = $this->drawn($answer, $inPlace);
         $this->assertSame(['type' => 'classSeat', 'thingId' => $this->eventId], $this->api->callsTo('POST', '/api/v1/quotePrice')[0]['body']);
         $this->assertInOrder($side, ['>Discount code</label>', '>Apply</button>', 'Register and pay $160.00']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">'.DiscountCodeWords::REMOVED, $this->page, 'What the press did is the page\'s notice.');
+        $this->assertStringNotContainsString('data-testid="done"', $this->page, 'The side drawn again shows what the press did: nothing more is said.');
         $this->assertNull($this->choices()->code($this->eventId));
     }
 

@@ -136,6 +136,7 @@ final readonly class SecondFactorStepPage
     {
         return match ($refusal->knownCode()) {
             RefusalCode::Malformed => 422,
+            RefusalCode::NotFound => 404,
             RefusalCode::PermissionMissing => 403,
             RefusalCode::SignInRanOut => 409,
             RefusalCode::OverLimit => 429,

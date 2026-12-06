@@ -21,7 +21,6 @@ use App\ApiClient\SetEventLinksRequest;
 use App\ApiClient\SetEventMeetingsRequest;
 use App\Http\Controllers\Admin\InstructorPay\PayArrangementInput;
 use App\Http\Controllers\Admin\Store\ListedItemsChoice;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
@@ -114,7 +113,6 @@ final readonly class ChangeEvent
      * @param  OrganizationTime  $time  Gives the organization's currency, and reads the times typed.
      * @param  UrlGenerator  $urls  The event's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  The refusal of a later call, for the form's page.
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the picture chosen.
      * @param  EventTaxClasses  $taxClasses  The tax class of the event's own lines.
@@ -125,7 +123,6 @@ final readonly class ChangeEvent
         private OrganizationTime $time,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private FileUploads $uploads,
         private EventTaxClasses $taxClasses,
@@ -207,7 +204,7 @@ final readonly class ChangeEvent
             if ($refused !== null) {
                 $back = $save->refusedAfterSaving($request, $this->outcome, $this->refusals->forPerson(EventTaxClasses::onItsField($refused, $chosen['line'], $chosen['level']), 'setEventTaxClass'), self::FORM, $form)
                     ?? $this->taxClasses->refusedOnForm($request, $refused, $chosen['line'], $eventId, self::FORM, $form, $chosen['level']);
-                $picture->chooseAgain($this->feedback, self::FORM);
+                $picture->chooseAgain($this->outcome, self::FORM);
 
                 return $back;
             }
@@ -247,16 +244,10 @@ final readonly class ChangeEvent
         $sent = $general ? $picture->sendPicture($eventId, $save->etag(), $this->api, $this->refusals) : null;
         if ($sent instanceof ShownRefusal) {
             $this->keepTimesSaved($timesSaved);
-            $back = $save->fileRefusedAfterSaving($request, $this->outcome, $sent, self::FORM, $form);
-            if ($back === null) {
-                $this->feedback->refused($sent, self::FORM);
-                if ($repeat !== null) {
-                    // The rule chosen was not sent: it is drawn again as typed.
-                    $request->flashExcept(['_token', RecordTags::FIELD]);
-                }
-            }
 
-            return $back ?? new RedirectResponse($form, 303);
+            // Where the rule chosen was not sent, it is drawn again as typed.
+            return $save->fileRefusedAfterSaving($request, $this->outcome, $sent, self::FORM, $form)
+                ?? $this->outcome->refusedShown($request, $sent, self::FORM, $form, $repeat !== null ? null : [], [RecordTags::FIELD]);
         }
         if (is_string($sent)) {
             // The picture's answer carries no tag the save needs: the repeat, which follows it, takes none.
@@ -277,15 +268,9 @@ final readonly class ChangeEvent
             $repeated = $made instanceof RepeatedEvents ? self::repeated($repeat, $made) : null;
         }
 
-        $range = $input->range();
-        $several = ($change !== null || $meetings !== null || $links !== null) && in_array($range, [EventRange::ThisAndFollowing, EventRange::AllEvents], true);
-        $words = match (true) {
-            $several => 'The events were changed.',
-            $lines !== [] || $meetings !== null || $change !== null || $links !== null || $pay !== null => 'The event was changed.',
-            default => $sent,
-        };
+        $saved = $lines !== [] || $meetings !== null || $change !== null || $links !== null || $pay !== null || $sent !== null || $repeated !== null;
 
-        return $this->outcome->done($request, $page, trim(($words ?? '').' '.($repeated ?? '')) ?: 'Nothing was changed.');
+        return $this->outcome->done($request, $page, $saved ? 'Event saved' : 'Nothing changed');
     }
 
     /**
@@ -502,7 +487,7 @@ final readonly class ChangeEvent
     private function unsendable(Request $request, Refusal $refused, string $operation, string $form, ?EventPictureInput $picture): RedirectResponse
     {
         $back = $this->outcome->refused($request, $refused, $operation, self::FORM, $form);
-        $picture?->chooseAgain($this->feedback, self::FORM);
+        $picture?->chooseAgain($this->outcome, self::FORM);
 
         return $back;
     }
@@ -527,7 +512,7 @@ final readonly class ChangeEvent
         $this->keepTimesSaved($timesSaved);
         $back = $save->refusedAfterSaving($request, $this->outcome, $this->refusals->forPerson($refused, $operation), self::FORM, $form)
             ?? $this->outcome->refused($request, $refused, $operation, self::FORM, $form);
-        $picture?->chooseAgain($this->feedback, self::FORM);
+        $picture?->chooseAgain($this->outcome, self::FORM);
 
         return $back;
     }
@@ -542,7 +527,7 @@ final readonly class ChangeEvent
     private function keepTimesSaved(?string $timesSaved): void
     {
         if ($timesSaved !== null) {
-            $this->feedback->keep(self::TIMES_SAVED, ['saved' => '1', 'words' => $timesSaved]);
+            $this->outcome->keep(self::TIMES_SAVED, ['saved' => '1', 'words' => $timesSaved]);
         }
     }
 

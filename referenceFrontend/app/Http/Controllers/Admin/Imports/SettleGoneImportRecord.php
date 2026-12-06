@@ -68,11 +68,11 @@ final readonly class SettleGoneImportRecord
             $type === ImportLineType::Memberships && $endsOn !== null ? $endsOn : Omitted::Field,
         );
 
-        return $this->answers->settle(
+        return $this->answers->settleShown(
             $this->api->settleGoneImportRecord($body),
             'settleGoneImportRecord',
             $page,
-            'The record is marked as resolved. It is off the list and out of the counts.',
+            ShowImportRun::RECORDS,
             new ReauthenticationFor([], $request),
             $typed,
         );

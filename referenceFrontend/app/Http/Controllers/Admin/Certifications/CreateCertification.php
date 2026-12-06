@@ -8,8 +8,10 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CreateCertificationRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -27,6 +29,7 @@ use Illuminate\Http\Request;
  * refusal comes back to the new certification's page with what was typed. A press of "+ Add requirement" or a
  * row's Remove sent with script off saves nothing and draws the page again with one row more or less.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class CreateCertification
 {
     /** The form's name on the certification's page and on a new one's, as its refusal names it. */
@@ -88,6 +91,6 @@ final readonly class CreateCertification
             return $this->outcome->refused($request, $saved, 'createCertification', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.certifications.show', ['certificationId' => $saved->id]), $saved->name.' defined.');
+        return $this->outcome->to($this->urls->route('admin.certifications.show', ['certificationId' => $saved->id]));
     }
 }

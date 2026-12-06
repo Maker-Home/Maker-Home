@@ -114,7 +114,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
         $answer = $this->delete('/admin/sessions/'.A::id('phone'));
 
-        $answer->assertRedirect('/admin/sessions')->assertSessionHas(AdminFeedback::DONE);
+        $answer->assertRedirect('/admin/sessions')->assertSessionMissing(AdminFeedback::DONE);
         $answer->assertSessionHas(SessionSignInStore::GRANT);
     }
 
@@ -178,7 +178,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $path = '/api/v1/people/'.$this->personId.'/personalTokens/'.A::id('script');
         $this->api->answer('DELETE', $path, 204);
 
-        $this->delete('/admin/sessions/personalTokens/'.A::id('script'))->assertRedirect('/admin/sessions')->assertSessionHas(AdminFeedback::DONE, 'The token was revoked. It no longer works.');
+        $this->delete('/admin/sessions/personalTokens/'.A::id('script'))->assertRedirect('/admin/sessions')->assertSessionMissing(AdminFeedback::DONE);
         $this->assertCount(1, $this->api->callsTo('DELETE', $path));
     }
 
@@ -190,7 +190,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
         $answer = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/secondFactors/reset', 204, null, $page, 'POST', '/admin/sessions/secondFactorResets/'.$personId, [], 'resetSecondFactor', ['personId' => $personId]);
 
-        $answer->assertRedirect('http://localhost'.$page)->assertSessionHas(AdminFeedback::DONE);
+        $answer->assertRedirect('http://localhost'.$page)->assertSessionMissing(AdminFeedback::DONE);
     }
 
     public function test_resetting_ones_own_second_factor_shows_the_apis_refusal_on_ones_own_page(): void
@@ -242,9 +242,9 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#action="http://localhost/admin/sessions"\s*data-mh-sign-out(="")?\s*>#', $page, 'Sign out everywhere is marked a sign-out.');
         $this->assertMatchesRegularExpression('#novalidate(="")? data-mh-shown-once(="")? data-testid="makeTokenForm"#', $page, 'Making a token shows its secret once, on a page of its own.');
         $this->assertStringNotContainsString('A browser on a phone', InPlace::part($ended, 'sessionsList'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">That device is signed out.</div>', $ended);
+        $this->assertStringNotContainsString('data-testid="done"', $ended);
         $this->assertStringContainsString('data-testid="noTokens"', InPlace::part($revoked, 'tokensList'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The token was revoked. It no longer works.</div>', $revoked);
+        $this->assertStringNotContainsString('data-testid="done"', $revoked);
         $this->assertCount(1, $this->api->callsTo('DELETE', $sessions.'/'.A::id('phone')), 'The device is signed out once.');
         $this->assertCount(1, $this->api->callsTo('DELETE', $tokens.'/'.A::id('script')), 'The token is revoked once.');
     }

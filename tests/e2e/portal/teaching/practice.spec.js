@@ -88,7 +88,7 @@ test.describe('at 360 pixels', () => {
         await page.getByTestId('waitingGroup').getByRole('link', { name: 'More for Person yet to sign' }).click();
         await expect(page.getByTestId('modalDialog')).toContainText('Send to p•••@e•••.com');
         await page.getByTestId('modalDialog').getByRole('button', { name: 'Send' }).click();
-        await expect(page.getByTestId('notice').filter({ hasText: 'Link sent.' })).toBeVisible();
+        await expect(page.getByTestId('notice').filter({ hasText: 'Link sent' })).toBeVisible();
         await expect(page.getByTestId('waitingGroup')).toContainText('Link sent to p•••@e•••.com at');
         await page.getByTestId('waitingGroup').getByRole('link', { name: 'More for Person yet to sign' }).click();
         await page.getByTestId('modalDialog').getByRole('button', { name: 'They signed it' }).click();

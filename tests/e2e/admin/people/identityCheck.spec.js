@@ -31,7 +31,7 @@ test('an ID check is recorded from the card in the modal and locks the legal nam
     });
     await modal.getByRole('button', { name: 'Record' }).click();
 
-    await expect(page.getByTestId('notice').filter({ hasText: 'ID check recorded.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'ID check recorded' })).toBeVisible();
     expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
     await expect(card.getByTestId('newestCheck')).toContainText('Passport');
     await expect(card.getByTestId('legalNameLocked')).toBeVisible();

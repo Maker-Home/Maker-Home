@@ -53,6 +53,6 @@ final readonly class PublishEvent
             return $this->outcome->refused($request, $published, 'publishEvent', ShowEvent::PUBLISH_FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, 'The event was published. It is on the calendar now.');
+        return $this->outcome->done($request, $page, 'Event published');
     }
 }

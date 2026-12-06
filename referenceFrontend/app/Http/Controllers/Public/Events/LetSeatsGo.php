@@ -51,7 +51,7 @@ final readonly class LetSeatsGo
         $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
         $secret = $this->held->secretOf($eventId, $purchaseId);
         if ($secret === null) {
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->shown($request, $backTo, NonmemberSide::PART);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -62,10 +62,10 @@ final readonly class LetSeatsGo
             return $this->outcome->refused($request, $canceled, 'cancelPurchase', NonmemberSide::HELD_FORM, $backTo);
         }
         if ($canceled->state !== PurchaseState::Canceled) {
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->shown($request, $backTo, NonmemberSide::PART);
         }
         $this->held->forget($eventId);
 
-        return $this->outcome->done($request, $backTo, NonmemberSide::LET_GO);
+        return $this->outcome->shown($request, $backTo, NonmemberSide::PART);
     }
 }

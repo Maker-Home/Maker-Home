@@ -54,6 +54,6 @@ final readonly class RetireAnnouncement
             return $this->outcome->refused($request, $retired, 'retireAnnouncement', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, 'Retired.');
+        return $this->outcome->shown($request, $page, ShowAnnouncement::WHOLE);
     }
 }

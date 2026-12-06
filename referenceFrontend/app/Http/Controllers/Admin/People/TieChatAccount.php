@@ -60,6 +60,6 @@ final readonly class TieChatAccount
             return $this->outcome->refused($request, $tied, 'tieChatAccount', ShowLinkChatAccount::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->pages->messages($personId, OpenedFrom::keptOrSent($request)), 'The chat account was linked.');
+        return $this->outcome->shown($request, $this->pages->messages($personId, OpenedFrom::keptOrSent($request)), PersonMessagesReader::CHANNELS);
     }
 }

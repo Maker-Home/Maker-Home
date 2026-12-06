@@ -54,6 +54,6 @@ final readonly class ClearNoShowExcuse
             return $this->outcome->refused($request, $cleared, 'clearNoShowExcuse', NoShowForms::clearExcuse($eventRegistrationId), $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'Excuse cleared');
+        return $this->outcome->shown($request, $backTo, NoShowHistory::PART);
     }
 }

@@ -288,7 +288,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $call = $this->api->callsTo('POST', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions')[0];
         $this->assertSame(['title' => 'Sample liability waiver', 'body' => 'New words.'], $call['body']);
         $this->assertSame(str_repeat('k', 32), $call['headers']['Idempotency-Key'] ?? null);
-        $this->assertSame('Version 4 of Sample liability waiver is published. Everyone who signed an earlier version stays current.', session('admin.done'));
+        $this->assertSame('Version published', session('admin.done'));
     }
 
     public function test_publishing_ticked_with_a_day_sends_it_and_says_by_when_everyone_must_sign(): void
@@ -301,7 +301,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
             ->assertRedirect(self::page());
 
         $this->assertSame(['title' => 'Sample liability waiver', 'body' => 'New words.', 'signAgainBy' => '2030-02-01'], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions')[0]['body']);
-        $this->assertSame('Version 4 of Sample liability waiver is published. Everyone who signed an earlier version must sign it by 1 Feb 2030.', session('admin.done'));
+        $this->assertSame('Version published', session('admin.done'));
     }
 
     public function test_publishing_ticked_with_no_day_sends_nothing_and_asks_for_the_day_and_a_refused_day_is_drawn_at_its_field_with_the_tick_put_back(): void

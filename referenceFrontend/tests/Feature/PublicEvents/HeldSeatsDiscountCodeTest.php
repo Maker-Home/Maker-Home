@@ -78,7 +78,7 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
         $side = InPlace::part($html, NonmemberSide::PART);
         $this->assertInOrder($side, [NonmemberSide::HELD_TITLE, '$25.00', 'A seat', '$35.00', 'data-testid="priceAdjustment"', 'Spring sample code', '-$10.00',
             'name="_method" value="DELETE"', 'Discount code applied', '>Remove</button>', '>Pay $25.00</button>']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">'.DiscountCodeWords::APPLIED, $html, 'What the press did is the page\'s notice.');
+        $this->assertStringNotContainsString('data-testid="done"', $html, 'The price drawn again shows what the press did: nothing more is said.');
         $this->assertStringNotContainsString('data-testid="eventNonmemberDone"', $side, 'What the press did is said once, as the notice.');
         $this->assertStringNotContainsString(self::SECRET, $html, 'The page never holds the secret.');
         $this->assertStringNotContainsString(self::CODE, $html, 'An applied code is never drawn back.');
@@ -97,7 +97,7 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
         $html = $this->drawn($answer, $inPlace);
         $side = InPlace::part($html, NonmemberSide::PART);
         $this->assertInOrder($side, ['$35.00', '>Discount code</label>', '>Apply</button>', '>Pay $35.00</button>']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">'.DiscountCodeWords::REMOVED, $html, 'What the press did is the page\'s notice.');
+        $this->assertStringNotContainsString('data-testid="done"', $html, 'The price drawn again shows what the press did: nothing more is said.');
         $this->assertStringNotContainsString('priceAdjustment', $side);
         $this->assertStringNotContainsString(self::SECRET, $html);
     }

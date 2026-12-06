@@ -57,6 +57,6 @@ final readonly class RemoveAuthenticator
             return $this->outcome->refused($request, $removed, 'removeAuthenticator', self::FORM, $backTo, ['personId' => $token->person->id, 'authenticatorId' => $authenticatorId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'The app was removed. Its codes no longer work.');
+        return $this->outcome->done($request, $backTo, 'Authenticator removed');
     }
 }

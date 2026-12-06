@@ -82,7 +82,6 @@ final readonly class SettleRefund
 
         $page = $this->urls->route('admin.refundOrders.show', ['refundOrderId' => $refundOrderId, ...OpenedFrom::keptOrSent($request)]);
 
-        return $this->outcome->done($request, $page,
-            $givenBack ? 'The refund is recorded as completed.' : 'The refund is recorded as not completed. That part of the payment can be refunded again.');
+        return $this->outcome->done($request, $page, 'Refund settled');
     }
 }

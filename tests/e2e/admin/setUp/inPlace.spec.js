@@ -63,7 +63,7 @@ test('a key saved on its page redraws its form in place', async ({ page, request
     await page.getByLabel('Warn if not used for (seconds)').fill('900');
     await page.getByTestId('recordHead').getByTestId('save').click();
 
-    await expect(page.getByTestId('notice').filter({ hasText: 'The key was changed.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Key saved' })).toBeVisible();
     await expect(page.getByLabel('Warn if not used for (seconds)')).toHaveValue('900');
     expect(await notLoaded(page)).toBe(true);
 });

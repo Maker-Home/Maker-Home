@@ -111,7 +111,7 @@ final readonly class RecordPaperSignature
         }
         $person = $this->urls->route('admin.people.show', ['personId' => $personId, ...$fromList]);
         if (! $withScan) {
-            return $this->outcome->done($request, $person, 'The paper signature was recorded.');
+            return $this->outcome->done($request, $person, 'Paper signature recorded');
         }
         foreach ($signatures->items as $signature) {
             $kept = $this->api->setSignatureScan($signature->id, $scan->bytes, $signature->etag);
@@ -120,7 +120,7 @@ final readonly class RecordPaperSignature
             }
         }
 
-        return $this->outcome->done($request, $person, 'The paper signature was recorded with its scan.');
+        return $this->outcome->done($request, $person, 'Paper signature recorded');
     }
 
     /**

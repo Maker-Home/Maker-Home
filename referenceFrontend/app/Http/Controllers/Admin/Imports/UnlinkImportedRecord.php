@@ -48,11 +48,11 @@ final readonly class UnlinkImportedRecord
         $cursor = FormInput::sent($request, ShowImportRun::CURSOR);
         $sourceReference = FormInput::sent($request, ShowImportRun::RECORD);
 
-        return $this->answers->settle(
+        return $this->answers->settleShown(
             $this->api->unlinkImportedRecord($personId, $pluginId),
             'unlinkImportedRecord',
             $this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $importRunId, ...($cursor === null || $cursor === '' ? [] : [ShowImportRun::CURSOR => $cursor])]),
-            'The link was undone. The person\'s details stay as they are, and later imports no longer update them.',
+            ShowImportRun::RECORDS,
             new ReauthenticationFor(['personId' => $personId, 'pluginId' => $pluginId], $request),
             $sourceReference === null ? [] : [ShowImportRun::RECORD => $sourceReference],
         );

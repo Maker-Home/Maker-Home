@@ -9,7 +9,6 @@ use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetPurchaseDonationRequest;
 use App\ApiClient\SetPurchaseDonationRequestAmount;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Purchases\DonationLine;
 use App\Support\Admin\RecordTags;
@@ -36,7 +35,6 @@ final readonly class SetEventPurchaseDonation
      * @param  HeldPurchases  $held  The purchase's secret.
      * @param  DonationLine  $donations  What the press chose.
      * @param  FormOutcome  $outcome  Back to the event's page.
-     * @param  AdminFeedback  $feedback  Where a choice that cannot be read is kept for the page.
      * @param  UrlGenerator  $urls  The event's page.
      */
     public function __construct(
@@ -44,7 +42,6 @@ final readonly class SetEventPurchaseDonation
         private HeldPurchases $held,
         private DonationLine $donations,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
 
@@ -60,14 +57,11 @@ final readonly class SetEventPurchaseDonation
         $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
         $secret = $this->held->secretOf($eventId, $purchaseId);
         if ($secret === null) {
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->shown($request, $backTo, NonmemberSide::PART);
         }
         $chosen = $this->donations->chosen($request);
         if ($chosen instanceof ShownRefusal) {
-            $this->feedback->refused($chosen, NonmemberSide::DONATION_FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
+            return $this->outcome->refusedShown($request, $chosen, NonmemberSide::DONATION_FORM, $backTo);
         }
         $amount = $chosen['amount'] === null || $chosen['currency'] === null ? Omitted::Field : new SetPurchaseDonationRequestAmount($chosen['amount'], $chosen['currency']);
         $etag = RecordTags::sent($request);
@@ -79,6 +73,6 @@ final readonly class SetEventPurchaseDonation
             return $this->outcome->refused($request, $set, 'setPurchaseDonation', NonmemberSide::DONATION_FORM, $backTo);
         }
 
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->shown($request, $backTo, NonmemberSide::PART);
     }
 }

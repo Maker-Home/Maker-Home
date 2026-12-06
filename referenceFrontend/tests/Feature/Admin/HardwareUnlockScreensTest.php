@@ -67,7 +67,7 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
         $answer = $this->sendThroughReauthentication('POST', '/api/v1/hardware/'.$id.'/unlock', 200, $done, '/admin/hardware/unlock?hardwareId='.$id, 'POST', '/admin/hardware/unlock', ['hardwareId' => $id, 'fixed' => $id, 'hours' => '1', 'minutes' => '30', 'etag' => [$id => $piece['etag']]], 'unlockHardware', ['hardwareId' => $id]);
 
         $answer->assertRedirect('/admin/hardware/'.$id);
-        $this->assertStringStartsWith('Front reader is unlocked until ', (string) session(AdminFeedback::DONE));
+        $this->assertNull(session(AdminFeedback::DONE), 'The card drawn again shows it unlocked: nothing more is said.');
         $sent = $this->api->callsTo('POST', '/api/v1/hardware/'.$id.'/unlock');
         $this->assertSame(['seconds' => 5400], $sent[1]['body']);
         $this->assertSame($piece['etag'], $sent[1]['headers']['If-Match'] ?? null);
@@ -90,7 +90,7 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
         $page->assertSee('data-testid="lockHardware"', false);
         $this->api->answer('POST', '/api/v1/hardware/'.A::id('front').'/lock', 200, ['unlockedFor' => ['id' => A::id('class'), 'etag' => '"r1"', 'name' => 'Laser basics'], 'unlockedUntil' => $this->at('+20 minutes')] + $this->piece('front', 'Front reader'));
         $this->from('/admin/hardware/'.A::id('front'))->delete('/admin/hardware/'.A::id('front').'/unlock', ['etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"'])
-            ->assertRedirect('/admin/hardware/'.A::id('front'))->assertSessionHas(AdminFeedback::DONE, 'Front reader is locked. Laser basics still keeps it unlocked.');
+            ->assertRedirect('/admin/hardware/'.A::id('front'))->assertSessionMissing(AdminFeedback::DONE);
     }
 
     public function test_unlock_and_lock_keep_where_the_pieces_page_was_opened_from(): void

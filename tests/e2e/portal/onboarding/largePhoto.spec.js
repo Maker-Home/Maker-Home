@@ -33,6 +33,6 @@ test('a phone\'s photo is made smaller before it is sent, and is saved', async (
     ]);
 
     expect(sending.postDataBuffer().length, 'what is sent is a fraction of the photo').toBeLessThan(1_000_000);
-    await expect(page.getByTestId('notices')).toContainText('Photo saved.');
+    await expect(page.getByTestId('notices')).toContainText('Photo saved');
     await expect(page.getByTestId('onboardingPicture')).toBeVisible();
 });

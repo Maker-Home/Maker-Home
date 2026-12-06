@@ -41,7 +41,7 @@ final readonly class PayWithSavedMethod
     public const string SHOWN = 'shown';
 
     /** What the Billing page says where the member's credit paid the invoice in full. */
-    public const string PAID_WITH_CREDIT = 'Paid with your credit. Nothing was charged to your card.';
+    public const string PAID_WITH_CREDIT = 'Invoice paid';
 
     /**
      * @param  ApiClient  $api  The API.

@@ -144,7 +144,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->api->answer('PATCH', self::VIEWS.'/'.self::MINE, 200, self::savedView(self::MINE, 'Mine', ['standing' => 'grace'], 'displayName', true));
         $this->api->answer('PATCH', self::VIEWS.'/'.self::MINE, 200, self::savedView(self::MINE, 'Mine', ['planId' => 'PlanPlanPlanPlanPlan01'], null, true));
         $this->patch('/admin/listViews/'.self::MINE.'/filters', ['etag' => self::TAG, 'from' => '/admin/people?standing=grace&savedMethod=none&sort=displayName&view='.self::MINE])
-            ->assertRedirect(self::LIST.'?standing=grace&savedMethod=none&sort=displayName&view='.self::MINE)->assertSessionHas(AdminFeedback::DONE, 'The view was saved.');
+            ->assertRedirect(self::LIST.'?standing=grace&savedMethod=none&sort=displayName&view='.self::MINE)->assertSessionHas(AdminFeedback::DONE, 'View saved');
         $this->patch('/admin/listViews/'.self::MINE.'/filters', ['etag' => self::TAG, 'from' => '/admin/people?planId=PlanPlanPlanPlanPlan01'])->assertRedirect(self::LIST.'?planId=PlanPlanPlanPlanPlan01');
 
         $this->assertSame([
@@ -169,7 +169,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->api->answer('POST', self::VIEWS, 201, self::savedView(self::MINE, 'Lapsed Adas', ['standing' => 'lapsed', 'suspended' => 'true', 'search' => 'ada'], '-displayName', true));
         $sent = $this->post('/admin/listViews', ['name' => 'Lapsed Adas', 'shared' => '1', 'from' => $address, 'idempotencyKey' => str_repeat('a', 32)]);
 
-        $sent->assertRedirect(self::LIST.'?search=ada&standing=lapsed&suspended=yes&sort=-displayName&view='.self::MINE)->assertSessionHas(AdminFeedback::DONE, 'The view was saved.');
+        $sent->assertRedirect(self::LIST.'?search=ada&standing=lapsed&suspended=yes&sort=-displayName&view='.self::MINE)->assertSessionHas(AdminFeedback::DONE, 'View saved');
         $call = $this->api->callsTo('POST', self::VIEWS)[0];
         $this->assertSame(['reportKey' => 'peopleList', 'name' => 'Lapsed Adas', 'shared' => true, 'sort' => '-displayName', 'parameters' => ['search' => 'ada', 'standing' => 'lapsed', 'suspended' => 'true']], $call['body']);
         $this->assertSame(str_repeat('a', 32), $call['headers']['Idempotency-Key']);
@@ -198,7 +198,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $sent = $this->delete('/admin/listViews/'.self::MINE, ['etag' => self::TAG, 'from' => '/admin/people?standing=lapsed&view='.self::MINE]);
 
         $sent->assertRedirect(self::LIST.'?standing=lapsed');
-        $this->get('/admin/people?standing=lapsed')->assertOk()->assertSee('The view was deleted.');
+        $this->get('/admin/people?standing=lapsed')->assertOk()->assertDontSee('data-testid="done"', false);
     }
 
     public function test_save_as_new_view_not_shared_and_with_no_order_sends_so(): void
@@ -234,8 +234,8 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->api->answer('PATCH', self::VIEWS.'/'.self::MINE, 200, self::savedView(self::MINE, 'Mine', ['standing' => 'lapsed'], null, true, null, false));
 
         $this->patch('/admin/listViews/'.self::MINE.'/sharing', ['etag' => self::TAG, 'shared' => '1', 'from' => '/admin/people?standing=lapsed&view='.self::MINE])
-            ->assertRedirect(self::LIST.'?standing=lapsed&view='.self::MINE)->assertSessionHas(AdminFeedback::DONE, 'The view is shared.');
-        $this->patch('/admin/listViews/'.self::MINE.'/sharing', ['etag' => self::TAG, 'shared' => '0', 'from' => '/admin/people'])->assertSessionHas(AdminFeedback::DONE, 'The view is no longer shared.');
+            ->assertRedirect(self::LIST.'?standing=lapsed&view='.self::MINE)->assertSessionMissing(AdminFeedback::DONE);
+        $this->patch('/admin/listViews/'.self::MINE.'/sharing', ['etag' => self::TAG, 'shared' => '0', 'from' => '/admin/people'])->assertSessionMissing(AdminFeedback::DONE);
 
         $this->assertSame([['shared' => true], ['shared' => false]], array_column($this->api->callsTo('PATCH', self::VIEWS.'/'.self::MINE), 'body'));
     }
@@ -287,7 +287,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->api->answer('DELETE', self::VIEWS.'/'.self::MINE, 204);
 
         $this->delete('/admin/listViews/'.self::MINE, ['etag' => self::TAG, 'from' => '/admin/people?standing=lapsed'])
-            ->assertRedirect(self::LIST.'?standing=lapsed')->assertSessionHas(AdminFeedback::DONE, 'The view was deleted.');
+            ->assertRedirect(self::LIST.'?standing=lapsed')->assertSessionMissing(AdminFeedback::DONE);
 
         $this->assertCount(1, $this->api->callsTo('DELETE', self::VIEWS.'/'.self::MINE));
     }

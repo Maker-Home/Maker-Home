@@ -65,6 +65,6 @@ final readonly class RecordIdentityCheck
             return $this->outcome->refused($request, $check, 'recordIdentityCheck', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]), 'ID check recorded.');
+        return $this->outcome->shown($request, $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]), ShowPerson::IDENTITY);
     }
 }

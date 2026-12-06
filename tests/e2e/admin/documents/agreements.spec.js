@@ -78,6 +78,6 @@ test('an admin makes a document, requires signing, publishes version 2 with a da
     await memberPage.getByLabel('I have read this and I agree.').check();
     await memberPage.getByLabel('Full name').fill('Sample Member');
     await memberPage.getByRole('button', { name: 'Sign' }).click();
-    await expect(memberPage.getByTestId('notice').filter({ hasText: 'Signed. It is kept on your profile.' })).toBeVisible();
+    await expect(memberPage.getByTestId('notice').filter({ hasText: 'Agreement signed' })).toBeVisible();
     await member.close();
 });

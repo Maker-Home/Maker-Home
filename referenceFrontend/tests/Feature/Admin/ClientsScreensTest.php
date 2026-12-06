@@ -148,7 +148,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
         $answer = $this->sendThroughReauthentication('PATCH', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Renamed app'), '/admin/clients/'.$clientId, 'PATCH', '/admin/clients/'.$clientId, ['name' => 'Renamed app', 'returnAddresses' => 'https://app.example.org/signedIn', 'etag' => self::SAMPLE_TAG], 'changeClient', ['clientId' => $clientId]);
 
-        $answer->assertRedirect('/admin/clients/'.$clientId)->assertSessionHas(AdminFeedback::DONE, 'The app was saved.');
+        $answer->assertRedirect('/admin/clients/'.$clientId)->assertSessionHas(AdminFeedback::DONE, 'App saved');
         $this->assertSame(['name' => 'Renamed app', 'returnAddresses' => ['https://app.example.org/signedIn']], $this->api->callsTo('PATCH', '/api/v1/clients/'.$clientId)[1]['body']);
     }
 
@@ -159,7 +159,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
         $answer = $this->sendThroughReauthentication('DELETE', '/api/v1/clients/'.$clientId, 204, null, '/admin/clients/'.$clientId, 'DELETE', '/admin/clients/'.$clientId, ['etag' => self::SAMPLE_TAG], 'removeClient', ['clientId' => $clientId]);
 
-        $answer->assertRedirect('/admin/clients')->assertSessionHas(AdminFeedback::DONE, 'The app was removed.');
+        $answer->assertRedirect('/admin/clients')->assertSessionMissing(AdminFeedback::DONE);
     }
 
     public function test_a_reauthentication_the_api_will_not_ask_for_is_shown_in_its_words(): void

@@ -25,7 +25,7 @@ final readonly class CancelHouseholdRegistration
     public const string FORM = 'cancelHouseholdRegistration';
 
     /** What the page says once the registration is canceled. */
-    public const string DONE = 'The registration is canceled.';
+    public const string DONE = 'Registration canceled';
 
     /**
      * The name of one registration's cancel box, as its refusal names it.

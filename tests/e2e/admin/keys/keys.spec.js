@@ -42,7 +42,7 @@ test('a key is changed on its page, replaced with a value shown once, and revoke
     await openAdminPage(page, `/admin/keys/${key.publicId}`);
     await page.getByLabel('Warn if not used for (seconds)').fill('600');
     await page.getByTestId('recordHead').getByTestId('save').click();
-    await expect(page.getByTestId('notice')).toHaveText('The key was changed.');
+    await expect(page.getByTestId('notice')).toHaveText('Key saved');
     await expect(page.getByLabel('Warn if not used for (seconds)')).toHaveValue('600');
 
     await page.getByTestId('more').click();
@@ -142,7 +142,7 @@ test.describe('with script off', () => {
         await page.getByLabel('Warn if not used for (seconds)').fill('900');
         await page.getByTestId('recordHead').getByTestId('save').click();
         await expect(page).toHaveURL(new RegExp(`/admin/keys/${key.publicId}$`));
-        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The key was changed.');
+        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Key saved');
         await page.getByTestId('more').click();
         await page.getByTestId('revokeKey').locator('summary').click();
         await expect(page.getByTestId('revokeKey').getByRole('button', { name: 'Revoke' })).toBeVisible();

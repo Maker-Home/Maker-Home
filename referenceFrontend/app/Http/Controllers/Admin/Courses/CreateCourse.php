@@ -6,9 +6,10 @@ namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminFeedback;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
@@ -40,6 +41,7 @@ use Illuminate\Http\Request;
  * picture goes with the course's version tag the creation answered, or, where a line's class was set, the tag
  * the last line's write answered.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class CreateCourse
 {
     /** The form's name on its page. */
@@ -49,7 +51,6 @@ final readonly class CreateCourse
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The course's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  What the course's page says of a picture refused.
      * @param  RefusalsForPeople  $refusals  A refusal of the picture as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the picture chosen.
      * @param  CourseTaxClasses  $taxClasses  The tax class of the lines of every class of the new course.
@@ -58,7 +59,6 @@ final readonly class CreateCourse
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private FileUploads $uploads,
         private CourseTaxClasses $taxClasses,
@@ -95,26 +95,20 @@ final readonly class CreateCourse
         }
         $page = $this->urls->route('admin.courses.show', ['courseId' => $made->id]);
         $etag = $made->etag;
-        $notSaved = false;
         foreach ($this->taxClasses->toSetOnNew($made->id, $request) as $chosen) {
             $classed = $this->api->setCourseTaxClass($made->id, $chosen['line'], $chosen['body'], $etag);
             if ($classed instanceof Refusal) {
-                $this->feedback->keep(CourseTaxClasses::NOT_SAVED, ['words' => $this->taxClasses->refusedOnNew($classed)]);
-                $notSaved = true;
-
+                $this->outcome->keep(CourseTaxClasses::NOT_SAVED, ['words' => $this->taxClasses->refusedOnNew($classed)]);
                 break;
             }
             $etag = $classed->etag;
         }
         $sent = $picture->sendPicture($made->id, $etag, $this->api, $this->refusals);
         if ($sent instanceof ShownRefusal) {
-            $this->feedback->keep(CoursePictureInput::NOT_SAVED, ['words' => CoursePictureInput::notSavedWords($sent->message)]);
-        }
-        if ($notSaved || $sent instanceof ShownRefusal) {
-            return new RedirectResponse($page, 303);
+            $this->outcome->keep(CoursePictureInput::NOT_SAVED, ['words' => CoursePictureInput::notSavedWords($sent->message)]);
         }
 
-        return $this->outcome->done($request, $page, 'The course was created.');
+        return $this->outcome->to($page);
     }
 
     /**
@@ -128,7 +122,7 @@ final readonly class CreateCourse
     private function refused(Request $request, Refusal $refusal, CoursePictureInput $picture, string $backTo): RedirectResponse
     {
         $back = $this->outcome->refused($request, $refusal, 'createCourse', self::FORM, $backTo);
-        $picture->chooseAgain($this->feedback, self::FORM);
+        $picture->chooseAgain($this->outcome, self::FORM);
 
         return $back;
     }

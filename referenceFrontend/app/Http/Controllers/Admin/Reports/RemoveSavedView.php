@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Admin\Reports;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -17,6 +19,7 @@ use Illuminate\Http\Request;
  * ADM-1), by `removeSavedView`, from behind the box that asks first. A schedule made from it goes on
  * sending what it copied. The browser goes to the report with no view.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class RemoveSavedView
 {
     /** The form's name on the view's page. */
@@ -52,6 +55,6 @@ final readonly class RemoveSavedView
             return $this->outcome->refused($request, $removed, 'removeSavedView', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.reports.show', ['reportKey' => $reportKey]), 'The view was deleted.');
+        return $this->outcome->to($this->urls->route('admin.reports.show', ['reportKey' => $reportKey]));
     }
 }

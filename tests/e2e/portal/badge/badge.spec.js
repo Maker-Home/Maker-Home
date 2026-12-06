@@ -132,7 +132,7 @@ test.describe('on a phone', () => {
         await expect(thisPhone).toHaveCount(1);
         await thisPhone.getByRole('button', { name: /^Revoke/ }).click();
 
-        await expect(page.getByText('The phone was revoked. Its badge no longer works.')).toBeVisible();
+        await expect(page.getByText('Phone revoked')).toBeVisible();
         expect(await keptBadge(page)).toMatchObject({ revoked: true, hasKey: false });
         expect(await scan(request, code)).toMatchObject({ allowed: false, reason: 'enrollmentRevoked', line1: 'Phone not enrolled' });
 

@@ -123,7 +123,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $this->assertSame(['way' => 'authenticatorCode', 'answer' => self::CODE, 'passwordInUse' => self::PASSWORD_IN_USE], $given[0]['body']);
         $this->assertSame(['password' => self::NEW_PASSWORD], $this->api->callsTo('PUT', '/api/v1/people/'.$this->personId.'/password')[0]['body']);
         $this->assertKeptNowhere([self::NEW_PASSWORD, self::PASSWORD_IN_USE, self::CODE]);
-        $this->get('/portal/security/signIn')->assertSee('Your password was changed.');
+        $this->get('/portal/security/signIn')->assertSee('Password changed')->assertSee('Every other browser you were signed in on is signed out.');
     }
 
     public function test_the_password_as_the_way_is_the_password_in_use_and_its_new_handle_is_kept(): void
@@ -261,7 +261,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $this->post('/portal/security/password/link', ['reauthenticationId' => $this->reauthenticationId])->assertRedirect('http://localhost/portal/security/password');
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/links'));
-        $this->get('/portal/security/password')->assertSee('We emailed you a link. Open it in this browser and press Confirm.');
+        $this->get('/portal/security/password')->assertSee('Link sent')->assertSee('Open it in this browser and press Confirm.');
     }
 
     public function test_a_reauthentication_the_server_will_not_begin_is_the_refusal_page(): void

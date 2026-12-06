@@ -64,9 +64,10 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
         $this->assertSame(['billedBy' => 'here', 'paidThrough' => '2030-02-28'], $sent[0]['body']);
         $this->assertSame($key, $sent[0]['headers']['Idempotency-Key']);
         $rows = InPlace::part($html, ListStorageAtTheStore::ROWS);
-        $this->assertStringNotContainsString('Sample Holder', $rows, 'The switched holding has left the tab.');
+        $this->assertStringNotContainsString('id="storage-'.A::id('tote').'"', $rows, 'The switched holding has left the tab.');
         $this->assertStringContainsString('Other Holder', $rows);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Sample Holder&#039;s Storage bin is billed here now. Stop its charge at the store.', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
+        $this->assertStringContainsString('data-testid="switchedNext">Sample Holder&#039;s Storage bin is billed here now. Stop its charge at the store.</p>', $html, 'The list drawn again says what is left to do at the store.');
     }
 
     public function test_a_refused_switch_is_drawn_in_its_open_box_with_the_day_kept(): void

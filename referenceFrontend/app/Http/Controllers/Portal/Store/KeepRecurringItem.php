@@ -13,7 +13,6 @@ use App\Services\Admin\FormOutcome;
 use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\MembershipWords;
 use App\Support\Admin\RecordTags;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -41,7 +40,7 @@ final readonly class KeepRecurringItem
     public const string FORM = 'keepRecurring';
 
     /** What is said once it is kept, where the answer names no day it is kept until. */
-    public const string KEPT = 'It is yours.';
+    public const string KEPT = 'Item kept';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -86,8 +85,6 @@ final readonly class KeepRecurringItem
         }
         $recurring = $kept->recurringItem;
 
-        return $this->outcome->done($request, $this->urls->route($from->route(), [], false), $recurring === null || $recurring->paidThrough === null
-            ? self::KEPT
-            : $recurring->item->name.' is yours until '.MembershipWords::day($recurring->paidThrough).'.');
+        return $this->outcome->done($request, $this->urls->route($from->route(), [], false), self::KEPT);
     }
 }

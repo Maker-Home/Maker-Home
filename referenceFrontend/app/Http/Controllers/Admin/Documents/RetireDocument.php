@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -19,6 +21,7 @@ use Illuminate\Http\Request;
  * document's version tag the box was drawn with ({@see RecordTags}), so a document changed since it was
  * shown is not deleted unseen. A refusal is shown on the page in the API's words.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class RetireDocument
 {
     /** The form's name on the page. */
@@ -53,6 +56,6 @@ final readonly class RetireDocument
             return $this->outcome->refused($request, $retired, 'retireDocument', self::FORM, $shown);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.documents.index'), 'The document was deleted.');
+        return $this->outcome->to($this->urls->route('admin.documents.index'));
     }
 }

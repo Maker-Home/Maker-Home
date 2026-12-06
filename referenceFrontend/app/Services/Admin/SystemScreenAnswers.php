@@ -95,6 +95,19 @@ final readonly class SystemScreenAnswers
     }
 
     /**
+     * Send the browser back to the form with a refusal the screen made itself, before any call.
+     *
+     * @param  ShownRefusal  $refusal  The refusal.
+     * @param  Request  $request  The form the person sent.
+     * @param  array<string, string>  $input  What the form is filled with again.
+     * @param  string  $backTo  The form's page.
+     */
+    public function refused(ShownRefusal $refusal, Request $request, array $input, string $backTo): RedirectResponse
+    {
+        return $this->outcome->refusedShown($request, $refusal, null, $backTo, $input);
+    }
+
+    /**
      * Send the browser on with what came of the action.
      *
      * @param  string|ShownRefusal  $outcome  The sentence that says it was done, or the refusal.

@@ -57,7 +57,7 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     await page.getByTestId('more').locator(':scope > summary').click();
     await page.getByTestId('publishBox').getByText('Publish', { exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Publish it' }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The event was published. It is on the calendar now.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Event published' })).toBeVisible();
     await expect(page.getByTestId('state')).toHaveText('Published');
     expect(await notLoaded(page), 'Publish redraws the page in place').toBe(true);
 

@@ -36,7 +36,7 @@ final class MembershipPeopleTest extends AdminTestCase
         $page->assertSeeText('People on this plan (2 of 4)')->assertSeeText('Robin Example')->assertSeeText('Added')
             ->assertSeeText('Comes in with the person who pays until they set up their own sign-in.')
             ->assertSee('href="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/people/new" data-mh-modal data-mh-target="'.PlanPeoplePages::PART.'" data-testid="addPerson">Add a person</a>', false)
-            ->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/people/'.self::CHILD.'/setUpLinks"', false);
+            ->assertSee('href="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/people/'.self::CHILD.'/setUpLink" data-mh-modal data-mh-target="'.PlanPeoplePages::PART.'" data-testid="sendAgain">Send again</a>', false);
         self::assertEveryFormCarriesTheToken($page);
         $this->get('/admin/memberships/'.self::MEMBERSHIP.'/people/new')->assertOk()
             ->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/people"', false)
@@ -60,7 +60,7 @@ final class MembershipPeopleTest extends AdminTestCase
         $html = (string) $this->get('/admin/memberships/'.self::MEMBERSHIP, InPlace::read(PlanPeoplePages::PART))->assertOk()->getContent();
 
         $this->assertStringContainsString('Robin Example', InPlace::part($html, PlanPeoplePages::PART));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The link to set up their sign-in is sent.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Link sent</div>', $html);
     }
 
     public function test_a_membership_the_api_gives_no_people_draws_none(): void
@@ -84,7 +84,7 @@ final class MembershipPeopleTest extends AdminTestCase
 
         $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/people', $entered)->assertStatus(303);
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/people', $this->confirmed())
-            ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertSessionHas('admin.done', 'Robin Example is on the plan.');
+            ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertSessionMissing('admin.done');
 
         $reauthentication = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
         $this->assertIsArray($reauthentication);

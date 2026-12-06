@@ -48,7 +48,7 @@ final readonly class ReplayWebhookDelivery
             $this->api->replayWebhookDelivery($webhookDeliveryId, $key),
             'replayWebhookDelivery',
             $this->urls->route('admin.webhookDeliveries.show', ['webhookDeliveryId' => $webhookDeliveryId, ...OpenedFrom::kept($request)]),
-            'The message will be resent shortly, with the same id as before.',
+            'Resend ordered',
             null,
             $key === null ? [] : [IdempotencyKeys::FIELD => $key],
             self::FORM,

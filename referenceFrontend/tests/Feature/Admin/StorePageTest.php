@@ -244,7 +244,7 @@ final class StorePageTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin', ['description' => 'A tote on the rack.']));
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
 
-        $this->patch(self::page(), $fields)->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->patch(self::page(), $fields)->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
 
         $this->assertSame([], $this->changes(), 'Nothing is sent, and no dialog is asked.');
     }
@@ -256,7 +256,7 @@ final class StorePageTest extends AdminScreenTestCase
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $this->api->answer('PATCH', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Big bin'));
 
-        $this->patch(self::page(), ['name' => 'Big bin'] + $fields)->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Big bin was saved.');
+        $this->patch(self::page(), ['name' => 'Big bin'] + $fields)->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Item saved');
 
         $this->assertSame(['PATCH /api/v1/items/'.A::id('tote')], $this->changes(), 'The tax class, left as drawn, is not sent.');
         $sent = $this->api->callsTo('PATCH', '/api/v1/items/'.A::id('tote'))[0];
@@ -428,7 +428,7 @@ final class StorePageTest extends AdminScreenTestCase
         $again = (string) $this->get('/admin/store/new')->assertOk()->assertSee('The member system is not answering. Try again in a minute.')->getContent();
         $this->assertSame('Storage bin', self::element($again, 'input[name="name"]')->getAttribute('value'), 'What was typed comes back.');
         $this->assertSame($key, self::element($again, 'input[name="idempotencyKey"]')->getAttribute('value'), 'So does the key, since whether the item was made is not known.');
-        $this->post('/admin/store', $form)->assertRedirect('/admin/store/'.A::id('tote'))->assertSessionHas(AdminFeedback::DONE, 'Storage bin was added. Add its units next.');
+        $this->post('/admin/store', $form)->assertRedirect('/admin/store/'.A::id('tote'))->assertSessionMissing(AdminFeedback::DONE);
 
         $this->assertSame([$key, $key], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $this->api->callsTo('POST', '/api/v1/items')));
     }

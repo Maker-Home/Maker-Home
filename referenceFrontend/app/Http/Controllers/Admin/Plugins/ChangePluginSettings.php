@@ -90,19 +90,19 @@ final readonly class ChangePluginSettings
             return $this->answers->untagged('changePluginSettings', $page, $kept, self::FORM);
         }
         if ($changes === []) {
-            return $this->outcome->done($request, $page, 'Nothing was changed.');
+            return $this->outcome->done($request, $page, 'Nothing changed');
         }
 
         $changed = $this->api->changePluginSettings($pluginId, new ChangePluginSettingsRequest($changes), $etag);
         if (! $changed instanceof Refusal) {
-            return $this->outcome->done($request, $page, 'The settings were saved.');
+            return $this->outcome->done($request, $page, 'Settings saved');
         }
 
         return $this->answers->settle(
             $changed,
             'changePluginSettings',
             $page,
-            'The settings were saved.',
+            'Settings saved',
             new ReauthenticationFor(['pluginId' => $pluginId], $request),
             $kept,
             self::FORM,

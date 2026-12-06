@@ -118,7 +118,6 @@ final readonly class RaiseInvoice
         // The invoice's page goes back to the person's account, as it was opened.
         $invoice = OpenedFrom::on($request, $this->urls->route('admin.invoices.show', ['invoiceId' => $raised->id]), $this->urls->route('admin.accounts.show', ['personId' => $personId], false));
 
-        return $this->outcome->done($request, $invoice,
-            'Invoice '.$raised->reference.' is created, and '.$raised->payer->name.' is told of it.');
+        return $this->outcome->done($request, $invoice, 'Invoice created');
     }
 }

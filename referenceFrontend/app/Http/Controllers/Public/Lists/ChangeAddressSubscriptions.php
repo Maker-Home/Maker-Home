@@ -77,6 +77,6 @@ final readonly class ChangeAddressSubscriptions
             return $this->outcome->refusedShown($request, $this->refusals->forPerson($changed, 'changeAddressSubscriptions'), ShowAddressSubscriptions::FORM, $page, $request->only([RecordTags::FIELD]));
         }
 
-        return $this->outcome->done($request, $page, $leaveAll ? $changed->address.' left every list. No list will be sent to it.' : 'Your choices were saved.');
+        return $this->outcome->done($request, $page, 'Subscriptions saved');
     }
 }

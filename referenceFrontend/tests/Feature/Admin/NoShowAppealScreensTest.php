@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Controllers\Admin\NoShows\DeclineAppeal;
 use App\Http\Controllers\Admin\NoShows\NoShowHistory;
 use App\Http\Controllers\Admin\NoShows\ShowAppeal;
 use App\Http\Middleware\AnswerModal;
@@ -111,7 +110,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $parts = InPlace::parts($html, ShowAppeal::WHOLE);
         $this->assertStringNotContainsString('data-testid="appealDecline"', $parts['appealHead']);
         $this->assertMatchesRegularExpression('#data-testid="appealStatus">\s*Declined#', $parts['appealFacts']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">'.DeclineAppeal::DONE, $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_a_refused_decline_is_drawn_under_the_head_in_the_servers_words(): void
@@ -142,16 +141,16 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $this->scriptAppeal(self::appeal(['status' => 'granted']));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#data-testid="appealStatus">\s*Granted#', InPlace::part($html, 'appealFacts'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The no-show was excused, so the appeal is granted.', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
 
         $this->call('PUT', '/admin/noShows/'.self::BLOCK.'/end', $sent, [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
         $this->scriptAppeal(self::appeal(['status' => 'granted', 'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'status' => 'ended']]));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The block was ended, so the appeal is granted.', (string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent());
+        $this->assertStringNotContainsString('data-testid="done"', (string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent());
 
         $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Another no-show.', 'noShowAppealId' => self::APPEAL])->assertRedirect($from);
         $this->scriptAppeal(self::appeal(['status' => 'granted']));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">No-show excused', (string) $this->get(self::PAGE)->assertOk()->getContent(), 'A row\'s Excuse on the page says no more than it did.');
+        $this->assertStringNotContainsString('data-testid="done"', (string) $this->get(self::PAGE)->assertOk()->getContent(), 'A row\'s Excuse on the page is shown by the page drawn again.');
     }
 
     public function test_excuse_and_end_block_carry_the_tags_of_the_registration_and_the_block_as_the_page_reads_them(): void

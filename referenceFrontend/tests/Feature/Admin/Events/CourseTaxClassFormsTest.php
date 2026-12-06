@@ -186,7 +186,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $drawn = [...self::DRAWN, 'taxClasses' => $levels('')];
 
         $this->patch('/admin/courses/'.self::COURSE, [...$drawn, 'categoryIds' => [], 'currency' => 'USD', 'drawn' => $drawn, 'etag' => self::READ_TAG, 'taxClasses' => $levels('supplies'), 'advisedBy' => 'The accountant'])
-            ->assertSessionHas('admin.done', 'The course was changed.');
+            ->assertSessionHas('admin.done', 'Course saved');
 
         $calls = $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass');
         $this->assertCount(1, $calls);
@@ -201,7 +201,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse());
 
         $this->patch('/admin/courses/'.self::COURSE, self::changeForm(['name' => 'Typed again', 'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies'], 'advisedBy' => 'The accountant']))
-            ->assertRedirect('http://localhost/admin/courses/'.self::COURSE)->assertSessionHas('admin.done', 'The course was changed.');
+            ->assertRedirect('http://localhost/admin/courses/'.self::COURSE)->assertSessionHas('admin.done', 'Course saved');
 
         $calls = $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass');
         $this->assertCount(1, $calls);
@@ -219,7 +219,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass', 200, self::taxedCourse(['etag' => self::READ_AGAIN_TAG]));
 
         $this->patch('/admin/courses/'.self::COURSE, self::changeForm(['taxClasses' => ['classSeat' => 'goods', 'materialsFee' => '']]))
-            ->assertSessionHas('admin.done', 'The course was changed.');
+            ->assertSessionHas('admin.done', 'Course saved');
 
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/courses/'.self::COURSE));
         $fee = $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass');
@@ -234,8 +234,8 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->managing();
         $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse());
 
-        $this->patch('/admin/courses/'.self::COURSE, self::changeForm(['name' => 'Typed again', 'advisedBy' => 'The accountant']))->assertSessionHas('admin.done', 'The course was changed.');
-        $this->patch('/admin/courses/'.self::COURSE, self::changeForm())->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch('/admin/courses/'.self::COURSE, self::changeForm(['name' => 'Typed again', 'advisedBy' => 'The accountant']))->assertSessionHas('admin.done', 'Course saved');
+        $this->patch('/admin/courses/'.self::COURSE, self::changeForm())->assertSessionHas('admin.done', 'Nothing changed');
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass'));
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass'));
@@ -369,7 +369,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
 
         $this->post('/admin/courses', self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'goods'], 'advisedBy' => 'The accountant',
             'picture' => UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\nsample")]))
-            ->assertRedirect('http://localhost/admin/courses/'.self::COURSE)->assertSessionHas('admin.done', 'The course was created.');
+            ->assertRedirect('http://localhost/admin/courses/'.self::COURSE)->assertSessionMissing('admin.done');
 
         $this->assertSame(['POST /api/v1/courses', 'PUT /api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 'PUT /api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass',
             'PUT /api/v1/courses/'.self::COURSE.'/picture'], $this->changes());
@@ -392,7 +392,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass', 200, self::taxedCourse(['etag' => self::CHANGED_TAG]));
 
         $this->post('/admin/courses', self::newForm(['taxClasses' => [], 'pricingLevels' => [['name' => 'Regular', 'memberPrice' => '10', 'taxClasses' => ['classSeat' => '', 'materialsFee' => '']], ['name' => 'VIP', 'memberPrice' => '20', 'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'goods']]], 'advisedBy' => 'The accountant']))
-            ->assertSessionHas('admin.done', 'The course was created.');
+            ->assertSessionMissing('admin.done');
 
         $seat = $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass');
         $fee = $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass');
@@ -408,7 +408,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 200, self::taxedCourse(['etag' => self::CHANGED_TAG]));
 
         $this->post('/admin/courses', self::newForm(['taxClasses' => [], 'pricingLevels' => [['memberPrice' => '10', 'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => '']]]]))
-            ->assertSessionHas('admin.done', 'The course was created.');
+            ->assertSessionMissing('admin.done');
 
         $this->assertSame([['taxClassKey' => 'supplies']], array_column($this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass'), 'body'));
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass'));
@@ -422,7 +422,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass', 200, self::taxedCourse(['etag' => self::CHANGED_TAG]));
 
         $this->post('/admin/courses', self::newForm(['taxClasses' => ['classSeat' => '', 'materialsFee' => 'supplies'], 'advisedBy' => 'The accountant']))
-            ->assertSessionHas('admin.done', 'The course was created.');
+            ->assertSessionMissing('admin.done');
 
         $this->assertSame(['POST /api/v1/courses', 'PUT /api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass'], $this->changes());
         $this->assertSame(self::CREATED_TAG, $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass')[0]['headers']['If-Match']);
@@ -468,7 +468,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $form = self::newForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'goods']]);
 
         $this->post('/admin/courses', $form)->assertRedirect('http://localhost/admin/courses/'.self::COURSE);
-        $this->post('/admin/courses', $form)->assertRedirect('http://localhost/admin/courses/'.self::COURSE)->assertSessionHas('admin.done', 'The course was created.')->assertSessionMissing('admin.kept.courseTaxClassesNotSaved');
+        $this->post('/admin/courses', $form)->assertRedirect('http://localhost/admin/courses/'.self::COURSE)->assertSessionMissing('admin.done')->assertSessionMissing('admin.kept.courseTaxClassesNotSaved');
 
         $made = $this->api->callsTo('POST', '/api/v1/courses');
         $this->assertSame([self::KEY, self::KEY], array_map(static fn (array $call): mixed => $call['headers']['Idempotency-Key'] ?? null, $made), 'Both presses carry the form\'s one key, which the server answers once.');
@@ -497,7 +497,7 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $this->managing();
         $this->api->answer('POST', '/api/v1/courses', 201, self::created());
 
-        $this->post('/admin/courses', self::newForm())->assertSessionHas('admin.done', 'The course was created.');
+        $this->post('/admin/courses', self::newForm())->assertSessionMissing('admin.done');
 
         $this->assertSame(['POST /api/v1/courses'], $this->changes());
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/courses/'.self::COURSE));

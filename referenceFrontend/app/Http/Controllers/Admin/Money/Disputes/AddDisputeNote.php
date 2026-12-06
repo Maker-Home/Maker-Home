@@ -58,6 +58,6 @@ final readonly class AddDisputeNote
             return $this->outcome->refused($request, $noted, 'addDisputeNote', ShowDispute::NOTE_FORM, $form);
         }
 
-        return $this->outcome->done($request, $backTo, 'The note is added.');
+        return $this->outcome->shown($request, $backTo, ShowDispute::NOTES);
     }
 }

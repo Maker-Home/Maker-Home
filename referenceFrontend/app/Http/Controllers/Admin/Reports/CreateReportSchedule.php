@@ -68,7 +68,7 @@ final readonly class CreateReportSchedule
             return $this->outcome->refused($request, $made, 'createReportSchedule', self::FORM, $form, []);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.reports.schedules.index'), 'The schedule was created.');
+        return $this->outcome->done($request, $this->urls->route('admin.reports.schedules.index'), 'Schedule created');
     }
 
     /**

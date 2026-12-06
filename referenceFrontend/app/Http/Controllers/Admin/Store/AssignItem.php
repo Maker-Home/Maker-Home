@@ -11,7 +11,6 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\ItemWords;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -82,10 +81,7 @@ final readonly class AssignItem
             return $this->outcome->refused($request, $assigned, 'assignItem', self::FORM, $backTo, []);
         }
         $holding = $assigned->recurringItem ?? throw new \LogicException('An assignment answers the recurring item it made.');
-        $done = $holding->item->name.' was assigned to '.$holding->holder->name.'.'
-            .($holding->unit !== null ? ' Their unit is '.ItemWords::unit($holding->unit).'.' : '')
-            .($assigned->charge !== null ? ' The saved card of the person who pays for them is being charged.' : '');
 
-        return $this->outcome->done($request, $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]), $done);
+        return $this->outcome->done($request, $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]), $assigned->charge !== null ? 'Item assigned and charged' : 'Item assigned');
     }
 }

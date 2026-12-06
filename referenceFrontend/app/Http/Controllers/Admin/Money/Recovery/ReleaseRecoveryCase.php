@@ -58,6 +58,6 @@ final readonly class ReleaseRecoveryCase
             return $this->outcome->refused($request, $released, 'releaseRecoveryCase', ShowRecoveryCase::RELEASE_FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $backTo, 'The hold is released. The messages start again from the first.');
+        return $this->outcome->shown($request, $backTo, ShowRecoveryCase::HEAD);
     }
 }

@@ -82,7 +82,7 @@ final readonly class UploadHardwareRelease
             return $this->outcome->refused($request, $uploaded, 'uploadHardwareRelease', self::FORM, $back, ['hardwareType' => $type->value, 'releaseVersion' => $version]);
         }
 
-        return $this->outcome->done($request, $page, 'Release '.$uploaded->version.' was uploaded.');
+        return $this->outcome->shown($request, $page, ListHardware::RELEASE_PARTS);
     }
 
     /**

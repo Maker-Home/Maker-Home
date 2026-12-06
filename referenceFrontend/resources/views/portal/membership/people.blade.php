@@ -57,17 +57,12 @@
                             <p class="text-secondary small mb-1" data-testid="planPersonComesIn">{{ PlanPeopleWords::comesIn($planPeople['own']) }}</p>
                         @endif
                         <div class="d-flex flex-wrap align-items-end gap-2 mt-1">
-                            @if (PlanPeopleWords::maySendAgain($person))
+                            @if (PlanPeopleWords::maySendAgain($person) && $person->state === MembershipPersonState::Added)
+                                <x-button small :href="route($routes.'.people.sendAgainForm', ['membershipId' => $membership->id, 'personId' => $person->person->id])" modal :target="\App\Support\Portal\PlanPeoplePages::PART" testid="sendAgain">Send again</x-button>
+                            @elseif (PlanPeopleWords::maySendAgain($person))
                                 <form method="post" action="{{ route($routes.'.people.sendAgain', ['membershipId' => $membership->id, 'personId' => $person->person->id]) }}" class="d-flex flex-wrap align-items-end gap-2" data-testid="sendAgainForm" data-mh-target="{{ \App\Support\Portal\PlanPeoplePages::PART }}">
                                     @csrf
                                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $planPeople['keys']['person.'.$person->person->id] ?? '' }}">
-                                    @if ($person->state === MembershipPersonState::Added)
-                                        <div>
-                                            <label class="form-label small mb-0" for="sendAgain-{{ $person->person->id }}">Email</label>
-                                            <input type="email" class="form-control form-control-sm" id="sendAgain-{{ $person->person->id }}" name="email" autocomplete="off" aria-describedby="sendAgain-{{ $person->person->id }}-hint">
-                                            <div class="form-hint small" id="sendAgain-{{ $person->person->id }}-hint">A child's email is given once. To change it later, remove them and add them again.</div>
-                                        </div>
-                                    @endif
                                     <x-button small>Send again</x-button>
                                 </form>
                             @endif

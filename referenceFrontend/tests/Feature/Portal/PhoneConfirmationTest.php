@@ -155,7 +155,7 @@ final class PhoneConfirmationTest extends PortalTestCase
 
         $call = $this->api->callsTo('POST', $this->person().'/phoneConfirmations/answer')[0];
         $this->assertSame(['code' => self::CODE], $call['body']);
-        $this->get(self::PAGE)->assertOk()->assertSeeText('Your phone number is confirmed.')->assertSee('I agree to texts');
+        $this->get(self::PAGE)->assertOk()->assertSeeText('Phone confirmed')->assertSee('I agree to texts');
     }
 
     public function test_a_wrong_code_comes_back_to_its_step_in_the_servers_words_and_is_kept_nowhere(): void

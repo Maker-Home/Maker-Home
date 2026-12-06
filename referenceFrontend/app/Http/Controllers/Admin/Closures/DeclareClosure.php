@@ -9,11 +9,13 @@ use App\ApiClient\ClosureEventAction;
 use App\ApiClient\DeclareClosureRequest;
 use App\ApiClient\DeclareClosureRequestEvents;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Http\Controllers\Admin\Announcements\AnnouncementInput;
 use App\Services\Admin\Closures\ClosurePages;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\Reauthentications;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Closures\ClosureDraft;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -32,6 +34,7 @@ use Illuminate\Http\Response;
  * whose answer sends the form again. Once declared, the closure's page says so once. A refusal is drawn on the page whose
  * field it names ({@see ClosurePages::refused()}).
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class DeclareClosure
 {
     /**
@@ -84,6 +87,6 @@ final readonly class DeclareClosure
             return $this->pages->refused($draft, $sentIds, $shown, $key, $this->keys->forForm($request, ClosurePages::FORM));
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.closures.show', ['closureId' => $declared->id]), 'Closure declared');
+        return $this->outcome->to($this->urls->route('admin.closures.show', ['closureId' => $declared->id]));
     }
 }

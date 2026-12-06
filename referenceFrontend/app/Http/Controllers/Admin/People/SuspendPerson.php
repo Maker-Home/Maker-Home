@@ -55,6 +55,6 @@ final readonly class SuspendPerson
             return $this->outcome->refused($request, $suspended, 'suspendPerson', self::FORM, $backTo, ['personId' => $personId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'The person is suspended and has been signed out everywhere.');
+        return $this->outcome->shown($request, $backTo, ShowPerson::STANDING);
     }
 }

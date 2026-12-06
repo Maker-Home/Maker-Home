@@ -7,10 +7,11 @@ namespace App\Http\Controllers\Admin\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\RepeatEventRequest;
-use App\Services\Admin\AdminFeedback;
+use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\Events\EventWords;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -54,6 +55,7 @@ use Illuminate\Http\Request;
  * key it was sent with. Only the rule and that key are kept for it: the rest of the form is drawn from the
  * event as the server made it.
  */
+#[AnswersWith(PageReason::OtherAddress)]
 final readonly class CreateEvent
 {
     /** The form's name on its page. */
@@ -70,7 +72,6 @@ final readonly class CreateEvent
      * @param  OrganizationTime  $time  Reads the times typed.
      * @param  UrlGenerator  $urls  The event's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  What the event's page says of a picture refused.
      * @param  RefusalsForPeople  $refusals  A refusal of the picture as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the picture chosen.
      * @param  EventTaxClasses  $taxClasses  The tax class of the new event's own lines.
@@ -80,7 +81,6 @@ final readonly class CreateEvent
         private OrganizationTime $time,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
-        private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private FileUploads $uploads,
         private EventTaxClasses $taxClasses,
@@ -130,43 +130,31 @@ final readonly class CreateEvent
         }
         $page = $this->urls->route('admin.events.show', ['eventId' => $made->id]);
         $etag = $made->etag;
-        $notSaved = false;
         foreach ($general ? $this->taxClasses->toSetOnNew($made->id, $request) : [] as $chosen) {
             $classed = $this->api->setEventTaxClass($made->id, $chosen['line'], $chosen['body'], $etag);
             if ($classed instanceof Refusal) {
-                $this->feedback->keep(EventTaxClasses::NOT_SAVED, ['words' => $this->taxClasses->refusedOnNew($classed)]);
-                $notSaved = true;
-
+                $this->outcome->keep(EventTaxClasses::NOT_SAVED, ['words' => $this->taxClasses->refusedOnNew($classed)]);
                 break;
             }
             $etag = $classed->etag;
         }
         $sent = $general ? $picture->sendPicture($made->id, $etag, $this->api, $this->refusals) : null;
         if ($sent instanceof ShownRefusal) {
-            $this->feedback->keep(EventPictureInput::NOT_SAVED, ['words' => EventWords::pictureNotSaved($sent->message)]);
+            $this->outcome->keep(EventPictureInput::NOT_SAVED, ['words' => EventWords::pictureNotSaved($sent->message)]);
         }
-        $repeated = null;
         if ($repeat instanceof RepeatEventRequest) {
             $repeatKey = FormInput::text($request, self::REPEAT_KEY);
             $repeats = $this->api->repeatEvent($made->id, $repeat, $repeatKey);
             if ($repeats instanceof Refusal) {
-                $this->feedback->keep(ChangeEvent::TIMES_SAVED, ['words' => self::NOT_REPEATED]);
+                $this->outcome->keep(ChangeEvent::TIMES_SAVED, ['words' => self::NOT_REPEATED]);
                 // The event's page sends the repeat again with the key it was sent with, where its outcome is not known.
                 $request->replace([...$request->only([EventInput::REPEAT, EventInput::REPEAT_ENDS, EventInput::MONTHLY, 'recurrence']), IdempotencyKeys::FIELD => $repeatKey]);
 
                 return $this->outcome->refused($request, ChangeEvent::onRepeat($repeats), 'repeatEvent', ChangeEvent::FORM, $this->urls->route('admin.events.show', ['eventId' => $made->id]));
             }
-            $repeated = ChangeEvent::repeated($repeat, $repeats);
-        }
-        if ($notSaved || $sent instanceof ShownRefusal) {
-            if ($repeated !== null) {
-                $this->feedback->done($repeated);
-            }
-
-            return new RedirectResponse($page, 303);
         }
 
-        return $this->outcome->done($request, $page, 'The event was created.'.($repeated === null ? '' : ' '.$repeated));
+        return $this->outcome->to($page);
     }
 
     /**
@@ -182,7 +170,7 @@ final readonly class CreateEvent
     {
         $back = $this->outcome->refused($request, $refusal, 'createEvent', self::FORM, $backTo);
         if ($general) {
-            $picture->chooseAgain($this->feedback, self::FORM);
+            $picture->chooseAgain($this->outcome, self::FORM);
         }
 
         return $back;

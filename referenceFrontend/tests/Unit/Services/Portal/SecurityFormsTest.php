@@ -118,12 +118,13 @@ final class SecurityFormsTest extends TestCase
         $this->assertStringNotContainsString('inUse', (string) json_encode($this->session->all()));
     }
 
-    public function test_done_says_so_on_the_next_page(): void
+    public function test_done_says_so_on_the_next_page_and_keeps_what_to_do_next_for_it(): void
     {
-        $done = $this->forms()->done('/next', 'Done it.');
+        $done = $this->forms()->done('/next', 'Link sent', 'Open the link in this browser.');
 
         $this->assertSame(303, $done->getStatusCode());
-        $this->assertSame('Done it.', $this->session->get(AdminFeedback::DONE));
+        $this->assertSame('Link sent', $this->session->get(AdminFeedback::DONE));
+        $this->assertSame(['words' => 'Open the link in this browser.'], $this->session->get(AdminFeedback::KEPT.'.'.SecurityForms::NEXT));
     }
 
     /**

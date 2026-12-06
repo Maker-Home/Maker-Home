@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Affiliations;
 use App\ApiClient\ApiClient;
 use App\ApiClient\EndAffiliationRequest;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\People\ShowPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -56,6 +57,6 @@ final readonly class EndAffiliation
             return $this->outcome->refused($request, $ended, 'endAffiliation', self::FORM, $form);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]), 'Affiliation ended.');
+        return $this->outcome->shown($request, $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]), ShowPerson::AFFILIATIONS);
     }
 }

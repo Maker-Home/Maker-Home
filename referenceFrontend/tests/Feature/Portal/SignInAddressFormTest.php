@@ -64,7 +64,7 @@ final class SignInAddressFormTest extends SignInSecurityTestCase
         $this->assertSame(['way' => 'recoveryCode', 'answer' => self::RECOVERY_CODE, 'passwordInUse' => self::PASSWORD_IN_USE], $this->api->callsTo('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers')[0]['body']);
         $this->assertSame(['address' => 'new@example.org'], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges')[0]['body']);
         $done = $this->get('/portal/security/signIn');
-        $done->assertSee('We sent a link to the new address. Your email changes once you open that link.')->assertDontSee('new@example.org');
+        $done->assertSee('Link sent')->assertSee('Your email changes once you open that link.')->assertDontSee('new@example.org');
         $this->assertKeptNowhere([self::PASSWORD_IN_USE, self::RECOVERY_CODE]);
     }
 

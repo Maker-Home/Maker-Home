@@ -76,6 +76,6 @@ final readonly class ChangePassword
             return $this->forms->back($request, $this->forms->shown($changed, self::OPERATION), self::FORM, $backTo);
         }
 
-        return $this->forms->done($this->urls->route('portal.security.signIn'), 'Your password was changed. Every other browser you were signed in on is signed out.');
+        return $this->forms->done($this->urls->route('portal.security.signIn'), 'Password changed', 'Every other browser you were signed in on is signed out.');
     }
 }

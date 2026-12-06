@@ -239,7 +239,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $this->post('/admin/webhookDeliveries/'.self::DELIVERY_ID.'/replays')
             ->assertRedirect('http://localhost/admin/webhookDeliveries/'.self::DELIVERY_ID)
-            ->assertSessionHas('admin.done', 'The message will be resent shortly, with the same id as before.');
+            ->assertSessionHas('admin.done', 'Resend ordered');
     }
 
     public function test_a_delivery_is_drawn_resend_disabled_without_the_permission(): void
@@ -269,7 +269,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->assertStringContainsString('data-testid="deliveryState"', $parts['deliveryHead']);
         $this->assertStringContainsString('data-mh-target="'.ShowWebhookDelivery::PARTS.'" data-testid="replayForm"', $parts['deliveryHead']);
         $this->assertStringContainsString('<dd class="col-7">0</dd>', $parts['deliveryAttempts']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The message will be resent shortly, with the same id as before.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Resend ordered</div>', $html);
     }
 
     public function test_resend_is_drawn_disabled_inside_the_head_without_the_permission(): void
@@ -378,7 +378,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/replay', 202, self::incoming(['state' => 'waiting']));
 
         $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/replays')
-            ->assertSessionHas('admin.done', 'The message will be retried shortly.');
+            ->assertSessionHas('admin.done', 'Retry ordered');
     }
 
     public function test_a_failed_call_can_be_given_up_behind_a_confirm_that_says_what_it_throws_away(): void
@@ -399,7 +399,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals')
             ->assertRedirect('http://localhost/admin/incomingWebhooks/'.self::INCOMING_ID)
-            ->assertSessionHas('admin.done', 'The message was given up. Later messages about the same record no longer wait for it.');
+            ->assertSessionMissing('admin.done');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refuse'));
     }
 
@@ -419,7 +419,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->assertStringNotContainsString('replayForm', $parts['incomingHead']);
         $this->assertStringContainsString('Given up by an admin.', $parts['incomingProcessing']);
         $this->assertStringContainsString('data-testid="messageNotKept"', $parts['incomingMessage']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The message was given up. Later messages about the same record no longer wait for it.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     public function test_a_call_waiting_for_a_sender_that_could_not_be_asked_can_be_given_up_behind_a_confirm_that_says_it_cannot_be_processed_again(): void

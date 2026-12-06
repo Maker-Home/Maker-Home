@@ -234,7 +234,7 @@ final class MembershipTest extends PortalTestCase
 
         $this->assertCount(1, $this->api->callsTo('POST', self::cancellation()));
         $this->signInAsMember([], [self::canceled()]);
-        $this->get('/portal/payments')->assertSeeText('Your membership is canceled. It ends on '.self::words('+20 days').', and you will not be charged again.');
+        $this->get('/portal/payments')->assertSeeText('Membership canceled');
     }
 
     public function test_keeping_one_that_has_ended_shows_the_servers_words(): void
@@ -265,7 +265,7 @@ final class MembershipTest extends PortalTestCase
         $parts = InPlace::parts($html, ShowPayments::MEMBERSHIP);
         $this->assertStringNotContainsString('data-testid="keepMembershipForm"', $parts['membershipCard']);
         $this->assertStringNotContainsString('data-testid="paymentsCanceled"', $parts['paymentsOwedCard']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Your membership is kept. It renews as before.</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Membership kept</div>', $html);
     }
 
     public function test_the_membership_has_no_page_of_its_own(): void

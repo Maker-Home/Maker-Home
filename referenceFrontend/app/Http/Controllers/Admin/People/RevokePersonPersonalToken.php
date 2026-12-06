@@ -46,6 +46,6 @@ final readonly class RevokePersonPersonalToken
             return $this->outcome->refused($request, $revoked, 'revokePersonalToken', PersonSignIns::FORM, $backTo, ['personId' => $personId, 'personalTokenId' => $personalTokenId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'The token was revoked. It no longer works.');
+        return $this->outcome->shown($request, $backTo, ShowPerson::SIGN_INS);
     }
 }

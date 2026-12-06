@@ -233,7 +233,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $card = InPlace::part($html, RecurringPage::PART);
         $this->assertStringContainsString('data-testid="recurringAmount" data-label="Amount">Included</td>', $card);
         $this->assertStringNotContainsString('data-testid="keepRecurring"', $card);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Storage bin is yours until '.MembershipWords::day(S::day('+12 days')).'.', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Item kept</div>', $html);
     }
 
     public function test_keep_it_with_credit_shows_it_below_the_total_and_carries_what_is_due(): void

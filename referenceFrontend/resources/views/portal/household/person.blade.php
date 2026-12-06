@@ -50,6 +50,7 @@
     </x-card>
 
     <x-card title="Registrations" id="registrationsTitle" part="personRegistrationsList" testid="personRegistrations" flush>
+        <x-kept-line :of="\App\Http\Controllers\Portal\Registrations\Cancellations::REFUNDED" card testid="refunded" />
         @if (CancelHouseholdRegistration::refusalOf($faults) !== null)
             <div class="card-body pb-0" data-testid="cancelRefused"><x-refusal :refusal="CancelHouseholdRegistration::refusalOf($faults)" /></div>
         @endif

@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CancelEventRequest;
-use App\ApiClient\EventRange;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Services\Admin\FormOutcome;
@@ -61,6 +60,6 @@ final readonly class CancelEvent
             return $this->outcome->refused($request, $canceled, 'cancelEvent', ShowEvent::CANCEL_FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, $range === EventRange::ThisAndFollowing || $range === EventRange::AllEvents ? 'The events were canceled.' : 'The event was canceled.');
+        return $this->outcome->shown($request, $page, ShowEvent::SAVED);
     }
 }

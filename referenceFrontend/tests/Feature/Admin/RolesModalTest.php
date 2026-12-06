@@ -106,7 +106,7 @@ final class RolesModalTest extends AdminScreenTestCase
         $saved = $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Helpers', 'permissions' => []], self::FROM_MODAL);
 
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/roles/'.A::id('helpers'))->assertHeaderMissing('Location');
-        $this->assertSame('The role was created.', session(AdminFeedback::DONE));
+        $this->assertNull(session(AdminFeedback::DONE));
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/roles'));
     }
 
@@ -187,7 +187,7 @@ final class RolesModalTest extends AdminScreenTestCase
 
         $saved = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => ''], self::FROM_MODAL);
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/roles/people/'.$personId);
-        $this->assertSame('The role was given.', session(AdminFeedback::DONE));
+        $this->assertNull(session(AdminFeedback::DONE));
 
         $asked = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => ''], self::FROM_MODAL);
         $asked->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/roles/people/'.$personId);

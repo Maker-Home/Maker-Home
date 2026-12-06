@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\Memberships;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\MembershipWords;
 use App\Support\Admin\RecordTags;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,6 +59,6 @@ final readonly class CancelMembership
             return $this->outcome->refused($request, $canceled, 'cancelMembership', self::FORM, $backTo, ['membershipId' => $membershipId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'The membership is canceled. It ends on '.MembershipWords::day($canceled->endsOn).', and it is not charged again.');
+        return $this->outcome->shown($request, $backTo, ShowMembership::FROM_HEAD);
     }
 }

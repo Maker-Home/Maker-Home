@@ -63,7 +63,7 @@ test('a plan is changed on its page by the head\'s Save, in place, and the peopl
     await expect(page.getByTestId('unsavedChanges')).toHaveText('Unsaved changes');
     await save.click();
     // Save acts in place: the page is not loaded again, and a notice says it.
-    await expect(page.getByTestId('notice').filter({ hasText: 'The plan was changed.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Plan saved' })).toBeVisible();
     await expect(form.getByLabel('Price', { exact: true })).toHaveValue('31.00');
     expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
 

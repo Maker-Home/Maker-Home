@@ -38,7 +38,7 @@ final readonly class ShowStoreCharge
     public const int CHECK_AGAIN_SECONDS = 3;
 
     /** What the Store says once the charge went through. */
-    public const string PAID = 'Paid. Thank you. Your receipt is on your Billing page.';
+    public const string PAID = 'Item paid';
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.

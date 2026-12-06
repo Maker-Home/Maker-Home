@@ -110,7 +110,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', self::API, 200, self::withLinks(['payArrangement' => self::pay()]));
         $form = self::editAsDrawn((string) $this->get(self::EDIT)->assertOk()->getContent());
 
-        $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'Nothing changed');
         $this->assertSame([], $this->changes(), 'The links left as drawn send nothing.');
 
         $this->api->answer('PATCH', self::API, 200, self::withLinks(['etag' => self::TAG_ONE]));
@@ -122,7 +122,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
         $form['links'][2] = ['title' => 'Plans', 'address' => 'https://plans.example.org/box', 'position' => '3'];
         $form['pay']['flatAmount'] = '60';
 
-        $this->patch(self::PAGE, $form)->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch(self::PAGE, $form)->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame(['PATCH '.self::API, 'PUT '.self::LINKS, 'PUT '.self::API.'/payArrangement'], $this->changes());
         $this->assertSame([self::EVENT_TAG, self::TAG_ONE, self::TAG_TWO], $this->tags(), 'Each call goes with the tag the one before answered.');
@@ -143,8 +143,8 @@ final class EventLinksScreensTest extends EventsScreenTestCase
         $form = self::editAsDrawn((string) $this->get(self::EDIT)->assertOk()->getContent());
         $form['links'][1]['address'] = 'https://video.example.org/saw-two';
 
-        $this->patch(self::PAGE, [...$form, 'range' => 'allEvents'])->assertSessionHas('admin.done', 'The events were changed.');
-        $this->patch(self::PAGE, [...$form, 'range' => 'thisEvent'])->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch(self::PAGE, [...$form, 'range' => 'allEvents'])->assertSessionHas('admin.done', 'Event saved');
+        $this->patch(self::PAGE, [...$form, 'range' => 'thisEvent'])->assertSessionHas('admin.done', 'Event saved');
 
         $sent = array_column($this->api->callsTo('PUT', self::LINKS), 'body');
         $this->assertSame('allEvents', $sent[0]['range'] ?? null);
@@ -163,12 +163,12 @@ final class EventLinksScreensTest extends EventsScreenTestCase
         $missing = $form;
         unset($missing['links'], $missing[EventLinksInput::DRAWN]);
 
-        $this->patch(self::PAGE, [...$missing, 'note' => 'Bring gloves.'])->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch(self::PAGE, [...$missing, 'note' => 'Bring gloves.'])->assertSessionHas('admin.done', 'Event saved');
         $this->assertSame(['PATCH '.self::API], $this->changes(), 'A group not posted is not sent: it is never a list emptied.');
 
         $emptied = $form;
         unset($emptied['links']);
-        $this->patch(self::PAGE, $emptied)->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch(self::PAGE, $emptied)->assertSessionHas('admin.done', 'Event saved');
         $this->assertSame(['PATCH '.self::API, 'PUT '.self::LINKS], $this->changes());
         $this->assertSame(['links' => []], $this->api->callsTo('PUT', self::LINKS)[0]['body']);
     }
@@ -191,7 +191,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
         $this->assertArrayNotHasKey('links', $form);
         $this->assertArrayNotHasKey(EventLinksInput::DRAWN, $form);
 
-        $this->patch(self::PAGE, [...$form, 'note' => 'Bring gloves.'])->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch(self::PAGE, [...$form, 'note' => 'Bring gloves.'])->assertSessionHas('admin.done', 'Event saved');
         $this->assertSame(['PATCH '.self::API], $this->changes());
 
         $this->patch(self::PAGE, [...$form, EventLinksInput::DRAWN => 'drawn', 'links' => [['title' => 'Posted anyway', 'address' => 'https://example.org/anyway', 'position' => '1']]]);
@@ -221,7 +221,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
         $this->assertSame(self::EVENT_TAG, $again['etag']);
 
         $again['links'][0]['address'] = 'https://video.example.org/saw';
-        $this->patch(self::PAGE, $again)->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch(self::PAGE, $again)->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame(['PUT '.self::LINKS, 'PUT '.self::LINKS], $this->changes());
         $this->assertSame(self::EVENT_TAG, $this->api->callsTo('PUT', self::LINKS)[1]['headers']['If-Match'] ?? null);
@@ -281,7 +281,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
 
         $again = self::editAsDrawn($html);
         $again['links'][1]['address'] = 'https://video.example.org/saw-two';
-        $this->patch(self::PAGE, $again)->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch(self::PAGE, $again)->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame(['PATCH '.self::API, 'PUT '.self::LINKS, 'PUT '.self::LINKS], $this->changes(), 'The facts saved are not sent again.');
         $this->assertSame(self::TAG_ONE, $this->api->callsTo('PUT', self::LINKS)[1]['headers']['If-Match'] ?? null);
@@ -307,7 +307,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
         $page = $this->get(self::EDIT)->assertOk();
         $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'value="https://video.example.org/saw-two"'], false);
 
-        $this->patch(self::PAGE, self::editAsDrawn((string) $page->getContent()))->assertSessionHas('admin.done', 'The event was changed.');
+        $this->patch(self::PAGE, self::editAsDrawn((string) $page->getContent()))->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame(['PUT '.self::LINKS, 'PUT '.self::API.'/payArrangement', 'PUT '.self::API.'/payArrangement'], $this->changes(), 'The links saved are not sent again.');
     }

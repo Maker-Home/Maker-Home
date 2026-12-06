@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Public\Registrations;
 
 use App\ApiClient\SinglePurposeLinkType;
 use App\Http\Controllers\Portal\Registrations\Cancellations;
+use App\Services\Admin\FormOutcome;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -29,6 +30,7 @@ final readonly class CancelManagedRegistration
      * @param  LinkTokens  $tokens  The link's token.
      * @param  Cancellations  $cancellations  Cancels, with the link's token, and goes back to the page.
      * @param  ClockInterface  $clock  Now.
+     * @param  FormOutcome  $outcome  Back to the page.
      * @param  UrlGenerator  $urls  The page.
      */
     public function __construct(
@@ -36,6 +38,7 @@ final readonly class CancelManagedRegistration
         private LinkTokens $tokens,
         private Cancellations $cancellations,
         private ClockInterface $clock,
+        private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
 
@@ -50,7 +53,7 @@ final readonly class CancelManagedRegistration
         $page = $this->urls->route('registrationLinks.show', ['eventRegistrationId' => $eventRegistrationId], false);
         $token = $this->tokens->tokenFor($eventRegistrationId, SinglePurposeLinkType::ManageRegistration->value, $this->clock->now()->getTimestamp());
         if ($token === null) {
-            return new RedirectResponse($page, 303);
+            return $this->outcome->to($page);
         }
 
         return $this->cancellations->cancel($request, $eventRegistrationId, ShowManagedRegistration::FORM, $page, $this->links->client($token));

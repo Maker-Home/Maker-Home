@@ -26,7 +26,7 @@ use Illuminate\Http\Request;
 final readonly class SendEmailConfirmationLink
 {
     /** What the home says once the API has taken the ask. */
-    public const string DONE = 'Where your address can be sent one, a link that confirms it is on its way. An older link still works.';
+    public const string DONE = 'Confirmation link sent';
 
     /**
      * @param  ApiClient  $api  The API.

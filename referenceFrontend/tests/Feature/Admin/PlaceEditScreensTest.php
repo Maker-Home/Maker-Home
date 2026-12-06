@@ -144,7 +144,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
         $this->assertSame([], $this->changes(), 'Nothing changed, so nothing is sent, and no dialog is asked.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications'));
-        $this->get('/admin/areas')->assertSee('Nothing was changed.');
+        $this->get('/admin/areas')->assertSee('Nothing changed');
     }
 
     public function test_a_group_posted_without_what_it_was_drawn_with_is_not_sent_never_read_as_cleared(): void
@@ -219,7 +219,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
         $html = (string) $redrawn->getContent();
         $this->assertStringContainsString('name="hours[0][opens]" value="12:00"', InPlace::part($html, 'placeBody'));
         $this->assertMatchesRegularExpression('#name="ageLines\[0\]\[line\]" value="notAtAll" checked#', InPlace::part($html, 'placeBody'));
-        $redrawn->assertSee('data-mh-notice data-testid="done">Area saved.</div>', false);
+        $redrawn->assertSee('data-mh-notice data-testid="done">Area saved</div>', false);
     }
 
     public function test_a_save_of_all_four_groups_goes_age_rules_hours_requirements_then_the_area_each_with_the_tag_the_call_before_answered(): void
@@ -439,7 +439,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
         $this->assertSame(A::id('building'), $form['areaId'], 'The area it is inside, which the list does not hold, is offered first and stays chosen.');
         $this->assertStringContainsString('<option value="'.A::id('building').'" selected>Building</option>', $html);
-        $this->patch('/admin/areas/'.self::wood(), $form)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch('/admin/areas/'.self::wood(), $form)->assertSessionHas('admin.done', 'Nothing changed');
         $this->assertSame([], $this->changes());
     }
 

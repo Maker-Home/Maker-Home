@@ -43,7 +43,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
         $this->assertStringContainsString('data-testid="newestCheck">Driving license', $parts['identityChecks']);
         $this->assertStringContainsString('data-testid="legalNameChecked">ID checked</span>', $parts['personHead']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">ID check recorded.</div>', $html);
+        $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
     /**
@@ -233,7 +233,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
         $key = str_repeat('a', 32);
 
         $this->post(self::PAGE.'/identityChecks', ['documentType' => 'drivingLicense', 'legalName' => 'Samira Sample', 'drawn' => ['legalName' => 'Samira Sample'], 'idempotencyKey' => $key])
-            ->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'ID check recorded.');
+            ->assertRedirect('http://localhost'.self::PAGE)->assertSessionMissing('admin.done');
 
         $sent = $this->api->callsTo('POST', self::PERSON.'/identityChecks');
         $this->assertSame([['documentType' => 'drivingLicense']], array_column($sent, 'body'));
