@@ -9,7 +9,7 @@
     <x-slot:scripts>
         <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page title="New role" id="newRole" testid="newRoleForm" save="Create the role" width="full"
+    <x-modal-page operation="createRole" title="New role" id="newRole" testid="newRoleForm" save="Create the role" width="full"
                   :back="route('admin.roles.index')"
                   :action="route('admin.roles.create')"
                   :refusal="app(\App\Services\Admin\AdminFeedback::class)->refusal()">

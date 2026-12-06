@@ -10,7 +10,7 @@
 @use('App\Http\Controllers\Admin\Queues\ChangeQueue')
 @use('App\Support\Admin\Words')
 <x-layouts.admin :title="'Leave '.Words::of($queue).' with no role?'" width="reading">
-    <x-modal-page :title="'Leave '.Words::of($queue).' with no role?'" id="confirmNoRole" testid="confirmNoRole" save="Save"
+    <x-modal-page operation="changeQueue" :title="'Leave '.Words::of($queue).' with no role?'" id="confirmNoRole" testid="confirmNoRole" save="Save"
                   :back="route('admin.queues.settings', ['queueKey' => $queue->value])"
                   :action="route('admin.queues.change', ['queueKey' => $queue->value])" :etag="$etag">
         @foreach ($sent as $field)

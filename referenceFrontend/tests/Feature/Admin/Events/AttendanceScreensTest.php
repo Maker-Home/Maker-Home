@@ -264,7 +264,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $page->assertDontSee('data-testid="submitAttendance"', false);
     }
 
-    public function test_once_submitted_an_admin_who_does_not_manage_events_sees_the_marks_in_words_alone(): void
+    public function test_once_submitted_an_admin_who_does_not_manage_events_sees_check_in_disabled_and_more(): void
     {
         $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptRoster(self::readable(true, self::at('-1 hour')), [self::registrant('amy', 'Amy Arrived')]);
@@ -272,8 +272,22 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $page = $this->get(self::roster())->assertOk();
 
         $page->assertSeeText('Attendance submitted')->assertSeeText('Amy Arrived');
-        $page->assertDontSee('action="'.self::person('amy').'/checkIn"', false)->assertDontSee('data-testid="rosterRowMore"', false);
+        $page->assertDontSee('action="'.self::person('amy').'/checkIn"', false)->assertSee('data-testid="rosterRowMore"', false);
+        self::assertControlDisabled($page, 'rosterRowCheckIn');
         $page->assertDontSee('data-testid="submitAttendance"', false);
+    }
+
+    public function test_an_admin_the_server_does_not_let_take_attendance_sees_each_rows_check_in_disabled_and_its_more(): void
+    {
+        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->scriptRoster(self::readable(false), [self::registrant('amy', 'Amy Arrived'), self::registrant('bob', 'Bob Booked')]);
+
+        $page = $this->get(self::roster())->assertOk();
+
+        self::assertControlDisabled($page, 'rosterRowCheckIn');
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="rosterRowCheckIn"'), 'Each row draws its Check in.');
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="rosterRowMore"'), 'Each row draws its More.');
+        $page->assertDontSee('action="'.self::person('amy').'/checkIn"', false);
     }
 
     public function test_before_submission_the_classs_instructor_who_does_not_manage_events_is_offered_the_marks(): void
@@ -286,7 +300,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->get(self::roster())->assertOk()->assertSee('action="'.self::person('amy').'/checkIn"', false)->assertSee('data-testid="rosterRowMore"', false);
     }
 
-    public function test_once_submitted_the_classs_instructor_who_does_not_manage_events_sees_the_marks_and_the_sheet_in_words_alone(): void
+    public function test_once_submitted_the_classs_instructor_who_does_not_manage_events_sees_the_marks_and_the_sheet_disabled(): void
     {
         $this->holding(PermissionKey::EventsEventView);
         $instructor = ['id' => $this->personId, 'etag' => self::SAMPLE_TAG, 'name' => self::ACCOUNT_NAME, 'hasPhoto' => false];
@@ -299,8 +313,8 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $sheet = $this->get(self::person('amy'))->assertOk();
 
         $page->assertSeeText('Attendance submitted')->assertSeeText('Amy Arrived');
-        $page->assertDontSee('action="'.self::person('amy').'/', false)->assertDontSee('data-testid="rosterRowMore"', false);
-        $sheet->assertSeeText('Amy Arrived')->assertDontSee('action="'.self::person('amy').'/', false);
+        $page->assertDontSee('action="'.self::person('amy').'/', false)->assertSee('data-testid="rosterRowMore"', false);
+        $sheet->assertSeeText('Amy Arrived')->assertDontSee('action="'.self::person('amy').'/', false)->assertSee('disabled title="'.NoPermission::WORDS.'"', false);
     }
 
     public function test_a_refused_mark_is_shown_in_its_row_in_the_servers_words(): void

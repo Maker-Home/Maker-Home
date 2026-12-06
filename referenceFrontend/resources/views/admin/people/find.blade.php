@@ -30,58 +30,60 @@
             <p class="mh-modal__line">{{ $person !== null ? 'For '.$person->displayName.'.' : "The new person's guardian." }}</p>
         </header>
         <x-card title="Find a person" id="findTitle" class="mb-3">
-            <form method="get" action="{{ $person !== null ? route($route, ['personId' => $person->id]) : route($route) }}" role="search" aria-label="Find a person">
+            <form method="get" action="{{ $person !== null ? route($route, ['personId' => $person->id]) : route($route) }}" role="search" aria-label="Find a person" data-mh-target="findResults">
                 @foreach (\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
                 <x-field field="find" :name="PersonSearch::FIND" id="find" label="Name or email" type="search" width="long" :value="$find ?? ''" autocomplete="off">
                     <x-slot:suffix><x-button variant="primary">Search</x-button></x-slot:suffix>
                 </x-field>
             </form>
         </x-card>
-        @if ($refusal !== null)
-            <x-refusal :refusal="$refusal" />
-        @endif
-        @if ($found === null)
-            @include('admin.shared.formRefusal', ['form' => 'guardians', 'asNotice' => true])
-        @else
-            <x-card title="Results" id="foundTitle" part="foundList" testid="found" flush>
-                @if ($faults->refusalFor('guardians') !== null)
-                    <div class="card-body">@include('admin.shared.formRefusal', ['form' => 'guardians'])</div>
-                @endif
-                @if ($found->items === [])
-                    <x-empty icon="user">No results.</x-empty>
-                @else
-                    <ul class="list-group list-group-flush">
-                        @foreach ($found->items as $other)
-                            @continue($other->id === $person?->id)
-                            <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
-                                <span class="me-auto">
-                                    @if ($act === FindNewGuardian::ACT)
-                                        <a href="{{ $links[$other->id] }}" data-mh-person-pick data-field="{{ CreatePerson::GUARDIAN_FIELD }}" data-id="{{ $other->id }}" data-name="{{ $other->displayName }}" data-testid="pickPerson">{{ $other->displayName }}</a>
-                                    @else
-                                        <x-person-link :id="$other->id" :name="$other->displayName" />
+        <div id="findResults" data-mh-part>
+            @if ($refusal !== null)
+                <x-refusal :refusal="$refusal" />
+            @endif
+            @if ($found === null)
+                @include('admin.shared.formRefusal', ['form' => 'guardians', 'asNotice' => true])
+            @else
+                <x-card title="Results" id="foundTitle" part="foundList" testid="found" flush>
+                    @if ($faults->refusalFor('guardians') !== null)
+                        <div class="card-body">@include('admin.shared.formRefusal', ['form' => 'guardians'])</div>
+                    @endif
+                    @if ($found->items === [])
+                        <x-empty icon="user">No results.</x-empty>
+                    @else
+                        <ul class="list-group list-group-flush">
+                            @foreach ($found->items as $other)
+                                @continue($other->id === $person?->id)
+                                <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
+                                    <span class="me-auto">
+                                        @if ($act === FindNewGuardian::ACT)
+                                            <a href="{{ $links[$other->id] }}" data-mh-person-pick data-field="{{ CreatePerson::GUARDIAN_FIELD }}" data-id="{{ $other->id }}" data-name="{{ $other->displayName }}" data-testid="pickPerson">{{ $other->displayName }}</a>
+                                        @else
+                                            <x-person-link :id="$other->id" :name="$other->displayName" />
+                                        @endif
+                                        @if (is_string($other->email))
+                                            <span class="text-secondary d-block">{{ $other->email }}</span>
+                                        @endif
+                                    </span>
+                                    @if ($act === FindGuardian::ACT)
+                                        <form method="post" action="{{ route('admin.people.guardians.add', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]) }}" data-mh-target="foundList">
+                                            @csrf
+                                            @foreach (\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
+                                            <input type="hidden" name="guardianPersonId" value="{{ $other->id }}">
+                                            <input type="hidden" name="{{ PersonSearch::FIND }}" value="{{ $find }}">
+                                            <x-button small>Add</x-button>
+                                        </form>
+                                    @elseif ($act !== FindNewGuardian::ACT)
+                                        <x-button small :href="route('admin.people.merge', ['personId' => $person->id, 'mergedPersonId' => $other->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])">Review</x-button>
                                     @endif
-                                    @if (is_string($other->email))
-                                        <span class="text-secondary d-block">{{ $other->email }}</span>
-                                    @endif
-                                </span>
-                                @if ($act === FindGuardian::ACT)
-                                    <form method="post" action="{{ route('admin.people.guardians.add', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]) }}" data-mh-target="foundList">
-                                        @csrf
-                                        @foreach (\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
-                                        <input type="hidden" name="guardianPersonId" value="{{ $other->id }}">
-                                        <input type="hidden" name="{{ PersonSearch::FIND }}" value="{{ $find }}">
-                                        <x-button small>Add</x-button>
-                                    </form>
-                                @elseif ($act !== FindNewGuardian::ACT)
-                                    <x-button small :href="route('admin.people.merge', ['personId' => $person->id, 'mergedPersonId' => $other->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])">Review</x-button>
-                                @endif
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
-                <x-admin.pager target="foundList" :list="$found" :cursor="$found->nextCursor" :name="PersonSearch::CURSOR" :filters="[PersonSearch::FIND]" label="Pages of the people found" :footer="true" />
-            </x-card>
-        @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    <x-admin.pager target="foundList" :list="$found" :cursor="$found->nextCursor" :name="PersonSearch::CURSOR" :filters="[PersonSearch::FIND]" label="Pages of the people found" :footer="true" />
+                </x-card>
+            @endif
+        </div>
         <footer class="mh-modal__actions">
             <x-button variant="link" :href="$person !== null ? route('admin.people.show', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]) : route('admin.people.create')" data-mh-modal-close>Cancel</x-button>
         </footer>

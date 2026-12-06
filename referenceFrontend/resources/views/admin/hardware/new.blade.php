@@ -27,7 +27,7 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page title="Add hardware" id="addHardware" testid="hardwareForm" save="Add it"
+    <x-modal-page operation="addHardware" title="Add hardware" id="addHardware" testid="hardwareForm" save="Add it"
                   :back="route('admin.hardware.index')"
                   :action="route('admin.hardware.add')"
                   :refusal="$refused">

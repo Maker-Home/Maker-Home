@@ -11,7 +11,7 @@
     $fileFault = $faults->fieldFor($form, AddDocumentFile::FILE_FIELD);
 @endphp
 <x-layouts.admin title="Add a file" width="reading">
-    <x-modal-page title="Add a file" id="pageFileForm" testid="pageFileForm" save="Add file" files
+    <x-modal-page :when="$document->yours->mayChange" title="Add a file" id="pageFileForm" testid="pageFileForm" save="Add file" files
                   :back="route('admin.documents.show', ['documentId' => $document->id, ...\App\Http\Controllers\Admin\Documents\ShowDocument::fromList(request())])" :action="route('admin.documents.files.store', ['documentId' => $document->id, ...\App\Http\Controllers\Admin\Documents\ShowDocument::fromList(request())])"
                   :refusal="$faults->refusalFor($form)" :etag="$etag">
         <x-slot:line>To {{ $document->title }}. Adding a file saves the document as version {{ $document->version + 1 }}.</x-slot:line>

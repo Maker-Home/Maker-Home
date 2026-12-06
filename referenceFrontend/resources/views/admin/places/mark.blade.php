@@ -9,7 +9,7 @@
 @use('App\Support\Admin\PlaceWords')
 @php($routes = PlaceWords::routes($place->type))
 <x-layouts.admin title="Stop access" width="reading">
-    <x-modal-page :title="'Stop access at '.$place->name" id="outOfService" testid="outOfServiceForm" save="Stop access" method="put"
+    <x-modal-page :operation="\App\Services\Admin\Places::operation('takeOutOfService', $place->type)" :title="'Stop access at '.$place->name" id="outOfService" testid="outOfServiceForm" save="Stop access" method="put"
                   :back="route($routes.'show', ['placeId' => $place->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :action="route($routes.'mark', ['placeId' => $place->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :refusal="$faults->refusalFor(MarkPlace::FORM)" :etag="\App\Support\Admin\RecordTags::forForm(request(), MarkPlace::FORM, $place->etag)">
         <x-slot:line>Every scan here is refused until access is allowed again. A reader here shows the reason.</x-slot:line>

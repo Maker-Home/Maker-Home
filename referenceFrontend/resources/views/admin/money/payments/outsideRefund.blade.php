@@ -22,7 +22,7 @@
     $chosen = $faults->form === $form ? (string) old('disputeId', '') : '';
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="outsideRefund" testid="outsideRefundForm" save="Record the refund" :back="route('admin.payments.show', ['paymentId' => $payment->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
+    <x-modal-page operation="recordOutsideRefund" :title="$title" id="outsideRefund" testid="outsideRefundForm" save="Record the refund" :back="route('admin.payments.show', ['paymentId' => $payment->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :action="route('admin.payments.recordOutsideRefund', ['paymentId' => $payment->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :refusal="$faults->refusalFor($form)">
         <x-slot:line>Money of payment {{ $payment->reference }} that was refunded to {{ $payment->payer->name }} outside this system: cash handed back, a refund made in the payment company's own pages, or a chargeback. Nothing is sent to anyone.</x-slot:line>
         @foreach (\App\Support\Admin\Lists\OpenedFrom::kept(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach

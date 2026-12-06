@@ -17,7 +17,7 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page :title="$title" id="settleRefund" testid="settleRefundForm" save="Record what happened" :back="route('admin.refundOrders.show', ['refundOrderId' => $order->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
+    <x-modal-page operation="settleRefundByHand" :title="$title" id="settleRefund" testid="settleRefundForm" save="Record what happened" :back="route('admin.refundOrders.show', ['refundOrderId' => $order->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :action="route('admin.refundOrders.handSettlement', ['refundOrderId' => $order->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :refusal="$faults->refusalFor($form)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $order->etag)">
         <x-slot:line>Look at the payment company's own records first. Only a refund that has waited past the set time for an answer is settled this way. You will be asked to confirm it is you.</x-slot:line>

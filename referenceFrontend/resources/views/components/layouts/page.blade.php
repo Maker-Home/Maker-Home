@@ -90,7 +90,10 @@
     For a signed-in person who has it on, the foot of the page is the development bar (<x-dev-bar>, D236,
     R571), with its own stylesheet and script: a choice of Preferences, on from the start on a development
     site and off on any other (App\Services\DevBar\DevBarChoice, read from its cookie as the theme is).
-    Where it is off, for nobody signed in, and on a kiosk page, neither is drawn nor loaded.
+    Where it is off neither is drawn nor loaded. For anyone signed in the bar stands in a part of its own,
+    #devBar, empty where it is off, so that the choice of Preferences draws the bar or takes it away in
+    place: turned on, it is drawn as its plain list until the next page loads its stylesheet and script.
+    For nobody signed in, and on a kiosk page, there is no such part.
 --}}
 @props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => null, 'area' => 'public', 'width' => 'full', 'home' => null, 'menu' => null, 'actions' => null, 'lead' => null, 'search' => null, 'searchLink' => null, 'kiosk' => false, 'kept' => false])
 @php
@@ -119,7 +122,8 @@
         }
     }
     $widgetScripts = request()->attributes->get(\App\Services\Checkout\ChallengePages::ATTRIBUTE) !== null ? ['assets/widgets.js', 'assets/challenge.js'] : [];
-    $devBar = ! $kiosk && app(\App\Services\DevBar\DevBarChoice::class)->shown();
+    $devBarOffered = ! $kiosk && app(\App\Services\DevBar\DevBarChoice::class)->offered();
+    $devBar = $devBarOffered && app(\App\Services\DevBar\DevBarChoice::class)->shown();
     $devAssets = [];
     if ($devBar) {
         foreach (['assets/devBar.css', 'assets/devBar.js'] as $asset) {
@@ -258,8 +262,12 @@
     @endunless
     <div class="mh-notices" data-mh-notices role="status" aria-live="polite" data-testid="notices"></div>
     <dialog class="mh-modal" data-mh-modal data-testid="modalDialog"><div class="mh-modal__frame" data-mh-modal-content></div></dialog>
-    @if ($devBar)
-        <x-dev-bar />
+    @if ($devBarOffered)
+        <div id="devBar" data-mh-part>
+            @if ($devBar)
+                <x-dev-bar />
+            @endif
+        </div>
     @endif
 </body>
 </html>

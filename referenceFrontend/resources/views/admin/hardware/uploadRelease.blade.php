@@ -16,7 +16,7 @@
     $chosenType = $uploadRefused !== null ? (string) old(UploadHardwareRelease::TYPE_FIELD, '') : '';
 @endphp
 <x-layouts.admin :title="ShowUploadHardwareRelease::TITLE" width="reading">
-    <x-modal-page :title="ShowUploadHardwareRelease::TITLE" id="uploadRelease" testid="uploadRelease" save="Upload" files
+    <x-modal-page operation="uploadHardwareRelease" :title="ShowUploadHardwareRelease::TITLE" id="uploadRelease" testid="uploadRelease" save="Upload" files
                   :back="route('admin.hardware.index')" :action="route('admin.hardware.upload')" :refusal="$uploadRefused"
                   :saveDisabled="$mayUpload ? null : ListHardware::MANAGE_NOT_HELD">
         <x-slot:line>A corrected program takes a new version. You may be asked to confirm it is you.</x-slot:line>

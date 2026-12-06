@@ -15,7 +15,7 @@
     $kept = OpenedFrom::keptOrSent(request());
 @endphp
 <x-layouts.admin :title="ShowSendAdminMessage::TITLE" width="reading">
-    <x-modal-page :title="ShowSendAdminMessage::TITLE" id="adminMessage" testid="adminMessageForm" save="Send"
+    <x-modal-page operation="sendAdminMessage" :title="ShowSendAdminMessage::TITLE" id="adminMessage" testid="adminMessageForm" save="Send"
                   :back="route('admin.people.show', ['personId' => $person->id, ...$kept]).'#'.\App\Support\Admin\PersonSections::MESSAGES"
                   :action="route('admin.people.adminMessages.send', ['personId' => $person->id, ...$kept])"
                   :refusal="$faults->refusalFor($form)">

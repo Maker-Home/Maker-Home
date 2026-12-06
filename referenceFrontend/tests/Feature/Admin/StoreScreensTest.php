@@ -627,6 +627,21 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertSame('Unit 14 was added. It is free.', session('admin.done'));
     }
 
+    public function test_a_forms_page_whose_read_is_refused_answers_its_status_with_the_refusals_words_in_its_main_part(): void
+    {
+        // public/assets/modal.js opens the modal on such an answer and shows its main part with Close, in
+        // place of loading the page whole: the words it shows are these.
+        $this->signInHolding(['members.itemUnit.create']);
+        $toteId = A::id('tote');
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 429, A::refusal('overLimit', 'Too many attempts. Try again in a minute.'));
+
+        $form = $this->get('/admin/store/'.$toteId.'/units/new', [AnswerModal::HEADER => '1', 'Accept' => 'text/html'])->assertStatus(429);
+
+        preg_match('#<main\b.*?</main>#s', (string) $form->getContent(), $main);
+        $this->assertStringContainsString('Too many attempts. Try again in a minute.', $main[0] ?? '', 'The refusal\'s words stand in the page\'s main part.');
+        $form->assertDontSee('data-mh-modal-body', false);
+    }
+
     public function test_a_number_another_unit_has_goes_back_to_the_form_in_the_apis_words(): void
     {
         $this->signInHolding(['members.itemUnit.edit', 'members.itemUnit.create', 'members.itemUnit.delete', 'members.itemUnit.edit']);

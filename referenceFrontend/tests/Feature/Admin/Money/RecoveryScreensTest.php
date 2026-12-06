@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Money;
 
 use App\ApiClient\PermissionKey;
+use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -39,7 +40,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
             ->assertSee('href="http://localhost/admin/people/'.A::id('payer').'#billing"', false);
     }
 
-    public function test_the_account_page_leaves_the_cases_out_for_a_person_who_may_not_view_them(): void
+    public function test_the_account_page_draws_the_tabs_of_cases_and_payouts_disabled_for_a_person_who_may_not_view_them(): void
     {
         $this->signInHolding(['money.account.view', 'members.person.view', 'members.personPhoto.view']);
         $this->api->answer('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
@@ -47,7 +48,9 @@ final class RecoveryScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/people/'.A::id('payer').'/account');
 
-        $page->assertDontSee('Recovery cases');
+        $page->assertSee('id="accountCasesTab" role="tab" aria-disabled="true" aria-selected="false" title="'.NoPermission::WORDS.'" data-testid="sectionOff">Recovery cases<span class="visually-hidden">, '.NoPermission::WORDS.'</span>', false);
+        $page->assertSee('id="accountPayoutsTab" role="tab" aria-disabled="true" aria-selected="false" title="'.NoPermission::WORDS.'" data-testid="sectionOff">Credit paid out<span class="visually-hidden">, '.NoPermission::WORDS.'</span>', false);
+        $page->assertDontSee('data-testid="sectionCases"', false)->assertDontSee('data-testid="sectionPayouts"', false);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'#billing"', false);
         $this->assertCount(0, $this->api->callsTo('GET', '/api/v1/people/'.A::id('payer').'/recoveryCases'));
     }

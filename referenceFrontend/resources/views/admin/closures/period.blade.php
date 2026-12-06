@@ -29,7 +29,7 @@
             @endforeach
         </div>
         <div class="card-footer">
-            <x-button variant="primary">Continue</x-button>
+            <x-button variant="primary" operation="declareClosure" testid="periodContinue">Continue</x-button>
         </div>
     </form>
 </x-layouts.admin>

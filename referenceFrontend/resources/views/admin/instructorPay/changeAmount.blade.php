@@ -19,7 +19,7 @@
     $amountField = $faults->fieldFor($form, 'amount.currency') !== null ? 'amount.currency' : 'amount.amount';
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="changeAmount" testid="changeAmountForm" save="Save" :back="InstructorPayTabs::atPage(route('admin.instructorPay.index'), $cursor)"
+    <x-modal-page operation="correctInstructorEarning" :title="$title" id="changeAmount" testid="changeAmountForm" save="Save" :back="InstructorPayTabs::atPage(route('admin.instructorPay.index'), $cursor)"
                   :action="route('admin.instructorPay.corrections', ['eventId' => $line->event->id, 'instructorEarningId' => $line->id])" :refusal="$faults->refusalFor($form)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $line->etag)">
         <x-slot:line>Saving approves every line of {{ $name }}'s for this class that waits.</x-slot:line>

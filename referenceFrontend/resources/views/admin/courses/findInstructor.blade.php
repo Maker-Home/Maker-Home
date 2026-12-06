@@ -18,42 +18,44 @@
             <h1 class="mh-modal__title" id="findInstructorTitle">{{ FindCourseInstructor::TITLE }}</h1>
         </header>
         <x-card title="Find a person" id="findTitle">
-            <form method="get" action="{{ route('admin.courses.instructors.find', ['courseId' => $course->id]) }}" role="search" aria-label="Find a person">
+            <form method="get" action="{{ route('admin.courses.instructors.find', ['courseId' => $course->id]) }}" role="search" aria-label="Find a person" data-mh-target="findResults">
                 <x-field field="find" :name="FindCourseInstructor::FIND" id="find" label="Name or email" type="search" width="long" :value="$find ?? ''" autocomplete="off">
                     <x-slot:suffix><x-button variant="primary">Search</x-button></x-slot:suffix>
                 </x-field>
             </form>
         </x-card>
-        @if ($refusal !== null)
-            <x-refusal :refusal="$refusal" />
-        @endif
-        @if ($found !== null)
-            <x-card title="Results" id="foundTitle" part="foundList" testid="found" flush>
-                @if ($found->items === [])
-                    <x-empty icon="user">No results.</x-empty>
-                @else
-                    <ul class="list-group list-group-flush">
-                        @foreach ($found->items as $person)
-                            <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
-                                <span class="me-auto">
-                                    {{ $person->displayName }}
-                                    @if (is_string($person->email))
-                                        <span class="text-secondary d-block">{{ $person->email }}</span>
-                                    @endif
-                                </span>
-                                <form method="post" action="{{ route('admin.courses.instructors.add', ['courseId' => $course->id, 'personId' => $person->id]) }}" class="m-0" data-mh-page>
-                                    @csrf
-                                    @method('put')
-                                    <input type="hidden" name="{{ FindCourseInstructor::FIND }}" value="{{ $find ?? '' }}">
-                                    <x-button small :of="$person->displayName" testid="addThisInstructor">Add</x-button>
-                                </form>
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
-                <x-admin.pager target="foundList" :list="$found" :cursor="$found->nextCursor" :name="FindCourseInstructor::CURSOR" :filters="[FindCourseInstructor::FIND]" label="Pages of the people found" :footer="true" />
-            </x-card>
-        @endif
+        <div id="findResults" data-mh-part>
+            @if ($refusal !== null)
+                <x-refusal :refusal="$refusal" />
+            @endif
+            @if ($found !== null)
+                <x-card title="Results" id="foundTitle" part="foundList" testid="found" flush>
+                    @if ($found->items === [])
+                        <x-empty icon="user">No results.</x-empty>
+                    @else
+                        <ul class="list-group list-group-flush">
+                            @foreach ($found->items as $person)
+                                <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
+                                    <span class="me-auto">
+                                        {{ $person->displayName }}
+                                        @if (is_string($person->email))
+                                            <span class="text-secondary d-block">{{ $person->email }}</span>
+                                        @endif
+                                    </span>
+                                    <form method="post" action="{{ route('admin.courses.instructors.add', ['courseId' => $course->id, 'personId' => $person->id]) }}" class="m-0" data-mh-page>
+                                        @csrf
+                                        @method('put')
+                                        <input type="hidden" name="{{ FindCourseInstructor::FIND }}" value="{{ $find ?? '' }}">
+                                        <x-button small :of="$person->displayName" testid="addThisInstructor">Add</x-button>
+                                    </form>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    <x-admin.pager target="foundList" :list="$found" :cursor="$found->nextCursor" :name="FindCourseInstructor::CURSOR" :filters="[FindCourseInstructor::FIND]" label="Pages of the people found" :footer="true" />
+                </x-card>
+            @endif
+        </div>
         <footer class="mh-modal__actions">
             <x-button variant="link" :href="route('admin.courses.show', ['courseId' => $course->id])" data-mh-modal-close>Cancel</x-button>
         </footer>

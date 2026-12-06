@@ -91,7 +91,7 @@ final class ThemeTest extends PortalTestCase
         self::assertAdminPage($page);
         self::assertShownIn($page, 'dark', 'auto');
         $page->assertDontSee('data-testid="themeChoice"', false);
-        $this->assertMatchesRegularExpression('#data-testid="accountMenu".*href="http://localhost/preferences" data-mh-modal data-mh-page data-testid="preferencesEntry"#s', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('#data-testid="accountMenu".*href="http://localhost/preferences" data-mh-modal data-mh-target="devBar" data-testid="preferencesEntry"#s', (string) $page->getContent());
     }
 
     public function test_each_choice_of_a_person_signed_in_sends_one_merge_naming_the_theme_alone_and_sets_the_cookie(): void

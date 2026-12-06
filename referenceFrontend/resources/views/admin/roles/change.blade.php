@@ -15,7 +15,7 @@
     $endsChosen = old('endsAt', $moments->forField($holding->endsAt));
 @endphp
 <x-layouts.admin :title="'Change '.$holding->role->name" width="reading">
-    <x-modal-page :title="'Change '.$holding->role->name" id="changeGivenRole" testid="changeGivenRoleForm" save="Save" method="patch"
+    <x-modal-page operation="changeGivenRole" :title="'Change '.$holding->role->name" id="changeGivenRole" testid="changeGivenRoleForm" save="Save" method="patch"
                   :back="route('admin.roles.person', ['personId' => $personId])"
                   :action="route('admin.roles.changeGiven', ['personId' => $personId, 'givenRoleId' => $holding->id])"
                   :refusal="$refused" :etag="$etag">

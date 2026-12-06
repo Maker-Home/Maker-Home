@@ -9,7 +9,7 @@
     $title = 'Add a unit to '.$itemName;
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="unit" testid="unitForm" save="Add the unit" method="post"
+    <x-modal-page operation="addItemUnit" :title="$title" id="unit" testid="unitForm" save="Add the unit" method="post"
                   :back="route('admin.store.show', ['itemId' => $itemId])"
                   :action="route('admin.store.units.add', ['itemId' => $itemId])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, null)">

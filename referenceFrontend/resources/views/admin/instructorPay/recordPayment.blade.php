@@ -58,7 +58,7 @@
             </footer>
         </section>
     @else
-        <x-modal-page :title="$title" id="recordInstructorPayment" testid="recordInstructorPaymentForm" save="Record" :back="route('admin.instructorPay.approved')"
+        <x-modal-page operation="recordInstructorPayment" :title="$title" id="recordInstructorPayment" testid="recordInstructorPaymentForm" save="Record" :back="route('admin.instructorPay.approved')"
                       :action="route('admin.instructorPay.record', ['personId' => $personId])" :refusal="$faults->refusalFor($form)">
             <x-slot:line>Money paid to {{ $name }} outside this system. The payment is the total of the lines ticked.</x-slot:line>
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">

@@ -13,7 +13,7 @@
     $list = \App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request());
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="recordAffiliation" testid="recordAffiliationForm" save="Record"
+    <x-modal-page operation="recordAffiliation" :title="$title" id="recordAffiliation" testid="recordAffiliationForm" save="Record"
                   :back="route('admin.people.show', ['personId' => $person->id, ...$list])"
                   :action="route('admin.people.affiliations.store', ['personId' => $person->id, ...$list])"
                   :refusal="$faults->refusalFor($form)">

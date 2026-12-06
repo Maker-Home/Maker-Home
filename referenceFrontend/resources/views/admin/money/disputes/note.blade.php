@@ -13,7 +13,7 @@
     $title = 'Add a note to the dispute by '.$dispute->payer->name;
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="addDisputeNote" testid="noteForm" save="Add the note"
+    <x-modal-page operation="addDisputeNote" :title="$title" id="addDisputeNote" testid="noteForm" save="Add the note"
                   :back="route('admin.disputes.show', ['disputeId' => $dispute->id, ...$kept])"
                   :action="route('admin.disputes.notes', ['disputeId' => $dispute->id])" :refusal="$faults->refusalFor($form)" :saveDisabled="$mayAdd ? null : \App\Support\Kit\NoPermission::WORDS">
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">

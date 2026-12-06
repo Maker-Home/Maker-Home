@@ -7,7 +7,7 @@
 @use('App\Http\Controllers\Admin\EventCategories\CreateEventCategory')
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin title="New category" width="reading">
-    <x-modal-page title="New category" id="category" testid="categoryForm" save="Add the category"
+    <x-modal-page operation="createEventCategory" title="New category" id="category" testid="categoryForm" save="Add the category"
                   :back="route('admin.eventCategories.index')" :action="route('admin.eventCategories.store')"
                   :refusal="$faults->refusalFor(CreateEventCategory::FORM)">
         <x-slot:line>The calendar offers it as a choice, so a person can see only the events in it.</x-slot:line>

@@ -40,7 +40,7 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page :title="ShowGrantCertification::TITLE" id="grantCertification" testid="grantCertificationForm" :save="$anyway ? 'Grant anyway' : 'Grant it'"
+    <x-modal-page operation="grantCertification" :title="ShowGrantCertification::TITLE" id="grantCertification" testid="grantCertificationForm" :save="$anyway ? 'Grant anyway' : 'Grant it'"
                   :back="$fromCertification ? route('admin.certifications.show', ['certificationId' => $chosen]) : route('admin.people.show', ['personId' => $personId, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]).'#'.\App\Support\Admin\PersonSections::ACCESS"
                   :action="route('admin.people.certifications.store', ['personId' => $personId, ...($fromCertification ? [] : \App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()))])"
                   :refusal="$refusalReplaced ? null : $faults->refusalFor($form)" :save-disabled="$overrideRefused ? ShowGrantCertification::NO_OVERRIDE : null"

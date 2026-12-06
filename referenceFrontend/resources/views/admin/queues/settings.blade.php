@@ -47,7 +47,7 @@
     }
 @endphp
 <x-layouts.admin :title="Words::of($key).': settings'" width="full">
-    <x-modal-page :title="Words::of($key).': settings'" id="queueSettings" testid="queueSettingsForm" save="Save" width="full"
+    <x-modal-page operation="changeQueue" :title="Words::of($key).': settings'" id="queueSettings" testid="queueSettingsForm" save="Save" width="full"
                   :back="route('admin.queues.index')"
                   :action="route('admin.queues.change', ['queueKey' => $key])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $queue->etag)">

@@ -10,7 +10,7 @@
     $title = 'End '.$affiliation->affiliationType->name;
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="endAffiliation" testid="endAffiliationForm" save="End"
+    <x-modal-page operation="endAffiliation" :title="$title" id="endAffiliation" testid="endAffiliationForm" save="End"
                   :back="route('admin.people.show', ['personId' => $personId, ...$list])"
                   :action="route('admin.people.affiliations.ended', ['personId' => $personId, 'affiliationId' => $affiliation->id, ...$list])"
                   :refusal="$faults->refusalFor(EndAffiliation::FORM)"

@@ -22,6 +22,11 @@ use Tests\TestCase;
  *   person holds a permission, or several joined by `&&` or `||`, with no state of a record joined in.
  * - No page asks a permission the read of who is calling never lists: one that no role and no standing
  *   gives, only a relationship to one record, so that it is held by nobody the page asks of.
+ * - Every form's own page of an admin screen (<x-modal-page>) draws its Save by the permission of the call
+ *   it makes: it names the `operation`, or is given the server's own answer as its `when`, so that the
+ *   page reached at its own address draws Save disabled where its opener is. A portal page asks nothing
+ *   of keys and draws what the server answers ({@see ControlsFollowOperationsTest}), and a record shown
+ *   to read has no Save.
  *
  * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
  * runs before every change is landed.
@@ -69,6 +74,36 @@ final class DisabledControlsTest extends TestCase
         }
 
         $this->assertSame([], $found, 'Each of these asks a permission no role and no standing gives, so it is held by nobody and its control is drawn disabled for everyone.');
+    }
+
+    public function test_every_form_of_an_admin_screen_draws_its_save_by_the_permission_of_its_call(): void
+    {
+        $found = [];
+        foreach (['resources/views/admin', 'resources/views/hardware'] as $folder) {
+            $walk = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(base_path($folder), \FilesystemIterator::SKIP_DOTS));
+            foreach ($walk as $file) {
+                if ($file instanceof \SplFileInfo && str_ends_with($file->getFilename(), '.blade.php')) {
+                    foreach (self::formsNamingNoCall((string) file_get_contents($file->getPathname())) as $form) {
+                        $found[] = substr($file->getPathname(), strlen(base_path()) + 1).': '.$form;
+                    }
+                }
+            }
+        }
+        sort($found);
+
+        $this->assertSame([], $found, 'Each of these forms draws its Save to press for everyone. Name the call it makes as its operation, or give it the server\'s own answer as its when.');
+    }
+
+    public function test_the_check_of_forms_finds_one_naming_no_call_and_passes_one_naming_it(): void
+    {
+        $this->assertSame(['testid="newType"'], self::formsNamingNoCall(<<<'BLADE'
+            {{-- <x-modal-page title="Commented"> --}}
+            <x-modal-page title="New type" testid="newType" save="Add" :action="route('admin.types.store')">
+            <x-modal-page operation="createType" title="New type" testid="named" save="Add">
+            <x-modal-page :operation="Types::operation($type)" testid="namedByType" save="Add">
+            <x-modal-page :when="$record->yours->mayChange" testid="answered" save="Add">
+            <x-modal-page read-only title="A message" testid="message">
+            BLADE));
     }
 
     public function test_the_check_of_views_finds_a_control_hidden_for_a_permission_and_passes_one_hidden_by_state(): void
@@ -140,6 +175,27 @@ final class DisabledControlsTest extends TestCase
                     break;
                 }
             }
+        }
+
+        return $found;
+    }
+
+    /**
+     * The forms' own pages of a template, its comments removed, whose Save names no call: an
+     * `<x-modal-page>` that is not a record to read and has no `operation` and no `when`.
+     *
+     * @param  string  $blade  A template, as written.
+     * @return list<string> Each form's test id, as written, or its first attributes where it has none.
+     */
+    private static function formsNamingNoCall(string $blade): array
+    {
+        preg_match_all('/<x-modal-page\b((?:[^>"]|"[^"]*")*?)>/s', (string) preg_replace('/\{\{--.*?--\}\}/s', '', $blade), $forms);
+        $found = [];
+        foreach ($forms[1] as $attributes) {
+            if (preg_match('/(?<![\w-])(?:read-only|readOnly|:?operation=|:when=)/', $attributes) === 1) {
+                continue;
+            }
+            $found[] = preg_match('/testid="[^"]*"/', $attributes, $id) === 1 ? $id[0] : substr(trim($attributes), 0, 60);
         }
 
         return $found;

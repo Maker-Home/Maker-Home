@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\Queues\ListQueueSettings;
 use App\Http\Controllers\Admin\Queues\ShowQueue;
 use App\Http\Middleware\AnswerModal;
 use App\Support\Kit\NoPermission;
+use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
@@ -73,6 +74,19 @@ final class QueueSettingsTest extends AdminTestCase
         $page = $this->get('/admin/queues')->assertOk();
 
         $page->assertDontSee('/admin/queues/securityEvents/settings', false)->assertDontSee('You can&#039;t do that, or it doesn&#039;t exist.', false);
+    }
+
+    public function test_a_person_who_reaches_no_queue_is_answered_the_refused_page_naming_the_permission(): void
+    {
+        $this->holding();
+        foreach (self::queueKeys() as $key) {
+            $this->api->answer('GET', '/api/v1/queues/'.$key, 403, A::refusal('permissionMissing', 'You may not see the lists.', permission: 'system.queue.view'));
+        }
+
+        $page = $this->get('/admin/queues')->assertForbidden();
+
+        $page->assertSeeText(ListQueueSettings::TITLE)->assertSeeInOrder(['You may not see the lists.', 'The permission missing is <code>system.queue.view</code>.'], false);
+        $page->assertDontSee('data-testid="queueSettingsList"', false);
     }
 
     public function test_a_posting_the_frontend_does_not_know_is_listed_as_its_text(): void

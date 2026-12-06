@@ -6,7 +6,7 @@
 @use('App\Http\Controllers\Admin\Money\Taxes\ShowAddTaxRate')
 @php($form = ShowAddTaxRate::FORM)
 <x-layouts.admin :title="'Add a rate to '.$class->name" width="reading">
-    <x-modal-page :title="'Add a rate to '.$class->name" id="addRate" testid="addRateForm" save="Add the rate" :back="route('admin.taxes.index')"
+    <x-modal-page operation="addTaxRate" :title="'Add a rate to '.$class->name" id="addRate" testid="addRateForm" save="Add the rate" :back="route('admin.taxes.index')"
                   :action="route('admin.taxes.rates.store', ['taxClassKey' => $class->key])" :refusal="$faults->refusalFor($form)">
         <x-slot:line>A rate is never edited. A new rate of the same tax takes over from its first day, and one for the same day corrects it. Two taxes of one class are both charged. You may be asked to confirm it is you.</x-slot:line>
         <x-field :form="$form" :faults="$faults" field="name" label="Tax" width="medium" value="" required hint="As an invoice shows it, such as State sales tax." autocomplete="off" />

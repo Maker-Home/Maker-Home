@@ -7,7 +7,7 @@
     (App\Support\Admin\RecordTags).
 --}}
 <x-layouts.admin title="Pause checkout" width="reading">
-    <x-modal-page title="Pause checkout" id="pause" testid="pauseForm" save="Pause checkout" method="put"
+    <x-modal-page operation="pausePublicCheckout" title="Pause checkout" id="pause" testid="pauseForm" save="Pause checkout" method="put"
                   :back="route('admin.limits.checkout')" :action="route('admin.limits.pause')" :refusal="$refusal" :etag="$etag">
         <x-slot:line>Nobody can pay on the public pages until an admin resumes it. Members paying their own invoices while signed in still can.</x-slot:line>
         <x-field id="pauseReason" field="reason" label="Reason" :value="old('reason', '')" required maxlength="500" :error="$refusal?->fields['reason'] ?? null" hint="Only admins see it." />

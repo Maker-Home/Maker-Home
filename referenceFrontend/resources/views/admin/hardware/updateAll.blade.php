@@ -17,7 +17,7 @@
     $chosen = $refused !== null ? (string) old(UpdateHardware::RELEASE_FIELD, '') : '';
 @endphp
 <x-layouts.admin title="Install updates on all readers" width="reading">
-    <x-modal-page title="Install updates on all readers" id="updateAll" testid="updateAllForm" save="Install"
+    <x-modal-page operation="installHardwareRelease" title="Install updates on all readers" id="updateAll" testid="updateAllForm" save="Install"
                   :back="route('admin.hardware.index')" :action="route('admin.hardware.orderAll')" :refusal="$refused">
         @foreach ($pieces as $piece)
             <x-record-tag :of="$piece->id" :etag="\App\Support\Admin\RecordTags::forForm(request(), UpdateAllHardware::FORM, $piece->etag, $piece->id)" />

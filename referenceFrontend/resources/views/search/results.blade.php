@@ -13,8 +13,9 @@
 
     Each group is marked data-mh-search-group and each link that opens something data-mh-search-result,
     which the box's script reads to make the list under the box one a person moves through with the keys.
+    The element is a part of the results page (#searchResults), which Search on that page redraws in place.
 --}}
-<div id="searchResults" class="d-flex flex-column gap-3" data-mh-search-results data-testid="searchResults">
+<div id="searchResults" class="d-flex flex-column gap-3" data-mh-part data-mh-search-results data-testid="searchResults">
     @if ($refusal !== null)
         @if ($unavailable)
             <x-alert tone="warning" class="mb-0" data-testid="searchUnavailable">{{ $refusal->message }}</x-alert>

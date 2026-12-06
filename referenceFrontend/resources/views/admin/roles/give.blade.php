@@ -11,7 +11,7 @@
     $limitChosen = old(\App\Support\Admin\Roles\LimitChoice::FIELD, '');
 @endphp
 <x-layouts.admin title="Give a role" width="reading">
-    <x-modal-page title="Give a role" id="giveRole" testid="giveRoleForm" save="Give the role"
+    <x-modal-page operation="giveRole" title="Give a role" id="giveRole" testid="giveRoleForm" save="Give the role"
                   :back="route('admin.roles.person', ['personId' => $personId])"
                   :action="route('admin.roles.give', ['personId' => $personId])"
                   :refusal="$refused">

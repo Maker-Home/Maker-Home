@@ -38,7 +38,7 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page :title="ShowAcceptOffer::TITLE" id="acceptOffer" testid="acceptForm" save="Accept"
+    <x-modal-page operation="acceptTeachingOffer" :title="ShowAcceptOffer::TITLE" id="acceptOffer" testid="acceptForm" save="Accept"
                   :back="route('admin.classDemand.offers')" :action="route('admin.classDemand.offers.acceptance', ['teachingOfferId' => $offer->id])"
                   :refusal="$doubleBooked ? null : $refusal" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\ClassDemand\AcceptOffer::form($offer->id), $offer->etag)">
         <x-slot:actions>

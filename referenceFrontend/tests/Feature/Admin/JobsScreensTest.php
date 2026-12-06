@@ -142,7 +142,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_the_form_finds_its_job_on_a_later_page_and_has_a_field_for_each_parameter(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobCreate);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob('another.job')], 'previousCursor' => null, 'nextCursor' => 'secondPage']);
         $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'previousCursor' => null, 'nextCursor' => null]);

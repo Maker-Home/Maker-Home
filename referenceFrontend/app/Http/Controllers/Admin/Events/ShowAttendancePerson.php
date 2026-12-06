@@ -22,9 +22,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * person's sheet on an event's roster on the admin's side (docs/design.md EVT-9, EVT-10), which More on
  * their row opens: No-show and its Undo, Late, Left early, how many guests came and Undo check-in, each a
  * form to the route the row's marks always had ({@see AttendanceMarks}, {@see RosterSheet}). The event is read
- * as the roster reads it (`readEvent`); the acts are offered as the roster offers its marks: where
- * the admin may take the attendance, and once it is submitted only to an admin who may manage events
- * (`changeEvent`, an instructor's mark included), and
+ * as the roster reads it (`readEvent`); the acts are drawn as the roster draws its marks: to press where
+ * the admin may take the attendance, and once it is submitted only for an admin who may manage events
+ * (`changeEvent`, an instructor's mark included), and disabled with the kit's sentence for anyone else, and
  * the guests only while it is not submitted. For a person waiting to sign, while the event is not
  * canceled and its attendance not submitted, Email the link (`admin.events.attendance.signatureRequests`,
  * AGR-6), drawn disabled where the admin may not take the attendance. For a person here, Did not complete,
@@ -76,7 +76,7 @@ final readonly class ShowAttendancePerson
         }
         $at = ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId];
         $submitted = $event->attendanceSubmittedAt !== null;
-        $editable = $managed->mayTakeAttendance === true && (! $submitted || $this->person->mayCall('changeEvent'));
+        $permitted = $managed->mayTakeAttendance === true && (! $submitted || $this->person->mayCall('changeEvent'));
 
         return $this->sheet->page($eventId, $meetingId, $eventRegistrationId, fn (RosterLine $line): array => [
             'checkIn' => $line->checkInId === null ? null : $this->urls->route('admin.events.attendance.checkIns', [...$at, 'eventCheckInId' => $line->checkInId]),
@@ -91,6 +91,6 @@ final readonly class ShowAttendancePerson
             'notCompleted' => $this->urls->route('admin.events.attendance.notCompleted.show', $at),
             // The messages about the registration, with whom each went to (EVT-46).
             'messages' => $this->urls->route('admin.events.attendance.messages', $at),
-        ], $editable, $this->urls->route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'layouts.admin');
+        ], true, $this->urls->route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'layouts.admin', $permitted);
     }
 }

@@ -16,7 +16,7 @@
     $types = [ListingChoices::CLASS_TYPE => ListingWords::CLASSES, ListingChoices::GENERAL_TYPE => ListingWords::GENERAL_EVENTS];
 @endphp
 <x-layouts.admin :title="ListingWords::DEFAULTS" width="reading">
-    <x-modal-page :title="ListingWords::DEFAULTS" id="listingDefaults" testid="listingDefaultsForm" save="Save" method="put"
+    <x-modal-page operation="setEventPublisherDefaults" :title="ListingWords::DEFAULTS" id="listingDefaults" testid="listingDefaultsForm" save="Save" method="put"
                   :back="route('admin.events.index')" :action="route('admin.events.setPostingDefaults')"
                   :refusal="$faults->refusalFor($form)">
         <x-slot:line>{{ ListingWords::DEFAULTS_LINE }}</x-slot:line>

@@ -19,7 +19,7 @@
     ];
 @endphp
 <x-layouts.admin :title="ShowCorrectTimeEntry::TITLE" width="reading">
-    <x-modal-page :title="ShowCorrectTimeEntry::TITLE" id="correctTime" testid="correctTimeForm" save="Save" method="put"
+    <x-modal-page operation="correctTimeEntry" :title="ShowCorrectTimeEntry::TITLE" id="correctTime" testid="correctTimeForm" save="Save" method="put"
                   :back="route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $entry->meetingId])"
                   :action="route('admin.events.attendance.timeEntry.correct', ['eventId' => $eventId, 'meetingId' => $entry->meetingId, 'personId' => $entry->instructor->id])"
                   :refusal="$refused" :etag="\App\Support\Admin\RecordTags::forForm(request(), CorrectTimeEntry::FORM, $entry->etag)">

@@ -13,7 +13,8 @@
     every order to pay their credit out, a page of the API's list ($cursor its cursor), the refusal in its place
     where the API refused it, or null for a person who may not list them: the section Credit paid out, each
     order leading to its page with the account's address ($payoutFrom), so that page steps through the person's
-    orders. The head links to the sections where there are more than one.
+    orders. The head links to the three sections, and the tab of a section the person may not view is drawn
+    disabled with the kit's sentence, with no section under it (docs/design.md D312).
 
     The head (#accountHead) and the summary (#accountSummary) are parts (public/assets/parts.js), which the
     two modals name (ShowAccount::HEAD); each save leads on to the page of what it made, the invoice or the
@@ -23,17 +24,17 @@
 @use('App\Support\Admin\MoneyWords')
 @use('App\Support\Api\ShownRefusal')
 @php
-    $sections = array_filter([
-        'accountOverview' => 'Account',
-        'accountCases' => $cases !== null ? 'Recovery cases' : null,
-        'accountPayouts' => $orders !== null ? 'Credit paid out' : null,
+    $sections = ['accountOverview' => 'Account', 'accountCases' => 'Recovery cases', 'accountPayouts' => 'Credit paid out'];
+    $sectionsOff = array_filter([
+        'accountCases' => $cases === null ? \App\Support\Kit\NoPermission::WORDS : null,
+        'accountPayouts' => $orders === null ? \App\Support\Kit\NoPermission::WORDS : null,
     ]);
 @endphp
 <x-layouts.admin :title="$person->displayName.': account'">
     <x-slot:scripts>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-record-head :title="$person->displayName.'\'s account'" :steps="$steps" part="accountHead" :sections="count($sections) > 1 ? $sections : []">
+    <x-record-head :title="$person->displayName.'\'s account'" :steps="$steps" part="accountHead" :sections="$sections" :disabled="$sectionsOff">
         <x-slot:actions>
             <x-dropdown.item :href="route('admin.invoices.create', ['personId' => $person->id])" modal :target="\App\Http\Controllers\Admin\Money\Accounts\ShowAccount::HEAD" testid="raiseInvoice" operation="raiseInvoice">Create an invoice</x-dropdown.item>
         </x-slot:actions>

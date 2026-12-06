@@ -19,7 +19,7 @@
     <x-slot:scripts>
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page :title="ShowAddItemPicture::TITLE" id="itemPicture" testid="addPicture" save="Add picture" files :refusal="$refusal"
+    <x-modal-page operation="addItemPicture" :title="ShowAddItemPicture::TITLE" id="itemPicture" testid="addPicture" save="Add picture" files :refusal="$refusal"
                   :back="route('admin.store.show', ['itemId' => $itemId])" :action="route('admin.store.pictures.add', ['itemId' => $itemId])">
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $pictureKey }}">
         <x-field id="item-picture" :field="AddItemPicture::FILE_FIELD" label="Picture" type="file" :picture="PictureField::ItemPicture" accept="image/jpeg,image/png,image/webp" required testid="pictureFile" :error="$fileFault"

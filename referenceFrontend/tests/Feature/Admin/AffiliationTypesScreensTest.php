@@ -61,6 +61,16 @@ final class AffiliationTypesScreensTest extends AdminScreenTestCase
         }
     }
 
+    public function test_the_new_types_form_at_its_own_address_draws_its_save_disabled_for_one_who_may_not_add_types(): void
+    {
+        $this->signInHolding(['members.affiliationType.view']);
+
+        $form = $this->get('/admin/affiliationTypes/new')->assertOk();
+
+        self::assertControlDisabled($form, 'modalSave');
+        $form->assertDontSee('>Add the affiliation type</button>', false);
+    }
+
     public function test_a_new_type_is_sent_with_its_name_and_key(): void
     {
         $this->signInHolding(['members.affiliationType.view', 'members.affiliationType.create']);

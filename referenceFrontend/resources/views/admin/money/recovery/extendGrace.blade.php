@@ -9,7 +9,7 @@
     $form = ShowExtendGrace::FORM;
 @endphp
 <x-layouts.admin title="Extend grace" width="reading">
-    <x-modal-page title="Extend grace" id="extendGrace" testid="extendGraceForm" save="Extend grace" method="put" :back="route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
+    <x-modal-page operation="extendGrace" title="Extend grace" id="extendGrace" testid="extendGraceForm" save="Extend grace" method="put" :back="route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :action="route('admin.recoveryCases.putGraceExtension', ['recoveryCaseId' => $case->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :refusal="$faults->refusalFor($form)"
                   :etag="$etag">
         <x-slot:line>The membership stays in grace through this day, or through the plan's grace where that runs later.</x-slot:line>

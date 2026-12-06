@@ -33,7 +33,7 @@
             </footer>
         </section>
     @else
-        <x-modal-page :title="$title" id="voidInstructorPayment" testid="voidInstructorPaymentForm" save="Void" :back="route('admin.instructorPay.paid', $kept)"
+        <x-modal-page operation="voidInstructorPayment" :title="$title" id="voidInstructorPayment" testid="voidInstructorPaymentForm" save="Void" :back="route('admin.instructorPay.paid', $kept)"
                       :action="route('admin.instructorPay.payments.void', ['instructorPaymentId' => $payment->id])" :refusal="$faults->refusalFor($form)">
             <x-slot:line>The payment is kept, marked void, and its lines are owed again.</x-slot:line>
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">

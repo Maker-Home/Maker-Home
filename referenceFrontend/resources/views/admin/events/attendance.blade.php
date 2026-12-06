@@ -9,8 +9,9 @@
     routes, and under it Submit attendance behind a box
     that counts what is about to be submitted ($submit), drawn disabled where the server says the admin
     may not submit the attendance (the server's maySubmitAttendance, which answers for the class's instructor as for a role). Once attendance is submitted ($submitted) the
-    page says so with the moment, and the rows draw their marks in words and no button where the admin may
-    no longer change them ($editable false). A check-in answered as too early ($early) draws the kit's
+    page says so with the moment. Each row draws its button and More for everyone, and where the admin may
+    not take the attendance, or may no longer change it once submitted ($permitted false), the button is
+    drawn disabled with the kit's sentence and the sheet's acts the same way. A check-in answered as too early ($early) draws the kit's
     confirm box with the server's words and one button (admin.events.earlyCheckIn); a refusal of the
     roster ($rosterRefused) is drawn in its place. Last, the Class time card
     (admin/events/classTime.blade.php), where the admin may read the times and the list gives entries, as it
@@ -87,7 +88,7 @@
             @foreach ($rows as $row)
                 <x-roster.row :id="'rosterRow-'.$row['line']->registrationId" :name="$row['line']->name" :guests="$row['line']->guests" :signed="$row['line']->signed"
                               :checked-in-at="$row['line']->checkedInAt" :completed="$row['line']->completed" :not-completed="$row['line']->notCompletedAt !== null" :not-completed-before="$row['line']->notCompletedBefore !== null" :messages="$row['line']->messageCount ?? 0" :no-show="$row['line']->noShow"
-                              :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :editable="$editable"
+                              :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :permitted="$permitted"
                               :check-in="$row['checkIn']" :key="$row['key']" :arrived="$row['line']->arrived"
                               :completion="$row['completion']" :completion-form="$row['completionForm']" :earned="$row['earned']"
                               :completion-tag="\App\Support\Admin\RecordTags::forForm(request(), \App\Services\Events\RosterActions::form('completion', $row['line']->registrationId), $row['line']->registrationTag)"

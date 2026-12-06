@@ -12,7 +12,7 @@
     $title = 'Tax class of '.strtolower(MoneyWords::lineType($type));
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="lineType" testid="lineTypeForm" save="Save" :back="route('admin.taxes.index')"
+    <x-modal-page operation="setLineTypeTaxClass" :title="$title" id="lineType" testid="lineTypeForm" save="Save" :back="route('admin.taxes.index')"
                   :action="route('admin.taxes.lineTypes.update', ['lineType' => $type->value])" :refusal="$faults->refusalFor($form)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $tableTag)">
         <x-slot:line>Lines of this type are taxed from now on as the class is. A line already invoiced keeps the class it was priced in. You may be asked to confirm it is you.</x-slot:line>

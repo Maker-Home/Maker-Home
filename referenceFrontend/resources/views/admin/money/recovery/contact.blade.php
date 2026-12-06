@@ -14,7 +14,7 @@
     $title = 'Log a contact with '.$case->payer->name;
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="logContact" testid="logContactForm" save="Log the contact"
+    <x-modal-page operation="addRecoveryCaseNote" :title="$title" id="logContact" testid="logContactForm" save="Log the contact"
                   :back="$toBoard ? $board : route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :action="route('admin.recoveryCases.notes', ['recoveryCaseId' => $case->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :refusal="$faults->refusalFor($form)">
         <x-slot:line>{{ $case->words }}, {{ MoneyWords::money($case->owed) }} owed. Once a contact is logged the case leaves the queue of payments to recover.</x-slot:line>

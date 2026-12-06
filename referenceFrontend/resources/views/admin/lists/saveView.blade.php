@@ -12,7 +12,7 @@
     $shared = $faults->form === $form ? old(SaveListView::SHARED) === '1' : true;
 @endphp
 <x-layouts.admin title="Save as new view" width="reading">
-    <x-modal-page title="Save as new view" id="saveListView" testid="saveListViewForm" save="Save"
+    <x-modal-page operation="createSavedView" :relationships="[\App\ApiClient\Relationship::Own]" title="Save as new view" id="saveListView" testid="saveListViewForm" save="Save"
                   :back="$back" :action="route('admin.listViews.store')" :refusal="$faults->refusalFor($form)">
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ \App\Support\Admin\Lists\ListAddress::FIELD }}" value="{{ $list }}">

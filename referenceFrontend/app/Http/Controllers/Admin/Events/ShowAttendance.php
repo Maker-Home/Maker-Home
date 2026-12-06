@@ -65,9 +65,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * requests costs the page one call, made only where someone waits or a code is kept.
  *
  * Whether the admin may take the attendance is the server's answer (`mayTakeAttendance`). Once it is
- * submitted the page says "Attendance submitted" with the moment and offers no Submit; the rows keep their
- * controls only for an admin who may manage events (`changeEvent`, the permission the server asks of every
- * mark then, an instructor's included), and are words alone for anyone else.
+ * submitted the page says "Attendance submitted" with the moment and offers no Submit; the rows' marks are
+ * then changed only by an admin who may manage events (`changeEvent`, the permission the server asks of every
+ * mark then, an instructor's included). Each row draws its Check in and More for everyone the page is drawn
+ * for, and where the admin may not take the attendance, or may not change it once submitted, the button is
+ * drawn disabled with the kit's sentence and the sheet More opens draws its acts so (docs/design.md D312).
  * Under it, where the admin may read them and the class is timed, the Class time card ({@see ClassTimeCard});
  * Submit is drawn only where attendance can be submitted now, once the last meeting has started, and is
  * drawn disabled where the server says the admin may not submit it (`maySubmitAttendance`); for a timed class it reads
@@ -144,9 +146,8 @@ final readonly class ShowAttendance
         // What the roster's line reads is asked with the page's next reads.
         $rosterAsked = $this->askRosterLine($event);
         $lines = $meeting === null ? [] : $this->roster->lines($eventId, $meeting->id);
-        $mayTake = $managed->mayTakeAttendance === true && is_array($lines);
         $submitted = $event->attendanceSubmittedAt;
-        $editable = $mayTake && ($submitted === null || $this->person->mayCall('changeEvent'));
+        $permitted = $managed->mayTakeAttendance === true && ($submitted === null || $this->person->mayCall('changeEvent'));
         $classTime = $this->classTime->of($event->id, Relationships::toEvent($event, $this->person->id()));
         $this->signing->dropRunOut();
         $signing = is_array($lines) && $meeting !== null && $submitted === null && $event->cancellation === null ? $this->signing->of(
@@ -169,7 +170,7 @@ final readonly class ShowAttendance
             'rows' => is_array($lines) && $meeting !== null ? array_map(fn (RosterLine $line): array => $this->row($request, $event, $meeting, $line, $signing['rows'][$line->checkInId ?? ''] ?? null), $lines) : [],
             'signing' => $signing,
             'rosterRefused' => is_array($lines) ? null : $lines,
-            'editable' => $editable,
+            'permitted' => $permitted,
             'submitted' => $submitted,
             'submit' => is_array($lines) && RosterActions::submittable($event, $now) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $classTime !== null && $classTime['refused'] === null, $managed->mayTakeAttendance === true) : null,
             'back' => $this->urls->route('admin.events.show', ['eventId' => $event->id]),

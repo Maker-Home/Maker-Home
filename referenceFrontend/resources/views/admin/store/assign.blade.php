@@ -37,7 +37,7 @@
 @endphp
 <x-layouts.admin :title="ShowAssignItem::TITLE" width="reading">
     @if ($preview !== null)
-    <x-modal-page :title="ShowAssignItem::TITLE" id="assignItem" testid="assignItemConfirm" save="Confirm"
+    <x-modal-page operation="assignItem" :title="ShowAssignItem::TITLE" id="assignItem" testid="assignItemConfirm" save="Confirm"
                   :back="route('admin.people.show', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])"
                   :action="route('admin.people.items.store', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])"
                   :refusal="$refusal" :save-disabled="$noneFree ? StoreWords::NONE_FREE : null">
@@ -83,7 +83,7 @@
         </dl>
     </x-modal-page>
     @else
-    <x-modal-page :title="ShowAssignItem::TITLE" id="assignItem" testid="assignItemForm" save="Assign it"
+    <x-modal-page operation="assignItem" :title="ShowAssignItem::TITLE" id="assignItem" testid="assignItemForm" save="Assign it"
                   :back="route('admin.people.show', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])"
                   :action="route('admin.people.items.store', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])"
                   :refusal="$refusal">

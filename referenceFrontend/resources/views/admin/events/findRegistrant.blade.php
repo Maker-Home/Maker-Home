@@ -14,7 +14,7 @@
             <p class="mh-modal__line">Find the person first.</p>
         </header>
         <x-card title="Find the person" id="findTitle" class="mb-3">
-            <form method="get" action="{{ route('admin.events.registrations.people', ['eventId' => $eventId]) }}" role="search">
+            <form method="get" action="{{ route('admin.events.registrations.people', ['eventId' => $eventId]) }}" role="search" data-mh-target="findResults">
                 @foreach (\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request()) as $keptField => $keptValue)
                     <input type="hidden" name="{{ $keptField }}" value="{{ $keptValue }}">
                 @endforeach
@@ -23,28 +23,30 @@
                 </x-field>
             </form>
         </x-card>
-        @if ($refusal !== null)
-            <x-refusal :refusal="$refusal" />
-        @endif
-        @if ($people !== null)
-            <x-card title="Found" id="foundTitle" part="foundList" testid="peopleFound" flush>
-                @if ($people->items === [])
-                    <x-empty icon="user">No results.</x-empty>
-                @else
-                    <div class="list-group list-group-flush">
-                        @foreach ($people->items as $person)
-                            <a class="list-group-item list-group-item-action" href="{{ route('admin.events.registrations.new', ['eventId' => $eventId, 'personId' => $person->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())]) }}" data-mh-modal data-mh-page data-testid="personFound">
-                                {{ $person->displayName }}
-                                @if ($person->email !== null)
-                                    <span class="text-secondary d-block">{{ $person->email }}</span>
-                                @endif
-                            </a>
-                        @endforeach
-                    </div>
-                @endif
-                <x-admin.pager target="foundList" :list="$people" :cursor="$people->nextCursor" label="Pages of the people found" :footer="true" />
-            </x-card>
-        @endif
+        <div id="findResults" data-mh-part>
+            @if ($refusal !== null)
+                <x-refusal :refusal="$refusal" />
+            @endif
+            @if ($people !== null)
+                <x-card title="Found" id="foundTitle" part="foundList" testid="peopleFound" flush>
+                    @if ($people->items === [])
+                        <x-empty icon="user">No results.</x-empty>
+                    @else
+                        <div class="list-group list-group-flush">
+                            @foreach ($people->items as $person)
+                                <a class="list-group-item list-group-item-action" href="{{ route('admin.events.registrations.new', ['eventId' => $eventId, 'personId' => $person->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())]) }}" data-mh-modal data-mh-page data-testid="personFound">
+                                    {{ $person->displayName }}
+                                    @if ($person->email !== null)
+                                        <span class="text-secondary d-block">{{ $person->email }}</span>
+                                    @endif
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
+                    <x-admin.pager target="foundList" :list="$people" :cursor="$people->nextCursor" label="Pages of the people found" :footer="true" />
+                </x-card>
+            @endif
+        </div>
         <footer class="mh-modal__actions">
             <x-button variant="link" :href="route('admin.events.show', ['eventId' => $eventId, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" data-mh-modal-close>Cancel</x-button>
         </footer>

@@ -17,7 +17,7 @@
     $locked = $person->legalNameLocked === true;
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="identityCheck" testid="identityCheckForm" save="Record"
+    <x-modal-page operation="recordIdentityCheck" :title="$title" id="identityCheck" testid="identityCheckForm" save="Record"
                   :back="route('admin.people.show', ['personId' => $person->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])"
                   :action="route('admin.people.identityChecks.store', ['personId' => $person->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])"
                   :refusal="$faults->refusalFor($form)">

@@ -24,7 +24,7 @@
             <h1 class="mh-modal__title" id="findEventInstructorTitle">{{ FindEventInstructor::TITLE }}</h1>
         </header>
         <x-card title="Find a person" id="findTitle" class="mb-3">
-            <form method="get" action="{{ route('admin.events.instructors.find', ['eventId' => $eventId]) }}" role="search" aria-label="Find a person">
+            <form method="get" action="{{ route('admin.events.instructors.find', ['eventId' => $eventId]) }}" role="search" aria-label="Find a person" data-mh-target="findResults">
                 @foreach (\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request()) as $keptField => $keptValue)
                     <input type="hidden" name="{{ $keptField }}" value="{{ $keptValue }}">
                 @endforeach
@@ -33,23 +33,42 @@
                 </x-field>
             </form>
         </x-card>
-        @if ($refusal !== null)
-            <x-refusal :refusal="$refusal" />
-        @endif
-        @if ($found !== null)
-            <x-card title="Results" id="foundTitle" part="foundList" testid="found" flush>
-                @if ($found->items === [])
-                    <x-empty icon="user">No results.</x-empty>
-                @elseif ($ranges !== null)
-                    @php
-                        $rangeCounts = array_filter([EventRange::ThisAndFollowing->value => $ranges->thisAndFollowing, EventRange::AllEvents->value => $ranges->allEvents], static fn ($count): bool => $count !== null && $count->events > 0);
-                    @endphp
-                    <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $eventId, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())]) }}" class="m-0" data-mh-page data-testid="foundForm">
-                        @csrf
-                        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Events\EventInstructorCard::FORM, $etag)" />
-                        <div class="card-body pb-0">
-                            @include('admin.events.rangeChoice', ['form' => \App\Http\Controllers\Admin\Events\EventInstructorCard::FORM.'Find', 'ranges' => $ranges, 'nothingLeft' => 'Nothing left to change', 'thisEventOpen' => true])
-                        </div>
+        <div id="findResults" data-mh-part>
+            @if ($refusal !== null)
+                <x-refusal :refusal="$refusal" />
+            @endif
+            @if ($found !== null)
+                <x-card title="Results" id="foundTitle" part="foundList" testid="found" flush>
+                    @if ($found->items === [])
+                        <x-empty icon="user">No results.</x-empty>
+                    @elseif ($ranges !== null)
+                        @php
+                            $rangeCounts = array_filter([EventRange::ThisAndFollowing->value => $ranges->thisAndFollowing, EventRange::AllEvents->value => $ranges->allEvents], static fn ($count): bool => $count !== null && $count->events > 0);
+                        @endphp
+                        <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $eventId, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())]) }}" class="m-0" data-mh-page data-testid="foundForm">
+                            @csrf
+                            <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Events\EventInstructorCard::FORM, $etag)" />
+                            <div class="card-body pb-0">
+                                @include('admin.events.rangeChoice', ['form' => \App\Http\Controllers\Admin\Events\EventInstructorCard::FORM.'Find', 'ranges' => $ranges, 'nothingLeft' => 'Nothing left to change', 'thisEventOpen' => true])
+                            </div>
+                            <ul class="list-group list-group-flush">
+                                @foreach ($found->items as $person)
+                                    <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
+                                        <span class="me-auto">
+                                            {{ $person->displayName }}
+                                            @if (is_string($person->email))
+                                                <span class="text-secondary d-block">{{ $person->email }}</span>
+                                            @endif
+                                        </span>
+                                        <x-button small :name="AddEventInstructor::PERSON" :value="$person->id" :of="$person->displayName" testid="addThisInstructor" data-mh-shown-when="range:{{ EventRange::ThisEvent->value }}">Add</x-button>
+                                        @foreach ($rangeCounts as $range => $rangeCount)
+                                            <x-button small :name="AddEventInstructor::PERSON" :value="$person->id" :of="$person->displayName" :testid="'addThisInstructor-'.$range" data-mh-shown-when="range:{{ $range }}">Add to {{ $rangeCount->events === 1 ? '1 event' : $rangeCount->events.' events' }}</x-button>
+                                        @endforeach
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </form>
+                    @else
                         <ul class="list-group list-group-flush">
                             @foreach ($found->items as $person)
                                 <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
@@ -59,37 +78,20 @@
                                             <span class="text-secondary d-block">{{ $person->email }}</span>
                                         @endif
                                     </span>
-                                    <x-button small :name="AddEventInstructor::PERSON" :value="$person->id" :of="$person->displayName" testid="addThisInstructor" data-mh-shown-when="range:{{ EventRange::ThisEvent->value }}">Add</x-button>
-                                    @foreach ($rangeCounts as $range => $rangeCount)
-                                        <x-button small :name="AddEventInstructor::PERSON" :value="$person->id" :of="$person->displayName" :testid="'addThisInstructor-'.$range" data-mh-shown-when="range:{{ $range }}">Add to {{ $rangeCount->events === 1 ? '1 event' : $rangeCount->events.' events' }}</x-button>
-                                    @endforeach
+                                    <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $eventId, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())]) }}" class="m-0" data-mh-page>
+                                        @csrf
+                                        <input type="hidden" name="{{ AddEventInstructor::PERSON }}" value="{{ $person->id }}">
+                                        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Events\EventInstructorCard::FORM, $etag)" />
+                                        <x-button small :of="$person->displayName" testid="addThisInstructor">Add</x-button>
+                                    </form>
                                 </li>
                             @endforeach
                         </ul>
-                    </form>
-                @else
-                    <ul class="list-group list-group-flush">
-                        @foreach ($found->items as $person)
-                            <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
-                                <span class="me-auto">
-                                    {{ $person->displayName }}
-                                    @if (is_string($person->email))
-                                        <span class="text-secondary d-block">{{ $person->email }}</span>
-                                    @endif
-                                </span>
-                                <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $eventId, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())]) }}" class="m-0" data-mh-page>
-                                    @csrf
-                                    <input type="hidden" name="{{ AddEventInstructor::PERSON }}" value="{{ $person->id }}">
-                                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Events\EventInstructorCard::FORM, $etag)" />
-                                    <x-button small :of="$person->displayName" testid="addThisInstructor">Add</x-button>
-                                </form>
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
-                <x-admin.pager target="foundList" :list="$found" :cursor="$found->nextCursor" :name="FindEventInstructor::CURSOR" :filters="[FindEventInstructor::FIND]" label="Pages of the people found" :footer="true" />
-            </x-card>
-        @endif
+                    @endif
+                    <x-admin.pager target="foundList" :list="$found" :cursor="$found->nextCursor" :name="FindEventInstructor::CURSOR" :filters="[FindEventInstructor::FIND]" label="Pages of the people found" :footer="true" />
+                </x-card>
+            @endif
+        </div>
         <footer class="mh-modal__actions">
             <x-button variant="link" :href="route('admin.events.show', ['eventId' => $eventId, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" data-mh-modal-close>Cancel</x-button>
         </footer>

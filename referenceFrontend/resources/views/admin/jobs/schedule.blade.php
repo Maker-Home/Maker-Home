@@ -21,7 +21,7 @@
         <x-page-header :title="'Schedule '.$jobName" :back="route('admin.jobs.schedulable')" back-label="Tasks you can schedule" />
         <x-refusal :refusal="$findRefusal" />
     @else
-        <x-modal-page :title="'Schedule '.$jobName" id="scheduleForm" testid="scheduleForm" save="Schedule it"
+        <x-modal-page operation="scheduleJob" :title="'Schedule '.$jobName" id="scheduleForm" testid="scheduleForm" save="Schedule it"
                       :back="route('admin.jobs.schedulable')"
                       :action="route('admin.jobs.scheduleJob', ['job' => $jobKey])"
                       :refusal="$refusal">

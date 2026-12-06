@@ -24,37 +24,39 @@
             <h1 class="mh-modal__title" id="findHolderTitle">Grant {{ $certification->name }}</h1>
         </header>
         <x-card title="Find a person" id="findTitle">
-            <form method="get" action="{{ route('admin.certifications.holders.find', ['certificationId' => $certification->id]) }}" role="search" aria-label="Find a person">
+            <form method="get" action="{{ route('admin.certifications.holders.find', ['certificationId' => $certification->id]) }}" role="search" aria-label="Find a person" data-mh-target="findResults">
                 <x-field field="find" :name="FindCertificationHolder::FIND" id="find" label="Name or email" type="search" width="long" :value="$find ?? ''" :disabled="! $maySearch" :hint="$elsewhere !== null ? NoPermission::WORDS.' '.$elsewhere : null" autocomplete="off" testid="findPerson">
                     <x-slot:suffix><x-button variant="primary" testid="searchPeople" operation="listPeople">Search</x-button></x-slot:suffix>
                 </x-field>
             </form>
         </x-card>
-        @if ($refusal !== null)
-            <x-refusal :refusal="$refusal" />
-        @endif
-        @if ($found !== null)
-            <x-card title="Results" id="foundTitle" part="foundList" testid="found" flush>
-                @if ($found->items === [])
-                    <x-empty icon="user">No results.</x-empty>
-                @else
-                    <ul class="list-group list-group-flush">
-                        @foreach ($found->items as $person)
-                            <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
-                                <span class="me-auto">
-                                    <x-person-link :id="$person->id" :name="$person->displayName" />
-                                    @if (is_string($person->email))
-                                        <span class="text-secondary d-block">{{ $person->email }}</span>
-                                    @endif
-                                </span>
-                                <x-button small :href="route('admin.people.certifications.create', ['personId' => $person->id, ShowGrantCertification::CHOSEN => $certification->id])" :of="'to '.($person->displayName)" modal testid="grantTo" data-mh-page>Grant</x-button>
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
-                <x-admin.pager target="foundList" :list="$found" :cursor="$found->nextCursor" :name="FindCertificationHolder::CURSOR" :filters="[FindCertificationHolder::FIND]" label="Pages of the people found" :footer="true" />
-            </x-card>
-        @endif
+        <div id="findResults" data-mh-part>
+            @if ($refusal !== null)
+                <x-refusal :refusal="$refusal" />
+            @endif
+            @if ($found !== null)
+                <x-card title="Results" id="foundTitle" part="foundList" testid="found" flush>
+                    @if ($found->items === [])
+                        <x-empty icon="user">No results.</x-empty>
+                    @else
+                        <ul class="list-group list-group-flush">
+                            @foreach ($found->items as $person)
+                                <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
+                                    <span class="me-auto">
+                                        <x-person-link :id="$person->id" :name="$person->displayName" />
+                                        @if (is_string($person->email))
+                                            <span class="text-secondary d-block">{{ $person->email }}</span>
+                                        @endif
+                                    </span>
+                                    <x-button small :href="route('admin.people.certifications.create', ['personId' => $person->id, ShowGrantCertification::CHOSEN => $certification->id])" :of="'to '.($person->displayName)" modal testid="grantTo" data-mh-page>Grant</x-button>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    <x-admin.pager target="foundList" :list="$found" :cursor="$found->nextCursor" :name="FindCertificationHolder::CURSOR" :filters="[FindCertificationHolder::FIND]" label="Pages of the people found" :footer="true" />
+                </x-card>
+            @endif
+        </div>
         <footer class="mh-modal__actions">
             <x-button variant="link" :href="route('admin.certifications.show', ['certificationId' => $certification->id])" data-mh-modal-close>Cancel</x-button>
         </footer>

@@ -10,7 +10,7 @@
     for a person who may not add one (where not $fieldsOpen).
 --}}
 <x-layouts.admin title="Add an outgoing webhook" width="reading">
-    <x-modal-page title="Add an outgoing webhook" id="newSubscription" testid="newSubscriptionForm" save="Add the webhook" shownOnce
+    <x-modal-page operation="addWebhookSubscription" title="Add an outgoing webhook" id="newSubscription" testid="newSubscriptionForm" save="Add the webhook" shownOnce
                   :back="route('admin.webhooks')"
                   :action="route('admin.webhooks.add')"
                   :refusal="$refusal"

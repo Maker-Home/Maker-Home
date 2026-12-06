@@ -37,16 +37,21 @@
     second button in `actions` stands for the other choice; with script off both are drawn. `etag` is the
     version of the record the form changes, as App\Support\Admin\RecordTags::forForm() gave it, drawn
     beside the forgery token (<x-record-tag>); null for a form that changes no record of its own.
-    `saveDisabled` is the few words of a Save the person may not press, where the server has said they may
-    not: Save is then drawn disabled with them (<x-permitted-action>), shown by `saveShownWhen` as a Save to
-    press is; null, the default, draws it to press.
+    `operation` names the call of the API the form's Save makes, by its id, with `also` and `relationships`
+    as <x-permitted-action> takes them, and `when` is the server's own answer of whether the person may make
+    it, as a record's `yours` gives it: Save is drawn by <x-permitted-action> with them, so that where the
+    person may not make the call it is drawn disabled with the kit's one sentence, on the form's own address
+    as in the modal, as its opener on the page it was opened from is. Every form of an admin screen names its
+    operation or is given the server's answer (DisabledControlsTest). `saveDisabled` is the few words of a
+    Save the person may not press for another reason the page knows: Save is then drawn disabled with them,
+    shown by `saveShownWhen` as a Save to press is; null, the default, leaves Save to the permission.
 
     `readOnly` draws a record to read in place of a form, as a message as it was sent, or a call the
     development bar kept: no form element, no Save, the slot as it is, and Close, a link back to `back`, in
     place of Cancel. It takes no `action` and no `save`, and `testid` names the box. A class given is added to
     the box's own, as a part of the page that styles what the box holds.
 --}}
-@props(['title', 'back', 'action' => null, 'save' => null, 'readOnly' => false, 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false, 'saveShownWhen' => null, 'etag' => null, 'width' => 'reading', 'saveDisabled' => null])
+@props(['title', 'back', 'action' => null, 'save' => null, 'readOnly' => false, 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false, 'saveShownWhen' => null, 'etag' => null, 'width' => 'reading', 'saveDisabled' => null, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true])
 @php
     $verb = strtoupper($method);
     $boxWidth = \App\Enums\PageWidth::from($width);
@@ -94,7 +99,9 @@
                 @if ($saveDisabled !== null)
                     <x-permitted-action :when="false" :label="$save" testid="modalSave" :words="$saveDisabled" :data-mh-shown-when="$saveShownWhen" />
                 @else
-                    <x-button variant="primary" :data-mh-shown-when="$saveShownWhen">{{ $save }}</x-button>
+                    <x-permitted-action :operation="$operation" :also="$also" :relationships="$relationships" :when="$when" :label="$save" testid="modalSave" :data-mh-shown-when="$saveShownWhen">
+                        <x-button variant="primary" :data-mh-shown-when="$saveShownWhen">{{ $save }}</x-button>
+                    </x-permitted-action>
                 @endif
             </footer>
         </form>

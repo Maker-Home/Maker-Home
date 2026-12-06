@@ -59,7 +59,7 @@
             </div>
         </section>
         <div class="btn-list mt-3">
-            <x-button variant="primary">Continue</x-button>
+            <x-button variant="primary" operation="declareClosure" testid="eventsContinue">Continue</x-button>
         </div>
     </form>
 </x-layouts.admin>

@@ -17,7 +17,7 @@
     $chosen = $faults->form === $form ? (string) old('method', '') : '';
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="recordPayment" testid="recordPaymentForm" save="Record the payment" :back="route('admin.invoices.show', ['invoiceId' => $invoice->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
+    <x-modal-page operation="recordOutsidePayment" :title="$title" id="recordPayment" testid="recordPaymentForm" save="Record the payment" :back="route('admin.invoices.show', ['invoiceId' => $invoice->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :action="route('admin.invoices.recordPayment', ['invoiceId' => $invoice->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :refusal="$faults->refusalFor($form)">
         <x-slot:line>Money {{ $invoice->payer->name }} paid outside this system. {{ MoneyWords::money($invoice->owed) }} is owed. Anything paid beyond that is kept as credit.</x-slot:line>
         @foreach (\App\Support\Admin\Lists\OpenedFrom::kept(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach

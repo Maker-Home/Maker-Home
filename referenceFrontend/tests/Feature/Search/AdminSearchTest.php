@@ -10,6 +10,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * Search in the admin's area (docs/design.md D212), with the client faked: the box in the header of
@@ -190,7 +191,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page = $this->get('/admin/search?search=anything');
 
         self::assertAdminPage($page);
-        $page->assertSee('data-mh-search-page data-testid="searchPageBox"', false)->assertSee('value="anything"', false)->assertDontSee('autofocus', false);
+        $page->assertSee('data-mh-search-page data-mh-target="searchResults" data-testid="searchPageBox"', false)->assertSee('value="anything"', false)->assertDontSee('autofocus', false);
     }
 
     public function test_a_match_is_marked_inside_a_search_line_whose_stylesheet_leaves_the_word_whole(): void
@@ -276,10 +277,22 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page = $this->get('/admin/search');
 
         self::assertAdminPage($page);
-        $page->assertSee('data-mh-search-page data-testid="searchPageBox"', false)->assertSee('<label class="form-label visually-hidden" for="searchWords">Search</label>', false);
+        $page->assertSee('data-mh-search-page data-mh-target="searchResults" data-testid="searchPageBox"', false)->assertSee('<label class="form-label visually-hidden" for="searchWords">Search</label>', false);
         $page->assertSee('autocomplete="off" autofocus', false)->assertDontSee('Words to find');
         $this->assertSame([], $this->api->callsTo('GET', self::GROUPS));
         $page->assertDontSee('data-testid="searchTooShort"', false)->assertDontSee(self::NOTHING);
+    }
+
+    public function test_search_pressed_in_place_is_answered_with_the_results_part_an_empty_search_included(): void
+    {
+        $this->signInHolding([]);
+        $this->api->answer('GET', self::GROUPS, 200, self::found([]));
+
+        $empty = InPlace::part((string) $this->get('/admin/search?search=', InPlace::read('searchResults'))->assertOk()->getContent(), 'searchResults');
+        $found = InPlace::part((string) $this->get('/admin/search?search=zzqq', InPlace::read('searchResults'))->assertOk()->getContent(), 'searchResults');
+
+        $this->assertStringNotContainsString(self::NOTHING, $empty);
+        $this->assertStringContainsString(self::NOTHING, $found);
     }
 
     public function test_search_not_set_up_says_so_in_the_servers_words_and_go_to_still_works(): void

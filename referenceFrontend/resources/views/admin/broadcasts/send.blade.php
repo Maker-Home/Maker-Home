@@ -27,7 +27,7 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page :title="$title" id="sendBroadcast" testid="sendForm" save="Send now" save-shown-when="when:now" method="put"
+    <x-modal-page operation="sendBroadcast" :title="$title" id="sendBroadcast" testid="sendForm" save="Send now" save-shown-when="when:now" method="put"
                   :back="route('admin.broadcasts.show', ['broadcastId' => $broadcast->id, ...$kept])" :action="route('admin.broadcasts.order', ['broadcastId' => $broadcast->id, ...$kept])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Broadcasts\SendBroadcast::FORM, $broadcast->etag)">
         <x-slot:line>Nothing is sent until you press Send now or Schedule. It sends the saved text.</x-slot:line>

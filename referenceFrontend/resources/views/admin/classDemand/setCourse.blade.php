@@ -12,7 +12,7 @@
     $chosen = $faults->form === $form && is_string(old('courseId')) ? old('courseId') : '';
 @endphp
 <x-layouts.admin :title="ShowSetCourse::TITLE" width="reading">
-    <x-modal-page :title="ShowSetCourse::TITLE" id="setCourse" testid="setCourseForm" save="Set course" method="patch"
+    <x-modal-page operation="changeClassRequest" :title="ShowSetCourse::TITLE" id="setCourse" testid="setCourseForm" save="Set course" method="patch"
                   :back="route('admin.classDemand.suggestions')" :action="route('admin.classDemand.suggestions.course.set', ['classRequestId' => $suggestion->id])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $suggestion->etag)">
         <x-slot:line>{{ $suggestion->suggestion?->name }}</x-slot:line>

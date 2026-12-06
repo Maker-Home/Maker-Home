@@ -22,7 +22,7 @@
             <p data-testid="noChatTransport">No chat service can link accounts right now.</p>
         @endif
     @else
-        <x-modal-page :title="ShowLinkChatAccount::TITLE" id="chatAccount" testid="linkChatAccountForm" save="Link"
+        <x-modal-page operation="tieChatAccount" :title="ShowLinkChatAccount::TITLE" id="chatAccount" testid="linkChatAccountForm" save="Link"
                       :back="route('admin.people.show', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]).'#'.\App\Support\Admin\PersonSections::MESSAGES"
                       :action="route('admin.people.chatAccounts.tie', ['personId' => $person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())])"
                       :refusal="$faults->refusalFor($form)" :etag="$etag">

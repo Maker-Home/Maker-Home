@@ -9,7 +9,7 @@
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
 @endphp
 <x-layouts.admin title="Revoke the key" width="reading">
-    <x-modal-page :title="'Revoke '.$name.'\'s key?'" id="revokeHardwareKey" testid="revokeHardwareKeyForm" save="Revoke" method="delete"
+    <x-modal-page operation="revokeIntegrationKey" :title="'Revoke '.$name.'\'s key?'" id="revokeHardwareKey" testid="revokeHardwareKeyForm" save="Revoke" method="delete"
                   :back="route('admin.hardware.show', ['hardwareId' => $hardwareId, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :action="route('admin.hardware.revokeKeyNow', ['hardwareId' => $hardwareId, 'integrationKeyId' => $key->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :refusal="$refused" :etag="$etag">

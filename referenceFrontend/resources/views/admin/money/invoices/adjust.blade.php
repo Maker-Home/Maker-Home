@@ -15,7 +15,7 @@
     $chosen = $faults->form === $form ? (string) old('type', '') : '';
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="adjust" testid="adjustForm" save="Adjust the line" :back="route('admin.invoices.show', ['invoiceId' => $invoice->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
+    <x-modal-page operation="createInvoiceAdjustment" :title="$title" id="adjust" testid="adjustForm" save="Adjust the line" :back="route('admin.invoices.show', ['invoiceId' => $invoice->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :action="route('admin.invoices.adjustments', ['invoiceId' => $invoice->id, 'lineId' => $line->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :refusal="$faults->refusalFor($form)">
         <x-slot:line>On invoice {{ $invoice->reference }} to {{ $invoice->payer->name }}. It charges {{ MoneyWords::money($line->total) }}, and {{ MoneyWords::money($line->owed) }} is still owed. The line itself is never changed: the correction is kept beside it.</x-slot:line>
         @foreach (\App\Support\Admin\Lists\OpenedFrom::kept(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach

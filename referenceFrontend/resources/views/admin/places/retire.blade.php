@@ -21,7 +21,7 @@
     $chosen = (string) ($faults->form === PlaceAct::RETIRE_FORM ? old('moveTo', '') : '');
 @endphp
 <x-layouts.admin title="Delete an area" width="reading">
-    <x-modal-page :title="'Delete '.$place->name" id="retireArea" testid="retireAreaForm" save="Delete" method="delete"
+    <x-modal-page operation="retireArea" :title="'Delete '.$place->name" id="retireArea" testid="retireAreaForm" save="Delete" method="delete"
                   :back="route('admin.areas.show', ['placeId' => $place->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :action="route('admin.areas.retire', ['placeId' => $place->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :refusal="$doubleBooked ? null : $refused" :etag="\App\Support\Admin\RecordTags::forForm(request(), PlaceAct::RETIRE_FORM, $place->etag)">
         <x-slot:line>It is kept in the history and can no longer be used.</x-slot:line>

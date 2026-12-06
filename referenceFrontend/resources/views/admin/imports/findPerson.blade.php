@@ -10,31 +10,33 @@
         <span data-testid="linkRecord">The record <code>{{ $sourceReference }}</code> from {{ $sourceName ?? 'the system you are importing from' }}</span>
     </x-page-header>
     <x-card title="Find the person" id="findTitle" class="mb-3">
-        <form method="get" action="{{ route('admin.plugins.runs.findPerson', ['pluginId' => $run->pluginId, 'importRunId' => $run->id]) }}" role="search" data-testid="findPersonForm">
+        <form method="get" action="{{ route('admin.plugins.runs.findPerson', ['pluginId' => $run->pluginId, 'importRunId' => $run->id]) }}" role="search" data-testid="findPersonForm" data-mh-target="findResults">
             <input type="hidden" name="sourceReference" value="{{ $sourceReference }}">
             <x-field field="search" id="search" label="Name or email address" type="search" width="long" :value="$search ?? ''" hint="At least 2 letters." minlength="2" maxlength="100">
                 <x-slot:suffix><x-button variant="primary">Find</x-button></x-slot:suffix>
             </x-field>
         </form>
     </x-card>
-    @if ($refusal !== null)
-        <x-refusal :refusal="$refusal" />
-    @endif
-    @if ($people !== null)
-        <x-card title="Found" id="foundTitle" part="foundList" flush data-testid="peopleFound">
-            <div class="list-group list-group-flush">
-                @forelse ($people->items as $person)
-                    <a class="list-group-item list-group-item-action" href="{{ route('admin.plugins.runs.confirmLink', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $person->id, 'sourceReference' => $sourceReference]) }}" data-testid="personFound">
-                        {{ $person->displayName }}
-                        @if ($person->email !== null)
-                            <span class="text-secondary d-block">{{ $person->email }}</span>
-                        @endif
-                    </a>
-                @empty
-                    <div class="list-group-item"><x-empty>No results.</x-empty></div>
-                @endforelse
-            </div>
-            <x-admin.pager target="foundList" :list="$people" :cursor="$people->nextCursor" label="Pages of the people found" footer />
-        </x-card>
-    @endif
+    <div id="findResults" data-mh-part>
+        @if ($refusal !== null)
+            <x-refusal :refusal="$refusal" />
+        @endif
+        @if ($people !== null)
+            <x-card title="Found" id="foundTitle" part="foundList" flush data-testid="peopleFound">
+                <div class="list-group list-group-flush">
+                    @forelse ($people->items as $person)
+                        <a class="list-group-item list-group-item-action" href="{{ route('admin.plugins.runs.confirmLink', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $person->id, 'sourceReference' => $sourceReference]) }}" data-testid="personFound">
+                            {{ $person->displayName }}
+                            @if ($person->email !== null)
+                                <span class="text-secondary d-block">{{ $person->email }}</span>
+                            @endif
+                        </a>
+                    @empty
+                        <div class="list-group-item"><x-empty>No results.</x-empty></div>
+                    @endforelse
+                </div>
+                <x-admin.pager target="foundList" :list="$people" :cursor="$people->nextCursor" label="Pages of the people found" footer />
+            </x-card>
+        @endif
+    </div>
 </x-layouts.admin>

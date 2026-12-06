@@ -11,7 +11,9 @@
     may not use it. Under the title stand the page's tabs, one for each of its sections (`sections`, each id
     => its words, in the order an admin opens them), one line that scrolls sideways where it does not fit,
     never two; `flags` gives a section's id a word drawn beside its tab as a red badge, as <x-tabs> draws a
-    tab's, where that section needs attention. The line is a tab list (role tablist), each tab a link to its
+    tab's, where that section needs attention; `disabled` gives a section's id the few words that say why it
+    cannot be opened, for a section the person lacks the permission for, as <x-tabs> takes them: that tab is
+    drawn greyed with no link and says them, and the page draws no section for it. The line is a tab list (role tablist), each tab a link to its
     section (role tab, its id the section's id and "Tab", aria-controls naming the section), the first drawn
     selected.
 
@@ -85,7 +87,7 @@
     The head tells the sections drawn after it whether the page is one section (no `sections`), so that the
     one section can leave out a heading its card already gives (<x-record-section>).
 --}}
-@props(['title', 'steps' => null, 'form' => null, 'save' => 'Save', 'saveWhyOff' => null, 'sections' => [], 'flags' => [], 'discard' => null, 'redraw' => null, 'part' => 'recordHead', 'changed' => false, 'line' => null, 'tone' => \App\Enums\Tone::Neutral, 'actions' => null, 'act' => null, 'renews' => false, 'saves' => [], 'saveShownWhen' => null])
+@props(['title', 'steps' => null, 'form' => null, 'save' => 'Save', 'saveWhyOff' => null, 'sections' => [], 'flags' => [], 'disabled' => [], 'discard' => null, 'redraw' => null, 'part' => 'recordHead', 'changed' => false, 'line' => null, 'tone' => \App\Enums\Tone::Neutral, 'actions' => null, 'act' => null, 'renews' => false, 'saves' => [], 'saveShownWhen' => null])
 @php
     $markTone = $tone instanceof \App\Enums\Tone ? $tone : \App\Enums\Tone::from($tone);
     $hasAct = $act !== null && trim((string) $act) !== '';
@@ -157,6 +159,11 @@
         <nav class="mh-record-head__links" aria-label="Sections of this page" data-testid="sectionLinks">
             <ul role="tablist">
                 @foreach ($sections as $sectionId => $words)
+                    @php($why = (string) ($disabled[$sectionId] ?? ''))
+                    @if ($why !== '')
+                        <li role="presentation"><a class="opacity-50" id="{{ $sectionId }}Tab" role="tab" aria-disabled="true" aria-selected="false" title="{{ $why }}" data-testid="sectionOff">{{ $words }}<span class="visually-hidden">, {{ $why }}</span></a></li>
+                        @continue
+                    @endif
                     <li role="presentation"><a href="#{{ $sectionId }}" id="{{ $sectionId }}Tab" role="tab" aria-controls="{{ $sectionId }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}" data-mh-record-link="{{ $sectionId }}">{{ $words }}@if ((string) ($flags[$sectionId] ?? '') !== '') <x-status tone="danger" class="ms-1" data-testid="sectionFlag">{{ $flags[$sectionId] }}</x-status>@endif<span class="mh-record-head__dot" data-mh-record-dot hidden><span class="visually-hidden">, unsaved changes</span></span></a></li>
                 @endforeach
             </ul>

@@ -11,7 +11,7 @@
     $title = 'Close the case of '.$case->payer->name;
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="closeCase" testid="closeCaseForm" save="Close the case" :back="route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
+    <x-modal-page operation="closeRecoveryCase" :title="$title" id="closeCase" testid="closeCaseForm" save="Close the case" :back="route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :action="route('admin.recoveryCases.closure', ['recoveryCaseId' => $case->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :refusal="$faults->refusalFor($form)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $case->etag)">
         <x-slot:line>No more messages or retries follow. The {{ MoneyWords::money($case->owed) }} it owes stays owed, and no money moves.</x-slot:line>

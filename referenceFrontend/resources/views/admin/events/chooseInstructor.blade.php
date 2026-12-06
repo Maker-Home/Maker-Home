@@ -25,7 +25,7 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page :title="ShowChooseEventInstructor::TITLE" id="chooseInstructor" testid="chooseInstructor" save="Add"
+    <x-modal-page operation="setEventInstructors" :title="ShowChooseEventInstructor::TITLE" id="chooseInstructor" testid="chooseInstructor" save="Add"
                   :back="route('admin.events.show', ['eventId' => $event->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" :action="route('admin.events.instructors.add', ['eventId' => $event->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])"
                   :refusal="$faults->refusalFor($form)" :etag="$etag" :saveShownWhen="$runRanges !== null && $offered !== [] ? 'range:'.EventRange::ThisEvent->value : null"
                   :saveDisabled="$offered === [] ? 'Every instructor of the course is on this class already.' : null">

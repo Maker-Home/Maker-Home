@@ -10,7 +10,7 @@
     $title = 'Hold the case of '.$case->payer->name;
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="holdCase" testid="holdCaseForm" save="Hold the case" method="put" :back="route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
+    <x-modal-page operation="holdRecoveryCase" :title="$title" id="holdCase" testid="holdCaseForm" save="Hold the case" method="put" :back="route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :action="route('admin.recoveryCases.putHold', ['recoveryCaseId' => $case->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :refusal="$faults->refusalFor($form)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $case->etag)">
         <x-slot:line>While it is on hold no message is sent and no retry is made. A hold with a day ends after that day, and the messages start again from the first.</x-slot:line>

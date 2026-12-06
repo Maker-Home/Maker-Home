@@ -13,7 +13,7 @@
     $at = ['eventId' => $asked->event->id, 'eventChangeRequestId' => $asked->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())];
 @endphp
 <x-layouts.admin :title="ShowDeclineChangeRequest::TITLE" width="reading">
-    <x-modal-page :title="ShowDeclineChangeRequest::TITLE" id="declineChangeRequest" testid="declineForm" save="Decline"
+    <x-modal-page operation="declineEventChangeRequest" :title="ShowDeclineChangeRequest::TITLE" id="declineChangeRequest" testid="declineForm" save="Decline"
                   :back="route('admin.events.changeRequests.show', $at)" :action="route('admin.events.changeRequests.decline.send', $at)"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $asked->etag)">
         <x-slot:line>{{ $asked->event->name }}</x-slot:line>

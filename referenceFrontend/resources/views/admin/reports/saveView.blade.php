@@ -7,7 +7,7 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @php($form = \App\Http\Controllers\Admin\Reports\CreateSavedView::FORM)
 <x-layouts.admin title="New view" width="reading">
-    <x-modal-page title="New view" id="saveView" testid="saveViewForm" save="Create"
+    <x-modal-page operation="createSavedView" :relationships="[\App\ApiClient\Relationship::Own]" title="New view" id="saveView" testid="saveViewForm" save="Create"
                   :back="route('admin.reports.show', ['reportKey' => $report->key])" :action="route('admin.reports.views.store', ['reportKey' => $report->key])"
                   :refusal="$faults->refusalFor($form)">
         <x-slot:line>A view of {{ $report->name }} that only you see, to open again with the same filters.</x-slot:line>

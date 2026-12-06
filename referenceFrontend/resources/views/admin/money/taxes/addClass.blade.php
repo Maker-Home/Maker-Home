@@ -7,7 +7,7 @@
 @use('App\Http\Controllers\Admin\Money\Taxes\ShowAddTaxClass')
 @php($form = ShowAddTaxClass::FORM)
 <x-layouts.admin title="Add a tax class" width="reading">
-    <x-modal-page title="Add a tax class" id="addClass" testid="addClassForm" save="Add the class" :back="route('admin.taxes.index')"
+    <x-modal-page operation="changeTaxClass" title="Add a tax class" id="addClass" testid="addClassForm" save="Add the class" :back="route('admin.taxes.index')"
                   :action="route('admin.taxes.classes.store')" :refusal="$faults->refusalFor($form)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, null)">
         <x-slot:line>A new class is not taxed. Add a rate to it, then edit it to switch it on, on your accountant's advice. You may be asked to confirm it is you.</x-slot:line>

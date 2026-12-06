@@ -130,12 +130,21 @@ final class DevBarChoice
     }
 
     /**
+     * Whether the choice is offered: to anyone signed in, on any site. A page drawn for them holds the place
+     * of the bar, so that the choice made in Preferences draws the bar or takes it away in place.
+     */
+    public function offered(): bool
+    {
+        return $this->request->hasSession() && $this->signedIn->isSignedIn();
+    }
+
+    /**
      * Whether the bar is drawn: the signed-in person's choice, the start where they have none, and never
      * for nobody signed in.
      */
     public function shown(): bool
     {
-        if (! $this->request->hasSession() || ! $this->signedIn->isSignedIn()) {
+        if (! $this->offered()) {
             return false;
         }
 

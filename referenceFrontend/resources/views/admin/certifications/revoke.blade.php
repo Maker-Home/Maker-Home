@@ -8,7 +8,7 @@
 @use('App\Http\Controllers\Admin\Certifications\RevokeCertification')
 @use('App\Http\Controllers\Admin\Certifications\ShowRevokeCertification')
 <x-layouts.admin :title="ShowRevokeCertification::TITLE" width="reading">
-    <x-modal-page :title="'Revoke '.$holding->certification->name" id="revokeCertification" testid="revokeCertificationForm" save="Revoke it" method="put"
+    <x-modal-page operation="revokeCertificationHolding" :title="'Revoke '.$holding->certification->name" id="revokeCertification" testid="revokeCertificationForm" save="Revoke it" method="put"
                   :back="$fromCertification ? route('admin.certifications.show', ['certificationId' => $holding->certification->id]) : route('admin.people.show', ['personId' => $holding->person->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]).'#'.\App\Support\Admin\PersonSections::ACCESS"
                   :action="route('admin.certificationHoldings.revocation', ['certificationHoldingId' => $holding->id, ...($fromCertification ? [] : \App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()))])"
                   :refusal="$faults->refusalFor(RevokeCertification::FORM)" :etag="\App\Support\Admin\RecordTags::forForm(request(), RevokeCertification::FORM, $holding->etag)">

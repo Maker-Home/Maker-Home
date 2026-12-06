@@ -12,7 +12,7 @@
     $scanFault = $faults->fieldFor(AttachScan::FORM, RecordPaperSignature::FILE_FIELD);
 @endphp
 <x-layouts.admin :title="ShowAttachScan::TITLE">
-    <x-modal-page :title="ShowAttachScan::TITLE" id="attachScan" testid="attachScanForm" save="Attach it" method="put" files
+    <x-modal-page operation="setSignatureScan" :title="ShowAttachScan::TITLE" id="attachScan" testid="attachScanForm" save="Attach it" method="put" files
                   :back="$back" :action="$action" :refusal="$faults->refusalFor(AttachScan::FORM)" :etag="$etag"
                   line="A scan is attached once and cannot be replaced.">
         @foreach (\App\Support\Admin\Lists\OpenedFrom::kept(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach

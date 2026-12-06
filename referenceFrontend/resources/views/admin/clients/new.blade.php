@@ -9,7 +9,7 @@
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
 @endphp
 <x-layouts.admin title="Register an app" width="reading">
-    <x-modal-page title="Register an app" id="newClient" testid="clientForm" save="Register the app" shown-once
+    <x-modal-page operation="registerClient" title="Register an app" id="newClient" testid="clientForm" save="Register the app" shown-once
                   :back="route('admin.clients.index')"
                   :action="route('admin.clients.register')"
                   :refusal="$refused">

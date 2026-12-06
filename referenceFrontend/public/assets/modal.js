@@ -9,8 +9,11 @@
 // width="full">) gives the dialog the same mark, which the stylesheet makes most of a desktop screen;
 // anything else is shown at the reading width.
 // Nothing is built from text: nodes are adopted from the parsed answer, never written as markup, and a
-// script in it never runs. An answer with no such element (a sign-in page, a refusal, a fault) sends the
-// browser to the link's page instead. A form sent with GET and marked data-mh-modal opens the same way,
+// script in it never runs. An answer of 200 with no such element (a sign-in page) sends the
+// browser to the link's page instead. A read refused or failed (any status but 200, or no answer) opens
+// the dialog all the same, on the answer's main part where it is a page, the refusal's words ("Too many
+// attempts"), or else on the one sentence for a read that failed, with Close, and the page under it stays;
+// with script off the link's own page is loaded. A form sent with GET and marked data-mh-modal opens the same way,
 // at the address its fields make (lines chosen by their boxes), so with script off it is that page.
 //
 // Send. Save sends the form with the header MH-Modal, its buttons switched off, so a double press sends
@@ -82,6 +85,9 @@
 
     /** How many times one charge is read again in the dialog by itself. */
     const MOST_CHECKS = 20;
+
+    /** What the dialog says where a form's page could not be read: no answer came, or one with no words to show. */
+    const NOT_READ = 'This could not be opened just now. Close it and try again in a moment.';
 
     /** What the dialog shows now: a form's page, a confirm box's body, or an answer with Close. */
     let shown = null;
@@ -429,7 +435,15 @@
      */
     const showAnswer = (page) => {
         const main = page.querySelector('main') || page.body;
-        const nodes = adopted(main);
+        showClosable(adopted(main));
+    };
+
+    /**
+     * Show nodes in the dialog with Close under them, as an answer that is not a form's.
+     *
+     * @param {Node[]} nodes The nodes.
+     */
+    const showClosable = (nodes) => {
         const footer = document.createElement('footer');
         footer.className = 'mh-modal__actions';
         const closer = document.createElement('button');
@@ -477,14 +491,20 @@
      */
     const openPage = async (link, address) => {
         busy = true;
+        let status = 0;
         let page = null;
         try {
             const answer = await fetch(address, { headers: { [MODAL_HEADER]: '1', Accept: 'text/html' }, credentials: 'same-origin' });
-            page = answer.status === 200 ? await pageOf(answer) : null;
+            status = answer.status;
+            page = await pageOf(answer);
         } catch {
             page = null;
         }
         busy = false;
+        if (status !== 200) {
+            refusedRead(link, page);
+            return;
+        }
         const body = page ? page.querySelector('[data-mh-modal-body]') : null;
         if (!body || !drawsWidgets(body)) {
             window.location.assign(address);
@@ -498,6 +518,34 @@
         saved = false;
         nameOpener(link);
         show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'), body.hasAttribute('data-mh-modal-address') ? address : null, body.getAttribute('data-mh-modal-width'));
+    };
+
+    /**
+     * Open the dialog on a read of a form's page that was refused or failed, and leave the page under it as
+     * it is: the answer's main part where it is a page, which holds the refusal's words ("Too many
+     * attempts"), and otherwise the one sentence for a read that failed; with Close, and nothing to redraw.
+     *
+     * @param {HTMLElement} link The link to the page, or the form sent with GET that asked it.
+     * @param {Document|null} page The answer, where it was a page.
+     */
+    const refusedRead = (link, page) => {
+        home = null;
+        current = null;
+        targets = null;
+        under = window.location.href;
+        openedAt = null;
+        saved = false;
+        nameOpener(link);
+        const main = page ? page.querySelector('main') : null;
+        if (main !== null && (main.textContent || '').trim() !== '') {
+            showAnswer(page);
+            return;
+        }
+        const note = document.createElement('p');
+        note.setAttribute('role', 'alert');
+        note.dataset.mhModalRefusal = '';
+        note.textContent = NOT_READ;
+        showClosable([note]);
     };
 
     /**

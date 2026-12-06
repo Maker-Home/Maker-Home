@@ -16,7 +16,7 @@
         : route('admin.people.accessCards.replace', ['personId' => $personId, 'accessCardId' => $replaced->id, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]);
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="assignAccessCard" testid="assignAccessCardForm" save="Assign"
+    <x-modal-page operation="assignAccessCard" :title="$title" id="assignAccessCard" testid="assignAccessCardForm" save="Assign"
                   :back="route('admin.people.show', ['personId' => $personId, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]).'#'.\App\Support\Admin\PersonSections::ACCESS"
                   :action="$action"
                   :refusal="$faults->refusalFor($form)">

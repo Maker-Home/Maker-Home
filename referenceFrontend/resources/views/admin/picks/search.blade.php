@@ -18,7 +18,7 @@
         <p class="text-secondary" data-testid="pickNoPermission">{{ $whyOff }}</p>
     @else
         <x-card title="Find by name" id="pickFindTitle" class="mb-3">
-            <form method="get" action="{{ request()->url() }}" role="search" aria-label="{{ $title }}">
+            <form method="get" action="{{ request()->url() }}" role="search" aria-label="{{ $title }}" data-mh-target="findResults">
                 @if ($line !== null)
                     <input type="hidden" name="{{ Pills::FOR }}" value="{{ $line }}">
                 @endif
@@ -27,28 +27,30 @@
                 </x-field>
             </form>
         </x-card>
-        @if ($refusal !== null)
-            <x-refusal :refusal="$refusal" />
-        @endif
-        <x-card title="Results" id="pickFoundTitle" testid="pickFound" flush>
-            <div data-mh-pick-results>
-                @if ($refusal !== null)
-                    <p class="text-secondary mb-0 px-3 py-2" data-testid="pickRefused">{{ $refusal->message }}</p>
-                @elseif ($found === [])
-                    <p class="text-secondary mb-0 px-3 py-2" data-testid="pickNone">No results.</p>
-                @else
-                    <ul class="list-group list-group-flush">
-                        @foreach ($found as $thing)
-                            <li class="list-group-item d-flex flex-wrap align-items-center gap-2" role="option" aria-selected="false" data-mh-pick data-id="{{ $thing['id'] }}" data-name="{{ $thing['name'] }}" data-type="{{ $thing['type'] ?? '' }}" data-testid="pickResult">
-                                <a class="me-auto" href="{{ route('admin.picks.add', [AddPick::ID => $thing['id'], AddPick::NAME => $thing['name'], AddPick::TYPE => $thing['type']]) }}">{{ $thing['name'] }}</a>
-                                @if ($thing['type'] !== null)
-                                    <span class="text-secondary">{{ $thing['type'] }}</span>
-                                @endif
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
-            </div>
-        </x-card>
+        <div id="findResults" data-mh-part>
+            @if ($refusal !== null)
+                <x-refusal :refusal="$refusal" />
+            @endif
+            <x-card title="Results" id="pickFoundTitle" testid="pickFound" flush>
+                <div data-mh-pick-results>
+                    @if ($refusal !== null)
+                        <p class="text-secondary mb-0 px-3 py-2" data-testid="pickRefused">{{ $refusal->message }}</p>
+                    @elseif ($found === [])
+                        <p class="text-secondary mb-0 px-3 py-2" data-testid="pickNone">No results.</p>
+                    @else
+                        <ul class="list-group list-group-flush">
+                            @foreach ($found as $thing)
+                                <li class="list-group-item d-flex flex-wrap align-items-center gap-2" role="option" aria-selected="false" data-mh-pick data-id="{{ $thing['id'] }}" data-name="{{ $thing['name'] }}" data-type="{{ $thing['type'] ?? '' }}" data-testid="pickResult">
+                                    <a class="me-auto" href="{{ route('admin.picks.add', [AddPick::ID => $thing['id'], AddPick::NAME => $thing['name'], AddPick::TYPE => $thing['type']]) }}">{{ $thing['name'] }}</a>
+                                    @if ($thing['type'] !== null)
+                                        <span class="text-secondary">{{ $thing['type'] }}</span>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            </x-card>
+        </div>
     @endif
 </x-layouts.admin>

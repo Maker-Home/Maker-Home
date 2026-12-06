@@ -16,7 +16,7 @@
     $hints = array_filter(array_map(static fn (array $choice): ?string => $choice['off'], $choices));
 @endphp
 <x-layouts.admin title="Unlock" width="reading">
-    <x-modal-page title="Unlock" id="unlockHardware" testid="unlockForm" save="Unlock" method="post"
+    <x-modal-page operation="unlockHardware" title="Unlock" id="unlockHardware" testid="unlockForm" save="Unlock" method="post"
                   :back="$fixed === null ? route('admin.home') : route('admin.hardware.show', ['hardwareId' => $fixed, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :action="route('admin.hardware.unlock', \App\Support\Admin\Lists\OpenedFrom::kept(request()))" :refusal="$refused">
         <x-slot:line>Up to 8 hours. Anyone can use it until then, and nobody is recorded. You may be asked to confirm it is you.</x-slot:line>

@@ -16,7 +16,7 @@
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
 @endphp
 <x-layouts.admin :title="ShowAddRegistration::TITLE" width="reading">
-    <x-modal-page :title="ShowAddRegistration::TITLE" id="addRegistration" testid="addRegistrationForm" save="Register them"
+    <x-modal-page operation="registerPersonForEvent" :title="ShowAddRegistration::TITLE" id="addRegistration" testid="addRegistrationForm" save="Register them"
                   :back="route('admin.events.show', ['eventId' => $eventId, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])"
                   :action="route('admin.events.registrations.add', ['eventId' => $eventId, 'personId' => $personId, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])"
                   :refusal="$refused">

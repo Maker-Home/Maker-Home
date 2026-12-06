@@ -18,9 +18,10 @@ use Illuminate\Http\Response;
  * `on` or `off`. It keeps the choice in this browser's cookie and in the frontend's app data for the person
  * ({@see DevBarChoice::choose()}), and sends the browser back to the page the form was sent from, read
  * from the Referer where it is an address of this frontend, with its query ({@see RefererPage}), which is
- * then drawn with the bar or without it. With script off that is Preferences' own page; with script the
- * modal sends the form (public/assets/modal.js), closes, and the browser loads the page under it again, so
- * the bar and its assets are drawn or left out by the server. A word that is neither is refused and keeps
+ * then drawn with the bar or without it. With script off that is Preferences' own page, loaded again; with
+ * script the choice acts in place: that page is read and its row and the bar's part drawn again
+ * (public/assets/parts.js), or, in the modal, Preferences is drawn again in it and the bar on the page under
+ * it once it closes (public/assets/modal.js). A word that is neither is refused and keeps
  * nothing; a form sent from anywhere else, or with no Referer, sends the browser to the home page. A server
  * that does not keep the person's choice does not stop the page: the cookie still holds it.
  */

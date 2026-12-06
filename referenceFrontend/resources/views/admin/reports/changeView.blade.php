@@ -6,7 +6,7 @@
 --}}
 @php($form = \App\Http\Controllers\Admin\Reports\ChangeSavedView::FORM)
 <x-layouts.admin title="Edit view" width="reading">
-    <x-modal-page title="Edit view" id="changeView" testid="changeViewForm" save="Save" method="patch"
+    <x-modal-page operation="changeSavedView" :relationships="[\App\ApiClient\Relationship::Own]" title="Edit view" id="changeView" testid="changeViewForm" save="Save" method="patch"
                   :back="route('admin.reports.view', ['reportKey' => $report->key, 'savedViewId' => $view->id])"
                   :action="route('admin.reports.views.change', ['reportKey' => $report->key, 'savedViewId' => $view->id])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $view->etag)">

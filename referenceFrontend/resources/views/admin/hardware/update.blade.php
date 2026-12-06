@@ -15,7 +15,7 @@
     $chosen = $refused !== null ? (string) old(UpdateHardware::RELEASE_FIELD, '') : '';
 @endphp
 <x-layouts.admin title="Install update" width="reading">
-    <x-modal-page :title="'Install update on '.$piece->name" id="update" testid="updateHardwareForm" save="Install" method="put"
+    <x-modal-page operation="installHardwareRelease" :title="'Install update on '.$piece->name" id="update" testid="updateHardwareForm" save="Install" method="put"
                   :back="route('admin.hardware.show', ['hardwareId' => $piece->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :action="route('admin.hardware.order', ['hardwareId' => $piece->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :refusal="$refused" :etag="\App\Support\Admin\RecordTags::forForm(request(), UpdateHardware::FORM, $piece->etag)">
         <x-slot:line>{{ $stated === null ? 'It has not said which version it runs.' : 'It runs '.$stated.' now.' }} You may be asked to confirm it is you.</x-slot:line>

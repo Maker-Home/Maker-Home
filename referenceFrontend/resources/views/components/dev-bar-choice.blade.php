@@ -6,17 +6,19 @@
     pages and off elsewhere (App\Services\DevBar\DevBarChoice).
 
     The form posts the button's word to `devBar.choose` (App\Http\Controllers\DevBar\ChooseDevBar), which
-    keeps it and comes back to the page it was sent from, so it works with script off. With script the
-    modal sends it as it sends any form it shows (public/assets/modal.js), closes, and the browser loads the
-    page under it again, which the server draws with the bar or without it, its own stylesheet and script
-    with it. With script off, or on Preferences' own page, it is sent as a page, so it is marked one
-    (data-mh-page) for public/assets/parts.js. Classes: .mh-preference and its parts (public/assets/app.css).
+    keeps it and comes back to the page it was sent from, so it works with script off. With script it acts
+    in place, as the theme does beside it: on Preferences' own page public/assets/parts.js sends it and
+    draws again the row (#devBarChoice, the element around the form) and the bar at the foot of the page (#devBar, the
+    page shell's); in the modal it is a step (data-mh-step, public/assets/modal.js), so the modal draws
+    Preferences again and stays open, and when it closes the account menu's Preferences, its opener, has
+    the bar drawn again on the page under it. Classes: .mh-preference and its parts (public/assets/app.css).
 --}}
 @inject('devBarChoice', 'App\Services\DevBar\DevBarChoice')
 @php
     $on = $devBarChoice->shown();
 @endphp
-<form method="post" action="{{ route('devBar.choose') }}" {{ $attributes->class(['mh-preference']) }} data-mh-page data-testid="devBarChoice">
+<div id="devBarChoice" data-mh-part>
+<form method="post" action="{{ route('devBar.choose') }}" {{ $attributes->class(['mh-preference']) }} data-mh-step data-mh-target="devBarChoice devBar" data-testid="devBarChoice">
     @csrf
     <span class="mh-preference__name">
         <span class="mh-preference__label" id="devBarChoiceLabel">Development bar</span>
@@ -28,3 +30,4 @@
         @endforeach
     </div>
 </form>
+</div>

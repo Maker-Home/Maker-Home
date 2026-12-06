@@ -8,32 +8,34 @@
         Find the person first.
     </x-page-header>
     <x-card title="Find the person" id="findTitle" class="mb-3">
-        <form method="get" action="{{ route('admin.roles.people') }}" role="search">
+        <form method="get" action="{{ route('admin.roles.people') }}" role="search" data-mh-target="findResults">
             <x-field field="search" id="search" label="Name or email address" type="search" width="long" :value="$search ?? ''" hint="At least 2 letters." minlength="2" maxlength="100">
                 <x-slot:suffix><x-button variant="primary">Find</x-button></x-slot:suffix>
             </x-field>
         </form>
     </x-card>
-    @if ($refusal !== null)
-        <x-refusal :refusal="$refusal" />
-    @endif
-    @if ($people !== null)
-        <x-card title="Found" id="foundTitle" part="foundList" testid="peopleFound" flush>
-            @if ($people->items === [])
-                <x-empty icon="user">No results.</x-empty>
-            @else
-                <div class="list-group list-group-flush">
-                    @foreach ($people->items as $person)
-                        <a class="list-group-item list-group-item-action" href="{{ route('admin.roles.person', ['personId' => $person->id]) }}" data-testid="personFound">
-                            {{ $person->displayName }}
-                            @if ($person->email !== null)
-                                <span class="text-secondary d-block">{{ $person->email }}</span>
-                            @endif
-                        </a>
-                    @endforeach
-                </div>
-            @endif
-            <x-admin.pager target="foundList" :list="$people" :cursor="$people->nextCursor" label="Pages of the people found" :footer="true" />
-        </x-card>
-    @endif
+    <div id="findResults" data-mh-part>
+        @if ($refusal !== null)
+            <x-refusal :refusal="$refusal" />
+        @endif
+        @if ($people !== null)
+            <x-card title="Found" id="foundTitle" part="foundList" testid="peopleFound" flush>
+                @if ($people->items === [])
+                    <x-empty icon="user">No results.</x-empty>
+                @else
+                    <div class="list-group list-group-flush">
+                        @foreach ($people->items as $person)
+                            <a class="list-group-item list-group-item-action" href="{{ route('admin.roles.person', ['personId' => $person->id]) }}" data-testid="personFound">
+                                {{ $person->displayName }}
+                                @if ($person->email !== null)
+                                    <span class="text-secondary d-block">{{ $person->email }}</span>
+                                @endif
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
+                <x-admin.pager target="foundList" :list="$people" :cursor="$people->nextCursor" label="Pages of the people found" :footer="true" />
+            </x-card>
+        @endif
+    </div>
 </x-layouts.admin>

@@ -21,7 +21,7 @@
             <h1 class="mh-modal__title" id="findListPersonTitle">{{ FindListPerson::TITLE }}</h1>
         </header>
         <x-card title="Find a person" id="findTitle">
-            <form method="get" action="{{ route('admin.listViews.people') }}" role="search" aria-label="Find a person">
+            <form method="get" action="{{ route('admin.listViews.people') }}" role="search" aria-label="Find a person" data-mh-target="findResults">
                 <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $from }}">
                 <input type="hidden" name="{{ FindListPerson::FIELD }}" value="{{ $field }}">
                 <x-field field="find" :name="FindListPerson::FIND" id="find" label="Name or email" type="search" width="long" :value="$find ?? ''" autocomplete="off">
@@ -29,28 +29,30 @@
                 </x-field>
             </form>
         </x-card>
-        @if ($refusal !== null)
-            <x-refusal :refusal="$refusal" />
-        @endif
-        @if ($found !== null)
-            <x-card title="Results" id="foundTitle" part="foundList" testid="found" flush>
-                @if ($found->items === [])
-                    <x-empty icon="user">No results.</x-empty>
-                @else
-                    <ul class="list-group list-group-flush">
-                        @foreach ($found->items as $person)
-                            <li class="list-group-item" data-testid="foundPerson">
-                                <a href="{{ $links[$person->id] }}" data-mh-person-pick data-field="{{ $field }}" data-id="{{ $person->id }}" data-name="{{ $person->displayName }}" data-testid="pickPerson">{{ $person->displayName }}</a>
-                                @if (is_string($person->email))
-                                    <span class="text-secondary d-block">{{ $person->email }}</span>
-                                @endif
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
-                <x-admin.pager target="foundList" :list="$found" :cursor="$found->nextCursor" :name="FindListPerson::CURSOR" :filters="[ListAddress::FIELD, FindListPerson::FIELD, FindListPerson::FIND]" label="Pages of the people found" :footer="true" />
-            </x-card>
-        @endif
+        <div id="findResults" data-mh-part>
+            @if ($refusal !== null)
+                <x-refusal :refusal="$refusal" />
+            @endif
+            @if ($found !== null)
+                <x-card title="Results" id="foundTitle" part="foundList" testid="found" flush>
+                    @if ($found->items === [])
+                        <x-empty icon="user">No results.</x-empty>
+                    @else
+                        <ul class="list-group list-group-flush">
+                            @foreach ($found->items as $person)
+                                <li class="list-group-item" data-testid="foundPerson">
+                                    <a href="{{ $links[$person->id] }}" data-mh-person-pick data-field="{{ $field }}" data-id="{{ $person->id }}" data-name="{{ $person->displayName }}" data-testid="pickPerson">{{ $person->displayName }}</a>
+                                    @if (is_string($person->email))
+                                        <span class="text-secondary d-block">{{ $person->email }}</span>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    <x-admin.pager target="foundList" :list="$found" :cursor="$found->nextCursor" :name="FindListPerson::CURSOR" :filters="[ListAddress::FIELD, FindListPerson::FIELD, FindListPerson::FIND]" label="Pages of the people found" :footer="true" />
+                </x-card>
+            @endif
+        </div>
         <footer class="mh-modal__actions">
             <x-button variant="link" :href="$back" data-mh-modal-close>Cancel</x-button>
         </footer>

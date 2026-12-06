@@ -82,6 +82,8 @@ final class ControlsFollowOperationsTest extends TestCase
         'admin/events/show.blade.php#setEventPicture' => 'Drawn disabled alone: a canceled event takes no picture.',
         'admin/money/paymentSettings/index.blade.php#priority' => 'A field of the form of the payment settings, which sends to the setting\'s save, setSetting.',
         'admin/events/classTime.blade.php#editClassTime' => 'The link is the row\'s own address, the form of a correction of the time entry.',
+        'admin/people/assignAccessCard.blade.php#assignAccessCardForm' => 'The form sends to the address its template works out as $action, AssignAccessCard, which calls assignAccessCard.',
+        'admin/people/attachScan.blade.php#attachScanForm' => 'The form sends to the address the page is given as $action, AttachScan, which calls setSignatureScan.',
         'admin/hardware/show.blade.php#replaceHardwareKey' => 'Drawn disabled alone where the person may not see the piece\'s key; otherwise followed through admin.hardware.replaceKey.',
         'admin/hardware/show.blade.php#revokeHardwareKey' => 'As replaceHardwareKey, through admin.hardware.revokeKey.',
         'hardware/tablet/card.blade.php#pointTablet' => 'Drawn disabled alone: a tablet is pointed from its own screen.',
@@ -97,6 +99,8 @@ final class ControlsFollowOperationsTest extends TestCase
         'admin/certifications/show.blade.php#newCertificationDocument' => CreateCertificationDocument::class,
         'admin/certifications/show.blade.php#grantCertification' => GrantCertification::class,
         'admin/closures/index.blade.php#declareClosure' => DeclareClosure::class,
+        'admin/closures/period.blade.php#periodContinue' => DeclareClosure::class,
+        'admin/closures/events.blade.php#eventsContinue' => DeclareClosure::class,
         'admin/closures/show.blade.php#liftClosure' => LiftClosure::class,
         'admin/documents/index.blade.php#createPage' => CreateDocument::class,
         'admin/documents/index.blade.php#createFirstPage' => CreateDocument::class,
@@ -115,6 +119,8 @@ final class ControlsFollowOperationsTest extends TestCase
     private const array NAMED_ELSEWHERE = [
         'admin/certifications/requiresCard.blade.php#addRequirement' => 'The place\'s type picks setAreaRequirements or setToolRequirements, the call of AddRequirement.',
         'admin/certifications/requiresCard.blade.php#removeRequirement' => 'As addRequirement, the call of RemoveRequirement.',
+        'admin/certifications/requirementForm.blade.php#addRequirementForm' => 'The form\'s Save names PlaceRequirements::operation() of the place\'s type, setAreaRequirements or setToolRequirements, the call of AddRequirement.',
+        'admin/places/mark.blade.php#outOfServiceForm' => 'The form\'s Save names Places::operation() of the place\'s type, takeAreaOutOfService or takeToolOutOfService, the call of MarkPlace.',
         'admin/home/index.blade.php#\'shortcut-\'.$shortcut[\'routeName\']' => 'test_every_shortcut_of_the_home_names_the_operation_its_page_reads_by',
         'admin/people/activityCard.blade.php#activityLink' => 'ActivityWords::link() names the read of the page each line leads to; test_a_lines_link_is_drawn_disabled_where_the_caller_may_not_open_its_record',
     ];
@@ -459,7 +465,8 @@ final class ControlsFollowOperationsTest extends TestCase
      * The `<x-permitted-action>` parts of a template, each as its attributes and its slot, and the
      * `<x-button>` parts that are drawn disabled as it draws them (an `operation`, `also`, `relationships`
      * or `when` of their own), each as its attributes and, as the slot, its attributes with its words, since
-     * its address is an attribute; all in the order they stand.
+     * its address is an attribute, and the `<x-modal-page>` forms whose Save is so drawn, each as its
+     * attributes and, as the slot, the address it sends to; all in the order they stand.
      *
      * @param  string  $text  The template.
      * @return list<array{0: string, 1: string, 2: int}> Each with where it starts.
@@ -472,6 +479,12 @@ final class ControlsFollowOperationsTest extends TestCase
         foreach ($buttons as $button) {
             if (preg_match('/(?<![\w-])(?::?operation|:?also|:?relationships|:when)=/', $button[1][0]) === 1) {
                 $found[] = [trim($button[1][0]), $button[1][0].($button[2][0] ?? ''), $button[0][1]];
+            }
+        }
+        preg_match_all('/<x-modal-page\b((?:[^>"]|"[^"]*")*?)>/s', $text, $forms, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+        foreach ($forms as $form) {
+            if (preg_match('/(?<![\w-])(?::?operation|:?also|:?relationships|:when)=/', $form[1][0]) === 1) {
+                $found[] = [trim($form[1][0]), preg_match('/:action="([^"]*)"/', $form[1][0], $action) === 1 ? $action[1] : '', $form[0][1]];
             }
         }
         usort($found, static fn (array $one, array $other): int => $one[2] <=> $other[2]);

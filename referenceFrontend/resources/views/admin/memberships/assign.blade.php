@@ -23,7 +23,7 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page title="Assign a membership" :id="$form" testid="assignForm" save="Assign"
+    <x-modal-page operation="assignMembership" title="Assign a membership" :id="$form" testid="assignForm" save="Assign"
                   :back="route('admin.people.show', ['personId' => $person->id])"
                   :action="route('admin.people.memberships.store', ['personId' => $person->id])"
                   :refusal="$faults->refusalFor($form)">

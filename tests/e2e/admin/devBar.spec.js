@@ -95,11 +95,17 @@ test('Preferences, opened from the account menu, turns the bar off and on again'
     const dialog = page.getByTestId('modalDialog');
     await expect(dialog.getByTestId('preferencesAdvanced')).toBeVisible();
 
+    // The choice acts in place: the modal draws Preferences again and stays open, and the bar under it is
+    // drawn again once it closes.
     await dialog.getByTestId('devBar-off').click();
+    await expect(dialog.getByTestId('devBar-off')).toHaveAttribute('aria-pressed', 'true');
+    await dialog.getByTestId('modalClose').click();
     await expect(page.getByTestId('devBar')).toHaveCount(0);
 
     await page.getByTestId('accountMenu').locator('summary').click();
     await page.getByTestId('preferencesEntry').first().click();
-    await page.getByTestId('modalDialog').getByTestId('devBar-on').click();
+    await dialog.getByTestId('devBar-on').click();
+    await expect(dialog.getByTestId('devBar-on')).toHaveAttribute('aria-pressed', 'true');
+    await dialog.getByTestId('modalClose').click();
     await expect(page.getByTestId('devBar')).toBeVisible();
 });

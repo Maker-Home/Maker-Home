@@ -18,7 +18,7 @@
     $area = $place->type === HardwareLocationType::Area;
 @endphp
 <x-layouts.admin title="Add certification" width="reading">
-    <x-modal-page :title="'Add a certification to '.$place->name" id="addRequirement" testid="addRequirementForm" save="Add it"
+    <x-modal-page :operation="\App\Services\Admin\PlaceRequirements::operation($place->type)" :title="'Add a certification to '.$place->name" id="addRequirement" testid="addRequirementForm" save="Add it"
                   :back="route($routes.'show', ['placeId' => $place->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])" :action="route($routes.'requirements.add', ['placeId' => $place->id, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $place->etag)">
         @foreach (\App\Support\Admin\Lists\OpenedFrom::kept(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach

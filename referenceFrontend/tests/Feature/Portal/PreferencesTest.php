@@ -35,7 +35,7 @@ final class PreferencesTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#value="off" aria-pressed="false" data-testid="devBar-off"#', $html);
         $this->assertMatchesRegularExpression('#href="/portal/lists" data-mh-modal-close data-testid="modalClose"#', $html, 'Close goes back to the page it was opened from.');
         $this->assertStringNotContainsString('data-testid="modalSave"', $html);
-        $this->assertMatchesRegularExpression('#href="http://localhost/preferences" data-mh-modal data-mh-page data-testid="preferencesEntry"#', self::accountMenuOf($page), 'The account menu opens it in the modal.');
+        $this->assertMatchesRegularExpression('#href="http://localhost/preferences" data-mh-modal data-mh-target="devBar" data-testid="preferencesEntry"#', self::accountMenuOf($page), 'The account menu opens it in the modal.');
     }
 
     public function test_a_choice_of_the_bar_sets_its_cookie_sends_one_merge_naming_it_alone_and_goes_back(): void

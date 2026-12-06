@@ -11,7 +11,7 @@
     $title = 'Tax class of '.$item->name;
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page :title="$title" id="itemClass" testid="itemClassForm" save="Save" :back="route('admin.taxes.index')"
+    <x-modal-page operation="setItemTaxClass" :title="$title" id="itemClass" testid="itemClassForm" save="Save" :back="route('admin.taxes.index')"
                   :action="route('admin.taxes.items.update', ['itemId' => $item->id])" :refusal="$faults->refusalFor($form)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $item->etag)">
         <x-slot:line>Its lines are taxed from now on as the class is. A line already invoiced keeps the class it was priced in. You may be asked to confirm it is you.</x-slot:line>
