@@ -7,8 +7,6 @@ namespace Tests\Feature\Hooks;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\CredentialType;
-use App\Support\Api\Caller;
 use App\Support\Settings\ReencryptableStores;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
@@ -103,21 +101,5 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['person.deleted']], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['hooks.0']]]);
         $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => []], $as)->assertStatus(400);
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        $body = ['address' => $this->listener, 'hooks' => ['person.created']];
-        [, $plain] = $this->person();
-        [, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
-        $keyId = $this->ids->next();
-        $this->callers->accept('key-'.$keyId->value, new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
-        $this->permissions->hold($keyId, Permission::SystemWebhookSubscriptionCreate);
-
-        $this->callOperation('POST', '/api/v1/webhookSubscriptions', $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('POST', '/api/v1/webhookSubscriptions', $body, $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/webhookSubscriptions', $body, ['Authorization' => 'Bearer key-'.$keyId->value])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->reauthentications->given = false;
-        $this->callOperation('POST', '/api/v1/webhookSubscriptions', $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
     }
 }

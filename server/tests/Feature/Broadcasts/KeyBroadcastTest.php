@@ -4,14 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Broadcasts;
 
-use App\Console\Commands\Test\FrontendCredentials;
 use App\Enums\Catalogue\Permission;
 use App\Models\Broadcasts\Broadcast;
-use App\Services\Audit\MigrationWindow;
-use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\IntegrationKeys\MadeKey;
-use Database\Fixtures\FrontendFixture;
-use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,14 +14,12 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key makes a broadcast and orders its send (docs/design.md MSG-4, MSG-7, API-22, AUD-1): a key
- * given the permissions makes a broadcast and orders its send as an admin does, and the broadcast names the key and
- * no person as who made it and who ordered the send, with the key as its audit entries' actor. A repeat
- * makes one broadcast and sets the same send. Who ordered it is given as the key only to a reader who may see
- * integration keys, and a canceled send clears both columns of who ordered it. A key without the permission
- * is refused. A person's broadcast and send are unchanged and name the person, and so does a personal token and
- * the frontend's key beside a person's token. Until the migration that keeps the key has run, a key is
- * refused and a person's broadcast and send are taken.
+ * An integration key makes a broadcast and orders its send (docs/design.md MSG-4, MSG-7, API-22, AUD-1): a
+ * key given the permissions makes a broadcast and orders its send as an admin does, and the broadcast names
+ * the key and no person as who made it and who ordered the send, with the key as its audit entries' actor. A
+ * repeat makes one broadcast and sets the same send. Who ordered it is given as the key only to a reader who
+ * may see integration keys, and a canceled send clears both columns of who ordered it. A key without the
+ * permission is refused.
  */
 final class KeyBroadcastTest extends BroadcastsTestCase
 {
@@ -94,64 +87,6 @@ final class KeyBroadcastTest extends BroadcastsTestCase
 
         $this->assertSame([$admin->id, null], $this->makers($id));
         $this->assertSame([$admin->id, null], $this->orderers($draft));
-    }
-
-    public function test_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_record_the_person(): void
-    {
-        $this->freezeTime();
-        $list = $this->lists->subscribed();
-        $this->lists->subscribedTo($list);
-        $first = $this->broadcasts->draft([$list]);
-        $second = $this->broadcasts->draft([$list]);
-        // The holder signs in once, with a second factor, so the role's powers are live for their personal token.
-        [$holder] = $this->signedIn(self::ADMIN);
-        $token = $this->callers->withPersonalToken($holder)['headers'];
-        $given = FrontendCredentials::fresh();
-        $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
-        [$beside, $as] = $this->signedIn(self::ADMIN);
-        $withKey = [...$as, 'MH-Integration-Key' => $given->frontendKey];
-
-        $byToken = (string) $this->createBroadcast($token, $this->body())->assertStatus(201)->json('id');
-        $byBeside = (string) $this->createBroadcast($withKey, $this->body())->assertStatus(201)->json('id');
-        $this->send($first, $token)->assertStatus(202);
-        $this->send($second, $withKey)->assertStatus(202);
-
-        $this->assertSame([$holder->id, null], $this->makers($byToken), 'A personal token makes a broadcast as its person.');
-        $this->assertSame([$beside->id, null], $this->makers($byBeside));
-        $this->assertSame([$holder->id, null], $this->orderers($first));
-        $this->assertSame([$beside->id, null], $this->orderers($second));
-    }
-
-    public function test_while_the_columns_are_pending_a_key_is_refused_and_a_persons_broadcast_and_send_are_taken(): void
-    {
-        $this->freezeTime();
-        $list = $this->lists->subscribed();
-        $this->lists->subscribedTo($list);
-        $draft = $this->broadcasts->draft([$list]);
-        $made = $this->key();
-        [$admin, $as] = $this->signedIn(self::ADMIN);
-        DB::beginTransaction();
-        try {
-            $this->app->make(MigrationWindow::class)->during(static function (): void {
-                DB::statement('ALTER TABLE broadcasts DROP COLUMN made_by_integration_key_id');
-                DB::statement('ALTER TABLE broadcasts DROP COLUMN ordered_by_integration_key_id');
-            });
-            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
-
-            $this->callOperation('POST', '/api/v1/broadcasts', $this->body(), KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
-                ->assertJsonPath('error.message', "You can't make broadcasts with an integration key until the update finishes.");
-            $this->send($draft, KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
-                ->assertJsonPath('error.message', "You can't send broadcasts with an integration key until the update finishes.");
-            $this->assertNull($this->broadcast($draft->public_id)->send_at);
-            $id = (string) $this->createBroadcast($as, $this->body())->assertStatus(201)->json('id');
-            $this->send($draft, $as)->assertStatus(202)->assertJsonPath('status', 'scheduled');
-
-            $this->assertSame($admin->id, $this->broadcast($id)->made_by_person_id);
-            $this->assertSame($admin->id, $this->broadcast($draft->public_id)->ordered_by_person_id);
-        } finally {
-            DB::rollBack();
-            $this->app->forgetInstance(KeyColumns::class);
-        }
     }
 
     /**

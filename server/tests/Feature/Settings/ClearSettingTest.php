@@ -199,36 +199,6 @@ final class ClearSettingTest extends SystemTestCase
         $this->assertSame('"stored"', DB::table('settings')->where('name', $setting->name)->value('value'));
     }
 
-    public function test_an_undeclared_input_field_is_refused_and_nothing_is_removed(): void
-    {
-        $setting = $this->declareSetting(SettingType::Text, 'kept');
-        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'stored'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
-
-        $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name.'?now=1', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, ['reason' => 'none'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-
-        $this->assertSame('"stored"', DB::table('settings')->where('name', $setting->name)->value('value'));
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        $setting = $this->declareSetting(SettingType::Text, 'kept');
-        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
-        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'stored'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
-        [, $plain] = $this->person([Permission::SystemSettingView]);
-        $uri = '/api/v1/settings/'.$setting->name;
-
-        $this->callOperation('DELETE', $uri)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('DELETE', $uri, headers: $this->withTagOf($uri, $plain))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->reauthentications->given = false;
-        $this->callOperation('DELETE', $uri, headers: $this->withTagOf($uri, $as))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-
-        $this->assertSame('"stored"', DB::table('settings')->where('name', $setting->name)->value('value'));
-    }
-
     /**
      * A reader with no snapshot yet, as a process that starts now has.
      */

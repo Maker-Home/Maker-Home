@@ -164,23 +164,4 @@ final class ReadPluginTest extends IntegrationsTestCase
         $missing->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertNull($nothing->json('sections'), 'A message transport has no section of the imports, and its settings are not this caller\'s to see.');
     }
-
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        $plugin = $this->plugin($this->placePlugin());
-        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
-        $this->permissions->reach($adminId, $plugin->id);
-
-        $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value.'?full=1', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['full']]]);
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        $plugin = $this->plugin($this->placePlugin());
-        [, $plain] = $this->person([Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
-
-        $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $plain)->assertStatus(403)
-            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.plugin.view');
-    }
 }

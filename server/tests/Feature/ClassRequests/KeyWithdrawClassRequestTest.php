@@ -4,15 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ClassRequests;
 
-use App\Console\Commands\Test\FrontendCredentials;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
-use App\Services\Audit\MigrationWindow;
 use App\Services\ClassRequests\ClassRequestNotices;
-use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\IntegrationKeys\MadeKey;
-use Database\Fixtures\FrontendFixture;
-use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,12 +16,10 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * An integration key closes a class request (docs/design.md EVT-17, API-22, AUD-1): a key given the
- * permission closes any request as an admin does, with a reason its person is told, and the request names
- * the key and no person as who ended it, with the key as its audit entry's actor. A repeat answers the
- * request as it stands. A key without the permission is refused and the request stays open. A person's
- * withdrawal and an admin's close are unchanged and name the person, and so does one by a personal token and
- * one by the frontend's key beside a person's token. Until the migration that keeps the key has run, a key
- * is refused and a person's withdrawal is taken.
+ * permission closes any request as an admin does, with a reason its person is told, and the request names the
+ * key and no person as who ended it, with the key as its audit entry's actor. A repeat answers the request as
+ * it stands. A key without the permission is refused and the request stays open. A person's withdrawal and an
+ * admin's close are unchanged and name the person.
  */
 final class KeyWithdrawClassRequestTest extends ClassRequestsTestCase
 {
@@ -65,51 +58,6 @@ final class KeyWithdrawClassRequestTest extends ClassRequestsTestCase
         $this->withdraw($id, $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
 
         $this->assertSame([$person->id, null], $this->enders($id));
-    }
-
-    public function test_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_record_the_person(): void
-    {
-        $this->freezeTime();
-        [$person, $as] = $this->signedIn();
-        $first = $this->asked($person, $as);
-        [$other, $asOther] = $this->signedIn();
-        $second = $this->asked($other, $asOther);
-        [, $token] = $this->signedInWithPersonalToken(person: $person);
-        $given = FrontendCredentials::fresh();
-        $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
-        [$admin, $asAdmin] = $this->eventsAdmin();
-
-        $this->withdraw($first, $token)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
-        $this->withdraw($second, [...$asAdmin, 'MH-Integration-Key' => $given->frontendKey], 'Not this season.')->assertStatus(200)->assertJsonPath('status', 'closed');
-
-        $this->assertSame([$person->id, null], $this->enders($first), 'A personal token withdraws as its person.');
-        $this->assertSame([$admin->id, null], $this->enders($second));
-    }
-
-    public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_withdrawal_is_taken(): void
-    {
-        $this->freezeTime();
-        [$person, $as] = $this->signedIn();
-        $first = $this->asked($person, $as);
-        $second = (string) $this->ask($person, ['suggestion' => ['name' => 'Resin casting', 'description' => 'Molds and resin.']], $as)->assertStatus(201)->json('id');
-        $made = KeysAlone::make($this->app, $this->people, self::CLOSES);
-        DB::beginTransaction();
-        try {
-            $this->app->make(MigrationWindow::class)->during(static function (): void {
-                DB::statement('ALTER TABLE class_requests DROP COLUMN ended_by_integration_key_id');
-            });
-            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
-
-            $this->withdraw($first, KeysAlone::headers($made), 'No room.')->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
-                ->assertJsonPath('error.message', "You can't close class requests with an integration key until the update finishes.");
-            $this->withdraw($second, $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
-
-            $this->assertNull($this->request($first)->ended_at);
-            $this->assertSame($person->id, $this->request($second)->ended_by_person_id);
-        } finally {
-            DB::rollBack();
-            $this->app->forgetInstance(KeyColumns::class);
-        }
     }
 
     /**

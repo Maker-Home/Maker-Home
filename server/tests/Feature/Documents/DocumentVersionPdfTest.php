@@ -199,21 +199,6 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
         $this->assertSame([DocumentBodyFormat::Pdf, null, $made->key->id], [$version->body_format, $version->made_by_person_id, $version->made_by_integration_key_id]);
     }
 
-    public function test_a_repeat_with_the_same_key_gives_the_first_answer_and_writes_nothing(): void
-    {
-        $agreement = $this->documents->agreement();
-        [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
-        $headers = [...$this->withTagOf(self::pathOf($agreement), $as), 'Idempotency-Key' => 'pdf-'.bin2hex(random_bytes(8))];
-        $body = ['title' => self::TITLE, 'pdfBase64' => base64_encode($this->pdfBytes(900))];
-
-        $first = $this->callOperation('POST', self::pathOf($agreement).'/versions', $body, $headers)->assertStatus(201);
-        $before = $this->leftBy($agreement);
-        $second = $this->callOperation('POST', self::pathOf($agreement).'/versions', $body, $headers)->assertStatus(201);
-
-        $this->assertSame($first->json(), $second->json(), 'The repeat answers the first.');
-        $this->assertSame($before, $this->leftBy($agreement), 'The repeat writes nothing.');
-    }
-
     public function test_the_same_bytes_and_title_write_nothing_other_bytes_or_title_write_a_version_and_text_after_a_pdf_is_a_version(): void
     {
         $agreement = $this->documents->agreement();

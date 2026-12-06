@@ -6,7 +6,6 @@ namespace Tests\Feature\Areas;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
-use App\Models\Areas\Area as AreaRecord;
 use App\Models\People\Person;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Database\Events\QueryExecuted;
@@ -16,9 +15,7 @@ use Illuminate\Support\Facades\DB;
  * Tools and areas through their operations (docs/design.md ACC-29, ACC-12, D284, D285): each made, read,
  * listed, changed and retired by a system admin as the operations declare, an area made inside another and
  * listed by it, a retired one read and taking no change, left out of the list unless the retired ones alone
- * are asked, each thing in an area keeping it from
- * being retired, a repeat with one idempotency key making one record, and an undeclared or blank field
- * refused.
+ * are asked, each thing in an area keeping it from being retired, and an undeclared or blank field refused.
  */
 final class AreaOperationsTest extends AreasTestCase
 {
@@ -122,24 +119,6 @@ final class AreaOperationsTest extends AreasTestCase
         $this->callOperation('POST', '/api/v1/tools', ['name' => 'Lathe', 'type' => 'machine'], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/tools', ['name' => ''], $admin['headers'])->assertStatus(400);
         $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$toolId, ['areaId' => $this->ids->next()->value], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-    }
-
-    public function test_a_repeat_with_the_same_idempotency_key_makes_one_record(): void
-    {
-        $admin = $this->manager();
-        $name = 'Area '.$this->ids->next()->value;
-        $headers = [...$admin['headers'], 'Idempotency-Key' => 'area-'.$this->ids->next()->value];
-
-        $first = $this->callOperation('POST', '/api/v1/areas', ['name' => $name], $headers)->assertStatus(201);
-        $second = $this->callOperation('POST', '/api/v1/areas', ['name' => $name], $headers)->assertStatus(201);
-
-        $this->assertSame($first->json('id'), $second->json('id'));
-        $this->assertSame(1, $this->stored(AreaRecord::class)->where('name', $name)->count());
-        $tool = [...$admin['headers'], 'Idempotency-Key' => 'tool-'.$this->ids->next()->value];
-        $this->assertSame(
-            $this->callOperation('POST', '/api/v1/tools', ['name' => 'Repeated tool'], $tool)->assertStatus(201)->json('id'),
-            $this->callOperation('POST', '/api/v1/tools', ['name' => 'Repeated tool'], $tool)->assertStatus(201)->json('id'),
-        );
     }
 
     public function test_a_viewer_reads_and_may_change_nothing_and_another_persons_id_is_not_found_as_none(): void

@@ -11,10 +11,9 @@ use App\Models\Items\ItemPrice;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations on extra items (docs/design.md SVC-1, SVC-3, PAY-67): listItems and readItem,
- * which anyone may call, with the terms and the free units; createItem and changeItem under the
- * permission to manage items, each answered as it declares, refusing a field it does not declare and an
- * id it does not know, never stored along the way.
+ * The operations on extra items (docs/design.md SVC-1, SVC-3, PAY-67): listItems and readItem, which anyone
+ * may call, with the terms and the free units; createItem and changeItem under the permission to manage
+ * items, each answered as it declares, refusing an id it does not know, never stored along the way.
  */
 final class ItemOperationsTest extends ItemsTestCase
 {
@@ -63,20 +62,6 @@ final class ItemOperationsTest extends ItemsTestCase
         $this->callOperation('POST', '/api/v1/items', [...$body, 'prices' => []], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['prices']]]);
 
         $this->assertSame($before, DB::table('items')->count());
-    }
-
-    public function test_an_undeclared_input_field_is_refused_and_nothing_is_made(): void
-    {
-        [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
-        $before = DB::table('items')->count();
-
-        $this->callOperation('POST', '/api/v1/items', ['name' => 'Shelf', 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0, 'freeUnits' => 9], $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['freeUnits']]]);
-        $item = $this->items->item();
-        $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['numbered' => false], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['numbered']]]);
-        $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'?detail=all')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['detail']]]);
-
-        $this->assertSame($before + 1, DB::table('items')->count());
     }
 
     public function test_items_are_made_and_changed_only_under_their_permission_with_a_full_token(): void

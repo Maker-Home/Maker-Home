@@ -49,12 +49,4 @@ final class ListWebhookSubscriptionsTest extends HooksTestCase
         $this->callOperation('GET', '/api/v1/webhookSubscriptions?cursor=notACursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('GET', '/api/v1/webhookSubscriptions?address=x', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
     }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [, $plain] = $this->person();
-
-        $this->callOperation('GET', '/api/v1/webhookSubscriptions')->assertStatus(401);
-        $this->callOperation('GET', '/api/v1/webhookSubscriptions', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
 }

@@ -20,10 +20,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 /**
  * An integration key takes a tool and an area out of service (docs/design.md ACC-12, API-22, AUD-1): a key
  * given the permission marks each, the mark names the key and no person, with the key as the audit entry's
- * actor, and putting it back in service clears both. A key without the permission is refused and nothing is
- * marked. A person's mark names the person, and so does one by a personal token and one by the frontend's
- * key beside a person's token. Until the migrations that keep the key have run, a key is refused and a
- * person's mark is taken.
+ * actor, and putting it back in service clears both.
  */
 final class KeyOutOfServiceTest extends KeyActsTestCase
 {
@@ -59,49 +56,6 @@ final class KeyOutOfServiceTest extends KeyActsTestCase
             $this->callOperationFromRead('POST', $this->path($place, 'returnToService'), headers: $this->headersOf($made))->assertStatus(200)->assertJsonPath('inService', true);
             $back = $this->reread($place);
             $this->assertSame([null, null], [$back->getAttribute('out_of_service_by_person_id'), $back->getAttribute('out_of_service_by_integration_key_id')]);
-        }
-    }
-
-    public function test_a_key_without_the_permission_is_refused_and_nothing_is_marked(): void
-    {
-        $made = $this->key([Permission::AccessToolView, Permission::AccessAreaView]);
-
-        foreach ([$this->tool(), $this->area()] as $place) {
-            $this->mark($place, $made)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-
-            $this->assertNull($this->reread($place)->getAttribute('out_of_service_since'));
-        }
-    }
-
-    public function test_a_person_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_name_the_person(): void
-    {
-        [$admin, $as] = $this->signedIn(self::MARKS);
-        [$owner, $token] = $this->withPersonalToken(self::MARKS);
-        [$beside, $besideHeaders] = $this->besideFrontendKey(self::MARKS);
-
-        foreach ([[$as, $admin], [$token, $owner], [$besideHeaders, $beside]] as [$headers, $person]) {
-            foreach ([$this->tool(), $this->area()] as $place) {
-                $this->mark($place, $headers)->assertStatus(200);
-
-                $stored = $this->reread($place);
-                $this->assertSame([$person->id, null], [$stored->getAttribute('out_of_service_by_person_id'), $stored->getAttribute('out_of_service_by_integration_key_id')]);
-            }
-        }
-    }
-
-    public function test_while_the_columns_are_pending_a_key_is_refused_and_a_persons_mark_is_taken(): void
-    {
-        $made = $this->key(self::MARKS);
-        [$admin, $as] = $this->signedIn(self::MARKS);
-
-        foreach ([['tools', $this->tool(), $this->tool(), Tools::class], ['areas', $this->area(), $this->area(), Areas::class]] as [$table, $place, $other, $service]) {
-            $this->whileColumnIsPending($table, 'out_of_service_by_integration_key_id', [$service], function () use ($made, $as, $admin, $place, $other): void {
-                $this->assertUnavailable($this->mark($place, $made));
-                $this->mark($other, $as)->assertStatus(200);
-
-                $this->assertNull($this->reread($place)->getAttribute('out_of_service_since'));
-                $this->assertSame($admin->id, $this->reread($other)->getAttribute('out_of_service_by_person_id'));
-            });
         }
     }
 

@@ -198,22 +198,6 @@ final class SetSettingTest extends SystemTestCase
             ->assertStatus(200)->assertJsonPath('value.bands.0.below', 13);
     }
 
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        $setting = $this->declareSetting(SettingType::Text, 'kept');
-        [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
-        [, $plain] = $this->person([Permission::SystemSettingView]);
-        $uri = '/api/v1/settings/'.$setting->name;
-
-        $this->callOperation('PUT', $uri, ['value' => 'x'])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('PUT', $uri, ['value' => 'x'], $this->withTagOf($uri, $plain))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->reauthentications->given = false;
-        $this->callOperation('PUT', $uri, ['value' => 'x'], $this->withTagOf($uri, $as))->assertJsonPath('error.code', 'reauthenticationNeeded');
-
-        $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
-    }
-
     /**
      * A reader with no snapshot yet, as a process that starts now has.
      */

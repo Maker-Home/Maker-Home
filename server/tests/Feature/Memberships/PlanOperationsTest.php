@@ -39,19 +39,6 @@ final class PlanOperationsTest extends MembershipsTestCase
         $this->assertSame(['created', $treasurer->public_id, 'createPlan'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
     }
 
-    public function test_a_repeat_of_create_plan_with_the_same_idempotency_key_makes_one_plan_and_answers_the_first(): void
-    {
-        [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
-        $headers = [...$as, 'Idempotency-Key' => 'createPlan-'.$this->unknownId()->value];
-        $name = 'Plan once '.$this->unknownId()->value;
-
-        $first = $this->callOperationFromRead('POST', '/api/v1/plans', $this->planBody($name), $headers)->assertStatus(201);
-        $again = $this->callOperationFromRead('POST', '/api/v1/plans', $this->planBody($name), $headers)->assertStatus(201);
-
-        $this->assertSame($first->json('id'), $again->json('id'));
-        $this->assertSame(1, DB::table('plans')->where('name', $name)->count());
-    }
-
     public function test_making_a_plan_needs_the_treasurers_permission_and_a_full_scope_token(): void
     {
         [, $viewer] = $this->signedIn([Permission::MembersPlanView]);

@@ -4,12 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\RateLimits;
 
-use App\Contracts\CallerIdentifier;
 use App\Enums\Catalogue\Permission;
-use App\Enums\CredentialType;
 use App\Support\Api\Caller;
-use App\Support\Api\StandardRefusals;
-use App\Support\PublicId;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -97,57 +93,6 @@ final class BlockAddressTest extends RateLimitsTestCase
         $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $this->ownAddress(), 'reason' => ''], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
 
-        $this->assertSame($before, DB::table('blocked_addresses')->count());
-    }
-
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
-
-        $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $this->ownAddress(), 'reason' => 'Why.', 'blockedByPersonId' => $adminId->value], $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['blockedByPersonId']]]);
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [, $as] = $this->person();
-        $body = ['range' => $this->ownAddress(), 'reason' => 'Why.'];
-
-        $this->callOperation('POST', '/api/v1/blockedAddresses', $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('POST', '/api/v1/blockedAddresses', $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
-
-    public function test_a_key_alone_is_refused_by_the_permission_function_and_nothing_is_made(): void
-    {
-        $keyId = $this->ids->next();
-        $this->permissions->hold($keyId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($keyId, Permission::SystemBlockedAddressDelete);
-        $identifier = new class($keyId) implements CallerIdentifier
-        {
-            /**
-             * @param  PublicId  $keyId  The key every call comes with.
-             */
-            public function __construct(private readonly PublicId $keyId) {}
-
-            /**
-             * The key alone.
-             *
-             * @param  Request  $request  The request.
-             */
-            #[\Override]
-            public function identify(Request $request): Caller
-            {
-                return new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->keyId);
-            }
-        };
-        $this->app->instance(CallerIdentifier::class, $identifier);
-        $before = DB::table('blocked_addresses')->count();
-
-        $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $this->ownAddress(), 'reason' => 'Why.'])
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')
-            ->assertJsonPath('error.devMessage', StandardRefusals::permissionMissing(Permission::SystemBlockedAddressCreate)->devMessage);
         $this->assertSame($before, DB::table('blocked_addresses')->count());
     }
 

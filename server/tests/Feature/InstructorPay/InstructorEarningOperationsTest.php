@@ -17,12 +17,10 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\InstructorPay\InstructorEarningAnswers;
-use App\Services\InstructorPay\InstructorEarningReferenceHolder;
 use App\Services\InstructorPay\InstructorPayQueue;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
 use App\Support\Audit\AuditPathViolation;
-use App\Support\People\PersonMerge;
 use App\Support\Permissions\StartingRoles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -31,12 +29,12 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Who reads, approves and changes what instructors earned (docs/design.md INS-4, INS-5, PRM-2, SEC-10,
  * SEC-59, QUE-3): a person reads their own alone, another instructor of the class none of it, a role that
- * sees money everyone's, a key with that permission the list and nothing else, a personal token one's
- * own; the treasurer approves once and changes an amount with a reason, approved as it is made, their own
- * lines as anyone's, after a recent reauthentication; a treasurer's personal token reads their own lines
- * alone; the queue's item comes with a line and stays, approved, after its approval until the line is paid,
- * and is given only to a role that sees money; a line is never changed or removed; a merge moves the lines; and a page of lines costs as
- * many statements however long.
+ * sees money everyone's, a key with that permission the list and nothing else, a personal token one's own;
+ * the treasurer approves once and changes an amount with a reason, approved as it is made, their own lines as
+ * anyone's, after a recent reauthentication; a treasurer's personal token reads their own lines alone; the
+ * queue's item comes with a line and stays, approved, after its approval until the line is paid, and is given
+ * only to a role that sees money; a line is never changed or removed; and a page of lines costs as many
+ * statements however long.
  */
 final class InstructorEarningOperationsTest extends EarningsTestCase
 {
@@ -228,25 +226,6 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
 
         $this->assertSame(5000, $this->stored(InstructorEarning::class)->whereKey($line->id)->sole()->amount);
         $this->assertSame($approval->approved_by_person_id, $this->stored(InstructorEarningApproval::class)->whereKey($approval->id)->sole()->approved_by_person_id);
-    }
-
-    public function test_a_merge_moves_the_lines_and_the_approvals_to_the_person_kept(): void
-    {
-        [$event, [$first]] = $this->paidClass(1);
-        [$treasurer, $as] = $this->treasurer();
-        $line = $this->earningsOf($event)[$first->id][0];
-        $this->approve($line, $as)->assertStatus(200);
-        $kept = $this->people->person();
-        $keptTreasurer = $this->people->person();
-
-        DB::transaction(function () use ($first, $kept, $treasurer, $keptTreasurer): void {
-            $holder = $this->app->make(InstructorEarningReferenceHolder::class);
-            $holder->moveReferences(new PersonMerge($first, $kept, null));
-            $holder->moveReferences(new PersonMerge($treasurer, $keptTreasurer, null));
-        });
-
-        $this->assertSame($kept->id, $this->stored(InstructorEarning::class)->whereKey($line->id)->sole()->person_id);
-        $this->assertSame($keptTreasurer->id, $this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $line->id)->sole()->approved_by_person_id);
     }
 
     public function test_a_page_of_ten_lines_is_read_in_as_many_statements_as_a_page_of_two(): void

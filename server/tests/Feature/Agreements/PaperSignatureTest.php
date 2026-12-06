@@ -120,22 +120,6 @@ final class PaperSignatureTest extends AgreementsTestCase
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $person->id)->count());
     }
 
-    public function test_a_repeat_with_the_same_idempotency_key_records_once(): void
-    {
-        $agreement = $this->agreement();
-        $person = $this->people->person();
-        [, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
-        $headers = [...$as, 'Idempotency-Key' => 'paper-'.$this->unknownId()->value];
-        $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $this->app->make(MembershipDays::class)->today(), 'nameAsSigned' => 'Paper Signer'];
-
-        $first = $this->callOperation('POST', $this->paperPath($person), $body, $headers)->assertStatus(201);
-        $again = $this->callOperation('POST', $this->paperPath($person), $body, $headers)->assertStatus(201);
-
-        $this->assertSame($first->json('items.0.id'), $again->json('items.0.id'));
-        $this->assertSame(1, $this->stored(AgreementSignature::class)->where('person_id', $person->id)->count());
-        $this->assertSame(1, $this->hooksWith('agreement.signed', 'personId', $person->public_id));
-    }
-
     public function test_a_scan_is_set_from_the_tag_its_signature_carries_and_refused_from_one_another_save_moved_past(): void
     {
         $person = $this->signedIn()[0];

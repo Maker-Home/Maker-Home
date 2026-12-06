@@ -6,7 +6,6 @@ namespace Tests\Feature\Memberships;
 
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Households;
-use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
@@ -78,22 +77,6 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $this->reauthentications->given = false;
         $this->callOperationFromRead('POST', '/api/v1/memberships', $body, $this->keyed($as))->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertSame($before, DB::table('memberships')->count());
-    }
-
-    public function test_a_repeat_with_the_same_idempotency_key_assigns_once_and_is_answered_with_the_first_answer(): void
-    {
-        [, $as] = $this->signedIn([Permission::MembersMembershipCreate, Permission::MembersMembershipView, Permission::MembersPersonView]);
-        $holder = $this->people->person();
-        $headers = [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value];
-        $body = ['personId' => $holder->public_id, 'planId' => $this->fixture->plan()->public_id, 'withoutCharge' => true, 'reason' => 'Helps every week.'];
-
-        $first = $this->callOperationFromRead('POST', '/api/v1/memberships', $body, $headers)->assertStatus(201);
-        $again = $this->callOperationFromRead('POST', '/api/v1/memberships', $body, $headers)->assertStatus(201);
-        $this->callOperationFromRead('POST', '/api/v1/memberships', [...$body, 'reason' => 'Another reason.'], $headers)->assertStatus(409)->assertJsonPath('error.code', 'idempotencyKeyReused');
-
-        $this->assertSame($first->json('id'), $again->json('id'));
-        $this->assertSame([(string) $first->json('id')], $this->stored(Membership::class)->where('person_id', $holder->id)->pluck('public_id')->all(), 'The person holds one membership, announced once.');
-        $this->assertCount(1, $this->announced(HookName::MembershipStarted, (string) $first->json('id')));
     }
 
     public function test_a_page_kept_to_the_people_a_caller_may_name_judges_a_household_membership_by_its_payer_now(): void
@@ -275,19 +258,6 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $byHousehold = $this->callOperation('GET', '/api/v1/memberships?householdId='.$household->public_id, headers: $as);
         $this->assertSame([$family->public_id], array_column((array) $byHousehold->json('items'), 'id'));
         $this->assertSame($household->public_id, $byHousehold->json('items.0.householdId'));
-    }
-
-    public function test_listing_refuses_what_its_declarations_refuse(): void
-    {
-        [, $member] = $this->signedIn();
-        [, $admin] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersReferralView]);
-
-        $this->callOperation('GET', '/api/v1/memberships')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('GET', '/api/v1/memberships', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/memberships?standing=excellent', headers: $admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['standing']]]);
-        $this->callOperation('GET', '/api/v1/memberships?sort=name', headers: $admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
-        $this->callOperation('GET', '/api/v1/memberships?personId=x', headers: $admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['personId']]]);
-        $this->callOperation('GET', '/api/v1/memberships?cursor=madeUp', headers: $admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
     }
 
     /**

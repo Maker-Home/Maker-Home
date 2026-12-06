@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
-use App\Contracts\People\PersonMerger;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Models\Events\Event;
-use App\Models\Events\EventInstructor;
 use App\Models\People\Person;
 use App\Services\Events\EventInstructors;
 use App\Services\Permissions\PermissionFunction;
@@ -17,11 +15,11 @@ use App\Support\Refusal;
 
 /**
  * The relationship `instructor` (docs/design.md EVT-11, PRM-15, SEC-2, SEC-10), through the one permission
- * function and the permission it gives, taking attendance: an instructor reaches their own class and
- * nothing of another, another class of the same course included; it holds only while their second factor
- * is live, and never for a personal token; a person taken off a class loses it at once; a merge carries it
- * to the person kept; and a role that may submit attendance reaches every event without it. Beside
- * taking attendance it gives reading the class's roster, and nothing else.
+ * function and the permission it gives, taking attendance: an instructor reaches their own class and nothing
+ * of another, another class of the same course included; it holds only while their second factor is live, and
+ * never for a personal token; a person taken off a class loses it at once; and a role that may submit
+ * attendance reaches every event without it. Beside taking attendance it gives reading the class's roster,
+ * and nothing else.
  */
 final class InstructorRelationshipTest extends EventsTestCase
 {
@@ -90,24 +88,6 @@ final class InstructorRelationshipTest extends EventsTestCase
 
         $this->assertRefused('permissionMissing', $this->answers->forRecord($firstCaller, Permission::EventsEventMineSubmitAttendance, $own), 'Within the same caller\'s life, the next question reads who teaches again.');
         $this->assertTrue($this->answers->forRecord($secondCaller, Permission::EventsEventMineSubmitAttendance, $own));
-    }
-
-    public function test_a_merge_carries_teaching_to_the_person_kept(): void
-    {
-        [$own, $sibling] = $this->twoClassesOfOneCourse();
-        $kept = $this->people->withSignIn();
-        $merged = $this->people->person();
-        $this->teach($own, [$merged]);
-        $this->teach($sibling, [$merged, $kept]);
-
-        $result = $this->app->make(PersonMerger::class)->merge($kept, $merged, $kept);
-        $this->assertInstanceOf(Person::class, $result, $result instanceof Refusal ? $result->devMessage : '');
-
-        $caller = $this->callers->caller($kept);
-        $this->assertTrue($this->answers->forRecord($caller, Permission::EventsEventMineSubmitAttendance, $own));
-        $this->assertTrue($this->answers->forRecord($caller, Permission::EventsEventMineSubmitAttendance, $sibling));
-        $this->assertSame(0, $this->stored(EventInstructor::class)->where('person_id', $merged->id)->count());
-        $this->assertSame(1, $this->stored(EventInstructor::class)->where('event_id', $sibling->id)->count(), 'A class both taught is taught once.');
     }
 
     public function test_a_role_that_may_submit_attendance_takes_every_events_attendance_without_teaching(): void

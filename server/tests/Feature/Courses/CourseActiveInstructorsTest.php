@@ -33,12 +33,12 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Who is active for a course (docs/design.md CERT-11, SEC-2, SEC-10): a row for a person on its list. An
  * instructor marks themselves active or not active while their second factor is live, an admin who manages
- * events marks anyone on the list, and nobody else marks another person: another instructor of the
- * course, a member on no list, a person taken off it, an admin who may not see the person's name, a
- * personal token and a key without the permission are each refused. A person is active at once however
- * they are certified, a renewal changes nothing, and one taken off is active no more. The list gives each
- * instructor's active. A merge moves the rows. The migration makes a row for each holding not
- * revoked, and while it is pending everyone on a list is active and nothing is written.
+ * events marks anyone on the list, and nobody else marks another person: another instructor of the course, a
+ * member on no list, a person taken off it, an admin who may not see the person's name, a personal token and
+ * a key without the permission are each refused. A person is active at once however they are certified, a
+ * renewal changes nothing, and one taken off is active no more. The list gives each instructor's active. The
+ * migration makes a row for each holding not revoked, and while it is pending everyone on a list is active
+ * and nothing is written.
  */
 final class CourseActiveInstructorsTest extends CoursesTestCase
 {
@@ -172,22 +172,6 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         $this->assertCount(3, $active);
         $this->assertFalse($active[$resting->public_id]);
         $this->assertSame(2, count(array_filter($active)));
-    }
-
-    public function test_a_merge_moves_the_rows_to_the_person_kept(): void
-    {
-        $course = $this->courses->forMembers();
-        $other = $this->courses->forMembers();
-        $kept = $this->instructor($course);
-        $merged = $this->instructor($course);
-        $this->instructor($other, $merged);
-
-        DB::transaction(function () use ($merged, $kept): void {
-            $this->app->make(CourseActiveInstructorReferenceHolder::class)->moveReferences(new PersonMerge($merged, $kept, null));
-        });
-
-        $this->assertFalse($this->stored(CourseActiveInstructor::class)->where('person_id', $merged->id)->exists());
-        $this->assertEqualsCanonicalizing([$course->id, $other->id], array_map(intval(...), $this->stored(CourseActiveInstructor::class)->where('person_id', $kept->id)->pluck('course_id')->all()));
     }
 
     public function test_the_migration_makes_a_row_for_each_holding_not_revoked_whatever_its_state(): void

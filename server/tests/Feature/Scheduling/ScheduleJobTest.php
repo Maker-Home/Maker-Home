@@ -4,13 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scheduling;
 
-use App\Contracts\CallerIdentifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
-use App\Enums\CredentialType;
-use App\Support\Api\Caller;
-use App\Support\PublicId;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -86,60 +81,6 @@ final class ScheduleJobTest extends JobsTestCase
             $this->callOperation('POST', '/api/v1/scheduledJobs', $body, $as)
                 ->assertStatus(422)->assertJsonPath('error.code', 'notSchedulable')->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
-        $this->assertSame($before, DB::table('scheduled_jobs')->count());
-    }
-
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
-        $this->reauthentications->given = true;
-
-        $this->callOperation('POST', '/api/v1/scheduledJobs', ['job' => 'scheduling.purgeRuns', 'schedule' => 'morning', 'scheduledByPersonId' => $adminId->value], $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['scheduledByPersonId']]]);
-        $this->callOperation('POST', '/api/v1/scheduledJobs', ['job' => 'scheduling.purgeRuns', 'schedule' => 'yearly'], $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['schedule']]]);
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
-        [, $plain] = $this->person();
-        $body = ['job' => 'scheduling.purgeRuns', 'schedule' => 'morning'];
-
-        $this->callOperation('POST', '/api/v1/scheduledJobs', $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('POST', '/api/v1/scheduledJobs', $body, $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/scheduledJobs', $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-    }
-
-    public function test_a_key_alone_is_refused_by_the_permission_function_and_nothing_is_made(): void
-    {
-        $keyId = $this->ids->next();
-        $this->permissions->hold($keyId, Permission::SystemScheduledJobCreate);
-        $this->reauthentications->given = true;
-        $this->app->instance(CallerIdentifier::class, new class($keyId) implements CallerIdentifier
-        {
-            /**
-             * @param  PublicId  $keyId  The key every call comes with.
-             */
-            public function __construct(private readonly PublicId $keyId) {}
-
-            /**
-             * The key alone.
-             *
-             * @param  Request  $request  The request.
-             */
-            #[\Override]
-            public function identify(Request $request): Caller
-            {
-                return new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->keyId);
-            }
-        });
-        $before = DB::table('scheduled_jobs')->count();
-
-        $this->callOperation('POST', '/api/v1/scheduledJobs', ['job' => 'scheduling.purgeRuns', 'schedule' => 'morning'])
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame($before, DB::table('scheduled_jobs')->count());
     }
 }

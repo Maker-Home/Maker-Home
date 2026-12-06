@@ -17,14 +17,12 @@ use App\Support\Api\Caller;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Refusal;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The five operations of the imports tag (docs/design.md MIG-2, MIG-3, MIG-29), each through the whole
- * API layer: answered as declared and never stored along the way; an undeclared field refused; an id
- * that names nothing, or a person the caller does not reach, refused alike; and what each
- * declares refused.
+ * The five operations of the imports tag (docs/design.md MIG-2, MIG-3, MIG-29), each through the whole API
+ * layer: answered as declared and never stored along the way; an undeclared field refused; an id that names
+ * nothing, or a person the caller does not reach, refused alike.
  */
 final class ImportOperationsTest extends ImportsTestCase
 {
@@ -100,24 +98,6 @@ final class ImportOperationsTest extends ImportsTestCase
         $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'runInProgress');
         $this->assertSame($runs + 1, $this->rows('import_runs'));
-    }
-
-    public function test_a_second_press_with_the_same_key_is_answered_with_the_first_run_and_starts_none(): void
-    {
-        $source = $this->source();
-        [, $as] = $this->signedIn([Permission::SystemImportRunCreate]);
-        $runs = $this->rows('import_runs');
-        $jobs = $this->rows('jobs');
-        $key = [...$as, 'Idempotency-Key' => 'start-'.bin2hex(random_bytes(12))];
-
-        $first = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $key)->assertStatus(202);
-        $again = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $key)->assertStatus(202);
-
-        $this->assertSame($first->json(), $again->json(), 'The second press is answered with the first run.');
-        $this->assertSame([$runs + 1, $jobs + 1], [$this->rows('import_runs'), $this->rows('jobs')], 'One run is started and handed to a worker.');
-        $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], [...$as, 'Idempotency-Key' => 'start-'.bin2hex(random_bytes(12))])
-            ->assertStatus(409)->assertJsonPath('error.code', 'runInProgress');
-        $this->assertSame($runs + 1, $this->rows('import_runs'), 'Another key while the run waits starts none.');
     }
 
     public function test_the_runs_are_listed_newest_first_by_source_and_by_state_and_paged(): void
@@ -232,32 +212,5 @@ final class ImportOperationsTest extends ImportsTestCase
             ->assertJsonPath('state', 'failed')
             ->assertJsonPath('failure', 'The source refused a read: The field map is not set, so nothing is read.')
             ->assertJsonPath('madeCount', 0)->assertJsonPath('refusedCount', 0);
-    }
-
-    public function test_each_operation_refuses_what_its_declarations_refuse(): void
-    {
-        $source = $this->source();
-        $run = $this->importFrom($source, true);
-        $person = $this->people->person();
-        [, $without] = $this->signedIn();
-        $calls = [
-            ['GET', '/api/v1/importRuns', null],
-            ['POST', '/api/v1/importRuns', ['pluginId' => $source->id->value]],
-            ['GET', '/api/v1/importRuns/'.$run->publicId->value, null],
-            ['GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords', null],
-            ['POST', '/api/v1/people/'.$person->public_id.'/importRefreshes', null],
-        ];
-
-        foreach ($calls as [$method, $uri, $body]) {
-            $this->callOperation($method, $uri, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-            $this->callOperation($method, $uri, $body, $without)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        }
-        [, $starter] = $this->signedIn([Permission::SystemImportRunCreate]);
-        $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value, 'type' => 'incremental'], $starter)
-            ->assertStatus(409)->assertJsonPath('error.code', 'fullRunNeeded');
-        $full = $this->importFrom($source);
-        $incremental = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value, 'type' => 'incremental', 'dryRun' => false], $starter);
-        $incremental->assertStatus(202)->assertJsonPath('type', 'incremental')
-            ->assertJsonPath('changedSince', CarbonImmutable::instance($full->startedAt ?? $full->createdAt)->subDay()->utc()->format('Y-m-d\\TH:i:s\\Z'));
     }
 }

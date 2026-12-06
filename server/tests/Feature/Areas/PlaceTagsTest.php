@@ -23,11 +23,10 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
  * The writes of tools and areas take the place's tag (docs/design.md API-26, ACC-29, ACC-12, CERT-2), the
- * clock stopped: changing one, retiring it, taking it out of service, returning it to service and setting what
- * it requires are each refused without the tag, and from a tag another admin's change moved past, with
+ * clock stopped: changing one, retiring it, taking it out of service, returning it to service and setting
+ * what it requires are each refused without the tag, and from a tag another admin's change moved past, with
  * nothing written and no audit entry, and taken from the current one, answering the place with its new tag. A
- * weak tag and `*` are refused as malformed, and a personal token and an integration key are held to it as a
- * person is.
+ * weak tag and `*` are refused as malformed.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -72,15 +71,6 @@ final class PlaceTagsTest extends KeyActsTestCase
 
         $this->assertWeakAndAnyRefused($this->writes()['changeTool'], $as);
         $this->assertWeakAndAnyRefused($this->writes()['changeArea'], $as);
-    }
-
-    public function test_a_personal_token_and_an_integration_key_are_held_to_the_tag_as_a_person_is(): void
-    {
-        [, $token] = $this->withPersonalToken(self::KEEPER);
-        $key = ['MH-Integration-Key' => $this->key(self::KEEPER)->text->text()];
-
-        $this->assertGuardedFor($this->writes()['takeToolOutOfService'], $token, 'A personal token');
-        $this->assertGuardedFor($this->writes()['setAreaRequirements'], $key, 'An integration key');
     }
 
     /**

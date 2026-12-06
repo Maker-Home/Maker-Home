@@ -162,17 +162,4 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $this->callOperation('GET', $base, headers: $asAdmin)->assertStatus(200);
         $this->assertSame(0, (new NotificationPreference)->newQuery()->where('person_id', $subject->id)->where('notification_key', '!=', $notice->key)->count());
     }
-
-    public function test_listing_refuses_what_its_declarations_refuse(): void
-    {
-        [$person, $as] = $this->signedIn([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView]);
-        $path = "/api/v1/people/{$person->public_id}/notificationPreferences";
-
-        $this->callOperation('GET', $path)->assertStatus(401);
-        $this->callOperation('GET', $path.'?cursor=madeUp', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
-        $this->callOperation('GET', $path.'?limit=201', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['limit']]]);
-        $first = $this->callOperation('GET', $path.'?limit=1', headers: $as)->assertStatus(200);
-        $second = $this->callOperation('GET', $path.'?limit=1&cursor='.$first->json('nextCursor'), headers: $as)->assertStatus(200);
-        $this->assertLessThan(0, strcmp((string) $first->json('items.0.notificationKey'), (string) $second->json('items.0.notificationKey')), 'The pages follow one another in key order.');
-    }
 }

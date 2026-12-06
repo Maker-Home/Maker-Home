@@ -316,14 +316,6 @@ final class ListAuditEntriesTest extends SystemTestCase
             ->assertStatus(200)->assertExactJson(['items' => [], 'nextCursor' => null, 'previousCursor' => null, 'recordsNotFollowed' => 0]);
     }
 
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [, $plain] = $this->person([Permission::SystemSettingView]);
-
-        $this->callOperation('GET', '/api/v1/auditEntries')->assertStatus(401);
-        $this->callOperation('GET', '/api/v1/auditEntries', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
-
     /**
      * The changes of each type of record one actor made, as one caller reads them: the newest entry of
      * each type, its changes by field.

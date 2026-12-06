@@ -217,20 +217,6 @@ final class ItemPictureTest extends PersonProfileTestCase
         $this->assertSame(1, $this->stored(ItemPicture::class)->where('item_id', $item->id)->count());
     }
 
-    public function test_a_picture_sent_twice_with_one_key_is_added_once(): void
-    {
-        $item = $this->items->item();
-        $key = [KeepIdempotency::HEADER => 'picture-'.bin2hex(random_bytes(8))];
-        $picture = self::png(5, 5).random_bytes(64);
-
-        $first = $this->callOperationWithBody('POST', $this->path($item, 'pictures'), $picture, 'image/png', [...$this->admin, ...$key])->assertStatus(201);
-        $again = $this->callOperationWithBody('POST', $this->path($item, 'pictures'), $picture, 'image/png', [...$this->admin, ...$key])->assertStatus(201);
-
-        $this->assertSame($first->json('id'), $again->json('id'));
-        $this->assertSame(1, $this->stored(ItemPicture::class)->where('item_id', $item->id)->count());
-        $this->callOperationWithBody('POST', $this->path($item, 'pictures'), $picture, 'image/png', $this->admin)->assertStatus(400);
-    }
-
     public function test_the_samples_give_two_donations_and_two_storage_items_a_flat_colour_picture_on_any_load_and_add_none_where_one_is(): void
     {
         $now = CarbonImmutable::now()->toDateTimeImmutable();

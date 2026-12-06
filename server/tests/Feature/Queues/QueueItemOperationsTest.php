@@ -194,43 +194,6 @@ final class QueueItemOperationsTest extends QueuesTestCase
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['pinned']]]);
     }
 
-    public function test_a_repeat_of_a_note_with_the_same_idempotency_key_keeps_one_note(): void
-    {
-        $manager = $this->manager();
-        $worker = $this->worker();
-        $this->giveQueue(QueueKey::GuardianMissing, [$worker['role']], $manager['headers']);
-        $minor = $this->minorWithoutGuardian();
-        $notes = '/api/v1/queues/guardianMissing/items/'.$minor->public_id.'/notes';
-        $headers = [...$worker['headers'], 'Idempotency-Key' => 'addQueueItemNote-'.$this->ids->next()->value];
-
-        $first = $this->callOperation('POST', $notes, ['text' => 'Called once.'], $headers)->assertStatus(201);
-        $again = $this->callOperation('POST', $notes, ['text' => 'Called once.'], $headers)->assertStatus(201);
-
-        $this->assertSame($first->json(), $again->json());
-        $this->assertSame(['Called once.'], array_column($this->itemsOf(QueueKey::GuardianMissing, $worker['headers'])[$minor->public_id]['notes'], 'text'));
-    }
-
-    public function test_the_item_operations_refuse_what_their_declarations_refuse(): void
-    {
-        $manager = $this->manager();
-        $worker = $this->worker();
-        $noRole = $this->callers->admin();
-        $this->giveQueue(QueueKey::GuardianMissing, [$worker['role']], $manager['headers']);
-        $minor = $this->minorWithoutGuardian();
-        $item = '/api/v1/queues/guardianMissing/items/'.$minor->public_id;
-
-        foreach ([['GET', '/api/v1/queues/guardianMissing/items'], ['POST', $item.'/take'], ['POST', $item.'/release'], ['POST', $item.'/notes']] as [$method, $path]) {
-            $this->callOperation($method, $path)->assertStatus(401);
-            $this->callOperation($method, $path, $method === 'POST' ? ['text' => 'A note.'] : null, $noRole['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        }
-        $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?taken=maybe', headers: $worker['headers'])->assertStatus(400);
-        $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?person='.$minor->public_id, headers: $worker['headers'])
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['person']]]);
-        $this->callOperationFromRead('POST', $item.'/take?for=someone', headers: $worker['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['for']]]);
-        $this->callOperationFromRead('POST', $item.'/release?for=someone', headers: $worker['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['for']]]);
-        $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?cursor=notOneOfOurs', headers: $worker['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-    }
-
     public function test_a_take_lapses_after_the_set_time_and_holds_within_it(): void
     {
         $manager = $this->manager();

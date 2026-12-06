@@ -15,34 +15,14 @@ use Tests\ApiTestCase;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
- * Posting an announcement sends it once (docs/design.md MSG-12, MSG-4, MSG-8, MSG-9): a repeated key answers
- * the first and makes nothing more; nothing but the homes and the website makes no broadcast; a tick other
- * than the website makes one broadcast, ordered now, to the computed list of the members in good standing, by
- * the broadcasts part's own send, which reaches by text only those who agreed; a place that fails does not stop
- * the others and is not sent again; and a post refused leaves nothing behind.
+ * Posting an announcement (docs/design.md MSG-12, MSG-4, MSG-8, MSG-9): nothing but the homes and the website
+ * makes no broadcast; a tick other than the website makes one broadcast, ordered now, to the computed list of
+ * the members in good standing, by the broadcasts part's own send, which reaches by text only those who
+ * agreed; a place that fails does not stop the others and is not sent again; and a post refused leaves
+ * nothing behind.
  */
 final class AnnouncementSendingTest extends AnnouncementsTestCase
 {
-    public function test_a_repeated_key_answers_the_first_announcement_and_makes_one_broadcast(): void
-    {
-        [, $as] = $this->signedIn(self::ADMIN);
-        $key = 'announcement-'.$this->unknownId()->value;
-        $body = ['title' => 'Notice '.$this->unknownId()->value, 'body' => 'Open late.', 'endsAt' => $this->moment($this->now()->addDay()), 'websiteVisibility' => 'everyone', 'channels' => ['email']];
-        $broadcasts = DB::table('broadcasts')->count();
-
-        $this->callOperation('POST', '/api/v1/announcements', $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
-        $first = $this->announce($as, $body, $key)->assertStatus(201);
-        $second = $this->announce($as, $body, $key)->assertStatus(201);
-
-        $this->assertSame($first->json('id'), $second->json('id'));
-        $this->assertSame(1, DB::table('announcements')->where('title', $body['title'])->count());
-        $this->assertSame($broadcasts + 1, DB::table('broadcasts')->count(), 'One broadcast, made once.');
-        $broadcast = $this->broadcastOf((string) $first->json('id'));
-        $this->assertSame($broadcast->public_id, $first->json('broadcastId'));
-        $this->assertSame([$body['title'], $body['title'], 'Open late.', $body['title']."\n\nOpen late."], [$broadcast->name, $broadcast->subject, $broadcast->body, $broadcast->short_body]);
-        $this->assertNotNull($broadcast->send_at, 'Its send is ordered now.');
-    }
-
     public function test_an_announcement_for_the_homes_and_the_website_alone_makes_no_broadcast_and_sends_nothing(): void
     {
         [, $as] = $this->signedIn(self::ADMIN);

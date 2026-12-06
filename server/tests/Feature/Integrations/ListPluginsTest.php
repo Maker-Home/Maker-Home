@@ -120,12 +120,4 @@ final class ListPluginsTest extends IntegrationsTestCase
         $this->callOperation('GET', '/api/v1/plugins?colour=blue', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);
         $this->callOperation('GET', '/api/v1/plugins?state=removed', headers: $as)->assertStatus(400);
     }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [, $plain] = $this->person([Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
-
-        $this->callOperation('GET', '/api/v1/plugins')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('GET', '/api/v1/plugins', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
 }

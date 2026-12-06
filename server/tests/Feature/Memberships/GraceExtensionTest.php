@@ -23,7 +23,6 @@ use App\Services\Memberships\GraceExtensionsTable;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\StandingService;
-use App\Services\SecondFactor\SecondFactorService;
 use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Memberships\GraceExtensionSettings;
@@ -32,7 +31,6 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
-use PragmaRX\Google2FA\Google2FA;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
@@ -300,22 +298,6 @@ final class GraceExtensionTest extends MembershipsTestCase
 
         $this->read($membership, $seeing)->assertJsonPath('graceExtension.extendedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('graceExtension.extendedBy', null);
         $this->read($membership, $unseeing)->assertJsonPath('graceExtension.extendedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('graceExtension.until', $this->fixture->day(5));
-    }
-
-    public function test_a_personal_token_records_its_person(): void
-    {
-        $this->freezeTime();
-        $first = $this->paid(-33, -3);
-        $person = $this->people->withSignIn();
-        $factors = $this->app->make(SecondFactorService::class);
-        $secret = $factors->newAuthenticator($person)->secret;
-        $this->assertNotInstanceOf(Refusal::class, $factors->setUpAuthenticator($person, 'Phone', $secret, $this->app->make(Google2FA::class)->getCurrentOtp($secret)));
-        [, $token] = $this->signedInWithPersonalToken(self::ADMIN, $person);
-
-        $this->extend($first, $this->fixture->day(5), $token)->assertStatus(200);
-
-        $row = $this->stored(GraceExtension::class)->where('membership_id', $first->id)->sole();
-        $this->assertSame([$person->id, null], [$row->extended_by_person_id, $row->extended_by_integration_key_id]);
     }
 
     public function test_while_the_table_is_pending_standing_reads_the_plans_grace_and_a_person_and_a_key_are_answered_unavailable(): void

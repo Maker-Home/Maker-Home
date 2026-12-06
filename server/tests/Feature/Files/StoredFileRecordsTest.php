@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Files;
 
-use App\Contracts\People\PersonMerger;
 use App\Contracts\RandomSource;
 use App\Contracts\Settings\ReencryptableStore;
 use App\Models\Files\StoredFile;
-use App\Models\People\Person;
 use App\Services\Files\StoredFileKeys;
 use App\Services\Files\StoredFiles;
 use App\Support\Files\OpenedFile;
@@ -20,10 +18,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The stored file as a record (docs/design.md AUD-9, R51, MEM-14, SEC-64): its table passes the audit
- * census, every change of it is in the audit trail with its key withheld, a merge of two people gives
- * the person kept the merged person's files, and a file's own key is encrypted again under a replaced
- * master key while the file itself is not touched and still opens.
+ * The stored file as a record (docs/design.md AUD-9, R51, MEM-14, SEC-64): its table passes the audit census,
+ * every change of it is in the audit trail with its key withheld, and a file's own key is encrypted again
+ * under a replaced master key while the file itself is not touched and still opens.
  */
 final class StoredFileRecordsTest extends FilesTestCase
 {
@@ -44,22 +41,6 @@ final class StoredFileRecordsTest extends FilesTestCase
         $this->assertNotNull($entry);
         $this->assertSame('storedFile', $entry->record_type);
         $this->assertStringNotContainsString((string) $file->encrypted_key, (string) json_encode($entry));
-    }
-
-    public function test_a_merge_gives_the_person_kept_the_merged_persons_files(): void
-    {
-        $kept = $this->people->person();
-        $merged = $this->people->person();
-        $theirs = $this->kept(self::PICTURES, $merged, $this->picture());
-        $own = $this->kept(self::PICTURES, $kept, $this->picture());
-
-        $answer = $this->app->make(PersonMerger::class)->merge($kept, $merged);
-
-        $this->assertInstanceOf(Person::class, $answer);
-        $files = $this->app->make(StoredFiles::class);
-        $this->assertSame([$theirs->public_id, $own->public_id], array_map(static fn (StoredFile $file): string => $file->public_id, $files->of(self::PICTURES, $kept)));
-        $this->assertInstanceOf(OpenedFile::class, $files->open(self::PICTURES, $kept, $theirs->public_id));
-        $this->assertSame(0, DB::table('stored_files')->where('purpose', self::PICTURES)->where('owner_id', $merged->id)->count());
     }
 
     public function test_a_files_own_key_is_encrypted_again_under_a_replaced_master_key_and_the_file_still_opens(): void

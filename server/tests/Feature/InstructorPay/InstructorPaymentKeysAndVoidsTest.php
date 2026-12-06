@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\InstructorPay;
 
-use App\Console\Commands\Test\FrontendCredentials;
 use App\Enums\Catalogue\Permission;
 use App\Models\InstructorPay\InstructorPayment;
 use App\Models\InstructorPay\InstructorPaymentLine;
@@ -15,7 +14,6 @@ use App\Services\InstructorPay\InstructorPayQueue;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\People\PersonMerge;
-use Database\Fixtures\FrontendFixture;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
@@ -23,14 +21,13 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * Who records and voids a payment to an instructor, and what holds it (docs/design.md INS-6, API-22, P7,
- * MEM-14, QUE-3): a key given the permission records and voids one, named as the key, which is shown only
- * to a reader who may see integration keys, and a key without it is refused; a personal token and the
- * frontend's key beside a person's token record the person. A payment is voided once, with a reason, kept,
- * and its lines are owed again and paid anew; the database holds a line of earnings to one payment that
- * stands, and a line of a later payment to the line of the same line of earnings it follows. The queue
- * holds an approved line until it is paid. A merge moves the payments' people. A payment, its lines and its
- * void are never changed or removed. While the migration is pending, nothing is paid and
- * nothing is recorded. Money is recorded, so the clock is stopped and each protection has its test.
+ * MEM-14, QUE-3): a key given the permission records and voids one, named as the key, which is shown only to
+ * a reader who may see integration keys, and a key without it is refused. A payment is voided once, with a
+ * reason, kept, and its lines are owed again and paid anew; the database holds a line of earnings to one
+ * payment that stands, and a line of a later payment to the line of the same line of earnings it follows. The
+ * queue holds an approved line until it is paid. A merge moves the payments' people. A payment, its lines and
+ * its void are never changed or removed. While the migration is pending, nothing is paid and nothing is
+ * recorded. Money is recorded, so the clock is stopped and each protection has its test.
  */
 final class InstructorPaymentKeysAndVoidsTest extends InstructorPaymentsTestCase
 {
@@ -72,24 +69,6 @@ final class InstructorPaymentKeysAndVoidsTest extends InstructorPaymentsTestCase
         $this->assertSame([null, $made->key->id], [$void->voided_by_person_id, $void->voided_by_integration_key_id]);
         $this->assertActorIsTheKey($void->public_id, $made);
         KeyColumnChecks::assertHeld($this, $this->app, 'instructor_payment_voids', $void->id, 'voided', $teacher->id);
-    }
-
-    public function test_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_record_the_person(): void
-    {
-        $teacher = $this->people->withSignIn();
-        [, $first] = $this->taughtLine($teacher);
-        [, $second] = $this->taughtLine($teacher);
-        [$owner] = $this->treasurer();
-        [, $token] = $this->signedInWithPersonalToken(person: $owner);
-        $given = FrontendCredentials::fresh();
-        $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
-        [$beside, $as] = $this->treasurer();
-
-        $byToken = (string) $this->record($teacher, [$first], $token)->assertStatus(201)->json('id');
-        $byBoth = (string) $this->record($teacher, [$second], [...$as, 'MH-Integration-Key' => $given->frontendKey])->assertStatus(201)->json('id');
-
-        $this->assertSame([$owner->id, null], $this->recorders($byToken), 'A personal token records its person.');
-        $this->assertSame([$beside->id, null], $this->recorders($byBoth));
     }
 
     public function test_the_treasurer_voids_a_payment_once_and_its_lines_are_owed_again_and_paid_anew(): void
@@ -216,19 +195,6 @@ final class InstructorPaymentKeysAndVoidsTest extends InstructorPaymentsTestCase
         } finally {
             DB::rollBack();
         }
-    }
-
-    /**
-     * Who a payment records as having recorded it: the person and the key.
-     *
-     * @param  string  $paymentId  The payment's id.
-     * @return array{0: ?int, 1: ?int}
-     */
-    private function recorders(string $paymentId): array
-    {
-        $stored = $this->stored(InstructorPayment::class)->where('public_id', $paymentId)->sole();
-
-        return [$stored->recorded_by_person_id, $stored->recorded_by_integration_key_id];
     }
 
     /**

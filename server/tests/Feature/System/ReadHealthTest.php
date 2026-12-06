@@ -67,11 +67,6 @@ final class ReadHealthTest extends SystemTestCase
         $this->assertEquals(['status' => 'ok'], self::withoutTags($this->callOperation('GET', '/api/v1/health', headers: $as)->assertStatus(200)->json()));
     }
 
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        $this->callOperation('GET', '/api/v1/health?verbose=yes')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['verbose']]]);
-    }
-
     public function test_a_scheduler_that_has_started_no_run_for_longer_than_allowed_is_failing(): void
     {
         $this->afterEverything();

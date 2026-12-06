@@ -63,30 +63,6 @@ final class UnblockAddressTest extends RateLimitsTestCase
         $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $id->value)->count());
     }
 
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
-        $id = $this->block($as, $this->ownAddress());
-        $this->permissions->reach($adminId, $id);
-
-        $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$id->value.'?reason=done', headers: $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
-        $id = $this->block($as, $this->ownAddress());
-        [, $plain] = $this->person();
-
-        $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$id->value)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$id->value, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
-
     /**
      * Block an address through the operation.
      *

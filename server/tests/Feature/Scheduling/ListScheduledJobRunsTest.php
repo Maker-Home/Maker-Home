@@ -73,12 +73,4 @@ final class ListScheduledJobRunsTest extends JobsTestCase
         $this->callOperation('GET', '/api/v1/scheduledJobRuns?scheduledJobId=no-such-id', headers: $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['scheduledJobId']]]);
     }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [, $plain] = $this->person();
-
-        $this->callOperation('GET', '/api/v1/scheduledJobRuns')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('GET', '/api/v1/scheduledJobRuns', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
 }

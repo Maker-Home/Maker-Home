@@ -21,12 +21,12 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * A message to the people registered for an event (docs/design.md EVT-11, MSG-3, MSG-4, MSG-8): one broadcast,
- * its send ordered at once, to the computed list of the event's registrants, found and not made again by
- * the next message. A repeat with the same key sends once. The send reaches each person registered and the
- * guardians of one under 18, and nobody once the event is canceled. What an event is to the caller says they may
- * message its people exactly where the send accepts their message. The answer counts whom it reaches and
- * names nobody registered, and the broadcast is listed among the admins' broadcasts with its maker.
+ * A message to the people registered for an event (docs/design.md EVT-11, MSG-3, MSG-4, MSG-8): one
+ * broadcast, its send ordered at once, to the computed list of the event's registrants, found and not made
+ * again by the next message. The send reaches each person registered and the guardians of one under 18, and
+ * nobody once the event is canceled. What an event is to the caller says they may message its people exactly
+ * where the send accepts their message. The answer counts whom it reaches and names nobody registered, and
+ * the broadcast is listed among the admins' broadcasts with its maker.
  */
 final class SendEventMessageTest extends InstructorClassActsTestCase
 {
@@ -54,21 +54,6 @@ final class SendEventMessageTest extends InstructorClassActsTestCase
         [, $admin] = $this->signedIn([Permission::MessagesBroadcastView]);
         $listed = array_map(static fn (array $row): string => (string) $row['id'], (array) $this->callOperation('GET', '/api/v1/broadcasts', headers: $admin)->assertStatus(200)->json('items'));
         $this->assertContains($first->json('id'), $listed, 'It is listed among the admins\' broadcasts.');
-    }
-
-    public function test_a_repeat_with_the_same_key_sends_once(): void
-    {
-        [$event, $teacher] = $this->taughtEvent();
-        $this->registered($event);
-        [, $as] = $this->signedIn(person: $teacher);
-        $before = $this->stored(Broadcast::class)->count();
-
-        $key = 'message-'.$this->unknownId()->value;
-        $first = $this->message($event, $as, $key)->assertStatus(201);
-        $again = $this->message($event, $as, $key)->assertStatus(201);
-
-        $this->assertSame($first->json('id'), $again->json('id'));
-        $this->assertSame($before + 1, $this->stored(Broadcast::class)->count());
     }
 
     public function test_the_send_reaches_each_registrant_and_the_guardian_of_one_under_18_and_not_the_instructor(): void

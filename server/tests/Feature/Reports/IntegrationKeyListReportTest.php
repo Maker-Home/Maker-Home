@@ -22,12 +22,11 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The list of integration keys as a report (docs/design.md REP-3, ADM-1, INT-14, PRM-8): it gives the
- * keys the list gives under the same filters, by the same names, in the list's order, each quiet, revoked
- * or outliving its maker as the list works it out; a run for a past day holds the keys made by its end;
- * and a run costs the same statements for one key as for fifty-one. Keys are the system's permissions, so
- * the report is refused to a caller without the permission that views them, a key that holds it is
- * answered, and an export's file holds no part of any key's text.
+ * The list of integration keys as a report (docs/design.md REP-3, ADM-1, INT-14, PRM-8): it gives the keys
+ * the list gives under the same filters, by the same names, in the list's order, each quiet, revoked or
+ * outliving its maker as the list works it out; a run for a past day holds the keys made by its end; and a
+ * run costs the same statements for one key as for fifty-one. Keys are the system's permissions, so an
+ * export's file holds no part of any key's text.
  *
  * Keys are made with names of the test's own and looked for by those names, since other tests of the run
  * leave keys of their own.
@@ -115,19 +114,6 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
         $this->assertCount($count + self::MORE_KEYS, $rows);
         $this->assertSame($before, $after, 'Fifty more keys take no read of their own.');
         $this->assertCount(4, $definition->rows($query(), 3), 'A run gives its limit and one row past it.');
-    }
-
-    public function test_a_caller_without_the_permission_is_refused_and_a_key_that_holds_it_is_answered(): void
-    {
-        [, $makerHeaders] = $this->maker();
-        $made = $this->makeKey($makerHeaders, [Permission::AccessToolView]);
-        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
-
-        $this->callOperation('GET', '/api/v1/integrationKeys', null, $reportsAlone)->assertStatus(403);
-        $this->callOperation('POST', '/api/v1/reports/integrationKeyList/runs', [], $reportsAlone)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.integrationKey.view');
-        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemIntegrationKeyView]);
-        $this->assertSame([$made['name']], array_column($this->onlyMine($this->rows($this->runReport([], $key)), [$made['name']]), 'name'));
     }
 
     /**

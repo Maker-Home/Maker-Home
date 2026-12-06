@@ -15,11 +15,9 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The operation readBackupStatus (docs/design.md OPS-36): the last good backup, when, its size and where
- * it went; the last tested restore, when and how it ended; and whether the backup is stale. It refuses
- * an input field it does not declare and what its declarations refuse, and its answer is never stored
- * along the way. It takes no id, so no other
- * person's record can be named to it.
+ * The operation readBackupStatus (docs/design.md OPS-36): the last good backup, when, its size and where it
+ * went; the last tested restore, when and how it ended; and whether the backup is stale. Its answer is never
+ * stored along the way. It takes no id, so no other person's record can be named to it.
  */
 final class ReadBackupStatusTest extends BackupsTestCase
 {
@@ -64,21 +62,5 @@ final class ReadBackupStatusTest extends BackupsTestCase
         $this->settings->set(BackupSettings::STALE_AFTER_HOURS, 2);
         $this->travel(3)->hours();
         $this->assertTrue($this->callOperation('GET', '/api/v1/backups/status', headers: $as)->json('stale'));
-    }
-
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        [, $as] = $this->person([Permission::SystemBackupView]);
-
-        $this->callOperation('GET', '/api/v1/backups/status?destination=elsewhere', headers: $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['destination']]]);
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [, $as] = $this->person();
-
-        $this->callOperation('GET', '/api/v1/backups/status')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('GET', '/api/v1/backups/status', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 }

@@ -39,24 +39,4 @@ final class ListRateLimitHitsTest extends RateLimitsTestCase
         $this->assertSame(40, $mine[0]['waitSeconds']);
         $this->assertSame([], (array) $this->callOperation('GET', '/api/v1/rateLimitHits?rateLimitClass=noSuchClass', headers: $as)->json('items'));
     }
-
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressView);
-        $this->permissions->hold($adminId, Permission::SystemSecurityEventView);
-
-        $this->callOperation('GET', '/api/v1/rateLimitHits?subject=x', headers: $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['subject']]]);
-        $this->callOperation('GET', '/api/v1/rateLimitHits?rateLimitClass='.str_repeat('a', 41), headers: $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['rateLimitClass']]]);
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [, $as] = $this->person();
-
-        $this->callOperation('GET', '/api/v1/rateLimitHits')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('GET', '/api/v1/rateLimitHits', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
 }

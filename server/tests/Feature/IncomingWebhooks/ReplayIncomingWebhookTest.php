@@ -49,24 +49,6 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertSame(['processed', 2], [$this->rows($plugin)[0]->state, (int) $this->rows($plugin)[0]->attempts]);
     }
 
-    public function test_a_replay_repeated_with_the_same_idempotency_key_pushes_one_job(): void
-    {
-        $plugin = $this->receiver();
-        $this->signed($plugin, ['record' => 'r4', 'id' => 'once'])->assertStatus(204);
-        $this->workCalls($plugin->id);
-        $id = $this->idOf($this->rows($plugin)[0]);
-        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
-        $this->permissions->reach($adminId, $id);
-        $headers = [...$as, 'Idempotency-Key' => 'replayIncomingWebhook-'.$id->value];
-
-        $first = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $headers)->assertStatus(202);
-        $again = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $headers)->assertStatus(202);
-
-        $this->assertSame($first->json(), $again->json());
-        $this->assertSame(1, $this->workCalls($plugin->id), 'One job, however often the same press is sent.');
-        $this->assertSame(['processed', 2], [$this->rows($plugin)[0]->state, (int) $this->rows($plugin)[0]->attempts]);
-    }
-
     public function test_a_refused_call_keeps_nothing_and_cannot_be_replayed(): void
     {
         $plugin = $this->receiver();

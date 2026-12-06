@@ -99,18 +99,6 @@ final class ChangeSettingTest extends SystemTestCase
         $this->assertSame(0, DB::table('settings')->where('name', $setting->name)->count());
     }
 
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [$setting, $as] = $this->structured([]);
-        [, $plain] = $this->person([Permission::SystemSettingView]);
-        $uri = '/api/v1/settings/'.$setting->name;
-
-        $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]])->assertStatus(401);
-        $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]], $this->withTagOf($uri, $plain))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->reauthentications->given = false;
-        $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]], $this->withTagOf($uri, $as))->assertJsonPath('error.code', 'reauthenticationNeeded');
-    }
-
     /**
      * A structured setting of the test's own, and an admin who reaches it.
      *

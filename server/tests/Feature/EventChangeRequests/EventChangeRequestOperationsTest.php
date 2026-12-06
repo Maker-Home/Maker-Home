@@ -4,32 +4,26 @@ declare(strict_types=1);
 
 namespace Tests\Feature\EventChangeRequests;
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\EventMeeting;
-use App\Services\EventChangeRequests\EventChangeRequestReferenceHolder;
-use App\Support\People\PersonMerge;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * The rest of what requests to move or cancel a class do (docs/design.md EVT-11, QUE-2, QUE-3, MEM-14):
- * one request of a class waits at a time, and a second is refused carrying the first; a move that changes
- * nothing is refused; a request is an item of the events role's queue while it waits and leaves when it is
- * decided or withdrawn; the class's answer names the request waiting to its instructor and to an admin who
- * runs events, and to nobody else; a merge carries who asked and who decided; and the record passes the
- * audit census with one request of a class pending at a time held by the database. A move asked is bounded
- * as an instructor's own scheduling is, a move of a meeting that holds attendance is refused at asking, an
- * end left out is worked out when the request is made and kept, and a reason is as long as an admin's own.
+ * The rest of what requests to move or cancel a class do (docs/design.md EVT-11, QUE-2, QUE-3, MEM-14): one
+ * request of a class waits at a time, and a second is refused carrying the first; a move that changes nothing
+ * is refused; a request is an item of the events role's queue while it waits and leaves when it is decided or
+ * withdrawn; the class's answer names the request waiting to its instructor and to an admin who runs events,
+ * and to nobody else; and the record passes the audit census with one request of a class pending at a time
+ * held by the database. A move asked is bounded as an instructor's own scheduling is, a move of a meeting
+ * that holds attendance is refused at asking, an end left out is worked out when the request is made and
+ * kept, and a reason is as long as an admin's own.
  */
 final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
 {
-    /** What an admin who runs events and decides change requests holds. */
-    private const array EVENTS_ADMIN = [Permission::EventsEventChangeRequestApprove, Permission::EventsEventChangeRequestDecline, Permission::EventsEventChangeRequestView, Permission::EventsEventChangeRequestListView, Permission::EventsEventView, Permission::EventsEventEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventPublish, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
-
     public function test_a_second_request_while_one_waits_is_refused_carrying_it_and_a_move_that_changes_nothing_is_refused(): void
     {
         [$event, $teacher] = $this->taughtClass();
@@ -152,26 +146,6 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('pendingChangeRequest', ['id' => $id, 'type' => 'move']);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->eventsAdmin())->assertStatus(200)->assertJsonPath('pendingChangeRequest.id', $id);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->signedIn(person: $this->member(null))[1])->assertStatus(200)->assertJsonMissingPath('pendingChangeRequest');
-    }
-
-    public function test_a_merge_carries_who_asked_and_who_decided(): void
-    {
-        [$event, $teacher] = $this->taughtClass();
-        $id = (string) $this->ask($event, ['type' => 'cancel', 'reason' => 'I have to be away.'], $this->signedIn(person: $teacher)[1])->json('id');
-        [$admin, $as] = $this->signedIn(self::EVENTS_ADMIN);
-        $this->decline($id, $as)->assertStatus(200);
-        $keptTeacher = $this->people->person();
-        $keptAdmin = $this->people->person();
-        $holder = $this->app->make(EventChangeRequestReferenceHolder::class);
-
-        $this->assertNull($holder->refusalToMerge(new PersonMerge($teacher, $keptTeacher, null)));
-        DB::transaction(static function () use ($holder, $teacher, $keptTeacher, $admin, $keptAdmin): void {
-            $holder->moveReferences(new PersonMerge($teacher, $keptTeacher, null));
-            $holder->moveReferences(new PersonMerge($admin, $keptAdmin, null));
-        });
-
-        $stored = $this->stored(EventChangeRequest::class)->where('public_id', $id)->sole();
-        $this->assertSame([$keptTeacher->id, $keptAdmin->id], [$stored->requested_by_person_id, $stored->decided_by_person_id]);
     }
 
     public function test_the_record_passes_the_census_and_the_database_holds_one_pending_request_of_a_class(): void

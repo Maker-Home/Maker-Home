@@ -10,12 +10,12 @@ use App\Models\IdentityChecks\IdentityCheck;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations of identity checks (docs/design.md MEM-18, SEC-10, PRM-14, AUD-3): an admin
- * whose role edits members records that a person's document was looked at, by its type, as the one who
- * looked and now, and the trail says so; a repeat with the same idempotency key answers the first; a
- * caller who only views, the person themselves, a key and a personal token record none. A person lists
- * their own checks, the newest first, and an admin who views members lists anyone's; another person's
- * are answered as an id that names nobody. Who checked is named only to a caller who may see their name.
+ * The operations of identity checks (docs/design.md MEM-18, SEC-10, PRM-14, AUD-3): an admin whose role edits
+ * members records that a person's document was looked at, by its type, as the one who looked and now, and the
+ * trail says so; a caller who only views, the person themselves, a key and a personal token record none. A
+ * person lists their own checks, the newest first, and an admin who views members lists anyone's; another
+ * person's are answered as an id that names nobody. Who checked is named only to a caller who may see their
+ * name.
  */
 final class IdentityCheckOperationsTest extends IdentityChecksTestCase
 {
@@ -44,19 +44,6 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
         $this->callOperation('POST', $this->checksOf($admin), ['documentType' => 'passport'], $this->signedIn($admin))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
 
         $this->assertSame(0, $this->stored(IdentityCheck::class)->where('person_id', $admin->id)->count());
-    }
-
-    public function test_a_repeat_with_the_same_idempotency_key_answers_the_first_and_records_once(): void
-    {
-        $person = $this->person();
-        $headers = [...$this->signedIn($this->staff(self::CHECKER)), 'Idempotency-Key' => 'sample-check-'.$this->ids->next()->value];
-
-        $first = $this->callOperation('POST', $this->checksOf($person), ['documentType' => 'idCard'], $headers);
-        $second = $this->callOperation('POST', $this->checksOf($person), ['documentType' => 'idCard'], $headers);
-
-        $first->assertStatus(201);
-        $this->assertSame([201, $first->getContent()], [$second->getStatusCode(), $second->getContent()]);
-        $this->assertSame(1, $this->stored(IdentityCheck::class)->where('person_id', $person->id)->count());
     }
 
     public function test_a_caller_who_only_views_the_person_themselves_a_key_and_a_personal_token_record_none(): void

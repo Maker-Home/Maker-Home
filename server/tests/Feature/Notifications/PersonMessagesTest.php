@@ -57,17 +57,4 @@ final class PersonMessagesTest extends NotificationsTestCase
         $this->callOperation('GET', '/api/v1/people/'.$subject->public_id.'/messages', headers: $asAdmin)->assertStatus(200)->assertJsonCount(1, 'items');
         $this->assertNotSame($stranger->id, $subject->id);
     }
-
-    public function test_listing_refuses_what_its_declarations_refuse(): void
-    {
-        [$person, $plain] = $this->signedIn();
-        [, $as] = $this->signedIn([Permission::MessagesMessageView], person: $person);
-        $path = '/api/v1/people/'.$person->public_id.'/messages';
-
-        $this->callOperation('GET', $path)->assertStatus(401);
-        $this->callOperation('GET', $path, headers: $plain)->assertStatus(200);
-        $this->callOperation('GET', $path.'?state=lost', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
-        $this->callOperation('GET', $path.'?cursor=madeUp', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
-        $this->callOperation('GET', $path.'?limit=201', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['limit']]]);
-    }
 }

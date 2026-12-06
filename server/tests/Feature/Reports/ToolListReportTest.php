@@ -24,15 +24,14 @@ use Tests\Support\FakeActorContext;
 
 /**
  * The list of tools as a report (docs/design.md REP-3, ADM-1, ACC-29): it gives the tools the list gives
- * under the same filters, by the same names, in the list's order, each in service or not as the list
- * works it out up the tree; a run for a past day holds the tools on file by its end; a filter the list
- * refuses finds none; and a run costs the same statements for one tool as for fifty-one. The tools are
- * access data, so the report is refused to a caller without the permission that views them and to a
- * steward who holds it for some areas alone, whether run, saved as a view or scheduled, and a key that
- * holds it is answered.
+ * under the same filters, by the same names, in the list's order, each in service or not as the list works it
+ * out up the tree; a run for a past day holds the tools on file by its end; a filter the list refuses finds
+ * none; and a run costs the same statements for one tool as for fifty-one. The tools are access data, so the
+ * report is refused to a steward who holds the permission that views them for some areas alone, whether run,
+ * saved as a view or scheduled.
  *
- * Tools are made in areas of the test's own and looked for by those areas, since other tests of the run
- * leave tools of their own.
+ * Tools are made in areas of the test's own and looked for by those areas, since other tests of the run leave
+ * tools of their own.
  */
 final class ToolListReportTest extends ReportsTestCase
 {
@@ -144,20 +143,6 @@ final class ToolListReportTest extends ReportsTestCase
             ->assertStatus(403)->assertJsonPath('error.permission', 'access.tool.view');
         $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'toolList', 'frequency' => 'daily', 'roleId' => $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView])->public_id], [...$steward, 'Idempotency-Key' => $this->ids->next()->value])
             ->assertStatus(403)->assertJsonPath('error.permission', 'access.tool.view');
-    }
-
-    public function test_a_caller_without_the_permission_is_refused_and_a_key_that_holds_it_is_answered(): void
-    {
-        $manager = $this->manager();
-        $area = $this->area($manager);
-        $tool = $this->tool($manager, 'Keyed '.$this->ids->next()->value, $area);
-        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
-
-        $this->callOperation('GET', '/api/v1/tools', null, $reportsAlone)->assertStatus(403);
-        $this->callOperation('POST', '/api/v1/reports/toolList/runs', [], $reportsAlone)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.tool.view');
-        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessToolView]);
-        $this->assertSame([$tool['name']], array_column($this->rows($this->runReport(['areaId' => $area], $key)), 'name'));
     }
 
     /**

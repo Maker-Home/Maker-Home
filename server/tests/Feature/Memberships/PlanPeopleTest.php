@@ -368,18 +368,6 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->assertNull($this->invitation($invitation)->canceled_at);
     }
 
-    public function test_a_repeat_with_the_same_key_adds_one_person(): void
-    {
-        [$membership, , $as] = $this->familyOfOne();
-        $key = ['Idempotency-Key' => 'add-'.$this->ids->next()->value];
-
-        $first = $this->add($membership, $this->person(), [...$as, ...$key])->assertStatus(200);
-        $again = $this->add($membership, $this->person(), [...$as, ...$key])->assertStatus(200);
-
-        $this->assertSame($first->json('people'), $again->json('people'));
-        $this->assertCount(1, $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $as)->json('people'));
-    }
-
     /**
      * Run the set-up link jobs queued for a person, as the worker would.
      *

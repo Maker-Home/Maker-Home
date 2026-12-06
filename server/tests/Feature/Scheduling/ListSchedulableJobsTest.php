@@ -55,21 +55,4 @@ final class ListSchedulableJobsTest extends JobsTestCase
         ]);
         $this->callOperation('GET', '/api/v1/schedulableJobs?cursor=notACursor', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
-
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobView);
-
-        $this->callOperation('GET', '/api/v1/schedulableJobs?job=scheduling.purgeRuns', headers: $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['job']]]);
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [, $plain] = $this->person();
-
-        $this->callOperation('GET', '/api/v1/schedulableJobs')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('GET', '/api/v1/schedulableJobs', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
 }

@@ -25,8 +25,6 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Items\ItemsTestCase;
 use Tests\Support\Api\GuardedWrites;
-use Tests\Support\IntegrationKeys\KeyActorChecks;
-use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * The writes of pricing take their record's tag (docs/design.md API-26, PAY-17, PAY-66, PAY-67), the clock
@@ -34,8 +32,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * table nests it, setting an item apart takes the item's, and putting a type of line in a class takes the tax
  * table's, which alone names a type. Each is refused without it and from a tag another's change moved past,
  * with nothing written and no audit entry, and taken from the current one, answering its record with its new
- * tag. A weak tag and `*` are refused as malformed, and a personal token and an integration key are held to
- * it as a person is. How many uses a code has, worked out from its claims, leaves its tag.
+ * tag. A weak tag and `*` are refused as malformed. How many uses a code has, worked out from its claims,
+ * leaves its tag.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -91,15 +89,6 @@ final class PricingTagsTest extends ItemsTestCase
         [, $as] = $this->signedIn(self::ADMIN);
 
         $this->assertWeakAndAnyRefused($this->writes()['changeDiscountCode'], $as);
-    }
-
-    public function test_a_personal_token_and_an_integration_key_are_held_to_the_tag_as_a_person_is(): void
-    {
-        [, $token] = $this->signedInWithPersonalToken(self::ADMIN, KeyActorChecks::withFactor($this->app, $this->people));
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, self::ADMIN));
-
-        $this->assertGuardedFor($this->writes()['changeDiscountCode'], $token, 'A personal token');
-        $this->assertGuardedFor($this->writes()['changeDiscountCode'], $key, 'An integration key');
     }
 
     public function test_how_many_uses_a_code_has_is_worked_out_from_its_claims_and_leaves_its_tag(): void

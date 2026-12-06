@@ -22,11 +22,11 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 /**
  * The writes of a certification and of a holding take the record's tag (docs/design.md API-26, CERT-1,
  * CERT-3, PRM-12), the clock stopped: changing a certification, deleting it, setting the permissions it
- * carries and revoking a holding are each refused without the tag, and from a tag another admin's change moved
- * past, with nothing written and no audit entry, and taken from the current one, answering the record with
- * its new tag. A weak tag and `*` are refused as malformed, and a personal token and an integration key are
- * held to it as a person is. What requires a certification, worked out from the tools that name it, leaves
- * its tag, and so does a change of the certification's period for a holding of it.
+ * carries and revoking a holding are each refused without the tag, and from a tag another admin's change
+ * moved past, with nothing written and no audit entry, and taken from the current one, answering the record
+ * with its new tag. A weak tag and `*` are refused as malformed. What requires a certification, worked out
+ * from the tools that name it, leaves its tag, and so does a change of the certification's period for a
+ * holding of it.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -68,15 +68,6 @@ final class CertificationTagsTest extends KeyActsTestCase
 
         $this->assertWeakAndAnyRefused($this->writes()['changeCertification'], $as);
         $this->assertWeakAndAnyRefused($this->writes()['revokeCertificationHolding'], $as);
-    }
-
-    public function test_a_personal_token_and_an_integration_key_are_held_to_the_tag_as_a_person_is(): void
-    {
-        [, $token] = $this->withPersonalToken(self::KEEPER);
-        $key = ['MH-Integration-Key' => $this->key(self::KEEPER)->text->text()];
-
-        $this->assertGuardedFor($this->writes()['changeCertification'], $token, 'A personal token');
-        $this->assertGuardedFor($this->writes()['revokeCertificationHolding'], $key, 'An integration key');
     }
 
     public function test_a_tool_that_comes_to_require_a_certification_leaves_its_tag(): void

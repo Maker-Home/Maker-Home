@@ -120,18 +120,4 @@ final class ListLogEntriesTest extends SystemTestCase
         $this->callOperation('GET', '/api/v1/logEntries?personId='.$this->ids->next()->value, headers: $as)
             ->assertStatus(200)->assertExactJson(['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
     }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [, $as] = $this->person([Permission::SystemLogEntryView]);
-        [, $plain] = $this->person([Permission::SystemAuditEntryView]);
-
-        $this->callOperation('GET', '/api/v1/logEntries')->assertStatus(401);
-        $this->callOperation('GET', '/api/v1/logEntries', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->reauthentications->given = false;
-        $this->callOperation('GET', '/api/v1/logEntries', headers: $as)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $last = end($this->reauthentications->asked);
-        $this->assertNotFalse($last);
-        $this->assertSame(Reauthentication::Recent, $last[0]);
-    }
 }

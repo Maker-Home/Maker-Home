@@ -148,17 +148,6 @@ final class AgeLinesTest extends AreasTestCase
         $this->assertSame([], $this->ownAges(ToolAgeLine::class, 'tool_id', $siblingTool));
     }
 
-    public function test_a_person_without_the_permission_is_refused(): void
-    {
-        $admin = $this->manager();
-        $area = $this->area($admin['headers']);
-        $tool = $this->tool($admin['headers'], $area);
-        $viewer = $this->admin([Permission::AccessAreaView, Permission::AccessToolView]);
-
-        $this->setLines($viewer['headers'], 'tools/'.$tool, [])->assertStatus(403)->assertJsonPath('error.permission', 'access.tool.edit');
-        $this->setLines($viewer['headers'], 'areas/'.$area, [])->assertStatus(403)->assertJsonPath('error.permission', 'access.area.edit');
-    }
-
     public function test_a_key_with_the_permission_sets_the_lines_and_one_without_is_refused(): void
     {
         $admin = $this->admin(self::everyPermissionOf([CatalogueArea::System, CatalogueArea::Access]));

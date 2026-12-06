@@ -127,11 +127,6 @@ final class ReadOrganizationTest extends SystemTestCase
             ->assertJsonPath('calendarFeedAddress', 'https://members.example.org/'.$feed->uri());
     }
 
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        $this->callOperation('GET', '/api/v1/organization?headline=other')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['headline']]]);
-    }
-
     public function test_with_no_security_contact_set_it_says_none(): void
     {
         $values = [];

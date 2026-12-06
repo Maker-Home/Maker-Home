@@ -155,26 +155,4 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
         $this->assertSame(1, DB::table('failed_jobs')->where('queue', $retired)->count(), 'It stays failed.');
         $this->assertSame(0, DB::table('jobs')->where('queue', $retired)->count(), 'Nothing waits where no worker takes it.');
     }
-
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobQueueItemRetry);
-        $queue = $this->ownName('undeclared');
-        $id = $this->failedItem($queue);
-        $this->permissions->reach($adminId, $id);
-
-        $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retry', ['queue' => 'other'], $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['queue']]]);
-        $this->assertSame(1, DB::table('failed_jobs')->where('queue', $queue)->count());
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        $id = $this->pushItem($this->ownName('refused'));
-        [, $plain] = $this->person();
-
-        $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retry')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retry', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
 }

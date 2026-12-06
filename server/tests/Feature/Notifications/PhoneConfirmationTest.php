@@ -310,21 +310,6 @@ final class PhoneConfirmationTest extends PhoneConfirmationTestCase
         $this->assertCount(1, $this->queuedFor($subject));
     }
 
-    public function test_a_repeat_with_the_same_idempotency_key_sends_nothing_more(): void
-    {
-        [$person, $own] = $this->asker();
-        $this->phone($person, '+1 555 010 6417', confirmed: false);
-        $key = ['Idempotency-Key' => 'phoneAsk'.bin2hex(random_bytes(8))];
-
-        $first = $this->ask($person, [...$own, ...$key]);
-        $repeat = $this->ask($person, [...$own, ...$key]);
-
-        $first->assertStatus(202);
-        $repeat->assertStatus(202);
-        $this->assertSame($first->json(), $repeat->json());
-        $this->assertCount(1, $this->queuedFor($person));
-    }
-
     public function test_the_codes_are_working_state_and_a_merge_removes_the_merged_persons(): void
     {
         $this->assertNotContains('phone_confirmation_codes', AuditedModelCensus::recordTables());

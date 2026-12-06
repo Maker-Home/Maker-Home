@@ -20,11 +20,9 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 /**
  * An integration key declares and lifts a closure (docs/design.md EVT-27, API-22, AUD-1): a key given the
  * permission declares one and lifts it, and the closure names the key and no person, with the key as its
- * audit entry's actor. A repeat of the same press declares and lifts once. The key is given only to a
- * reader who may see integration keys. A key without the permission is refused. A person's act names the
- * person, and so does one by a personal token and one by the frontend's key beside a person's token. Each
- * class the key's closure cancels is canceled and refunded in the key's name, once for each registration.
- * Until the migration that keeps the key has run, a key is refused and a person's act is taken.
+ * audit entry's actor. A repeat of the same press declares and lifts once. The key is given only to a reader
+ * who may see integration keys. Each class the key's closure cancels is canceled and refunded in the key's
+ * name, once for each registration.
  */
 final class KeyClosureTest extends ClosuresTestCase
 {
@@ -72,35 +70,6 @@ final class KeyClosureTest extends ClosuresTestCase
             ->assertJsonPath('declaredByIntegrationKey.id', $made->key->public_id)->assertJsonPath('liftedByIntegrationKey.id', $made->key->public_id);
     }
 
-    public function test_a_key_without_the_permission_is_refused_and_a_persons_closure_names_the_person(): void
-    {
-        $this->freezeTime();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsClosureView]);
-        [$admin, $as] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
-        $before = $this->stored(Closure::class)->count();
-
-        $this->declareClosure($this->closureBody(), KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame($before, $this->stored(Closure::class)->count(), 'Nothing is declared.');
-        $closure = $this->closureOf($this->declareClosure($this->closureBody(), [...$as, 'Idempotency-Key' => 'person-'.bin2hex(random_bytes(6))])->assertStatus(201));
-        $this->lift($closure->public_id, [...$as, 'Idempotency-Key' => 'person-'.bin2hex(random_bytes(6))])->assertStatus(200);
-
-        $stored = $this->stored(Closure::class)->whereKey($closure->id)->sole();
-        $this->assertSame([$admin->id, null, $admin->id, null], [$stored->declared_by_person_id, $stored->declared_by_integration_key_id, $stored->lifted_by_person_id, $stored->lifted_by_integration_key_id]);
-    }
-
-    public function test_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_record_the_person(): void
-    {
-        $this->freezeTime();
-        [$holder, $token] = $this->signedInWithPersonalToken([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend], $this->personWithFactor());
-        [$beside, $as] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
-
-        $byToken = $this->closureOf($this->declareClosure($this->closureBody(), [...$token, 'Idempotency-Key' => 'token-'.bin2hex(random_bytes(6))])->assertStatus(201));
-        $byFrontend = $this->closureOf($this->declareClosure($this->closureBody(), [...$this->besideFrontendKey($as), 'Idempotency-Key' => 'frontend-'.bin2hex(random_bytes(6))])->assertStatus(201));
-
-        $this->assertSame([$holder->id, null], [$byToken->declared_by_person_id, $byToken->declared_by_integration_key_id]);
-        $this->assertSame([$beside->id, null], [$byFrontend->declared_by_person_id, $byFrontend->declared_by_integration_key_id]);
-    }
-
     public function test_a_class_a_keys_closure_cancels_is_refunded_once_for_each_registration_in_the_keys_name(): void
     {
         $this->freezeTime();
@@ -121,22 +90,6 @@ final class KeyClosureTest extends ClosuresTestCase
             $this->assertCount(1, $orders, 'One refund for each registration.');
             $this->assertSame([2500, null, $made->key->id], [$orders[0]->amount, $orders[0]->ordered_by_person_id, $orders[0]->ordered_by_integration_key_id]);
         }
-    }
-
-    public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_closure_is_taken(): void
-    {
-        $this->freezeTime();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
-        [$admin, $as] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
-
-        $byKeys = DB::table('closures')->whereNull('declared_by_person_id')->count();
-        $this->whileColumnPending('closures', 'declared_by_integration_key_id', function () use ($made, $as, $admin, $byKeys): void {
-            $this->declareClosure($this->closureBody(), KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
-                ->assertJsonPath('error.message', "You can't declare closures with an integration key until the update finishes.");
-            $closure = $this->closureOf($this->declareClosure($this->closureBody(), [...$as, 'Idempotency-Key' => 'person-'.bin2hex(random_bytes(6))])->assertStatus(201));
-            $this->assertSame($admin->id, $closure->declared_by_person_id);
-            $this->assertSame($byKeys, DB::table('closures')->whereNull('declared_by_person_id')->count(), 'The key declared nothing.');
-        });
     }
 
     /**

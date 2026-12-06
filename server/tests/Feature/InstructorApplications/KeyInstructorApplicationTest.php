@@ -12,13 +12,11 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key accepts and declines an instructor application (docs/design.md EVT-41, CERT-11,
- * API-22, AUD-1): a key given the permissions ends an application, and the application, and the grant of
- * the course's certification an acceptance makes, name the key and no person, with the key as the audit
- * entry's actor. A repeat of the same press ends it once and grants once. A key without the permission is
- * refused. A person's act names the person, and so does one by a personal token and one by the frontend's
- * key beside a person's token. Until the migration that keeps the key has run, a key is refused and a
- * person's act is taken. The answer shows nobody who ended it, so it gains no field.
+ * An integration key accepts and declines an instructor application (docs/design.md EVT-41, CERT-11, API-22,
+ * AUD-1): a key given the permissions ends an application, and the application, and the grant of the course's
+ * certification an acceptance makes, name the key and no person, with the key as the audit entry's actor. A
+ * repeat of the same press ends it once and grants once. The answer shows nobody who ended it, so it gains no
+ * field.
  */
 final class KeyInstructorApplicationTest extends InstructorApplicationsTestCase
 {
@@ -62,57 +60,5 @@ final class KeyInstructorApplicationTest extends InstructorApplicationsTestCase
         $this->assertSame([null, $made->key->id], [$stored->ended_by_person_id, $stored->ended_by_integration_key_id]);
         $this->assertActorIsTheKey($id, $made);
         KeyColumnChecks::assertHeld($this, $this->app, 'instructor_applications', $stored->id, 'ended', $person->id);
-    }
-
-    public function test_a_key_without_the_permission_is_refused_and_a_persons_decision_names_the_person(): void
-    {
-        $this->freezeTime();
-        [$id] = $this->opened();
-        [$other] = $this->opened();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        [$admin, $as] = $this->eventsAdmin();
-
-        $this->accept($id, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertNull($this->applicationRecord($id)->ended_at, 'Nothing is ended.');
-        $this->accept($id, $as)->assertStatus(200);
-        $this->decline($other, ['reason' => 'Not this year.'], $as)->assertStatus(200);
-
-        foreach ([$id, $other] as $each) {
-            $stored = $this->applicationRecord($each);
-            $this->assertSame([$admin->id, null], [$stored->ended_by_person_id, $stored->ended_by_integration_key_id]);
-        }
-    }
-
-    public function test_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_record_the_person(): void
-    {
-        $this->freezeTime();
-        [$first] = $this->opened();
-        [$second] = $this->opened();
-        [$holder, $token] = $this->signedInWithPersonalToken([Permission::EventsInstructorApplicationAccept, Permission::EventsInstructorApplicationDecline, Permission::MembersPersonView, Permission::MembersPersonPhotoView], $this->personWithFactor());
-        [$beside, $as] = $this->signedIn([Permission::EventsInstructorApplicationAccept, Permission::EventsInstructorApplicationDecline, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-
-        $this->decline($first, ['reason' => 'Not this year.'], $token)->assertStatus(200);
-        $this->decline($second, ['reason' => 'Not this year.'], $this->besideFrontendKey($as))->assertStatus(200);
-
-        $this->assertSame([$holder->id, null], [$this->applicationRecord($first)->ended_by_person_id, $this->applicationRecord($first)->ended_by_integration_key_id]);
-        $this->assertSame([$beside->id, null], [$this->applicationRecord($second)->ended_by_person_id, $this->applicationRecord($second)->ended_by_integration_key_id]);
-    }
-
-    public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_decision_is_taken(): void
-    {
-        $this->freezeTime();
-        [$first] = $this->opened();
-        [$second] = $this->opened();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsInstructorApplicationAccept, Permission::EventsInstructorApplicationDecline, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        [$admin, $as] = $this->eventsAdmin();
-
-        $this->whileColumnPending('instructor_applications', 'ended_by_integration_key_id', function () use ($first, $second, $made, $as, $admin): void {
-            $this->decline($first, ['reason' => 'Not this year.'], KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
-                ->assertJsonPath('error.message', "You can't decline instructor applications with an integration key until the update finishes.");
-            $this->decline($second, ['reason' => 'Not this year.'], $as)->assertStatus(200);
-
-            $this->assertNull($this->applicationRecord($first)->ended_at);
-            $this->assertSame($admin->id, $this->applicationRecord($second)->ended_by_person_id);
-        });
     }
 }

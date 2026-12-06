@@ -78,33 +78,6 @@ final class ReadSecurityEventTest extends RateLimitsTestCase
         $this->assertSame($missing->getContent(), $notReached->getContent());
     }
 
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        $this->useStaticSettings()->set(RateLimitSettings::alertAt(SecurityEventType::BadCredential), 1);
-        [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressView);
-        $this->permissions->hold($adminId, Permission::SystemSecurityEventView);
-        $subject = $this->ownAddress();
-        $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventType::BadCredential, $subject);
-        $id = $this->itemOf($subject);
-        $this->permissions->reach($adminId, $id);
-
-        $this->callOperation('GET', '/api/v1/securityEvents/'.$id->value.'?subject=x', headers: $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['subject']]]);
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        $this->useStaticSettings()->set(RateLimitSettings::alertAt(SecurityEventType::BadCredential), 1);
-        $subject = $this->ownAddress();
-        $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventType::BadCredential, $subject);
-        $id = $this->itemOf($subject);
-        [, $as] = $this->person();
-
-        $this->callOperation('GET', '/api/v1/securityEvents/'.$id->value)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('GET', '/api/v1/securityEvents/'.$id->value, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
-
     /**
      * The id of the queue's item about a subject's counts.
      *

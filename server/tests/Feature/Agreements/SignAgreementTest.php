@@ -32,12 +32,11 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Permissions\FixedScopeSubjects;
 
 /**
- * Signing an agreement and reading where a person stands in each (docs/design.md AGR-2, AGR-3, AGR-5,
- * AGR-8, AGE-7): a person signs the current version for themselves, a guardian on record and the child
- * each sign their part and nobody else does, a version that is not the current one is refused, a repeat with the same
- * key signs once, and a signature rolled back leaves no row and no hook. Being current is derived: a
- * guardian's signature stops counting on the eighteenth birthday, and one that runs out stops counting
- * when it does.
+ * Signing an agreement and reading where a person stands in each (docs/design.md AGR-2, AGR-3, AGR-5, AGR-8,
+ * AGE-7): a person signs the current version for themselves, a guardian on record and the child each sign
+ * their part and nobody else does, a version that is not the current one is refused, and a signature rolled
+ * back leaves no row and no hook. Being current is derived: a guardian's signature stops counting on the
+ * eighteenth birthday, and one that runs out stops counting when it does.
  */
 final class SignAgreementTest extends AgreementsTestCase
 {
@@ -81,21 +80,6 @@ final class SignAgreementTest extends AgreementsTestCase
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $person->id)->count());
 
         $this->callOperation('POST', $path, ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => ' 李 '], $as)->assertStatus(201)->assertJsonPath('nameAsSigned', ' 李 ');
-    }
-
-    public function test_a_repeat_with_the_same_idempotency_key_signs_once(): void
-    {
-        $agreement = $this->agreement();
-        [$person, $as] = $this->signedIn();
-        $headers = [...$as, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value];
-        $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'];
-
-        $first = $this->callOperation('POST', "/api/v1/people/{$person->public_id}/agreementSignatures", $body, $headers)->assertStatus(201);
-        $again = $this->callOperation('POST', "/api/v1/people/{$person->public_id}/agreementSignatures", $body, $headers)->assertStatus(201);
-
-        $this->assertSame($first->json('id'), $again->json('id'));
-        $this->assertSame(1, $this->stored(AgreementSignature::class)->where('person_id', $person->id)->count());
-        $this->assertSame(1, $this->hooksWith('agreement.signed', 'personId', $person->public_id));
     }
 
     public function test_a_version_that_is_not_current_an_unknown_agreement_and_an_undeclared_field_are_refused_and_sign_nothing(): void

@@ -20,11 +20,10 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
  * The writes of a piece of hardware take its tag (docs/design.md API-26, HW-1, HW-5, ACC-24), the clock
- * stopped: changing it, retiring it, setting and clearing where it is, and setting what it
- * reads and what it shows are each refused without the tag, and from
- * a tag another admin's change moved past, with nothing written and no audit entry, and taken from the
- * current one, answering the piece with its new tag. A weak tag and `*` are refused as malformed, and a
- * personal token and an integration key are held to it as a person is.
+ * stopped: changing it, retiring it, setting and clearing where it is, and setting what it reads and what it
+ * shows are each refused without the tag, and from a tag another admin's change moved past, with nothing
+ * written and no audit entry, and taken from the current one, answering the piece with its new tag. A weak
+ * tag and `*` are refused as malformed.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -65,15 +64,6 @@ final class HardwareTagsTest extends KeyActsTestCase
         [, $as] = $this->signedIn(self::KEEPER);
 
         $this->assertWeakAndAnyRefused($this->writes()['changeHardware'], $as);
-    }
-
-    public function test_a_personal_token_and_an_integration_key_are_held_to_the_tag_as_a_person_is(): void
-    {
-        [, $token] = $this->withPersonalToken(self::KEEPER);
-        $key = ['MH-Integration-Key' => $this->key(self::KEEPER)->text->text()];
-
-        $this->assertGuardedFor($this->writes()['setHardwareScreen'], $token, 'A personal token');
-        $this->assertGuardedFor($this->writes()['setHardwareLocation'], $key, 'An integration key');
     }
 
     /**

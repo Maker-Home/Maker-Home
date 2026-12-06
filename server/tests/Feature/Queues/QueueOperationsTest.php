@@ -103,16 +103,6 @@ final class QueueOperationsTest extends QueuesTestCase
         $this->assertSame([$declared[2]->value, $declared[3]->value], array_column((array) $rest->json('items'), 'key'));
     }
 
-    public function test_listing_queues_refuses_what_its_declarations_refuse(): void
-    {
-        $noRole = $this->callers->admin();
-        $worker = $this->signedIn();
-
-        $this->callOperation('GET', '/api/v1/queues')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('GET', '/api/v1/queues', headers: $noRole['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/queues?sort=name', headers: $worker['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
-    }
-
     public function test_a_queue_is_read_and_changed_by_a_manager_and_every_change_is_audited(): void
     {
         $manager = $this->manager();
@@ -164,19 +154,6 @@ final class QueueOperationsTest extends QueuesTestCase
         $read = $this->callOperation('GET', '/api/v1/queues/unreachable', headers: $manager['headers']);
         $this->assertSame([$worker['role']->public_id], $read->json('roleIds'));
         $this->assertSame('none', $read->json('posting.mode'));
-    }
-
-    public function test_reading_and_changing_a_queue_refuse_what_their_declarations_refuse(): void
-    {
-        $worker = $this->signedIn();
-        $manager = $this->manager();
-        $this->giveQueue(QueueKey::SystemFaults, [$worker['role']], $manager['headers']);
-
-        $this->callOperation('GET', '/api/v1/queues/systemFaults')->assertStatus(401);
-        $this->callOperation('GET', '/api/v1/queues/systemFaults', headers: $worker['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('PATCH', '/api/v1/queues/systemFaults', ['roleIds' => []], $worker['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/queues/notAQueue', headers: $manager['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', '/api/v1/queues/systemFaults?expand=roles', headers: $manager['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['expand']]]);
     }
 
     /**

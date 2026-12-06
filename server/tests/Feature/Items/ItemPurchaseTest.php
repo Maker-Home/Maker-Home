@@ -29,11 +29,11 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * An item bought with a card entered (docs/design.md POR-20, PAY-18, PAY-24, SEC-14): a visitor's purchase
- * of an item anyone may take, paid once and monthly, to its end; an item not open to anyone answered as not
- * found; what a caller may send, the repeat, and the limit on the address typed; the receipt of a donation;
- * and an earlier purchase named that does not exist, written as a refused credential and counted once, as a
- * failure of the class. What a recurring donor is sent to sign in is {@see RecurringDonorSignInTest}'s.
+ * An item bought with a card entered (docs/design.md POR-20, PAY-18, PAY-24, SEC-14): a visitor's purchase of
+ * an item anyone may take, paid once and monthly, to its end; an item not open to anyone answered as not
+ * found; what a caller may send and the limit on the address typed; the receipt of a donation; and an earlier
+ * purchase named that does not exist, written as a refused credential and counted once, as a failure of the
+ * class. What a recurring donor is sent to sign in is {@see RecurringDonorSignInTest}'s.
  */
 final class ItemPurchaseTest extends ItemPurchasesTestCase
 {
@@ -218,20 +218,6 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $this->assertSame($before, $this->stored(Purchase::class)->count(), 'Nothing refused opened a purchase.');
 
         $this->bought($tote, $this->visitor(['itemPriceId' => $this->priceId($tote, ItemPriceTerm::Yearly)]));
-    }
-
-    public function test_a_repeat_with_the_same_key_answers_the_first_and_opens_one_purchase(): void
-    {
-        $donation = $this->items->donation(once: 500);
-        $body = $this->visitor(['itemPriceId' => $this->priceId($donation, ItemPriceTerm::Once)]);
-        $headers = ['Idempotency-Key' => 'give-'.$this->unknownId()->value];
-        $before = $this->stored(Purchase::class)->count();
-
-        $first = $this->buy($donation, $body, $headers)->assertStatus(201);
-        $again = $this->buy($donation, $body, $headers)->assertStatus(201);
-
-        $this->assertSame($first->json('purchase.id'), $again->json('purchase.id'));
-        $this->assertSame($before + 1, $this->stored(Purchase::class)->count());
     }
 
     public function test_a_visitor_going_back_replaces_their_purchase_and_one_whose_secret_is_not_theirs_is_not_found(): void

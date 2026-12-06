@@ -27,15 +27,12 @@ use App\Models\Memberships\MembershipPlanChange;
 use App\Models\Memberships\Plan;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
-use App\Services\Audit\MigrationWindow;
 use App\Services\Billing\BillingDays;
-use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\MembershipPlanChanges;
 use App\Services\Memberships\MembershipPlans;
-use App\Services\Memberships\MembershipReferenceHolder;
 use App\Services\Memberships\PlanChangeNotices;
 use App\Services\Memberships\PlanChangePaidLines;
 use App\Services\Memberships\PlanService;
@@ -50,10 +47,8 @@ use App\Support\Memberships\NewMembership;
 use App\Support\Memberships\NewPlan;
 use App\Support\Memberships\PlanChange;
 use App\Support\Payments\ChargeFollowUps;
-use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
@@ -74,12 +69,13 @@ use Tests\Support\Memberships\ShownPlanChange;
  * whole year from today, which becomes the billing day. A move down is an admin's, at the end of the paid
  * term with nothing given back, scheduled and removable until then, or now with what it gives back left as
  * credit; the member asking one is refused. A change that waits is removed by whoever may ask for one, the
- * holder, or the payer of a household's membership, with their tokens, and an admin or a key, and by nobody else. The credit follows the present term's line as it stands and never
- * passes the old plan's price, and the preview equals the invoice to the minor unit.
- * A key alone changes a plan with one charge, both naming the key, is refused without the permission to charge, and is refused while its column is pending.
+ * holder, or the payer of a household's membership, with their tokens, and an admin or a key, and by nobody
+ * else. The credit follows the present term's line as it stands and never passes the old plan's price, and
+ * the preview equals the invoice to the minor unit. A key alone changes a plan with one charge, both naming
+ * the key, and is refused without the permission to charge.
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs: `mh
+ * test phpunit integration --group slow`.
  */
 final class ChangeMembershipPlanTest extends BillingTestCase
 {
@@ -757,28 +753,6 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         KeyColumnChecks::assertHeld($this, $this->app, 'charges', $charge->id, 'ordered', $payer->id);
     }
 
-    public function test_while_the_keys_column_is_pending_a_key_is_refused_and_a_payer_changes_their_plan(): void
-    {
-        ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'today' => $today] = $this->upgrade();
-        $made = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate]);
-        [, $own] = $this->signedIn(person: $payer);
-        DB::beginTransaction();
-        try {
-            $this->app->make(MigrationWindow::class)->during(static function (): void {
-                DB::statement('ALTER TABLE membership_plan_changes DROP COLUMN requested_by_integration_key_id');
-            });
-            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
-
-            $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]), KeysAlone::headers($made))->assertStatus(503)
-                ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', "You can't change plans with an integration key until the update finishes.");
-            $this->assertSame(0, $this->stored(MembershipPlanChange::class)->where('membership_id', $membership->id)->count());
-            $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]), $own)->assertStatus(202);
-            $this->assertSame($payer->id, $this->stored(MembershipPlanChange::class)->where('membership_id', $membership->id)->sole()->requested_by_person_id);
-        } finally {
-            DB::rollBack();
-        }
-    }
-
     public function test_a_repeat_with_the_same_key_is_one_change_and_a_change_without_a_key_is_refused(): void
     {
         ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'today' => $today] = $this->upgrade();
@@ -822,21 +796,6 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->callOperationFromRead('DELETE', $this->changes($other).'/'.$made->json('id'), null, $admin)->assertStatus(404);
         $this->assertSame(PlanChangeState::Scheduled, $this->stored(MembershipPlanChange::class)->where('public_id', $made->json('id'))->sole()->state);
         $this->read($membership, $asAdult)->assertJsonPath('pendingPlanChange.id', $made->json('id'));
-    }
-
-    public function test_a_merge_moves_who_asked_for_a_change_to_the_person_kept(): void
-    {
-        $membership = $this->paidHere($this->fixture->inGoodStanding());
-        $holder = $this->stored(Person::class)->whereKey($membership->person_id)->sole();
-        [, $as] = $this->signedIn(person: $holder);
-        $made = $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $this->fixture->plan()->public_id, 'effectiveOn' => $this->fixture->day(0)]), $as)->assertStatus(202)->assertJsonPath('state', 'applied');
-        $kept = $this->people->person();
-
-        DB::transaction(function () use ($holder, $kept): void {
-            $this->app->make(MembershipReferenceHolder::class)->moveReferences(new PersonMerge($holder, $kept, null));
-        });
-
-        $this->assertSame($kept->id, $this->stored(MembershipPlanChange::class)->where('public_id', $made->json('id'))->sole()->requested_by_person_id);
     }
 
     public function test_a_change_made_at_once_for_nothing_owed_is_applied_with_no_charge(): void

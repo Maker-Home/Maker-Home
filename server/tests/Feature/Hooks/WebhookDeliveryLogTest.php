@@ -103,38 +103,6 @@ final class WebhookDeliveryLogTest extends HooksTestCase
         $this->assertSame(1, (int) DB::table('hook_deliveries')->where('public_id', $deliveryId)->value('attempts'), 'Nothing was replayed.');
     }
 
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::SecondFactorSetUp]);
-        $this->announce(HookName::SecondFactorSetUp, ['personId' => $this->ids->next()->value]);
-        $this->workAll();
-        $deliveryId = $this->deliveryOf($subscriptionId);
-
-        $this->callOperation('GET', '/api/v1/webhookDeliveries?address=x', headers: $this->admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
-        $this->callOperation('GET', '/api/v1/webhookDeliveries?state=lost', headers: $this->admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
-        $this->callOperation('GET', '/api/v1/webhookDeliveries/'.$deliveryId.'?raw=1', headers: $this->admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['raw']]]);
-        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay', ['address' => $this->otherListener], $this->admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
-    }
-
-    public function test_the_operations_refuse_what_their_declarations_refuse(): void
-    {
-        [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::SecondFactorSetUp]);
-        $this->announce(HookName::SecondFactorSetUp, ['personId' => $this->ids->next()->value]);
-        $this->workAll();
-        $deliveryId = $this->deliveryOf($subscriptionId);
-        [$plainId, $plain] = $this->person();
-        $this->permissions->reach($plainId, $deliveryId);
-
-        foreach ([['GET', '/api/v1/webhookDeliveries'], ['GET', '/api/v1/webhookDeliveries/'.$deliveryId], ['POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay']] as [$method, $uri]) {
-            $this->callOperation($method, $uri)->assertStatus(401);
-            $this->callOperation($method, $uri, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        }
-        $this->reauthentications->given = false;
-        $this->callOperation('GET', '/api/v1/webhookDeliveries', headers: $this->admin)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->callOperation('GET', '/api/v1/webhookDeliveries/'.$deliveryId, headers: $this->admin)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay', headers: $this->admin)->assertStatus(202);
-    }
-
     /**
      * The one delivery on a subscription, which the admin then reaches unless told not to.
      *

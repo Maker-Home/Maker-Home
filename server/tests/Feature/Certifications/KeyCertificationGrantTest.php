@@ -12,13 +12,11 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key grants and revokes a certification (docs/design.md CERT-4, CERT-9, API-22, AUD-1): a
- * key given the permissions grants one by hand and revokes a holding, and the grant and the revocation name
- * the key and no person, with the key as the audit entry's actor. A repeat of the grant grants once. The
- * key is given only to a reader who may see integration keys. A key without the permission is refused. A
- * person's grant names the person, and so does one by a personal token and one by the frontend's key beside
- * a person's token. A key's grant is recorded as a key's read of personal data. Until the migration that keeps the key has run, a key is refused and a person's grant is
- * taken.
+ * An integration key grants and revokes a certification (docs/design.md CERT-4, CERT-9, API-22, AUD-1): a key
+ * given the permissions grants one by hand and revokes a holding, and the grant and the revocation name the
+ * key and no person, with the key as the audit entry's actor. A repeat of the grant grants once. The key is
+ * given only to a reader who may see integration keys. A key without the permission is refused. A key's grant
+ * is recorded as a key's read of personal data.
  */
 final class KeyCertificationGrantTest extends CertificationsTestCase
 {
@@ -83,38 +81,6 @@ final class KeyCertificationGrantTest extends CertificationsTestCase
         $this->grant(KeysAlone::headers($made), $person, $id)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
 
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count(), 'Nothing is granted.');
-    }
-
-    public function test_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_record_the_person(): void
-    {
-        $this->freezeTime();
-        $keeper = $this->keeper($this->personWithFactor());
-        $id = $this->certification($keeper['headers']);
-        $token = $this->callers->withPersonalToken($keeper['person'])['headers'];
-
-        $byToken = (string) $this->grant($token, $this->people->person(), $id)->assertStatus(200)->json('id');
-        $byFrontend = (string) $this->grant($this->besideFrontendKey($keeper['headers']), $this->people->person(), $id)->assertStatus(200)->json('id');
-
-        $this->assertSame([$keeper['person']->id, null], $this->granters($byToken));
-        $this->assertSame([$keeper['person']->id, null], $this->granters($byFrontend));
-    }
-
-    public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_grant_is_taken(): void
-    {
-        $this->freezeTime();
-        $keeper = $this->keeper();
-        $id = $this->certification($keeper['headers']);
-        $made = KeysAlone::make($this->app, $this->people, self::GRANTING);
-
-        $this->whileColumnPending('certification_grants', 'granted_by_integration_key_id', function () use ($keeper, $id, $made): void {
-            $refused = $this->people->person();
-            $this->grant(KeysAlone::headers($made), $refused, $id)->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
-                ->assertJsonPath('error.message', "You can't grant certifications with an integration key until the update finishes.");
-            $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $refused->id)->count());
-            $holdingId = (string) $this->grant($keeper['headers'], $this->people->person(), $id)->assertStatus(200)->json('id');
-            $holding = $this->stored(CertificationHolding::class)->where('public_id', $holdingId)->sole();
-            $this->assertSame($keeper['person']->id, $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->sole()->granted_by_person_id);
-        });
     }
 
     /**

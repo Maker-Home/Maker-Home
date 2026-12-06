@@ -302,6 +302,7 @@ A coder applies these to every new or changed operation, and a reviewer reads th
 14. It takes an idempotency key where a repeat would do a thing twice.
 15. Its row in the tables, its tests and the generated contract are in the same commit.
 16. It declares `RequireIfMatch`, and a write that changes a record or acts on one names the record and answers it with its new `etag`.
+17. A test that proves a pipeline step, an actor's recording, a merge or the migration window on one endpoint is a finding, named with the rule test that already holds it.
 
 ## Logging
 - **One logger, set up in one place.** The application has a single PSR-3 logger, Laravel's, with Monolog underneath. It is set up in `config/logging.php` and handed to whatever needs it through its constructor, never reached through the `Log` facade (**Dependencies, plugins and hooks**). No class builds its own logger or opens a log file, and nothing writes with `echo`, `print`, `error_log()`, `var_dump()`, `dump()` or `dd()`. A command speaks to its terminal through the command's own output methods, and that is not its log.

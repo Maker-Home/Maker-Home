@@ -39,21 +39,4 @@ final class ReadWebhookSubscriptionTest extends HooksTestCase
         $this->callOperation('GET', '/api/v1/webhookSubscriptions/notAnId', headers: $as)->assertStatus(403);
         $this->assertSame($missing->getContent(), $notTheirs->getContent());
     }
-
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView]);
-        [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
-
-        $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id.'?withSecret=true', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['withSecret']]]);
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
-        [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
-
-        $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id)->assertStatus(401);
-        $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
 }

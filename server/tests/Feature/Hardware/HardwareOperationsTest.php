@@ -131,19 +131,6 @@ final class HardwareOperationsTest extends HardwareTestCase
         $this->addReader($admin['headers']);
     }
 
-    public function test_a_repeat_with_the_same_idempotency_key_adds_once(): void
-    {
-        $admin = $this->manager();
-        $headers = [...$admin['headers'], 'Idempotency-Key' => 'hardware-'.$this->ids->next()->value];
-        $name = 'Reader '.$this->ids->next()->value;
-
-        $first = $this->callOperation('POST', '/api/v1/hardware', ['name' => $name, 'type' => 'reader'], $headers)->assertStatus(201);
-        $second = $this->callOperation('POST', '/api/v1/hardware', ['name' => $name, 'type' => 'reader'], $headers)->assertStatus(201);
-
-        $this->assertSame($first->json(), $second->json());
-        $this->assertSame(1, $this->stored(Hardware::class)->where('name', $name)->count());
-    }
-
     public function test_a_viewer_reads_and_lists_by_name_and_may_change_nothing(): void
     {
         $admin = $this->manager();

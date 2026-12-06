@@ -140,14 +140,4 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         $this->assertSame($missing->getContent(), $notTheirs->getContent());
         $this->assertSame(['role.granted'], json_decode((string) DB::table('webhook_subscriptions')->where('public_id', $id)->value('hooks'), true));
     }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
-        [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
-
-        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']])->assertStatus(401);
-        $this->reauthentications->given = false;
-        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-    }
 }

@@ -25,17 +25,16 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A second take of the same item for the same person waits for the first one's charge (docs/design.md
- * SVC-2, PAY-16): while the charge a take or an assignment ordered is not settled, a second takeItem or
- * assignItem of the same item for the same person, sent with another idempotency key, is refused as
- * `paymentUnderWay` with words to the caller, and raises no invoice, orders no charge and holds no unit.
- * A first charge holds a second take up in each state that is not settled, ordered, sent or pending, and
- * once it succeeds, fails or is settled by hand, the second is taken as any take is. For a price paid once
- * the words to a payer buying for a second member of the household name their own first payment, and an
- * admin giving an item to a member another pays for is told of the payer's by name where they may see the
- * payer, and of none where they may not, or where the payer changed after they were checked against them. Another item, another
- * person, and a take that orders no charge are never held up; the same key is answered as the first call
- * was; and a caller without the permission is refused as before.
+ * A second take of the same item for the same person waits for the first one's charge (docs/design.md SVC-2,
+ * PAY-16): while the charge a take or an assignment ordered is not settled, a second takeItem or assignItem
+ * of the same item for the same person, sent with another idempotency key, is refused as `paymentUnderWay`
+ * with words to the caller, and raises no invoice, orders no charge and holds no unit. A first charge holds a
+ * second take up in each state that is not settled, ordered, sent or pending, and once it succeeds, fails or
+ * is settled by hand, the second is taken as any take is. For a price paid once the words to a payer buying
+ * for a second member of the household name their own first payment, and an admin giving an item to a member
+ * another pays for is told of the payer's by name where they may see the payer, and of none where they may
+ * not, or where the payer changed after they were checked against them. Another item, another person, and a
+ * take that orders no charge are never held up.
  */
 final class SecondTakeWaitsTest extends RecurringItemsTestCase
 {
@@ -245,34 +244,6 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
             ->assertStatus(202)->assertJsonPath('charge', null);
 
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
-    }
-
-    public function test_the_same_key_sent_again_is_answered_as_the_first_call_was(): void
-    {
-        $member = $this->member();
-        [, $as] = $this->signedIn(person: $member);
-        $term = $this->yearly($this->items->item(numbered: false));
-        $headers = [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value];
-        $path = '/api/v1/people/'.$member->public_id.'/recurringItems/take';
-        $body = $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $headers);
-        $first = $this->callOperation('POST', $path, $body, $headers)->assertStatus(202);
-
-        $this->callOperation('POST', $path, $body, $headers)->assertStatus(202)
-            ->assertJsonPath('recurringItem.id', $first->json('recurringItem.id'))->assertJsonPath('charge.id', $first->json('charge.id'));
-
-        $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
-    }
-
-    public function test_a_caller_without_the_permission_is_refused_as_before(): void
-    {
-        $member = $this->member();
-        [, $as] = $this->signedIn(person: $member);
-        [, $without] = $this->signedIn([Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
-        $term = $this->yearly($this->items->item(numbered: false));
-        $this->take($member, $term, $as)->assertStatus(202);
-
-        $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $term->public_id], $without), $without)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.recurringItem.create');
     }
 
     /**

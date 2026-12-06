@@ -77,23 +77,4 @@ final class ReadSettingTest extends SystemTestCase
         $this->assertSame($missing->assertStatus(403)->getContent(), $notReached->getContent());
         $this->assertSame($malformed->assertStatus(403)->getContent(), $notReached->getContent());
     }
-
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        $setting = $this->declareSetting(SettingType::Text, 'x');
-        [$adminId, $as] = $this->person([Permission::SystemSettingView]);
-        $this->permissions->reachSetting($adminId, $setting->name);
-
-        $this->callOperation('GET', '/api/v1/settings/'.$setting->name.'?reveal=yes', headers: $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reveal']]]);
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        $setting = $this->declareSetting(SettingType::Text, 'x');
-        [, $plain] = $this->person();
-
-        $this->callOperation('GET', '/api/v1/settings/'.$setting->name)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
 }

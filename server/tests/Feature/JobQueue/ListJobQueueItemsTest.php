@@ -153,25 +153,6 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
         DB::table('jobs')->whereIn('payload', $broken)->delete();
     }
 
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobView);
-
-        $this->callOperation('GET', '/api/v1/jobQueueItems?queue=default', headers: $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['queue']]]);
-        $this->callOperation('GET', '/api/v1/jobQueueItems?state=lost', headers: $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [, $plain] = $this->person();
-
-        $this->callOperation('GET', '/api/v1/jobQueueItems')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('GET', '/api/v1/jobQueueItems', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
-
     /**
      * One item of a list, by id, on the page answered or on one after it: the run's queue holds what
      * every other class left, so the newest item can be past the first page.

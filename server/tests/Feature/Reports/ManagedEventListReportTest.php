@@ -19,17 +19,15 @@ use Tests\Feature\Events\EventsTestCase;
 use Tests\Support\Lists\OrganizationDays;
 
 /**
- * The admins' list of events as a report (docs/design.md REP-3, ADM-1, EVT-26): it gives the events the
- * list gives under the same filters, by the same names, in the list's order, and each cell as the list
- * answers that event: its title, type, course, first meeting, place, state, audience, registration and
- * who teaches it, for a draft, a private event, a canceled one and a series alike. A preset of days gives
- * what its two days give; a run for a past day holds the events on file by its end; a filter the list
- * refuses, and a category not on file, find none; and a run costs the same statements for one event as
- * for eleven. The report is refused to a caller without the permission that reads every event, whether
- * run or saved as a view, and a key that holds it is answered.
+ * The admins' list of events as a report (docs/design.md REP-3, ADM-1, EVT-26): it gives the events the list
+ * gives under the same filters, by the same names, in the list's order, and each cell as the list answers
+ * that event: its title, type, course, first meeting, place, state, audience, registration and who teaches
+ * it, for a draft, a private event, a canceled one and a series alike. A preset of days gives what its two
+ * days give; a run for a past day holds the events on file by its end; a filter the list refuses, and a
+ * category not on file, find none; and a run costs the same statements for one event as for eleven.
  *
- * Events are made in a category of the test's own and looked for by it, since other tests of the run
- * leave events of their own.
+ * Events are made in a category of the test's own and looked for by it, since other tests of the run leave
+ * events of their own.
  */
 final class ManagedEventListReportTest extends EventsTestCase
 {
@@ -143,19 +141,6 @@ final class ManagedEventListReportTest extends EventsTestCase
         $this->assertCount(4, $definition->rows($query(), 3), 'A run gives its limit and one row past it.');
     }
 
-    public function test_a_caller_without_the_permission_is_refused_and_a_key_that_holds_it_is_answered(): void
-    {
-        $category = $this->ground->category('Keyed category '.$this->ids->next()->value);
-        $this->events->event('Keyed', [$category], EventFixture::area($this->ground->area()), $this->at(1), self::FREE);
-        [, $reportsAlone] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
-
-        $this->callOperationFromRead('POST', '/api/v1/reports/managedEventList/runs', [], $reportsAlone)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.event.view');
-        $this->callOperationFromRead('POST', '/api/v1/savedViews', ['reportKey' => 'managedEventList', 'name' => 'Events'], [...$reportsAlone, 'Idempotency-Key' => $this->ids->next()->value])
-            ->assertStatus(403)->assertJsonPath('error.permission', 'events.event.view');
-        $this->assertSame(['Keyed'], array_column($this->rows($this->runReport(['categoryId' => $category->id], $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsEventView, Permission::EventsEventPublisherView]))), 'title'));
-    }
-
     /**
      * Every event the list answers under some filters, every page followed, as the API answers each.
      *
@@ -248,24 +233,6 @@ final class ManagedEventListReportTest extends EventsTestCase
     private function rows(TestResponse $response): array
     {
         return array_map(static fn (array $row): array => array_column((array) $row['cells'], 'value', 'column'), array_values((array) $response->json('result.rows')));
-    }
-
-    /**
-     * A key made through the operation by an admin who holds what it is given and may give it.
-     *
-     * @param  list<Permission>  $permissions  What it is given.
-     * @return array<string, string> The header that names it.
-     */
-    private function key(array $permissions): array
-    {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
-        $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
-            'name' => 'Key '.$this->ids->next()->value,
-            'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
-            'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
-        ], $admin)->assertStatus(201)->json('key');
-
-        return ['MH-Integration-Key' => (string) $key];
     }
 
     /**

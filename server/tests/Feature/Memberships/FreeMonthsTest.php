@@ -6,7 +6,6 @@ namespace Tests\Feature\Memberships;
 
 use App\Contracts\Memberships\FreeMonths;
 use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
@@ -316,22 +315,6 @@ final class FreeMonthsTest extends LedgerTestCase
         [, $token] = $this->signedInWithPersonalToken(self::ADMIN, $person);
         $byToken = (string) $this->giveMonths($membership, 1, $token)->assertStatus(201)->json('id');
         $this->assertSame([$person->id, null], [$this->stored(FreeMonthGrant::class)->where('public_id', $byToken)->sole()->given_by_person_id, $this->stored(FreeMonthGrant::class)->where('public_id', $byToken)->sole()->given_by_integration_key_id]);
-    }
-
-    public function test_a_merge_moves_who_gave_and_who_took_back_a_grant_to_the_person_kept(): void
-    {
-        $membership = $this->fixture->inGoodStanding();
-        $kept = $this->people->person();
-        $merged = $this->people->person();
-        $grants = $this->app->make(FreeMonthService::class);
-        $grant = $grants->give($membership, 1, self::REASON, ActedBy::person($merged), null);
-        $this->assertInstanceOf(FreeMonthGrant::class, $grant);
-        $this->assertInstanceOf(FreeMonthGrant::class, $grants->takeBack($grant, ActedBy::person($merged)));
-
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
-
-        $row = $this->stored(FreeMonthGrant::class)->whereKey($grant->id)->sole();
-        $this->assertSame([$kept->id, $kept->id], [$row->given_by_person_id, $row->taken_back_by_person_id]);
     }
 
     public function test_the_statements_of_a_memberships_read_and_of_a_page_of_memberships_do_not_grow_with_their_grants(): void

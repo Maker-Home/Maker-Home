@@ -29,8 +29,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Billing\BillingTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\Api\GuardedWrites;
-use Tests\Support\IntegrationKeys\KeyActorChecks;
-use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Memberships\ShownPlanChange;
 
 /**
@@ -39,8 +37,8 @@ use Tests\Support\Memberships\ShownPlanChange;
  * clearing take the membership's, a change of a plan takes the plan's, and a change of a membership's plan
  * takes the membership's. Each is refused without it and from a tag another's change moved past, with nothing
  * written and no audit entry, and taken from the current one, answering the record with its new tag. A weak
- * tag and `*` are refused as malformed, and a personal token and an integration key are held to it as a
- * person is. Fields worked out from other records, the holder's name and the days paid, leave the tag.
+ * tag and `*` are refused as malformed. Fields worked out from other records, the holder's name and the days
+ * paid, leave the tag.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -79,16 +77,6 @@ final class MembershipTagsTest extends BillingTestCase
         [$admin, $as] = $this->signedIn(self::ADMIN);
 
         $this->assertWeakAndAnyRefused($this->writes($admin)['cancelMembership'], $as);
-    }
-
-    public function test_a_personal_token_and_an_integration_key_are_held_to_the_tag_as_a_person_is(): void
-    {
-        [$admin] = $this->signedIn(self::ADMIN);
-        [, $token] = $this->signedInWithPersonalToken(self::ADMIN, KeyActorChecks::withFactor($this->app, $this->people));
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, self::ADMIN));
-
-        $this->assertGuardedFor($this->writes($admin)['cancelMembership'], $token, 'A personal token');
-        $this->assertGuardedFor($this->writes($admin)['endMembership'], $key, 'An integration key');
     }
 
     public function test_a_change_of_plan_is_refused_from_a_stale_tag_with_nothing_charged_and_taken_from_the_current_one(): void

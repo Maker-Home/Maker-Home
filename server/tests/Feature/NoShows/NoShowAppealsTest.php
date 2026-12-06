@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NoShows;
 
-use App\Contracts\People\PersonMerger;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Queues\QueueRecordType;
 use App\Models\NoShows\NoShowAppeal;
@@ -29,13 +28,13 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * Appeals of no-shows, one test for each behavior (docs/design.md EVT-22): the person appeals once, while
- * the no-show counts and appeals of it are open, and each refusal says why in its own words; the appeal is
+ * Appeals of no-shows, one test for each behavior (docs/design.md EVT-22): the person appeals once, while the
+ * no-show counts and appeals of it are open, and each refusal says why in its own words; the appeal is
  * announced without its words, waits in the queue, and lifts nothing; its status follows the excuse, the
  * block's early end, a decline and a check-in made afterwards; the granted and declined notices go to the
- * person and a guardian once; the registration and the person's history carry the appeal; a repeat with
- * the same key answers the first; a merge moves who declined one; the record passes the census and the
- * database holds its rules; and while its migration is pending nobody appeals and nothing of one is read.
+ * person and a guardian once; the registration and the person's history carry the appeal; the record passes
+ * the census and the database holds its rules; and while its migration is pending nobody appeals and nothing
+ * of one is read.
  *
  * Its longer tests take seconds, so they are in the group slow, which the default run leaves out and a
  * landing runs: `mh test phpunit integration --group slow`.
@@ -182,15 +181,6 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
         $this->assertStringNotContainsString('Nothing on record', implode(' ', $told[0][1]), 'The person is not told why.');
     }
 
-    public function test_a_repeat_with_the_same_key_answers_the_first_appeal(): void
-    {
-        [$person, $missed] = $this->missedOne();
-        [, $own] = $this->signedIn(person: $person);
-        $first = $this->appeal($missed, $own, 'appeal-'.$missed->public_id)->assertStatus(201);
-        $this->appeal($missed, $own, 'appeal-'.$missed->public_id)->assertStatus(201)->assertJsonPath('id', $first->json('id'));
-        $this->assertSame(1, DB::table('hook_outbox')->where('name', 'noShow.appealed')->whereRaw("ids->>'eventRegistrationId' = ?", [$missed->public_id])->count());
-    }
-
     #[Group('slow')]
     public function test_the_registration_and_the_history_carry_the_appeal_in_the_same_statements_however_long_the_history(): void
     {
@@ -234,25 +224,6 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
                 DB::rollBack();
             }
         }
-    }
-
-    public function test_a_merge_moves_who_declined_an_appeal(): void
-    {
-        [$person, $missed] = $this->missedOne();
-        $this->appeal($missed, $this->signedIn(person: $person)[1])->assertStatus(201);
-        $admin = $this->people->person();
-        $this->declineAppeal($this->appealOf($missed), $this->decider($admin))->assertStatus(200);
-        $kept = $this->people->person();
-        DB::transaction(function () use ($kept, $admin): void {
-            $stored = $this->stored(Person::class)->whereKey($kept->id)->sole();
-            $stored->fill(['date_of_birth' => $this->stored(Person::class)->whereKey($admin->id)->sole()->date_of_birth]);
-            $stored->save();
-        });
-
-        $merged = $this->app->make(PersonMerger::class)->merge($kept, $admin, $admin);
-
-        $this->assertInstanceOf(Person::class, $merged, $merged instanceof Refusal ? $merged->devMessage : '');
-        $this->assertSame($kept->id, $this->appealOf($missed)->declined_by_person_id);
     }
 
     #[Group('slow')]

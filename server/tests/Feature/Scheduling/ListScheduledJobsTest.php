@@ -119,23 +119,6 @@ final class ListScheduledJobsTest extends JobsTestCase
         $this->assertSame($this->allItems($as), $paged);
     }
 
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobView);
-
-        $this->callOperation('GET', '/api/v1/scheduledJobs?builtIn=true', headers: $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['builtIn']]]);
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [, $plain] = $this->person();
-
-        $this->callOperation('GET', '/api/v1/scheduledJobs')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('GET', '/api/v1/scheduledJobs', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
-
     /**
      * Every item, read a page at a time at the largest page.
      *

@@ -29,13 +29,12 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * What a reader reads (docs/design.md ACC-24, HW-5, SEC-59, API-22, AUD-1): `PUT
- * /hardware/{hardwareId}/credentialTypes` sets the whole list, one to four types each once, behind a
- * recent reauthentication, and the same types in another order write nothing; `addHardware` takes the
- * list or starts from the type's own. A caller without the permission, a steward outside their area, a
- * retired piece and a field out of shape are refused. An integration key given the permission sets it and
- * is the audit entry's actor; a personal token and the frontend's key beside a person's token act as the
- * person. Until the migration that keeps the list has run, a piece is added with none chosen and a choice
- * is refused as unavailable.
+ * /hardware/{hardwareId}/credentialTypes` sets the whole list, one to four types each once, behind a recent
+ * reauthentication, and the same types in another order write nothing; `addHardware` takes the list or starts
+ * from the type's own. A caller without the permission, a steward outside their area, a retired piece and a
+ * field out of shape are refused. An integration key given the permission sets it and is the audit entry's
+ * actor. Until the migration that keeps the list has run, a piece is added with none chosen and a choice is
+ * refused as unavailable.
  */
 final class HardwareCredentialTypesTest extends KeyActsTestCase
 {
@@ -136,19 +135,6 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
         $this->assertSame(['badge', 'accessCard'], $piece->credential_types);
     }
 
-    public function test_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_act_as_the_person(): void
-    {
-        [, $as] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareReleaseEdit, Permission::AccessHardwareReleaseDelete, Permission::AccessHardwareView]);
-        $pieceId = (string) $this->add($as)->json('id');
-        [$owner, $token] = $this->withPersonalToken([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareReleaseEdit, Permission::AccessHardwareReleaseDelete, Permission::AccessHardwareView]);
-        [$beside, $besideHeaders] = $this->besideFrontendKey([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareReleaseEdit, Permission::AccessHardwareReleaseDelete, Permission::AccessHardwareView]);
-
-        $this->set($pieceId, ['accessCard'], $token)->assertStatus(200);
-        $this->assertSame([$owner->public_id, null], $this->newestActor($pieceId));
-        $this->set($pieceId, ['badge'], $besideHeaders)->assertStatus(200);
-        $this->assertSame([$beside->public_id, null], $this->newestActor($pieceId));
-    }
-
     public function test_while_the_column_is_pending_a_piece_is_added_with_none_chosen_and_a_choice_is_unavailable(): void
     {
         [, $as] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareReleaseEdit, Permission::AccessHardwareReleaseDelete, Permission::AccessHardwareView]);
@@ -220,20 +206,6 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
     private function updates(string $pieceId): int
     {
         return DB::table('audit_entries')->where('record_type', 'hardware')->where('record_public_id', $pieceId)->where('action', 'updated')->count();
-    }
-
-    /**
-     * Who the newest audit entry of a piece names: the person and the key.
-     *
-     * @param  string  $pieceId  The piece's id.
-     * @return array{0: mixed, 1: mixed}
-     */
-    private function newestActor(string $pieceId): array
-    {
-        $entry = DB::table('audit_entries')->where('record_public_id', $pieceId)->orderByDesc('sequence')->first();
-        $this->assertNotNull($entry);
-
-        return [$entry->actor_person_id, $entry->actor_integration_key_id];
     }
 
     /**

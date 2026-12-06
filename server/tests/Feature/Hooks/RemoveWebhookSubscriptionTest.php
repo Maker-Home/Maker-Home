@@ -63,23 +63,4 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         $this->assertSame($missing->getContent(), $notTheirs->getContent());
         $this->assertNull(DB::table('webhook_subscriptions')->where('public_id', $id)->value('removed_at'));
     }
-
-    public function test_an_undeclared_input_field_is_refused(): void
-    {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
-        [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
-
-        $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id.'?reason=done', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
-    }
-
-    public function test_the_operation_refuses_what_its_declarations_refuse(): void
-    {
-        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
-        [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
-        [$plainId, $plain] = $this->person();
-        $this->permissions->reach($plainId, $id);
-
-        $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id)->assertStatus(401);
-        $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
 }

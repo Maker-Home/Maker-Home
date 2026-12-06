@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Areas;
 
-use App\Contracts\People\PersonMerger;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area as CatalogueArea;
 use App\Enums\Catalogue\Reauthentication;
@@ -180,18 +179,6 @@ final class OutOfServiceTest extends AreasTestCase
         $this->assertSame([$tool->id, null], [$atTool->tool_id, $atTool->area_id]);
         $this->assertSame([null, $area->id], [$atArea->tool_id, $atArea->area_id]);
         $this->assertSame([$tool->id, null], [$atTool->fresh()?->tool_id, $atTool->fresh()?->area_id], 'The earlier row still names the tool.');
-    }
-
-    public function test_a_merge_moves_who_marked_a_tool_to_the_person_kept(): void
-    {
-        $merged = $this->manager();
-        $toolId = $this->tool($merged['headers']);
-        $this->callOperationFromRead('POST', '/api/v1/tools/'.$toolId.'/takeOutOfService', ['reason' => 'Belt off'], $merged['headers'])->assertStatus(200);
-        $kept = $this->app->make(PersonFixture::class)->person();
-
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged['person'], $merged['person']));
-
-        $this->assertSame($kept->id, $this->stored(Tool::class)->where('public_id', $toolId)->firstOrFail()->out_of_service_by_person_id);
     }
 
     /**

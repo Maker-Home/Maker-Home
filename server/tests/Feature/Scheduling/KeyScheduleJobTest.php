@@ -11,7 +11,6 @@ use App\Http\Requests\PagedListRequest;
 use App\Models\Scheduling\ScheduledJob;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Scheduling\ScheduledJobRunner;
-use App\Services\Scheduling\ScheduledJobs;
 use App\Support\IntegrationKeys\MadeKey;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -22,12 +21,9 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * An integration key schedules a job (docs/design.md OPS-12, AUD-4, API-22, AUD-1): a key given the
- * permission to schedule jobs puts one on the schedule, and the row names the key and no person, with
- * the key as its audit entry's actor; the job's runs are the system's for nobody, with the job as their
- * cause. The key is given only to a reader who may see integration keys. A key without the permission is
- * refused. A person's row names the person, and so does one by a personal token and one by the frontend's
- * key beside a person's token. Until the migration that keeps the key has run, a key is refused and a
- * person's row is taken. The check holds a row to one who scheduled it.
+ * permission to schedule jobs puts one on the schedule, and the row names the key and no person, with the key
+ * as its audit entry's actor; the job's runs are the system's for nobody, with the job as their cause. The
+ * key is given only to a reader who may see integration keys. The check holds a row to one who scheduled it.
  */
 final class KeyScheduleJobTest extends KeyActsTestCase
 {
@@ -64,43 +60,6 @@ final class KeyScheduleJobTest extends KeyActsTestCase
 
         $this->assertSame($made->key->public_id, $this->listed($id, $seeing)['scheduledByIntegrationKey']['id'] ?? null);
         $this->assertSame($made->key->public_id, $this->listed($id, $unseeing)['scheduledByIntegrationKey']['id'] ?? null, 'A caller who may not read keys is given the key that scheduled it.');
-    }
-
-    public function test_a_key_without_the_permission_is_refused_and_nothing_is_scheduled(): void
-    {
-        $made = $this->key([Permission::SystemScheduledJobView]);
-
-        $this->schedule(KeysAlone::headers($made))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-
-        $this->assertSame(0, $this->stored(ScheduledJob::class)->where('scheduled_by_integration_key_id', $made->key->id)->count());
-    }
-
-    public function test_a_person_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_name_the_person(): void
-    {
-        [$admin, $as] = $this->signedIn([Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete]);
-        [$owner, $token] = $this->withPersonalToken([Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete]);
-        [$beside, $besideHeaders] = $this->besideFrontendKey([Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete]);
-
-        $byPerson = (string) $this->schedule($as)->assertStatus(201)->assertJsonPath('scheduledByPersonId', $admin->public_id)->json('id');
-        $byToken = (string) $this->schedule($token)->assertStatus(201)->json('id');
-        $byFrontend = (string) $this->schedule($besideHeaders)->assertStatus(201)->json('id');
-
-        $this->assertSame([$admin->public_id, null], $this->scheduledBy($byPerson));
-        $this->assertSame([$owner->public_id, null], $this->scheduledBy($byToken));
-        $this->assertSame([$beside->public_id, null], $this->scheduledBy($byFrontend));
-    }
-
-    public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_row_is_taken(): void
-    {
-        $made = $this->jobKey();
-        [$admin, $as] = $this->signedIn([Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete]);
-
-        $this->whileColumnIsPending('scheduled_jobs', 'scheduled_by_integration_key_id', [ScheduledJobs::class], function () use ($made, $as, $admin): void {
-            $this->assertUnavailable($this->schedule(KeysAlone::headers($made)));
-            $byPerson = (string) $this->schedule($as)->assertStatus(201)->json('id');
-
-            $this->assertSame($admin->public_id, $this->stored(ScheduledJob::class)->where('public_id', $byPerson)->sole()->scheduled_by_person);
-        });
     }
 
     public function test_the_check_holds_a_row_to_one_who_scheduled_it(): void
@@ -162,18 +121,5 @@ final class KeyScheduleJobTest extends KeyActsTestCase
             $cursor = is_string($next) ? $next : null;
         } while ($cursor !== null);
         $this->fail('The row is listed.');
-    }
-
-    /**
-     * Who a row records as having scheduled it: the person's public id and the key.
-     *
-     * @param  string  $id  The row's public id.
-     * @return array{0: ?string, 1: ?int}
-     */
-    private function scheduledBy(string $id): array
-    {
-        $row = $this->stored(ScheduledJob::class)->where('public_id', $id)->sole();
-
-        return [$row->scheduled_by_person, $row->scheduled_by_integration_key_id];
     }
 }

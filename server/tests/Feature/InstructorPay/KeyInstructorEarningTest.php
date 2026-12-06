@@ -4,17 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\InstructorPay;
 
-use App\Console\Commands\Test\FrontendCredentials;
 use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
 use App\Models\InstructorPay\InstructorEarning;
 use App\Models\InstructorPay\InstructorEarningApproval;
 use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
-use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\IntegrationKeys\MadeKey;
-use Database\Fixtures\FrontendFixture;
-use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -23,18 +19,16 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key approves a line of what an instructor earned and sets an instructor's figure for a
- * class (docs/design.md INS-5, API-22, PRM-14, AUD-1): a key given the permission to manage instructor pay
- * does each, and the approval, the correction and the approvals a set gives each name the key and no
- * person, with the key as their audit entries' actor. A repeat of an approval approves once, and a repeat
- * of a set answers the first and makes one correction. The key is given only to a reader who may see
- * integration keys. A key without the permission is refused and nothing is written. A person's act is
- * unchanged and names the person, and so does one by a personal token and one by the frontend's key beside
- * a person's token. The treasurer approves and sets their own lines as anyone's, so a key approves and sets
- * a line that pays its maker as any other. A line a key approved is paid and voided as one a person
- * approved. Until the migrations that keep the key have run, a key is refused and a person's act is
- * taken. A figure a key set stands when a fact changes after it, as one a person set does, and a line the
- * system works out names nobody. Money is at stake, so the clock is stopped and each protection has its test.
+ * An integration key approves a line of what an instructor earned and sets an instructor's figure for a class
+ * (docs/design.md INS-5, API-22, PRM-14, AUD-1): a key given the permission to manage instructor pay does
+ * each, and the approval, the correction and the approvals a set gives each name the key and no person, with
+ * the key as their audit entries' actor. A repeat of an approval approves once, and a repeat of a set answers
+ * the first and makes one correction. The key is given only to a reader who may see integration keys. A key
+ * without the permission is refused and nothing is written. The treasurer approves and sets their own lines
+ * as anyone's, so a key approves and sets a line that pays its maker as any other. A line a key approved is
+ * paid and voided as one a person approved. A figure a key set stands when a fact changes after it, as one a
+ * person set does, and a line the system works out names nobody. Money is at stake, so the clock is stopped
+ * and each protection has its test.
  */
 final class KeyInstructorEarningTest extends InstructorPaymentsTestCase
 {
@@ -125,32 +119,6 @@ final class KeyInstructorEarningTest extends InstructorPaymentsTestCase
         $this->assertSame(array_map($keysOf, $seen), array_map($keysOf, $this->linesListed($event, $unseeing)), 'A reader who may not read keys is given the same keys.');
     }
 
-    public function test_a_persons_act_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_record_the_person(): void
-    {
-        $this->freezeTime();
-        $teacher = $this->people->withSignIn();
-        [, $byPerson] = $this->taughtLine($teacher, approved: false);
-        [, $byToken] = $this->taughtLine($teacher, approved: false);
-        [$event, $byBoth] = $this->taughtLine($teacher, 5000, approved: false);
-        [$treasurer, $as] = $this->treasurer();
-        [$owner] = $this->treasurer();
-        [, $token] = $this->signedInWithPersonalToken(person: $owner);
-        $given = FrontendCredentials::fresh();
-        $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
-        [$beside, $besideAs] = $this->treasurer();
-
-        $this->approve($byPerson, $as)->assertStatus(200)->assertJsonPath('status', 'approved');
-        $this->approve($byToken, $token)->assertStatus(200);
-        $this->setTo($byBoth, 4000, [...$besideAs, 'MH-Integration-Key' => $given->frontendKey])->assertStatus(201);
-
-        $this->assertSame([$treasurer->id, null], $this->approvers($byPerson));
-        $this->assertSame([$owner->id, null], $this->approvers($byToken), 'A personal token approves as its person.');
-        $correction = $this->earningsOf($event)[$teacher->id][1];
-        $this->assertSame([$beside->id, null], [$correction->made_by_person_id, $correction->made_by_integration_key_id]);
-        $this->assertSame([$beside->id, null], $this->approvers($byBoth));
-        $this->assertSame([$beside->id, null], $this->approvers($correction));
-    }
-
     public function test_a_key_approves_and_sets_a_line_that_pays_its_maker_as_its_maker_does_and_any_other(): void
     {
         $this->freezeTime();
@@ -205,38 +173,6 @@ final class KeyInstructorEarningTest extends InstructorPaymentsTestCase
             $this->fail('The check refuses an approval by nobody.');
         } catch (QueryException $refused) {
             $this->assertStringContainsString('instructor_earning_approvals_one_approved_by', $refused->getMessage());
-        } finally {
-            DB::rollBack();
-        }
-    }
-
-    public function test_while_the_columns_are_pending_a_key_is_refused_and_a_persons_act_is_taken(): void
-    {
-        $this->freezeTime();
-        $teacher = $this->people->withSignIn();
-        [$event, $line] = $this->taughtLine($teacher, 5000, approved: false);
-        [, $other] = $this->taughtLine($teacher, 3000, approved: false);
-        $made = $this->payKey();
-        [$treasurer, $as] = $this->treasurer();
-        DB::beginTransaction();
-        try {
-            $this->app->make(MigrationWindow::class)->during(static function (): void {
-                DB::statement('ALTER TABLE instructor_earning_approvals DROP COLUMN approved_by_integration_key_id');
-                DB::statement('ALTER TABLE instructor_earnings DROP COLUMN made_by_integration_key_id');
-            });
-            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
-
-            $this->approve($line, KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
-                ->assertJsonPath('error.message', "You can't approve instructor pay with an integration key until the update finishes.");
-            $this->setTo($line, 4000, KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
-                ->assertJsonPath('error.message', "You can't change instructor pay with an integration key until the update finishes.");
-            $this->assertFalse($this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $line->id)->exists(), 'Nothing is approved.');
-            $this->assertCount(1, $this->earningsOf($event)[$teacher->id], 'Nothing is written.');
-
-            $this->approve($other, $as)->assertStatus(200)->assertJsonPath('status', 'approved');
-            $this->setTo($line, 4000, $as)->assertStatus(201)->assertJsonPath('status', 'approved');
-            $this->assertSame($treasurer->id, $this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $other->id)->sole()->approved_by_person_id);
-            $this->assertSame($treasurer->id, $this->earningsOf($event)[$teacher->id][1]->made_by_person_id);
         } finally {
             DB::rollBack();
         }
