@@ -68,7 +68,8 @@ use Tests\Support\MemoryLogger;
  * The queues this phase has facts for (docs/design.md QUE-3, LOG-5, INT-14, NTF-6, AGE-8, R40), each read
  * from what its part already records: an item comes when its fact holds and goes when it stops, and a
  * logged error or a plugin fault, which has no fact that changes, leaves the system faults queue by
- * age. A take ends with its item: when the same record comes back, it comes back untaken.
+ * age, unless a person resolves it first. An assignment ends with its item: when the same record comes
+ * back, it comes back unassigned.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -250,7 +251,7 @@ final class QueueFactsTest extends QueuesTestCase
         $this->assertNotContains($minor->public_id, array_map(static fn (QueueFact $fact): string => $fact->recordId->value, $reader->items()), 'Signed-in tokens end within the year, so the reader is asked directly.');
     }
 
-    public function test_a_young_person_whose_guardian_is_added_and_then_removed_comes_back_untaken(): void
+    public function test_an_assignment_made_before_the_items_fact_began_does_not_count_so_an_item_that_left_and_came_back_is_unassigned(): void
     {
         $manager = $this->manager();
         $worker = $this->worker();
@@ -258,7 +259,7 @@ final class QueueFactsTest extends QueuesTestCase
         $this->travelTo(CarbonImmutable::now()->startOfMinute());
         $minor = $this->minorWithoutGuardian(15);
         $this->travel(1)->minutes();
-        $this->callOperationFromRead('POST', '/api/v1/queues/guardianMissing/items/'.$minor->public_id.'/take', headers: $worker['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/queues/guardianMissing/items/'.$minor->public_id.'/assignee', ['personId' => $worker['person']->public_id], $worker['headers'])->assertStatus(200);
 
         $this->travel(1)->minutes();
         $guardian = $this->addGuardian($minor);
@@ -269,10 +270,10 @@ final class QueueFactsTest extends QueuesTestCase
 
         $this->assertArrayNotHasKey($minor->public_id, $left);
         $this->assertArrayHasKey($minor->public_id, $back);
-        $this->assertNull($back[$minor->public_id]['takenBy'], 'The take ended when the item left.');
+        $this->assertNull($back[$minor->public_id]['assignee'], 'The assignment ended when the item left.');
     }
 
-    public function test_a_quiet_key_is_an_item_until_it_calls_and_comes_back_untaken_when_it_goes_quiet_again(): void
+    public function test_a_quiet_key_is_an_item_until_it_calls_and_comes_back_unassigned_when_it_goes_quiet_again(): void
     {
         $manager = $this->manager();
         $worker = $this->signedIn();
@@ -288,40 +289,18 @@ final class QueueFactsTest extends QueuesTestCase
         $this->assertArrayNotHasKey($keyId, $this->itemsOf(QueueKey::GoneQuiet, $worker['headers']), 'Not quiet within its time.');
         $this->travel(3)->minutes();
         $quiet = $this->itemsOf(QueueKey::GoneQuiet, $worker['headers']);
-        $this->callOperationFromRead('POST', $item.'/take', headers: $worker['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', $item.'/assignee', ['personId' => $worker['person']->public_id], $worker['headers'])->assertStatus(200);
         $this->travel(1)->minutes();
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $key)->assertStatus(200);
         $heard = $this->itemsOf(QueueKey::GoneQuiet, $worker['headers']);
-        $this->callOperationFromRead('POST', $item.'/take', headers: $worker['headers'])->assertStatus(404);
+        $this->callOperationFromRead('DELETE', $item.'/assignee', headers: $worker['headers'])->assertStatus(404);
         $this->travel(12)->minutes();
         $again = $this->itemsOf(QueueKey::GoneQuiet, $worker['headers']);
 
         $this->assertSame(['type' => 'integrationKey', 'id' => $keyId], ApiTestCase::withoutTags($quiet[$keyId]['record'] ?? null));
         $this->assertArrayNotHasKey($keyId, $heard, 'It left when it called.');
         $this->assertArrayHasKey($keyId, $again);
-        $this->assertNull($again[$keyId]['takenBy'], 'The take ended when the item left.');
-    }
-
-    public function test_an_unreachable_person_who_comes_back_after_the_take_s_time_comes_back_untaken(): void
-    {
-        $manager = $this->manager();
-        $worker = $this->worker();
-        $this->giveQueue(QueueKey::Unreachable, [$worker['role']], $manager['headers']);
-        $person = $this->people->person();
-        $email = (string) (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_messages', true)->where('type', 'email')->value('value');
-        $chat = $this->transport(['carriesChat']);
-        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($email, NotWorkingReason::Bounced, null)));
-        $this->callOperationFromRead('POST', '/api/v1/queues/unreachable/items/'.$person->public_id.'/take', headers: $worker['headers'])->assertStatus(200);
-        $accounts = $this->app->make(ChatAccounts::class);
-        DB::transaction(fn (): mixed => $accounts->tie($person, $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
-
-        $this->travel(QueueSettingNames::DEFAULT_TAKE_SECONDS + 1)->seconds();
-        $this->assertTrue(DB::transaction(fn (): bool => $accounts->untie($person, $chat)));
-        $worker = [...$worker, ...$this->callers->admin($worker['person'])];
-        $back = $this->itemsOf(QueueKey::Unreachable, $worker['headers']);
-
-        $this->assertArrayHasKey($person->public_id, $back);
-        $this->assertNull($back[$person->public_id]['takenBy'], 'The old take has lapsed.');
+        $this->assertNull($again[$keyId]['assignee'], 'The assignment ended when the item left.');
     }
 
     public function test_guardian_missing_lists_members_only(): void
@@ -383,7 +362,7 @@ final class QueueFactsTest extends QueuesTestCase
 
         $this->travel(QueueSettingNames::DEFAULT_FAULT_HOURS + 1)->hours();
         $stillStale = $ids();
-        $staleItem = PublicId::fromText($line) instanceof PublicId ? $reader->find(PublicId::fromText($line)) : null;
+        $staleItem = self::about($reader->items(), $line);
         DB::beginTransaction();
         try {
             $now = CarbonImmutable::now()->toDateTimeImmutable();
@@ -412,11 +391,11 @@ final class QueueFactsTest extends QueuesTestCase
         $this->travel(StuckJobWatch::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
         $this->assertGreaterThanOrEqual(1, $this->app->make(StuckJobWatch::class)->check(), 'The watch reports it.');
         $this->travel(QueueSettingNames::DEFAULT_FAULT_HOURS + 1)->hours();
-        $stuck = $reader->find(PublicId::fromText($id) instanceof PublicId ? PublicId::fromText($id) : $this->ids->next());
+        $stuck = self::about($reader->items(), $id);
         $report = (string) DB::table('log_entries')->where('context', 'like', '%'.$id.'%')->where('level', 'error')->value('public_id');
         $items = array_map(static fn (QueueFact $fact): string => $fact->recordId->value, $reader->items());
         $held->delete();
-        $after = $reader->find(PublicId::fromText($id) instanceof PublicId ? PublicId::fromText($id) : $this->ids->next());
+        $after = self::about($reader->items(), $id);
 
         $this->assertSame(QueueRecordType::JobQueueItem, $stuck?->type, 'Still held, it is still a fault, past the hours an error stays.');
         $this->assertNotContains($report, $items, 'The watch\'s report is not a second item.');
@@ -466,7 +445,24 @@ final class QueueFactsTest extends QueuesTestCase
         $line = (string) DB::table('log_entries')->where('message', $failure->getMessage())->where('level', 'error')->value('public_id');
         $lineId = PublicId::fromText($line);
         $this->assertInstanceOf(PublicId::class, $lineId, 'The try is still in the log.');
-        $this->assertNull($reader->find($lineId), 'A try is not an item; the job is, once it fails for good.');
+        $this->assertNull(self::about($reader->items(), $lineId->value), 'A try is not an item; the job is, once it fails for good.');
+    }
+
+    /**
+     * Of some items, the one whose record, its newest occurrence's on a queue that counts repeats, has an id.
+     *
+     * @param  list<QueueFact>  $items  The items.
+     * @param  string  $recordId  The record's id.
+     */
+    private static function about(array $items, string $recordId): ?QueueFact
+    {
+        foreach ($items as $fact) {
+            if ($fact->recordId->value === $recordId) {
+                return $fact;
+            }
+        }
+
+        return null;
     }
 
     /**

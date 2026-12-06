@@ -35,7 +35,7 @@ final class QueueOperationsTest extends QueuesTestCase
         $this->assertSame('no-store', $firstSees->headers->get('Cache-Control'));
         $this->assertSame(['guardianMissing', 'goneQuiet'], array_column((array) $firstSees->json('items'), 'key'));
         $this->assertGreaterThanOrEqual(1, $firstSees->json('items.0.count'));
-        $this->assertSame(['key', 'etag', 'count', 'oldestSince'], array_keys((array) $firstSees->json('items.0')), 'A worker\'s list carries neither the queue\'s roles nor where it posts.');
+        $this->assertSame(['key', 'etag', 'count', 'oldestSince', 'resolvable'], array_keys((array) $firstSees->json('items.0')), 'A worker\'s list carries neither the queue\'s roles nor where it posts.');
         $this->assertSame(['goneQuiet'], array_column((array) $secondSees->json('items'), 'key'));
         $this->callOperation('GET', '/api/v1/queues/guardianMissing/items', headers: $second['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 

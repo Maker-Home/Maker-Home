@@ -230,6 +230,6 @@ final class SystemServiceProvider extends ServiceProvider
             $schedule->job(PostMissedAlerts::class)->everyMinute();
         });
 
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::SystemFaults, 'System faults', [QueueKey::SystemFaults->startingRole()], fn (): QueueReader => $this->app->make(SystemFaults::class)));
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::SystemFaults, 'System faults', [QueueKey::SystemFaults->startingRole()], fn (): QueueReader => $this->app->make(SystemFaults::class), resolvable: true));
     }
 }

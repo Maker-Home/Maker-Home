@@ -1519,8 +1519,8 @@ The document's page holds the editor, with Preview, which draws the text as it w
 
 ### W-62 An admin sits down to work
 1. They sign in with their second factor (W-107) and see their role's queues with a count on each.
-2. They open a queue, take an item so nobody else duplicates the work, and act on it. A take holds for a set time and is then free again, so an item is never stuck with someone who forgot it.
-3. The item leaves the queue when the fact behind it changes.
+2. They open a queue, a table of its items, assign an item to themself so nobody else duplicates the work, and act on it. Anyone who works the queue can reassign or unassign it.
+3. The item leaves the queue when the fact behind it changes. A system fault or a security event leaves when they resolve it, and comes back marked if it happens again.
 4. The admin's powers, the permissions held through a role or a certification, stay live for a set time after the second factor was last given, and for a shorter time when they sit idle. After that the sign-in is a member's: the portal goes on working, and using those permissions again asks for the second factor. A dialog asks for it over the page they are on, and on a right answer the page is shown or the form is sent, with no further press. Where the action also asks for a reauthentication, the one answer does both (W-108). A browser that is no longer signed in is shown the sign-in form, and is offered the form again afterwards.
 5. An action that asks for a reauthentication asks only where none stands: one that was given covers, for a set time, every other action that asks for one. The actions that change how a person signs in ask each time (W-108).
 

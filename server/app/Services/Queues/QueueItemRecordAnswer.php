@@ -15,8 +15,8 @@ use App\Support\Queues\QueueItemInPath;
 
 /**
  * An item of a queue as a row of its queue's list gives it to the caller, built again under the item's lock,
- * for the check of a take's or a give back's `If-Match` (docs/design.md API-26, QUE-2): the lock a take holds,
- * and the row {@see ListQueueItems} gives, since an item has no read of one. A caller without the list's
+ * for the check of the `If-Match` of an assignment, an unassignment or a resolution (docs/design.md API-26,
+ * QUE-2): the lock each holds, and the row {@see ListQueueItems} gives, since an item has no read of one. A caller without the list's
  * permission drew no version, and is asked no tag.
  */
 final readonly class QueueItemRecordAnswer implements PathRecordAnswer

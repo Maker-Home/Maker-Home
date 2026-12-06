@@ -56,6 +56,9 @@ final readonly class ListBars
     /** The first choice of a menu, which clears the filter. */
     public const string ANY = 'Any';
 
+    /** What a person's pill says of the signed-in person, where it offers them. */
+    public const string ME = 'Me';
+
     /** What a person's pill says of a person whose name cannot be read. */
     public const string UNKNOWN_PERSON = 'Unknown person';
 
@@ -511,8 +514,9 @@ final readonly class ListBars
     }
 
     /**
-     * A person's pill: its radios "Any" and, while it is set, the person chosen, by name; and "Find a
-     * person…", the search of the roll, drawn disabled for a person who may not list people.
+     * A person's pill: its radios "Any", "Me" where it offers it, its fixed choices, and, while it is set to
+     * another, the person chosen, by name; and "Find a person…", the search of the roll, drawn disabled for a
+     * person who may not list people.
      *
      * @param  ListFilter  $filter  The filter, of a person.
      * @param  ListQuery  $query  The list's query.
@@ -523,8 +527,20 @@ final readonly class ListBars
     {
         $value = $query->get($filter->field);
         $radios = [new BarChoice('', self::ANY, $value === null)];
-        $name = $value === null ? null : $this->personName($value);
-        if ($value !== null) {
+        $me = $filter->me ? $this->access->id() : null;
+        if ($me !== null) {
+            $radios[] = new BarChoice($me, self::ME, $value === $me);
+        }
+        foreach ($filter->choices as $choice => $label) {
+            $radios[] = new BarChoice((string) $choice, $label, $value === (string) $choice);
+        }
+        $name = match (true) {
+            $value === null => null,
+            $value === $me => self::ME,
+            isset($filter->choices[$value]) => $filter->choices[$value],
+            default => $this->personName($value),
+        };
+        if ($value !== null && $value !== $me && ! isset($filter->choices[$value])) {
             $radios[] = new BarChoice($value, (string) $name, true);
         }
         $find = new BarLink(

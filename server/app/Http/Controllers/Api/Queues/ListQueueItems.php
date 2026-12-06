@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Queues;
 
+use App\Enums\Queues\QueueItemSort;
 use App\Http\Requests\Queues\ListQueueItemsRequest;
 use App\Http\Resources\Queues\QueueItem;
 use App\Http\Resources\Queues\QueueItemList;
@@ -17,8 +18,9 @@ use App\Support\Refusal;
 
 /**
  * List the items of a queue (docs/design.md QUE-2, P6): each is there because of a fact, and leaves when
- * the fact changes; nobody ticks one off. The oldest first, a page at a time, only those taken or not
- * taken if asked, and only those the caller is given (R106).
+ * the fact changes, or, on the two queues whose items have no such fact, when a person resolves it. The
+ * oldest first, or the newest first where asked, a page at a time, only those assigned to one person or to
+ * nobody if asked, and only those the caller is given (R106).
  */
 final readonly class ListQueueItems
 {
@@ -36,14 +38,14 @@ final readonly class ListQueueItems
     /**
      * One page of the items.
      *
-     * @param  ListQueueItemsRequest  $request  The filter and the page.
+     * @param  ListQueueItemsRequest  $request  The filter, the order and the page.
      * @param  QueueInPath  $queueKey  The queue the path named.
      * @return QueueItemList|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
     public function __invoke(ListQueueItemsRequest $request, QueueInPath $queueKey): QueueItemList|Refusal
     {
         $caller = Caller::of($request);
-        $page = $this->items->page($queueKey, $request->taken(), $request->page(), $this->given->itemsGiven($caller, $queueKey->declaration->key));
+        $page = $this->items->page($queueKey, $request->assigneeId(), $request->sort() === QueueItemSort::SinceDescending, $request->page(), $this->given->itemsGiven($caller, $queueKey->declaration->key));
         if ($page instanceof Refusal) {
             return $page;
         }

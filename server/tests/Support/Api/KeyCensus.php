@@ -28,21 +28,19 @@ final class KeyCensus
         ['createEventWalkInCode', 'app/Http/Controllers/Api/Registrations/CreateEventWalkInCode.php', 'fact'],
         ['readCurrentToken', 'app/Http/Controllers/Api/SignIn/ReadCurrentToken.php', 'fact'],
         ['registerForEvent', 'app/Http/Controllers/Api/Registrations/RegisterForEvent.php', 'fact'],
-        ['releaseQueueItem', 'app/Services/People/CallingPerson.php', 'fact'],
         ['requestEventChange', 'app/Http/Controllers/Api/EventChangeRequests/RequestEventChange.php', 'fact'],
         ['requestReauthentication', 'app/Http/Controllers/Api/SignIn/RequestReauthentication.php', 'fact'],
         ['revokeCurrentToken', 'app/Http/Controllers/Api/SignIn/RevokeCurrentToken.php', 'fact'],
         ['scheduleClass', 'app/Http/Controllers/Api/Events/ScheduleClass.php', 'fact'],
         ['signAgreement', 'app/Http/Controllers/Api/Agreements/SignAgreement.php', 'fact'],
         ['takeItem', 'app/Http/Controllers/Api/RecurringItems/TakeItem.php', 'fact'],
-        ['takeQueueItem', 'app/Services/People/CallingPerson.php', 'fact'],
         ['withdrawEventChangeRequest', 'app/Http/Controllers/Api/EventChangeRequests/WithdrawEventChangeRequest.php', 'fact'],
         ['withdrawInstructorApplication', 'app/Http/Controllers/Api/InstructorApplications/WithdrawInstructorApplication.php', 'fact'],
         ['withdrawTeachingOffer', 'app/Http/Controllers/Api/TeachingOffers/WithdrawTeachingOffer.php', 'fact'],
     ];
 
     /** @var array<string, int> The most rows of each type the table may hold: as many as it held when it was written. */
-    public const array LIMITS = ['C2' => 0, 'D' => 0, 'fact' => 17];
+    public const array LIMITS = ['C2' => 0, 'D' => 0, 'fact' => 15];
 
     /**
      * The operations that do not yet serve a key alone, each once.

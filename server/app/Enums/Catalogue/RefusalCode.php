@@ -149,10 +149,16 @@ enum RefusalCode: string
     case NotSchedulable = 'notSchedulable';
 
     /**
-     * Another holds what was asked for: an item of a queue another person has taken (QUE-2), a tablet in
-     * use at another class (HW-11), or hardware that already has a working key (HW-4).
+     * Another holds what was asked for: a tablet in use at another class (HW-11), or hardware that already
+     * has a working key (HW-4).
      */
     case TakenByAnother = 'takenByAnother';
+
+    /** The person a queue item is assigned to holds none of the queue's roles, or is suspended (QUE-2). */
+    case PersonDoesNotWorkQueue = 'personDoesNotWorkQueue';
+
+    /** The queue's items leave when their fact changes, so none is resolved by a person (QUE-2). */
+    case QueueItemLeavesByFact = 'queueItemLeavesByFact';
 
     /** Only a failed item is tried again or given up. */
     case NotFailed = 'notFailed';
@@ -1121,6 +1127,8 @@ enum RefusalCode: string
             self::NotStructured,
             self::OwnAddress,
             self::OwnRecord,
+            self::PersonDoesNotWorkQueue,
+            self::QueueItemLeavesByFact,
             self::DateOfBirthOnRecord,
             self::EndOnlyEarlier,
             self::ChatTransportOff,

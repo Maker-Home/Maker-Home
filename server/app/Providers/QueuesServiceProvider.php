@@ -81,7 +81,6 @@ final class QueuesServiceProvider extends ServiceProvider
             $settings->declare($declaration);
         }
         $this->app->make(SettingChecks::class)->add(QueueSettingNames::FAULT_HOURS, SettingChecks::atLeast(1));
-        $this->app->make(SettingChecks::class)->add(QueueSettingNames::TAKE_SECONDS, SettingChecks::atLeast(1));
         $this->app->make(SettingChecks::class)->add(QueueSettingNames::POSTS_PER_RUN, SettingChecks::atLeast(1));
 
         $this->app->make(PathParameterSchemas::class)->declare('queueKey', 'The queue\'s key.', enum: QueueKey::class);

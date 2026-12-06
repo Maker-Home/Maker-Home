@@ -38,6 +38,7 @@ final class PathCensus
         '/lineTypes/*/taxClass' => ['PUT'],
         '/agreementSignatures/*/scan' => ['PUT'],
         '/purchases/*/discountCode' => ['PUT', 'DELETE'],
+        '/queues/*/items/*/assignee' => ['PUT', 'DELETE'],
         '/purchases/*/donation' => ['PUT', 'DELETE'],
         '/addressSubscriptions' => ['PUT'],
         // Switched off with the website directory's routes (routes/api/personProfile.php).
@@ -142,6 +143,7 @@ final class PathCensus
         'addTaxRate' => PartType::Fact,
         'clearHardwareLocation' => PartType::Fact,
         'clearIntegrationKeyAllowedNetworks' => PartType::Fact,
+        'clearQueueItemAssignee' => PartType::Fact,
         'clearRegistrationCompletion' => PartType::Fact,
         'clearRegistrationNoShow' => PartType::Fact,
         'removeCoursePicture' => PartType::Picture,
@@ -149,5 +151,6 @@ final class PathCensus
         'removeEventPicture' => PartType::Picture,
         'removeItemPicture' => PartType::Picture,
         'removePersonPhoto' => PartType::Picture,
+        'setQueueItemAssignee' => PartType::Fact,
     ];
 }

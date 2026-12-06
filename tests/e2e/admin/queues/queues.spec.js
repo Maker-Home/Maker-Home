@@ -1,8 +1,7 @@
-// A queue's items (docs/design.md QUE-2), on a desktop: taking an item, taking it again to keep it,
-// adding a note and letting it go, each read back from the items as they were redrawn in place and from
-// the API's answer behind it, with a notice; a mark set on the window survives every press, so the page
-// was not loaded again (docs/codingStandards.md, Pages; public/assets/parts.js); and a queue's settings
-// (QUE-3, QUE-4) changed and put back.
+// A queue's items (docs/design.md QUE-2), on a desktop, as one table: an item is assigned to the admin,
+// given a note in the modal and unassigned, each read back from the rows as they were redrawn in place;
+// a mark set on the window survives every press, so the page was not loaded again (docs/codingStandards.md,
+// Pages; public/assets/parts.js); and a queue's settings (QUE-3, QUE-4) changed and put back.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
@@ -12,43 +11,33 @@ import { ownWord, signInAsAdmin } from '../adminSession.js';
 /** The admin these screens are for: one who holds a role at the top level of every area. */
 const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 
-test('an item is taken, given a note and let go', async ({ page, request }) => {
+test('an item is assigned, given a note and unassigned', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     const name = ownWord('Young');
     await runFixture(request, 'adminScreens', 'minorWithoutGuardian', { name });
 
-    const notice = (words) => page.getByTestId('notice').filter({ hasText: words });
     const notLoaded = () => page.evaluate(() => window.mhNotLoaded === true);
-    await openPage(page, '/admin/queues/guardianMissing?taken=no');
+    const row = () => page.getByTestId('queueItem').filter({ hasText: name });
+    await openPage(page, '/admin/queues/guardianMissing?sort=-since');
     await page.evaluate(() => {
         window.mhNotLoaded = true;
     });
-    let item = page.getByTestId('queueItem').filter({ hasText: name });
-    await item.getByRole('button', { name: 'Take it' }).click();
-    await expect(notice('The item is yours.')).toBeVisible();
+    await row().getByText('More').click();
+    await row().getByTestId('assignToMe').click();
+    await expect(row().getByTestId('assignee')).not.toContainText('Unassigned');
     expect(await notLoaded(), 'no load of the page').toBe(true);
 
-    await openPage(page, '/admin/queues/guardianMissing?taken=yes');
-    await page.evaluate(() => {
-        window.mhNotLoaded = true;
-    });
-    item = page.getByTestId('queueItem').filter({ hasText: name });
-    await expect(item.getByTestId('takenBy')).not.toHaveText('Nobody');
-    await item.getByRole('button', { name: 'Keep it' }).click();
-    await expect(notice('The item is yours.')).toBeVisible();
-    item = page.getByTestId('queueItem').filter({ hasText: name });
-    await expect(item.getByTestId('takeLapses')).toBeVisible();
-    await item.getByLabel('Add a note').fill('Called the family.');
-    await item.getByRole('button', { name: 'Add the note' }).click();
-    await expect(notice('The note was added.')).toBeVisible();
-    item = page.getByTestId('queueItem').filter({ hasText: name });
-    await expect(item.getByTestId('notes')).toContainText('Called the family.');
+    await row().getByTestId('notesLink').click();
+    const dialog = page.getByRole('dialog', { name: 'Notes' });
+    await dialog.getByLabel('Add a note').fill('Called the family.');
+    await dialog.getByRole('button', { name: 'Add' }).click();
+    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Note added');
+    await expect(row().getByTestId('notesLink')).toHaveText('1 note');
 
-    await item.getByRole('button', { name: 'Let it go' }).click();
-    await expect(notice('You let go of the item.')).toBeVisible();
+    await row().getByText('More').click();
+    await row().getByTestId('unassign').click();
+    await expect(row().getByTestId('assignee')).toContainText('Unassigned');
     expect(await notLoaded(), 'no load of the page').toBe(true);
-    await openPage(page, '/admin/queues/guardianMissing?taken=no');
-    await expect(page.getByTestId('queueItem').filter({ hasText: name }).getByTestId('takenBy')).toHaveText('Nobody');
 });
 
 test('a queue\'s settings are changed from the list of queues and put back', async ({ page, request }) => {

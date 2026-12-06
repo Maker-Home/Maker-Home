@@ -220,16 +220,16 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     public function test_the_queues_item_names_the_appeal_and_leads_to_its_page(): void
     {
         $this->holding(...self::EVERY);
-        $item = ['queueKey' => 'noShows', 'since' => self::at('-1 day'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null];
+        $item = ['queueKey' => 'noShows', 'since' => self::at('-1 day'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null];
         $this->api->answer('GET', '/api/v1/queues/noShows/items', 200, A::list([
             ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'record' => ['type' => 'noShowAppeal', 'id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"'], 'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], ...$item],
             ['id' => 'AppealAppealAppealAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"', 'record' => ['type' => 'noShowAppeal', 'id' => 'AppealAppealAppealAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"'], 'person' => null, ...$item],
         ]));
-        $this->api->answer('GET', '/api/v1/queues', 200, A::list([['key' => 'noShows', 'etag' => '"r13460c75bb3959d0c3e76e83242dfac0"', 'count' => 2, 'oldestSince' => null]]));
+        $this->api->answer('GET', '/api/v1/queues', 200, A::list([['key' => 'noShows', 'etag' => '"r13460c75bb3959d0c3e76e83242dfac0"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false]]));
 
         $this->get('/admin/queues/noShows')->assertOk()->assertSeeInOrder(['Sample Appealing',
-            'href="http://localhost'.self::PAGE.'" data-testid="itemLeadsTo">The appeal</a>', 'id="item-AppealAppealAppealAp02"', 'Appeal',
-            'href="http://localhost/admin/noShows/appeals/AppealAppealAppealAp02" data-testid="itemLeadsTo">The appeal</a>'], false);
+            'href="http://localhost'.self::PAGE.'" data-testid="itemLeadsTo">The appeal</a>', 'id="item-AppealAppealAppealAp02"',
+            'href="http://localhost/admin/noShows/appeals/AppealAppealAppealAp02" data-testid="itemLeadsTo">Appeal</a>'], false);
     }
 
     public function test_back_alone_says_where_it_leads_to_the_block_the_person_or_the_page_it_was_opened_from(): void

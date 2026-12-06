@@ -121,7 +121,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_a_person_who_may_not_manage_queues_is_not_offered_them(): void
     {
-        $this->holding(PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineRelease, PermissionKey::SystemQueueItemMineTake, PermissionKey::SystemQueueItemMineView);
+        $this->holding(PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineResolve, PermissionKey::SystemQueueItemMineView);
         $this->api->answer('GET', '/api/v1/queues/securityEvents/items', 200, self::page([]));
 
         $this->get('/admin/queues/securityEvents')->assertOk()->assertDontSee('href="http://localhost/admin/queues/securityEvents/settings"', false)
@@ -130,7 +130,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_a_queues_settings_show_its_roles_ticked_and_where_it_posts_and_are_linked_from_the_queue(): void
     {
-        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineRelease, PermissionKey::SystemQueueItemMineTake, PermissionKey::SystemQueueItemMineView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineResolve, PermissionKey::SystemQueueItemMineView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView);
         $this->api->answer('GET', '/api/v1/queues/securityEvents/items', 200, self::page([]));
         $this->api->answer('GET', self::QUEUE, 200, self::queue([self::BOARD], 'dailySummary', [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts']]));
         $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers'), self::role(self::BOARD, 'Board')]));
@@ -239,7 +239,7 @@ final class QueueSettingsTest extends AdminTestCase
 
     public function test_a_save_in_the_modal_closes_into_the_page_it_was_opened_from_redrawn(): void
     {
-        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineRelease, PermissionKey::SystemQueueItemMineTake, PermissionKey::SystemQueueItemMineView);
+        $this->holding(PermissionKey::SystemQueueEdit, PermissionKey::SystemQueueView, PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineResolve, PermissionKey::SystemQueueItemMineView);
         foreach (self::queueKeys() as $key) {
             $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue([self::BOARD], 'none', [], $key));
         }
@@ -251,8 +251,8 @@ final class QueueSettingsTest extends AdminTestCase
         $this->call('POST', '/admin/queues/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://localhost/admin/queues'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/queues');
         $list = (string) $this->get('/admin/queues', InPlace::read(ListQueueSettings::LIST))->assertOk()->getContent();
-        $this->call('POST', '/admin/queues/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://localhost/admin/queues/securityEvents?taken=no'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/queues/securityEvents?taken=no');
+        $this->call('POST', '/admin/queues/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://localhost/admin/queues/securityEvents?assigneeId=none'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/queues/securityEvents?assigneeId=none');
         $this->call('POST', '/admin/queues/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://elsewhere.example/admin/queues'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/queues/securityEvents/settings');
 
@@ -362,7 +362,7 @@ final class QueueSettingsTest extends AdminTestCase
      */
     private static function queue(array $roleIds, string $mode, array $places, string $key = 'securityEvents'): array
     {
-        return ['key' => $key, 'etag' => '"r786e5442713de84194eb5106e2c2ca3e"', 'count' => 0, 'oldestSince' => null, 'roleIds' => $roleIds, 'posting' => ['mode' => $mode, 'sharedPlaces' => $places]];
+        return ['key' => $key, 'etag' => '"r786e5442713de84194eb5106e2c2ca3e"', 'count' => 0, 'oldestSince' => null, 'resolvable' => false, 'roleIds' => $roleIds, 'posting' => ['mode' => $mode, 'sharedPlaces' => $places]];
     }
 
     /**

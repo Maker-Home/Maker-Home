@@ -13,7 +13,7 @@ use Tests\Support\Api\GuardedWrites;
 
 /**
  * The writes of a queue and of its items take their tag (docs/design.md API-26, QUE-2, QUE-3), the clock
- * stopped: changing a queue's settings takes the queue's tag, and taking an item and giving it back take the
+ * stopped: changing a queue's settings takes the queue's tag, and assigning an item and unassigning it take the
  * tag of the item's row, since an item has no read of one. Each is refused without the tag, and from a tag
  * another change moved past, with nothing written, and taken from the current one, answering the record with
  * its new tag. How many items a queue holds is worked out at each read, so a new item leaves its tag.
@@ -49,25 +49,25 @@ final class QueueTagsTest extends QueuesTestCase
         }
     }
 
-    public function test_a_take_and_a_give_back_are_refused_without_the_items_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
+    public function test_an_assignment_and_an_unassignment_are_refused_without_the_items_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
     {
         $worker = $this->worker();
         $this->giveQueue(QueueKey::GuardianMissing, [$worker['role']], $this->manager()['headers']);
         $list = '/api/v1/queues/'.QueueKey::GuardianMissing->value.'/items';
         $item = fn (): string => $list.'/'.$this->minorWithoutGuardian()->public_id;
-        $taken = function () use ($item, $worker): string {
+        $assigned = function () use ($item, $worker): string {
             $read = $item();
-            $this->callOperationFromRead('POST', $read.'/take', headers: $worker['headers'])->assertStatus(200);
+            $this->callOperationFromRead('PUT', $read.'/assignee', ['personId' => $worker['person']->public_id], $worker['headers'])->assertStatus(200);
 
             return $read;
         };
         $noted = function (string $read) use ($worker): void {
             $this->callOperation('POST', $read.'/notes', ['text' => 'Called the family.'], $worker['headers'])->assertStatus(201);
         };
-        $stored = static fn (string $read): array => DB::table('queue_item_takes')->where('record_reference', basename($read))->get()->map(static fn (object $row): array => (array) $row)->all();
+        $stored = static fn (string $read): array => DB::table('queue_item_assignments')->where('record_reference', basename($read))->get()->map(static fn (object $row): array => (array) $row)->all();
         $writes = [
-            'takeQueueItem' => ['record' => $item, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/take', headers: $headers), 'meanwhile' => $noted, 'stored' => $stored, 'row' => $list],
-            'releaseQueueItem' => ['record' => $taken, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/release', headers: $headers), 'meanwhile' => $noted, 'stored' => $stored, 'row' => $list],
+            'setQueueItemAssignee' => ['record' => $item, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/assignee', ['personId' => $worker['person']->public_id], $headers), 'meanwhile' => $noted, 'stored' => $stored, 'row' => $list],
+            'clearQueueItemAssignee' => ['record' => $assigned, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read.'/assignee', headers: $headers), 'meanwhile' => $noted, 'stored' => $stored, 'row' => $list],
         ];
 
         $this->assertRefusedWithoutTag($writes, $worker['headers']);

@@ -20,11 +20,13 @@ final readonly class QueueSummary
      * @param  QueueKey  $key  Its key.
      * @param  int  $count  How many of its items the caller is given now: an item about a person the caller may not see is not counted. Derived.
      * @param  ?\DateTimeInterface  $oldestSince  When the fact of the oldest item the caller is given began. Null while the queue holds none for them. Derived.
+     * @param  bool  $resolvable  Whether its items have no fact that changes, so a person resolves them (resolveQueueItem) and each is a count of the repeats of one fault, with its title, count and newest occurrence. Every other queue's items leave when their fact changes.
      */
     public function __construct(
         public QueueKey $key,
         #[Derived] public int $count,
         #[Derived] public ?\DateTimeInterface $oldestSince,
+        public bool $resolvable,
     ) {}
 
     /**
@@ -35,6 +37,6 @@ final readonly class QueueSummary
      */
     public static function of(QueueInPath $queue, QueueItemsSummary $summary): self
     {
-        return new self($queue->declaration->key, $summary->count, $summary->oldestSince);
+        return new self($queue->declaration->key, $summary->count, $summary->oldestSince, $queue->declaration->resolvable);
     }
 }

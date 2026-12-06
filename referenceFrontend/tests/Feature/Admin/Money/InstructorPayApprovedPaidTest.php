@@ -423,7 +423,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
         $item = static fn (string $word, string $status): array => [
             'id' => A::id('item'.$word),
             'etag' => '"r17c932f4646ad209ec641eb0556be9f0"', 'queueKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"'],
-            'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
+            'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null,
             'instructorEarning' => ['event' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser cutter basics'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'status' => $status],
             'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null,

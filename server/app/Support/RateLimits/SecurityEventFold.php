@@ -10,14 +10,14 @@ use Carbon\CarbonImmutable;
 
 /**
  * One fold of the security events (docs/design.md SEC-28, QUE-2): the counts of one type, class, what is
- * counted and subject since a quiet spell, which the security events queue holds as one item while its
- * newest count is recent, named by the stored id of its first count. It says what a person blocks or
- * revokes: the subject, and how often and over what time it was counted.
+ * counted and subject since its last resolution, which the security events queue holds as one item while
+ * its newest count is recent, named by the item's id. It says what a person blocks or revokes: the subject,
+ * and how often and over what time it was counted.
  */
 final readonly class SecurityEventFold
 {
     /**
-     * @param  PublicId  $id  The item's id: the stored id of the fold's first count.
+     * @param  PublicId  $id  The item's id.
      * @param  SecurityEventType  $type  What was refused.
      * @param  ?string  $rateLimitClass  The limit's class, for a limit.
      * @param  ?string  $countedBy  What the limit counts, for a limit.

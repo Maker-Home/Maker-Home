@@ -18,6 +18,7 @@ final readonly class Queue
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  int  $count  How many of its items the caller is given now: an item about a person the caller may not see is not counted. Derived.
      * @param  \DateTimeImmutable|null  $oldestSince  When the fact of the oldest item the caller is given began. Null while the queue holds none for them. Derived.
+     * @param  bool  $resolvable  Whether its items have no fact that changes, so a person resolves them (resolveQueueItem) and each is a count of the repeats of one fault, with its title, count and newest occurrence. Every other queue's items leave when their fact changes.
      * @param  list<string>  $roleIds  The roles it is given to.
      * @param  QueuePosting  $posting  Where it posts.
      */
@@ -26,6 +27,7 @@ final readonly class Queue
         public string $etag,
         public int $count,
         public ?\DateTimeImmutable $oldestSince,
+        public bool $resolvable,
         public array $roleIds,
         public QueuePosting $posting,
     ) {}
@@ -44,6 +46,7 @@ final readonly class Queue
             etag: Decode::asString(Decode::field($data, 'etag')),
             count: Decode::asInt(Decode::field($data, 'count')),
             oldestSince: (Decode::field($data, 'oldestSince')) === null ? null : Decode::asMoment(Decode::field($data, 'oldestSince')),
+            resolvable: Decode::asBool(Decode::field($data, 'resolvable')),
             roleIds: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'roleIds'))),
             posting: QueuePosting::fromArray(Decode::asObject(Decode::field($data, 'posting'))),
         );
@@ -61,6 +64,7 @@ final readonly class Queue
         $fields['etag'] = $this->etag;
         $fields['count'] = $this->count;
         $fields['oldestSince'] = $this->oldestSince === null ? null : Decode::moment($this->oldestSince);
+        $fields['resolvable'] = $this->resolvable;
         $fields['roleIds'] = $this->roleIds;
         $fields['posting'] = $this->posting->toArray();
 

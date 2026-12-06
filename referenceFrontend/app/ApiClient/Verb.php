@@ -31,6 +31,7 @@ enum Verb: string
     case PreviewNeeds = 'previewNeeds';
     case Take = 'take';
     case Release = 'release';
+    case Resolve = 'resolve';
     case SendTest = 'sendTest';
     case Answer = 'answer';
     case Replace = 'replace';
@@ -118,6 +119,7 @@ enum Verb: string
             self::PreviewNeeds => 'Preview needs',
             self::Take => 'Take',
             self::Release => 'Release',
+            self::Resolve => 'Resolve',
             self::SendTest => 'Send test',
             self::Answer => 'Answer',
             self::Replace => 'Replace',

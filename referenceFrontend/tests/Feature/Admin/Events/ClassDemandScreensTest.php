@@ -159,7 +159,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
      */
     private static function item(string $queue, string $type, string $id, array $fields = []): array
     {
-        return ['id' => $id, 'etag' => '"ree92976912a7a644cb84eccb07b391d5"', 'queueKey' => $queue, 'record' => ['type' => $type, 'id' => $id, 'etag' => '"ree92976912a7a644cb84eccb07b391d5"'], 'person' => null, 'since' => self::at('-1 day'), 'takenBy' => null, 'takenAt' => null,
+        return ['id' => $id, 'etag' => '"ree92976912a7a644cb84eccb07b391d5"', 'queueKey' => $queue, 'record' => ['type' => $type, 'id' => $id, 'etag' => '"ree92976912a7a644cb84eccb07b391d5"'], 'person' => null, 'since' => self::at('-1 day'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null,
             'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null, ...$fields];
     }
 
@@ -608,8 +608,8 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         ]));
 
         $this->get('/admin/queues/instructorApplications')->assertOk()->assertSeeInOrder(['Instructor applications', 'Sample Applicant',
-            'href="http://localhost/admin/classDemand/applications#application-'.self::APPLICATION.'" data-testid="itemLeadsTo">The application</a>',
-            'data-testid="itemRegistration">Instructor application: Sample course</p>'], false);
+            'data-testid="itemRegistration">Instructor application: Sample course</span>',
+            'href="http://localhost/admin/classDemand/applications#application-'.self::APPLICATION.'" data-testid="itemLeadsTo">The application</a>'], false);
     }
 
     public function test_close_sends_the_reason_and_the_tab_says_so(): void
@@ -892,22 +892,22 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::calendarEvent());
         $day = (new \DateTimeImmutable(self::at('+2 days')))->format('l, F j');
 
-        $this->get('/admin/queues/classDemand')->assertOk()->assertSeeInOrder(['Courses not meeting demand', 'A course not meeting demand',
-            'href="http://localhost/admin/classDemand?notMeetingDemand=yes" data-testid="itemLeadsTo">Class demand</a>', 'data-testid="itemRegistration">Sample course</p>'], false);
-        $this->get('/admin/queues/needsTeacher')->assertOk()->assertSeeInOrder(['A course that needs a teacher',
-            'href="http://localhost/admin/classDemand?needsTeacher=yes" data-testid="itemLeadsTo">Class demand</a>', 'data-testid="itemRegistration">Sample course</p>',
-            'A class that needs a teacher', 'href="http://localhost/admin/events/'.self::EVENT.'" data-testid="itemLeadsTo">The class</a>',
-            'data-testid="itemRegistration">Safety class one, '.$day.'.</p>'], false);
+        $this->get('/admin/queues/classDemand')->assertOk()->assertSeeInOrder(['Courses not meeting demand',
+            'href="http://localhost/admin/classDemand?notMeetingDemand=yes" data-testid="itemLeadsTo">A course not meeting demand</a>', 'data-testid="itemRegistration">Sample course</span>'], false);
+        $this->get('/admin/queues/needsTeacher')->assertOk()->assertSeeInOrder([
+            'href="http://localhost/admin/classDemand?needsTeacher=yes" data-testid="itemLeadsTo">A course that needs a teacher</a>', 'data-testid="itemRegistration">Sample course</span>',
+            'href="http://localhost/admin/events/'.self::EVENT.'" data-testid="itemLeadsTo">A class that needs a teacher</a>',
+            'data-testid="itemRegistration">Safety class one, '.$day.'.</span>'], false);
         $this->get('/admin/queues/teachingOffers')->assertOk()->assertSeeInOrder(['Offers to teach', 'Sample Teacher',
-            'href="http://localhost/admin/classDemand/offers#offer-'.self::COURSE_OFFER.'" data-testid="itemLeadsTo">The offer</a>', 'data-testid="itemRegistration">Offer to teach: Sample course</p>',
-            'href="http://localhost/admin/classDemand/offers#offer-'.self::CLASS_OFFER.'" data-testid="itemLeadsTo">The offer</a>', 'data-testid="itemRegistration">Offer to teach: Safety class one, '.$day.'</p>'], false);
+            'data-testid="itemRegistration">Offer to teach: Sample course</span>', 'href="http://localhost/admin/classDemand/offers#offer-'.self::COURSE_OFFER.'" data-testid="itemLeadsTo">The offer</a>',
+            'data-testid="itemRegistration">Offer to teach: Safety class one, '.$day.'</span>', 'href="http://localhost/admin/classDemand/offers#offer-'.self::CLASS_OFFER.'" data-testid="itemLeadsTo">The offer</a>'], false);
     }
 
     public function test_the_home_names_each_queue_of_class_demand(): void
     {
         $this->holding(...self::EVERY);
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([
-            ['key' => 'classDemand', 'etag' => '"r655299800b717a997bfc807a385226c0"', 'count' => 2, 'oldestSince' => null], ['key' => 'needsTeacher', 'etag' => '"rbc9344361fc476149a449f2a8e52b1ce"', 'count' => 1, 'oldestSince' => null], ['key' => 'teachingOffers', 'etag' => '"r4a3b301d43049cee51b2393f63391768"', 'count' => 3, 'oldestSince' => null],
+            ['key' => 'classDemand', 'etag' => '"r655299800b717a997bfc807a385226c0"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false], ['key' => 'needsTeacher', 'etag' => '"rbc9344361fc476149a449f2a8e52b1ce"', 'count' => 1, 'oldestSince' => null, 'resolvable' => false], ['key' => 'teachingOffers', 'etag' => '"r4a3b301d43049cee51b2393f63391768"', 'count' => 3, 'oldestSince' => null, 'resolvable' => false],
         ]));
 
         $page = $this->get('/admin')->assertOk();

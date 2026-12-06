@@ -123,11 +123,11 @@ final readonly class UnfitPluginReports
      * The newest report about a plugin, whatever its reason.
      *
      * @param  string  $pluginName  The plugin's name.
-     * @return ?object The line's row, with `public_id` and `at`; null when none is stored.
+     * @return ?object The line's row, with `id`, `public_id` and `at`; null when none is stored.
      */
     public function newest(string $pluginName): ?object
     {
-        return $this->lines($pluginName)->orderByDesc('id')->first(['public_id', 'at']);
+        return $this->lines($pluginName)->orderByDesc('id')->first(['id', 'public_id', 'at']);
     }
 
     /**

@@ -2,7 +2,8 @@
 
 /*
  * The operations of the queues tag (docs/design.md QUE-1 to QUE-4, D155): the caller's queues, a queue's
- * settings, its items, and taking, giving back and noting an item. Loaded under /api/v1 in the api group.
+ * settings, its items, and assigning, unassigning, resolving and noting an item. Loaded under /api/v1 in the
+ * api group.
  */
 
 declare(strict_types=1);
@@ -15,11 +16,12 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Queues\AddQueueItemNote;
 use App\Http\Controllers\Api\Queues\ChangeQueue;
+use App\Http\Controllers\Api\Queues\ClearQueueItemAssignee;
 use App\Http\Controllers\Api\Queues\ListQueueItems;
 use App\Http\Controllers\Api\Queues\ListQueues;
 use App\Http\Controllers\Api\Queues\ReadQueue;
-use App\Http\Controllers\Api\Queues\ReleaseQueueItem;
-use App\Http\Controllers\Api\Queues\TakeQueueItem;
+use App\Http\Controllers\Api\Queues\ResolveQueueItem;
+use App\Http\Controllers\Api\Queues\SetQueueItemAssignee;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -56,20 +58,28 @@ Route::get('/queues/{queueKey}/items', [ListQueueItems::class, '__invoke'])->mid
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::post('/queues/{queueKey}/items/{queueItemId}/take', [TakeQueueItem::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'queueItem', onlyFor: [Relationship::QueueRole]),
+Route::put('/queues/{queueKey}/items/{queueItemId}/assignee', [SetQueueItemAssignee::class, '__invoke'])->middleware([
+    CheckPermission::partOf('queueItem', onlyFor: [Relationship::QueueRole]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::TakenByAnother),
+    DeclareRefusals::using(RefusalCode::PersonDoesNotWorkQueue),
     RequireIfMatch::of('queueItemId'),
 ]);
-Route::post('/queues/{queueKey}/items/{queueItemId}/release', [ReleaseQueueItem::class, '__invoke'])->middleware([
+Route::delete('/queues/{queueKey}/items/{queueItemId}/assignee', [ClearQueueItemAssignee::class, '__invoke'])->middleware([
+    CheckPermission::partOf('queueItem', onlyFor: [Relationship::QueueRole]),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('queueItemId'),
+]);
+Route::post('/queues/{queueKey}/items/{queueItemId}/resolve', [ResolveQueueItem::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'queueItem', onlyFor: [Relationship::QueueRole]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::TakenByAnother),
+    DeclareRefusals::using(RefusalCode::QueueItemLeavesByFact),
+    AnswerStatus::using(204),
     RequireIfMatch::of('queueItemId'),
 ]);
 Route::post('/queues/{queueKey}/items/{queueItemId}/notes', [AddQueueItemNote::class, '__invoke'])->middleware([

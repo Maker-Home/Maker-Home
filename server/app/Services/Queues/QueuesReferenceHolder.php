@@ -6,18 +6,22 @@ namespace App\Services\Queues;
 
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Queues\QueueRecordType;
+use App\Models\Concerns\KeptAsWritten;
+use App\Models\Queues\QueueItemAssignment;
 use App\Models\Queues\QueueItemNote;
-use App\Models\Queues\QueueItemTake;
+use App\Models\Queues\QueueItemResolution;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The queues' references to people, for a merge (docs/design.md MEM-14, QUE-2): who took an item and who
- * wrote a note, and the item a note or a take was left on where that item is about the person merged.
- * All move to the person kept, through each record's audit path, so the person kept still holds the
- * items the merged record took, is named on the notes it wrote, and has on their own item what was left
- * on the merged record's. One item has one take at most, so a take never says twice what another says.
+ * The queues' references to people, for a merge (docs/design.md MEM-14, QUE-2): who an item is assigned to,
+ * who wrote a note, who resolved an item, and the item a note or an assignment was left on where that item is about
+ * the person merged. A resolution is kept as written, so its one move goes through the row's audit path
+ * ({@see KeptAsWritten::movePersonReference()}).
+ * All move to the person kept, through each record's audit path, so the person kept is still assigned
+ * the items the merged record was, is named on the notes it wrote, and has on their own item what was left
+ * on the merged record's. One item has one assignment at most, so an assignment never says twice what another says.
  */
 final readonly class QueuesReferenceHolder implements PersonReferenceHolder
 {
@@ -33,7 +37,7 @@ final readonly class QueuesReferenceHolder implements PersonReferenceHolder
     }
 
     /**
-     * Move every take and note of the person merged.
+     * Move every assignment, note and resolution of the person merged.
      *
      * @param  PersonMerge  $merge  The merge.
      */
@@ -41,21 +45,24 @@ final readonly class QueuesReferenceHolder implements PersonReferenceHolder
     public function moveReferences(PersonMerge $merge): void
     {
         [$from, $to] = [$merge->from->id, $merge->to->id];
-        foreach (QueueItemTake::query()->where('person_id', $from)->orderBy('id')->get() as $take) {
-            $take->person_id = $to;
-            $take->save();
+        foreach (QueueItemAssignment::query()->where('person_id', $from)->orderBy('id')->get() as $assignment) {
+            $assignment->person_id = $to;
+            $assignment->save();
         }
         foreach (QueueItemNote::query()->where('person_id', $from)->orderBy('id')->get() as $note) {
             $note->person_id = $to;
             $note->save();
+        }
+        foreach (QueueItemResolution::query()->where('resolved_by_person_id', $from)->orderBy('id')->get() as $resolution) {
+            $resolution->movePersonReference('resolved_by_person_id', $merge);
         }
         $this->moveItemsAbout($merge);
     }
 
     /**
      * Move what was left on the items about the person merged to the items about the person kept: every
-     * note, and each take where the kept person's item in that queue has none. A take the kept person's
-     * item already has wins, and the other is removed, since one item has one take.
+     * note, and each assignment where the kept person's item in that queue has none. An assignment the kept
+     * person's item already has wins, and the other is removed, since one item has one assignment.
      *
      * @param  PersonMerge  $merge  The merge.
      */
@@ -69,14 +76,14 @@ final readonly class QueuesReferenceHolder implements PersonReferenceHolder
             $note->record_reference = $to;
             $note->save();
         }
-        foreach (QueueItemTake::query()->where($about($from))->orderBy('id')->get() as $take) {
-            if (QueueItemTake::query()->where('queue_key', $take->queue_key->value)->where($about($to))->exists()) {
-                $take->delete();
+        foreach (QueueItemAssignment::query()->where($about($from))->orderBy('id')->get() as $assignment) {
+            if (QueueItemAssignment::query()->where('queue_key', $assignment->queue_key->value)->where($about($to))->exists()) {
+                $assignment->delete();
 
                 continue;
             }
-            $take->record_reference = $to;
-            $take->save();
+            $assignment->record_reference = $to;
+            $assignment->save();
         }
     }
 }

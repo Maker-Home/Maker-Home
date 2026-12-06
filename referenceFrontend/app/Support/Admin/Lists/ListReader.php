@@ -117,7 +117,8 @@ final readonly class ListReader
 
         return match ($filter?->type) {
             ListFilterType::Choice, ListFilterType::YesOrNo => array_key_exists($value, $filter->choices),
-            ListFilterType::Record, ListFilterType::Person => preg_match(self::ID, $value) === 1,
+            ListFilterType::Record => preg_match(self::ID, $value) === 1,
+            ListFilterType::Person => preg_match(self::ID, $value) === 1 || array_key_exists($value, $filter->choices),
             ListFilterType::Days => $field === $filter->preset ? DatePreset::tryParse($value) !== null : self::isDay($value),
             ListFilterType::Text => mb_strlen($value) <= ListFilter::TEXT_LENGTH,
             null => false,

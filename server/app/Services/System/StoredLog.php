@@ -11,6 +11,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\PublicIdGenerator;
+use App\Support\Queues\FaultFingerprints;
 use App\Support\Refusal;
 use App\Support\System\LogFilter;
 use App\Support\System\LogLine;
@@ -23,7 +24,10 @@ use Psr\Clock\ClockInterface;
  * working table.
  *
  * Each line has an id of its own, a random one made when it is stored (R107): the id an answer gives it,
- * a filter takes, and the system faults queue names it by.
+ * a filter takes, and the system faults queue names it by. A line at error is stored with its fingerprint
+ * ({@see FaultFingerprints::ofLogLine()}), worked out once as it is written: the lines of one fingerprint are
+ * one item of the system faults queue, and a filter takes it, so the item leads to its lines. The line never
+ * changes, so its fingerprint cannot go stale.
  *
  * Lines are written through a working store on a connection of their own, which autocommits each one,
  * so a line is kept whether or not the request that logged it commits: the lines of a refused or failed
@@ -64,6 +68,7 @@ final readonly class StoredLog
     {
         $context = json_encode((object) $line->context, self::JSON_FLAGS);
         $id = $this->ids->next()->value;
+        $fingerprint = $line->level === LogLevel::Error ? FaultFingerprints::ofLogLine($line->message, $line->context) : null;
         $this->ownConnection->write(WorkingTable::LogEntries, static fn (Builder $entries): bool => $entries->insert([
             'public_id' => $id,
             'at' => $line->at->format(self::MOMENT_FORMAT),
@@ -72,6 +77,7 @@ final readonly class StoredLog
             'request_id' => $line->requestId,
             'person_id' => $line->personId,
             'context' => $context === false ? '{}' : $context,
+            'fingerprint' => $fingerprint,
         ]));
     }
 
@@ -80,14 +86,17 @@ final readonly class StoredLog
      *
      * @param  LogFilter  $filter  Which lines.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<object{public_id: string, at: string, level: string, message: string, request_id: ?string, person_id: ?string, context: string}>|Refusal
-     *                                                                                                                                                       A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<object{public_id: string, at: string, level: string, message: string, request_id: ?string, person_id: ?string, context: string, fingerprint: ?string}>|Refusal
+     *                                                                                                                                                                             A refusal with code `malformed` for a cursor this list did not give.
      */
     public function page(LogFilter $filter, PageRequest $page): Page|Refusal
     {
-        $query = $this->store->table(WorkingTable::LogEntries)->select(['id', 'public_id', 'at', 'level', 'message', 'request_id', 'person_id', 'context']);
+        $query = $this->store->table(WorkingTable::LogEntries)->select(['id', 'public_id', 'at', 'level', 'message', 'request_id', 'person_id', 'context', 'fingerprint']);
         if ($filter->id !== null) {
             $query->where('public_id', $filter->id);
+        }
+        if ($filter->fingerprint !== null) {
+            $query->where('fingerprint', $filter->fingerprint);
         }
         if ($filter->from !== null) {
             $query->where('at', '>=', $filter->from->format(self::MOMENT_FORMAT));
@@ -105,7 +114,7 @@ final readonly class StoredLog
             $query->whereIn('level', array_map(static fn (LogLevel $level): string => $level->value, $filter->level->andAbove()));
         }
 
-        /** @var Page<object{public_id: string, at: string, level: string, message: string, request_id: ?string, person_id: ?string, context: string}>|Refusal */
+        /** @var Page<object{public_id: string, at: string, level: string, message: string, request_id: ?string, person_id: ?string, context: string, fingerprint: ?string}>|Refusal */
         return $this->pager->page($query->orderByDesc('id'), $page);
     }
 

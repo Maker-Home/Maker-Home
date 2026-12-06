@@ -38,7 +38,7 @@ use Psr\Clock\ClockInterface;
  * holder or through the household they are in today began to cover them: when it was made, or for a
  * household's membership when their place there was recorded, if that is later. So a child recorded
  * before they became a member is a new item when they become one, by their own membership or by a place
- * in a household whose membership is older (R105), and a take made before is not carried over.
+ * in a household whose membership is older (R105), and an assignment made before is not carried over.
  *
  * Every read costs the same however many young people there are (the API's rule that every list has a
  * limit on what one call costs): the young people, their standings, the guardianships they lost, their

@@ -1,6 +1,7 @@
 {{--
     A queue's words for a value the API sends as a key, until the API gives each a name of its own:
-    $of says which list ('event', a type of security alert; 'record', a type of record an item is about;
+    $of says which list ('event', a type of security alert; 'record', a type of record an item is about, which
+    heads an item with no title of its own and, for a fault, says in its details what type of record it is;
     'per', what a limit counts by) and $value is the value, a case of the client's enum or the text a
     newer server sent, which reads as its key in words.
 --}}
@@ -25,10 +26,13 @@
             'challengeNotChecked' => 'Payments refused: the check that a payer is a person could not be checked',
         ],
         'record' => [
-            'jobQueueItem' => 'A background task that failed',
-            'scheduledJobRun' => 'A scheduled task that failed',
-            'webhookDelivery' => 'A webhook delivery that failed',
-            'logEntry' => 'An error in the system log',
+            'jobQueueItem' => 'Background task',
+            'scheduledJobRun' => 'Scheduled task',
+            'webhookDelivery' => 'Webhook delivery',
+            'logEntry' => 'System log',
+            'pluginFault' => 'Plugin',
+            'securityEvent' => 'Security event',
+            'integrationKey' => 'Key',
             'recoveryCase' => 'A failed payment',
             'recurringItem' => 'An extra service',
             'dispute' => 'A payment dispute',

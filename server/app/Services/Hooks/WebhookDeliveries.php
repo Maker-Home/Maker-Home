@@ -173,25 +173,28 @@ final readonly class WebhookDeliveries
      * piece of hardware's own subscription is never in it (INT-8): a piece switched off is no fault of the
      * system, and its going quiet is what is announced and queued; the delivery stays in the log.
      *
+     * Each carries what makes it the fault it is: its subscription, the hook, the address and the status of
+     * its last answer.
+     *
      * @param  ?string  $publicId  Only the delivery of this id; null for every one.
-     * @return list<object{public_id: string, last_attempt_at: ?string, updated_at: string}>
+     * @return list<object{id: int, public_id: string, hook_name: string, last_status: ?int, last_attempt_at: ?string, updated_at: string, subscription_public_id: string, address: string}>
      */
     public function replayableFailures(?string $publicId = null): array
     {
         $query = $this->store->table(WorkingTable::HookDeliveries)
-            ->where('state', WebhookDeliveryState::Failed->value)
-            ->whereExists(static function (Builder $subscriptions): void {
-                $subscriptions->selectRaw('1')->from('webhook_subscriptions')
-                    ->whereColumn('webhook_subscriptions.id', 'hook_deliveries.webhook_subscription_id')
-                    ->whereNull('webhook_subscriptions.removed_at')
-                    ->whereNull('webhook_subscriptions.hardware_id');
-            });
+            ->join('webhook_subscriptions', 'webhook_subscriptions.id', '=', 'hook_deliveries.webhook_subscription_id')
+            ->where('hook_deliveries.state', WebhookDeliveryState::Failed->value)
+            ->whereNull('webhook_subscriptions.removed_at')
+            ->whereNull('webhook_subscriptions.hardware_id');
         if ($publicId !== null) {
-            $query->where('public_id', $publicId);
+            $query->where('hook_deliveries.public_id', $publicId);
         }
 
-        /** @var list<object{public_id: string, last_attempt_at: ?string, updated_at: string}> */
-        return $query->orderBy('id')->get(['public_id', 'last_attempt_at', 'updated_at'])->all();
+        /** @var list<object{id: int, public_id: string, hook_name: string, last_status: ?int, last_attempt_at: ?string, updated_at: string, subscription_public_id: string, address: string}> */
+        return $query->orderBy('hook_deliveries.id')->get([
+            'hook_deliveries.id', 'hook_deliveries.public_id', 'hook_deliveries.hook_name', 'hook_deliveries.last_status', 'hook_deliveries.last_attempt_at',
+            'hook_deliveries.updated_at', 'webhook_subscriptions.public_id as subscription_public_id', 'webhook_subscriptions.address',
+        ])->all();
     }
 
     /**

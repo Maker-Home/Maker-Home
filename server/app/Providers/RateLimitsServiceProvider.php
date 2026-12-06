@@ -96,6 +96,6 @@ final class RateLimitsServiceProvider extends ServiceProvider
             $schedule->job(PurgeSecurityEvents::class)->daily();
         });
 
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::SecurityEvents, 'Security events', [QueueKey::SecurityEvents->startingRole()], fn (): QueueReader => $this->app->make(SecurityAlerts::class)));
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::SecurityEvents, 'Security events', [QueueKey::SecurityEvents->startingRole()], fn (): QueueReader => $this->app->make(SecurityAlerts::class), resolvable: true));
     }
 }

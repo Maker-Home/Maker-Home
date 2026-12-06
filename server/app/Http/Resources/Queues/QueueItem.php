@@ -17,10 +17,13 @@ use App\Support\Queues\QueueItemState;
 
 /**
  * One item of a queue, as the API gives it (docs/design.md QUE-2, SEC-10, R106): the record its fact is
- * about, the person where it is about one, since when the fact has held, who has taken it while the take
- * counts, and its notes. Its id is the record's id within its queue. An item about a person is given
- * only to a caller who may see what it tells of them, so the person is always shown; who took it and who
- * wrote each note are named only to a caller signed in or an integration key. What leads to where the item is
+ * about, the person where it is about one, since when the fact has held, who it is assigned to while the
+ * assignment counts, and its notes. Its id is the record's id within its queue, but on a queue that counts
+ * repeats, where the item is the group of the occurrences of one fault: there its id is the group's, the
+ * same at every read, its record is the newest occurrence, and it says what the fault is, how many
+ * occurrences it counts, when the newest was, and who last resolved it where it came back. An item about a
+ * person is given only to a caller who may see what it tells of them, so the person is always shown; who it
+ * is assigned to and who wrote each note are named only to a caller signed in or an integration key. What leads to where the item is
  * worked is given as far as the caller may see it (W-62): an item of security events gives its counts,
  * what they were counted against only to a caller who may see what is limited; a plugin's fault names
  * its plugin to a caller who may see plugins; and a line of the log says whether it is the backup
@@ -39,8 +42,8 @@ final readonly class QueueItem
      * @param  QueueItemRecord  $record  The record its fact is about.
      * @param  ?Reference  $person  The person it is about; null when it is about none. An item about a person is given only to a caller who may see them.
      * @param  \DateTimeInterface  $since  Since when the fact has held. Derived.
-     * @param  ?Reference  $takenBy  Who took it, so that two people do not work the same one; null when nobody has, the take has lapsed, or the caller is not signed in. A take lapses after a set time, unless its taker takes the item again, and counts only while its taker can work the queue.
-     * @param  ?\DateTimeInterface  $takenAt  When it was taken; null when it is not taken, or the take has lapsed.
+     * @param  ?Reference  $assignee  Who it is assigned to, so that two people do not work the same one; null when nobody is, or the caller may not be given the person. An assignment counts only while its assignee can work the queue, and only when it was made after the item's fact began.
+     * @param  ?\DateTimeInterface  $assignedAt  Since when it is assigned; null when it is not.
      * @param  list<QueueItemNote>  $notes  Its notes, oldest first.
      * @param  ?QueueItemSecurityEvent  $securityEvent  The counts of an item of security events; null for any other item. Derived.
      * @param  ?PublicId  $pluginId  The plugin a plugin's fault was at; null for any other item, and when the caller may not see plugins.
@@ -52,6 +55,11 @@ final readonly class QueueItem
      * @param  ?QueueItemEventListing  $eventListing  For an item of the queue of listings to post, its event, its place and what is due there; null for any other item. Derived.
      * @param  ?QueueItemSourceRoll  $sourceRoll  For an item of the queue out of step with the source, what the source should show of the membership and the two days compared; null for any other item. Derived.
      * @param  ?QueueItemUnitToClear  $unitToClear  For an item of the queue of expired items, the unit still to be cleared, where it is and the day it was to be cleared by; null for any other item. Derived.
+     * @param  ?string  $title  For an item of a queue that counts repeats, what the fault or the event is, from its newest occurrence; null for any other item. Derived.
+     * @param  ?int  $count  For an item of a queue that counts repeats, how many occurrences it counts: those since its last resolution, and within the age; null for any other item. Derived.
+     * @param  ?\DateTimeInterface  $lastSeenAt  For an item of a queue that counts repeats, when its newest occurrence was; its first is `since`; null for any other item. Derived.
+     * @param  ?QueueItemResolution  $lastResolution  For an item of a queue that counts repeats that came back after a resolution, who resolved it last and when; null where it was never resolved, and for any other item. Derived.
+     * @param  ?string  $fingerprint  For an item of logged errors, what its lines share, by which listLogEntries lists them; null for any other item.
      */
     public function __construct(
         public PublicId $id,
@@ -59,8 +67,8 @@ final readonly class QueueItem
         public QueueItemRecord $record,
         #[References('person')] public ?Reference $person,
         #[Derived] public \DateTimeInterface $since,
-        #[References('person')] public ?Reference $takenBy,
-        public ?\DateTimeInterface $takenAt,
+        #[References('person')] public ?Reference $assignee,
+        public ?\DateTimeInterface $assignedAt,
         public array $notes,
         #[Derived] public ?QueueItemSecurityEvent $securityEvent,
         public ?PublicId $pluginId,
@@ -72,6 +80,11 @@ final readonly class QueueItem
         #[Derived] public ?QueueItemEventListing $eventListing,
         #[Derived] public ?QueueItemSourceRoll $sourceRoll,
         #[Derived] public ?QueueItemUnitToClear $unitToClear,
+        #[Derived] public ?string $title,
+        #[Derived] public ?int $count,
+        #[Derived] public ?\DateTimeInterface $lastSeenAt,
+        #[Derived] public ?QueueItemResolution $lastResolution,
+        public ?string $fingerprint,
     ) {}
 
     /**
@@ -79,23 +92,24 @@ final readonly class QueueItem
      *
      * @param  QueueKey  $queueKey  Its queue.
      * @param  QueueItemState  $state  The item.
-     * @param  \Closure(Person): bool  $mentionGiven  Whether the caller is given a mention of a person who took it or wrote a note.
+     * @param  \Closure(Person): bool  $mentionGiven  Whether the caller is given a mention of a person it is assigned to, who wrote a note or who resolved it.
      * @param  QueueItemFactsShown  $factsShown  Which facts that lead to where it is worked the caller may see.
      */
     public static function of(QueueKey $queueKey, QueueItemState $state, \Closure $mentionGiven, QueueItemFactsShown $factsShown): self
     {
         $fact = $state->fact;
         $person = $fact->person === null ? null : Reference::of($fact->person);
-        $takenBy = $state->takenBy !== null && $mentionGiven($state->takenBy) ? Reference::of($state->takenBy) : null;
+        $assignee = $state->assignee !== null && $mentionGiven($state->assignee) ? Reference::of($state->assignee) : null;
+        $group = $fact->group;
 
         return new self(
-            $fact->recordId,
+            $fact->itemId(),
             $queueKey,
             new QueueItemRecord($fact->type, $fact->recordId),
             $person,
             $fact->since,
-            $takenBy,
-            $state->takenAt,
+            $assignee,
+            $state->assignedAt,
             array_map(static fn (QueueItemNoteView $note): QueueItemNote => QueueItemNote::of($note, $mentionGiven), $state->notes),
             $fact->securityEvent === null ? null : QueueItemSecurityEvent::of($fact->securityEvent, $factsShown->subjects),
             $factsShown->plugins ? $fact->pluginId : null,
@@ -107,6 +121,11 @@ final readonly class QueueItem
             $queueKey === QueueKey::ListingsToPost && $fact->eventListing !== null ? QueueItemEventListing::of($fact->eventListing) : null,
             $queueKey === QueueKey::SourceOutOfStep && $fact->sourceRoll !== null ? QueueItemSourceRoll::of($fact->sourceRoll) : null,
             $queueKey === QueueKey::ExpiredItems && $fact->unitToClear !== null ? QueueItemUnitToClear::of($fact->unitToClear) : null,
+            $fact->title,
+            $group?->count,
+            $group?->lastSeenAt,
+            $group?->lastResolution === null ? null : QueueItemResolution::of($group->lastResolution, $mentionGiven),
+            $fact->logFingerprint,
         );
     }
 }

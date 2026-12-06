@@ -49,6 +49,8 @@ enum RefusalCode: string
     case AddressRefused = 'addressRefused';
     case NotSchedulable = 'notSchedulable';
     case TakenByAnother = 'takenByAnother';
+    case PersonDoesNotWorkQueue = 'personDoesNotWorkQueue';
+    case QueueItemLeavesByFact = 'queueItemLeavesByFact';
     case NotFailed = 'notFailed';
     case RunInProgress = 'runInProgress';
     case FullRunNeeded = 'fullRunNeeded';

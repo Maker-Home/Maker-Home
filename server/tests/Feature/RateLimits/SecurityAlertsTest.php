@@ -13,24 +13,24 @@ use App\Enums\Queues\QueueRecordType;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
+use App\Services\Queues\CountedQueueItems;
+use App\Services\Queues\FaultGroups;
 use App\Services\RateLimits\SecurityAlerts;
 use App\Services\RateLimits\SecurityEvents;
-use App\Support\PublicId;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\QueueFact;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Secrets\Keyring;
 use App\Support\Secrets\MasterKey;
 use App\Support\Settings\SettingChecks;
-use Carbon\CarbonImmutable;
 
 /**
  * The security events reach a person (docs/design.md SEC-28, QUE-3, QUE-4): an operation or a record the
  * permission function refuses is counted against the caller; a count that reached its type's number is an item of the
  * security events queue, given to the system admins, until it is older than the hours a setting gives;
- * the counts of one subject are one item however many windows they fill; a key calling from new addresses
- * is one item about that key, held since the newest; an item is named by an id stored with its first
- * count, which a replacement of the master key leaves as it is.
+ * the windows of one type and subject are one item with the sum of their counts; a key calling from a new
+ * address is an item about that key for each address; what is left on an item is kept by its fingerprint,
+ * so a replacement of the master key, which gives the item a new id, keeps it.
  */
 final class SecurityAlertsTest extends RateLimitsTestCase
 {
@@ -100,67 +100,42 @@ final class SecurityAlertsTest extends RateLimitsTestCase
             $this->travel(1)->minutes();
         }
         $id = $this->app->make(SecurityAlerts::class)->itemId(SecurityEventType::OverLimit, RateLimitClass::SignIn->value, CountedBy::Address->value, $subject)?->value;
-        $firstRow = $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)->where('subject', $subject)->orderBy('id')->value('public_id');
 
-        $this->assertSame($firstRow, $id, 'Named by the id stored with its first count.');
-        $items = array_values(array_filter($this->items(), static fn (QueueFact $fact): bool => $fact->recordId->value === $id));
+        $items = array_values(array_filter($this->items(), static fn (QueueFact $fact): bool => $fact->itemId()->value === $id));
 
         $this->assertCount(1, $items, 'Three windows of one source are one item.');
         $this->assertSame($start, $items[0]->since->getTimestamp());
+        $this->assertSame($id, $items[0]->recordId->value, 'The item is read as the fold itself, by its id.');
     }
 
-    public function test_the_database_folds_the_counts_so_a_read_is_one_row_a_subject(): void
+    public function test_the_windows_of_one_type_and_subject_within_the_age_are_one_item_with_the_sum_of_their_counts(): void
     {
         $settings = $this->useStaticSettings();
-        $settings->set(RateLimitSettings::alertAt(SecurityEventType::OverLimit), 1);
+        $settings->set(RateLimitSettings::alertAt(SecurityEventType::BadCredential), 2);
+        $settings->set(RateLimitSettings::SECURITY_ALERT_HOURS, 3);
         $events = $this->app->make(SecurityEvents::class);
         $subject = $this->ownAddress();
         $this->travelTo(now()->startOfHour()->addMinutes(5));
-        for ($window = 0; $window < 40; $window++) {
-            $events->countOverLimit(RateLimitClass::SignIn, CountedBy::Address, $subject, now()->addSeconds(30));
-            $this->travel(1)->minutes();
+        $first = now()->getTimestamp();
+        foreach ([2, 3, 4] as $times) {
+            for ($count = 0; $count < $times; $count++) {
+                $events->countRefusal(SecurityEventType::BadCredential, $subject);
+            }
+            $this->travel(2)->hours();
         }
-        $least = [];
-        foreach (SecurityEventType::cases() as $type) {
-            $least[$type->value] = 1;
-        }
+        $this->travel(-2)->hours();
 
-        $folds = array_values(array_filter($events->folds($least, 3 * 3600, now()->subDay()), static fn (\stdClass $fold): bool => $fold->subject === $subject));
+        $items = array_values(array_filter($this->items(), static fn (QueueFact $fact): bool => $fact->securityEvent?->subject === $subject));
 
-        $this->assertSame(40, $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)->where('subject', $subject)->count());
-        $this->assertCount(1, $folds, 'Forty windows are read as one row.');
-        $this->assertSame(40, (int) $folds[0]->total);
+        $this->assertSame(3, $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)->where('subject', $subject)->count(), 'Three windows.');
+        $this->assertCount(1, $items, 'They are one item.');
+        $this->assertSame(9, $items[0]->securityEvent?->count, 'With the sum of their counts.');
+        $this->assertSame(9, $items[0]->group?->count);
+        $this->assertSame($first, $items[0]->since->getTimestamp(), 'The earliest first.');
+        $this->assertSame('A sign-in or key that was not accepted', $items[0]->title, 'The count is the item\'s own field, not its title.');
     }
 
-    public function test_a_fold_that_stopped_before_the_reach_stepped_keeps_its_id_and_first_moment(): void
-    {
-        $settings = $this->useStaticSettings();
-        $settings->set(RateLimitSettings::alertAt(SecurityEventType::BadCredential), 1);
-        $settings->set(RateLimitSettings::SECURITY_ALERT_HOURS, 1);
-        $events = $this->app->make(SecurityEvents::class);
-        $subject = $this->ownAddress();
-        $step = CarbonImmutable::instance(now())->startOfHour()->addHours(3);
-        foreach ([90, 70, 50, 30, 10] as $minutesBefore) {
-            $this->travelTo($step->subMinutes($minutesBefore));
-            $events->countRefusal(SecurityEventType::BadCredential, $subject);
-        }
-        $firstRow = $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)->where('subject', $subject)->orderBy('id')->value('public_id');
-        $this->travelTo($step->subMinutes(5));
-        $before = $this->app->make(SecurityAlerts::class)->itemId(SecurityEventType::BadCredential, null, null, $subject)?->value;
-
-        $this->travelTo($step->addMinutes(5));
-        $after = $this->app->make(SecurityAlerts::class)->itemId(SecurityEventType::BadCredential, null, null, $subject)?->value;
-        $afterId = PublicId::fromText((string) $after);
-        $this->assertInstanceOf(PublicId::class, $afterId);
-        $item = $this->app->make(SecurityAlerts::class)->find($afterId);
-
-        $this->assertSame($firstRow, $before);
-        $this->assertSame($before, $after, 'Its last count is before the step, so it is not posted again as new, and a take stays with it.');
-        $this->assertNotNull($item, 'It is still in the queue.');
-        $this->assertSame($step->subMinutes(90)->getTimestamp(), $item->since->getTimestamp());
-    }
-
-    public function test_a_counts_item_keeps_its_id_when_the_master_key_is_replaced(): void
+    public function test_what_is_left_on_a_counts_item_stays_with_it_when_the_master_key_is_replaced(): void
     {
         $settings = $this->useStaticSettings();
         $settings->set(RateLimitSettings::alertAt(SecurityEventType::BadCredential), 1);
@@ -168,22 +143,49 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         $old = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
         $new = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
         $this->app->instance(Keyring::class, new Keyring($old, [], $random));
+        $this->app->forgetInstance(FaultGroups::class);
         $this->app->forgetInstance(SecurityAlerts::class);
         $subject = $this->ownAddress();
         $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventType::BadCredential, $subject);
-        $before = $this->securityEventItemIds();
+        $before = $this->itemOf($subject);
 
         $this->app->instance(Keyring::class, new Keyring($new, [$old], $random));
+        $this->app->forgetInstance(FaultGroups::class);
         $this->app->forgetInstance(SecurityAlerts::class);
-        $after = $this->securityEventItemIds();
+        $after = $this->itemOf($subject);
 
-        $this->assertNotSame([], $before);
-        $this->assertSame($before, $after, 'A take or a note on the item stays with it through a replacement of the master key (SEC-64).');
-        $this->assertContains((string) $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)->where('subject', $subject)->value('public_id'), $after, 'Named by the id stored with the count.');
-        $this->assertTrue($this->holds(SecurityEventType::BadCredential, $subject));
+        $this->assertNotNull($before);
+        $this->assertNotNull($after);
+        $this->assertNotSame($before->itemId()->value, $after->itemId()->value, 'The id is made under a key of the master key.');
+        $this->assertSame($before->reference(), $after->reference(), 'What is left on the item is kept by its fingerprint, which the key does not change (SEC-64).');
     }
 
-    public function test_a_key_calling_from_new_addresses_is_one_item_about_the_key(): void
+    public function test_a_counts_item_is_known_to_its_posting_by_the_same_origin_under_the_id_a_new_master_key_gives_it(): void
+    {
+        $settings = $this->useStaticSettings();
+        $settings->set(RateLimitSettings::alertAt(SecurityEventType::BadCredential), 1);
+        $random = $this->app->make(RandomSource::class);
+        $old = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $new = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $this->app->instance(Keyring::class, new Keyring($old, [], $random));
+        $this->app->forgetInstance(FaultGroups::class);
+        $this->app->forgetInstance(SecurityAlerts::class);
+        $subject = $this->ownAddress();
+        $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventType::BadCredential, $subject);
+        $before = $this->itemOf($subject);
+
+        $this->app->instance(Keyring::class, new Keyring($new, [$old], $random));
+        $this->app->forgetInstance(FaultGroups::class);
+        $this->app->forgetInstance(SecurityAlerts::class);
+        $after = $this->itemOf($subject);
+
+        $this->assertNotNull($before);
+        $this->assertNotNull($after);
+        $this->assertNotSame($before->itemId()->value, $after->itemId()->value);
+        $this->assertSame(CountedQueueItems::itemOrigin(QueueKey::SecurityEvents, $before), CountedQueueItems::itemOrigin(QueueKey::SecurityEvents, $after), 'An item counted or posted is not counted again as new under its new id.');
+    }
+
+    public function test_a_key_calling_from_two_new_addresses_is_an_item_about_the_key_for_each(): void
     {
         $this->useStaticSettings();
         $events = $this->app->make(SecurityEvents::class);
@@ -195,10 +197,10 @@ final class SecurityAlertsTest extends RateLimitsTestCase
 
         $items = array_values(array_filter($this->items(), static fn (QueueFact $fact): bool => $fact->recordId->value === $keyId->value));
 
-        $this->assertCount(1, $items);
-        $this->assertSame(QueueRecordType::IntegrationKey, $items[0]->type);
+        $this->assertCount(2, $items, 'Each new address is an item of its own, posted as it comes.');
+        $this->assertSame([QueueRecordType::IntegrationKey, QueueRecordType::IntegrationKey], [$items[0]->type, $items[1]->type]);
         $this->assertNull($items[0]->person);
-        $this->assertSame(now()->getTimestamp(), $items[0]->since->getTimestamp(), 'Since the newest new address, so a second one is a new moment.');
+        $this->assertNotSame($items[0]->itemId()->value, $items[1]->itemId()->value);
     }
 
     public function test_no_types_setting_can_silence_it(): void
@@ -236,7 +238,7 @@ final class SecurityAlertsTest extends RateLimitsTestCase
             return false;
         }
         foreach ($this->items() as $fact) {
-            if ($fact->type === QueueRecordType::SecurityEvent && $fact->recordId->value === $id) {
+            if ($fact->type === QueueRecordType::SecurityEvent && $fact->itemId()->value === $id) {
                 return true;
             }
         }
@@ -245,20 +247,19 @@ final class SecurityAlertsTest extends RateLimitsTestCase
     }
 
     /**
-     * The ids of the queue's items about counts, in the queue's order.
+     * The queue's item of a subject's counts now.
      *
-     * @return list<string>
+     * @param  string  $subject  The subject.
      */
-    private function securityEventItemIds(): array
+    private function itemOf(string $subject): ?QueueFact
     {
-        $ids = [];
         foreach ($this->items() as $fact) {
-            if ($fact->type === QueueRecordType::SecurityEvent) {
-                $ids[] = $fact->recordId->value;
+            if ($fact->securityEvent?->subject === $subject) {
+                return $fact;
             }
         }
 
-        return $ids;
+        return null;
     }
 
     /**

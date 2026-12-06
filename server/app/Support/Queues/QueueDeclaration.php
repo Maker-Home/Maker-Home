@@ -14,6 +14,8 @@ use App\Support\Permissions\StartingRoles;
  * from the catalogue, its name as people read it, the names of the roles it is given to when the system
  * starts, and its reader, made only when its items are asked for. It may name its own daily summary,
  * posted in place of the plain line of its name and count (QUE-4); one that names none posts that line.
+ * A queue whose items have no fact that changes afterwards is declared resolvable (QUE-2): a person resolves
+ * its items, and each is a count of repeats of one fault.
  */
 final readonly class QueueDeclaration
 {
@@ -25,6 +27,7 @@ final readonly class QueueDeclaration
      *                                       called now ({@see StartingRoles}).
      * @param  \Closure(): QueueReader  $reader  Makes its reader.
      * @param  (\Closure(): QueueSummary)|null  $summary  Makes its own daily summary; null for the plain line.
+     * @param  bool  $resolvable  Whether its items have no fact that changes, so a person resolves them and each counts repeats.
      *
      * @throws \InvalidArgumentException When the name is empty.
      */
@@ -34,6 +37,7 @@ final readonly class QueueDeclaration
         public array $startingRoles,
         public \Closure $reader,
         public ?\Closure $summary = null,
+        public bool $resolvable = false,
     ) {
         if (trim($name) === '') {
             throw new \InvalidArgumentException("The queue {$key->value} has a name.");
@@ -66,6 +70,6 @@ final readonly class QueueDeclaration
     {
         $first = $this->reader;
 
-        return new self($this->key, $this->name, $this->startingRoles, static fn (): QueueReader => new JoinedQueueReader([$first(), $reader()]), $this->summary);
+        return new self($this->key, $this->name, $this->startingRoles, static fn (): QueueReader => new JoinedQueueReader([$first(), $reader()]), $this->summary, $this->resolvable);
     }
 }

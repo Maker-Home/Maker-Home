@@ -1451,14 +1451,11 @@ enum Permission: string
     /** View queues. */
     case SystemQueueView = 'system.queue.view';
 
-    /** Add a note to a queue item. */
+    /** Assign a queue item and add a note to it. */
     case SystemQueueItemMineEdit = 'system.queueItem.mine.edit';
 
-    /** Give a queue item back. */
-    case SystemQueueItemMineRelease = 'system.queueItem.mine.release';
-
-    /** Take a queue item. */
-    case SystemQueueItemMineTake = 'system.queueItem.mine.take';
+    /** Resolve a system fault or a security event. */
+    case SystemQueueItemMineResolve = 'system.queueItem.mine.resolve';
 
     /** View the queues and their items. */
     case SystemQueueItemMineView = 'system.queueItem.mine.view';
@@ -1834,8 +1831,7 @@ enum Permission: string
             self::ReportsSavedViewMineView => ['own'],
             self::SystemFeedbackReportMineCreate => ['signedIn'],
             self::SystemQueueItemMineEdit => ['queueRole'],
-            self::SystemQueueItemMineRelease => ['queueRole'],
-            self::SystemQueueItemMineTake => ['queueRole'],
+            self::SystemQueueItemMineResolve => ['queueRole'],
             self::SystemQueueItemMineView => ['queueRole'],
             self::SystemRoleMineView => ['own'],
             self::SystemSearchMineView => ['own'],

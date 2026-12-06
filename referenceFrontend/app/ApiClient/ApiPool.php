@@ -6520,17 +6520,21 @@ final class ApiPool
      * `GET /api/v1/queues/{queueKey}/items`, built in for queueRole.
      *
      * @param  QueueKey  $queueKey  The queue's key.
-     * @param  bool|null  $taken  Only items that are, or are not, taken.
+     * @param  string|null  $assigneeId  Only the items assigned to the person of this id, or `none` for the items assigned to nobody.
+     * @param  QueueItemSort|null  $sort  The field to sort on. A leading minus sorts from last to first. By since when, the oldest first, where left out.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<QueueItemList>
      */
-    public function listQueueItems(QueueKey $queueKey, ?bool $taken = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listQueueItems(QueueKey $queueKey, ?string $assigneeId = null, ?QueueItemSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
-        if ($taken !== null) {
-            $query['taken'] = $taken ? 'true' : 'false';
+        if ($assigneeId !== null) {
+            $query['assigneeId'] = $assigneeId;
+        }
+        if ($sort !== null) {
+            $query['sort'] = $sort->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -7196,13 +7200,14 @@ final class ApiPool
      * @param  string|null  $requestId  Only lines of this request.
      * @param  string|null  $personId  Only lines about what this person did.
      * @param  string|null  $id  Only the line of this id.
+     * @param  string|null  $fingerprint  Only the errors of this fingerprint, which are one item of the system faults queue.
      * @param  LogLevel|null  $level  Only lines at this level or above.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<LogEntryList>
      */
-    public function listLogEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $requestId = null, ?string $personId = null, ?string $id = null, ?LogLevel $level = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listLogEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $requestId = null, ?string $personId = null, ?string $id = null, ?string $fingerprint = null, ?LogLevel $level = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($from !== null) {
@@ -7222,6 +7227,9 @@ final class ApiPool
         }
         if ($id !== null) {
             $query['id'] = $id;
+        }
+        if ($fingerprint !== null) {
+            $query['fingerprint'] = $fingerprint;
         }
         if ($level !== null) {
             $query['level'] = $level->value;

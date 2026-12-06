@@ -50,6 +50,8 @@ final class RefusalCodes
         'addressRefused' => 422,
         'notSchedulable' => 422,
         'takenByAnother' => 409,
+        'personDoesNotWorkQueue' => 422,
+        'queueItemLeavesByFact' => 422,
         'notFailed' => 409,
         'runInProgress' => 409,
         'fullRunNeeded' => 409,

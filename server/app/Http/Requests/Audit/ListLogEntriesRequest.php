@@ -17,7 +17,8 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of searching the stored log (docs/design.md LOG-4, R107): a span of time or a preset of
- * days, a request, a person, the lowest level and one line's id, each optional, and the page.
+ * days, a request, a person, the lowest level, one line's id and the fingerprint of the errors that are one
+ * item of the system faults queue, each optional, and the page.
  */
 #[Describes('Only lines at or after this time.', field: 'from')]
 #[Describes('Only lines before this time.', field: 'to')]
@@ -25,6 +26,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Only lines of this request.', field: 'requestId')]
 #[Describes('Only lines about what this person did.', field: 'personId')]
 #[Describes('Only the line of this id.', field: 'id')]
+#[Describes('Only the errors of this fingerprint, which are one item of the system faults queue.', field: 'fingerprint')]
 #[Describes('Only lines at this level or above.', field: 'level')]
 #[Filter('from', reads: 'at')]
 #[Filter('to', reads: 'at')]
@@ -33,6 +35,7 @@ use Illuminate\Validation\Validator;
 #[Filter('requestId')]
 #[Filter('personId', reads: 'context')]
 #[Filter('id')]
+#[Filter('fingerprint')]
 #[Filter('level')]
 final class ListLogEntriesRequest extends ApiRequest
 {
@@ -54,6 +57,7 @@ final class ListLogEntriesRequest extends ApiRequest
             'requestId' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
             'personId' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
             'id' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
+            'fingerprint' => ['sometimes', 'string', 'regex:/^[0-9a-f]{64}$/'],
             'level' => ['sometimes', 'in:'.implode(',', array_map(static fn (LogLevel $level): string => $level->value, LogLevel::cases()))],
             ...$this->pageRules(),
         ];
@@ -86,6 +90,7 @@ final class ListLogEntriesRequest extends ApiRequest
             personId: $this->text('personId'),
             level: $level === null ? null : LogLevel::from($level),
             id: $this->text('id'),
+            fingerprint: $this->text('fingerprint'),
         );
     }
 

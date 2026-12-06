@@ -195,6 +195,7 @@ final class KitMarkupTest extends TestCase
             'admin/lists/findPerson.blade.php',
             'admin/money/payments/show.blade.php',
             'admin/people/find.blade.php',
+            'admin/queues/findAssignee.blade.php',
             'admin/refused.blade.php',
             'admin/reports/views.blade.php',
             'confirmLink/refused.blade.php',

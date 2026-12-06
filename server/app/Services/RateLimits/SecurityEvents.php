@@ -38,7 +38,7 @@ final readonly class SecurityEvents implements RefusedPermissions
     private const array PENDING = ['42P01', '42703'];
 
     /** The types whose subject is a key's id and an address, which are an item about the key. */
-    private const array KEY_TYPES = [SecurityEventType::KeyNewAddress->value, SecurityEventType::KeyUnusualVolume->value];
+    public const array KEY_TYPES = [SecurityEventType::KeyNewAddress->value, SecurityEventType::KeyUnusualVolume->value];
 
     /**
      * @param  WorkingStore  $store  Writes the working table.
@@ -154,97 +154,36 @@ final readonly class SecurityEvents implements RefusedPermissions
     }
 
     /**
-     * The folds of the counts that reached their type's number, worked out in the database so a read is one
-     * row a subject however many windows its counts fill (SEC-28): the counts of one type, class, what is
-     * counted and subject, read back from the start of the step of `$span` seconds before the one their
-     * newest count is in, and of those the spell since the last quiet gap longer than `$span`. A fold is
-     * named by the stored id of that spell's first count and held since its first moment; its count is
-     * the spell's counts added up. Because the reach is taken from a fold's own newest count, a fold that
-     * stopped counting keeps its id and its first moment as the reach steps on; one still counting is
-     * read from a new start once a step, and so is a new fold then.
+     * The windows of counts that reached their type's number, of each type, class, what is counted and
+     * subject that has such a window last counted since a moment (SEC-28): every such window of those, the
+     * older ones too, so that the security events queue folds them into one item a subject. Read in one
+     * statement, in the order the windows were written. While the table's migration is pending, none.
      *
-     * @param  array<string, int>  $countAtLeast  The least count, by type; the types about a key are left out.
-     * @param  int  $span  The seconds of a step and of a quiet gap, from 1.
-     * @param  \DateTimeInterface  $readFrom  The earliest a count may have been last counted to be read.
-     * @param  ?string  $publicId  Only the fold of the counts of the one count this id names; null for every fold.
-     * @return list<\stdClass> Each fold with `public_id`, `type`, `rate_limit_class`, `counted_by`, `subject`,
-     *                         `total`, `since` and `last_at`, in the order of their first count.
-     *
-     * @throws \InvalidArgumentException When the span is under a second.
+     * @param  array<string, int>  $countAtLeast  The least count, by type.
+     * @param  ?\DateTimeInterface  $since  The earliest one window of a subject may have been last counted for the subject to be read; null for every subject.
+     * @return list<\stdClass> Each window with `id`, `public_id`, `type`, `rate_limit_class`, `counted_by`,
+     *                         `subject`, `count`, `first_at` and `last_at`.
      */
-    public function folds(array $countAtLeast, int $span, \DateTimeInterface $readFrom, ?string $publicId = null): array
+    public function reachedWindows(array $countAtLeast, ?\DateTimeInterface $since): array
     {
-        if ($span < 1) {
-            throw new \InvalidArgumentException('A step is a second at least.');
-        }
-        $types = array_filter($countAtLeast, static fn (string $type): bool => ! in_array($type, self::KEY_TYPES, true), ARRAY_FILTER_USE_KEY);
-        if ($types === []) {
+        if ($countAtLeast === []) {
             return [];
         }
-        $reached = implode(' OR ', array_fill(0, count($types), '(type = ? AND count >= ?)'));
-        $bindings = [self::stamp(CarbonImmutable::instance($readFrom)->utc())];
-        foreach ($types as $type => $least) {
-            array_push($bindings, $type, $least);
+        $reached = static fn (string $table): string => '('.implode(' OR ', array_fill(0, count($countAtLeast), "({$table}.type = ? AND {$table}.count >= ?)")).')';
+        $least = [];
+        foreach ($countAtLeast as $type => $count) {
+            array_push($least, $type, $count);
         }
-        $one = '';
-        if ($publicId !== null) {
-            $one = ' AND EXISTS (SELECT 1 FROM security_events one WHERE one.public_id = ? AND one.type = security_events.type'
-                .' AND one.rate_limit_class IS NOT DISTINCT FROM security_events.rate_limit_class'
-                .' AND one.counted_by IS NOT DISTINCT FROM security_events.counted_by AND one.subject = security_events.subject)';
-            $bindings[] = $publicId;
-        }
-        array_push($bindings, $span, $span, $span, $span);
-        $group = 'type, rate_limit_class, counted_by, subject';
-        $sql = 'WITH counted AS ('
-            ."SELECT id, public_id, type, rate_limit_class, counted_by, subject, count, first_at, last_at, MAX(last_at) OVER (PARTITION BY {$group}) AS group_last "
-            ."FROM security_events WHERE last_at > ? AND ({$reached}){$one}"
-            .'), reached AS ('
-            ."SELECT *, MAX(last_at) OVER (PARTITION BY {$group} ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS before_last FROM counted "
-            .'WHERE last_at > to_timestamp(floor(extract(epoch FROM group_last) / ?) * ? - ?)'
-            .'), spells AS ('
-            ."SELECT *, SUM(CASE WHEN before_last IS NULL OR extract(epoch FROM first_at - before_last) > ? THEN 1 ELSE 0 END) OVER (PARTITION BY {$group} ORDER BY id) AS spell FROM reached"
-            .'), folded AS ('
-            ."SELECT DISTINCT ON ({$group}) {$group}, "
-            .'FIRST_VALUE(id) OVER whole AS first_id, FIRST_VALUE(public_id) OVER whole AS public_id, FIRST_VALUE(first_at) OVER whole AS since, '
-            .'MAX(last_at) OVER whole AS last_at, SUM(count) OVER whole AS total FROM spells '
-            ."WINDOW whole AS (PARTITION BY {$group}, spell ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) "
-            ."ORDER BY {$group}, spell DESC"
-            .') SELECT public_id, type, rate_limit_class, counted_by, subject, total, since, last_at FROM folded ORDER BY first_id';
-
-        return $this->select($sql, $bindings);
-    }
-
-    /**
-     * The keys of the counts about a key that reached their type's number and were last counted since a
-     * moment, each once, with the first moment of its newest such count (SEC-28).
-     *
-     * @param  array<string, int>  $countAtLeast  The least count, by type; only the types about a key are read.
-     * @param  \DateTimeInterface  $since  The earliest a count may have been last counted.
-     * @param  ?string  $keyId  Only this key's; null for every key.
-     * @return list<\stdClass> Each with `key_id` and `since`, in the order of the key's id.
-     */
-    public function keyCounts(array $countAtLeast, \DateTimeInterface $since, ?string $keyId = null): array
-    {
-        $types = array_filter($countAtLeast, static fn (string $type): bool => in_array($type, self::KEY_TYPES, true), ARRAY_FILTER_USE_KEY);
-        if ($types === []) {
-            return [];
-        }
-        $bindings = [self::stamp(CarbonImmutable::instance($since)->utc())];
-        foreach ($types as $type => $least) {
-            array_push($bindings, $type, $least);
-        }
-        $one = '';
-        if ($keyId !== null) {
-            $one = " AND split_part(subject, ' ', 1) = ?";
-            $bindings[] = $keyId;
+        $sql = 'SELECT id, public_id, type, rate_limit_class, counted_by, subject, count, first_at, last_at FROM security_events WHERE '.$reached('security_events');
+        $bindings = $least;
+        if ($since !== null) {
+            $sql .= ' AND EXISTS (SELECT 1 FROM security_events recent WHERE recent.last_at > ? AND '.$reached('recent')
+                .' AND recent.type = security_events.type AND recent.rate_limit_class IS NOT DISTINCT FROM security_events.rate_limit_class'
+                .' AND recent.counted_by IS NOT DISTINCT FROM security_events.counted_by AND recent.subject = security_events.subject)';
+            array_push($bindings, self::stamp(CarbonImmutable::instance($since)->utc()), ...$least);
         }
 
-        return $this->select(
-            "SELECT split_part(subject, ' ', 1) AS key_id, MAX(first_at) AS since FROM security_events "
-            .'WHERE last_at > ? AND ('.implode(' OR ', array_fill(0, count($types), '(type = ? AND count >= ?)'))."){$one} "
-            ."GROUP BY split_part(subject, ' ', 1) ORDER BY 1",
-            $bindings,
-        );
+        return $this->select($sql.' ORDER BY id', $bindings);
     }
 
     /**

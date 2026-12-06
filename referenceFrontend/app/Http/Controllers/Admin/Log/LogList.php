@@ -18,7 +18,8 @@ use App\Support\Admin\Words;
  * The system log as it declares itself (docs/design.md ADM-1, LOG-4, listLogEntries): the days a line was
  * written in, each sent as the moment it begins in the organization's time zone, from the first and before
  * the second; the level, a line of that level and above; the request; and the person who did it, all
- * shown from the start; and, under Add filter, one line by its own id, as a line's time links to it. It
+ * shown from the start; and, under Add filter, one line by its own id, as a line's time links to it, and
+ * the errors of one fingerprint, as the count of an item of the system faults queue links to them. It
  * has no search, no orders, no report and no stepping, since the operation takes no search or order and
  * the server has no report of it and no read of a line's neighbors, and it has no built-in views. The
  * contract names no permission on any of its filters. It asks the API for a page of the list with the
@@ -60,6 +61,7 @@ final readonly class LogList
                 ListFilter::text('requestId', 'Request id')->shownFromStart(),
                 ListFilter::text('personId', 'Done by')->shownFromStart(),
                 ListFilter::text('id', 'Line id'),
+                ListFilter::text('fingerprint', 'Fingerprint'),
             ],
         );
     }
@@ -80,6 +82,7 @@ final readonly class LogList
             requestId: $query->get('requestId'),
             personId: $query->get('personId'),
             id: $query->get('id'),
+            fingerprint: $query->get('fingerprint'),
             level: LogLevel::tryFrom($query->get('level') ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,

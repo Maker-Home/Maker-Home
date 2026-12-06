@@ -99,4 +99,29 @@ enum SecurityEventType: string
      * checkout takes no payment that asks a challenge until it can be checked again.
      */
     case ChallengeNotChecked = 'challengeNotChecked';
+
+    /**
+     * What a person reads for the type: the start of the title of an item of the security events queue.
+     */
+    public function words(): string
+    {
+        return match ($this) {
+            self::OverLimit => 'Too many attempts',
+            self::BadCredential => 'A sign-in or key that was not accepted',
+            self::AddressBlocked => 'Tried from a blocked IP address',
+            self::WrongPassword => 'Wrong passwords from one IP address',
+            self::WrongPasswordForAddress => 'Wrong passwords for one sign-in email',
+            self::KeyNewAddress => 'A key used from a new IP address',
+            self::KeyAddressNotAllowed => 'A key used from an IP address it may not call from',
+            self::PlainHttpRefused => 'A key sent over plain HTTP',
+            self::PermissionRefused => 'Tried something without permission',
+            self::KeyUnusualVolume => 'A key far busier than usual',
+            self::KeyPasswordChecksOverLimit => 'A site checked too many passwords',
+            self::KeyLinkRequestsOverLimit => 'A site asked for too many sign-in links',
+            self::KeyBrowsersOverLimit => 'A site opened too many sign-ins',
+            self::MarkedKeyOutlivesMaker => 'A sign-in site\'s key whose maker can no longer back it',
+            self::FailureLimitReached => 'Too many failed attempts',
+            self::ChallengeNotChecked => 'Payments refused: the check that a payer is a person could not be checked',
+        };
+    }
 }

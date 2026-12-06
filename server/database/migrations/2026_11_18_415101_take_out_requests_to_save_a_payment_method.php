@@ -38,8 +38,8 @@ use App\Models\Notifications\NotificationPreference;
 use App\Models\Notifications\NotificationSharedPlace;
 use App\Models\Notifications\NotificationWording;
 use App\Models\People\Person;
+use App\Models\Queues\QueueItemAssignment;
 use App\Models\Queues\QueueItemNote;
-use App\Models\Queues\QueueItemTake;
 use App\Models\Settings\Setting;
 use App\Models\SignIn\LinkExchange;
 use App\Models\SignIn\SignInSession;
@@ -111,7 +111,7 @@ return new class extends Migration
                 $link->delete();
             }
             $kept = [
-                [new QueueItemTake, ['queue_key' => self::QUEUE, 'record_type' => self::RECORD_TYPE]],
+                [new QueueItemAssignment, ['queue_key' => self::QUEUE, 'record_type' => self::RECORD_TYPE]],
                 [new QueueItemNote, ['queue_key' => self::QUEUE, 'record_type' => self::RECORD_TYPE]],
                 [new Setting, ['name' => self::SETTING]],
             ];

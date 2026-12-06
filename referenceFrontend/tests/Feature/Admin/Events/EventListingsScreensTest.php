@@ -436,14 +436,14 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/queues/listingsToPost/items', 200, A::list([[
             'id' => A::id('item'),
             'etag' => '"r61219596f2b5bcb25f3efdd03af49ada"', 'queueKey' => 'listingsToPost', 'record' => ['type' => 'eventListing', 'id' => A::id('listing'), 'etag' => '"r1400656f5fb39522ad62c3341c923894"'], 'person' => null,
-            'since' => self::at('-1 hour'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
+            'since' => self::at('-1 hour'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
             'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'sourceRoll' => null, 'unitToClear' => null,
             'eventListing' => ['event' => ['id' => self::EVENT, 'etag' => '"rf815f4ffa007087c2c1dc75c4c78de70"', 'name' => 'Safety class one'], 'publisher' => ['id' => self::CALENDAR, 'etag' => '"rc3b0c58020cc63a2887cb90a629eb4f0"', 'name' => 'Sample calendar'], 'due' => 'change'],
         ]]));
 
         $page = $this->get('/admin/queues/listingsToPost')->assertOk();
 
-        $page->assertSee('Listings to post')->assertSee('data-testid="itemEventListing">Safety class one: change at Sample calendar</p>', false);
-        $page->assertSee('href="'.self::PAGE.'#'.ShowEvent::LISTINGS.'" data-testid="itemLeadsTo">The event</a>', false);
+        $page->assertSee('Listings to post')->assertSee('data-testid="itemEventListing">Safety class one: change at Sample calendar</span>', false);
+        $page->assertSee('href="'.self::PAGE.'#'.ShowEvent::LISTINGS.'" data-testid="itemLeadsTo">A listing to post</a>', false);
     }
 }

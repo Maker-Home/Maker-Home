@@ -13,6 +13,7 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Integrations\PluginState;
+use App\Enums\System\LogLevel;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\Queues\AddQueueItemNoteRequest;
 use App\Http\Requests\Queues\ChangeQueueRequest;
@@ -27,8 +28,11 @@ use App\Services\People\GuardianshipService;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\SigningKeys;
+use App\Services\System\StoredLog;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicIdGenerator;
+use App\Support\System\LogLine;
+use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
@@ -171,8 +175,8 @@ abstract class QueuesTestCase extends ApiTestCase
      *
      * @param  QueueKey  $queue  The queue.
      * @param  array<string, string>  $as  The caller's headers.
-     * @param  string  $query  More of the query, such as `&taken=true`.
-     * @return array<string, array<string, mixed>> Each item by its id.
+     * @param  string  $query  More of the query, such as `&assigneeId=none`.
+     * @return array<string, array<string, mixed>> Each item by its id; on a queue that counts repeats, by the id of the record of its newest occurrence, which a test made.
      */
     protected function itemsOf(QueueKey $queue, array $as, string $query = ''): array
     {
@@ -184,12 +188,40 @@ abstract class QueuesTestCase extends ApiTestCase
             $this->assertAnswersAsDeclared($response);
             foreach ((array) $response->json('items') as $item) {
                 $item = (array) $item;
-                $items[(string) $item['id']] = $item;
+                $items[(string) ($item['count'] === null ? $item['id'] : ((array) $item['record'])['id'])] = $item;
             }
             $cursor = $response->json('nextCursor');
         } while (is_string($cursor));
 
         return $items;
+    }
+
+    /**
+     * A few letters of a test's own, which a fingerprint keeps as they are: a message with them repeats no
+     * other test's, where a number or an id in it would be taken out.
+     */
+    protected static function words(): string
+    {
+        $alphabet = 'abcdefghijklmnopqrstuvwxyz';
+        $letters = '';
+        foreach (range(1, 16) as $place) {
+            $letters .= $alphabet[random_int(0, 25)];
+        }
+
+        return $letters;
+    }
+
+    /**
+     * Log an error to the stored log, as the logger would, and give the id of its line.
+     *
+     * @param  string  $message  Its message.
+     * @param  array<string, mixed>  $context  Its context, as the stored log keeps it.
+     */
+    protected function logError(string $message, array $context = []): string
+    {
+        $this->app->make(StoredLog::class)->write(new LogLine(CarbonImmutable::now()->utc()->toDateTimeImmutable(), LogLevel::Error, $message, null, null, $context));
+
+        return (string) DB::table('log_entries')->where('message', $message)->orderByDesc('id')->value('public_id');
     }
 
     /**
@@ -236,7 +268,7 @@ abstract class QueuesTestCase extends ApiTestCase
      */
     protected function ownRows(): array
     {
-        $tables = ['queues', 'queue_roles', 'queue_shared_places', 'queue_item_takes', 'queue_item_notes'];
+        $tables = ['queues', 'queue_roles', 'queue_shared_places', 'queue_item_assignments', 'queue_item_notes', 'queue_item_resolutions'];
         $counts = [];
         foreach ($tables as $table) {
             $counts[$table] = DB::table($table)->count();

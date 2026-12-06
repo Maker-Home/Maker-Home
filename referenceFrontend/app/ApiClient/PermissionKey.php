@@ -490,8 +490,7 @@ enum PermissionKey: string
     case SystemQueueEdit = 'system.queue.edit';
     case SystemQueueView = 'system.queue.view';
     case SystemQueueItemMineEdit = 'system.queueItem.mine.edit';
-    case SystemQueueItemMineRelease = 'system.queueItem.mine.release';
-    case SystemQueueItemMineTake = 'system.queueItem.mine.take';
+    case SystemQueueItemMineResolve = 'system.queueItem.mine.resolve';
     case SystemQueueItemMineView = 'system.queueItem.mine.view';
     case SystemRoleMineView = 'system.role.mine.view';
     case SystemRoleView = 'system.role.view';

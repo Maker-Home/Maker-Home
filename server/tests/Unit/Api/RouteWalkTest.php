@@ -361,7 +361,7 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('the census row of scheduleClass names app/Http/Controllers/Api/Events/NoSuchFile.php, which is not there', $findings);
         $held = count(array_filter($rows, static fn (array $row): bool => $row[2] === 'D'));
         $this->assertContains("the census holds {$held} rows of D, more than the ".KeyCensus::LIMITS['D'].' it may: a row is never added', $findings);
-        $this->assertContains('the census holds 19 rows of fact, more than the 17 it may: a row is never added', $findings);
+        $this->assertContains('the census holds 17 rows of fact, more than the 15 it may: a row is never added', $findings);
     }
 
     public function test_every_write_declares_whether_it_takes_its_records_tag(): void

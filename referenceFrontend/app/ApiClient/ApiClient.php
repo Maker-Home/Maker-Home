@@ -15549,18 +15549,22 @@ final readonly class ApiClient
      * `GET /api/v1/queues/{queueKey}/items`, built in for queueRole.
      *
      * @param  QueueKey  $queueKey  The queue's key.
-     * @param  bool|null  $taken  Only items that are, or are not, taken.
+     * @param  string|null  $assigneeId  Only the items assigned to the person of this id, or `none` for the items assigned to nobody.
+     * @param  QueueItemSort|null  $sort  The field to sort on. A leading minus sorts from last to first. By since when, the oldest first, where left out.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listQueueItems(QueueKey $queueKey, ?bool $taken = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): QueueItemList|Refusal
+    public function listQueueItems(QueueKey $queueKey, ?string $assigneeId = null, ?QueueItemSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): QueueItemList|Refusal
     {
         $query = [];
-        if ($taken !== null) {
-            $query['taken'] = $taken ? 'true' : 'false';
+        if ($assigneeId !== null) {
+            $query['assigneeId'] = $assigneeId;
+        }
+        if ($sort !== null) {
+            $query['sort'] = $sort->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -15577,6 +15581,53 @@ final readonly class ApiClient
         }
 
         return QueueItemList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Assign a queue item, so that two people do not work the same one.
+     *
+     * `PUT /api/v1/queues/{queueKey}/items/{queueItemId}/assignee`, built in for queueRole.
+     *
+     * @param  QueueKey  $queueKey  The queue's key.
+     * @param  string  $queueItemId  The queue item's id.
+     * @param  SetQueueItemAssigneeRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setQueueItemAssignee(QueueKey $queueKey, string $queueItemId, SetQueueItemAssigneeRequest $body, string $ifMatch): QueueItem|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/queues/{queueKey}/items/{queueItemId}/assignee', ['{queueKey}' => rawurlencode((string) $queueKey->value), '{queueItemId}' => rawurlencode((string) $queueItemId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return QueueItem::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Unassign a queue item.
+     *
+     * `DELETE /api/v1/queues/{queueKey}/items/{queueItemId}/assignee`, built in for queueRole.
+     *
+     * @param  QueueKey  $queueKey  The queue's key.
+     * @param  string  $queueItemId  The queue item's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function clearQueueItemAssignee(QueueKey $queueKey, string $queueItemId, string $ifMatch): QueueItem|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/queues/{queueKey}/items/{queueItemId}/assignee', ['{queueKey}' => rawurlencode((string) $queueKey->value), '{queueItemId}' => rawurlencode((string) $queueItemId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return QueueItem::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -15606,32 +15657,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Give a queue item back.
+     * Resolve a queue item.
      *
-     * `POST /api/v1/queues/{queueKey}/items/{queueItemId}/release`, built in for queueRole.
-     *
-     * @param  QueueKey  $queueKey  The queue's key.
-     * @param  string  $queueItemId  The queue item's id.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function releaseQueueItem(QueueKey $queueKey, string $queueItemId, string $ifMatch): QueueItem|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/queues/{queueKey}/items/{queueItemId}/release', ['{queueKey}' => rawurlencode((string) $queueKey->value), '{queueItemId}' => rawurlencode((string) $queueItemId)]), [], null, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return QueueItem::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Take a queue item.
-     *
-     * `POST /api/v1/queues/{queueKey}/items/{queueItemId}/take`, built in for queueRole.
+     * `POST /api/v1/queues/{queueKey}/items/{queueItemId}/resolve`, built in for queueRole.
      *
      * @param  QueueKey  $queueKey  The queue's key.
      * @param  string  $queueItemId  The queue item's id.
@@ -15639,16 +15667,16 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function takeQueueItem(QueueKey $queueKey, string $queueItemId, string $ifMatch): QueueItem|Refusal
+    public function resolveQueueItem(QueueKey $queueKey, string $queueItemId, string $ifMatch): true|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/queues/{queueKey}/items/{queueItemId}/take', ['{queueKey}' => rawurlencode((string) $queueKey->value), '{queueItemId}' => rawurlencode((string) $queueItemId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/queues/{queueKey}/items/{queueItemId}/resolve', ['{queueKey}' => rawurlencode((string) $queueKey->value), '{queueItemId}' => rawurlencode((string) $queueItemId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return QueueItem::fromArray(Decode::asObject($response->object()));
+        return true;
     }
 
     /**
@@ -16884,6 +16912,7 @@ final readonly class ApiClient
      * @param  string|null  $requestId  Only lines of this request.
      * @param  string|null  $personId  Only lines about what this person did.
      * @param  string|null  $id  Only the line of this id.
+     * @param  string|null  $fingerprint  Only the errors of this fingerprint, which are one item of the system faults queue.
      * @param  LogLevel|null  $level  Only lines at this level or above.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -16891,7 +16920,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listLogEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $requestId = null, ?string $personId = null, ?string $id = null, ?LogLevel $level = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): LogEntryList|Refusal
+    public function listLogEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $requestId = null, ?string $personId = null, ?string $id = null, ?string $fingerprint = null, ?LogLevel $level = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): LogEntryList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -16911,6 +16940,9 @@ final readonly class ApiClient
         }
         if ($id !== null) {
             $query['id'] = $id;
+        }
+        if ($fingerprint !== null) {
+            $query['fingerprint'] = $fingerprint;
         }
         if ($level !== null) {
             $query['level'] = $level->value;

@@ -56,6 +56,8 @@ enum Verb: string
 
     case Release = 'release';
 
+    case Resolve = 'resolve';
+
     case SendTest = 'sendTest';
 
     case Answer = 'answer';

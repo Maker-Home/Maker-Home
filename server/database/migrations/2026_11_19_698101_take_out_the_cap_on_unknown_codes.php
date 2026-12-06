@@ -20,8 +20,8 @@ use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
 use App\Enums\WorkingTable;
+use App\Models\Queues\QueueItemAssignment;
 use App\Models\Queues\QueueItemNote;
-use App\Models\Queues\QueueItemTake;
 use App\Models\Settings\Setting;
 use App\Services\Audit\WorkingStore;
 use App\Support\Audit\Actor;
@@ -68,7 +68,7 @@ return new class extends Migration
             if ($ids === []) {
                 return;
             }
-            foreach ([new QueueItemTake, new QueueItemNote] as $model) {
+            foreach ([new QueueItemAssignment, new QueueItemNote] as $model) {
                 foreach ($model->newQuery()->where('queue_key', self::QUEUE)->where('record_type', self::RECORD_TYPE)->whereIn('record_reference', $ids)->orderBy('id')->get() as $record) {
                     $record->delete();
                 }

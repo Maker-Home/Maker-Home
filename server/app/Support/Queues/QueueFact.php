@@ -15,7 +15,10 @@ use App\Support\PublicId;
  * holds, the plugin a fault was at, whether a line of the log is the backup watch's report, what an offer
  * to teach is for, the course an instructor application is for, what is owed back of a payment whose refund for a canceled event was not made, what a line of
  * an instructor's earnings is, the event, the place and what is due of a listing to post by hand, and what
- * the import source should show of a membership out of step with it. It is computed when asked and never stored. The record's id is also the item's id within its queue.
+ * the import source should show of a membership out of step with it. It is computed when asked and never stored. The record's id is also the item's id within its queue,
+ * but on a queue that counts repeats, where the item is the group of occurrences of one fingerprint
+ * ({@see FaultGroup}): there the record is the newest occurrence, the item's id is the group's, and the item
+ * carries its title, the words that say what the fault or the event is.
  */
 final readonly class QueueFact
 {
@@ -34,6 +37,9 @@ final readonly class QueueFact
      * @param  ?EventListingFacts  $eventListing  The event, the place and what is due of a listing to post by hand (EVT-38); null for any other item.
      * @param  ?SourceRollFacts  $sourceRoll  What the import source should show of a membership out of step with it, and the two days compared (MIG-42); null for any other item.
      * @param  ?UnitToClearFacts  $unitToClear  The unit of an expired holding still to be cleared, and its clear-by day (SVC-15); null for any other item.
+     * @param  ?string  $title  What the fault or the event is, for an item of a queue that counts repeats; null for any other item.
+     * @param  ?FaultGroup  $group  The group of occurrences the item is, on a queue that counts repeats; null for any other item.
+     * @param  ?string  $logFingerprint  For an item of logged errors, the fingerprint the stored log keeps with its lines, by which they are listed; null for any other item, and for one of a line kept before lines had fingerprints.
      */
     public function __construct(
         public QueueRecordType $type,
@@ -50,5 +56,25 @@ final readonly class QueueFact
         public ?EventListingFacts $eventListing = null,
         public ?SourceRollFacts $sourceRoll = null,
         public ?UnitToClearFacts $unitToClear = null,
+        public ?string $title = null,
+        public ?FaultGroup $group = null,
+        public ?string $logFingerprint = null,
     ) {}
+
+    /**
+     * The item's id within its queue: the group's on a queue that counts repeats, the record's otherwise.
+     */
+    public function itemId(): PublicId
+    {
+        return $this->group->id ?? $this->recordId;
+    }
+
+    /**
+     * What the queue keeps an assignment, a note and a resolution of the item by, beside its queue and its
+     * type of record: the fingerprint on a queue that counts repeats, the record's id otherwise.
+     */
+    public function reference(): string
+    {
+        return $this->group->fingerprint ?? $this->recordId->value;
+    }
 }

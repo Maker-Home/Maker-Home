@@ -39,14 +39,16 @@ final readonly class CountedQueueItems
     ) {}
 
     /**
-     * The origin an item's own post has, which is also how this table knows the item.
+     * The origin an item's own post has, which is also how this table knows the item: by its reference, the
+     * record's id or, on a queue that counts repeats, the fingerprint its occurrences share, and never by a
+     * grouped item's id, which a replacement of the master key changes, so no item is posted again for it.
      *
      * @param  QueueKey  $queue  The queue.
      * @param  QueueFact  $fact  The item.
      */
     public static function itemOrigin(QueueKey $queue, QueueFact $fact): string
     {
-        return 'queueItem.'.$queue->value.'.'.$fact->type->value.'.'.$fact->recordId->value.'.'.$fact->since->getTimestamp();
+        return 'queueItem.'.$queue->value.'.'.$fact->type->value.'.'.$fact->reference().'.'.$fact->since->getTimestamp();
     }
 
     /**

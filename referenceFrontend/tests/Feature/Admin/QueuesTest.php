@@ -19,11 +19,12 @@ use Tests\Support\PluginAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A queue's items (docs/design.md QUE-2): what each is about and where it leads, who took it and its
- * notes, taking, taking again, letting go and adding a note, with every refusal in the API's words beside
- * the item, or above the list when the item has left the page; an item of certifications not earned with
- * its class, first day and what is not held, leading to the registration (CERT-5); and the queues'
- * settings (QUE-3, QUE-4). Each item's form acts in place and redraws the items.
+ * A queue's items (docs/design.md QUE-2) as one table: what each is about and where it leads, its
+ * details, since when or its count, first seen and last seen, its assignee and its notes, assigning,
+ * unassigning, resolving and adding a note, with every refusal in the API's words in the item's row, or above
+ * the list when the item has left the page; an item of certifications not earned with its class, first day
+ * and what is not held, leading to the registration (CERT-5); and the queues' settings (QUE-3, QUE-4). Each
+ * item's form acts in place and redraws the items.
  */
 final class QueuesTest extends AdminTestCase
 {
@@ -43,140 +44,163 @@ final class QueuesTest extends AdminTestCase
         $this->freezeTime();
     }
 
-    public function test_a_queues_items_show_their_person_who_took_them_and_their_notes(): void
+    public function test_a_queues_page_is_one_table_with_the_six_columns_and_an_item_about_a_person_draws_the_person_link_in_the_first_cell(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::ITEMS, 200, self::page([
-            self::item(['takenBy' => ['id' => self::THIRD, 'etag' => '"rc540433b74813b46abc80867f4a3f6da"', 'name' => 'Third Person'], 'takenAt' => self::at('-2 hours'), 'notes' => [
+            self::item(['assignee' => ['id' => self::THIRD, 'etag' => '"rc540433b74813b46abc80867f4a3f6da"', 'name' => 'Third Person'], 'assignedAt' => self::at('-2 hours'), 'notes' => [
                 ['id' => 'NoteNoteNoteNoteNote01', 'etag' => '"r0734639ce62243aafd3fd9f9058cbaf1"', 'by' => ['id' => self::THIRD, 'etag' => '"rc540433b74813b46abc80867f4a3f6da"', 'name' => 'Third Person'], 'at' => self::at('-1 hour'), 'text' => 'Called the <b>family</b>.'],
             ]]),
         ], 'nextItems'));
 
         $response = $this->get('/admin/queues/guardianMissing')->assertOk();
 
-        $response->assertSee('href="http://localhost/admin/people/'.self::OTHER.'"', false);
+        $response->assertSeeInOrder(['<th scope="col">Item</th>', '<th scope="col">Details</th>', '<th scope="col">Waiting since</th>', '<th scope="col">Assignee</th>', '<th scope="col">Notes</th>', '<span class="visually-hidden">Actions</span>'], false);
+        $response->assertDontSee('<th scope="col">Count</th>', false);
+        $row = (string) $response->getContent();
+        $this->assertMatchesRegularExpression('#<tr id="item-'.self::ITEM.'" data-testid="queueItem">\s*<td[^>]*>\s*<span class="mh-person">.*?<a href="http://localhost/admin/people/'.self::OTHER.'" data-testid="itemPerson">Young Person</a>#s', $row, 'The first cell is the person\'s link.');
+        $response->assertSeeInOrder(['data-testid="assignee"', 'Third Person', 'since <time'], false);
         $response->assertSee(self::shown('-2 hours'));
-        $response->assertSee('Third Person, <time', false);
-        $this->assertMatchesRegularExpression('/ E[SD]T</', (string) $response->getContent(), 'A moment names the organization\'s zone, not UTC.');
-        $response->assertSee('Called the &lt;b&gt;family&lt;/b&gt;.', false);
-        $response->assertDontSee('Take it');
-        $response->assertDontSee('Let it go');
+        $this->assertMatchesRegularExpression('/ E[SD]T</', $row, 'A moment names the organization\'s zone, not UTC.');
+        $response->assertSee('data-testid="notesLink"', false)->assertSee('1 note</a>', false);
+        $response->assertDontSee('Called the', false);
+        $response->assertSee('data-testid="assignToMe"', false)->assertSee('data-testid="addNote"', false);
+        $response->assertDontSee('data-testid="resolve"', false);
         $response->assertSee('href="http://localhost/admin/queues/guardianMissing?cursor=nextItems"', false);
         self::assertEveryFormCarriesTheToken($response);
         self::assertNothingInline($response);
     }
 
-    public function test_a_note_whose_writer_the_caller_may_not_see_shows_its_moment_alone(): void
+    public function test_the_notes_open_in_a_modal_and_a_note_added_redraws_the_count(): void
     {
         $this->holding();
-        $this->api->answer('GET', self::ITEMS, 200, self::page([
-            self::item(['notes' => [
-                ['id' => 'NoteNoteNoteNoteNote01', 'etag' => '"r0734639ce62243aafd3fd9f9058cbaf1"', 'by' => null, 'at' => self::at('-1 hour'), 'text' => 'Left a message.'],
-            ]]),
+        $note = static fn (string $id, ?array $by, string $text): array => ['id' => $id, 'etag' => '"r0734639ce62243aafd3fd9f9058cbaf1"', 'by' => $by, 'at' => self::at('-1 hour'), 'text' => $text];
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['notes' => [$note('NoteNoteNoteNoteNote01', null, 'Left a <b>message</b>.')]])]));
+        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/notes', 201, self::item());
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['notes' => [$note('NoteNoteNoteNoteNote01', null, 'Left a message.'), $note('NoteNoteNoteNoteNote02', null, 'Called again.')]])]));
+        $queue = 'http://localhost/admin/queues/guardianMissing?assigneeId=none';
+
+        $modal = $this->get('/admin/queues/guardianMissing/items/'.self::ITEM.'/notes?assigneeId=none')->assertOk();
+        $this->call('POST', '/admin/queues/guardianMissing/items/'.self::ITEM.'/notes', ['text' => 'Called again.', 'assigneeId' => 'none'], [], [], InPlace::fromModal($queue))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $queue);
+        $items = InPlace::part((string) $this->get($queue, InPlace::read(ShowQueue::ITEMS))->assertOk()->getContent(), ShowQueue::ITEMS);
+
+        $modal->assertSee('data-mh-modal-body', false)->assertSee('Left a &lt;b&gt;message&lt;/b&gt;.', false)->assertSee(self::shown('-1 hour'));
+        $modal->assertSee('Add a note')->assertSee('<input type="hidden" name="assigneeId" value="none">', false);
+        $this->assertSame(['assigneeId' => 'none', 'returnTotalSize' => null], ['assigneeId' => $this->api->callsTo('GET', self::ITEMS)[0]['query']['assigneeId'] ?? null, 'returnTotalSize' => $this->api->callsTo('GET', self::ITEMS)[0]['query']['returnTotalSize'] ?? null], 'The item is read from the page of the list it was shown on.');
+        $this->assertSame(['text' => 'Called again.'], $this->api->callsTo('POST', self::ITEMS.'/'.self::ITEM.'/notes')[0]['body']);
+        $this->assertStringContainsString('2 notes</a>', $items, 'The count is drawn again.');
+    }
+
+    public function test_an_item_assigned_to_someone_the_caller_may_not_see_reads_so_and_still_offers_unassign(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['assignee' => null, 'assignedAt' => self::at('-2 hours')])]));
+
+        $response = $this->get('/admin/queues/guardianMissing')->assertOk();
+
+        $response->assertSeeInOrder(['data-testid="assignee"', 'Someone you may not see', 'since <time'], false);
+        $response->assertSee(self::shown('-2 hours'));
+        $response->assertDontSee('<span class="text-secondary">Unassigned</span>', false);
+        $this->assertMatchesRegularExpression('#<button type="submit" class="dropdown-item" formaction="http://localhost/admin/queues/guardianMissing/items/'.self::ITEM.'/unassign" data-testid="unassign">Unassign</button>#', (string) $response->getContent(), 'Unassign is offered, not disabled.');
+    }
+
+    public function test_the_assignee_pill_and_sort_are_drawn_on_the_bar_and_asked_of_the_api(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', self::ITEMS, 200, self::page([]));
+
+        $page = $this->get('/admin/queues/guardianMissing?assigneeId=none&sort=-since')->assertOk()->assertSee('data-testid="emptyQueue"', false);
+
+        $this->assertSame(['assigneeId' => 'none', 'sort' => '-since', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::ITEMS)[0]['query']);
+        $page->assertSee('>Assignee: Unassigned<', false)->assertSee('value="'.self::ME.'"', false)->assertSee('<span>Me</span>', false)->assertSee('Find a person…');
+        $page->assertSee('Newest first')->assertSee('Oldest first');
+        $this->get('/admin/queues/guardianMissing?assigneeId=maybe&queueKey=other')->assertStatus(303)->assertRedirect('http://localhost/admin/queues/guardianMissing');
+    }
+
+    public function test_assign_to_me_and_unassign_act_in_place_and_redraw_the_rows_with_the_assignee(): void
+    {
+        $this->holding();
+        $me = ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'];
+        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/assignee', 200, self::item(['assignee' => $me, 'assignedAt' => self::at('now')]));
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['assignee' => $me, 'assignedAt' => self::at('now')])]));
+        $this->api->answer('DELETE', self::ITEMS.'/'.self::ITEM.'/assignee', 200, self::item());
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
+        $page = 'http://localhost/admin/queues/guardianMissing?assigneeId=none';
+
+        $this->call('POST', '/admin/queues/guardianMissing/items/'.self::ITEM.'/assignee', ['etag' => self::TAG, 'personId' => self::ME, 'assigneeId' => 'none'], [], [], InPlace::pressed(ShowQueue::ITEMS, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $assigned = InPlace::part((string) $this->get($page, InPlace::read(ShowQueue::ITEMS))->assertOk()->getContent(), ShowQueue::ITEMS);
+        $this->call('POST', '/admin/queues/guardianMissing/items/'.self::ITEM.'/unassign', ['etag' => self::TAG, 'assigneeId' => 'none'], [], [], InPlace::pressed(ShowQueue::ITEMS, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $unassigned = InPlace::part((string) $this->get($page, InPlace::read(ShowQueue::ITEMS))->assertOk()->getContent(), ShowQueue::ITEMS);
+
+        $sent = $this->api->callsTo('PUT', self::ITEMS.'/'.self::ITEM.'/assignee')[0];
+        $this->assertSame(['personId' => self::ME], $sent['body']);
+        $this->assertSame(self::TAG, $sent['headers']['If-Match'] ?? null, 'It goes with the item\'s tag.');
+        $this->assertSame(self::TAG, $this->api->callsTo('DELETE', self::ITEMS.'/'.self::ITEM.'/assignee')[0]['headers']['If-Match'] ?? null);
+        $this->assertMatchesRegularExpression('#data-testid="assignee" data-label="Assignee">\s*<span class="mh-person">.*?<a [^>]*>Me</a>#s', $assigned);
+        $this->assertStringContainsString('>Unassigned<', $unassigned);
+        $this->assertStringNotContainsString('data-testid="done"', $assigned, 'A result in view is the whole answer.');
+    }
+
+    public function test_assign_to_sends_the_person_picked_and_draws_a_refusal_in_the_row(): void
+    {
+        $this->holding(PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView);
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
+        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('third', 'Third Person')]));
+        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/assignee', 422, self::refusal('personDoesNotWorkQueue', 'That person does not work this list. Choose someone who holds one of its roles.'));
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
+
+        $find = $this->get('/admin/queues/guardianMissing/items/'.self::ITEM.'/assignee?find=Third')->assertOk();
+        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/assignee', ['etag' => self::TAG, 'personId' => self::THIRD])->assertStatus(303)->assertRedirect('http://localhost/admin/queues/guardianMissing');
+        $page = $this->get('/admin/queues/guardianMissing')->assertOk();
+
+        $find->assertSee('data-mh-modal-stays', false)->assertSee('Third Person')->assertSee('<input type="hidden" name="personId" value="'.A::id('third').'">', false)->assertSee('data-testid="assignThisPerson"', false);
+        $this->assertSame(['personId' => self::THIRD], $this->api->callsTo('PUT', self::ITEMS.'/'.self::ITEM.'/assignee')[0]['body']);
+        $page->assertSeeInOrder(['id="item-'.self::ITEM.'"', 'data-code="personDoesNotWorkQueue"', 'That person does not work this list.'], false);
+    }
+
+    public function test_resolve_stands_on_the_queues_that_count_repeats_only_acts_in_place_and_removes_the_row(): void
+    {
+        $this->holding(PermissionKey::SystemLogEntryView);
+        $faults = '/api/v1/queues/systemFaults/items';
+        $fault = self::fault('LineLineLineLineLine01');
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
+        $this->api->answer('GET', $faults, 200, self::page([$fault]));
+        $this->api->answer('POST', $faults.'/GroupGroupGroupGroup01/resolve', 204, null);
+        $this->api->answer('GET', $faults, 200, self::page([]));
+        $page = 'http://localhost/admin/queues/systemFaults';
+
+        $this->get('/admin/queues/guardianMissing')->assertOk()->assertDontSee('data-testid="resolve"', false);
+        $before = (string) $this->get($page)->assertOk()->getContent();
+        $this->call('POST', '/admin/queues/systemFaults/items/GroupGroupGroupGroup01/resolve', ['etag' => self::TAG], [], [], InPlace::pressed(ShowQueue::ITEMS, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $after = InPlace::part((string) $this->get($page, InPlace::read(ShowQueue::ITEMS))->assertOk()->getContent(), ShowQueue::ITEMS);
+
+        $this->assertMatchesRegularExpression('#<button type="submit" class="btn [^"]*btn-sm[^"]*" formaction="http://localhost/admin/queues/systemFaults/items/GroupGroupGroupGroup01/resolve" data-testid="resolve">Resolve</button>#', $before);
+        $this->assertSame(self::TAG, $this->api->callsTo('POST', $faults.'/GroupGroupGroupGroup01/resolve')[0]['headers']['If-Match'] ?? null);
+        $this->assertStringNotContainsString('id="item-GroupGroupGroupGroup01"', $after);
+        $this->assertStringContainsString('data-testid="emptyQueue"', $after);
+    }
+
+    public function test_a_queue_that_counts_repeats_has_first_seen_count_and_last_seen_the_count_leading_to_the_lines_and_an_item_that_came_back_carries_the_mark(): void
+    {
+        $this->holding(PermissionKey::SystemLogEntryView);
+        $fingerprint = str_repeat('ab12', 16);
+        $this->api->answer('GET', '/api/v1/queues/systemFaults/items', 200, self::page([
+            self::fault('LineLineLineLineLine01', ['count' => 17, 'fingerprint' => $fingerprint, 'lastSeenAt' => self::at('-2 hours'), 'since' => self::at('-3 days'),
+                'lastResolution' => ['by' => ['id' => self::THIRD, 'etag' => '"rc540433b74813b46abc80867f4a3f6da"', 'name' => 'Rowan Steward'], 'byIntegrationKey' => null, 'at' => self::at('-4 days')]]),
         ]));
 
-        $response = $this->get('/admin/queues/guardianMissing')->assertOk();
+        $page = $this->get('/admin/queues/systemFaults')->assertOk();
 
-        $response->assertSee(self::shown('-1 hour'));
-        $response->assertSee('Left a message.');
-    }
-
-    public function test_an_item_taken_by_someone_the_caller_may_not_see_reads_taken_and_offers_no_take(): void
-    {
-        $this->holding();
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => null, 'takenAt' => self::at('-2 hours')])]));
-
-        $response = $this->get('/admin/queues/guardianMissing')->assertOk();
-
-        $response->assertSee('Taken by someone you may not see, <time', false);
-        $response->assertSee(self::shown('-2 hours'));
-        $response->assertDontSee('Nobody');
-        $response->assertDontSee('Take it');
-    }
-
-    public function test_the_taken_filter_is_drawn_on_the_list_bar_and_asked_of_the_api(): void
-    {
-        $this->holding();
-        $this->api->answer('GET', self::ITEMS, 200, self::page([]));
-
-        $page = $this->get('/admin/queues/guardianMissing?taken=no')->assertOk()->assertSee('data-testid="emptyQueue"', false);
-
-        $this->assertSame(['taken' => 'false', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::ITEMS)[0]['query']);
-        $page->assertSee('>Taken: No<', false)->assertDontSee('id="queueChips"', false);
-        $page->assertSee('href="http://localhost/admin/queues/guardianMissing" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', false);
-        $this->get('/admin/queues/guardianMissing?taken=maybe&queueKey=other')->assertStatus(303)->assertRedirect('http://localhost/admin/queues/guardianMissing');
-    }
-
-    public function test_an_item_nobody_took_can_be_taken_and_one_the_person_took_let_go(): void
-    {
-        $this->holding();
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('-2 hours')])]));
-
-        $this->get('/admin/queues/guardianMissing')->assertSee('Take it')->assertDontSee('Let it go');
-        $this->get('/admin/queues/guardianMissing')->assertSee('Let it go')->assertSee('Keep it</button>', false)->assertSee('data-testid="takeLapses"', false)->assertDontSee('Take it</button>', false);
-    }
-
-    public function test_the_taker_renews_a_take_by_taking_the_item_again(): void
-    {
-        $this->holding();
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('-2 hours')])]));
-        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/take', 200, self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('now')]));
-
-        $page = $this->get('/admin/queues/guardianMissing')->assertOk();
-        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['etag' => self::TAG])->assertSessionMissing('admin.done');
-
-        $this->assertMatchesRegularExpression('#action="http://localhost/admin/queues/guardianMissing/items/'.self::ITEM.'/take" data-mh-target="queueItemsList">\s*<input type="hidden" name="_token"[^>]*>\s*<input type="hidden" name="etag" value="[^"]*">\s*<button type="submit" class="btn btn-primary">Keep it</button>#', (string) $page->getContent());
-        $this->assertCount(1, $this->api->callsTo('POST', self::ITEMS.'/'.self::ITEM.'/take'));
-    }
-
-    public function test_taking_an_item_puts_the_person_as_its_taker_and_says_so(): void
-    {
-        $this->holding();
-        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/take', 200, self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('-2 hours')]));
-        $this->api->answer('GET', self::ITEMS, 200, self::page([]));
-
-        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['etag' => self::TAG, 'taken' => 'no'])
-            ->assertStatus(303)->assertRedirect('http://localhost/admin/queues/guardianMissing?taken=no');
-
-        $this->assertCount(1, $this->api->callsTo('POST', self::ITEMS.'/'.self::ITEM.'/take'));
-        $this->get('/admin/queues/guardianMissing?taken=no')->assertDontSee('data-testid="done"', false);
-    }
-
-    public function test_an_item_another_person_took_is_refused_in_the_apis_words_beside_it(): void
-    {
-        $this->holding();
-        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/take', 409, self::refusal('takenByAnother', 'Someone else took this item first.'));
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
-
-        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['etag' => self::TAG])->assertStatus(303);
-
-        $this->get('/admin/queues/guardianMissing')->assertSee('data-code="takenByAnother"', false)->assertSee('Someone else took this item first.');
-    }
-
-    public function test_letting_go_of_an_item_releases_it(): void
-    {
-        $this->holding();
-        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/release', 200, self::item());
-
-        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/release', ['etag' => self::TAG])->assertStatus(303)->assertSessionMissing('admin.done');
-
-        $this->assertCount(1, $this->api->callsTo('POST', self::ITEMS.'/'.self::ITEM.'/release'));
-    }
-
-    public function test_a_note_is_sent_as_typed_and_a_refused_one_is_marked_on_its_field_and_kept(): void
-    {
-        $this->holding();
-        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/notes', 201, self::item());
-        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/notes', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['text' => 'A note is at most 2000 characters.']));
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
-
-        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/notes', ['text' => '  Left a message.  '])->assertSessionMissing('admin.done');
-        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/notes', ['text' => 'Too long a note'])->assertStatus(303);
-        $page = $this->get('/admin/queues/guardianMissing');
-
-        $this->assertSame(['text' => '  Left a message.  '], $this->api->callsTo('POST', self::ITEMS.'/'.self::ITEM.'/notes')[0]['body']);
-        $page->assertSee('A note is at most 2000 characters.')->assertSee('is-invalid', false)->assertSee('Too long a note');
+        $page->assertSeeInOrder(['<th scope="col">Item</th>', '<th scope="col">Details</th>', '<th scope="col">Count</th>', '<th scope="col">First seen</th>', '<th scope="col">Last seen</th>', '<th scope="col">Assignee</th>'], false);
+        $page->assertDontSee('<th scope="col">Waiting since</th>', false);
+        $page->assertSee('href="http://localhost/admin/log?fingerprint='.$fingerprint.'" data-testid="itemCountLink">17</a>', false);
+        $page->assertSee('Could not reach the chat service: connection timed out')->assertSee('data-testid="itemType">System log<', false);
+        $page->assertSeeInOrder(['data-testid="cameBack"', 'Came back', 'resolved', self::shown('-4 days'), 'by Rowan Steward'], false);
+        $page->assertSee(self::shown('-3 days'))->assertSee(self::shown('-2 hours'));
     }
 
     public function test_a_queue_the_api_will_not_show_is_its_refusal_and_an_unknown_key_is_not_found(): void
@@ -188,61 +212,50 @@ final class QueuesTest extends AdminTestCase
         $this->get('/admin/queues/noSuchQueue')->assertNotFound();
     }
 
+    public function test_a_refused_note_is_drawn_again_in_the_notes_with_what_was_typed(): void
+    {
+        $this->holding();
+        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/notes', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['text' => 'A note is at most 2000 characters.']));
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
+
+        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/notes', ['text' => 'Too long a note'])->assertStatus(303)->assertRedirect('http://localhost/admin/queues/guardianMissing/items/'.self::ITEM.'/notes');
+        $notes = $this->get('/admin/queues/guardianMissing/items/'.self::ITEM.'/notes');
+
+        $notes->assertSee('A note is at most 2000 characters.')->assertSee('is-invalid', false)->assertSee('Too long a note');
+    }
+
     public function test_a_refusal_about_an_item_no_longer_on_the_page_is_shown_above_the_list_on_the_page_it_was_sent_from(): void
     {
         $this->holding();
-        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/take', 409, self::refusal('takenByAnother', 'Someone else took this item first.'));
+        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/assignee', 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it.'));
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['id' => 'ItemItemItemItemItem02'])]));
 
-        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['etag' => self::TAG, 'taken' => 'no', 'cursor' => 'pageTwo'])
-            ->assertRedirect('http://localhost/admin/queues/guardianMissing?taken=no&cursor=pageTwo');
-        $page = $this->get('/admin/queues/guardianMissing?taken=no&cursor=pageTwo')->assertOk();
+        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/assignee', ['etag' => self::TAG, 'personId' => self::ME, 'assigneeId' => 'none', 'cursor' => 'pageTwo'])
+            ->assertRedirect('http://localhost/admin/queues/guardianMissing?assigneeId=none&cursor=pageTwo');
+        $page = $this->get('/admin/queues/guardianMissing?assigneeId=none&cursor=pageTwo')->assertOk();
 
-        $this->assertSame(['taken' => 'false', 'cursor' => 'pageTwo', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::ITEMS)[0]['query']);
-        $page->assertSee('data-testid="itemGone"', false)->assertSee('Someone else took this item first.');
+        $this->assertSame(['assigneeId' => 'none', 'cursor' => 'pageTwo', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::ITEMS)[0]['query']);
+        $page->assertSee('data-testid="itemGone"', false)->assertSee('Someone changed this since you opened it.');
         $page->assertSee('<input type="hidden" name="cursor" value="pageTwo">', false);
     }
 
-    public function test_take_it_goes_with_the_items_own_tag_and_a_change_since_is_drawn_in_place_with_the_item_keeping_the_tag_it_sent(): void
+    public function test_a_rows_acts_go_with_the_items_own_tag_and_a_change_since_is_drawn_in_place_with_the_row_keeping_the_tag_it_sent(): void
     {
         $this->holding();
         $drawn = '"rbdbebf6107209840179ef679fe4c8dc6"';
         $page = 'http://localhost/admin/queues/guardianMissing';
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
-        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/take', 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/assignee', 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['etag' => '"r0000000000000000000000000000beef"'])]));
 
         $first = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowQueue::ITEMS);
-        $this->call('POST', '/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['etag' => $drawn], [], [], InPlace::pressed(ShowQueue::ITEMS, $page))->assertRedirect($page);
+        $this->call('POST', '/admin/queues/guardianMissing/items/'.self::ITEM.'/assignee', ['etag' => $drawn, 'personId' => self::ME], [], [], InPlace::pressed(ShowQueue::ITEMS, $page))->assertRedirect($page);
         $items = InPlace::part((string) $this->get($page, InPlace::read(ShowQueue::ITEMS))->assertOk()->getContent(), ShowQueue::ITEMS);
 
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($drawn).'">', $first);
-        $this->assertSame($drawn, $this->api->callsTo('POST', self::ITEMS.'/'.self::ITEM.'/take')[0]['headers']['If-Match'] ?? null, 'Taking goes with the item\'s tag.');
+        $this->assertSame($drawn, $this->api->callsTo('PUT', self::ITEMS.'/'.self::ITEM.'/assignee')[0]['headers']['If-Match'] ?? null, 'Assigning goes with the item\'s tag.');
         $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $items);
-        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($drawn).'">', $items, 'The item\'s Take keeps the tag it sent.');
-    }
-
-    public function test_take_it_in_place_redraws_the_items_as_they_were_filtered_with_the_notice_and_a_refusal_in_the_items(): void
-    {
-        $this->holding();
-        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/take', 200, self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('now')]));
-        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/take', 409, self::refusal('takenByAnother', 'Someone else took this item first.'));
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'], 'takenAt' => self::at('now')])]));
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['id' => 'ItemItemItemItemItem02'])]));
-        $page = 'http://localhost/admin/queues/guardianMissing?taken=no';
-
-        $this->call('POST', '/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['etag' => self::TAG, 'taken' => 'no'], [], [], InPlace::pressed(ShowQueue::ITEMS, $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $html = (string) $this->get($page, InPlace::read(ShowQueue::ITEMS))->assertOk()->getContent();
-
-        $this->assertStringContainsString('Let it go</button>', InPlace::part($html, ShowQueue::ITEMS));
-        $this->assertStringNotContainsString('data-testid="done"', $html);
-
-        $this->call('POST', '/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['etag' => self::TAG, 'taken' => 'no'], [], [], InPlace::pressed(ShowQueue::ITEMS, $page))->assertRedirect($page);
-        $items = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowQueue::ITEMS);
-
-        $this->assertStringContainsString('data-testid="itemGone"', $items, 'An item no longer on the page has its refusal said at the top of the items.');
-        $this->assertStringContainsString('Someone else took this item first.', $items);
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($drawn).'">', $items, 'The row keeps the tag it sent.');
     }
 
     public function test_an_item_about_a_record_leads_to_the_screen_that_fixes_it_for_a_person_who_may_open_it(): void
@@ -280,7 +293,7 @@ final class QueuesTest extends AdminTestCase
 
         $page = $this->get('/admin/queues/systemFaults')->assertOk();
 
-        $page->assertSee('id="item-PaymentPaymentPaymen01">', false)->assertSeeInOrder(['id="item-PaymentPaymentPaymen01"', 'Unmatched payment', '</h2>'], false);
+        $page->assertSeeInOrder(['id="item-PaymentPaymentPaymen01"', 'data-testid="itemTitle">Unmatched payment</span>'], false);
     }
 
     public function test_an_item_of_certifications_not_earned_names_the_class_its_first_day_and_what_is_not_held_and_opens_the_registration(): void
@@ -312,8 +325,8 @@ final class QueuesTest extends AdminTestCase
         $page = $this->get('/admin/queues/certificationNotEarned')->assertOk();
 
         $page->assertSeeInOrder(['Certifications not earned', 'Young Person',
-            'href="http://localhost/admin/events/'.$eventId.'#registrant-'.$registrationId.'" data-testid="itemLeadsTo">The registration</a>',
-            'data-testid="itemRegistration">Router Table, '.$starts->format('l, F j').'. Needs Wood Shop Safety.</p>'], false);
+            'data-testid="itemRegistration">Router Table, '.$starts->format('l, F j').'. Needs Wood Shop Safety.</span>',
+            'href="http://localhost/admin/events/'.$eventId.'#registrant-'.$registrationId.'" data-testid="itemLeadsTo">The registration</a>'], false);
         $page->assertDontSee('Needs Wood Shop Safety, Shop Orientation');
     }
 
@@ -336,8 +349,8 @@ final class QueuesTest extends AdminTestCase
         $page = $this->get('/admin/queues/instructorRequests')->assertOk();
 
         $page->assertSeeInOrder(['Requests from instructors', 'Sample Teacher',
-            'href="http://localhost/admin/events/'.$eventId.'/changeRequests/'.$requestId.'?from='.rawurlencode('/admin/queues/instructorRequests').'" data-testid="itemLeadsTo">The request</a>',
-            'data-testid="itemRegistration">Asked to cancel Router Table, '.$starts->format('l, F j').'.</p>'], false);
+            'data-testid="itemRegistration">Asked to cancel Router Table, '.$starts->format('l, F j').'.</span>',
+            'href="http://localhost/admin/events/'.$eventId.'/changeRequests/'.$requestId.'?from='.rawurlencode('/admin/queues/instructorRequests').'" data-testid="itemLeadsTo">The request</a>'], false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventChangeRequests'), 'The request is read by itself, and no list is paged for it.');
     }
 
@@ -354,9 +367,9 @@ final class QueuesTest extends AdminTestCase
 
         $page = $this->get('/admin/queues/attendanceDue')->assertOk();
 
-        $page->assertSeeInOrder(['Attendance due', 'A class whose attendance is due',
-            'href="http://localhost/admin/events/'.$eventId.'/attendance" data-testid="itemLeadsTo">The attendance</a>',
-            'data-testid="itemRegistration">Router Table, '.$starts->format('l, F j').'. Taught by Sample Teacher.</p>'], false);
+        $page->assertSeeInOrder(['Attendance due',
+            'href="http://localhost/admin/events/'.$eventId.'/attendance" data-testid="itemLeadsTo">A class whose attendance is due</a>',
+            'data-testid="itemRegistration">Router Table, '.$starts->format('l, F j').'. Taught by Sample Teacher.</span>'], false);
     }
 
     public function test_a_plugins_fault_leads_to_its_plugin_and_the_backup_watchs_line_to_backups(): void
@@ -372,7 +385,7 @@ final class QueuesTest extends AdminTestCase
 
         $page = $this->get('/admin/queues/systemFaults')->assertOk();
 
-        $page->assertSee('href="http://localhost/admin/plugins/PluginTestTestTestTes01"', false)->assertSee('The plugin and its problems');
+        $page->assertSee('href="http://localhost/admin/plugins/PluginTestTestTestTes01" data-testid="itemLeadsTo"', false);
         $page->assertSee('href="http://localhost/admin/backups"', false);
         $page->assertDontSee('href="http://localhost/admin/log?id=LineLineLineLineLine01"', false);
         $page->assertSee('href="http://localhost/admin/log?id=LineLineLineLineLine02"', false);
@@ -408,7 +421,7 @@ final class QueuesTest extends AdminTestCase
 
         $page = $this->get('/admin/queues/securityEvents')->assertOk();
 
-        $page->assertSee('data-testid="eventCount">20<', false)->assertSee('Not shown to you');
+        $page->assertSee('A sign-in or key that was not accepted, 20 times')->assertSee('Not shown to you');
         $page->assertDontSee('data-testid="itemLeadsTo"', false);
     }
 
@@ -523,12 +536,12 @@ final class QueuesTest extends AdminTestCase
 
     public function test_the_queues_settings_are_not_offered_to_a_person_who_may_not_manage_them(): void
     {
-        $this->holding(PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineRelease, PermissionKey::SystemQueueItemMineTake, PermissionKey::SystemQueueItemMineView);
+        $this->holding(PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineResolve, PermissionKey::SystemQueueItemMineView);
         $this->api->answer('GET', self::ITEMS, 200, self::page([]));
 
         $page = $this->get('/admin/queues/guardianMissing')->assertOk()->assertDontSee('/settings"', false)->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Needs Attention lists</span>', false);
         self::assertControlDisabled($page, 'listSettings');
-        $this->assertControlsDisabledNotLeftOut('/admin/queues/guardianMissing', [PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineRelease, PermissionKey::SystemQueueItemMineTake, PermissionKey::SystemQueueItemMineView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/queues/guardianMissing', [PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineResolve, PermissionKey::SystemQueueItemMineView], function (): void {
             $this->api->answer('GET', self::ITEMS, 200, self::page([]));
         });
     }
@@ -629,7 +642,7 @@ final class QueuesTest extends AdminTestCase
 
     public function test_a_queues_settings_the_api_will_not_read_are_its_refusal(): void
     {
-        $this->holding(PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineRelease, PermissionKey::SystemQueueItemMineTake, PermissionKey::SystemQueueItemMineView);
+        $this->holding(PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineResolve, PermissionKey::SystemQueueItemMineView);
         $this->api->answer('GET', '/api/v1/queues/goneQuiet', 403, self::refusal('permissionMissing', 'You may not change queues.'));
 
         $this->get('/admin/queues/goneQuiet/settings')->assertForbidden()->assertSee('You may not change queues.')->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Needs Attention lists</span>', false);
@@ -645,7 +658,7 @@ final class QueuesTest extends AdminTestCase
      */
     private static function queue(string $key, array $fields = []): array
     {
-        return ['key' => $key, 'etag' => '"raa5b854da4298aa921fdaa22d874d7a7"', 'count' => 0, 'oldestSince' => null, 'roleIds' => [], 'posting' => ['mode' => 'none', 'sharedPlaces' => []], ...$fields];
+        return ['key' => $key, 'etag' => '"raa5b854da4298aa921fdaa22d874d7a7"', 'count' => 0, 'oldestSince' => null, 'resolvable' => false, 'roleIds' => [], 'posting' => ['mode' => 'none', 'sharedPlaces' => []], ...$fields];
     }
 
     /**
@@ -691,15 +704,38 @@ final class QueuesTest extends AdminTestCase
             'record' => ['type' => 'person', 'id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"'],
             'person' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Young Person'],
             'since' => self::at('-1 day'),
-            'takenBy' => null,
-            'takenAt' => null,
+            'assignee' => null,
+            'assignedAt' => null,
             'notes' => [],
             'securityEvent' => null,
             'pluginId' => null,
             'staleBackup' => null,
             'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null,
+            'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null,
             ...$fields,
         ];
+    }
+
+    /**
+     * An item of the system faults queue, the group of the repeats of one logged error, as the API answers it.
+     *
+     * @param  string  $lineId  The id of its newest line.
+     * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function fault(string $lineId, array $fields = []): array
+    {
+        return self::item([
+            'id' => 'GroupGroupGroupGroup01',
+            'queueKey' => 'systemFaults',
+            'record' => ['type' => 'logEntry', 'id' => $lineId, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"'],
+            'person' => null,
+            'staleBackup' => false,
+            'title' => 'Could not reach the chat service: connection timed out after 30 s',
+            'count' => 3,
+            'lastSeenAt' => self::at('-1 hour'),
+            ...$fields,
+        ]);
     }
 
     /**

@@ -18,6 +18,7 @@ final readonly class LogFilter
      * @param  ?string  $personId  Only the lines of what this person did.
      * @param  ?LogLevel  $level  Only lines at this level or above.
      * @param  ?string  $id  Only the line of this id.
+     * @param  ?string  $fingerprint  Only the lines of this fingerprint: the errors that are one item of the system faults queue.
      */
     public function __construct(
         public ?\DateTimeImmutable $from = null,
@@ -26,5 +27,6 @@ final readonly class LogFilter
         public ?string $personId = null,
         public ?LogLevel $level = null,
         public ?string $id = null,
+        public ?string $fingerprint = null,
     ) {}
 }

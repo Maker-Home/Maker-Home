@@ -16,7 +16,8 @@ use App\Enums\ListFilterType;
  * the contract names, or, where a part still names it so, by the permission itself. A filter whose field the
  * caller is not shown is drawn on the bar disabled, where it would stand, saying that they do not have
  * permission for it, and sends nothing; the API still refuses it. A filter of a person holds the person's
- * id, chosen by the kit's search of the roll ({@see person()}). A range of days may be one the
+ * id, chosen by the kit's search of the roll ({@see person()}); it may offer Me, the signed-in person, and
+ * fixed choices the operation takes beside an id, as `none` for nobody ({@see withMe()}, {@see withChoices()}). A range of days may be one the
  * operation takes as moments, each day's start in the organization's time zone ({@see asMoments()}), and
  * one whose second day is the last it includes ({@see throughLastDay()}), and one the operation also takes
  * by a preset, a range named in place of its days and worked out by the server ({@see withPreset()}). A
@@ -52,6 +53,7 @@ final readonly class ListFilter
      * @param  ?string  $preset  For a range of days, the operation's query field of its preset; null where it takes none.
      * @param  ?string  $onlyWith  The field it is offered only beside; null where it stands alone.
      * @param  ?string  $onlyWithWords  What its disabled pill says while that field is not set; null where it stands alone.
+     * @param  bool  $me  For a person, whether it offers Me, the signed-in person.
      */
     private function __construct(
         public string $field,
@@ -68,6 +70,7 @@ final readonly class ListFilter
         public ?string $preset = null,
         public ?string $onlyWith = null,
         public ?string $onlyWithWords = null,
+        public bool $me = false,
     ) {}
 
     /**
@@ -220,6 +223,25 @@ final readonly class ListFilter
     public function setElsewhere(): self
     {
         return clone ($this, ['elsewhere' => true]);
+    }
+
+    /**
+     * The same filter of a person, offering Me, the signed-in person, first after Any.
+     */
+    public function withMe(): self
+    {
+        return clone ($this, ['me' => true]);
+    }
+
+    /**
+     * The same filter of a person, offering values the operation takes beside a person's id, each with what it
+     * says, as `none` for the items assigned to nobody.
+     *
+     * @param  array<string, string>  $choices  Each value, as the operation takes it, and what it says.
+     */
+    public function withChoices(array $choices): self
+    {
+        return clone ($this, ['choices' => $choices]);
     }
 
     /**

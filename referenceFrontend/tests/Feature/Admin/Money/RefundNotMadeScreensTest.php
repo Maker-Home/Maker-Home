@@ -56,9 +56,9 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->assertSame(2, substr_count($html, 'data-testid="itemRefund"'), 'No Refund for the payment made outside.');
         $this->assertStringNotContainsString('href="http://localhost/admin/payments/'.A::id('outside').'/refund', $html);
         $this->assertSame(3, substr_count($html, 'data-testid="itemOutsideRefund"'));
-        $this->assertStringContainsString('href="http://localhost/admin/payments/'.A::id('failed').'/outsideRefund?lines%5B'.A::id('line').'%5D=2500" data-mh-modal data-mh-target="'.ShowQueue::ITEMS.'"', $html);
-        $this->assertStringContainsString('href="http://localhost/admin/payments/'.A::id('failed').'/refund?lines%5B'.A::id('line').'%5D=2500" data-mh-modal data-mh-target="'.ShowQueue::ITEMS.'"', $html);
-        $this->assertStringContainsString('href="http://localhost/admin/people/'.A::id('payer').'">Sample Payer</a>', $html, 'The payer\'s name leads to them.');
+        $this->assertStringContainsString('href="http://localhost/admin/payments/'.A::id('failed').'/outsideRefund?lines%5B'.A::id('line').'%5D=2500" data-mh-modal="" data-mh-target="'.ShowQueue::ITEMS.'"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/payments/'.A::id('failed').'/refund?lines%5B'.A::id('line').'%5D=2500" data-mh-modal="" data-mh-target="'.ShowQueue::ITEMS.'"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/people/'.A::id('payer').'" data-testid="itemPerson">Sample Payer</a>', $html, 'The payer\'s name leads to them.');
     }
 
     public function test_both_buttons_are_drawn_disabled_for_a_person_who_may_not_refund(): void
@@ -328,7 +328,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         return [
             'id' => A::id($word),
             'etag' => '"r6456d6fe9ea0b2a77c5d8eaafeab7d2b"', 'queueKey' => 'paymentsWithNoMember', 'record' => ['type' => 'payment', 'id' => A::id($word), 'etag' => '"r6456d6fe9ea0b2a77c5d8eaafeab7d2b"'],
-            'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
+            'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null,
             'refundNotMade' => ['registrationIds' => [A::id('registration')], 'owed' => M::money(2500), 'cause' => $cause, 'lines' => [['lineId' => A::id('line'), 'owed' => M::money(2500)]]],
             'instructorEarning' => null,

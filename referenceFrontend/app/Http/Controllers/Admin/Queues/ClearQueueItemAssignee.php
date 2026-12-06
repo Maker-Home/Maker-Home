@@ -12,10 +12,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/queues/{queueKey}/items/{queueItemId}/release`: let go of an item the person took
- * (docs/design.md QUE-2, releaseQueueItem). One another person took is refused, in the API's words.
+ * `POST /admin/queues/{queueKey}/items/{queueItemId}/unassign`: Unassign in a row's More (docs/design.md
+ * QUE-2, clearQueueItemAssignee): anyone who works the queue unassigns an item, whoever it is assigned to.
+ * It goes with the item's version tag, and a refusal is drawn in the item's row.
  */
-final readonly class ReleaseQueueItem
+final readonly class ClearQueueItemAssignee
 {
     /**
      * @param  ApiClient  $api  The API.
@@ -39,13 +40,14 @@ final readonly class ReleaseQueueItem
     {
         $queue = $this->forms->queue($queueKey);
         $backTo = $this->forms->backTo($request, $queue);
+        $form = QueueItemForm::name('row', $queueItemId);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'releaseQueueItem', QueueItemForm::name('release', $queueItemId), $backTo);
+            return $this->outcome->untagged($request, 'clearQueueItemAssignee', $form, $backTo);
         }
-        $answer = $this->api->releaseQueueItem($queue, $queueItemId, $etag);
+        $answer = $this->api->clearQueueItemAssignee($queue, $queueItemId, $etag);
         if ($answer instanceof Refusal) {
-            return $this->outcome->refused($request, $answer, 'releaseQueueItem', QueueItemForm::name('release', $queueItemId), $backTo);
+            return $this->outcome->refused($request, $answer, 'clearQueueItemAssignee', $form, $backTo);
         }
 
         return $this->outcome->shown($request, $backTo, ShowQueue::ITEMS);

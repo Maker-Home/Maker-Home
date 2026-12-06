@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Queues;
 
+use App\ApiClient\QueueItem;
 use App\ApiClient\QueueKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\Payments\RefundOfItem;
@@ -21,43 +22,40 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/queues/{queueKey}`: a queue's items (docs/design.md QUE-2, listQueueItems), each with the
- * record it is about and the way to where it is fixed ({@see RecordLinks}), since when, who took it and
- * its notes, with taking, taking again to keep it (a take lapses after a while, R105), letting go and
- * adding a note. The list pages by the API's cursor, and is drawn from what it declares ({@see QueueItemsList}):
- * its address is read by the list's reader, and over the items stands the list's bar ({@see ListBars}) with
- * Taken, sent by its Apply, then Clear all; an address the reader had to mend is answered with a redirect to
- * the address as mended. An item
- * leaves when its fact changes, so there is nothing here to tick off. A holder of the queue's settings
- * is led to them. An item about a registration says its class, its first day and what it needs, and
- * leads to the registration ({@see NotEarnedItems}). An item about an instructor's request says what was
+ * `GET /admin/queues/{queueKey}`: a queue's items (docs/design.md QUE-2, listQueueItems) as one table, each
+ * with what it is about and the way to where it is fixed ({@see RecordLinks}), its details, since when, or on
+ * a queue that counts repeats its count, first seen and last seen, its assignee and its notes, with Resolve on
+ * such a queue, and Assign to me, Assign to…, Unassign and Add note on every one. Whether the queue counts
+ * repeats is read from its items, each of which then carries its count. The list pages by the API's cursor,
+ * and is drawn from what it declares ({@see QueueItemsList}): its address is read by the list's reader, and
+ * over the items stands the list's bar ({@see ListBars}) with the Assignee pill, sent by its Apply, and Sort;
+ * an address the reader had to mend is answered with a redirect to the address as mended. An item leaves
+ * when its fact changes, or, on a queue that counts repeats, when it is resolved. A holder of the queue's
+ * settings is led to them. An item about a registration says its class, its first day and what it needs,
+ * and leads to the registration ({@see NotEarnedItems}). An item about an instructor's request says what was
  * asked and the class with its first day, and leads to the request ({@see ChangeRequestItems}). An item
- * about an event whose attendance is due says the class, its first day and who teaches it, and leads to
- * its attendance page ({@see AttendanceDueItems}). An item of the queues of class demand names its course,
- * its class or what an offer to teach is for ({@see ClassDemandItems}). A payment's item whose refund for a
+ * about an event whose attendance is due says the class, its first day and who teaches it, and leads to its
+ * attendance page ({@see AttendanceDueItems}). An item of the queues of class demand names its course, its
+ * class or what an offer to teach is for ({@see ClassDemandItems}). A payment's item whose refund for a
  * canceled event was not made says why, with what is owed back, and offers the payment's own Refund (not for
- * one paid outside this site) and Record a refund made outside, each in a modal holding the amount owed
- * and the item's lines ({@see RefundOfItem}), drawn
- * disabled for a person who may not refund. A refund made outside, saved, redraws the items in place;
- * a refund ordered leads on to the order's page, where it is confirmed, as from the payment's page. An
- * item of the queue out of step with the source says what the source should show of its person and the
- * two days paid through (QueueWords::sourceRollWanted()), and leads to the membership's page as well as to the
- * person's ({@see RecordLinks::leadsOn()}).
+ * one paid outside this site) and Record a refund made outside, each in a modal holding the amount owed and
+ * the item's lines ({@see RefundOfItem}), drawn disabled for a person who may not refund. A refund made
+ * outside, saved, redraws the items in place; a refund ordered leads on to the order's page, where it is
+ * confirmed, as from the payment's page. An item of the queue out of step with the source says what the
+ * source should show of its person and the two days paid through (QueueWords::sourceRollWanted()), and leads
+ * to the membership's page as well as to the person's ({@see RecordLinks::leadsOn()}).
  *
- * Take it, Keep it, Let it go and Add the note act in place (public/assets/parts.js), and so does a save
- * of the queue's settings in their modal: each redraws the items ({@see ITEMS}), with its refusal beside
- * the item's forms, or, for an item no longer on the page, at the top of the items.
+ * Resolve, Assign to me and Unassign act in place (public/assets/parts.js), and so does a save of a note, of
+ * a refund made outside or of the queue's settings in their modal: each redraws the items ({@see ITEMS}),
+ * with its refusal in the item's row, or, for an item no longer on the page, at the top of the items.
  */
 final readonly class ShowQueue
 {
     /** The part that holds the queue's items and their pager, which every form of an item redraws. */
     public const string ITEMS = 'queueItemsList';
 
-    /** The query's values for the taken filter, and what each asks the API. */
-    public const array TAKEN = ['yes' => true, 'no' => false];
-
     /**
-     * @param  CurrentPerson  $access  Who the person is, to offer letting go of what they took.
+     * @param  CurrentPerson  $access  Who the person is, to assign an item to them, and what they may call.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  RecordLinks  $links  Where each item leads.
      * @param  NotEarnedItems  $notEarned  What an item about a registration says, and where it leads.
@@ -125,8 +123,11 @@ final readonly class ShowQueue
         return new Response($this->views->make('admin.queues.show', [
             'queue' => $queue,
             'items' => $items,
-            'takenFilter' => $query->get(QueueItemsList::TAKEN),
             'bar' => $bar,
+            'resolvable' => array_filter($items->items, static fn (QueueItem $item): bool => $item->count !== null) !== [],
+            'kept' => QueueItemForm::kept($request->query->all()),
+            'listQuery' => array_diff_key(QueueItemForm::kept($request->query->all()), [ListDeclaration::CURSOR => true]),
+            'mayFindPeople' => $this->access->mayCall('listPeople'),
             'cursor' => $cursor,
             'personId' => $this->access->id(),
             'links' => $links,

@@ -219,6 +219,7 @@ final class LogScreenTest extends SystemScreenTestCase
             'message' => 'A delivery was retried <b>later</b>',
             'requestId' => 'Request0000000000000000001',
             'context' => ['subscriptionId' => 'Sub00000000000000000000001', 'attempt' => 2],
+            'fingerprint' => null,
         ];
     }
 
