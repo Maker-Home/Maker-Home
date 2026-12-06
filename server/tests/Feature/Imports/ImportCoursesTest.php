@@ -8,8 +8,10 @@ use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Certifications\CertificationGrants;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\Notifications\Notifier;
+use App\Contracts\People\PersonAges;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Certifications\RenewalMethod;
+use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventState;
 use App\Enums\Imports\ImportLinkType;
@@ -70,7 +72,7 @@ use Tests\Support\SignInPages\RecordingNotifier;
  * name wins over the made one, and two leave the event general; a title holding a course's name makes none;
  * the course certification map names what it grants, else the one certification of the same words, else
  * nothing, listed; a dry run makes nothing and lists what a real run would; completing a class of it grants
- * its certification, and one held already is refused and the completion stands; a class none of whose hosts
+ * its certification, and one held already is refused and the completion stands; a made course is for 18 and over; a class none of whose hosts
  * can teach it is brought as a draft and published by the run that first finds one; and the Membership role
  * is told how many courses a run made.
  */
@@ -101,8 +103,24 @@ final class ImportCoursesTest extends ImportsTestCase
         $this->assertSame(["Laser {$tail}", "Sign-off {$tail}"], $this->stored(EventCategory::class)->whereIn('id', $course->categoryKeys)->orderBy('name')->pluck('name')->all());
         $this->assertSame(2, $run->madeCount, 'The course and its class.');
         $shown = fn (int $amount): string => LedgerAmounts::words(new Money($amount, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY)));
-        $this->assertContains(['courses', 'ev-1', "A course named {$title} was made from this event and linked to its title: a member's price of {$shown(1500)} and a nonmember's price of {$shown(2500)}, 12 seats, categories Laser {$tail}, Sign-off {$tail}, no instructors, and it grants nothing. Check its prices and seats, what it grants, and who teaches it.", null], $this->differencesOf($run));
+        $this->assertContains(['courses', 'ev-1', "A course named {$title} was made from this event and linked to its title: a member's price of {$shown(1500)} and a nonmember's price of {$shown(2500)}, 12 seats, ages 18 and up, categories Laser {$tail}, Sign-off {$tail}, no instructors, and it grants nothing. Check its prices and seats, the ages it takes, what it grants, and who teaches it.", null], $this->differencesOf($run));
         $this->assertContains([ImportComparison::COURSES_MADE, 1, 0], $this->comparison($run));
+    }
+
+    public function test_a_made_course_is_closed_to_each_age_band_under_18_and_open_to_18_and_over(): void
+    {
+        $source = $this->classSource();
+        $title = 'Band Saw Basics '.$this->tail();
+        $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $title]));
+
+        $this->importFrom($source);
+
+        $expected = [];
+        foreach ($this->app->make(PersonAges::class)->bands() as $band) {
+            $expected[$band->from] = $band->until !== null && $band->from < 18 ? AgeLine::NotAtAll : AgeLine::Alone;
+        }
+        $this->assertSame(2, count(array_filter($expected, static fn (AgeLine $line): bool => $line === AgeLine::NotAtAll)), 'Two bands under 18 by the settings.');
+        $this->assertSame($expected, $this->madeCourse($source, $title)->whoCanCome->ageLines->all());
     }
 
     public function test_the_made_course_is_linked_to_the_title_as_compared_and_the_event_is_a_class_of_it_in_the_same_run(): void

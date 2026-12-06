@@ -568,7 +568,7 @@ The tool certifications were made as granted by hand, never expiring, each attac
 
 ### 9.4 Events to courses
 
-The setting `importGeneralEventTags`, keyed by the source's name, lists the tags that mark a general event; an event with no tag is a general event too; every other event is a class of the course named by its whole title, which the import makes where none exists (MIG-2). The account's 27 tags, and the starting list of those that mark a general event, proposed from the names and confirmed by the admin from the dry run's lines before the first real run:
+The setting `importGeneralEventTags`, keyed by the source's name, lists the tags that mark a general event; an event with no tag is a general event too; every other event is a class of the course named by its whole title, which the import makes where none exists (MIG-2). Wild Apricot's events carry no age rule, so a course the import makes is for 18 and over until an admin changes its age lines, and the dry run's line for each course made says so (EVT-1). The account's 27 tags, and the starting list of those that mark a general event, proposed from the names and confirmed by the admin from the dry run's lines before the first real run:
 
 | Tag | Proposed as |
 |---|---|

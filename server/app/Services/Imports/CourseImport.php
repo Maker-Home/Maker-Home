@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Contracts\EventGround\CourseBook;
+use App\Contracts\People\PersonAges;
 use App\Contracts\SettingsReader;
+use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
@@ -17,8 +19,10 @@ use App\Models\People\Person;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
+use App\Services\People\PersonAgeService;
 use App\Support\Courses\NewCourse;
 use App\Support\EventGround\CourseFacts;
+use App\Support\Events\AgeWords;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Imports\CourseNameMatch;
 use App\Support\Imports\GeneralEventMarks;
@@ -26,6 +30,7 @@ use App\Support\Imports\ImportSettings;
 use App\Support\Imports\ImportTally;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
+use App\Support\People\AgeBand;
 use App\Support\Refusal;
 use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -44,8 +49,12 @@ use Illuminate\Database\ConnectionResolverInterface;
  * course is made from the event, in a transaction of its own, and linked to the title: its name the title,
  * its description the event's, one pricing level with the event's two prices and no materials fee, the
  * event's seat limit as its seats, who can come as the event has it, its categories from the event's tags
- * ({@see ImportedEventCategories}), no length, no age lines, and the agreements of its place asked. A
- * refusal of any of it makes nothing, and the event is listed not placed with its words.
+ * ({@see ImportedEventCategories}), no length, and the agreements of its place asked. It is for 18 and over
+ * (EVT-1): each age band as the bands are set when it is made (AGE-2) that starts below 18 gets the line
+ * `notAtAll`, and each other band `alone`, the oldest always, since it holds every adult; a source gives
+ * no age rule on an event. An admin's change
+ * of the lines stands, since a later run never changes a course it finds (MIG-25). A refusal of any of it
+ * makes nothing, and the event is listed not placed with its words.
  *
  * What a made course grants is read once, as it is made: the certifications the course certification map
  * names for the title, where it names it, an empty entry granting nothing; else the one certification in
@@ -74,6 +83,7 @@ final readonly class CourseImport
      * @param  ImportLinks  $links  The link from a title to the course made for it.
      * @param  ImportedEventCategories  $categories  The categories the event's tags bring.
      * @param  SettingsReader  $settings  The course certification map.
+     * @param  PersonAges  $ages  The age bands as they are set, which a made course's lines are given for.
      * @param  ValidationFactory  $validation  Holds what is read to the limits of a course's fields.
      */
     public function __construct(
@@ -87,6 +97,7 @@ final readonly class CourseImport
         private ImportedEventCategories $categories,
         private SettingsReader $settings,
         private ValidationFactory $validation,
+        private PersonAges $ages,
     ) {}
 
     /**
@@ -186,6 +197,7 @@ final readonly class CourseImport
         if ($checked->fails()) {
             return 'No course is made from it: '.$checked->errors()->first();
         }
+        $bands = array_map(static fn (AgeBand $band): array => ['band' => $band, 'line' => $band->from < PersonAgeService::ADULT_AGE && $band->until !== null ? AgeLine::NotAtAll : AgeLine::Alone], $this->ages->bands());
         $connection = $this->connections->connection();
         $level = $connection->transactionLevel();
         $connection->beginTransaction();
@@ -197,7 +209,7 @@ final readonly class CourseImport
                 pricingLevels: [new PricingLevelInput(null, null, null, $wanted['memberPrice'], $wanted['nonmemberPrice'], null, null)],
                 lengthSeconds: null,
                 seats: $wanted['seats'],
-                ageLines: [],
+                ageLines: array_map(static fn (array $band): array => ['fromAge' => $band['band']->from, 'line' => $band['line']], $bands),
                 audience: $wanted['audience'],
                 agreementsAsked: true,
                 categoryIds: array_map(static fn (EventCategory $category): string => $category->public_id, $categories),
@@ -231,6 +243,8 @@ final readonly class CourseImport
         $tally->madeCourse();
         $shown = static fn (?Money $price): string => $price === null ? 'none' : LedgerAmounts::words($price);
         $seats = $wanted['seats'] === null ? 'no seat limit' : "{$wanted['seats']} seats";
+        $ages = AgeWords::of($bands);
+        $who = $ages === [] ? 'any age' : lcfirst(implode(', ', $ages));
         $named = $categories === [] ? 'none' : implode(', ', array_map(static fn (EventCategory $category): string => $category->name, $categories));
         $grants = $granted === [] ? 'nothing' : implode(', ', $granted);
         $teachers = match ($added) {
@@ -238,7 +252,7 @@ final readonly class CourseImport
             1 => '1 instructor',
             default => "{$added} instructors",
         };
-        $tally->difference(ImportTally::COURSE_TYPE, $outsideId, "A course named {$name} was made from this event and linked to its title: a member's price of {$shown($wanted['memberPrice'])} and a nonmember's price of {$shown($wanted['nonmemberPrice'])}, {$seats}, categories {$named}, {$teachers}, and it grants {$grants}. Check its prices and seats, what it grants, and who teaches it.");
+        $tally->difference(ImportTally::COURSE_TYPE, $outsideId, "A course named {$name} was made from this event and linked to its title: a member's price of {$shown($wanted['memberPrice'])} and a nonmember's price of {$shown($wanted['nonmemberPrice'])}, {$seats}, {$who}, categories {$named}, {$teachers}, and it grants {$grants}. Check its prices and seats, the ages it takes, what it grants, and who teaches it.");
         foreach ([...$grantNotes, ...$categoryNotes, ...$notes] as $note) {
             $tally->difference(ImportTally::COURSE_TYPE, $outsideId, $note);
         }
