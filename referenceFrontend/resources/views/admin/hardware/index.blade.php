@@ -5,7 +5,7 @@
     attached or placed, by name, each with its type, the types of credential it reads and its location in words; its status, the state the
     server worked out as the page was loaded, with a dot beside it, "In use until" the end of the tool session its key holds open, and when it was last seen ($now is the moment seen from); its key,
     by its name as a link to the key's page, with the networks it may be used from (App\Support\Admin\KeyNetworks), where the piece holds
-    a working key the person may see; its version, the name and version of the software in it, or Unknown; and its screen.
+    a working key the person may see; its version, the name and version of the software in it, or Unknown; and its screen, a web page by its address shortened to fit with the whole as its title.
 
     Each piece's name leads to its page (admin.hardware.show), which is its form and holds its acts in More,
     carrying the list's address ($from), so that page steps through this list; a row holds no act. Add
@@ -131,7 +131,7 @@
                                             <div class="form-hint" title="{{ HardwareWords::oneLine($piece->releaseNotTaken->fault) }}">{{ HardwareWords::faultShown($piece->releaseNotTaken->fault) }}</div>
                                         @endif</div>
                                     @endif</td>
-                                <td data-testid="hardwareScreen">{{ HardwareWords::screen($piece) }}</td>
+                                <td data-testid="hardwareScreen" @if ($piece->screen->url !== null) title="{{ $piece->screen->url }}" @endif>{{ HardwareWords::screen($piece) }}</td>
                             </tr>
                         @endforeach
                     </x-table>

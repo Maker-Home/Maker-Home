@@ -27,13 +27,35 @@ type Fault struct {
 	Text string `json:"text"`
 }
 
-// healthReport is the body of the health report: the version running, every fault it has now and the
-// port it takes the server's hook on, sent as PUT /api/v1/hardware/current/health, the key saying which
-// hardware it is. It never says an address: the server sends to where the report came from.
+// Showing is what the display's browser was started on, and since when, for the health report.
+type Showing struct {
+	URL   string
+	Since time.Time
+}
+
+// Health is what the display says of itself in its health report beside the hook's fault: the faults of
+// its browser and of the page it shows, and what the browser shows.
+type Health struct {
+	Faults []Fault
+	// Showing is what the browser was started on, and nil where nothing is known of it.
+	Showing *Showing
+}
+
+// showing is Showing as the report's body carries it.
+type showing struct {
+	URL   string `json:"url"`
+	Since string `json:"since"`
+}
+
+// healthReport is the body of the health report: the version running, every fault it has now, the port
+// it takes the server's hook on and what its browser shows, sent as PUT
+// /api/v1/hardware/current/health, the key saying which hardware it is. It never says an address to call:
+// the server sends to where the report came from.
 type healthReport struct {
-	Version  string  `json:"version"`
-	Faults   []Fault `json:"faults"`
-	HookPort *int    `json:"hookPort"`
+	Version  string   `json:"version"`
+	Faults   []Fault  `json:"faults"`
+	HookPort *int     `json:"hookPort"`
+	Showing  *showing `json:"showing,omitempty"`
 }
 
 // RefusedFor is how long a port the server refused is not offered again.
@@ -97,21 +119,28 @@ func (c *Client) Hooking(port *HookPort) *Client {
 	return c
 }
 
-// Report tells the server the display's health, which is well but for a refused hook address, and the
-// port it takes hooks on. Where the server refuses the port for the address the report came from, the
-// report is sent again without it and with HookAddressFault, and it answers ErrHookAddressRefused while
-// the port is held back.
-func (c *Client) Report(ctx context.Context) error {
+// MostFaults is the most faults one report carries, as the server takes them.
+const MostFaults = 16
+
+// Report tells the server the display's health: the faults of its browser and its page, a refused hook
+// address, what its browser shows, and the port it takes hooks on. Where the server refuses the port for
+// the address the report came from, the report is sent again without it and with HookAddressFault, and it
+// answers ErrHookAddressRefused while the port is held back.
+func (c *Client) Report(ctx context.Context, health Health) error {
 	port := c.hooks.offered()
-	faults := []Fault{}
+	faults := append([]Fault{}, health.Faults...)
 	if c.hooks.refusing() {
 		faults = append(faults, HookAddressFault)
 	}
-	err := c.report(ctx, faults, port)
+	var shown *showing
+	if health.Showing != nil {
+		shown = &showing{URL: health.Showing.URL, Since: health.Showing.Since.UTC().Format(time.RFC3339)}
+	}
+	err := c.report(ctx, faults, port, shown)
 	var status *StatusError
 	if port != nil && errors.As(err, &status) && status.Code == "addressRefused" {
 		c.hooks.refused()
-		err = c.report(ctx, []Fault{HookAddressFault}, nil)
+		err = c.report(ctx, append(append([]Fault{}, health.Faults...), HookAddressFault), nil, shown)
 	}
 	if err == nil && c.hooks.refusing() {
 		return ErrHookAddressRefused
@@ -119,9 +148,12 @@ func (c *Client) Report(ctx context.Context) error {
 	return err
 }
 
-// report sends one health report.
-func (c *Client) report(ctx context.Context, faults []Fault, port *int) error {
-	body, err := json.Marshal(healthReport{Version: strings.TrimPrefix(c.agent, "makerhome-wall-display/"), Faults: faults, HookPort: port})
+// report sends one health report, with at most MostFaults faults.
+func (c *Client) report(ctx context.Context, faults []Fault, port *int, shown *showing) error {
+	if len(faults) > MostFaults {
+		faults = faults[:MostFaults]
+	}
+	body, err := json.Marshal(healthReport{Version: strings.TrimPrefix(c.agent, "makerhome-wall-display/"), Faults: faults, HookPort: port, Showing: shown})
 	if err != nil {
 		return fmt.Errorf("writing the health report: %w", err)
 	}

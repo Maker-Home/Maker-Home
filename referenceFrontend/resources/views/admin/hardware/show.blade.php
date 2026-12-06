@@ -36,8 +36,9 @@
     tools beneath it, with where it is now chosen, and a place the list does not hold drawn first so it stays
     chosen; Reads (admin.hardware.credentialTypeTicks); Screen, the name of a screen the hardware knows and up
     to $lines named lines, or, for a type that states its layouts ($layouts; null for any other type), one
-    select of None and each layout, and no lines, and for a type that states it draws none, no Screen at
-    all. The words of the screen are read by whoever stands near.
+    select of None, each layout and Web page, with no lines, and Address, the web page's, shown only while Web
+    page is chosen (public/assets/formFits.js) and loaded nowhere by this page; for a type that states it draws
+    none, no Screen at all. The words of the screen are read by whoever stands near.
     Changing Location or Reads asks the person to confirm it is them, and only where it changed. Reads is drawn
     disabled where the piece reads a type this client does not know, saying so, since the types go whole; a
     save then keeps it. Every group is drawn disabled with the kit's sentence where $fieldsOpen is false, and
@@ -51,7 +52,9 @@
     its key may be used from, where it holds a key the person may see, and otherwise whether it is set up;
     an update pending, with when it was ordered, or one not taken, with its fault; and its hooks, the address
     its own subscription delivers to and when one was last taken. The head says until when it is unlocked,
-    and by whom or for which event. Under it, for a piece whose
+    and by whom or for which event; what the piece said it shows and since when, from its last report, or
+    when it last reported it where the piece is not online (HW-14, HW-15); and, where it reports it, that
+    the page it shows is not answering, in its own words. Under it, for a piece whose
     type asks the access check ($activity not null), the card Recent activity (admin.hardware.activityCard).
     The card Settings draws each setting its type states (App\Support\Admin\HardwareSettingFields). A setting
     used only with some choices of another stands in a fieldset marked data-mh-enabled-when
@@ -102,6 +105,12 @@
             <x-status :tone="$tone" data-testid="hardwareHeadStatus">{{ HardwareWords::status($piece) }}</x-status>
             @if (HardwareWords::unlocked($piece, $moments->zone()) !== null)
                 <x-status tone="warning" data-testid="hardwareHeadUnlocked">{{ HardwareWords::unlocked($piece, $moments->zone()) }}</x-status>
+            @endif
+            @if (! $retired && HardwareWords::showing($piece, $moments->zone(), $now) !== null)
+                <span class="text-secondary" title="{{ $piece->showing?->url }}" data-testid="hardwareHeadShowing">{{ HardwareWords::showing($piece, $moments->zone(), $now) }}</span>
+            @endif
+            @if (! $retired && HardwareWords::notAnswering($piece) !== null)
+                <x-status tone="danger" data-testid="hardwareHeadNotAnswering">{{ HardwareWords::notAnswering($piece) }}</x-status>
             @endif
         </x-slot:line>
         @unless ($retired)
@@ -197,7 +206,7 @@
                 <input type="hidden" name="{{ ChangeHardware::DRAWN_NAME }}" value="{{ $piece->name }}">
                 <input type="hidden" name="{{ ChangeHardware::DRAWN_LOCATION }}" value="{{ $location }}">
                 <input type="hidden" name="{{ ChangeHardware::DRAWN_READS }}" value="{{ implode(' ', $reads) }}">
-                <input type="hidden" name="{{ ChangeHardware::DRAWN_SCREEN }}" value="{{ ChangeHardware::screenDrawn($piece->screen->layout, $piece->screen->values) }}">
+                <input type="hidden" name="{{ ChangeHardware::DRAWN_SCREEN }}" value="{{ ChangeHardware::screenDrawn($piece->screen->layout, $piece->screen->values, $piece->screen->url) }}">
                 <x-record-section id="hardwareDetailsSection" title="Details" testid="sectionDetails">
                     <x-card title="Details" id="hardwareFieldsTitle" testid="hardwareFields" :level="3">
                         <p class="text-secondary">Its key does not change. Changing its location or what it reads may ask you to confirm it is you.</p>
@@ -229,13 +238,18 @@
                         @if ($layouts !== [])
                         <fieldset @disabled(! $fieldsOpen) data-testid="hardwareScreenGroup">
                             @if ($layouts !== null)
-                                @php($layoutChosen = $typed ? (string) old('layout', '') : $piece->screen->layout)
+                                @php($layoutChosen = $typed ? (string) old('layout', '') : ($piece->screen->url !== null ? ChangeHardware::WEB_PAGE : $piece->screen->layout))
                                 <x-field field="layout" id="screenLayout" label="Screen" type="select" hint="What it shows. Whoever stands near can read it." :error="$refused?->fields['layout'] ?? $refused?->fields['values'] ?? null">
                                     <option value="" @selected($layoutChosen === '')>{{ HardwareWords::layout('') }}</option>
                                     @foreach ($layouts as $layout)
                                         <option value="{{ $layout->value }}" @selected($layoutChosen === $layout->value)>{{ HardwareWords::layout($layout) }}</option>
                                     @endforeach
+                                    <option value="{{ ChangeHardware::WEB_PAGE }}" @selected($layoutChosen === ChangeHardware::WEB_PAGE)>Web page</option>
                                 </x-field>
+                                <div data-mh-shown-when="layout:{{ ChangeHardware::WEB_PAGE }}" data-testid="screenUrlGroup">
+                                    <x-field :field="ChangeHardware::URL" id="screenUrl" label="Address" type="url" width="long" :value="$typed ? (string) old(ChangeHardware::URL, '') : ($piece->screen->url ?? '')" maxlength="2048" placeholder="https://example.org/news"
+                                             hint="The web page it shows, beginning with https://. Its key gives that page nothing." :error="$refused?->fields['url'] ?? null" testid="screenUrl" />
+                                </div>
                             @else
                                 <x-field field="layout" id="screenLayout" label="Screen" width="medium" :value="$typed ? old('layout', '') : $piece->screen->layout" maxlength="32" :error="$refused?->fields['layout'] ?? null"
                                          hint="The name of a screen the hardware knows, such as welcome. Leave it empty, with no lines, for the hardware's default screen." />

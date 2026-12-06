@@ -750,11 +750,11 @@ This is built: the wall display on the server, its screen chosen on the Hardware
 4. The tablet says what is left, and they scan again for it.
 5. It shows nothing of them once they finish, cancel or leave it a minute.
 
-This is built, on the server and as pages of the reference frontend (`design.md` HW-12).
+The station may be a wall display whose screen is Sign an agreement, which shows the same pages (`design.md` HW-14). This is built, on the server and as pages of the reference frontend (`design.md` HW-12).
 
 **Ends with:** a signature on the person's record, which says it was signed at a check-in tablet and which type of credential was shown.
 **Goes wrong:** nothing is left to sign (the tablet says so, and nothing is kept); the code is unknown, an access card, or a pass that no longer works (the tablet says it is not known and names nobody); someone signs with another person's badge or pass (the signature is in that person's name, `design.md` HW-12); a person has no badge and no pass (the tablet says to ask an admin, W-1); the person walks away mid-form (the tablet clears itself after a minute untouched).
-**Needs:** HW-11, HW-12, HW-13, ADM-8, AGR-2, AGR-5, AGR-8, ACC-30.
+**Needs:** HW-11, HW-14, HW-12, HW-13, ADM-8, AGR-2, AGR-5, AGR-8, ACC-30.
 
 ### W-133 An admin updates the readers
 **Who:** a system admin, or an admin who may manage all hardware, who uploads a release; an admin who may manage a reader, who orders it. **Starts when:** a new version of the reader's program is ready.

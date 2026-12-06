@@ -9183,7 +9183,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Make a signature request at a check-in tablet from the badge or the class pass a person scans there.
+     * Make a signature request at the entrance station from the badge or the class pass a person scans there.
      *
      * `POST /api/v1/hardware/current/signatureRequests`, permission events.signatureRequest.create.
      *

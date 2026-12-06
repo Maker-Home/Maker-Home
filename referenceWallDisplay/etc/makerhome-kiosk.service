@@ -1,8 +1,9 @@
 # The MakerHome wall display's kiosk browser: cage, a Wayland compositor that runs one program full
 # screen with no desktop, running Chromium in kiosk mode on the screen's console, as the kiosk user,
-# which can read none of the program's files. Chromium's profile is in a folder made afresh at each
-# start and removed at each stop, so the browser keeps nothing. etc/install.sh puts it in place and
-# fills in the browser's path and the page's port.
+# which can read none of the program's files. makerhome-kiosk-start starts it on the address the program
+# wrote, and makerhome-kiosk-page.path restarts it when that changes. Chromium's profile is kept across
+# restarts in the kiosk user's own folder, so a page of the site the browser was set up on stays set up.
+# etc/install.sh puts it in place.
 [Unit]
 Description=MakerHome wall display's kiosk browser
 Wants=makerhome-wall-display.service
@@ -28,11 +29,10 @@ StandardOutput=journal
 StandardError=journal
 UtmpIdentifier=tty1
 UtmpMode=user
-RuntimeDirectory=makerhome-kiosk
-RuntimeDirectoryMode=0700
-Environment=HOME=/run/makerhome-kiosk
-ExecStartPre=/bin/rm -rf /run/makerhome-kiosk/profile
-ExecStart=/usr/bin/cage -- @CHROMIUM@ --kiosk --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble --disable-pinch --overscroll-history-navigation=0 --disable-features=TranslateUI --user-data-dir=/run/makerhome-kiosk/profile http://127.0.0.1:@PORT@/
+StateDirectory=makerhome-kiosk
+StateDirectoryMode=0700
+Environment=HOME=/var/lib/makerhome-kiosk
+ExecStart=/usr/local/libexec/makerhome-kiosk-start
 Restart=always
 RestartSec=5
 

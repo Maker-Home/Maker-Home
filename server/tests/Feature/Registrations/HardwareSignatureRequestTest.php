@@ -27,6 +27,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\ClassPass;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
+use App\Models\Tools\Tool;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Documents\DocumentBook;
 use App\Services\Hardware\HardwareService;
@@ -34,8 +35,10 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Ledger\Ledger;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationReader;
+use App\Services\Tools\Tools;
 use App\Support\ActedBy;
 use App\Support\Documents\DocumentChange;
+use App\Support\Hardware\Screen;
 use App\Support\Memberships\Money;
 use App\Support\People\NewPerson;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -65,8 +68,9 @@ use Tests\Support\TableText;
  * located nowhere asks what the areas at the top list. A text that is nobody's, an access card, a type the
  * tablet's record does not read, and a pass of a registration not confirmed or of a class over name nobody;
  * a badge's own refusals give their reason; a person with nothing left is answered `alreadySigned`, leaving
- * the code unused. Every refusal counts against the key in the check-in class. Only a check-in tablet's own
- * key makes one. Signed, it is at the place `checkInTablet` with the type shown and nobody who pointed; it
+ * the code unused. Every refusal counts against the key in the check-in class. Only a key tied to hardware
+ * that holds the permission makes one, whatever its type: a wall display's while its screen is Sign an
+ * agreement, at its area or at its tool's area. Signed, it is at the place `checkInTablet` with the type shown and nobody who pointed; it
  * stands open while its key holds the permission, and the newest code for a person and agreement ends the
  * one before it, an admin's from onboarding included.
  */
@@ -290,7 +294,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         $this->scan($this->tabletAt($this->ground->area()->key), $pass)->assertStatus(201);
     }
 
-    public function test_only_a_check_in_tablets_own_key_makes_one(): void
+    public function test_only_a_key_tied_to_hardware_not_retired_that_holds_the_permission_makes_one_whatever_its_type(): void
     {
         $person = $this->people->person();
         $badge = $this->badgeOf($person);
@@ -307,14 +311,40 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
             });
         });
         $this->scan($retired, $badge)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $reader = $this->hardwareOf(HardwareType::Reader);
-        $this->scan($reader, $badge)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        // A wall display's key is narrowed to what its layout shows, so a reader's is the one other type that
-        // can hold the permission and reach the operation's own check of the tablet's type.
-        $this->scan($this->givenTheMaking(HardwareType::Reader), $badge)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-
+        $this->scan($this->hardwareOf(HardwareType::Reader), $badge)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(SignatureRequest::class)->where('person_id', $person->id)->count(), 'Nobody made one, and the badge\'s code is unused.');
-        $this->scan($this->tabletAt($this->ground->area()->key), $badge)->assertStatus(201);
+
+        // The operation asks the permission and never the type: a reader's key given it makes one at its place.
+        $reader = $this->givenTheMaking(HardwareType::Reader);
+        $located = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(HardwareService::class)->setLocation($reader['hardware'], $this->areaOf($this->ground->area()->key)));
+        $this->assertInstanceOf(Hardware::class, $located);
+        $this->scan(['hardware' => $located, 'key' => $reader['key']], $badge)->assertStatus(201);
+    }
+
+    public function test_a_wall_display_makes_one_at_its_place_only_while_its_screen_is_sign_an_agreement(): void
+    {
+        $area = $this->ground->area();
+        $display = $this->displayAt($area->key);
+        $person = $this->people->person();
+
+        foreach (['whosHere' => null, 'upcomingEvents' => null, 'web page' => 'https://example.org/news', '' => null] as $layout => $url) {
+            $this->showOn($display, $url === null ? $layout : '', $url);
+            $this->scan($display, $this->badgeOf($person))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        }
+        $this->assertSame(0, $this->stored(SignatureRequest::class)->where('person_id', $person->id)->count(), 'No screen but Sign an agreement made one.');
+
+        $this->showOn($display, 'signAgreement', null);
+        $made = $this->scan($display, $this->badgeOf($person))->assertStatus(201)->assertJsonPath('agreement.documentId', $this->placeAgreement->public_id);
+        $this->assertSame($this->keyOf($display)->id, $this->requestOf($made)->made_by_integration_key_id);
+
+        // A display located at a tool asks what the tool's area and the areas above it require.
+        $atTool = $this->hardwareOf(HardwareType::WallDisplay);
+        $tool = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): Tool => $this->app->make(Tools::class)->create('Laser '.bin2hex(random_bytes(3)), $this->areaOf($area->key)));
+        $located = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(HardwareService::class)->setLocation($atTool['hardware'], $tool));
+        $this->assertInstanceOf(Hardware::class, $located);
+        $atTool = ['hardware' => $located, 'key' => $atTool['key']];
+        $this->showOn($atTool, 'signAgreement', null);
+        $this->scan($atTool, $this->badgeOf($this->people->person()))->assertStatus(201)->assertJsonPath('agreement.documentId', $this->placeAgreement->public_id);
     }
 
     public function test_a_tablet_located_nowhere_asks_what_the_areas_at_the_top_list(): void
@@ -464,6 +494,34 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         $this->assertInstanceOf(Hardware::class, $located);
 
         return ['hardware' => $located, 'key' => $tablet['key']];
+    }
+
+    /**
+     * A wall display added and set up, located at an area, with no screen set.
+     *
+     * @param  int  $areaKey  The area's row key.
+     * @return array{hardware: Hardware, key: string}
+     */
+    private function displayAt(int $areaKey): array
+    {
+        $display = $this->hardwareOf(HardwareType::WallDisplay);
+        $located = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(HardwareService::class)->setLocation($display['hardware'], $this->areaOf($areaKey)));
+        $this->assertInstanceOf(Hardware::class, $located);
+
+        return ['hardware' => $located, 'key' => $display['key']];
+    }
+
+    /**
+     * Set what a piece shows.
+     *
+     * @param  array{hardware: Hardware, key: string}  $piece  The piece.
+     * @param  string  $layout  The layout; empty for none.
+     * @param  ?string  $url  The web page; null for none.
+     */
+    private function showOn(array $piece, string $layout, ?string $url): void
+    {
+        $set = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(HardwareService::class)->setScreen($piece['hardware'], new Screen($layout, [], $url)));
+        $this->assertInstanceOf(Hardware::class, $set);
     }
 
     /**

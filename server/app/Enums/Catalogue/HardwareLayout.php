@@ -21,6 +21,9 @@ enum HardwareLayout: string
     /** Who is in the building and the events of the next two weeks, side by side on one screen (HW-14). */
     case WhosHereAndUpcomingEvents = 'whosHereAndUpcomingEvents';
 
+    /** The entrance station's Sign an agreement, drawn by the frontend for hardware that is a browser (HW-12, HW-14). */
+    case SignAgreement = 'signAgreement';
+
     /**
      * The permissions a key holds while its hardware shows this layout, beside its type's own.
      *
@@ -31,6 +34,7 @@ enum HardwareLayout: string
         return match ($this) {
             self::WhosHere, self::WhosHereAndUpcomingEvents => [Permission::AccessPresenceView],
             self::UpcomingEvents => [],
+            self::SignAgreement => [Permission::EventsSignatureRequestCreate],
         };
     }
 }

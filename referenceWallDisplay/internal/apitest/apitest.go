@@ -62,11 +62,13 @@ type API struct {
 	sync.Mutex
 	// Key is the one key it takes.
 	Key string
-	// Name, Layout, Every and State are the hardware the key stands for.
-	Name   string
-	Layout string
-	Every  int
-	State  string
+	// Name, Layout, WebPage, Every and State are the hardware the key stands for; WebPage is its
+	// screen's url, empty for none.
+	Name    string
+	Layout  string
+	WebPage string
+	Every   int
+	State   string
 	// Names is who is in the building, and Events the calendar.
 	Names []string
 	// Photos is the photo the roster shows of a person, by their name, which the stand-in gives at the
@@ -86,8 +88,26 @@ type API struct {
 	// call the address the report came from: 422 addressRefused.
 	RefuseHookAddress bool
 
+	// Health is the last health report taken, whole, as the server keeps it.
+	Health Health
+
 	// hookAddress is where the last health report said hooks are taken, empty for nowhere.
 	hookAddress string
+}
+
+// Health is a health report as the stand-in took it.
+type Health struct {
+	Version string `json:"version"`
+	Faults  []struct {
+		Code string `json:"code"`
+		Part string `json:"part"`
+		Text string `json:"text"`
+	} `json:"faults"`
+	HookPort *int `json:"hookPort"`
+	Showing  *struct {
+		URL   string `json:"url"`
+		Since string `json:"since"`
+	} `json:"showing"`
 }
 
 // New starts a stand-in that takes key.
@@ -208,28 +228,48 @@ func (a *API) current(w http.ResponseWriter) {
 			"id": "hw0000000000000000000a", "name": a.Name, "createdAt": stamp(), "type": "wallDisplay",
 			"credentialTypes": []string{}, "location": nil, "area": nil, "inService": true, "outOfServiceReason": nil,
 			"state": a.State, "lastSeenAt": nil, "software": nil,
-			"screen": map[string]any{"layout": a.Layout, "values": map[string]string{}},
+			"screen": map[string]any{"layout": a.Layout, "values": map[string]string{}, "url": a.urlOrNull()},
 			"key":    nil, "addedBy": nil,
 		},
 	})
 }
 
-// health takes reportHardwareHealth: the whole report replaces the last, and a port it names is kept at
-// the address the call came from, as the server keeps it. A report with no port clears it.
-func (a *API) health(w http.ResponseWriter, r *http.Request, body []byte) {
-	var report struct {
-		Version  string            `json:"version"`
-		Faults   []json.RawMessage `json:"faults"`
-		HookPort *int              `json:"hookPort"`
+// urlOrNull is the screen's web page as the contract gives it: null for none.
+func (a *API) urlOrNull() any {
+	if a.WebPage == "" {
+		return nil
 	}
-	if err := json.Unmarshal(body, &report); err != nil || report.Version == "" || report.Faults == nil || report.HookPort != nil && (*report.HookPort < 1024 || *report.HookPort > 65535) {
+	return a.WebPage
+}
+
+// health takes reportHardwareHealth: the whole report replaces the last, and a port it names is kept at
+// the address the call came from, as the server keeps it. A report with no port clears it. What it says
+// it shows is kept with it, and a report over the server's limits is refused as the server refuses it.
+func (a *API) health(w http.ResponseWriter, r *http.Request, body []byte) {
+	var report Health
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&report); err != nil || report.Version == "" || report.Faults == nil || len(report.Faults) > 16 || report.HookPort != nil && (*report.HookPort < 1024 || *report.HookPort > 65535) {
 		refuse(w, http.StatusBadRequest, "malformed")
 		return
+	}
+	for _, fault := range report.Faults {
+		if fault.Code == "" || fault.Part == "" || fault.Text == "" || len(fault.Text) > 500 || strings.ContainsAny(fault.Text, "\n\r\t") {
+			refuse(w, http.StatusBadRequest, "malformed")
+			return
+		}
+	}
+	if report.Showing != nil {
+		if _, err := time.Parse(time.RFC3339, report.Showing.Since); err != nil || len(report.Showing.URL) > 2048 || !strings.HasPrefix(report.Showing.URL, "https://") && !strings.HasPrefix(report.Showing.URL, "http://") {
+			refuse(w, http.StatusBadRequest, "malformed")
+			return
+		}
 	}
 	if report.HookPort != nil && a.RefuseHookAddress {
 		refuse(w, http.StatusUnprocessableEntity, "addressRefused")
 		return
 	}
+	a.Health = report
 	a.hookAddress = ""
 	if report.HookPort != nil {
 		host, _, err := net.SplitHostPort(r.RemoteAddr)

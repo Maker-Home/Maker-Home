@@ -20,7 +20,10 @@ use App\Support\IntegrationKeys\KeyText;
  * not pasted onto a screen. Values with no layout are refused. The values keep the order they were given in.
  *
  * A type of hardware may state the layouts it draws (HW-9): for such a type the layout is one of them or
- * empty, and it takes no values ({@see faults()} given the type's layouts).
+ * empty, and it takes no values ({@see faults()} given the type's layouts). Such a type may be told to show a
+ * web page in place of a layout: its address, absolute, `https`, with a host, no user or password, at most
+ * {@see URL_LENGTH} characters and no control character. A layout and an address are never both set, and a
+ * type that states no layouts takes no address.
  *
  * For any other type the server knows no layout's name and reads no value to decide anything: the words are an admin's,
  * about the organization, and are shown to whoever stands near. Nothing of a person and nothing that is a
@@ -47,6 +50,15 @@ final readonly class Screen
     /** What is wrong with values sent for a type that states its layouts. */
     public const string TAKES_NO_WORDS = 'This screen takes no words.';
 
+    /** The most characters a web page address has. */
+    public const int URL_LENGTH = 2048;
+
+    /** What is wrong with a layout and a web page address sent together. */
+    public const string NOT_BOTH = 'Choose a screen or give a web page address, not both.';
+
+    /** What is wrong with a web page address that is not `https`. */
+    public const string NOT_HTTPS = 'A web page address begins with https://.';
+
     /** A layout's name, or a value's name: a letter followed by letters and digits. */
     private const string NAME_PATTERN = '/\A[A-Za-z][A-Za-z0-9]{0,31}\z/';
 
@@ -62,20 +74,22 @@ final readonly class Screen
     /**
      * @param  string  $layout  The layout's name; empty for none.
      * @param  array<string, string>  $values  Each value by its name, in the order given.
+     * @param  ?string  $url  The web page address to show in place of a layout; null for none.
      *
      * @throws \InvalidArgumentException When they are not of the shape {@see faults()} holds them to.
      */
     public function __construct(
         public string $layout,
         public array $values,
+        public ?string $url = null,
     ) {
-        if (self::faults($layout, $values) !== []) {
+        if (self::faults($layout, $values) !== [] || ($url !== null && ($layout !== '' || $values !== [] || self::urlFault($url) !== null))) {
             throw new \InvalidArgumentException('A screen is of the shape its check holds it to.');
         }
     }
 
     /**
-     * Nothing set: no layout and no values.
+     * Nothing set: no layout, no values and no web page.
      */
     public static function none(): self
     {
@@ -98,26 +112,34 @@ final readonly class Screen
      */
     public function isNone(): bool
     {
-        return $this->layout === '' && $this->values === [];
+        return $this->layout === '' && $this->values === [] && $this->url === null;
     }
 
     /**
-     * What is wrong with a layout and its values, each fault by the field it is about: `layout`,
-     * `values`, or `values.<name>` for the one value of that name. Empty where nothing is. For a type
-     * that states its layouts, the layout is one of them or empty and there are no values.
+     * What is wrong with a layout, its values and a web page address, each fault by the field it is about:
+     * `layout`, `values`, `values.<name>` for the one value of that name, or `url`. Empty where nothing is.
+     * For a type that states its layouts, the layout is one of them or empty, there are no values, and an
+     * address is given only with no layout. A type that states none takes no address.
      *
      * @param  string  $layout  The layout's name as sent.
      * @param  array<array-key, mixed>  $values  The values as sent, by name.
      * @param  ?list<HardwareLayout>  $layouts  The layouts the hardware's type states; null for a type
      *                                          that states none.
+     * @param  ?string  $url  The web page address as sent; null for none.
      * @return array<string, string> The faults in plain words, by field.
      */
-    public static function faults(string $layout, array $values, ?array $layouts = null): array
+    public static function faults(string $layout, array $values, ?array $layouts = null, ?string $url = null): array
     {
         if ($layouts !== null) {
-            return self::faultsAmong($layout, $values, $layouts);
+            $faults = self::faultsAmong($layout, $values, $layouts);
+            $urlFault = $url === null ? null : ($layout !== '' ? self::NOT_BOTH : self::urlFault($url));
+            if ($urlFault !== null) {
+                $faults['url'] = $urlFault;
+            }
+
+            return $faults;
         }
-        $faults = [];
+        $faults = $url === null ? [] : ['url' => 'This type of hardware shows no web page.'];
         if ($layout !== '' && preg_match(self::NAME_PATTERN, $layout) !== 1) {
             $faults['layout'] = 'A screen\'s name is a letter followed by letters and digits, at most '.self::LAYOUT_LENGTH.' of them.';
         }
@@ -155,6 +177,38 @@ final readonly class Screen
         }
 
         return $faults;
+    }
+
+    /**
+     * What is wrong with a web page address; null where nothing is. It is absolute and parses as a URL, its
+     * scheme is `https`, it has a host and no user or password, it is at most {@see URL_LENGTH} characters,
+     * and it holds no control character.
+     *
+     * @param  string  $url  The address as sent.
+     */
+    public static function urlFault(string $url): ?string
+    {
+        if (mb_strlen($url) > self::URL_LENGTH) {
+            return 'A web page address is at most 2,048 characters.';
+        }
+        if (preg_match('/\p{Cc}/u', $url) === 1 || preg_match('//u', $url) !== 1) {
+            return 'A web page address is one line, with no control character.';
+        }
+        $parts = parse_url($url);
+        if ($parts === false || ! isset($parts['scheme'])) {
+            return 'A web page address is a whole address, such as https://example.org/news.';
+        }
+        if (strtolower($parts['scheme']) !== 'https') {
+            return self::NOT_HTTPS;
+        }
+        if (($parts['host'] ?? '') === '' || filter_var($url, FILTER_VALIDATE_URL) === false) {
+            return 'A web page address is a whole address, such as https://example.org/news.';
+        }
+        if (isset($parts['user']) || isset($parts['pass'])) {
+            return 'A web page address carries no user name or password.';
+        }
+
+        return null;
     }
 
     /**

@@ -352,8 +352,9 @@ Route::get('/events/{eventId}/accessRecords', [ListEventAccessRecords::class, '_
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
 ]);
-// A check-in tablet's key makes a signature request from the badge or the class pass a person scans at it
-// (HW-12), pointed at a class or not: any other caller is answered as not found. Each refusal counts against
+// A key tied to hardware that holds the permission makes a signature request from the badge or the class pass
+// a person scans at it (HW-12, HW-14): a check-in tablet's, pointed at a class or not, and a wall display's
+// while its screen is Sign an agreement. A caller tied to no hardware is answered as not found. Each refusal counts against
 // the key in the check-in class, shared with its check-ins, and a repeat answers the first request and its
 // secret.
 Route::post('/hardware/current/signatureRequests', [CreateHardwareSignatureRequest::class, '__invoke'])->middleware([

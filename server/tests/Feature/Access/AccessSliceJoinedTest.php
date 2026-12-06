@@ -49,10 +49,10 @@ final class AccessSliceJoinedTest extends AccessTestCase
     private const string NO_HARDWARE = '{"name":"Sample reader","permissionsHeld":["access.access.check","access.toolSession.end"],"heartbeatIntervalSeconds":null,"expiresAt":null,"hardware":null}';
 
     /** What the bench reader is told to show, as its own read writes it, byte for byte. */
-    private const string BENCH_SCREEN = '"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}}';
+    private const string BENCH_SCREEN = '"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"},"url":null}';
 
     /** What a reader with no words set is told to show, as its own read writes it: values is {} and never []. */
-    private const string NO_SCREEN = '"screen":{"layout":"","values":{}}';
+    private const string NO_SCREEN = '"screen":{"layout":"","values":{},"url":null}';
 
     public function test_the_slice_joined_answers_as_the_readers_contract_says_and_keeps_nothing_scanned(): void
     {

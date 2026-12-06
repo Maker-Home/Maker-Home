@@ -59,7 +59,7 @@ enum HardwareType: string
     public function layouts(): ?array
     {
         return match ($this) {
-            self::WallDisplay => [HardwareLayout::WhosHere, HardwareLayout::UpcomingEvents, HardwareLayout::WhosHereAndUpcomingEvents],
+            self::WallDisplay => [HardwareLayout::WhosHere, HardwareLayout::UpcomingEvents, HardwareLayout::WhosHereAndUpcomingEvents, HardwareLayout::SignAgreement],
             self::LegacyReader => [],
             self::CameraBarcodeReader => [],
             default => null,
@@ -75,7 +75,7 @@ enum HardwareType: string
     {
         return match ($this) {
             self::Reader => ['permissions' => ['access.access.check', 'access.toolSession.end'], 'heartbeatIntervalSeconds' => 120, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
-            self::WallDisplay => ['permissions' => ['access.presence.view'], 'heartbeatIntervalSeconds' => 60, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
+            self::WallDisplay => ['permissions' => ['access.presence.view', 'events.signatureRequest.create'], 'heartbeatIntervalSeconds' => 60, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
             self::CheckInTablet => ['permissions' => ['events.eventCheckIn.create', 'events.eventRegistrationSearch.view', 'events.checkInSignatureRequest.create', 'events.signatureRequest.create'], 'heartbeatIntervalSeconds' => 60, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
             self::LegacyReader => ['permissions' => ['access.access.check'], 'heartbeatIntervalSeconds' => 120, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
             self::CameraBarcodeReader => ['permissions' => ['access.access.check', 'access.hardware.unlock'], 'heartbeatIntervalSeconds' => 120, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],

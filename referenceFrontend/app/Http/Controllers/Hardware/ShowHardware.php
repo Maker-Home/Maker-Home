@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Hardware;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\HardwareLayout;
 use App\ApiClient\HardwareType;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Hardware\Tablet\CheckInTabletScreen;
+use App\Http\Controllers\Hardware\Tablet\SignAgreementScreen;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Hardware\HardwareApi;
 use App\Support\Hardware\HardwareKeys;
@@ -20,9 +22,11 @@ use Illuminate\Http\Response;
 /**
  * `GET /hardware`: the page of the hardware this browser is (docs/design.md HW-13, HW-7). With no key
  * kept, the browser goes to the set-up page. Otherwise the hardware reads itself
- * (`readCurrentIntegrationKey`) through its own client, and the page is the screen its type's value names
- * in {@see screens()}, one class and one view for each type that has one; a type with none says which
- * hardware the browser is set up as, and that there is nothing to show. The frontend decides nothing
+ * (`readCurrentIntegrationKey`) through its own client, and the page is the screen its record names: for a
+ * type that states its layouts, the screen of the layout set on its record in {@see layoutScreens()}, and for
+ * any other type the screen its type's value names in {@see screens()}, one class and one view for each that
+ * has one. Where none is named, the page says which hardware the browser is set up as, and that there is
+ * nothing to show: a wall display's screen its own program draws, or a web page. The frontend decides nothing
  * about a type: it picks the screen the value names. What the read answers of the hardware's name, type
  * and pace is noted beside the key, so that where a later read is refused the screen is still drawn as
  * that type, at that pace, saying it was not updated. An answer of `noCredential` forgets the key, and the
@@ -40,6 +44,19 @@ final readonly class ShowHardware
     {
         return [
             HardwareType::CheckInTablet->value => CheckInTabletScreen::class,
+        ];
+    }
+
+    /**
+     * The screen of each layout this frontend draws, by the layout's value, for a type that states its
+     * layouts (HW-9): Sign an agreement, the station's page (HW-12, HW-14).
+     *
+     * @return array<string, class-string<HardwareScreen>>
+     */
+    public static function layoutScreens(): array
+    {
+        return [
+            HardwareLayout::SignAgreement->value => SignAgreementScreen::class,
         ];
     }
 
@@ -77,6 +94,7 @@ final readonly class ShowHardware
             $type = $this->keys->type();
             $pace = $this->keys->pace();
             $unread = $current;
+            $layout = null;
         } elseif ($current->hardware === null) {
             return $this->nothingToShow($api, $current->name);
         } else {
@@ -85,8 +103,9 @@ final readonly class ShowHardware
             $pace = $current->heartbeatIntervalSeconds;
             $this->keys->note($name, $type, $pace);
             $unread = null;
+            $layout = $current->hardware->type instanceof HardwareType && $current->hardware->type->layouts() !== null ? $current->hardware->screen->layout : null;
         }
-        $screen = $type === null ? null : (self::screens()[$type] ?? null);
+        $screen = $layout !== null ? (self::layoutScreens()[$layout] ?? null) : ($type === null ? null : (self::screens()[$type] ?? null));
         if ($screen === null) {
             return $this->nothingToShow($api, $name);
         }

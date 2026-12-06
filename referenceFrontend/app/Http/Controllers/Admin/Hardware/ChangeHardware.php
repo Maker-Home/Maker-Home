@@ -45,7 +45,8 @@ use Illuminate\Http\Request;
  * 3. Name (changeHardware).
  * 4. Screen (setHardwareScreen): the layout and the lines typed, each line whose name or words were typed,
  *    in their order; a layout left empty with no lines clears it, and the hardware shows its default
- *    screen. The form of a type that states its layouts sends the layout chosen and no lines.
+ *    screen. The form of a type that states its layouts sends the layout chosen and no lines, or, where Web
+ *    page is chosen ({@see WEB_PAGE}), an empty layout and the address typed in Address (HW-9, HW-14).
  * 5. Settings (setHardwareSettings), for a type that states them (HW-17): every setting sent whole, a field
  *    left empty as null ({@see HardwareSettingFields}). It asks no reauthentication. A moment typed that is
  *    not one comes back before anything is sent.
@@ -86,6 +87,12 @@ final readonly class ChangeHardware
 
     /** The hidden field of the screen the form was drawn with, as {@see screenDrawn()} writes it. */
     public const string DRAWN_SCREEN = 'drawnScreen';
+
+    /** The value of Screen's choice Web page, which no layout's name can be, since a name has no dash. */
+    public const string WEB_PAGE = 'web-page';
+
+    /** The field of a web page's address. */
+    public const string URL = 'url';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -212,15 +219,16 @@ final readonly class ChangeHardware
     }
 
     /**
-     * The screen as the form carries what it was drawn with: its layout and its lines in their order, written
-     * the one way that what was typed is compared in.
+     * The screen as the form carries what it was drawn with: its layout, its lines in their order and its web
+     * page, written the one way that what was typed is compared in.
      *
      * @param  string  $layout  The layout's name, or empty.
      * @param  array<string, string>  $values  The lines, each by its name.
+     * @param  ?string  $url  The web page's address; null for none.
      */
-    public static function screenDrawn(string $layout, array $values): string
+    public static function screenDrawn(string $layout, array $values, ?string $url): string
     {
-        return json_encode(['layout' => $layout, 'values' => $values], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        return json_encode(['layout' => $layout, 'values' => $values, 'url' => $url], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
     }
 
     /**
@@ -299,10 +307,10 @@ final readonly class ChangeHardware
     }
 
     /**
-     * What the piece shows: the layout and each line whose name or words were typed, in their order; null
-     * where it is what the form was drawn with.
+     * What the piece shows: the layout and each line whose name or words were typed, in their order, or, where
+     * Web page is chosen, the address typed and no layout; null where it is what the form was drawn with.
      *
-     * @param  Request  $request  The form: `layout`, and `lineName0` to `lineName7` with `lineText0` to `lineText7`.
+     * @param  Request  $request  The form: `layout`, `url`, and `lineName0` to `lineName7` with `lineText0` to `lineText7`.
      */
     private static function screenToSet(Request $request): ?SetHardwareScreenRequest
     {
@@ -315,8 +323,13 @@ final readonly class ChangeHardware
             }
         }
         $layout = trim(FormInput::text($request, 'layout'));
+        $url = $layout === self::WEB_PAGE ? trim(FormInput::text($request, self::URL)) : null;
+        $layout = $url === null ? $layout : '';
+        if (self::screenDrawn($layout, $values, $url) === FormInput::text($request, self::DRAWN_SCREEN)) {
+            return null;
+        }
 
-        return self::screenDrawn($layout, $values) === FormInput::text($request, self::DRAWN_SCREEN) ? null : new SetHardwareScreenRequest($layout, $values);
+        return $url === null ? new SetHardwareScreenRequest($layout, $values) : new SetHardwareScreenRequest($layout, $values, $url);
     }
 
     /**

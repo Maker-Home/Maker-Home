@@ -36,7 +36,7 @@ final class ScreenOperationsTest extends HardwareTestCase
 
         $set->assertStatus(200)->assertJsonPath('id', $made['id'])->assertJsonPath('screen.layout', 'welcome');
         $this->assertSame(['note', 'link', 'heading', 'place'], array_keys((array) $set->json('screen.values')), 'The order given is the order answered.');
-        $this->assertStringContainsString('"screen":{"layout":"welcome","values":{"note":"Scan your code here","link":"https://example.org","heading":"Welcome","place":"Sample place"}}', (string) $set->getContent());
+        $this->assertStringContainsString('"screen":{"layout":"welcome","values":{"note":"Scan your code here","link":"https://example.org","heading":"Welcome","place":"Sample place"},"url":null}', (string) $set->getContent());
         $read = $this->callOperation('GET', '/api/v1/hardware/'.$made['id'], headers: $admin['headers'])->assertStatus(200);
         $this->assertSame($set->json('screen'), $read->json('screen'));
         $listed = $this->callOperation('GET', '/api/v1/hardware?limit=200', headers: $admin['headers'])->assertStatus(200);
@@ -51,7 +51,7 @@ final class ScreenOperationsTest extends HardwareTestCase
 
         $read = $this->callOperation('GET', '/api/v1/hardware/'.$made['id'], headers: $admin['headers'])->assertStatus(200);
 
-        $this->assertStringContainsString('"screen":{"layout":"","values":{}}', (string) $read->getContent());
+        $this->assertStringContainsString('"screen":{"layout":"","values":{},"url":null}', (string) $read->getContent());
     }
 
     public function test_a_change_is_one_audit_entry_under_the_admin_with_the_words_before_and_after_and_the_same_words_write_once(): void
@@ -89,7 +89,7 @@ final class ScreenOperationsTest extends HardwareTestCase
         $cleared = $this->setScreen($made['id'], '', [], $admin['headers']);
 
         $cleared->assertStatus(200)->assertJsonPath('screen.layout', '');
-        $this->assertStringContainsString('"screen":{"layout":"","values":{}}', (string) $cleared->getContent());
+        $this->assertStringContainsString('"screen":{"layout":"","values":{},"url":null}', (string) $cleared->getContent());
         $row = DB::table('hardware')->where('public_id', $made['id'])->first(['screen_layout', 'screen_values']);
         $this->assertNull($row?->screen_layout);
         $this->assertNull($row?->screen_values);

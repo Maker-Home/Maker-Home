@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"makerhome/referenceWallDisplay/internal/kiosk"
 	"makerhome/referenceWallDisplay/internal/server"
 )
 
@@ -29,13 +30,21 @@ type Caller interface {
 	Organization(ctx context.Context) (server.Organization, error)
 	Logo(ctx context.Context, id string) (server.Picture, error)
 	Announcements(ctx context.Context) ([]server.Announcement, error)
-	// Report tells the server the display's health and the port it takes hooks on.
-	Report(ctx context.Context) error
+	// Report tells the server the display's health, what its browser shows and the port it takes hooks on.
+	Report(ctx context.Context, health server.Health) error
 }
 
 // Loop reads the server and sets the board: every half of the heartbeat's pace, and at once when the
-// server's hook is heard, the key's own state, then the read of the screen it names, then the health
-// report.
+// server's hook is heard, the key's own state, then the read of the screen it names, then where the
+// browser is pointed, then the health report.
+//
+// The screen is resolved to one address, the browser's start address (docs/design.md HW-14): a layout the
+// program registers to its own page, drawn from the board; any other layout, Sign an agreement among them,
+// to the site's hardware page, where the site draws the page the record names; a web page to itself; and
+// none, or a state of the program's own, to its own page. An address other than its own page is checked
+// at each step, and the browser goes back to the program's page, which says it cannot reach the page, after
+// kiosk.Misses checks in a row go unanswered, and to the address again at its first answer. Where the
+// server does not answer, the browser stays where it is while its page answers.
 type Loop struct {
 	Board *Board
 	// Connect is the server with the display's key, or server.ErrNoKey or server.ErrNoServer where it
@@ -52,7 +61,15 @@ type Loop struct {
 	Hooks <-chan struct{}
 	// Health is told of the loop's progress, and is nil where nothing watches it.
 	Health *Health
+	// Site is the website's address from the settings, with no slash at its end, and empty for none.
+	Site string
+	// Kiosk is the browser beside the program, and nil where none is pointed, as in a test of the board
+	// alone.
+	Kiosk *kiosk.Kiosk
 
+	// target is the address the record resolves to other than the program's own page, empty for it.
+	target    string
+	pointErr  string
 	every     time.Duration
 	misses    int
 	holdUntil time.Time
@@ -118,41 +135,99 @@ func pause(ctx context.Context, d time.Duration) bool {
 	}
 }
 
-// Step reads the server once, sets the board, and answers how long to wait before the next step.
+// Step reads the server once, sets the board, points the browser, reports the display's health, and
+// answers how long to wait before the next step.
 func (l *Loop) Step(ctx context.Context) time.Duration {
+	wait, caller, name := l.step(ctx)
+	l.point(ctx, name, caller != nil)
+	if caller != nil {
+		l.report(ctx, caller)
+	}
+	return wait
+}
+
+// step reads the server once and sets the board and the address the record resolves to. It answers the
+// wait, the caller where the key's own state was read, and the hardware's name.
+func (l *Loop) step(ctx context.Context) (time.Duration, Caller, string) {
 	caller, err := l.Connect()
 	if err != nil {
 		if !errors.Is(err, server.ErrNoKey) && !errors.Is(err, server.ErrNoServer) {
 			l.log().Error("the display's key or server cannot be read", "error", err)
 		}
 		l.misses = 0
+		l.target = ""
 		l.Board.ShowOwn(NotSetUp(l.address()), "")
-		return Retry
+		return Retry, nil, ""
 	}
 	hardware, err := caller.Current(ctx)
 	if err != nil {
-		return l.failed(err, "")
+		return l.failed(err, ""), nil, ""
 	}
-	defer l.report(ctx, caller)
 	if hardware.Every > 0 {
 		l.every = hardware.Every
 	}
+	l.target = ""
 	switch entry, known := layouts[hardware.Layout]; {
+	case hardware.URL != "":
+		if _, err := server.WebPage(hardware.URL); err != nil {
+			l.log().Error("the screen is a web page the display does not take", "error", err)
+			l.Board.ShowOwn(Unknown("A web page this display does not take"), hardware.Name)
+			break
+		}
+		l.target = hardware.URL
+		l.Board.ShowOwn(Opening(hardware.URL), hardware.Name)
 	case hardware.Layout == "":
 		l.Board.ShowOwn(NoScreen(hardware.Name), hardware.Name)
+	case !known && l.Site == "":
+		l.Board.ShowOwn(NoSite(hardware.Name), hardware.Name)
 	case !known:
-		l.Board.ShowOwn(Unknown(hardware.Layout), hardware.Name)
+		l.target = l.Site + "/hardware"
+		l.Board.ShowOwn(Opening(l.target), hardware.Name)
 	default:
 		l.readOrganization(ctx, caller)
 		l.readAnnouncements(ctx, caller)
 		data, err := entry.layout.Read(ctx, caller, l.Board.now().In(l.Board.zone()), &l.Board.Photos)
 		if err != nil {
-			return l.failed(err, hardware.Name)
+			return l.failed(err, hardware.Name), caller, hardware.Name
 		}
 		l.Board.ShowLayout(hardware.Layout, data, hardware.Name)
 	}
 	l.misses = 0
-	return l.pace()
+	return l.pace(), caller, hardware.Name
+}
+
+// point sends the browser to the address the record resolves to while it answers, and to the program's
+// own page otherwise. Where the server answered and the address did not, the program's page says it
+// cannot reach the page. A failure to point it is logged once, until it works again.
+func (l *Loop) point(ctx context.Context, name string, answered bool) {
+	if l.Kiosk == nil {
+		return
+	}
+	target := l.target
+	switch {
+	case target == "":
+		// A screen of the program's own: no address is checked, and none is said not to answer.
+		l.Kiosk.Answers(ctx, "")
+	case !l.Kiosk.Answers(ctx, target):
+		if answered {
+			l.Board.ShowOwn(CannotReachPage(target), name)
+		}
+		target = ""
+	}
+	err := l.Kiosk.Show(target)
+	text := ""
+	if err != nil {
+		text = err.Error()
+	}
+	if text == l.pointErr {
+		return
+	}
+	l.pointErr = text
+	if err != nil {
+		l.log().Error("the browser could not be pointed at the screen", "error", err)
+	} else {
+		l.log().Info("the browser is pointed at the screen again")
+	}
 }
 
 // readOrganization reads the organization's name and logo at the first step that shows a screen, and
@@ -218,6 +293,7 @@ func (l *Loop) failed(err error, name string) time.Duration {
 	case errors.Is(err, server.ErrKeyRefused):
 		l.KeyRefused()
 		l.misses = 0
+		l.target = ""
 		l.Board.ShowOwn(NotSetUp(l.address()), "")
 		return Retry
 	case errors.Is(err, server.ErrAddressNotAllowed):
@@ -244,11 +320,16 @@ func (l *Loop) failed(err error, name string) time.Duration {
 	return Retry
 }
 
-// report tells the server the display's health once its state is read. A failure changes nothing on
+// report tells the server the display's health once its state is read: the kiosk's faults and what its
+// browser shows, beside the hook's fault. A failure changes nothing on
 // the screen: the state read says whether the server is in reach. Each failure is logged once, until
 // the report is taken again.
 func (l *Loop) report(ctx context.Context, caller Caller) {
-	err := caller.Report(ctx)
+	health := server.Health{}
+	if l.Kiosk != nil {
+		health = server.Health{Faults: l.Kiosk.Faults(ctx, l.heartbeat()), Showing: l.Kiosk.Showing()}
+	}
+	err := caller.Report(ctx, health)
 	text := ""
 	if err != nil {
 		text = err.Error()

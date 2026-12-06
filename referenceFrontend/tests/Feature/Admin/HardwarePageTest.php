@@ -15,6 +15,7 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
+use Carbon\CarbonImmutable;
 use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Contracts\Session\Session;
@@ -92,20 +93,61 @@ final class HardwarePageTest extends AdminScreenTestCase
     public function test_the_screen_of_a_wall_display_is_one_choice_of_its_layouts_and_its_save_sends_no_lines(): void
     {
         $this->signInHolding(self::MANAGER);
-        $wall = ['type' => 'wallDisplay', 'credentialTypes' => [], 'screen' => ['layout' => 'upcomingEvents', 'values' => new \stdClass]] + self::piece();
+        $wall = ['type' => 'wallDisplay', 'credentialTypes' => [], 'screen' => ['layout' => 'upcomingEvents', 'values' => new \stdClass, 'url' => null]] + self::piece();
         $this->scriptForm($wall);
         $html = (string) $this->get(self::page())->assertOk()->getContent();
         $select = self::element($html, '#screenLayout');
         $this->assertSame('SELECT', $select->tagName);
         $options = array_map(static fn (Element $option): array => [$option->getAttribute('value'), trim((string) $option->textContent), $option->hasAttribute('selected')], iterator_to_array($select->querySelectorAll('option')));
-        $this->assertSame([['', 'None', false], ['whosHere', "Who's here", false], ['upcomingEvents', 'Upcoming events', true], ['whosHereAndUpcomingEvents', "Who's here and upcoming events", false]], $options);
+        $this->assertSame([['', 'None', false], ['whosHere', "Who's here", false], ['upcomingEvents', 'Upcoming events', true], ['whosHereAndUpcomingEvents', "Who's here and upcoming events", false], ['signAgreement', 'Sign an agreement', false], [ChangeHardware::WEB_PAGE, 'Web page', false]], $options);
         $this->assertStringNotContainsString('name="lineName0"', $html);
-        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/screen', 200, ['screen' => ['layout' => 'whosHere', 'values' => new \stdClass]] + $wall);
+        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/screen', 200, ['screen' => ['layout' => 'whosHere', 'values' => new \stdClass, 'url' => null]] + $wall);
 
         $this->patch(self::page(), ['layout' => 'whosHere'] + self::fieldsOf($html))->assertRedirect(self::page());
 
         $this->assertSame(['PUT /api/v1/hardware/'.A::id('front').'/screen'], $this->changes());
         $this->assertSame(['layout' => 'whosHere', 'values' => []], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/screen')[0]['body']);
+    }
+
+    public function test_web_page_shows_its_address_only_by_its_choice_and_save_sends_the_address_with_no_layout(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $wall = ['type' => 'wallDisplay', 'credentialTypes' => [], 'screen' => ['layout' => 'whosHere', 'values' => new \stdClass, 'url' => null]] + self::piece();
+        $this->scriptForm($wall);
+        // The read after the save: the route's answers are given in turn, the last one kept.
+        $this->scriptForm(['screen' => ['layout' => '', 'values' => new \stdClass, 'url' => 'https://example.org/news']] + $wall);
+        $html = (string) $this->get(self::page())->assertOk()->getContent();
+        $group = self::element($html, '[data-testid="screenUrlGroup"]');
+        $this->assertSame('layout:'.ChangeHardware::WEB_PAGE, $group->getAttribute('data-mh-shown-when'), 'Address is shown by the choice Web page alone.');
+        $this->assertSame('url', self::element($html, '#screenUrl')->getAttribute('type'));
+        $this->assertStringNotContainsString('<iframe', $html, 'The page loads no web page.');
+        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/screen', 200, ['screen' => ['layout' => '', 'values' => new \stdClass, 'url' => 'https://example.org/news']] + $wall);
+
+        $this->patch(self::page(), ['layout' => ChangeHardware::WEB_PAGE, 'url' => ' https://example.org/news '] + self::fieldsOf($html))->assertRedirect(self::page());
+
+        $this->assertSame(['layout' => '', 'values' => [], 'url' => 'https://example.org/news'], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/screen')[0]['body']);
+        $drawn = (string) $this->get(self::page())->assertOk()->getContent();
+        $this->assertTrue(self::element($drawn, '#screenLayout option[value="'.ChangeHardware::WEB_PAGE.'"]')->hasAttribute('selected'), 'A piece showing a web page is drawn with Web page chosen.');
+        $this->assertSame('https://example.org/news', self::element($drawn, '#screenUrl')->getAttribute('value'));
+    }
+
+    public function test_the_head_says_what_the_piece_shows_since_when_and_that_its_page_is_not_answering(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $since = CarbonImmutable::now('UTC')->subMinutes(20)->format('Y-m-d\TH:i:s\Z');
+        $wall = ['etag' => '"r5828c38a31b939a804882f105d8a0836"', 'type' => 'wallDisplay', 'credentialTypes' => [], 'screen' => ['layout' => '', 'values' => new \stdClass, 'url' => 'https://example.org/news'],
+            'showing' => ['url' => 'https://example.org/news', 'since' => $since], 'faults' => [['code' => 'pageNotAnswering', 'part' => 'page', 'text' => 'Not answering since 2:40 PM: https://example.org/news']]] + self::piece();
+        $this->scriptForm($wall);
+        // The second read: the route's answers are given in turn, the last one kept.
+        $this->scriptForm(['etag' => '"rd8c13b9c8a8d5e2fef551a60f0b15670"', 'showing' => ['url' => 'http://127.0.0.1:8480/', 'since' => $since], 'screen' => ['layout' => 'whosHere', 'values' => new \stdClass, 'url' => null], 'faults' => [], 'state' => 'offline'] + $wall);
+
+        $head = InPlace::part((string) $this->get(self::page())->assertOk()->getContent(), ShowHardware::HEAD);
+
+        $this->assertStringContainsString('Showing https://example.org/news since', $head);
+        $this->assertStringContainsString('Not answering since 2:40 PM', $head);
+        $offline = InPlace::part((string) $this->get(self::page())->assertOk()->getContent(), ShowHardware::HEAD);
+        $this->assertStringContainsString("Last reported showing Who's here at", $offline, 'The program\'s own page is named by its screen.');
+        $this->assertStringNotContainsString('Not answering', $offline);
     }
 
     public function test_settings_are_drawn_from_the_types_list_and_a_save_sends_them_whole(): void
@@ -589,8 +631,8 @@ final class HardwarePageTest extends AdminScreenTestCase
         return [
             'id' => A::id('front'), 'etag' => self::TAG, 'name' => 'Front door', 'createdAt' => PlaceScreensTest::moment(), 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'],
             'location' => ['type' => 'area', 'id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop'], 'area' => null,
-            'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'faultsReportedAt' => null,
-            'screen' => ['layout' => 'welcome', 'values' => ['heading' => 'Hello']], 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
+            'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'showing' => null, 'faultsReportedAt' => null,
+            'screen' => ['layout' => 'welcome', 'values' => ['heading' => 'Hello'], 'url' => null], 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
         ];
     }
 
@@ -603,7 +645,7 @@ final class HardwarePageTest extends AdminScreenTestCase
     {
         $settings = (object) ['lockPin' => 5, 'lockOnLevel' => 'high', 'greenLedPin' => null, 'greenLedOnLevel' => 'low', 'redLedPin' => null, 'redLedOnLevel' => 'low', 'exitButtonPin' => null, 'openSeconds' => 5];
 
-        return ['type' => 'legacyReader', 'credentialTypes' => ['accessCard'], 'screen' => ['layout' => '', 'values' => new \stdClass], 'settings' => $settings] + self::piece();
+        return ['type' => 'legacyReader', 'credentialTypes' => ['accessCard'], 'screen' => ['layout' => '', 'values' => new \stdClass, 'url' => null], 'settings' => $settings] + self::piece();
     }
 
     /**
@@ -616,7 +658,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $settings = (object) ['cameraType' => 'rtsp', 'address' => '192.0.2.1', 'user' => 'admin', 'password' => true, 'streamPath' => null, 'framesPerSecond' => 4, 'decodeFrames' => 'all', 'door' => A::id('back'), 'openSeconds' => 10,
             'allowedSays' => 'quickReply', 'allowedQuickReply' => 3, 'allowedSpeech' => null, 'refusedSays' => 'nothing', 'refusedQuickReply' => null, 'refusedSpeech' => null];
 
-        return ['type' => 'cameraBarcodeReader', 'credentialTypes' => ['badge', 'classPass'], 'screen' => ['layout' => '', 'values' => new \stdClass], 'settings' => $settings] + self::piece();
+        return ['type' => 'cameraBarcodeReader', 'credentialTypes' => ['badge', 'classPass'], 'screen' => ['layout' => '', 'values' => new \stdClass, 'url' => null], 'settings' => $settings] + self::piece();
     }
 
     /**

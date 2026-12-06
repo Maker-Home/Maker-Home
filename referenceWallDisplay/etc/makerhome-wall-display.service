@@ -11,7 +11,7 @@ StartLimitIntervalSec=0
 Type=notify
 User=makerhome-wall-display
 Group=makerhome-wall-display
-ExecStart=/usr/local/bin/makerhome-wall-display -settings /etc/makerhome-wall-display/settings.json -state /var/lib/makerhome-wall-display
+ExecStart=/usr/local/bin/makerhome-wall-display -settings /etc/makerhome-wall-display/settings.json -state /var/lib/makerhome-wall-display -run /run/makerhome-wall-display -policy @POLICY@
 Restart=always
 RestartSec=5
 # The watchdog: the display says it is ready once its loop runs and the page answers, then that it is
@@ -22,16 +22,21 @@ WatchdogSec=30
 NotifyAccess=main
 TimeoutAbortSec=10
 UMask=0077
-# The program's own folder, the only place it can write: the key set-up saves and the server the key
-# named.
+# The program's own folder: the key set-up saves and the server the key named.
 StateDirectory=makerhome-wall-display
 StateDirectoryMode=0700
+# The run folder, which the browser's user reads: the address the kiosk browser is started on, kept when
+# the program restarts so the browser is not restarted with it.
+RuntimeDirectory=makerhome-wall-display
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
 
 # Hardening.
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 ProtectSystem=strict
-ReadWritePaths=/var/lib/makerhome-wall-display
+# The three places it writes: its own folder, its run folder and the browser's policy file it owns.
+ReadWritePaths=/var/lib/makerhome-wall-display /run/makerhome-wall-display @POLICY@
 ReadOnlyPaths=/etc/makerhome-wall-display
 ProtectHome=yes
 PrivateTmp=yes

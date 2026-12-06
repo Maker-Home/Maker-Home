@@ -56,7 +56,7 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
             'state' => 'offline', 'inService' => false, 'outOfServiceReason' => 'Latch replaced', 'lastSeenAt' => self::at('-3 hours'),
             'location' => ['type' => 'area', 'id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop'],
             'software' => ['name' => 'reader', 'version' => '0.4.0'], 'releaseNotTaken' => ['version' => '0.5.0', 'orderedAt' => self::at('-2 days'), 'fault' => null],
-            'faults' => [['code' => 'latchStuck', 'part' => 'latch', 'text' => 'Latch stuck']], 'faultsReportedAt' => self::at('-1 hour'),
+            'faults' => [['code' => 'latchStuck', 'part' => 'latch', 'text' => 'Latch stuck']], 'showing' => null, 'faultsReportedAt' => self::at('-1 hour'),
             'addedBy' => ['id' => A::id('admin'), 'etag' => '"r059a5252f6c78a5eaf10c09f9f11ab7f"', 'name' => 'Sample Admin'],
         ] + self::piece();
         $this->api->fallback('GET', '/api/v1/hardware/'.A::id('front'), 200, $piece);
@@ -128,7 +128,7 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
     public function test_a_type_that_does_not_ask_the_access_check_draws_no_card_and_reads_nothing(): void
     {
         $this->signInHolding(self::READER);
-        $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, ['type' => 'wallDisplay', 'credentialTypes' => [], 'screen' => ['layout' => '', 'values' => new \stdClass]] + self::piece());
+        $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, ['type' => 'wallDisplay', 'credentialTypes' => [], 'screen' => ['layout' => '', 'values' => new \stdClass, 'url' => null]] + self::piece());
 
         $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="hardwareActivity"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/accessRecords'));
@@ -144,8 +144,8 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id('front'), 'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => 'Front door', 'createdAt' => self::at('-1 day'), 'type' => 'reader', 'credentialTypes' => ['badge'],
-            'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'faultsReportedAt' => null,
-            'screen' => ['layout' => '', 'values' => new \stdClass], 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass,
+            'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'showing' => null, 'faultsReportedAt' => null,
+            'screen' => ['layout' => '', 'values' => new \stdClass, 'url' => null], 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass,
             'webhookSubscription' => ['id' => self::SUBSCRIPTION, 'etag' => '"r0a1b2c3d4e5f60718293a4b5c6d7e8f9"', 'address' => 'http://192.0.2.20:8437/hook', 'lastDeliveredAt' => null], 'key' => null, 'addedBy' => null,
         ];
     }

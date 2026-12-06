@@ -13,7 +13,8 @@ use App\Support\Refusal;
 
 /**
  * Report the calling hardware's health (docs/design.md HW-15, R520): every fault it has now, each a code, a
- * part and one line of text, which replaces its last report whole; an empty list says it is well. The
+ * part and one line of text, which replaces its last report whole; an empty list says it is well. A wall
+ * display also says what its browser shows and since when (HW-14), kept with the report. The
  * reference reader sends it with each heartbeat and at once when a fault begins or clears. The Hardware page
  * shows each fault, and a fault of the update while an order to run a release stands is kept with that
  * order, so the answer that says the update was not taken still gives it once the reader has cleared it.
@@ -48,6 +49,6 @@ final readonly class ReportHardwareHealth
         $facts = AddressFacts::of($request);
         $straight = $facts->throughConnector || $facts->vouchedBy === AddressVoucher::FrontendKey ? null : $facts->callerAddress();
 
-        return $this->health->report(Caller::of($request), $request->faults(), $request->hookPort(), $straight);
+        return $this->health->report(Caller::of($request), $request->faults(), $request->hookPort(), $straight, $request->showing());
     }
 }

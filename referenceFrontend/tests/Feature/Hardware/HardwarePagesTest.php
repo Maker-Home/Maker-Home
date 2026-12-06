@@ -7,6 +7,7 @@ namespace Tests\Feature\Hardware;
 use App\ApiClient\ApiTransport;
 use App\Support\Hardware\HardwareKeys;
 use App\Support\Hardware\PresenceWords;
+use App\Support\Hardware\TabletWords;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\RoutedApiTransport;
@@ -19,7 +20,8 @@ use Tests\TestCase;
  * no hardware, draws a refusal beside the field with the field empty, and says which hardware an already
  * set-up browser is; the
  * hardware's page goes to the set-up page with no key, and draws a line for a type with no screen here,
- * a reader and a wall display alike, whose program draws its own screen.
+ * a reader and a wall display alike, whose program draws its own screen; a wall display whose screen is
+ * Sign an agreement is drawn the station's page, and one showing a web page is told there is nothing to show.
  */
 final class HardwarePagesTest extends TestCase
 {
@@ -126,13 +128,36 @@ final class HardwarePagesTest extends TestCase
     public function test_a_wall_display_has_no_screen_here_and_says_that_there_is_nothing_to_show(): void
     {
         $this->withSession([HardwareKeys::SESSION => self::kept()]);
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(['screen' => ['layout' => 'whosHere', 'values' => new \stdClass]]));
+        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(['screen' => ['layout' => 'whosHere', 'values' => new \stdClass, 'url' => null]]));
 
         $page = $this->get('/hardware')->assertOk();
 
         $page->assertSee('This browser is set up as Front screen. There is nothing to show here.');
         $page->assertDontSee(PresenceWords::TITLE)->assertDontSee(self::KEY);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/presences'));
+    }
+
+    public function test_a_wall_display_whose_screen_is_sign_an_agreement_goes_to_the_stations_page_and_is_drawn_it(): void
+    {
+        $this->withSession([HardwareKeys::SESSION => self::kept()]);
+        $signing = ['etag' => '"rf46075452070f55d19a5ef4a4621c9cc"', 'name' => 'Key of Front screen', 'permissionsHeld' => ['events.signatureRequest.create'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null,
+            'hardware' => self::hardware(['screen' => ['layout' => 'signAgreement', 'values' => new \stdClass, 'url' => null]])];
+        $this->api->fallback('GET', '/api/v1/integrationKeys/current', 200, $signing);
+
+        $this->get('/hardware')->assertRedirect('/hardware/tablet');
+        $page = $this->get('/hardware/tablet')->assertOk();
+
+        $page->assertSeeInOrder([TabletWords::SIGN_AN_AGREEMENT, TabletWords::SCAN, TabletWords::SCAN_FIELD]);
+        $page->assertSee('action="http://localhost/hardware/tablet/scan"', false)->assertDontSee(self::KEY);
+    }
+
+    public function test_a_wall_display_whose_screen_is_a_web_page_says_there_is_nothing_to_show_and_its_stations_page_leads_back(): void
+    {
+        $this->withSession([HardwareKeys::SESSION => self::kept()]);
+        $this->api->fallback('GET', '/api/v1/integrationKeys/current', 200, self::current(['screen' => ['layout' => '', 'values' => new \stdClass, 'url' => 'https://example.org/news']]));
+
+        $this->get('/hardware')->assertOk()->assertSee('This browser is set up as Front screen. There is nothing to show here.');
+        $this->get('/hardware/tablet')->assertRedirect('/hardware');
     }
 
     /**
@@ -156,8 +181,8 @@ final class HardwarePagesTest extends TestCase
         return $fields + [
             'id' => A::id('frontScreen'),
             'etag' => '"rc763f5dcb898f5387541fc44a685e139"', 'name' => 'Front screen', 'createdAt' => A::MOMENT, 'type' => 'wallDisplay', 'credentialTypes' => ['badge'], 'location' => null, 'area' => null,
-            'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'lastSeenAt' => A::MOMENT, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'faultsReportedAt' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null,
-            'screen' => ['layout' => '', 'values' => new \stdClass], 'key' => null, 'addedBy' => null,
+            'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'lastSeenAt' => A::MOMENT, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'showing' => null, 'faultsReportedAt' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null,
+            'screen' => ['layout' => '', 'values' => new \stdClass, 'url' => null], 'key' => null, 'addedBy' => null,
         ];
     }
 

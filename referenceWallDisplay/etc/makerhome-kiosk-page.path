@@ -1,0 +1,12 @@
+# Watches the address the MakerHome wall display's program writes for its kiosk browser, and restarts the
+# browser when it changes, so the browser reads the new address and its policy together at its start.
+# etc/install.sh puts it in place.
+[Unit]
+Description=MakerHome wall display's kiosk browser follows its screen
+
+[Path]
+PathChanged=/run/makerhome-wall-display/page
+Unit=makerhome-kiosk-page.service
+
+[Install]
+WantedBy=multi-user.target

@@ -134,11 +134,15 @@ func Clean(text string) string {
 }
 
 // Hardware is the part of the key's own state the display uses: the hardware's name, the layout of
-// the screen chosen for it on the Hardware page, and the pace the server expects to hear from it at.
+// the screen chosen for it on the Hardware page or the web page chosen in its place, and the pace the
+// server expects to hear from it at.
 type Hardware struct {
 	Name   string
 	Layout string
-	Every  time.Duration
+	// URL is the web page chosen as its screen, as the server sent it, and empty for none. WebPage checks
+	// it before the browser is started on it.
+	URL   string
+	Every time.Duration
 }
 
 // Current reads who is calling, the heartbeat: GET /api/v1/integrationKeys/current. A hardware whose
@@ -150,7 +154,8 @@ func (c *Client) Current(ctx context.Context) (Hardware, error) {
 			Name   string `json:"name"`
 			State  string `json:"state"`
 			Screen *struct {
-				Layout string `json:"layout"`
+				Layout string  `json:"layout"`
+				URL    *string `json:"url"`
 			} `json:"screen"`
 		} `json:"hardware"`
 	}
@@ -168,6 +173,9 @@ func (c *Client) Current(ctx context.Context) (Hardware, error) {
 		found.Name = Clean(state.Hardware.Name)
 		if state.Hardware.Screen != nil {
 			found.Layout = Clean(state.Hardware.Screen.Layout)
+			if state.Hardware.Screen.URL != nil {
+				found.URL = *state.Hardware.Screen.URL
+			}
 		}
 	}
 	return found, nil

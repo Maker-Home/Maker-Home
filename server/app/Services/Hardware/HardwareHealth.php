@@ -17,6 +17,7 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Hardware\HealthReport;
 use App\Support\Hardware\ReportedFault;
+use App\Support\Hardware\Showing;
 use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -32,8 +33,9 @@ use Psr\Clock\ClockInterface;
  * card numbers, in its reading for text that is not a payer's entry, before any of it is kept. A part or a
  * text that holds what could be a card number is kept as {@see WITHHELD_PART} or {@see WITHHELD_TEXT} in its
  * place, so the fault still shows and the number is written nowhere. A fault of the update is also kept with
- * the piece's order to run a release while it stands ({@see HardwareReleaseOrders::keepFault()}). Nothing of a
- * report is logged.
+ * the piece's order to run a release while it stands ({@see HardwareReleaseOrders::keepFault()}). What the piece
+ * says it shows, an address and since when, is kept with the report (HW-14), and left out where its address
+ * holds what could be a card number. Nothing of a report is logged.
  *
  * A report also places where the piece takes hooks (HW-7): the port it reports, at the address its call came
  * from straight, never an address it reports, so a key's hooks go only to where that key called from. The
@@ -75,12 +77,13 @@ final readonly class HardwareHealth
      * @param  list<ReportedFault>  $faults  Every fault it has now, in the order sent; none where it is well.
      * @param  ?int  $hookPort  The port it takes hooks on; null for none.
      * @param  ?string  $from  The address the call came from straight; null where it came through the connector or carried by a frontend.
+     * @param  ?Showing  $showing  What it shows now; null where it said nothing.
      * @return ?Refusal Null once it is kept; a refusal with code `noCredential` for a call that brought no
      *                  working key, `notFound` for a key tied to no piece of hardware, `malformed` for a
      *                  port from a piece that is a browser, and `addressRefused` for a port at an address
      *                  that may not be called.
      */
-    public function report(Caller $caller, array $faults, ?int $hookPort = null, ?string $from = null): ?Refusal
+    public function report(Caller $caller, array $faults, ?int $hookPort = null, ?string $from = null, ?Showing $showing = null): ?Refusal
     {
         $key = $caller->integrationKeyId === null ? null : $this->keys->find($caller->integrationKeyId->value);
         if ($key === null) {
@@ -103,12 +106,15 @@ final readonly class HardwareHealth
         }
         $this->subscriptions->placed($piece, $address);
         $kept = array_map(self::withoutCardNumbers(...), $faults);
+        $shown = $showing === null || PaymentCardDigits::otherText()->holds($showing->url) ? null : $showing;
         $row = [
             'hardware_id' => $piece->id,
             'faults' => json_encode(array_map(static fn (ReportedFault $fault): array => ['code' => $fault->code, 'part' => $fault->part, 'text' => $fault->text], $kept), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'reported_at' => CarbonImmutable::instance($this->clock->now()),
+            'showing_url' => $shown?->url,
+            'showing_since' => $shown === null ? null : CarbonImmutable::instance($shown->since),
         ];
-        $this->working->write(WorkingTable::HardwareHealth, static fn (Builder $table): int => $table->upsert($row, ['hardware_id'], ['faults', 'reported_at']));
+        $this->working->write(WorkingTable::HardwareHealth, static fn (Builder $table): int => $table->upsert($row, ['hardware_id'], ['faults', 'reported_at', 'showing_url', 'showing_since']));
         if ($piece->release_id !== null) {
             $this->orders->keepFault($piece, $kept);
         }
@@ -131,14 +137,15 @@ final readonly class HardwareHealth
             return [];
         }
         $reports = [];
-        $rows = $this->working->table(WorkingTable::HardwareHealth)->whereIn('hardware_id', array_map(static fn (Hardware $piece): int => $piece->id, $hardware))->get(['hardware_id', 'faults', 'reported_at']);
+        $rows = $this->working->table(WorkingTable::HardwareHealth)->whereIn('hardware_id', array_map(static fn (Hardware $piece): int => $piece->id, $hardware))->get(['hardware_id', 'faults', 'reported_at', 'showing_url', 'showing_since']);
         foreach ($rows as $row) {
             $faults = [];
             foreach ((array) json_decode((string) $row->faults, true, 4, JSON_THROW_ON_ERROR) as $fault) {
                 $fault = (array) $fault;
                 $faults[] = new ReportedFault((string) $fault['code'], (string) $fault['part'], (string) $fault['text']);
             }
-            $reports[(int) $row->hardware_id] = new HealthReport($faults, CarbonImmutable::parse((string) $row->reported_at)->utc());
+            $showing = $row->showing_url === null ? null : new Showing((string) $row->showing_url, CarbonImmutable::parse((string) $row->showing_since)->utc());
+            $reports[(int) $row->hardware_id] = new HealthReport($faults, CarbonImmutable::parse((string) $row->reported_at)->utc(), $showing);
         }
 
         return $reports;

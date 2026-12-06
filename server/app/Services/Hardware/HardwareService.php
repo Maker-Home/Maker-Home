@@ -126,6 +126,7 @@ final readonly class HardwareService
                 ...$this->keyColumns->columns($by, 'hardware', 'added'),
                 'screen_layout' => null,
                 'screen_values' => null,
+                'screen_url' => null,
                 'retired_at' => null,
             ]);
             $this->readsAtFirst($hardware, $type, $credentialTypes);

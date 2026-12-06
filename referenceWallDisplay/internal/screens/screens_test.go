@@ -2,8 +2,10 @@ package screens_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
@@ -11,6 +13,7 @@ import (
 	"time"
 
 	"makerhome/referenceWallDisplay/internal/apitest"
+	"makerhome/referenceWallDisplay/internal/kiosk"
 	"makerhome/referenceWallDisplay/internal/screens"
 	"makerhome/referenceWallDisplay/internal/server"
 )
@@ -263,13 +266,120 @@ func TestAScreenChangedBetweenHeartbeatsIsShownAtTheNext(t *testing.T) {
 	hasNot(t, page, "Member One")
 }
 
-func TestNoScreenChosenAndAnUnknownOne(t *testing.T) {
+func TestNoScreenChosenAndAScreenOfTheSiteWithNoSiteSet(t *testing.T) {
 	b := newBench(t)
 	page, _ := b.step(t)
 	has(t, page, "No screen chosen", "Lobby display")
-	b.api.Layout = "pictures"
+	b.api.Layout = "signAgreement"
 	page, _ = b.step(t)
-	has(t, page, "Unknown screen", "pictures")
+	has(t, page, "No site set for this display", "Lobby display")
+}
+
+// kioskBench is a bench whose loop points a kiosk that writes into a folder of the test's own, with the
+// site set and a check of the page the test answers.
+func kioskBench(t *testing.T) (*bench, *kiosk.Kiosk, *error) {
+	t.Helper()
+	b := newBench(t)
+	var refused error
+	k := &kiosk.Kiosk{
+		Own:      "http://127.0.0.1:8480/",
+		PageFile: filepath.Join(t.TempDir(), "page"),
+		Check:    func(context.Context, string) error { return refused },
+		Now:      b.clock.Now,
+		Service:  func(context.Context) (kiosk.Service, error) { return kiosk.Service{State: "active"}, nil },
+	}
+	b.loop.Kiosk = k
+	b.loop.Site = "https://members.example.org"
+	return b, k, &refused
+}
+
+func TestTheScreenResolvesToTheProgramsPageTheSitesHardwarePageOrTheWebPage(t *testing.T) {
+	b, k, _ := kioskBench(t)
+	for _, c := range []struct {
+		layout, url, want string
+	}{
+		{"", "", "http://127.0.0.1:8480/"},
+		{"whosHere", "", "http://127.0.0.1:8480/"},
+		{"signAgreement", "", "https://members.example.org/hardware"},
+		{"aScreenOfTheSite", "", "https://members.example.org/hardware"},
+		{"", "https://example.org/news?day=1", "https://example.org/news?day=1"},
+		{"", "http://example.org/news", "http://127.0.0.1:8480/"},
+		{"", "https://someone:secret@example.org/", "http://127.0.0.1:8480/"},
+	} {
+		b.api.Lock()
+		b.api.Layout, b.api.WebPage = c.layout, c.url
+		b.api.Unlock()
+		page, _ := b.step(t)
+		if shown := k.Showing(); shown == nil || shown.URL != c.want {
+			t.Errorf("%q %q: the browser shows %+v, want %s", c.layout, c.url, shown, c.want)
+		}
+		if strings.Contains(c.url, "?") {
+			hasNot(t, page, "day=1")
+		}
+		if strings.HasPrefix(c.url, "http://") || strings.Contains(c.url, "@") {
+			has(t, page, "Unknown screen", "A web page this display does not take")
+		}
+	}
+}
+
+func TestAPageThatDoesNotAnswerTwiceSendsTheBrowserBackAndItsFirstAnswerSendsItThereAgain(t *testing.T) {
+	b, k, refused := kioskBench(t)
+	b.api.WebPage = "https://example.org/news"
+	b.step(t)
+	*refused = errors.New("no answer")
+	b.clock.Move(30 * time.Second)
+	b.step(t)
+	if shown := k.Showing(); shown.URL != "https://example.org/news" {
+		t.Fatalf("one missed check moved the browser to %s", shown.URL)
+	}
+	b.clock.Move(31 * time.Second)
+	page, _ := b.step(t)
+	has(t, page, "Cannot reach the page", "It keeps trying by itself.", "https://example.org/news")
+	if shown := k.Showing(); shown.URL != "http://127.0.0.1:8480/" {
+		t.Fatalf("the browser stayed on %s", shown.URL)
+	}
+	b.api.Lock()
+	report := b.api.Health
+	b.api.Unlock()
+	if len(report.Faults) != 1 || report.Faults[0].Code != "pageNotAnswering" || !strings.Contains(report.Faults[0].Text, "https://example.org/news") {
+		t.Fatalf("the report's faults are %+v", report.Faults)
+	}
+	*refused = nil
+	b.step(t)
+	if shown := k.Showing(); shown.URL != "https://example.org/news" {
+		t.Fatalf("the first answer left the browser on %s", shown.URL)
+	}
+}
+
+func TestTheServerOutOfReachLeavesTheBrowserOnAPageThatAnswers(t *testing.T) {
+	b, k, _ := kioskBench(t)
+	b.api.WebPage = "https://example.org/news"
+	b.step(t)
+	b.api.Close()
+	b.step(t)
+	b.step(t)
+	if shown := k.Showing(); shown.URL != "https://example.org/news" {
+		t.Fatalf("the server out of reach moved the browser to %s", shown.URL)
+	}
+}
+
+func TestTheReportSaysWhatTheBrowserShowsAndSinceWhen(t *testing.T) {
+	b, _, _ := kioskBench(t)
+	b.api.Layout = "signAgreement"
+	b.step(t)
+	b.api.Lock()
+	report := b.api.Health
+	b.api.Unlock()
+	if report.Showing == nil || report.Showing.URL != "https://members.example.org/hardware" {
+		t.Fatalf("the report shows %+v", report.Showing)
+	}
+	since, err := time.Parse(time.RFC3339, report.Showing.Since)
+	if err != nil || since.Sub(b.clock.Now()).Abs() > time.Second {
+		t.Fatalf("since %q, %v", report.Showing.Since, err)
+	}
+	if len(report.Faults) != 0 {
+		t.Fatalf("faults %+v", report.Faults)
+	}
 }
 
 func TestNotSetUpShowsTheAddress(t *testing.T) {

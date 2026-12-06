@@ -1,6 +1,6 @@
 # referenceWallDisplay
 
-A wall display for MakerHome: a TV on the wall that shows who's in the building or the events coming up. It's a Raspberry Pi with a screen, running one small Go program that holds the display's key and asks the member system what to show, and a full-screen browser that shows the page the program serves. What it shows is picked on the server's Hardware page, not on the device.
+A wall display for MakerHome: a TV on the wall that shows who's in the building, the events coming up, the entrance's Sign an agreement, or any web page. It's a Raspberry Pi with a screen, running one small Go program that holds the display's key and asks the member system what to show, and a full-screen browser that the program points at its own page, the site's hardware page or the web page. What it shows is picked on the server's Hardware page, not on the device.
 
 [`docs/design.md`](../docs/design.md) HW-14 says what it must do, and [`standards.md`](standards.md) how it's written.
 
@@ -22,7 +22,7 @@ Copy `bin/wallDisplay` and everything in `etc/` into one folder on the Pi, add y
 sudo sh install.sh
 ```
 
-Read it first; it's short. It makes two users with no login, one for the program and one for the browser, installs the program, the reset command, `cage` and Chromium, turns screen blanking off, and starts both services.
+Read it first; it's short. It makes two users with no login, one for the program and one for the browser, installs the program, the reset command, `cage` and Chromium, writes the browser's policy, turns screen blanking off, and starts both services and the path unit that restarts the browser when its screen changes.
 
 Run it again to update by hand: it never overwrites the settings or a key already there. `journalctl -u makerhome-wall-display -f` shows what the program is doing.
 
@@ -37,6 +37,7 @@ The program restarts its own loop if it gets stuck, and systemd restarts the pro
 | `server` | The display's server, for good. Left out, it takes the server named by the first key it's set up with |
 | `port` | The page's port on `127.0.0.1`, 8480 if left out |
 | `hookPort` | The port the server tells it of a change on, on every address of the Pi, 8437 if left out. 0 turns it off |
+| `site` | The website's address, such as `https://www.example.org`, where Sign an agreement is shown. Left out, that screen says no site is set |
 
 ## Hearing about changes
 
@@ -67,6 +68,8 @@ The display's page, reached from the Hardware page, picks one:
 - **Who's here**: the count, and a tile for everyone with the photo they gave, or their initials where they gave none or are under 18 (the server only hands over adults' photos). A very long roster becomes names in columns. If the program hasn't had a good read for five minutes, the names and photos go and it says when it last updated.
 - **Upcoming events**: the next two weeks, day by day, with "Members" beside events for members. A day that doesn't fit whole is left off.
 - **Who's here and upcoming events**: both, split in half: side by side in landscape, one above the other in portrait.
+- **Sign an agreement**: the entrance's signing page, drawn by the website at `<site>/hardware`. People scan their badge or pass with a camera or a desk scanner and type their name, so plug in a keyboard until an on-screen one is confirmed.
+- **Web page**: any page by its `https://` address. Links and frames to other sites are blocked; the page's own pictures and scripts load.
 
 The heading bar always shows the organization's logo and name from the server, and any current announcements shown to everyone sit in a band under it. It's dark only, in Manrope, sized to the screen so it looks the same on any TV.
 
@@ -78,7 +81,15 @@ The heading bar always shows the organization's logo and name from the server, a
 
 The names, photos, logo and events are made up.
 
-With no screen chosen, it says so. It also has its own screens for not set up (with the Pi's address), waiting for the clock, the server out of reach, and a network the server doesn't take calls from.
+With no screen chosen, it says so. It also has its own screens for not set up (with the Pi's address), waiting for the clock, the server out of reach, a network the server doesn't take calls from, no site set, and a page that hasn't answered twice in a row ("Cannot reach the page"), which goes back to the page at its first answer.
+
+## How the browser is pointed
+
+The program writes the address to `/run/makerhome-wall-display/page` and the browser's allow-list, its own page plus that address's site, to the policy file it owns. `makerhome-kiosk-page.path` sees the change and restarts the browser, so the screen goes dark for a few seconds. The browser keeps its profile in `/var/lib/makerhome-kiosk`, so Sign an agreement stays set up across restarts.
+
+For Sign an agreement, set the screen first, then set the display up as usual. The browser restarts on the site's set-up page; scan the QR code still on the Hardware page into it, or paste the same key. Replace key works the same way.
+
+Each health report says what the browser shows and since when, a page not answering for longer than the key's pace, and the browser not running or restarted on its own. The Hardware page shows them.
 
 ## On the bench
 
@@ -88,7 +99,8 @@ Open `http://127.0.0.1:8480/` on the Pi itself, or forward it over SSH with `ssh
 - Revoke the display, and it shows "Not set up" at its next read.
 - Pull the network, and it says it can't reach the server within about twenty seconds.
 - Stop the program with `sudo systemctl stop makerhome-wall-display`, and after five minutes the page empties the names on its own.
-- Close Chromium with Alt+F4, and the service starts it again.
+- Close Chromium with Alt+F4, and the service starts it again, and the Hardware page shows it restarted.
+- Choose Web page, and the TV opens it within a few seconds; unplug its site, and after two checks it says it can't reach the page.
 
 ## The kiosk, to confirm
 
@@ -99,7 +111,10 @@ The browser's setup follows the vendors' pages below. Each point is to confirm o
 - Chromium's flags, from [the list of switches](https://peter.sh/experiments/chromium-command-line-switches/) and [the run-time flags](https://www.chromium.org/developers/how-tos/run-chromium-with-flags/), are in `etc/makerhome-kiosk.service`.
   To confirm: each one on the Pi's version, and whether it needs `--ozone-platform=wayland` under `cage`.
 - The package is `chromium` on current Raspberry Pi OS, `chromium-browser` on older: [Raspberry Pi's documentation](https://www.raspberrypi.com/documentation/computers/os.html). To confirm.
-- The browser's managed policy blocks every address but the page's and turns off the developer tools and file dialogs: [Chromium's policy list](https://chromeenterprise.google/policies/) and [Linux quick start](https://www.chromium.org/administrators/linux-quick-start/).
-  To confirm: the folder each package reads, `/etc/chromium/policies/managed/` or `/etc/chromium-browser/policies/managed/`.
+- The browser's managed policy blocks every address but the page's and its screen's site, gives that site the camera, and turns off the developer tools and file dialogs: [Chromium's policy list](https://chromeenterprise.google/policies/) and [Linux quick start](https://www.chromium.org/administrators/linux-quick-start/).
+  To confirm: the folder each package reads, `/etc/chromium/policies/managed/` or `/etc/chromium-browser/policies/managed/`; that both files are read at the browser's restart; that `https://.host` holds the list to that one host; that a web page's own pictures and scripts from other sites still load; and that `VideoCaptureAllowedUrls` opens the camera without asking.
+- The path unit restarts the browser on the program's write, from [`systemd.path`](https://www.freedesktop.org/software/systemd/man/latest/systemd.path.html). To confirm: that `PathChanged=` fires on the rename the program writes with; `PathModified=` is the fallback.
+- The browser's faults come from `systemctl show -p ActiveState,NRestarts makerhome-kiosk`. To confirm: that the program's user may ask it under its hardening, and that a restart the path unit asks for does not count in `NRestarts`.
+- Touch under `cage`, and an on-screen keyboard for typing a name. To confirm.
 - The kiosk service has no `ProtectHome` or `PrivateTmp`. Hardening it further is to confirm against Chromium's own sandbox.
 - Screen blanking off with `consoleblank=0` on the kernel's command line ([the kernel's parameters](https://www.kernel.org/doc/html/latest/admin-guide/kernel-parameters.html)) and `raspi-config nonint do_blanking 1` ([raspi-config](https://www.raspberrypi.com/documentation/computers/configuration.html)). To confirm.

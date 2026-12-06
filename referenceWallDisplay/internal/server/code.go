@@ -121,3 +121,52 @@ func serverOf(text string) (string, bool) {
 	}
 	return scheme + "://" + net.JoinHostPort(host, port), true
 }
+
+// WebPageLength is the most characters a web page address has, as the server holds it.
+const WebPageLength = 2048
+
+// WebPage checks the address of a web page a screen names: an absolute https address with a host, no user
+// or password, no space or control character, at most WebPageLength characters. The server checks the
+// same before it keeps one; the display checks again, since what it starts its browser on is never
+// taken on trust. It answers the address as it was given, or an error that says what is wrong with it.
+func WebPage(text string) (string, error) {
+	if len(text) > WebPageLength {
+		return "", errors.New("a web page's address is at most 2048 characters")
+	}
+	for _, r := range text {
+		if r <= ' ' || r == 0x7f {
+			return "", errors.New("a web page's address has no space or control character")
+		}
+	}
+	address, err := url.Parse(text)
+	if err != nil {
+		return "", fmt.Errorf("reading the web page's address: %w", err)
+	}
+	if address.Scheme != "https" || address.Host == "" || address.Opaque != "" {
+		return "", errors.New("a web page's address begins https:// and has a host")
+	}
+	if address.User != nil {
+		return "", errors.New("a web page's address has no user or password")
+	}
+	return text, nil
+}
+
+// Origin is the scheme, host and port of an address, with no path: https://example.org or
+// https://example.org:8443. It answers empty for an address that has no host.
+func Origin(text string) string {
+	address, err := url.Parse(text)
+	if err != nil || address.Host == "" {
+		return ""
+	}
+	return address.Scheme + "://" + address.Host
+}
+
+// Shown is an address as a screen or a fault's line says it: its scheme, host and path, with no query or
+// fragment, which may carry a token, and empty for an address that cannot be read.
+func Shown(text string) string {
+	address, err := url.Parse(text)
+	if err != nil || address.Host == "" {
+		return ""
+	}
+	return Clean(address.Scheme + "://" + address.Host + address.EscapedPath())
+}

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Registrations\CreateHardwareSignatureRequestRequest;
@@ -19,13 +18,16 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Make a signature request at a check-in tablet from the badge or the class pass a person scans there
- * (docs/design.md HW-11, HW-12, AGR-6, ACC-30): the person is asked to sign, whole and on its own page, the
- * first agreement the tablet's place requires that they are not current in, whether or not the tablet is
- * pointed at a class. The answer carries the code's secret, this once, and what the place still asks.
+ * Make a signature request at the entrance station from the badge or the class pass a person scans there
+ * (docs/design.md HW-11, HW-12, HW-14, AGR-6, ACC-30): the person is asked to sign, whole and on its own
+ * page, the first agreement the hardware's place requires that they are not current in, whether or not a
+ * tablet is pointed at a class. The answer carries the code's secret, this once, and what the place still
+ * asks.
  *
- * Only a check-in tablet's own key makes one: any other caller, a person's token, a key tied to no hardware
- * or to a piece of another type, and the key of a tablet retired, is answered as not found.
+ * The key asks `events.signatureRequest.create`, which a check-in tablet's holds always and a wall display's
+ * while its screen is Sign an agreement (HW-9): the route's permission step asks it, whatever the type. A
+ * caller that is not a key tied to hardware, a person's token among them, and the key of a piece retired,
+ * is answered as not found.
  */
 final readonly class CreateHardwareSignatureRequest
 {
@@ -46,8 +48,8 @@ final readonly class CreateHardwareSignatureRequest
      * Make it.
      *
      * @param  CreateHardwareSignatureRequestRequest  $request  The credential scanned.
-     * @return SignatureRequestAnswer|Refusal A refusal: `notFound` for a caller that is not a check-in
-     *                                        tablet's key, or a retired tablet's; `permissionMissing` for a
+     * @return SignatureRequestAnswer|Refusal A refusal: `notFound` for a caller that is not a key tied to
+     *                                        hardware, or a retired piece's; `permissionMissing` for a
      *                                        key that no longer holds the permission; `credentialNotAccepted`
      *                                        with its reason; `alreadySigned` for a person with nothing
      *                                        left to sign there.
@@ -56,7 +58,7 @@ final readonly class CreateHardwareSignatureRequest
     {
         $by = $this->actors->of(Caller::of($request));
         $tablet = $by?->key === null ? null : $this->hardware->ofKey($by->key);
-        if ($by === null || $tablet === null || $tablet->retired_at !== null || $tablet->typeOf() !== HardwareType::CheckInTablet) {
+        if ($by === null || $tablet === null || $tablet->retired_at !== null) {
             return StandardRefusals::notFound();
         }
         $made = $this->requests->make($tablet, $request->credential(), $by);

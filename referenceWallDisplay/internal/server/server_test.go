@@ -273,24 +273,24 @@ func TestTheReportNamesTheHookPortAndARefusedOneIsSentAgainWithoutItAndOfferedAf
 	defer api.Close()
 	now := time.Now()
 	c := client(t, api).Hooking(&server.HookPort{Port: 8437, Now: func() time.Time { return now }})
-	if err := c.Report(context.Background()); err != nil {
+	if err := c.Report(context.Background(), server.Health{}); err != nil {
 		t.Fatal(err)
 	}
 	api.Lock()
 	api.RefuseHookAddress = true
 	api.Unlock()
-	if err := c.Report(context.Background()); !errors.Is(err, server.ErrHookAddressRefused) {
+	if err := c.Report(context.Background(), server.Health{}); !errors.Is(err, server.ErrHookAddressRefused) {
 		t.Fatalf("a refused port answered %v", err)
 	}
 	now = now.Add(server.RefusedFor - time.Second)
-	if err := c.Report(context.Background()); !errors.Is(err, server.ErrHookAddressRefused) {
+	if err := c.Report(context.Background(), server.Health{}); !errors.Is(err, server.ErrHookAddressRefused) {
 		t.Fatalf("a port held back answered %v", err)
 	}
 	api.Lock()
 	api.RefuseHookAddress = false
 	api.Unlock()
 	now = now.Add(time.Second)
-	if err := c.Report(context.Background()); err != nil {
+	if err := c.Report(context.Background(), server.Health{}); err != nil {
 		t.Fatal(err)
 	}
 	var bodies []string
@@ -309,10 +309,44 @@ func TestTheReportNamesTheHookPortAndARefusedOneIsSentAgainWithoutItAndOfferedAf
 func TestADisplayThatTakesNoHooksReportsNoPort(t *testing.T) {
 	api := apitest.New(key)
 	defer api.Close()
-	if err := client(t, api).Hooking(&server.HookPort{}).Report(context.Background()); err != nil {
+	if err := client(t, api).Hooking(&server.HookPort{}).Report(context.Background(), server.Health{}); err != nil {
 		t.Fatal(err)
 	}
 	if sent := api.Sent("/api/v1/hardware/current/health"); len(sent) != 1 || sent[0].Body != `{"version":"1.2.3","faults":[],"hookPort":null}` || sent[0].Method != http.MethodPut {
 		t.Fatalf("sent %+v", sent)
+	}
+}
+
+func TestTheReportCarriesWhatTheBrowserShowsAndEachFaultBesideTheHooks(t *testing.T) {
+	api := apitest.New(key)
+	defer api.Close()
+	api.RefuseHookAddress = true
+	since := time.Date(2030, 1, 7, 14, 14, 0, 0, time.FixedZone("organization", -5*3600))
+	browser := server.Fault{Code: "browserRestarted", Part: "browser", Text: "The kiosk browser restarted on its own once since it was last started"}
+	err := client(t, api).Hooking(&server.HookPort{Port: 8437}).Report(context.Background(), server.Health{Faults: []server.Fault{browser}, Showing: &server.Showing{URL: "https://example.org/news", Since: since}})
+	if !errors.Is(err, server.ErrHookAddressRefused) {
+		t.Fatal(err)
+	}
+	sent := api.Sent("/api/v1/hardware/current/health")
+	want := `{"version":"1.2.3","faults":[{"code":"browserRestarted","part":"browser","text":"The kiosk browser restarted on its own once since it was last started"},{"code":"hookAddressRefused","part":"hooks","text":"The server cannot send changes here: check the building network setting"}],"hookPort":null,"showing":{"url":"https://example.org/news","since":"2030-01-07T19:14:00Z"}}`
+	if len(sent) != 2 || sent[1].Body != want {
+		t.Fatalf("sent %+v", sent)
+	}
+}
+
+func TestAWebPageIsAWholeHttpsAddressWithAHostAndNoUser(t *testing.T) {
+	for text, good := range map[string]bool{
+		"https://example.org/news?day=1":      true,
+		"https://192.0.2.1:8443/board":        true,
+		"http://example.org/":                 false,
+		"https:///news":                       false,
+		"https://someone:secret@example.org/": false,
+		"https://example.org/a b":             false,
+		"javascript:alert(1)":                 false,
+		"https://example.org/" + strings.Repeat("a", server.WebPageLength): false,
+	} {
+		if _, err := server.WebPage(text); (err == nil) != good {
+			t.Errorf("%q: %v", text, err)
+		}
 	}
 }

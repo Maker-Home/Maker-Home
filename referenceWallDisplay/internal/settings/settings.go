@@ -29,6 +29,9 @@ type Settings struct {
 	// HookPort is the port the display takes the server's hook on, on every address of the device: 8437
 	// where the file gives none, and 0 for none, when the display lives by its heartbeat alone.
 	HookPort int
+	// Site is the website's address, with no slash at its end, where its pages are shown: a screen of
+	// the site, Sign an agreement among them, is its hardware page. Empty where it is not set.
+	Site string
 }
 
 // file is the settings file as it is written. A word it does not know is refused.
@@ -36,6 +39,7 @@ type file struct {
 	Server   string `json:"server"`
 	Port     *int   `json:"port"`
 	HookPort *int   `json:"hookPort"`
+	Site     string `json:"site"`
 }
 
 // Read reads and checks the settings file at path.
@@ -58,6 +62,12 @@ func Read(path string) (Settings, error) {
 		if _, err := server.ServerAddress(s.Server); err != nil {
 			return Settings{}, fmt.Errorf("the settings' server cannot be used: %w", err)
 		}
+	}
+	if site := strings.TrimSpace(f.Site); site != "" {
+		if _, err := server.ServerAddress(site); err != nil {
+			return Settings{}, fmt.Errorf("the settings' site is the website's address, such as https://members.example.org: %w", err)
+		}
+		s.Site = strings.TrimRight(site, "/")
 	}
 	if f.Port != nil {
 		if *f.Port < 1 || *f.Port > 65535 {

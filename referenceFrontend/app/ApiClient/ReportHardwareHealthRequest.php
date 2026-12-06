@@ -17,11 +17,13 @@ final readonly class ReportHardwareHealthRequest
      * @param  string  $version  The version the hardware runs, as its User-Agent states it. Taken and not kept: the version a piece states is the one its calls' User-Agent gives.
      * @param  list<ReportHardwareHealthRequestFaults>  $faults  Every fault the hardware has now, at most 16; an empty list says it is well.
      * @param  int|null|Omitted  $hookPort  The port the hardware takes hooks on, from 1024 to 65535, at the address this call comes from; null, or left out, for none, which clears where its hooks go. Hardware that is a browser sends none.
+     * @param  ReportHardwareHealthRequestShowing|null|Omitted  $showing  What the hardware shows now, as a wall display's browser was started on it; null, or left out, where it says nothing. Kept with the report.
      */
     public function __construct(
         public string $version,
         public array $faults,
         public int|null|Omitted $hookPort = Omitted::Field,
+        public ReportHardwareHealthRequestShowing|null|Omitted $showing = Omitted::Field,
     ) {}
 
     /**
@@ -37,6 +39,7 @@ final readonly class ReportHardwareHealthRequest
             version: Decode::asString(Decode::field($data, 'version')),
             faults: array_map(static fn (mixed $item): ReportHardwareHealthRequestFaults => ReportHardwareHealthRequestFaults::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'faults'))),
             hookPort: array_key_exists('hookPort', $data) ? (($data['hookPort']) === null ? null : Decode::asInt($data['hookPort'])) : Omitted::Field,
+            showing: array_key_exists('showing', $data) ? (($data['showing']) === null ? null : ReportHardwareHealthRequestShowing::fromArray(Decode::asObject($data['showing']))) : Omitted::Field,
         );
     }
 
@@ -52,6 +55,9 @@ final readonly class ReportHardwareHealthRequest
         $fields['faults'] = array_map(static fn (ReportHardwareHealthRequestFaults $item): array => $item->toArray(), $this->faults);
         if ($this->hookPort !== Omitted::Field) {
             $fields['hookPort'] = $this->hookPort;
+        }
+        if ($this->showing !== Omitted::Field) {
+            $fields['showing'] = $this->showing === null ? null : $this->showing->toArray();
         }
 
         return $fields;

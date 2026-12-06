@@ -1,0 +1,19 @@
+#!/bin/sh
+# Starts the MakerHome wall display's kiosk browser: cage, running Chromium in kiosk mode on the address
+# the program wrote to its run file, which is the program's own page, the site's hardware page or a web
+# page. Anything in that file that is neither an https address nor the program's own page is not opened,
+# and the program's own page is, so nothing the file holds is ever read as one of Chromium's switches.
+# etc/install.sh puts it in place and fills in the browser's path and the page's port.
+set -eu
+
+own="http://127.0.0.1:@PORT@/"
+address=$(head -n 1 /run/makerhome-wall-display/page 2>/dev/null || true)
+case "$address" in
+	"$own") ;;
+	https://*[!\ -~]*) address=$own ;;
+	https://*\ *) address=$own ;;
+	https://?*) ;;
+	*) address=$own ;;
+esac
+
+exec /usr/bin/cage -- @CHROMIUM@ --kiosk --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble --disable-pinch --overscroll-history-navigation=0 --disable-features=TranslateUI --user-data-dir=/var/lib/makerhome-kiosk/profile "$address"

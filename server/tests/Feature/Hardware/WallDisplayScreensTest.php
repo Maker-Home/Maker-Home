@@ -17,8 +17,10 @@ use Tests\Support\Events\SetUpForEvents;
  * clock stopped: its key reads who is in the building only while its screen is `whosHere`, and on
  * `upcomingEvents`, on no screen and once its screen is changed away it is refused exactly as a key
  * without the permission is, at the very next call; on every screen it reads the calendar as a visitor
- * does; what its key says it holds follows its screen; and setHardwareScreen takes each of its layouts or
- * none, and refuses another name and any words, while a reader keeps any name and words as before.
+ * does; what its key says it holds follows its screen, Sign an agreement giving it the making of a signature
+ * request and a web page nothing; setHardwareScreen takes each of its layouts, a web page address or none,
+ * refuses another name, any words, and an address that is not a whole https one, while a reader keeps any name
+ * and words as before and takes no address.
  */
 final class WallDisplayScreensTest extends HardwareTestCase
 {
@@ -54,11 +56,60 @@ final class WallDisplayScreensTest extends HardwareTestCase
         $admin = $this->manager();
         $display = $this->wallDisplay($admin['headers']);
 
-        foreach (['' => [], 'whosHere' => ['access.presence.view'], 'upcomingEvents' => []] as $layout => $held) {
-            $this->setScreen($display['id'], $layout, $admin['headers'])->assertStatus(200);
+        foreach ([
+            'none' => ['', null, []],
+            'whosHere' => ['whosHere', null, ['access.presence.view']],
+            'upcomingEvents' => ['upcomingEvents', null, []],
+            'signAgreement' => ['signAgreement', null, ['events.signatureRequest.create']],
+            'a web page' => ['', 'https://example.org/news', []],
+        ] as $case => [$layout, $url, $held]) {
+            $this->setScreen($display['id'], $layout, $admin['headers'], url: $url)->assertStatus(200);
             $current = $this->current($display['key'])->assertStatus(200);
-            $this->assertSame([$held, $layout, 'wallDisplay'], [$current->json('permissionsHeld'), $current->json('hardware.screen.layout'), $current->json('hardware.type')], "On the screen '{$layout}'.");
+            $this->assertSame([$held, $layout, $url, 'wallDisplay'], [$current->json('permissionsHeld'), $current->json('hardware.screen.layout'), $current->json('hardware.screen.url'), $current->json('hardware.type')], "On the screen {$case}.");
         }
+        $catalogues = (array) json_decode((string) file_get_contents(base_path('../api/openapi.json')), true)['x-catalogues'];
+        $this->assertSame(['events.signatureRequest.create'], $catalogues['hardwareLayouts']['signAgreement']['permissions'] ?? null, 'The catalogue lists the layout with its permission.');
+        $this->assertContains('signAgreement', $catalogues['hardwareTypes']['wallDisplay']['layouts'] ?? []);
+    }
+
+    public function test_a_web_page_is_kept_with_no_layout_and_cleared_by_none(): void
+    {
+        $admin = $this->manager();
+        $display = $this->wallDisplay($admin['headers']);
+        $this->setScreen($display['id'], 'whosHere', $admin['headers'])->assertStatus(200);
+
+        $this->setScreen($display['id'], '', $admin['headers'], url: 'https://example.org/news?day=1')->assertStatus(200)
+            ->assertJsonPath('screen', ['layout' => '', 'values' => [], 'url' => 'https://example.org/news?day=1']);
+        $this->assertSame(['layout' => '', 'values' => [], 'url' => 'https://example.org/news?day=1'], self::withoutTags($this->callOperation('GET', '/api/v1/hardware/'.$display['id'], headers: $admin['headers'])->json('screen')));
+        $this->setScreen($display['id'], 'whosHere', $admin['headers'])->assertStatus(200)->assertJsonPath('screen.url', null)->assertJsonPath('screen.layout', 'whosHere');
+        $this->setScreen($display['id'], '', $admin['headers'])->assertStatus(200)->assertJsonPath('screen', ['layout' => '', 'values' => [], 'url' => null]);
+    }
+
+    public function test_a_web_page_address_is_refused_naming_the_field_where_it_is_not_one_and_a_refusal_changes_nothing(): void
+    {
+        $admin = $this->manager();
+        $display = $this->wallDisplay($admin['headers']);
+        $this->setScreen($display['id'], '', $admin['headers'], url: 'https://example.org/')->assertStatus(200);
+
+        foreach ([
+            'with a layout' => ['whosHere', 'https://example.org/news', 'Choose a screen or give a web page address, not both.'],
+            'plain http' => ['', 'http://example.org/news', 'A web page address begins with https://.'],
+            'another scheme' => ['', 'javascript:alert(1)', 'A web page address begins with https://.'],
+            'no host' => ['', 'https:///news', 'A web page address is a whole address, such as https://example.org/news.'],
+            'not absolute' => ['', '/hardware', 'A web page address is a whole address, such as https://example.org/news.'],
+            'a user and password' => ['', 'https://someone:secret@example.org/', 'A web page address carries no user name or password.'],
+            'a control character' => ['', "https://example.org/\u{7}", 'A web page address is one line, with no control character.'],
+            '2,049 characters' => ['', 'https://example.org/'.str_repeat('a', 2049 - 20), null],
+        ] as $case => [$layout, $url, $words]) {
+            $refused = $this->setScreen($display['id'], $layout, $admin['headers'], url: $url)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+            $this->assertNotNull($refused->json('error.fields.url'), "The address {$case} is refused naming the field.");
+            if ($words !== null) {
+                $this->assertSame($words, $refused->json('error.fields.url'), "The address {$case}.");
+            }
+        }
+        $this->setScreen($display['id'], '', $admin['headers'], url: 'https://example.org/'.str_repeat('a', 2048 - 20))->assertStatus(200);
+        $reader = $this->reader($admin['headers']);
+        $this->setScreen($reader['id'], '', $admin['headers'], url: 'https://example.org/')->assertStatus(400)->assertJsonPath('error.fields.url', 'This type of hardware shows no web page.');
     }
 
     public function test_on_every_screen_it_reads_the_calendar_as_a_visitor_does(): void
@@ -86,7 +137,7 @@ final class WallDisplayScreensTest extends HardwareTestCase
         $admin = $this->manager();
         $display = $this->wallDisplay($admin['headers']);
 
-        foreach (['whosHere', 'upcomingEvents', ''] as $layout) {
+        foreach (['whosHere', 'upcomingEvents', 'signAgreement', ''] as $layout) {
             $this->setScreen($display['id'], $layout, $admin['headers'])->assertStatus(200)->assertJsonPath('screen.layout', $layout);
         }
         $this->setScreen($display['id'], 'whosHere', $admin['headers'])->assertStatus(200);
@@ -121,11 +172,12 @@ final class WallDisplayScreensTest extends HardwareTestCase
      * @param  string  $layout  The layout; empty for none.
      * @param  array<string, string>  $as  The admin's headers.
      * @param  array<string, string>  $values  The words; none where none are given.
+     * @param  ?string  $url  The web page; left out where null.
      * @return TestResponse<Response>
      */
-    private function setScreen(string $id, string $layout, array $as, array $values = []): TestResponse
+    private function setScreen(string $id, string $layout, array $as, array $values = [], ?string $url = null): TestResponse
     {
-        return $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$id.'/screen', ['layout' => $layout, 'values' => $values === [] ? new \stdClass : $values], $as);
+        return $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$id.'/screen', ['layout' => $layout, 'values' => $values === [] ? new \stdClass : $values, ...($url === null ? [] : ['url' => $url])], $as);
     }
 
     /**

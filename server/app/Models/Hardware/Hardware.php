@@ -72,6 +72,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?int $added_by_integration_key_id The integration key that added it, where a key called alone; null otherwise.
  * @property ?string $screen_layout The layout it is told to show; null while nothing is set.
  * @property ?list<array{0: string, 1: string}> $screen_values Each value it is told to show, as its name and the value, in the order given; null while nothing is set.
+ * @property ?string $screen_url The web page address it is told to show in place of a layout; null for none.
  * @property ?list<string> $credential_types The value of each type of credential it reads, one or more, in the order of their cases; null only on a piece read while the migration that adds it is pending.
  * @property ?array<string, int|string|bool|null> $settings Its settings, every name its type states, by name (HW-17), a secret as true where it is set; null while none was ever set, when each is at the value it starts from.
  * @property ?string $encrypted_settings The text of each secret setting that is set, by name, as JSON encrypted under the keyring; null while none is set.
@@ -100,7 +101,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Table('hardware')]
 #[Hidden(['encrypted_settings'])]
-#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'screen_layout', 'screen_values', 'credential_types', 'settings', 'encrypted_settings', 'pointed_event_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'release_id', 'release_ordered_at', 'release_ordered_by_person_id', 'release_ordered_by_integration_key_id', 'release_back_from', 'release_fault', 'unlock_ends_at', 'unlock_started_at', 'unlock_started_by_person_id', 'unlock_started_by_integration_key_id', 'retired_at'])]
+#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'screen_layout', 'screen_values', 'screen_url', 'credential_types', 'settings', 'encrypted_settings', 'pointed_event_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'release_id', 'release_ordered_at', 'release_ordered_by_person_id', 'release_ordered_by_integration_key_id', 'release_back_from', 'release_fault', 'unlock_ends_at', 'unlock_started_at', 'unlock_started_by_person_id', 'unlock_started_by_integration_key_id', 'retired_at'])]
 final class Hardware extends Model implements AuditedRecord, LimitedRecord, Referable
 {
     use Audited;
@@ -124,6 +125,7 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
             'added_by_integration_key_id' => AuditClass::Ordinary,
             'screen_layout' => AuditClass::Ordinary,
             'screen_values' => AuditClass::Ordinary,
+            'screen_url' => AuditClass::Ordinary,
             'credential_types' => AuditClass::Ordinary,
             'settings' => AuditClass::Ordinary,
             'encrypted_settings' => AuditClass::Secret,
@@ -283,22 +285,24 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
             $values[$name] = $value;
         }
 
-        return new Screen($this->screen_layout ?? '', $values);
+        return new Screen($this->screen_layout ?? '', $values, $this->screen_url);
     }
 
     /**
-     * Tell it to show this while it waits: both columns null for nothing set.
+     * Tell it to show this while it waits: the three columns null for nothing set.
      *
      * @param  Screen  $screen  What it shows.
      */
     public function showOnScreen(Screen $screen): void
     {
-        $this->screen_layout = $screen->isNone() ? null : $screen->layout;
+        $layoutSet = ! $screen->isNone() && $screen->url === null;
+        $this->screen_layout = $layoutSet ? $screen->layout : null;
         $values = [];
         foreach ($screen->values as $name => $value) {
             $values[] = [$name, $value];
         }
-        $this->screen_values = $screen->isNone() ? null : $values;
+        $this->screen_values = $layoutSet ? $values : null;
+        $this->screen_url = $screen->url;
     }
 
     /**

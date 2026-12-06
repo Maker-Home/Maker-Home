@@ -1,5 +1,6 @@
 {
   "server": "https://members.example.org",
+  "site": "https://www.example.org",
   "port": 8480,
   "hookPort": 8437
 }

@@ -1,7 +1,8 @@
-// The wall display: it holds the hardware's key, reads the server every half of its pace, and serves
-// the screen the Hardware page chose as a page on the loopback address, which a kiosk browser on the
-// same device shows. With -setUp it takes the key the Hardware page shows from standard input; with
-// -reset it clears what set-up saved.
+// The wall display: it holds the hardware's key, reads the server every half of its pace, serves the
+// screens it draws itself as a page on the loopback address, and points the kiosk browser on the same
+// device at that page, the site's hardware page or a web page, as the screen the Hardware page chose
+// names. With -setUp it takes the key the Hardware page shows from standard input; with -reset it clears
+// what set-up saved.
 package main
 
 import (
@@ -23,6 +24,7 @@ import (
 	"time"
 
 	"makerhome/referenceWallDisplay/internal/hooks"
+	"makerhome/referenceWallDisplay/internal/kiosk"
 	"makerhome/referenceWallDisplay/internal/page"
 	"makerhome/referenceWallDisplay/internal/screens"
 	"makerhome/referenceWallDisplay/internal/server"
@@ -41,6 +43,8 @@ const callTimeout = 10 * time.Second
 type options struct {
 	settings    string
 	state       string
+	run         string
+	policy      string
 	setUp       bool
 	reset       bool
 	showVersion bool
@@ -48,7 +52,7 @@ type options struct {
 
 // errArguments is a command line that is not the program's options. It never carries what was typed,
 // which may be a key.
-var errArguments = errors.New("the options are -settings, -state, -setUp, -reset and -version, and nothing else; set-up asks for the key")
+var errArguments = errors.New("the options are -settings, -state, -run, -policy, -setUp, -reset and -version, and nothing else; set-up asks for the key")
 
 // parseOptions reads the command line. Anything that is not one of the options is refused, and what
 // was typed is never printed or put in the error, so a key typed on the command line goes nowhere.
@@ -58,6 +62,8 @@ func parseOptions(args []string, help io.Writer) (options, error) {
 	set.SetOutput(io.Discard)
 	set.StringVar(&o.settings, "settings", "/etc/makerhome-wall-display/settings.json", "the settings file")
 	set.StringVar(&o.state, "state", "/var/lib/makerhome-wall-display", "the program's own folder, for the key set-up saves and the server it learns")
+	set.StringVar(&o.run, "run", "/run/makerhome-wall-display", "the run folder, for the address the kiosk browser is started on; empty for none")
+	set.StringVar(&o.policy, "policy", "", "the browser's managed policy file the program writes, its allow-list; empty for none")
 	set.BoolVar(&o.setUp, "setUp", false, "read the key and the server's address from standard input, check the key with the server, save it, and stop")
 	set.BoolVar(&o.reset, "reset", false, "clear the key set-up saved and the server it learned, say what was cleared, and stop; run it as root with the service stopped")
 	set.BoolVar(&o.showVersion, "version", false, "print the version and stop")
@@ -101,7 +107,7 @@ func main() {
 		}
 	default:
 		log := slog.New(slog.NewTextHandler(os.Stdout, nil))
-		if err := run(o.settings, o.state, log); err != nil {
+		if err := run(o, log); err != nil {
 			log.Error("the wall display could not start", "error", err)
 			os.Exit(1)
 		}
@@ -122,8 +128,9 @@ func setUpFromInput(in *os.File, s settings.Settings, state string, client *http
 }
 
 // run reads the settings, opens the page's listener and runs the loop until it is told to stop.
-func run(path, state string, log *slog.Logger) error {
-	s, err := settings.Read(path)
+func run(o options, log *slog.Logger) error {
+	state := o.state
+	s, err := settings.Read(o.settings)
 	if err != nil {
 		return err
 	}
@@ -145,6 +152,10 @@ func run(path, state string, log *slog.Logger) error {
 	client := &http.Client{Timeout: callTimeout}
 	port := &server.HookPort{Port: s.HookPort}
 	w := &wellness{page: func() error { return pageAnswers(s.Port) }}
+	browser := &kiosk.Kiosk{Own: fmt.Sprintf("http://127.0.0.1:%d/", s.Port), PolicyFile: o.policy, Service: kiosk.ReadService, Log: log}
+	if o.run != "" {
+		browser.PageFile = filepath.Join(o.run, "page")
+	}
 	heard, err := listenForHooks(ctx, s.HookPort, home, &w.hooksDown, log)
 	if err != nil {
 		// A port that cannot be taken is no reason to stop: the display lives by its heartbeat, and
@@ -158,6 +169,8 @@ func run(path, state string, log *slog.Logger) error {
 			Log:    log,
 			Hooks:  heard,
 			Health: health,
+			Site:   s.Site,
+			Kiosk:  browser,
 			Connect: func() (screens.Caller, error) {
 				server, key, err := home.current()
 				if err != nil {

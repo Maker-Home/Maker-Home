@@ -13,13 +13,13 @@ How the reference wall display is written. It is a Go program, as the reference 
 - **The server's refusals** hold for the calls the display makes.
 - **Hearing the server's hook** holds whole, with "the display" for "the reader" and these changes:
   - The display reads its state at once for a hook that passes: the key's own state, the screen's read and the health report, as at any step of the loop. One read at a time, one more after it where a hook came meanwhile, and no read sooner than a second after the last began. A hook never cuts short a wait the server's rate limit asked for.
-  - The display sends the health report after each state read, only to name its port: its faults are empty but for `hookAddressRefused` of the part `hooks` while the server refuses the port. The Hardware page shows it, and the display's own screen does not, since that screen is for the room. A failed report is logged once and changes nothing on the screen.
+  - The display sends the health report after each state read, to name its port and to say what its browser shows, `showing`, the address and since when. Its faults are `hookAddressRefused` of the part `hooks` while the server refuses the port, `pageNotAnswering` of the part `page` while the address has not answered for longer than the key's pace, `browserNotRunning` of the part `browser` while the kiosk service is not active, and `browserRestarted` of the part `browser` while it has restarted on its own since it was last started. The Hardware page shows them, and the display's own screen does not, since that screen is for the room. A failed report is logged once and changes nothing on the screen.
   - The heartbeat brings a change whose hook was lost within half the key's pace.
   - `internal/hooks` is a copy of the reader's, with the display's words. The two modules share no code, so a change to how a hook is checked is made in both.
   - The stand-in in `internal/apitest` keeps the port of the last health report at the address it came from, and `Tell` posts a signed `hardware.changed` there, as the server does.
 
 ## What does not apply
-Pins, latches, scanners and inputs, the e-paper panel and its layouts, plugins, the stand-in server, faults in the health report but the hook's, and updates from the server. The display is installed and updated by hand.
+Pins, latches, scanners and inputs, the e-paper panel and its layouts, plugins, the stand-in server, faults in the health report but the hook's and the kiosk's, and updates from the server. The display is installed and updated by hand.
 
 ## Go
 - One module, rooted at `referenceWallDisplay/`, with the standard library alone. It shares no code with the reader.
@@ -32,11 +32,12 @@ Pins, latches, scanners and inputs, the e-paper panel and its layouts, plugins, 
 | `cmd/wallDisplay/` | The program: it reads the settings, opens the page's listener and runs the loop. `-setUp` takes the key from standard input, `-reset` clears what set-up saved |
 | `internal/server/` | The one caller of the API: the heartbeat, which also checks a key at set-up, each screen's read, and the health report that names the hook's port |
 | `internal/hooks/` | The server's hook: the secret worked out from the key, the check of a signature and its time, and the port it is taken at |
-| `internal/screens/` | The layouts, one file and one template each, registered by the name the server sends; the program's own screens; the board that holds what is shown; and the loop |
+| `internal/screens/` | The layouts, one file and one template each, registered by the name the server sends; the program's own screens; the board that holds what is shown; and the loop, which resolves the screen to the browser's address |
+| `internal/kiosk/` | The browser beside the program: the run file and the policy file it writes, the check of an address, and the kiosk service's state |
 | `internal/page/` | The listener, the Host check, the headers, `/version`, and the files built into the program |
-| `internal/settings/` | Reads the settings |
+| `internal/settings/` | Reads the settings: `server`, `port`, `hookPort` and `site` |
 | `internal/apitest/` | A stand-in for the API, for tests alone |
-| `etc/` | The install script, the two services, the reset command and the example settings |
+| `etc/` | The install script, the two services, the browser's start script, the path unit that restarts it and the restart it runs, the reset command and the example settings |
 
 ## The listener
 - The program serves the page on `127.0.0.1` and the settings' `port`, and takes the server's hook on every address and the settings' `hookPort` (Hearing the server's hook), and listens on nothing else. This replaces "the reader takes calls on one port".
@@ -59,12 +60,17 @@ Pins, latches, scanners and inputs, the e-paper panel and its layouts, plugins, 
 - A display that says nothing for 30 seconds is killed, at once where it does not die within 10 seconds, and started again 5 seconds later, however often. Where nothing names a socket, as in a test, nothing is sent. `cmd/wallDisplay/watchdog.go` is a copy of the camera barcode reader's, with the display's words.
 
 ## The kiosk browser
-- The browser never holds the key and never calls the API. It opens only the program's own address.
-- It runs as its own user, `makerhome-kiosk`, which can read none of the program's files, inside `cage` on the screen's console, with a profile made afresh at each start.
+- The browser never holds the key and never calls the API.
+- The screen resolves to one address, in the loop alone: a layout the program registers to its own page; any other layout, Sign an agreement among them, to `<site>/hardware`; a web page to itself, checked again as an absolute `https` address with a host and no user; none, or a state of the program's own, to its own page. A screen of the site with no `site` set shows No site set for this display.
+- The program writes the address to `/run/makerhome-wall-display/page`, world-readable and holding no secret, in one step, and first the allow-list to the policy file it owns: its own page and the address's origin, with the camera for that origin. Root's own policy file blocks every other address and turns off the developer tools and file dialogs. Both are written only when the address changes.
+- A path unit restarts the browser when the address changes. The start script opens the program's page where the file holds anything but an `https` address or that page.
+- An address other than the program's page is asked with `HEAD` at each step, any HTTP answer counting, a redirect included. After two checks in a row go unanswered the browser goes back to the program's page, which says it cannot reach the page, and to the address again at its first answer. The program's own screens and a fault's line name an address with no query. Where the server does not answer, the browser stays where it is while its page answers.
+- It runs as its own user, `makerhome-kiosk`, which can read none of the program's files, inside `cage` on the screen's console. Its profile is kept in `/var/lib/makerhome-kiosk`, readable by that user alone, so a page of the site it was set up on stays set up.
 - The login prompt on that console is masked. SSH is the only way in.
 
 ## Tests
 - The watchdog has tests: ready sent once and then the pet; the pet withheld while not well; a stuck loop restarted with the pet going on; a loop whose restart hangs stopping the pet; a page that does not answer and a stopped hook listener not well; a step as progress; and the unit's lines.
 - `go test ./...` passes on any machine, with no Pi and no network, against the stand-in in `internal/apitest` over TLS.
 - Each screen, each of the program's own screens, each refusal the loop meets, paging and its caps, the 300-second clear, set-up in each answer, the reset, and the listener's rules have a test.
+- The kiosk has tests: the address each screen and state resolves to; the run file and the policy holding the address and its origin, written only on a change; a page not answering after the pace, the browser sent back after two misses and to the page again at one answer; the browser's faults; the report carrying `showing` and each fault; and a `site` that is not an address refused.
 - The hook has tests, in `internal/hooks`, in the loop and against the stand-in: the secret and a signature checked against the server's own fixture, byte for byte; a wrong signature, a time too old and too far ahead, another path, another method and a body too large each refused with nothing heard; a display with no key refusing every hook; a hook's read waiting a second after the last and out a rate limit's wait; the port reported, and a refused one sent again without it, with the fault, and offered after the hour; a port that cannot be taken; and a change at the stand-in reaching the display by its hook, with a heartbeat of ten minutes.

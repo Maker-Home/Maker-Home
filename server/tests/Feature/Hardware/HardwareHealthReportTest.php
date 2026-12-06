@@ -12,8 +12,8 @@ use Tests\Support\TableText;
 
 /**
  * A piece of hardware's report of its health, end to end (docs/design.md HW-15, R520): the reader's body as
- * it sends it today, which replaces the piece's last report whole and shows in the hardware's answer; only a
- * key tied to a piece reports, and only for its own piece; a report over the limits is refused; the answer is
+ * it sends it today, which replaces the piece's last report whole and shows in the hardware's answer, with
+ * what the piece says it shows (HW-14); only a key tied to a piece reports, and only for its own piece; a report over the limits is refused; the answer is
  * never stored; and a card number in a fault's words is never kept.
  */
 final class HardwareHealthReportTest extends HardwareTestCase
@@ -68,6 +68,23 @@ final class HardwareHealthReportTest extends HardwareTestCase
             $this->callOperation('PUT', '/api/v1/hardware/current/health', $body, $this->withKey($reader['key']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
             $this->assertSame([$fault], $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->json('faults'), $case.' leaves the last report as it was.');
         }
+    }
+
+    public function test_what_a_piece_shows_is_kept_with_its_report_and_answered_and_a_report_without_it_clears_it(): void
+    {
+        $admin = $this->manager();
+        $reader = $this->reader($admin['headers']);
+        $fault = ['code' => 'pageNotAnswering', 'part' => 'page', 'text' => 'Not answering since 2:40 PM: https://example.org/news'];
+        $showing = ['url' => 'https://example.org/news', 'since' => '2026-01-05T14:14:00Z'];
+
+        $this->callOperation('PUT', '/api/v1/hardware/current/health', ['version' => '0.3.0', 'faults' => [$fault], 'showing' => $showing], $this->withKey($reader['key']))->assertStatus(204);
+
+        $read = $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('faults', [$fault]);
+        $this->assertSame(['https://example.org/news', '2026-01-05T14:14:00Z'], [$read->json('showing.url'), $read->json('showing.since')]);
+        $this->current($reader['key'])->assertStatus(200)->assertJsonPath('hardware.showing.url', 'https://example.org/news');
+        $this->callOperation('PUT', '/api/v1/hardware/current/health', ['version' => '0.3.0', 'faults' => [], 'showing' => ['url' => 'ftp://example.org/', 'since' => '2026-01-05T14:14:00Z']], $this->withKey($reader['key']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->report($reader['key'], [])->assertStatus(204);
+        $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('showing', null);
     }
 
     public function test_the_answer_is_never_stored(): void

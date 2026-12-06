@@ -1,0 +1,8 @@
+# Restarts the MakerHome wall display's kiosk browser, when makerhome-kiosk-page.path sees the program
+# write a new address for it. etc/install.sh puts it in place.
+[Unit]
+Description=MakerHome wall display's kiosk browser started on its new screen
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl restart makerhome-kiosk.service

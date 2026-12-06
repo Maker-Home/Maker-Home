@@ -25,7 +25,7 @@ use App\Support\PublicId;
  * out when asked, by the server, so a screen shows it and decides none of it. What it is told to show,
  * and the software it said it runs, are shown as they were typed and stated. The release it is ordered
  * to run is shown while the order stands (HW-15), and so is an order that ended not taken, with the last
- * fault of its update; and so is each fault it last reported of its parts. Its settings are every name its
+ * fault of its update; and so is each fault it last reported of its parts, with what it said it showed. Its settings are every name its
  * type states (HW-17), a secret's text given only to the piece's own key on its own read.
  */
 final readonly class Hardware
@@ -48,6 +48,7 @@ final readonly class Hardware
      * @param  list<HardwareFault>  $faults  Each fault it reported of its parts in its last report, at most 16, in the order it sent them; empty where it reported none, or never reported. Stamped by the hardware's own reports, and set by no save. Derived.
      * @param  ?\DateTimeInterface  $faultsReportedAt  When its last report came; null where it never reported. Derived.
      * @param  HardwareScreen  $screen  What it is told to show while it waits, as an admin set it.
+     * @param  ?HardwareShowing  $showing  What it said it shows in its last report, and since when; null where it said nothing, or never reported. Stamped by the hardware's own reports, and set by no save. Derived.
      * @param  ?HardwarePointedAt  $pointedAt  The class a check-in tablet reaches now, which its key checks people in to: pointed there, not canceled, and before the end of its last meeting and the time after it that access lasts. Null while it reaches none, and for hardware of every other type. Derived.
      * @param  ?HardwareSession  $session  The open tool session its key that works opened, naming nobody: by it a reader that restarted learns the session it holds. Null where none is open. Derived.
      * @param  ?\DateTimeInterface  $unlockedUntil  The moment the door or the tool this hardware is located at stops being kept unlocked by itself, for an event or by an admin's unlock of this piece, while it is unlocked now; null while it is locked, for hardware located nowhere, and to the key tied to it where that key may not make the access check. While it holds, a tool runs for anyone with no session. Worked out at each read.
@@ -89,6 +90,7 @@ final readonly class Hardware
         #[Derived] public ?CannotUnlockReason $cannotUnlockReason = null,
         public ?HardwareWebhookSubscription $webhookSubscription = null,
         public array $settings = [],
+        #[Derived] public ?HardwareShowing $showing = null,
     ) {}
 
     /**
@@ -154,6 +156,7 @@ final readonly class Hardware
             CannotUnlockReason::of($hardware, $hardware->typeOf(), $facts->state, $mark === null),
             $webhookSubscription,
             $settings ?? $hardware->settingValues(),
+            $health?->showing === null ? null : HardwareShowing::of($health->showing),
         );
     }
 }

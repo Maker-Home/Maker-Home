@@ -15,7 +15,7 @@ use App\ApiClient\HardwareType;
 
 /**
  * What the Hardware page says of a piece of hardware (docs/design.md D38, INT-14, ACC-24): its type,
- * the types of credential it reads, its location, its status, the tool session its key holds open (ACC-9), when it was last seen, its version and its screen, in plain words;
+ * the types of credential it reads, its location, its status, the tool session its key holds open (ACC-9), when it was last seen, its version, its screen and what it says it shows, in plain words;
  * and of the releases it takes and the faults it reports (HW-15); and whether it is unlocked, and why it cannot be (HW-16). Every word is worked out from what the
  * API answered, and decides nothing.
  */
@@ -53,6 +53,12 @@ final readonly class HardwareWords
 
     /** The most characters of a fault's text a row shows; the whole text is its title. */
     private const int FAULT_SHOWN = 120;
+
+    /** The most characters of an address a piece shows that a line holds; the whole address is its title. */
+    private const int ADDRESS_SHOWN = 60;
+
+    /** The code of a wall display's fault that the page it shows is not answering (HW-14). */
+    private const string PAGE_NOT_ANSWERING = 'pageNotAnswering';
 
     /**
      * A type in words.
@@ -169,19 +175,23 @@ final readonly class HardwareWords
             HardwareLayout::WhosHere => "Who's here",
             HardwareLayout::UpcomingEvents => 'Upcoming events',
             HardwareLayout::WhosHereAndUpcomingEvents => "Who's here and upcoming events",
+            HardwareLayout::SignAgreement => 'Sign an agreement',
             null => $layout === '' ? 'None' : Words::of($layout),
         };
     }
 
     /**
-     * A piece's screen, in words: for a type that states layouts, its layout's words; for any other, the
-     * layout's name as it was set, or Default for none.
+     * A piece's screen, in words: a web page's address, shortened to fit; for a type that states layouts, its
+     * layout's words; for any other, the layout's name as it was set, or Default for none.
      *
      * @param  Hardware  $hardware  The piece.
      */
     public static function screen(Hardware $hardware): string
     {
         $layout = $hardware->screen->layout;
+        if ($hardware->screen->url !== null) {
+            return self::address($hardware->screen->url);
+        }
         if (self::layouts($hardware) !== null) {
             return self::layout($layout);
         }
@@ -238,6 +248,68 @@ final readonly class HardwareWords
     public static function session(Hardware $hardware, \DateTimeZone $zone): ?string
     {
         return $hardware->session === null ? null : 'In use until '.$hardware->session->endsAt->setTimezone($zone)->format(self::TIME);
+    }
+
+    /**
+     * What a piece said it shows, from its last report, in words (docs/design.md HW-14, HW-15): "Showing Who's
+     * here since 2:14 PM", naming the screen its record names where the address is the piece's own page, and
+     * the address shortened to fit otherwise; for a piece that is not online, "Last reported showing … at …".
+     * Null where it said nothing.
+     *
+     * @param  Hardware  $hardware  The piece.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     * @param  \DateTimeInterface  $now  The moment it is seen from, which says whether a day is today.
+     */
+    public static function showing(Hardware $hardware, \DateTimeZone $zone, \DateTimeInterface $now): ?string
+    {
+        $showing = $hardware->showing;
+        if ($showing === null) {
+            return null;
+        }
+        $what = self::isOwnPage($showing->url)
+            ? ($hardware->screen->layout !== '' && HardwareLayout::tryFrom($hardware->screen->layout) !== HardwareLayout::SignAgreement ? self::layout($hardware->screen->layout) : 'its own screen')
+            : self::address($showing->url);
+        $since = $showing->since->setTimezone($zone);
+        $when = $since->format('Y-m-d') === \DateTimeImmutable::createFromInterface($now)->setTimezone($zone)->format('Y-m-d') ? $since->format(self::TIME) : $since->format('M j, '.self::TIME);
+
+        return $hardware->state === HardwareState::Online ? 'Showing '.$what.' since '.$when : 'Last reported showing '.$what.' at '.$when;
+    }
+
+    /**
+     * The words of a piece's fault that its page is not answering (docs/design.md HW-14): "Not answering since
+     * 2:40 PM" as the piece wrote it; null where it reports no such fault.
+     *
+     * @param  Hardware  $hardware  The piece.
+     */
+    public static function notAnswering(Hardware $hardware): ?string
+    {
+        foreach ($hardware->faults as $fault) {
+            if ($fault->code === self::PAGE_NOT_ANSWERING) {
+                return self::faultShown($fault->text);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * An address a piece shows, on one line and shortened to fit; the whole is its title.
+     *
+     * @param  string  $url  The address.
+     */
+    public static function address(string $url): string
+    {
+        return mb_strimwidth(self::oneLine($url), 0, self::ADDRESS_SHOWN, '…');
+    }
+
+    /**
+     * Whether an address is a wall display's own page, on the device's loopback address.
+     *
+     * @param  string  $url  The address.
+     */
+    private static function isOwnPage(string $url): bool
+    {
+        return preg_match('#\Ahttp://(127\.0\.0\.1|localhost)(:\d+)?(/|\z)#', $url) === 1;
     }
 
     /**

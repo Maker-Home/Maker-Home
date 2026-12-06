@@ -33,6 +33,7 @@ final readonly class HardwareChanges
         'name' => ['name'],
         'screen_layout' => ['screen'],
         'screen_values' => ['screen'],
+        'screen_url' => ['screen'],
         'credential_types' => ['credentialTypes'],
         'settings' => ['settings'],
         'pointed_event_id' => ['pointedAt'],

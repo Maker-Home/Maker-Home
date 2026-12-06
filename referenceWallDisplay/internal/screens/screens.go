@@ -99,9 +99,25 @@ func NoScreen(name string) Own {
 	return Own{Title: "No screen chosen", Lines: []string{name}}
 }
 
-// Unknown is the screen for a layout this program does not have.
-func Unknown(layout string) Own {
-	return Own{Title: "Unknown screen", Lines: []string{layout}}
+// Unknown is the screen for a web page address the display does not take.
+func Unknown(what string) Own {
+	return Own{Title: "Unknown screen", Lines: []string{what}}
+}
+
+// NoSite is the screen of a display whose screen is a page of the site, with no site in its settings.
+func NoSite(name string) Own {
+	return Own{Title: "No site set for this display", Lines: []string{"Set the site in the display's settings, or choose another screen for it on the Hardware page", name}}
+}
+
+// Opening is the screen the program's page shows while the browser is sent to another address, which
+// it names with no query, since whoever stands near reads it.
+func Opening(address string) Own {
+	return Own{Title: "Opening the page", Lines: []string{server.Shown(address)}}
+}
+
+// CannotReachPage is the screen of a page that has not answered, with its address and no query.
+func CannotReachPage(address string) Own {
+	return Own{Title: "Cannot reach the page", Lines: []string{"It keeps trying by itself.", server.Shown(address)}}
 }
 
 // Board holds what the display shows now, and draws it. The loop sets it and the page draws it, each

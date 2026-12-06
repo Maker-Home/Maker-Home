@@ -16,6 +16,7 @@ use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\CredentialScan;
 use App\Services\Agreements\AgreementSignatures;
@@ -32,13 +33,14 @@ use Psr\Log\LoggerInterface;
 
 /**
  * A signature request made at a check-in tablet from a badge or a class pass shown to it (docs/design.md
- * HW-11, HW-12, AGR-6, ACC-30): the person scans, and is asked to sign, whole and on its own page, the first
+ * HW-11, HW-12, AGR-6, ACC-30), or at a wall display whose screen is Sign an agreement, which is read here
+ * as a tablet is (HW-14): the person scans, and is asked to sign, whole and on its own page, the first
  * agreement the tablet's place requires that they are not current in. Whether the tablet is pointed at a
  * class does not matter. Nothing is recorded but the request, and the signature once it is given: no visit,
  * no access record, nobody made, and nothing of the credential but its type.
  *
- * The place is the area the tablet is located at, with every area above it ({@see Area::chain()}); a tablet
- * located nowhere asks what every area at the top lists ({@see AreaRequirements::agreementsAt()}). It is read
+ * The place is the area the tablet is located at, or the area of the tool it is located at, as a wall display
+ * may be, with every area above it ({@see Area::chain()}); a tablet located nowhere asks what every area at the top lists ({@see AreaRequirements::agreementsAt()}). It is read
  * when it is asked, never stored.
  *
  * A scan takes a badge and a class pass, of those the tablet's record reads, and never an access card,
@@ -142,8 +144,14 @@ final readonly class HardwareSignatureRequests
     public function chainsOfKeys(array $keyKeys): array
     {
         $keys = $keyKeys === [] ? [] : IntegrationKey::query()->whereKey($keyKeys)->whereNotNull('hardware_id')->get(['id', 'hardware_id'])->all();
-        $pieces = $keys === [] ? [] : Hardware::query()->whereKey(array_values(array_unique(array_map(static fn (IntegrationKey $key): int => (int) $key->hardware_id, $keys))))->get(['id', 'area_id'])->keyBy('id')->all();
-        $areaKeys = array_values(array_unique(array_filter(array_map(static fn (Hardware $piece): ?int => $piece->area_id, $pieces))));
+        $pieces = $keys === [] ? [] : Hardware::query()->whereKey(array_values(array_unique(array_map(static fn (IntegrationKey $key): int => (int) $key->hardware_id, $keys))))->get(['id', 'area_id', 'tool_id'])->keyBy('id')->all();
+        $toolKeys = array_values(array_unique(array_filter(array_map(static fn (Hardware $piece): ?int => $piece->tool_id, $pieces))));
+        $toolAreas = [];
+        foreach ($toolKeys === [] ? [] : Tool::query()->whereKey($toolKeys)->get(['id', 'area_id']) as $tool) {
+            $toolAreas[$tool->id] = $tool->area_id;
+        }
+        $placeOf = static fn (Hardware $piece): ?int => $piece->area_id ?? ($piece->tool_id === null ? null : ($toolAreas[$piece->tool_id] ?? null));
+        $areaKeys = array_values(array_unique(array_filter(array_map($placeOf, $pieces))));
         $areas = $areaKeys === [] ? [] : Area::query()->whereKey($areaKeys)->get()->keyBy('id')->all();
         $above = Area::above(array_values($areas));
         $chains = [];
@@ -152,7 +160,8 @@ final readonly class HardwareSignatureRequests
             if ($piece === null) {
                 continue;
             }
-            $area = $piece->area_id === null ? null : ($areas[$piece->area_id] ?? null);
+            $placeKey = $placeOf($piece);
+            $area = $placeKey === null ? null : ($areas[$placeKey] ?? null);
             $chains[$key->id] = $area === null ? new AreaChain([]) : AreaChain::of($area, $above);
         }
 
@@ -193,7 +202,9 @@ final readonly class HardwareSignatureRequests
      */
     private function firstLeft(Hardware $tablet, Person $person): ?Document
     {
-        $area = $tablet->area_id === null ? null : Area::query()->whereKey($tablet->area_id)->first();
+        $toolArea = $tablet->area_id === null && $tablet->tool_id !== null ? Tool::query()->whereKey($tablet->tool_id)->value('area_id') : null;
+        $placeKey = $tablet->area_id ?? (is_numeric($toolArea) ? (int) $toolArea : null);
+        $area = $placeKey === null ? null : Area::query()->whereKey($placeKey)->first();
         $now = $this->days->now();
         $agreements = $this->asked->of($person, $this->requirements->agreementsAt($area === null ? new AreaChain([]) : $area->chain()), $now);
         $current = $agreements === [] ? [] : $this->signatures->currentIn($person, $agreements, $now);

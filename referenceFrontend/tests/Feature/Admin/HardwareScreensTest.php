@@ -825,7 +825,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $ordered = $this->at('-10 minutes');
         $long = str_repeat('The latch did not answer. ', 12);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([
-            ['release' => ['version' => '0.5.0', 'orderedAt' => $ordered], 'faults' => [['code' => 'latchStuck', 'part' => 'latch', 'text' => 'Latch <b>stuck</b>'], ['code' => 'latchSlow', 'part' => 'latch', 'text' => $long]], 'faultsReportedAt' => $this->at('-1 minute')] + $this->stating('front', 'Front door', '0.4.0'),
+            ['release' => ['version' => '0.5.0', 'orderedAt' => $ordered], 'faults' => [['code' => 'latchStuck', 'part' => 'latch', 'text' => 'Latch <b>stuck</b>'], ['code' => 'latchSlow', 'part' => 'latch', 'text' => $long]], 'showing' => null, 'faultsReportedAt' => $this->at('-1 minute')] + $this->stating('front', 'Front door', '0.4.0'),
             ['releaseNotTaken' => ['version' => '0.5.0', 'orderedAt' => $this->at('-2 days'), 'fault' => "Signature\ndid not check"]] + $this->stating('back', 'Back door', '0.4.0'),
             $this->stating('mill', 'Mill', '0.4.0'),
         ]));
@@ -866,7 +866,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete']);
         $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0', inUse: true)]));
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['release' => ['version' => '0.5.0', 'orderedAt' => $this->at('-1 minute')], 'faults' => [['code' => 'updateFailed', 'part' => 'update', 'text' => 'Download cut off']], 'faultsReportedAt' => $this->at('-5 seconds')] + $this->stating('front', 'Front door', '0.4.0')]));
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['release' => ['version' => '0.5.0', 'orderedAt' => $this->at('-1 minute')], 'faults' => [['code' => 'updateFailed', 'part' => 'update', 'text' => 'Download cut off']], 'showing' => null, 'faultsReportedAt' => $this->at('-5 seconds')] + $this->stating('front', 'Front door', '0.4.0')]));
 
         $read = (string) $this->get('/admin/hardware', InPlace::read(ListHardware::LIST.' '.ListHardware::HEAD))->assertOk()->getContent();
 
@@ -1056,7 +1056,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     private function pieces(): array
     {
         return [
-            ['lastSeenAt' => $this->at('-8 seconds'), 'software' => ['name' => 'makerhome-reader', 'version' => '1.4.0'], 'screen' => ['layout' => 'welcome', 'values' => new \stdClass],
+            ['lastSeenAt' => $this->at('-8 seconds'), 'software' => ['name' => 'makerhome-reader', 'version' => '1.4.0'], 'screen' => ['layout' => 'welcome', 'values' => new \stdClass, 'url' => null],
                 'key' => ['id' => A::id('frontKey'), 'etag' => '"r6a1f0c3e9b2d4a5f60718293a4b5c6d7"', 'publicId' => 'pubfront', 'name' => 'Front door reader', 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]]] + $this->piece('front', 'Front door'),
             ['lastSeenAt' => $this->at('-6 minutes')] + $this->piece('laser', 'Laser 1', 'offline'),
             $this->piece('mill', 'Mill'),
@@ -1079,8 +1079,8 @@ final class HardwareScreensTest extends AdminScreenTestCase
         return [
             'id' => A::id($word),
             'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => $name, 'createdAt' => $this->at('-1 day'), 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'], 'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => $state,
-            'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'faultsReportedAt' => null,
-            'screen' => ['layout' => '', 'values' => new \stdClass], 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
+            'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'showing' => null, 'faultsReportedAt' => null,
+            'screen' => ['layout' => '', 'values' => new \stdClass, 'url' => null], 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
         ];
     }
 
@@ -1113,7 +1113,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
      */
     private function wallDisplay(string $layout): array
     {
-        return ['type' => 'wallDisplay', 'credentialTypes' => [], 'screen' => ['layout' => $layout, 'values' => new \stdClass]] + $this->piece('wall', 'Wall by the door');
+        return ['type' => 'wallDisplay', 'credentialTypes' => [], 'screen' => ['layout' => $layout, 'values' => new \stdClass, 'url' => null]] + $this->piece('wall', 'Wall by the door');
     }
 
     /**
