@@ -3,12 +3,12 @@
     (App\Http\Controllers\Admin\Places\ToolSessions): who used the tool, newest first, twenty at a time:
     the person, when the session started and ended, how long it ran and how it ended. An open session
     reads In use under Ended and its length so far. A person the server gave as null is not shown. Under
-    the rows, Older, where there is a later page. "Nobody has used this tool yet." for none. For a person
+    the rows, the pager (<x-admin.pager>). "Nobody has used this tool yet." for none. For a person
     who may not read the access record the card says they can't see who used the tool and nothing is
     read. Where the server asks the person to confirm it is them first, the card says so, and Confirm it's
     you opens the page again by its address to ask it. A refusal of the read is drawn in the server's words.
-    The card is the part #placeSessions, which Older redraws in place, the address following; with script
-    off it is a plain link. Both addresses keep the list the page was opened from ($kept).
+    The card is the part #placeSessions, which the pager redraws in place, the address following; with script
+    off each page is a plain link. Both addresses keep the list the page was opened from ($kept).
 --}}
 @use('App\Http\Controllers\Admin\Places\ToolSessions')
 @use('App\Support\Admin\ToolSessionWords')
@@ -44,10 +44,6 @@
                 </tr>
             @endforeach
         </x-table>
-        @if ($sessions['list']->nextCursor !== null)
-            <div class="card-footer text-end">
-                <x-button :href="route('admin.tools.show', ['placeId' => $place->id, ...$kept, ToolSessions::CURSOR => $sessions['list']->nextCursor])" :target="\App\Http\Controllers\Admin\Places\ToolSessions::PART" testid="placeSessionsOlder" rel="next">Older</x-button>
-            </div>
-        @endif
+        <x-admin.pager :list="$sessions['list']" :cursor="$sessions['list']->nextCursor" :name="ToolSessions::CURSOR" :target="ToolSessions::PART" label="Pages of the sessions" footer />
     @endif
 </x-card>

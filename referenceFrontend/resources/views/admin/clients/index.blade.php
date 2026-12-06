@@ -8,7 +8,6 @@
     never redrawn into this one.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
-<x-notices.from every-refusal />
 <x-layouts.admin title="Apps">
     <x-page-header title="Apps">
         Frontends of this system. An app registered here acts as each person who signs in through it.

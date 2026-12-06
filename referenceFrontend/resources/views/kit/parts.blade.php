@@ -88,42 +88,23 @@
     </div>
 
     <div class="col-12">
-        <section class="card" aria-labelledby="tableTitle" data-testid="table">
+        <section id="sampleTable" data-mh-part class="card" aria-labelledby="tableTitle" data-testid="table">
             <div class="card-header"><h2 class="card-title" id="tableTitle">Table</h2></div>
-            <div class="table-responsive" tabindex="0" role="region" aria-label="The rows, which scroll sideways on a narrow screen">
-                <table class="table card-table table-vcenter">
-                    <thead>
-                        <tr>
-                            <th scope="col">Name</th>
-                            <th scope="col">Plan</th>
-                            <th scope="col">Standing</th>
-                            <th scope="col">Paid through</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>Sample Person</td>
-                            <td>First plan</td>
-                            <td><x-status tone="success">Current</x-status></td>
-                            <td>The end of the month</td>
-                        </tr>
-                        <tr>
-                            <td>Another Sample</td>
-                            <td>Second plan</td>
-                            <td><x-status tone="danger">Lapsed</x-status></td>
-                            <td>Last month</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="card-footer">
-                <nav aria-label="Pages of the list">
-                    <ul class="pagination m-0 justify-content-end">
-                        <li class="page-item disabled"><span class="page-link">Previous</span></li>
-                        <li class="page-item"><a class="page-link" href="{{ $here }}">Next</a></li>
-                    </ul>
-                </nav>
-            </div>
+            <x-table label="The rows" :headings="['Name', 'Plan', 'Standing', 'Paid through']">
+                <tr>
+                    <td>Sample Person</td>
+                    <td>First plan</td>
+                    <td><x-status tone="success">Current</x-status></td>
+                    <td>The end of the month</td>
+                </tr>
+                <tr>
+                    <td>Another Sample</td>
+                    <td>Second plan</td>
+                    <td><x-status tone="danger">Lapsed</x-status></td>
+                    <td>Last month</td>
+                </tr>
+            </x-table>
+            <x-admin.pager :next="$here" target="sampleTable" footer />
         </section>
     </div>
 

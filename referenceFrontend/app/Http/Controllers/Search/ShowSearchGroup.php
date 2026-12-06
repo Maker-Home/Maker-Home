@@ -108,6 +108,7 @@ final readonly class ShowSearchGroup
             'total' => $answer instanceof Refusal ? null : ListTotal::words(count($answer->items), $answer->totalSize, $answer->totalSizeIsMore),
             'refusal' => $refusal,
             'unavailable' => $refusal?->knownCode() === RefusalCode::Unavailable,
+            'first' => $cursor === null ? null : $at(null, []),
             'previous' => $previous,
             'next' => $next,
             'stepFrom' => $area->steps($group) ? $at($cursor, $before, false) : null,

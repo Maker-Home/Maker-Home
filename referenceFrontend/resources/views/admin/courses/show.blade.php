@@ -238,7 +238,7 @@
                     @if ($classes instanceof ShownRefusal)
                         <x-refusal :refusal="$classes" />
                     @elseif ($classes === [])
-                        <p class="text-secondary mb-0">No upcoming class of it.</p>
+                        <x-empty icon="calendar-event" testid="noClasses">No upcoming class of it.</x-empty>
                     @else
                         <ul class="mb-0" data-testid="classList">
                             @foreach ($classes as $class)

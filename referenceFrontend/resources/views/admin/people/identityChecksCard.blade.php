@@ -13,7 +13,6 @@
 @use('App\Support\Admin\IncludeStatus')
 @use('App\Support\IdentityDocuments')
 @php
-    $day = static fn (\DateTimeImmutable $at): string => $at->setTimezone($zone)->format('j M Y');
     $ownWords = "You can't check your own ID. Another person checks it.";
 @endphp
 @if ($checks !== null)
@@ -37,7 +36,7 @@
                 @php
                     $newest = $checks->items[0];
                 @endphp
-                <p class="mb-0" data-testid="newestCheck">{{ IdentityDocuments::words($newest->documentType) }} · {{ $day($newest->checkedAt) }}</p>
+                <p class="mb-0" data-testid="newestCheck">{{ IdentityDocuments::words($newest->documentType) }} · <x-moment :at="$newest->checkedAt" day /></p>
                 @if ($newest->checkedBy !== null)
                     <p class="mb-0 text-secondary" data-testid="checkedBy">Checked by {{ $newest->checkedBy->name }}</p>
                 @endif
@@ -47,7 +46,7 @@
                 @if (count($checks->items) > 1)
                     <ul class="list-unstyled mt-2 mb-0 text-secondary" data-testid="earlierChecks">
                         @foreach (array_slice($checks->items, 1) as $earlier)
-                            <li data-testid="earlierCheck">{{ IdentityDocuments::words($earlier->documentType) }} · {{ $day($earlier->checkedAt) }}@if ($earlier->checkedBy !== null) · {{ $earlier->checkedBy->name }}@endif</li>
+                            <li data-testid="earlierCheck">{{ IdentityDocuments::words($earlier->documentType) }} · <x-moment :at="$earlier->checkedAt" day />@if ($earlier->checkedBy !== null) · {{ $earlier->checkedBy->name }}@endif</li>
                         @endforeach
                     </ul>
                 @endif

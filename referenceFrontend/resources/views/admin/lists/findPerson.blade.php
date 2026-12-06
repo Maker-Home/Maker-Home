@@ -17,9 +17,7 @@
 <x-layouts.admin :title="FindListPerson::TITLE" width="reading">
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-stays data-mh-modal-title="{{ FindListPerson::TITLE }}" data-mh-modal-title-id="findListPersonTitle" aria-labelledby="findListPersonTitle" data-testid="findListPersonBody">
         <x-notices />
-        <header class="mh-modal__header">
-            <h1 class="mh-modal__title" id="findListPersonTitle">{{ FindListPerson::TITLE }}</h1>
-        </header>
+        <x-modal-header :title="FindListPerson::TITLE" id="findListPersonTitle" />
         <x-card title="Find a person" id="findTitle">
             <form method="get" action="{{ route('admin.listViews.people') }}" role="search" aria-label="Find a person" data-mh-target="findResults">
                 <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $from }}">

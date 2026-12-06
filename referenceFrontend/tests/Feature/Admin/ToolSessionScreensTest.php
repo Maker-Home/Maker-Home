@@ -111,12 +111,12 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
         }
         $this->assertMatchesRegularExpression('#data-testid="placeSessionPerson"[^>]*>—</td>#', $card, 'A person the server gave as null is not shown.');
         $older = self::PAGE.'?'.ToolSessions::CURSOR.'=NextCursorNextCursor01';
-        $this->assertStringContainsString('href="'.$older.'" rel="next" data-mh-target="'.ToolSessions::PART.'" data-testid="placeSessionsOlder">Older</a>', $card);
+        $this->assertStringContainsString('href="'.url($older).'" rel="next" data-testid="nextPage" data-mh-target="'.ToolSessions::PART.'">Next page</a>', $card);
 
         $next = InPlace::part((string) $this->get($older, InPlace::read(ToolSessions::PART))->assertOk()->getContent(), ToolSessions::PART);
         $this->assertSame(['toolId' => A::id('laser'), 'cursor' => 'NextCursorNextCursor01', 'limit' => '20', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::SESSIONS)[1]['query']);
         $this->assertStringContainsString('data-id="'.A::id('older').'"', $next);
-        $this->assertStringNotContainsString('data-testid="placeSessionsOlder"', $next);
+        $this->assertStringNotContainsString('rel="next"', $next);
     }
 
     public function test_the_sessions_card_with_no_rows_says_nobody_has_used_the_tool(): void

@@ -7,9 +7,7 @@
     layout of the face the kept form belongs to (App\Support\Admin\Face).
 --}}
 <x-layouts.face :face="$face" title="Confirm it is you">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Confirm it is you</h1>
-    </div>
+    <x-page-header title="Confirm it is you" />
     <div class="card" data-testid="confirmLinkOpened">
         <div class="card-body">
             <p class="fw-bold" data-testid="reauthentication-action">{{ $landing->action }}</p>

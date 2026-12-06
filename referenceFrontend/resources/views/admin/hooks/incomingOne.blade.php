@@ -19,7 +19,6 @@
 @php
     $tone = IntegrationWords::stateTone($call->state);
 @endphp
-<x-notices.from every-refusal />
 <x-layouts.admin title="Message received">
     <x-slot:scripts>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
@@ -56,6 +55,7 @@
             </x-slot:actions>
         @endif
     </x-record-head>
+    @include('admin.shared.formRefusal', ['form' => ReplayIncomingWebhook::FORM, 'asNotice' => true])
     <div class="mh-record">
         <x-record-section id="incomingProcessing" title="What was done with it" card testid="sectionProcessing" data-mh-part>
             <dl class="row mb-0">

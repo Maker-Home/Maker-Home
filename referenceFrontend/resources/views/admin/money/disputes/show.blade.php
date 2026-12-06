@@ -88,7 +88,7 @@
                 @if ($dispute->notes === null)
                     <p class="text-secondary mb-0" data-testid="notesHidden">The notes are not shown to you.</p>
                 @elseif ($dispute->notes === [])
-                    <p class="text-secondary mb-0" data-testid="noNotes">No note yet.</p>
+                    <x-empty testid="noNotes">No note yet.</x-empty>
                 @else
                     <ul class="list-unstyled mb-0">
                         @foreach ($dispute->notes as $note)

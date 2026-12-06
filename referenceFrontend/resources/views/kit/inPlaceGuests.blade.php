@@ -9,9 +9,7 @@
 --}}
 <x-layouts.portal title="Guests" width="reading">
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-title-id="inPlaceGuestsSheetTitle" aria-labelledby="inPlaceGuestsSheetTitle" data-testid="inPlaceGuestsSheet">
-        <header class="mh-modal__header">
-            <h1 class="mh-modal__title" id="inPlaceGuestsSheetTitle">Guests</h1>
-        </header>
+        <x-modal-header title="Guests" id="inPlaceGuestsSheetTitle" />
         @if ($refusal !== null)
             <div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">
                 <x-refusal :refusal="$refusal" />

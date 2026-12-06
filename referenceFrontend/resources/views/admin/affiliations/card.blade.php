@@ -9,9 +9,8 @@
     without endAffiliation. The card is the part affiliations, and each save redraws it (ShowPerson::AFFILIATIONS).
 --}}
 @use('App\Support\Admin\IncludeStatus')
+@use('App\Support\Admin\MembershipWords')
 @php
-    $day = static fn (string $on): string => \DateTimeImmutable::createFromFormat('!Y-m-d', substr($on, 0, 10))?->format('j M Y') ?? $on;
-    $moment = static fn (\DateTimeImmutable $at): string => $at->setTimezone($zone)->format('j M Y');
     $ownWords = "You can't record your own affiliation. Another person records it.";
     $list = $fromList ?? [];
 @endphp
@@ -30,13 +29,13 @@
             @if ($affiliations instanceof IncludeStatus)
                 <p class="mb-0" data-testid="affiliationsNotShown">{{ $affiliations->sentence() }}</p>
             @elseif ($affiliations->items === [])
-                <p class="mb-0" data-testid="noAffiliations">No affiliations.</p>
+                <x-empty testid="noAffiliations">No affiliations.</x-empty>
             @else
                 <ul class="list-unstyled mb-0">
                     @foreach ($affiliations->items as $affiliation)
                         <li @class(['mb-2', 'text-secondary' => ! $affiliation->holds]) data-testid="affiliation">
                             <div class="d-flex align-items-start justify-content-between gap-2">
-                                <span data-testid="affiliationLine">{{ $affiliation->affiliationType->name }} · runs out {{ $day($affiliation->runsOutOn) }}</span>
+                                <span data-testid="affiliationLine">{{ $affiliation->affiliationType->name }} · runs out {{ MembershipWords::day(substr($affiliation->runsOutOn, 0, 10)) }}</span>
                                 @if ($affiliation->holds)
                                     <x-button small :href="route('admin.people.affiliations.end', ['personId' => $person->id, 'affiliationId' => $affiliation->id, ...$list])" modal :target="\App\Http\Controllers\Admin\People\ShowPerson::AFFILIATIONS" testid="endAffiliation" operation="endAffiliation">End</x-button>
                                 @endif
@@ -45,7 +44,7 @@
                                 <small class="d-block text-secondary" data-testid="recordedBy">Recorded by {{ $affiliation->recordedBy->name }}</small>
                             @endif
                             @if ($affiliation->endedAt !== null)
-                                <small class="d-block" data-testid="ended">Ended {{ $moment($affiliation->endedAt) }}@if ($affiliation->endReason !== null): {{ $affiliation->endReason }}@endif</small>
+                                <small class="d-block" data-testid="ended">Ended <x-moment :at="$affiliation->endedAt" day />@if ($affiliation->endReason !== null): {{ $affiliation->endReason }}@endif</small>
                             @endif
                         </li>
                     @endforeach

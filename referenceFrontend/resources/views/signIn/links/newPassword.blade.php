@@ -12,9 +12,7 @@
     $heading = $setUp ? 'Choose your password' : 'Choose a new password';
 @endphp
 <x-layouts.public :title="$heading" width="reading">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">{{ $heading }}</h1>
-    </div>
+    <x-page-header :title="$heading" />
     @if ($refusal !== null)
         @include('signIn.links.refusal', ['refusal' => $refusal])
     @endif

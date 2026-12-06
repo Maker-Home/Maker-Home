@@ -19,8 +19,10 @@ use Tests\TestCase;
  * - `field`: an input a person fills in, a select or a textarea, not `<x-field>`;
  * - `badge`: an element of the class badge, not `<x-status>`;
  * - `alert`: an element of the class alert, not `<x-alert>` or `<x-refusal>`;
- * - `head`: a page, a view that opens a layout and is not a form's own page, with no `<x-page-header>`
- *   (or `<x-record-head>`, the head of a record's page that is its form);
+ * - `head`: a page, a view that opens a layout and is not a box of the modal (`<x-modal-page>`, or a box
+ *   that stays in the modal and draws its head with `<x-modal-header>`), with no `<x-page-header>` (or
+ *   `<x-record-head>`, the head of a record's page that is its form); or any page that writes an `h1` by
+ *   hand, outside those heads;
  * - `buttonPlace`: a button of a page that stands outside the page's head, a card, a row, a tab or a
  *   form. Only a page is read for this: a view a page includes stands wherever the page puts it.
  * - `dropdown`: a menu that drops down from a button, drawn by hand and not by `<x-dropdown>`: a
@@ -28,6 +30,10 @@ use Tests\TestCase;
  *   card's header that folds its card open in place, and
  *   the kit's class dropdown-menu anywhere but the search box's results. A script under public/assets that
  *   writes a class of the menus once drawn by hand ({@see self::MENU_CLASSES_GONE}) fails it too.
+ * - `format`: a moment or a day written in words by hand, a `->format(` of a view outside the kit's
+ *   components whose format is not one a machine reads (DATE_ATOM, DateTimeInterface::ATOM, Y-m-d), where
+ *   `<x-moment>` or the day's helper (App\Support\Admin\MembershipWords::day()) draws it; or a number by
+ *   `number_format`, where App\Support\Admin\SystemWords::number() or count() writes it.
  * A component's own view is not read for the markup it is.
  *
  * What breaks a rule today is named in {@see NOT_MOVED}, each list in order. A view named there that now
@@ -73,8 +79,6 @@ final class KitMarkupTest extends TestCase
             'devBar/callPart.blade.php',
             'events/linkRow.blade.php',
             'hardware/tablet/sign.blade.php',
-            'kit/sketchParts.blade.php',
-            'kit/sketches/visitorHome.blade.php',
             'kit/tour.blade.php',
             'portal/classes/index.blade.php',
             'portal/payments/show.blade.php',
@@ -159,60 +163,19 @@ final class KitMarkupTest extends TestCase
             'portal/security/show.blade.php',
         ],
         'alert' => [],
+        'format' => [],
         'head' => [
-            'admin/certifications/find.blade.php',
-            'admin/courses/findInstructor.blade.php',
-            'admin/events/findInstructor.blade.php',
-            'admin/events/findRegistrant.blade.php',
-            'admin/instructorPay/payment.blade.php',
-            'admin/lists/findPerson.blade.php',
-            'admin/people/find.blade.php',
-            'admin/refused.blade.php',
-            'admin/reports/views.blade.php',
-            'confirm/again.blade.php',
-            'confirm/nothing.blade.php',
-            'confirm/sent.blade.php',
-            'confirm/unreachable.blade.php',
-            'confirmLink/elsewhere.blade.php',
-            'confirmLink/notWorking.blade.php',
-            'confirmLink/nothing.blade.php',
-            'confirmLink/opened.blade.php',
-            'confirmLink/refused.blade.php',
-            'confirmLink/sent.blade.php',
-            'devBar/callNotFound.blade.php',
-            'errors/404.blade.php',
-            'errors/419.blade.php',
-            'errors/4xx.blade.php',
-            'errors/5xx.blade.php',
-            'errors/busy.blade.php',
-            'errors/mayHaveGoneThrough.blade.php',
             'hardware/nothingToShow.blade.php',
             'hardware/tablet/class.blade.php',
             'hardware/tablet/sign.blade.php',
-            'kit/inPlaceGuests.blade.php',
             'kit/sketch.blade.php',
             'kit/sketches/badge.blade.php',
             'portal/badge/show.blade.php',
             'portal/classes/course.blade.php',
             'portal/home.blade.php',
-            'portal/refused.blade.php',
-            'portal/shell/offline.blade.php',
-            'portal/shell/updateBrowser.blade.php',
-            'portal/teaching/rosterChooser.blade.php',
             'public/events/members.blade.php',
             'public/events/show.blade.php',
             'public/home.blade.php',
-            'signIn/form.blade.php',
-            'signIn/links/emailedLink.blade.php',
-            'signIn/links/linkNotWorking.blade.php',
-            'signIn/links/linkSent.blade.php',
-            'signIn/links/newPassword.blade.php',
-            'signIn/links/reset.blade.php',
-            'signIn/nothingToFinish.blade.php',
-            'signIn/refused.blade.php',
-            'signIn/secondFactor/step.blade.php',
-            'signIn/secondFactor/stopped.blade.php',
-            'signIn/signOutNotFinished.blade.php',
         ],
         // A row of links that unfolds its own fields, a row of <x-repeater>: no list drops from it.
         'dropdown' => [
@@ -246,8 +209,6 @@ final class KitMarkupTest extends TestCase
             'portal/onboarding/person.blade.php',
             'portal/store/keep.blade.php',
             'portal/teaching/card.blade.php',
-            'portal/teaching/courseText.blade.php',
-            'portal/teaching/links.blade.php',
             'portal/teaching/rosterChooser.blade.php',
             'public/donate/show.blade.php',
             'public/join/plan.blade.php',
@@ -270,6 +231,7 @@ final class KitMarkupTest extends TestCase
         'field' => ['components/choices.blade.php', 'components/choose-file.blade.php', 'components/field.blade.php', 'components/list-bar.blade.php', 'components/list-bar/choices.blade.php', 'components/search-box.blade.php'],
         'badge' => ['components/status.blade.php'],
         'alert' => ['components/alert.blade.php', 'components/refusal.blade.php', 'components/notices.blade.php'],
+        'format' => [],
         'head' => [],
         'buttonPlace' => [],
         'dropdown' => ['components/confirm-action.blade.php', 'components/dropdown.blade.php', 'components/menu/group.blade.php'],
@@ -305,6 +267,9 @@ final class KitMarkupTest extends TestCase
     /** A view's includes, each by the view's dotted name. */
     private const string INCLUDES = '/@include(?:If|When|Unless)?\(\s*(?:[^\'"()]*,\s*)?[\'"]([\w.-]+)[\'"]/';
 
+    /** The formats a view may give `->format(`: the ones a machine reads, never words for a person. */
+    private const string MACHINE_FORMAT = '/^(?:\\\\?DateTimeInterface::ATOM|DATE_ATOM|\'Y-m-d\'|\'Y-m-d\\\\TH:i:s\\\\Z\')$/';
+
     /** The elements that hold nothing, and so never hold a button. */
     private const string VOID = '/^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/';
 
@@ -339,6 +304,10 @@ final class KitMarkupTest extends TestCase
                 <details><summary class="btn">More</summary><div class="dropdown-menu"><a class="dropdown-item" href="/">Duplicate</a></div></details>
             </x-layouts.admin>
             BLADE)]);
+        $handTitle = $this->walk([
+            'handTitle.blade.php' => '<x-layouts.admin title="People"><x-page-header title="People" /><h1 class="h2">People</h1></x-layouts.admin>',
+            'box.blade.php' => '<x-layouts.admin title="Find"><section class="mh-modal-page" data-mh-modal-body><x-modal-header title="Find a person" id="findTitle" /></section></x-layouts.admin>',
+        ]);
         $plainSummary = $this->walk(['bare.blade.php' => '<details><summary>Views<x-icon name="chevron-down" /></summary><div>{{ $list }}</div></details>']);
         $kit = $this->walk(['kit.blade.php' => ViewMarkup::withoutComments(<<<'BLADE'
             <x-layouts.admin title="People">
@@ -354,6 +323,14 @@ final class KitMarkupTest extends TestCase
         foreach (['notice', 'button', 'field', 'badge', 'alert', 'head', 'buttonPlace', 'dropdown'] as $rule) {
             $this->assertSame(['byHand.blade.php'], $byHand[$rule], "The view by hand breaks the rule {$rule}.");
         }
+        $formats = $this->walk([
+            'day.blade.php' => '<td>{{ $signedAt->setTimezone($zone)->format(\'j M Y\') }}</td>',
+            'count.blade.php' => '<td>{{ number_format($rows) }}</td>',
+            'machine.blade.php' => '<input type="hidden" name="shown" value="{{ $at->format(DATE_ATOM) }}"><td><x-moment :at="$at" /></td>',
+            'components/calendar/day.blade.php' => '<span>{{ $date->format(\'j\') }}</span>',
+        ]);
+        $this->assertSame(['day.blade.php', 'count.blade.php'], $formats['format'], 'A day or a number written by hand breaks the rule format; a machine\'s format and the kit\'s own components keep it.');
+        $this->assertSame(['handTitle.blade.php'], $handTitle['head'], 'A page that writes an h1 by hand breaks the rule head, whatever head it draws too; a box of the modal headed by <x-modal-header> keeps it.');
         $this->assertSame(['bare.blade.php'], $plainSummary['dropdown'], 'A menu written again with a bare summary breaks the rule dropdown by its chevron.');
         $this->assertSame(['button' => ['kit.blade.php']], array_filter($kit), 'A view of the kit breaks only the rule of the button it still draws by hand.');
     }
@@ -375,6 +352,7 @@ final class KitMarkupTest extends TestCase
                 'field' => false,
                 'badge' => false,
                 'alert' => false,
+                'format' => $this->formatsByHand($path, $blade),
                 'head' => false,
                 'buttonPlace' => false,
                 'dropdown' => preg_match('/(?<![\w-])dropdown-menu(?![\w-])/', $blade) === 1 && $path !== self::SEARCH_RESULTS,
@@ -382,12 +360,14 @@ final class KitMarkupTest extends TestCase
             $page = false;
             $formPage = false;
             $headed = false;
+            $handTitle = false;
             foreach ($tags as $tag) {
                 if ($tag['closing']) {
                     continue;
                 }
                 $page = $page || str_starts_with($tag['name'], 'x-layouts.');
-                $formPage = $formPage || $tag['name'] === 'x-modal-page';
+                $formPage = $formPage || in_array($tag['name'], ['x-modal-page', 'x-modal-header'], true);
+                $handTitle = $handTitle || $tag['name'] === 'h1';
                 $headed = $headed || in_array($tag['name'], ['x-page-header', 'x-record-head'], true);
                 $classes = ViewMarkup::classes($tag['attributes']);
                 $broken['notice'] = $broken['notice'] || ($tag['name'] !== 'x-refusal' && preg_match('/(?<![\w-])data-mh-notice(?![\w-])/', $tag['attributes']) === 1);
@@ -398,7 +378,7 @@ final class KitMarkupTest extends TestCase
                 $broken['dropdown'] = $broken['dropdown'] || ($tag['name'] === 'summary' && $this->isHandMenu($blade, $tag, $classes));
             }
             $page = $page && ! str_starts_with($path, 'components/');
-            $broken['head'] = $page && ! $formPage && ! $headed && ! $this->includesHead($blade, $views, 3);
+            $broken['head'] = $page && ($handTitle || (! $formPage && ! $headed && ! $this->includesHead($blade, $views, 3)));
             $broken['buttonPlace'] = $page && $this->buttonOutsideItsPlaces($tags);
             foreach ($broken as $rule => $breaks) {
                 if ($breaks && ! in_array($path, self::KIT[$rule], true)) {
@@ -408,6 +388,31 @@ final class KitMarkupTest extends TestCase
         }
 
         return $found;
+    }
+
+    /**
+     * Whether a view writes a moment, a day or a number in words by hand: a `->format(` outside the kit's
+     * components with a format no machine reads, or `number_format` anywhere.
+     *
+     * @param  string  $path  The view's path.
+     * @param  string  $blade  The view's source, its comments removed.
+     */
+    private function formatsByHand(string $path, string $blade): bool
+    {
+        if (preg_match('/(?<![\w$>])number_format\s*\(/', $blade) === 1) {
+            return true;
+        }
+        if (str_starts_with($path, 'components/')) {
+            return false;
+        }
+        preg_match_all('/->format\(\s*([^()]*?)\s*\)/', $blade, $formats);
+        foreach ($formats[1] as $format) {
+            if (preg_match(self::MACHINE_FORMAT, $format) !== 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

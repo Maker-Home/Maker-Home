@@ -67,7 +67,7 @@
                         @if ($changeable)
                             <td>
                                 <x-permitted-action :operation="$setOperation" label="Remove" testid="removeRequirement" small>
-                                    <x-confirm-action :id="'removeRequirement'.$loop->index" testid="removeRequirement" label="Remove" small :title="'Remove '.$requirement->certification->name.' from '.$place->name.'?'" confirm="Remove it" method="delete" :target="\App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES"
+                                    <x-confirm-action :id="'removeRequirement'.$loop->index" testid="removeRequirement" label="Remove" small :title="'Remove '.$requirement->certification->name.' from '.$place->name.'?'" confirm="Remove" method="delete" :target="\App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES"
                                                       :action="route($routes.'requirements.remove', ['placeId' => $place->id, 'certificationId' => $requirement->certification->id, ...$kept])"
                                                       :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Certifications\RemoveRequirement::FORM, $place->etag)">
                                         <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>

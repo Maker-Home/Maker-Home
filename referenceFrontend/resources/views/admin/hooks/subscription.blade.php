@@ -2,7 +2,7 @@
     One outgoing webhook subscription, a page that is its form (App\Http\Controllers\Admin\Hooks\ShowWebhookSubscription,
     INT-8, ADM-1, D317). Under its head (<x-record-head>, the part #subscriptionHead), which stays in view: the
     way back and stepping ($steps) and its URL; Save, which sends the form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff
-    where the person may not change it (changeWebhookSubscription); and More, which holds Remove the webhook, an
+    where the person may not change it (changeWebhookSubscription); and More, which holds Delete, an
     "are you sure" box that says what stops and carries the subscription's version tag as it was read, sent as
     a page of its own (page), since it goes on to where the page was opened from, or to the list; it is drawn
     disabled with the kit's sentence for a person who may not make its call. Every address of the page that
@@ -16,8 +16,9 @@
     as a page of its own, never in place; the page says so over the fields. It is one section, so the head draws
     no links: the fields (admin.hooks.hookChoices), open where $fieldsOpen; then when it was added, changed and
     last delivered to, as text, and the link to its deliveries (listWebhookDeliveries), drawn disabled with the kit's words for a
-    person who may not read them. After a refusal, said under the head, what was typed is put back, each field
-    the API names is marked, and the head starts with its changes not saved.
+    person who may not read them. After a refusal of the form ($refusal), said in the form under the head,
+    what was typed is put back, each field the API names is marked, and the head starts with its changes not
+    saved. A refusal of Delete is the page's notice (<x-notices>).
 --}}
 @use('App\Http\Controllers\Admin\Hooks\ShowWebhookSubscription')
 @use('App\Support\Admin\IntegrationWords')
@@ -27,7 +28,6 @@
     $hookNames = array_map(IntegrationWords::hookName(...), $subscription->hooks);
     $typed = old('address') !== null;
 @endphp
-<x-notices.from every-refusal />
 <x-layouts.admin :title="$subscription->address">
     <x-slot:scripts>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
@@ -35,8 +35,8 @@
     <x-record-head :title="$subscription->address" :steps="$steps" part="subscriptionHead" :form="ShowWebhookSubscription::FORM_ID" :save-why-off="$saveWhyOff"
                    :discard="route('admin.webhooks.show', ['webhookSubscriptionId' => $subscription->id, ...$kept])" :redraw="ShowWebhookSubscription::DETAILS" :changed="$typed">
         <x-slot:actions>
-            <x-permitted-action item operation="removeWebhookSubscription" label="Remove the webhook" testid="removeSubscription">
-                <x-confirm-action item id="removeSubscription" testid="removeSubscription" label="Remove the webhook" title="Remove this webhook?" confirm="Remove it" method="delete" page
+            <x-permitted-action item operation="removeWebhookSubscription" label="Delete" testid="removeSubscription">
+                <x-confirm-action item id="removeSubscription" testid="removeSubscription" label="Delete" title="Delete this webhook?" confirm="Delete" method="delete" page
                                   :action="route('admin.webhooks.remove', ['webhookSubscriptionId' => $subscription->id, ...$kept])"
                                   :etag="RecordTags::forForm(request(), null, $subscription->etag)">
                     <p class="mb-0">Nothing more is sent to {{ $subscription->address }}.</p>
@@ -56,6 +56,9 @@
                 @endif
                 <input type="hidden" name="drawn[address]" value="{{ $subscription->address }}">
                 <input type="hidden" name="drawn[hooks]" value="{{ implode(' ', $hookNames) }}">
+                @if ($refusal !== null)
+                    <div class="mh-record__refusal" data-testid="subscriptionRefused"><x-refusal :refusal="$refusal" /></div>
+                @endif
                 <x-record-section id="subscriptionSection" title="Webhook" card testid="sectionSubscription">
                     <fieldset @disabled(! $fieldsOpen) data-testid="subscriptionFields">
                         @if ($saveWhyOff !== null)

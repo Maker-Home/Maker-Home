@@ -64,7 +64,7 @@
         <x-slot:actions>
             <x-permitted-action item operation="deleteFeedbackReport" label="Delete" testid="deleteReport">
                 <x-confirm-action item id="deleteReport" testid="deleteReport" label="Delete" method="delete" page
-                                  title="Delete this report?" confirm="Delete the report"
+                                  title="Delete this report?" confirm="Delete"
                                   :action="route('admin.feedback.delete', ['feedbackReportId' => $report->id, ...$kept])"
                                   :etag="RecordTags::forForm(request(), ShowFeedbackReport::DELETE_FORM, $report->etag)">
                     <p class="text-secondary">The report, its screenshot and its recording are deleted for good.</p>
@@ -92,7 +92,7 @@
             <x-card title="Recording" id="reportVideoTitle" testid="reportVideo" :level="3">
                 @if ($report->video !== null)
                     <video src="{{ route('admin.feedback.file', ['feedbackReportId' => $report->id, 'part' => 'video']) }}" controls preload="metadata" class="w-100 border rounded" data-testid="reportVideoPlayer">The recording can't be played in this browser.</video>
-                    <p class="text-secondary small mt-2 mb-0">{{ FeedbackWords::bytes($report->video->sizeBytes) }}@if ($report->video->durationMs !== null), {{ number_format($report->video->durationMs / 1000, 1) }} seconds@endif@if (FeedbackWords::surface($report->video->surface) !== null). Shows: {{ FeedbackWords::surface($report->video->surface) }}@endif.</p>
+                    <p class="text-secondary small mt-2 mb-0">{{ FeedbackWords::bytes($report->video->sizeBytes) }}@if ($report->video->durationMs !== null), {{ \App\Support\Admin\SystemWords::number($report->video->durationMs / 1000, 1) }} seconds@endif@if (FeedbackWords::surface($report->video->surface) !== null). Shows: {{ FeedbackWords::surface($report->video->surface) }}@endif.</p>
                 @else
                     <p class="text-secondary mb-0" data-testid="noVideo">No recording was sent, or it was deleted some time after the report was closed.</p>
                 @endif

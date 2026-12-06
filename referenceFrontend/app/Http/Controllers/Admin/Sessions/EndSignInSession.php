@@ -58,14 +58,14 @@ final readonly class EndSignInSession
         $backTo = $this->urls->route('admin.sessions.index');
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->back($this->refusals->forPerson($token ?? SessionRefusals::unreadable(), 'readCurrentToken'), $request, $backTo);
+            return $this->answers->back($this->refusals->forPerson($token ?? SessionRefusals::unreadable(), 'readCurrentToken'), $request, $backTo, ShowSessions::endForm($signInSessionId));
         }
         if ($token->signInSessionId === $signInSessionId) {
             $this->badge->revokeNamedIn($request);
         }
         $ended = $this->api->endSignInSession($token->person->id, $signInSessionId);
         if ($ended instanceof Refusal) {
-            return $this->answers->actionRefused($ended, 'endSignInSession', ['personId' => $token->person->id, 'signInSessionId' => $signInSessionId], $request, $backTo);
+            return $this->answers->actionRefused($ended, 'endSignInSession', ['personId' => $token->person->id, 'signInSessionId' => $signInSessionId], $request, $backTo, ShowSessions::endForm($signInSessionId));
         }
         if ($token->signInSessionId === $signInSessionId) {
             $this->tokens->refused();

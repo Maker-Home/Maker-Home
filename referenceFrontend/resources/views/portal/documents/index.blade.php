@@ -6,19 +6,18 @@
       GET form that reloads the page with the term, and Clear search while a term is set.
     - Documents for you: the documents in the menu, a table that stacks on a phone, each title a link to its
       document, or for a document that is a link its address opening in a new tab with its host
-      (<x-external-link>), with when it last changed; Show more documents where the list has a next page.
+      (<x-external-link>), with when it last changed; the pager (<x-admin.pager>) under them.
     - A card for each course the person took ($courses, App\Http\Controllers\Portal\Documents\DocumentsForYou),
       each a <details> with the course's name, the first ShowDocuments::OPEN open, every one while a term is
       set: the course's documents, with Sign it beside one still to sign (portal.documents.carried), then
       each class's links under "From your class, {day}".
     - From your events: the links of the general events the person took, each under its name and day.
-    - Show older classes, where the person's registrations have a next page.
+    - The pager of the classes (<x-admin.pager>), where the person's registrations have a next page.
 
     With nothing at all it says so; with nothing for a term it says that. A refusal is drawn in the API's words.
     Each link of a pager carries the term and the other list's cursor.
 --}}
 @use('App\Http\Controllers\Portal\Documents\ShowDocuments')
-@use('App\Support\Admin\MembershipWords')
 @php
     $carried = array_filter([ShowDocuments::SEARCH_FIELD => $term, ShowDocuments::CURSOR_FIELD => $cursor, ShowDocuments::CLASSES_FIELD => $classesCursor], static fn (?string $value): bool => $value !== null && $value !== '');
     $nothing = $documents === [] && $courses === [] && $events === [] && $refused === null && $classesRefused === null;
@@ -50,16 +49,12 @@
                         @foreach ($documents as $heading)
                             <tr data-testid="pageLine">
                                 <td><x-external-link :title="$heading->title" :address="$heading->linkAddress" testid="pageLink"><a href="{{ route('portal.documents.show', ['documentId' => $heading->id]) }}">{{ $heading->title }}</a></x-external-link></td>
-                                <td>{{ MembershipWords::day($heading->changedAt->format('Y-m-d')) }}</td>
+                                <td><x-moment :at="$heading->changedAt" day /></td>
                             </tr>
                         @endforeach
                     </x-table>
                 @endif
-                @if ($nextCursor !== null)
-                    <div class="card-footer">
-                        <a href="{{ route('portal.documents', [...$carried, ShowDocuments::CURSOR_FIELD => $nextCursor]) }}" data-mh-target="{{ ShowDocuments::LIST }}" data-testid="morePages">Show more documents</a>
-                    </div>
-                @endif
+                <x-admin.pager :cursor="$nextCursor" :name="ShowDocuments::CURSOR_FIELD" :filters="array_keys($carried)" :target="ShowDocuments::LIST" label="Pages of the documents" footer />
             </x-card>
         @endif
 
@@ -89,8 +84,6 @@
         @if ($classesRefused !== null)
             <div class="mb-3" data-testid="classesRefused"><x-refusal :refusal="$classesRefused" /></div>
         @endif
-        @if ($olderCursor !== null)
-            <p><a href="{{ route('portal.documents', [...$carried, ShowDocuments::CLASSES_FIELD => $olderCursor]) }}" data-mh-target="{{ ShowDocuments::LIST }}" data-testid="olderClasses">Show older classes</a></p>
-        @endif
+        <x-admin.pager :cursor="$olderCursor" :name="ShowDocuments::CLASSES_FIELD" :filters="array_keys($carried)" :target="ShowDocuments::LIST" label="Pages of your classes" />
     </div>
 </x-layouts.portal>

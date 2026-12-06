@@ -16,7 +16,8 @@
     Under the keys, the Personal tokens section, the part personalTokensList: every person's personal
     token the caller is shown ($tokens, a page of them, or the refusal of the read), a page at a time by its
     own cursor, each with whose it is (a link to their page), what it may do in the words of $tokenWords,
-    and Revoke behind an "are you sure" box that acts in place and draws the section again. For a caller
+    and Revoke behind an "are you sure" box that acts in place and draws the section again, its refusal in a
+    line under its row, or the page's notice where the row is no longer on the page (every-refusal). For a caller
     without the permission to revoke sign-ins nothing was read ($tokens null), and the section says so.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
@@ -86,7 +87,7 @@
         @elseif ($tokens->items === [])
             <x-empty testid="noAllPersonalTokens">No personal tokens.</x-empty>
         @else
-            <x-table label="Personal tokens" :headings="['Person', 'Name', 'What it may do', 'Created', 'Last used', 'Expires', 'Revoke']" actions>
+            <x-table label="Personal tokens" :headings="['Owner', 'Name', 'What it may do', 'Created', 'Last used', 'Expires', 'Revoke']" actions>
                 @foreach ($tokens->items as $personalToken)
                     <tr>
                         <td><x-person-link :id="$personalToken->person->id" :name="$personalToken->person->name" /></td>
@@ -100,6 +101,11 @@
                             </x-confirm-action>
                         </td>
                     </tr>
+                    @if ($faults->refusalFor(\App\Http\Controllers\Admin\Keys\ListIntegrationKeys::revokeForm($personalToken->id)) !== null)
+                        <tr data-testid="revokeTokenRefused">
+                            <td colspan="7" data-label="Revoke">@include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Keys\ListIntegrationKeys::revokeForm($personalToken->id)])</td>
+                        </tr>
+                    @endif
                 @endforeach
             </x-table>
             <x-admin.pager target="personalTokensList" :list="$tokens" :cursor="$tokens->nextCursor" name="tokensCursor" label="Pages of the personal tokens" footer />

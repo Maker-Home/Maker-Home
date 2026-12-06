@@ -34,7 +34,7 @@
                     <td><code>{{ DocumentWords::mark($file->id, $file->name, $file->type) }}</code></td>
                     <td>
                         <x-permitted-action :when="$document->yours->mayChange" label="Remove" testid="removeFile" small>
-                            <x-confirm-action :id="'removeFile'.$loop->index" testid="removeFile" small :label="'Remove'" :title="'Remove '.$file->name.'?'" confirm="Remove it" method="delete" :target="\App\Http\Controllers\Admin\Documents\ShowDocument::FILES"
+                            <x-confirm-action :id="'removeFile'.$loop->index" testid="removeFile" small :label="'Remove'" :title="'Remove '.$file->name.'?'" confirm="Remove" method="delete" :target="\App\Http\Controllers\Admin\Documents\ShowDocument::FILES"
                                               :action="route('admin.documents.files.remove', ['documentId' => $document->id, 'fileId' => $file->id, ...$fromList])">
                                 <p class="mb-0">It can no longer be fetched from the document. The versions that held it keep it. Text that names it shows the mark as typed.</p>
                             </x-confirm-action>

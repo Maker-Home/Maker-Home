@@ -93,7 +93,7 @@ final readonly class ChangeWebhookSubscription
         $etag = RecordTags::sent($request);
         $typed = ['address' => $address, 'hooks' => $hookNames, RecordTags::FIELD => $etag ?? ''];
         if ($etag === null) {
-            return $this->answers->untagged('changeWebhookSubscription', $page, $typed);
+            return $this->answers->untagged('changeWebhookSubscription', $page, $typed, ShowWebhookSubscription::FORM_ID);
         }
         $body = self::changes($before, $address, $hookNames);
         if ($body === null) {
@@ -105,7 +105,10 @@ final readonly class ChangeWebhookSubscription
         // with: refused as changed since, while the subscription already has that address.
         if ($answer instanceof Refusal && $answer->error->code === RefusalCode::ChangedSinceRead->value
             && $address !== $before['address'] && $address === $current->address) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::ChangedSinceRead->value, self::SECRET_SHOWN), null, $page, []);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::ChangedSinceRead->value, self::SECRET_SHOWN), ShowWebhookSubscription::FORM_ID, $page, []);
+        }
+        if ($answer instanceof Refusal) {
+            return $this->answers->refused($answer, 'changeWebhookSubscription', $page, new ReauthenticationFor(['webhookSubscriptionId' => $webhookSubscriptionId], $request), $typed, ShowWebhookSubscription::FORM_ID);
         }
 
         return self::answer(

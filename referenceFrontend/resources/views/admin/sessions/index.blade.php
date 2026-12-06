@@ -10,13 +10,14 @@
     is a page of its own; making a token shows its secret once, so it is a page of its own too. Above the
     tokens and the form, a person who holds a role reads that a token does their admin work too, and the
     form's hint says what a token can and cannot do (API-18, PRM-14). Each token says what it can do, in
-    the words of $choices (App\Support\SignIn\TokenChoiceWords).
+    the words of $choices (App\Support\SignIn\TokenChoiceWords). A refused press is drawn beside its
+    control ($faults): a session's Sign out and a token's Revoke in a line under its row, inside the part it
+    redraws, and Create the token's in its form, with its field's words; Sign out everywhere's is the
+    page's notice (<x-notices>), since its box is gone once the page is drawn again, and so is a row's
+    whose row is no longer on the page (every-refusal).
 --}}
+@use('App\Http\Controllers\Admin\Sessions\ShowSessions')
 @inject('moments', 'App\Services\Admin\OrganizationTime')
-@php
-    $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
-    $refused = $refused instanceof \App\Support\Api\ShownRefusal ? $refused : null;
-@endphp
 <x-notices.from every-refusal />
 <x-layouts.admin title="Your sign-ins">
     <x-page-header title="Your sign-ins">Where you are signed in, and the personal access tokens you created.
@@ -50,6 +51,11 @@
                         @endif
                     </td>
                 </tr>
+                @if ($faults->refusalFor(ShowSessions::endForm($signInSession->id)) !== null)
+                    <tr data-testid="endSessionRefused">
+                        <td colspan="4" data-label="Sign out">@include('admin.shared.formRefusal', ['form' => ShowSessions::endForm($signInSession->id)])</td>
+                    </tr>
+                @endif
             @endforeach
         </x-table>
         <x-admin.pager target="sessionsList tokensList" :list="$sessions" :cursor="$sessions->nextCursor" label="Pages of your sign-ins" footer />
@@ -76,6 +82,11 @@
                                 </x-confirm-action>
                             </td>
                         </tr>
+                        @if ($faults->refusalFor(ShowSessions::revokeForm($personalToken->id)) !== null)
+                            <tr data-testid="revokeTokenRefused">
+                                <td colspan="6" data-label="Revoke">@include('admin.shared.formRefusal', ['form' => ShowSessions::revokeForm($personalToken->id)])</td>
+                            </tr>
+                        @endif
                     @endforeach
                 </x-table>
             @endif
@@ -84,7 +95,8 @@
         <x-card title="Create a personal access token" id="makeTokenTitle">
             <form method="post" action="{{ route('admin.sessions.makeToken') }}" novalidate data-mh-shown-once data-testid="makeTokenForm">
                 @csrf
-                <x-field id="tokenName" field="name" label="Name" width="medium" :value="old('name', '')" required maxlength="100" :error="$refused?->fields['name'] ?? null"
+                @include('admin.shared.formRefusal', ['form' => ShowSessions::TOKEN_FORM])
+                <x-field id="tokenName" field="name" label="Name" width="medium" :value="old('name', '')" required maxlength="100" :error="$faults->fieldFor(ShowSessions::TOKEN_FORM, 'name')"
                          hint="A personal access token lets your own scripts do anything you can do here, including paying and, if you hold a role, your admin work. It cannot change your password, sign-in email address or second factor, or make tokens or keys. Anyone who has it can do the same until it expires or you revoke it. Up to 100 characters." />
                 <p class="form-hint">You may be asked to confirm it is you. The token is shown once, on the next page.</p>
                 <x-button variant="primary">Create the token</x-button>

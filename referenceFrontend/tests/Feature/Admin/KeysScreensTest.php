@@ -170,7 +170,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/keys/'.A::id('door'));
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Unusual activity', 'Used from a new IP address', '203.0.113.7', '14 Jan 2030, 22:00 UTC', 'Used far more than usual', 'Sat 12 Jan 2030', '13 Jan 2030, 00:05 UTC']);
+        $page->assertSeeInOrder(['Unusual activity', 'Used from a new IP address', '203.0.113.7', '14 Jan 2030, 22:00 UTC', 'Used far more than usual', '12 Jan 2030', '13 Jan 2030, 00:05 UTC']);
         $this->get('/admin/keys/'.A::id('calm'))->assertSee('No unusual activity recently.');
     }
 

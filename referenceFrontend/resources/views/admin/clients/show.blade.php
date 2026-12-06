@@ -2,7 +2,7 @@
     One app, a registered client, a page that is its form (App\Http\Controllers\Admin\Clients\ShowClient, API-14,
     ADM-1, D317). Under its head (<x-record-head>, the part #clientHead), which stays in view: the way back and
     stepping ($steps), its name; Save, which sends the form, with Discard and "Unsaved changes", drawn disabled
-    with $saveWhyOff where the person may not change apps (changeClient); and More, which holds Remove the app,
+    with $saveWhyOff where the person may not change apps (changeClient); and More, which holds Delete,
     an "are you sure" box that says what stops, carries the app's version tag as it was read, says it may ask to
     confirm it is you, and is sent as a page of its own (page), since it goes on to where the page was opened
     from, or to the list of apps; it is drawn disabled with the kit's sentence for a person who may not make its
@@ -35,8 +35,8 @@
     <x-record-head :title="$client->name" :steps="$steps" part="clientHead" :form="ShowClient::FORM_ID" :save-why-off="$saveWhyOff"
                    :discard="route('admin.clients.show', ['clientId' => $client->id, ...$kept])" :redraw="ShowClient::DETAILS" :changed="$faults->form === $form">
         <x-slot:actions>
-            <x-permitted-action item operation="removeClient" label="Remove the app" testid="removeClient">
-                <x-confirm-action item id="removeClient" testid="removeClient" label="Remove the app" :title="'Remove '.$client->name.'?'" confirm="Remove" method="delete" page
+            <x-permitted-action item operation="removeClient" label="Delete" testid="removeClient">
+                <x-confirm-action item id="removeClient" testid="removeClient" label="Delete" :title="'Delete '.$client->name.'?'" confirm="Delete" method="delete" page
                                   :action="route('admin.clients.remove', ['clientId' => $client->id, ...$kept])"
                                   :etag="RecordTags::forForm(request(), null, $client->etag)">
                     <x-slot:fields>@isset($kept[ListAddress::FIELD])<input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">@endisset</x-slot:fields>

@@ -14,7 +14,6 @@
         $headings[] = $card->title;
     }
 @endphp
-<x-notices.from every-refusal />
 <x-layouts.admin title="Roles">
     <x-slot:scripts>
         <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>

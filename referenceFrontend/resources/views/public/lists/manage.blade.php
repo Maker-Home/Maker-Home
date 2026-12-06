@@ -29,7 +29,7 @@
                 <p class="text-secondary" data-testid="addressListsLeftAll">This address left every list. Tick one to get it again.</p>
             @endif
             @if ($subscriptions->lists === [])
-                <p class="mb-0" data-testid="addressListsNone">There are no lists for this address.</p>
+                <x-empty testid="addressListsNone">There are no lists for this address.</x-empty>
             @else
                 <form method="post" action="{{ route('lists.change', ['addressId' => $addressId], false) }}" data-mh-target="{{ \App\Http\Controllers\Public\Lists\ShowAddressSubscriptions::PART }}" data-testid="addressListsForm">
                     @csrf

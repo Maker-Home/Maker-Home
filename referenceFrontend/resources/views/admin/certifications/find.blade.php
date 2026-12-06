@@ -20,9 +20,7 @@
 @php($elsewhere = $maySearch ? null : "Open the person's page and grant it from their Certifications card.")
 <x-layouts.admin :title="'Grant '.$certification->name" width="reading">
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-stays data-mh-modal-title="{{ 'Grant '.$certification->name }}" data-mh-modal-title-id="findHolderTitle" aria-labelledby="findHolderTitle" data-testid="findHolderBody">
-        <header class="mh-modal__header">
-            <h1 class="mh-modal__title" id="findHolderTitle">Grant {{ $certification->name }}</h1>
-        </header>
+        <x-modal-header :title="'Grant '.$certification->name" id="findHolderTitle" />
         <x-card title="Find a person" id="findTitle">
             <form method="get" action="{{ route('admin.certifications.holders.find', ['certificationId' => $certification->id]) }}" role="search" aria-label="Find a person" data-mh-target="findResults">
                 <x-field field="find" :name="FindCertificationHolder::FIND" id="find" label="Name or email" type="search" width="long" :value="$find ?? ''" :disabled="! $maySearch" :hint="$elsewhere !== null ? NoPermission::WORDS.' '.$elsewhere : null" autocomplete="off" testid="findPerson">

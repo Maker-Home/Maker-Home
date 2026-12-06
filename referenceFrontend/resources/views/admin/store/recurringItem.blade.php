@@ -78,7 +78,7 @@
         <div id="recurringFacts" data-mh-part>
             <x-record-section id="recurringSection" title="Recurring item" card testid="recurringItem">
                 <dl class="row mb-0">
-                    <dt class="col-5">Person</dt>
+                    <dt class="col-5">Holder</dt>
                     <dd class="col-7"><x-person-link :id="$holding->holder->id" :name="$holding->holder->name" /></dd>
                     @if ($holding->payer !== null && $holding->payer->id !== $holding->holder->id)
                         <dt class="col-5">Paid for by</dt>

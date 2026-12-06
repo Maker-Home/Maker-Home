@@ -54,11 +54,11 @@ final readonly class MakePersonalToken
         $backTo = $this->urls->route('admin.sessions.index');
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->back($this->refusals->forPerson($token ?? SessionRefusals::unreadable(), 'readCurrentToken'), $request, $backTo);
+            return $this->answers->back($this->refusals->forPerson($token ?? SessionRefusals::unreadable(), 'readCurrentToken'), $request, $backTo, ShowSessions::TOKEN_FORM);
         }
         $made = $this->api->makePersonalToken($token->person->id, new MakePersonalTokenRequest(FormInput::text($request, 'name')));
         if ($made instanceof Refusal) {
-            return $this->answers->actionRefused($made, 'makePersonalToken', ['personId' => $token->person->id], $request, $backTo);
+            return $this->answers->actionRefused($made, 'makePersonalToken', ['personId' => $token->person->id], $request, $backTo, ShowSessions::TOKEN_FORM);
         }
 
         return new Response($this->views->make('admin.sessions.made', ['made' => $made])->render(), 201);

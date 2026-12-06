@@ -27,9 +27,7 @@
     @if ($phone === null)
         <section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="{{ ShowTextConsentForm::TITLE }}" data-mh-modal-title-id="textConsentTitle" aria-labelledby="textConsentTitle">
             <x-notices />
-            <header class="mh-modal__header">
-                <h1 class="mh-modal__title" id="textConsentTitle">{{ ShowTextConsentForm::TITLE }}</h1>
-            </header>
+            <x-modal-header :title="ShowTextConsentForm::TITLE" id="textConsentTitle" />
             <p data-testid="textConsentNoPhone">Texts go to your own phone number, and there is none on your profile. Add one there, then come back here.</p>
             <footer class="mh-modal__actions">
                 <x-button variant="link" :href="$back" data-mh-modal-close>Cancel</x-button>
@@ -42,9 +40,7 @@
         @endphp
         <section class="mh-modal-page" data-mh-modal-body data-mh-modal-stays data-mh-modal-title="{{ ShowTextConsentForm::TITLE }}" data-mh-modal-title-id="textConsentTitle" aria-labelledby="textConsentTitle" data-testid="textConsentStart">
             <x-notices />
-            <header class="mh-modal__header">
-                <h1 class="mh-modal__title" id="textConsentTitle">{{ ShowTextConsentForm::TITLE }}</h1>
-            </header>
+            <x-modal-header :title="ShowTextConsentForm::TITLE" id="textConsentTitle" />
             @if ($refusal !== null)
                 <div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">
                     <x-refusal :refusal="$refusal" />
@@ -69,10 +65,9 @@
         @endphp
         <section class="mh-modal-page" data-mh-modal-body data-mh-modal-stays data-mh-modal-title="Confirm your phone number" data-mh-modal-title-id="phoneCodeTitle" aria-labelledby="phoneCodeTitle" data-testid="textConsentCode">
             <x-notices />
-            <header class="mh-modal__header">
-                <h1 class="mh-modal__title" id="phoneCodeTitle">Confirm your phone number</h1>
+            <x-modal-header title="Confirm your phone number" id="phoneCodeTitle">
                 <p class="mh-modal__line" data-testid="phoneCodeSentTo">We texted a code to {{ $textedTo }}.</p>
-            </header>
+            </x-modal-header>
             @if ($refusal !== null)
                 <div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">
                     <x-refusal :refusal="$refusal" />

@@ -119,7 +119,7 @@
                         <x-button variant="primary">Replace the card</x-button>
                     </form>
                     <x-confirm-action id="removeMethod" testid="removeMethod" label="Remove the card" title="Remove your saved card?"
-                                      confirm="Remove the card" :action="route('portal.payments.removeMethod', ['paymentMethodId' => $method->id])" method="delete" :target="\App\Http\Controllers\Portal\Payments\ShowPayments::METHOD">
+                                      confirm="Remove" :action="route('portal.payments.removeMethod', ['paymentMethodId' => $method->id])" method="delete" :target="\App\Http\Controllers\Portal\Payments\ShowPayments::METHOD">
                         <p class="mb-0">Renewals will no longer be charged to it. You then pay each one here when it falls due.</p>
                     </x-confirm-action>
                 </div>

@@ -26,26 +26,19 @@
         <div class="col-12 col-lg-7">
             <section class="card" aria-labelledby="certificationChangeTitle" data-testid="certificationChange">
                 <div class="card-header"><h2 class="card-title" id="certificationChangeTitle">What changes</h2></div>
-                <div class="table-responsive" tabindex="0" role="region" aria-label="The change, which scrolls sideways on a narrow screen">
-                    <table class="table card-table table-vcenter">
-                        <thead>
-                            <tr><th scope="col">What</th><th scope="col">Now</th><th scope="col">After saving</th></tr>
-                        </thead>
-                        <tbody>
-                            <tr @if ($after !== $certification->name) data-testid="changedName" @endif>
-                                <th scope="row">Name</th>
-                                <td>{{ $certification->name }}</td>
-                                <td>{{ $after }} @if ($after !== $certification->name) <x-status tone="warning">Changed</x-status>@endif</td>
-                            </tr>
-                            @php($reachChanged = ($certification->permissionsWithin?->value ?? null) !== $carried->within->value)
-                            <tr @if ($reachChanged) data-testid="changedWithin" @endif>
-                                <th scope="row">Within</th>
-                                <td>{{ $within($certification->permissionsWithin) }}</td>
-                                <td>{{ $within($carried->within) }} @if ($reachChanged) <x-status tone="warning">Changed</x-status>@endif</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <x-table label="The change" :headings="['What', 'Now', 'After saving']">
+                    <tr @if ($after !== $certification->name) data-testid="changedName" @endif>
+                        <th scope="row">Name</th>
+                        <td>{{ $certification->name }}</td>
+                        <td>{{ $after }} @if ($after !== $certification->name) <x-status tone="warning">Changed</x-status>@endif</td>
+                    </tr>
+                    @php($reachChanged = ($certification->permissionsWithin?->value ?? null) !== $carried->within->value)
+                    <tr @if ($reachChanged) data-testid="changedWithin" @endif>
+                        <th scope="row">Within</th>
+                        <td>{{ $within($certification->permissionsWithin) }}</td>
+                        <td>{{ $within($carried->within) }} @if ($reachChanged) <x-status tone="warning">Changed</x-status>@endif</td>
+                    </tr>
+                </x-table>
                 <div class="card-body" data-testid="certificationPermissionsPreview">
                     <h3 class="h4 visually-hidden">Permissions</h3>
                     @include('admin.roles.permissionsChange', ['grid' => $grid, 'gained' => $preview->gained, 'lost' => $preview->lost])

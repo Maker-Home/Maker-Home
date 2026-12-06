@@ -110,7 +110,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($review);
         $review->assertSee('data-testid="roleNeedsStopping">2 holders would stop now: Sample Holder, Another Holder.</p>', false);
         $html = (string) preg_replace('/\s+/', ' ', (string) $review->getContent());
-        $this->assertStringContainsString('<th scope="row">Needs</th> <td>Laser cutter</td> <td>Laser cutter, Wood shop <span class="badge bg-warning-lt">Changed</span></td>', $html);
+        $this->assertStringContainsString('<th scope="row" data-label="What">Needs</th> <td data-label="Now">Laser cutter</td> <td data-label="After saving">Laser cutter, Wood shop <span class="badge bg-warning-lt">Changed</span></td>', $html);
         $this->assertStringContainsString('<input type="hidden" name="needsCertifications[1]" value="'.A::id('wood').'">', $html);
         $this->assertSame(['needsCertifications' => [A::id('laser'), A::id('wood')]], $this->api->callsTo('POST', '/api/v1/roles/'.$roleId.'/previewNeeds')[0]['body']);
 

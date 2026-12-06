@@ -42,7 +42,7 @@
     $chosen = $announcement->websiteVisibility instanceof AnnouncementWebsiteVisibility ? $announcement->websiteVisibility->value : $announcement->websiteVisibility;
     $website = $faults->form === $form ? old(AnnouncementInput::WEBSITE, $chosen) : $chosen;
     $postedBy = AnnouncementWords::postedBy($announcement);
-    $count = static fn (?int $figure): string => $figure === null ? '—' : number_format($figure);
+    $count = static fn (?int $figure): string => $figure === null ? '—' : \App\Support\Admin\SystemWords::number($figure);
     $persistent = $announcement->persistentPlaces ?? [];
 @endphp
 <x-layouts.admin :title="$title">

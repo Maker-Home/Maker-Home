@@ -96,6 +96,9 @@ final readonly class ListGivenRoles
     /** The part Save the list redraws in place (public/assets/parts.js): the card of who has a shell on the server. */
     public const string SHELL = 'shellAccess';
 
+    /** The form of who has command-line access, whose refusal it draws at its top. */
+    public const string SHELL_FORM = 'shellAccessForm';
+
     /** The query fields of the other cards' pages, which the list's reader does not read and a mended address keeps. */
     private const array CARD_CURSORS = [self::READING_KEYS_CURSOR, self::OUTLIVING_KEYS_CURSOR, self::CERTIFICATION_HOLDINGS_CURSOR, self::STOPPED_CURSOR];
 

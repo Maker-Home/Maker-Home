@@ -41,7 +41,7 @@
                    :discard="route('admin.profileFields.show', ['profileFieldKey' => $field->key, ...$kept])" :redraw="ShowProfileField::DETAILS" :changed="$faults->form === $form">
         <x-slot:actions>
             <x-permitted-action item operation="retireProfileField" label="Delete" testid="retireProfileField">
-                <x-confirm-action item id="retireProfileField" testid="retireProfileField" label="Delete" :title="'Delete '.$field->name.'?'" confirm="Delete the field" method="delete" page
+                <x-confirm-action item id="retireProfileField" testid="retireProfileField" label="Delete" :title="'Delete '.$field->name.'?'" confirm="Delete" method="delete" page
                                   :action="route('admin.profileFields.retire', ['profileFieldKey' => $field->key, ...$kept])"
                                   :etag="RecordTags::forForm(request(), RetireProfileField::FORM, $field->etag)">
                     <x-slot:fields>

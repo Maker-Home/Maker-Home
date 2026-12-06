@@ -23,7 +23,7 @@
                                 <dt class="col-5">Phone</dt><dd class="col-7">{{ $record->phone ?? '—' }}</dd>
                             @endif
                             @if ($record->dateOfBirth !== null)
-                                <dt class="col-5">Date of birth</dt><dd class="col-7">{{ \DateTimeImmutable::createFromFormat('!Y-m-d', $record->dateOfBirth)?->format('j M Y') ?? $record->dateOfBirth }}</dd>
+                                <dt class="col-5">Date of birth</dt><dd class="col-7">{{ \App\Support\Admin\MembershipWords::day($record->dateOfBirth) }}</dd>
                             @endif
                             @if ($record->secondFactorSetUp !== null)
                                 <dt class="col-5">Sign-in email</dt><dd class="col-7">{{ $record->signInAddress ?? 'None' }}</dd>

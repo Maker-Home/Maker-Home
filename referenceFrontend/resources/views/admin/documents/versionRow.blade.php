@@ -31,7 +31,7 @@
     @endif
     <td>
         <x-permitted-action :when="$document->yours->mayDeleteVersions && $deleteWhyOff === null" label="Delete" testid="deleteVersion" small :words="$deleteWhyOff ?? NoPermission::WORDS">
-            <x-confirm-action :id="'deleteVersion'.$version->number" testid="deleteVersion" small label="Delete" :title="'Delete version '.$version->number.'?'" confirm="Delete it" method="delete" :target="\App\Http\Controllers\Admin\Documents\ShowDocument::VERSIONS"
+            <x-confirm-action :id="'deleteVersion'.$version->number" testid="deleteVersion" small label="Delete" :title="'Delete version '.$version->number.'?'" confirm="Delete" method="delete" :target="\App\Http\Controllers\Admin\Documents\ShowDocument::VERSIONS"
                               :action="route('admin.documents.versions.delete', ['documentId' => $document->id, 'versionNumber' => $version->number, ...$fromList])">
                 <p class="mb-0">Nobody has signed it, and it is not the current version. It is removed with the files only it held. The other versions keep their numbers.</p>
             </x-confirm-action>

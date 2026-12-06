@@ -5,11 +5,11 @@
     fits. Nothing here is drawn from the API.
 --}}
 <x-layouts.portal title="Offline" :offline="true">
+    <x-page-header title="Your membership" title-id="offlineTitle" />
     <x-alert tone="warning" data-testid="offlineBanner">
         You are offline. This is what was kept on this phone at your last visit. Anything that needs the network waits until you are back online.
     </x-alert>
     <section class="card" aria-labelledby="offlineTitle" data-mh-offline data-testid="offlineShell">
-        <div class="card-header"><h1 class="card-title h2" id="offlineTitle">Your membership</h1></div>
         <div class="card-body">
             <div data-field="kept" hidden>
                 <p class="h3" data-field="name"></p>

@@ -554,7 +554,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Storage bin', 'Item · $5.00 a month, $50.00 a year · Offered', 'A tote on the rack.', 'Add a unit'], false);
         $page->assertSeeInOrder(['Units', 'data-testid="unitNumber">14<', 'Rack B', 'data-testid="unitStatus">To clear<', 'data-testid="unitClearBy"', '>'.MembershipWords::day(S::day('+25 days')).'<', 'data-testid="unitHolder">Sample Member<',
             'data-testid="unitNumber">15<', 'data-testid="unitStatus">Free<', 'data-testid="unitNumber">9<', 'data-testid="unitStatus">Out of use<'], false);
-        $page->assertSeeInOrder(['Recurring', 'Person', 'Unit', 'Amount', 'Term', 'Status', 'Paid through',
+        $page->assertSeeInOrder(['Recurring', 'Holder', 'Unit', 'Amount', 'Term', 'Status', 'Paid through',
             'Earlier Holder', 'Ended', 'Sample Member', '14, Rack B', '$50.00', 'Yearly', 'Active', MembershipWords::day(S::day('+16 days'))]);
         $page->assertSee('href="http://localhost/admin/store/recurring/'.A::id('holding').'?from='.rawurlencode('/admin/store/'.$toteId).'" data-testid="openRecurring"', false);
         $page->assertSeeInOrder(['Waitlist', 'Position', 'Person', 'Status', 'Joined', 'First Waiting', 'Waiting', 'Second Offered', 'Offered']);
@@ -762,7 +762,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         self::assertStoreWords($page);
-        $page->assertSeeInOrder(['Storage bin: Sample Member', 'Active', 'End', 'Recurring item', 'Person', 'Sample Member', 'Paid for by', 'Paying Member', 'Amount', '$5.00', 'Term', 'Monthly', 'Unit', '14, Rack B', 'Status', 'Active',
+        $page->assertSeeInOrder(['Storage bin: Sample Member', 'Active', 'End', 'Recurring item', 'Holder', 'Sample Member', 'Paid for by', 'Paying Member', 'Amount', '$5.00', 'Term', 'Monthly', 'Unit', '14, Rack B', 'Status', 'Active',
             'Given without charge', 'A thank you for the open house.']);
         $this->assertStringNotContainsString('data-testid="save"', InPlace::part((string) $page->getContent(), 'recurringHead'), 'It has no field, so no Save: End stands where Save would.');
         $page->assertSee('href="http://localhost/admin/store/'.A::id('tote').'"', false)->assertDontSee('data-testid="confirmEmpty"', false);

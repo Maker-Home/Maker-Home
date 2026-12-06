@@ -376,20 +376,6 @@ final readonly class MemberSide
     }
 
     /**
-     * What the last press did, as the side draws it: null where it would only repeat the sentence the side
-     * draws, or say the person is registered where the side holds their registration: once it is
-     * confirmed the panel's mark says so, and while its payment goes through they are not registered yet.
-     */
-    public function shownDone(): ?string
-    {
-        if ($this->done === null || ($this->registered() && $this->done === RegisterForEvent::DONE) || $this->done === $this->sentence()) {
-            return null;
-        }
-
-        return $this->done;
-    }
-
-    /**
      * The server's words under the disabled "Register" of a person a block holds for: null where the side
      * is not blocked, or where the refusal of the last press, drawn at the top of the side, says the same.
      */

@@ -100,7 +100,7 @@ final class RolePageTest extends AdminScreenTestCase
 
         self::assertAdminPage($review);
         $html = (string) preg_replace('/\s+/', ' ', (string) $review->getContent());
-        $this->assertStringContainsString('<td>Employee</td> <td>Front of house <span class="badge bg-warning-lt">Changed</span></td>', $html);
+        $this->assertStringContainsString('<td data-label="Now">Employee</td> <td data-label="After saving">Front of house <span class="badge bg-warning-lt">Changed</span></td>', $html);
         $review->assertSeeInOrder(['data-testid="permissionsGained"', 'data-testid="permissionsGainedArea-events"', A::permission('events.event.publish')['words'], A::permission('events.event.cancel')['words']], false);
         $review->assertSeeInOrder(['data-testid="permissionsLost"', 'data-testid="permissionsLostArea-members"', A::permission('members.secondFactor.reset')['words']], false);
         preg_match('#data-testid="permissionsGained">(.*?)</section>#s', $html, $gained);
@@ -340,9 +340,9 @@ final class RolePageTest extends AdminScreenTestCase
         $this->assertIsArray($body['permissions'] ?? null);
         $this->assertSame($listed, self::sorted($body['permissions']), 'What is sent is the role as it stood with what the review listed as added and taken away.');
         $this->assertSame('Front of house', $body['name'] ?? null);
-        $this->assertMatchesRegularExpression('#<th scope="row">Name</th>\s*<td>Employee</td>\s*<td>Front of house #', $review, 'The name sent is the review\'s After saving.');
+        $this->assertMatchesRegularExpression('#<th scope="row" data-label="What">Name</th>\s*<td data-label="Now">Employee</td>\s*<td data-label="After saving">Front of house #', $review, 'The name sent is the review\'s After saving.');
         $this->assertSame([A::id('laser')], $body['needsCertifications'] ?? null);
-        $this->assertMatchesRegularExpression('#<th scope="row">Needs</th>\s*<td>Laser cutter</td>\s*<td>Laser cutter #', $review, 'What it needs sent is the review\'s After saving.');
+        $this->assertMatchesRegularExpression('#<th scope="row" data-label="What">Needs</th>\s*<td data-label="Now">Laser cutter</td>\s*<td data-label="After saving">Laser cutter #', $review, 'What it needs sent is the review\'s After saving.');
         $this->assertSame(self::TAG, $sent[0]['headers']['If-Match'] ?? null, 'With the tag the page was drawn with.');
 
         // The review's list is what the person reads, and its Save sends the fields it carries: a person who

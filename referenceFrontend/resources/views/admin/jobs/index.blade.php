@@ -1,13 +1,13 @@
 {{--
     The schedule of tasks (App\Http\Controllers\Admin\Jobs\ListScheduledJobs): every built-in task and
     every task a person scheduled, each by its name in words, when it runs in words (a built-in task's as
-    it is declared, a scheduled task's by its schedule), its options where it has any, and its last run and last success. A task a person scheduled is taken off the schedule
+    it is declared, a scheduled task's by its schedule), its options where it has any, and its last run and last success. A task a person scheduled is deleted from the schedule
     behind an "are you sure" that names it, drawn disabled, with the kit's sentence, where the person
-    may not remove it. On a phone each row is a block.
+    may not delete it. On a phone each row is a block.
 
-    Remove acts in place (public/assets/parts.js): it carries the schedule's page and redraws the schedule
+    Delete acts in place (public/assets/parts.js): it carries the schedule's page and redraws the schedule
     (ListScheduledJobs::LIST). What it left is said by the page's notice (<x-notices>); its refusal is drawn beside the
-    task's Remove ($rowRefusal, for $refusedFor), or by the page's notice where the task is not on this
+    task's Delete ($rowRefusal, for $refusedFor), or by the page's notice where the task is not on this
     page.
 --}}
 @use('App\Http\Controllers\Admin\Jobs\ListScheduledJobs')
@@ -59,8 +59,8 @@
                                 <div class="btn-list flex-nowrap">
                                     <x-button small :href="route('admin.jobs.runs', $job->id === null ? ['job' => $job->job] : ['scheduledJobId' => $job->id])" :of="'of '.($jobName)">Runs</x-button>
                                     @if ($job->id !== null)
-                                        <x-permitted-action operation="removeScheduledJob" label="Remove" :testid="'remove-'.$job->id" small>
-                                            <x-confirm-action :id="'remove-'.$job->id" :testid="'remove-'.$job->id" :label="'Remove'" :title="'Remove '.$jobName.' from the schedule?'" confirm="Remove" small
+                                        <x-permitted-action operation="removeScheduledJob" label="Delete" :testid="'remove-'.$job->id" small>
+                                            <x-confirm-action :id="'remove-'.$job->id" :testid="'remove-'.$job->id" label="Delete" :title="'Delete '.$jobName.' from the schedule?'" confirm="Delete" small
                                                               :action="route('admin.jobs.remove', ['scheduledJobId' => $job->id])" :target="\App\Http\Controllers\Admin\Jobs\ListScheduledJobs::LIST"
                                                               :etag="$refusedFor === $job->id ? \App\Support\Admin\RecordTags::forForm(request(), null, $job->etag) : $job->etag">
                                                 <x-slot:fields>@if ($cursor !== null)<input type="hidden" name="{{ ListScheduledJobs::CURSOR }}" value="{{ $cursor }}">@endif</x-slot:fields>
@@ -73,7 +73,7 @@
                         </tr>
                         @if ($job->id !== null && $refusedFor === $job->id && $rowRefusal !== null)
                             <tr data-testid="removeRefused">
-                                <td colspan="6" data-label="Remove"><x-refusal :refusal="$rowRefusal" /></td>
+                                <td colspan="6" data-label="Delete"><x-refusal :refusal="$rowRefusal" /></td>
                             </tr>
                         @endif
                     @endforeach

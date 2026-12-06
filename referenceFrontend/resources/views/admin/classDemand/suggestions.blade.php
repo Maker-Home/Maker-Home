@@ -22,7 +22,7 @@
                 @if ($listed->items === [])
                     <x-empty icon="inbox" testid="noSuggestions">{{ $filtered ? 'No suggestion is in this list.' : 'No suggestions yet.' }}</x-empty>
                 @else
-                    <x-table label="Suggestions" :headings="['Name', 'Description', 'Person', 'Days', 'Times', 'Since', 'Actions']" actions>
+                    <x-table label="Suggestions" :headings="['Name', 'Description', 'Suggested by', 'Days', 'Times', 'Since', 'Actions']" actions>
                         @foreach ($listed->items as $asked)
                             <tr data-testid="suggestionRow">
                                 <td>{{ $asked->suggestion?->name }}</td>

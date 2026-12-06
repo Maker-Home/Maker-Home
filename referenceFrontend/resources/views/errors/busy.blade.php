@@ -6,9 +6,7 @@
     which only the request that holds the session may renew.
 --}}
 <x-layouts.public title="Try again" :site-name="\App\Services\Admin\OrganizationTime::NO_NAME">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Try again</h1>
-    </div>
+    <x-page-header title="Try again" />
     <div class="card" data-testid="busy">
         <div class="card-body">
             <p class="mb-0">Another page you opened in this browser was still being answered, so nothing was done here. Wait a moment and try again.</p>

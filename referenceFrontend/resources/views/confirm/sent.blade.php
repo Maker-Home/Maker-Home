@@ -6,9 +6,7 @@
 --}}
 @php($face = \App\Support\Admin\Face::of(request()->getPathInfo()))
 <x-layouts.face :face="$face" title="Already sent">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Already sent</h1>
-    </div>
+    <x-page-header title="Already sent" />
     <div class="card" data-testid="alreadySent">
         <div class="card-body">
             <p>What you asked was sent when Confirm was first pressed, and nothing was sent again. If it created a key, a token or a secret that you did not see, it cannot be shown again: replace it, and the new one is shown.</p>

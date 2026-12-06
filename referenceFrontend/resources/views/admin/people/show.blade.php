@@ -71,7 +71,7 @@
 @use('App\Support\Admin\RecordTags')
 @use('App\Support\Admin\IdempotencyKeys')
 @php
-    $paidThrough = $person->paidThrough === null ? null : (\DateTimeImmutable::createFromFormat('!Y-m-d', $person->paidThrough)?->format('j M Y') ?? $person->paidThrough);
+    $paidThrough = $person->paidThrough === null ? null : \App\Support\Admin\MembershipWords::day($person->paidThrough);
     $standing = $person->standing instanceof \BackedEnum ? (\App\ApiClient\Standing::tryFrom((string) $person->standing->value) ?? (string) $person->standing->value) : $person->standing;
     $tone = $person->suspended === true ? \App\Enums\Tone::Danger : ($standing !== null ? \App\Support\Admin\MembershipWords::standingTone($standing) : \App\Enums\Tone::Neutral);
     $pagedParts = ShowPerson::PAGED;

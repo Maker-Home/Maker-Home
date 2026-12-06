@@ -688,7 +688,7 @@ final class ProfileTest extends PortalTestCase
 
         $page = $this->get('/portal/profile')->assertOk();
 
-        $page->assertSee('Student, until 14 Jun 2099')->assertSee('Student, ended 15 Jan 2030')->assertDontSee('Recorded by');
+        $page->assertSee('Student, until 14 Jun 2099')->assertSee('Student, ended <time datetime="2030-01-15T12:00:00Z" title="15 Jan 2030, 12:00 UTC">15 Jan 2030</time>', false)->assertDontSee('Recorded by');
     }
 
     public function test_the_profile_says_when_none_is_held(): void

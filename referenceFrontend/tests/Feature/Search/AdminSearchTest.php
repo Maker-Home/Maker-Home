@@ -449,7 +449,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         self::assertAdminPage($first);
         $this->assertSame(['Events'], self::texts($first, '[data-testid="searchGroup"] .card-title'));
         $first->assertSee('href="http://localhost/admin/events/'.A::id('first').'?from=', false);
-        $first->assertSee('<li class="page-item disabled"><span class="page-link">Previous</span></li>', false);
+        $first->assertSee('<li class="page-item disabled"><span class="page-link">Previous page</span></li>', false);
         $first->assertSee('href="http://localhost/admin/search/events?search=night&amp;cursor=pageTwo&amp;before%5B0%5D=" rel="next"', false);
         $first->assertSee('href="http://localhost/admin/search?search=night"', false);
         $this->assertSame(['search' => 'night', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', $path)[0]['query']);
@@ -464,8 +464,8 @@ final class AdminSearchTest extends AdminScreenTestCase
         $third = $this->get('/admin/search/events?search=night&cursor=pageThree&before[0]=&before[1]=pageTwo');
 
         $third->assertSee('href="http://localhost/admin/search/events?search=night&amp;cursor=pageTwo&amp;before%5B0%5D=" rel="prev"', false);
-        $third->assertSee('<li class="page-item disabled"><span class="page-link">Next</span></li>', false);
-        $first->assertSeeInOrder(['data-testid="listTotal">248+ total</span>', 'data-testid="searchPages"'], false);
+        $third->assertSee('<li class="page-item disabled"><span class="page-link">Next page</span></li>', false);
+        $first->assertSeeInOrder(['data-testid="listTotal">248+ total</span>', 'data-testid="cursorPages"'], false);
         $second->assertSee('data-testid="listTotal">248+ total</span>', false);
         $third->assertDontSee('listTotal', false);
     }
@@ -478,7 +478,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page = $this->get('/admin/search/people?search=alex');
 
         self::assertAdminPage($page);
-        $page->assertSee(self::NOT_WORKING)->assertDontSee('data-testid="searchPages"', false);
+        $page->assertSee(self::NOT_WORKING)->assertDontSee('data-testid="cursorPages"', false);
     }
 
     public function test_see_all_with_words_too_short_goes_back_to_the_results_page_and_an_unknown_group_is_not_found(): void

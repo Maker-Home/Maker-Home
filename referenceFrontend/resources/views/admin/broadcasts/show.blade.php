@@ -50,7 +50,7 @@
     $cancellable = $status === BroadcastStatus::Scheduled || $status === BroadcastStatus::Sending;
     $started = BroadcastWords::started($broadcast);
     $waiting = array_sum(array_map(static fn (\App\ApiClient\BroadcastChannelResults $row): int => $row->waiting, $broadcast->results));
-    $count = static fn (?int $figure): string => $figure === null ? '—' : number_format($figure);
+    $count = static fn (?int $figure): string => $figure === null ? '—' : \App\Support\Admin\SystemWords::number($figure);
     $sections = ['broadcastMessageSection' => 'Message', 'broadcastSendToSection' => 'Send to'];
     if ($preview !== null) {
         $sections['broadcastPreviewSection'] = 'Preview';
@@ -173,7 +173,7 @@
                     @forelse ($preview as $message)
                         <section class="mb-3" data-testid="previewMessage">
                             <h3 class="h4 mb-1">{{ BroadcastWords::channel($message['channel']) }}</h3>
-                            <p class="text-secondary mb-2" data-testid="previewGoesTo">Goes to {{ number_format($message['recipients']) }} now</p>
+                            <p class="text-secondary mb-2" data-testid="previewGoesTo">Goes to {{ \App\Support\Admin\SystemWords::number($message['recipients']) }} now</p>
                             @if ($message['subject'] !== null)
                                 <p class="mb-1"><strong>{{ $message['subject'] }}</strong></p>
                             @endif
@@ -194,7 +194,7 @@
             @if ($started)
                 <x-record-section id="broadcastResultsSection" title="Results" card testid="results">
                     @if ($waiting > 0)
-                        <p data-testid="waiting">Waiting: {{ number_format($waiting) }}</p>
+                        <p data-testid="waiting">Waiting: {{ \App\Support\Admin\SystemWords::number($waiting) }}</p>
                     @endif
                     <x-table label="Results" :headings="['Channel', 'Recipients', 'Sent', 'Delivered', 'Bounced', 'Complaints', 'Unsubscribed', 'Failed']">
                         @foreach ($broadcast->results as $row)

@@ -19,8 +19,9 @@ use Illuminate\Http\Request;
  * class keeps its presses apart from the real ones), the page hands it over with {@see given()}, and the
  * notice says that in place of what the session holds.
  *
- * A page that draws no form's refusal beside its form (a page of rows whose presses each name their form)
- * declares it with {@see sayEveryRefusal()}, and the notice then says a refusal that names a form too.
+ * A page of rows whose presses each name their form and draw their refusal in their row declares it with
+ * {@see sayEveryRefusal()}, and the notice then says a refusal that names a form the page did not draw: a
+ * row's that is no longer on the page.
  *
  * It keeps what it knows on the request, so it lasts the one request and is never shared.
  */
@@ -78,7 +79,8 @@ final readonly class PageNotices
     }
 
     /**
-     * Say a refusal that names a form too, for a page that draws none beside its form.
+     * Say a refusal that names a form too where the page did not draw it, for a page of rows whose row
+     * may be gone when its press comes back.
      */
     public function sayEveryRefusal(): void
     {

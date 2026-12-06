@@ -25,10 +25,9 @@
 @use('App\Http\Controllers\Admin\People\PersonSearch')
 <x-layouts.admin :title="$title" width="reading">
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-stays data-mh-modal-title="{{ $title }}" data-mh-modal-title-id="personSearchTitle" aria-labelledby="personSearchTitle" data-testid="personSearchBody">
-        <header class="mh-modal__header">
-            <h1 class="mh-modal__title" id="personSearchTitle">{{ $title }}</h1>
+        <x-modal-header :title="$title" id="personSearchTitle">
             <p class="mh-modal__line">{{ $person !== null ? 'For '.$person->displayName.'.' : "The new person's guardian." }}</p>
-        </header>
+        </x-modal-header>
         <x-card title="Find a person" id="findTitle" class="mb-3">
             <form method="get" action="{{ $person !== null ? route($route, ['personId' => $person->id]) : route($route) }}" role="search" aria-label="Find a person" data-mh-target="findResults">
                 @foreach (\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach

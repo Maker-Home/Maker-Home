@@ -6,9 +6,9 @@ namespace App\Http\Controllers\Admin\Hooks;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\WebhookSubscription;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
+use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\RecordTags;
@@ -55,7 +55,6 @@ final readonly class ShowWebhookSubscription
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
-     * @param  AdminFeedback  $feedback  What the last form's call said.
      * @param  CurrentPerson  $person  Whether the person may change the subscription.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
@@ -64,7 +63,6 @@ final readonly class ShowWebhookSubscription
         private ApiPool $pool,
         private Factory $views,
         private IntegrationScreenAnswers $answers,
-        private AdminFeedback $feedback,
         private CurrentPerson $person,
         private Stepping $stepping,
         private UrlGenerator $urls,
@@ -91,10 +89,10 @@ final readonly class ShowWebhookSubscription
 
         return $this->views->make('admin.hooks.subscription', [
             'subscription' => $subscription,
-            'refusal' => $this->feedback->refusal(),
+            'refusal' => FormFaults::fromSession($request->session())->refusalFor(self::FORM_ID),
             'fieldsOpen' => $mayChange,
             'saveWhyOff' => $mayChange ? null : NoPermission::WORDS,
-            'etag' => RecordTags::forForm($request, null, $subscription->etag),
+            'etag' => RecordTags::forForm($request, self::FORM_ID, $subscription->etag),
             // The neighbors are read once the subscription is given, and only where the list opened it.
             'steps' => $this->stepping->steps($request, WebhookSubscriptionList::ROUTE, WebhookSubscriptionList::OPERATION, $webhookSubscriptionId, 'admin.webhooks.show', 'webhookSubscriptionId')
                 ?? OpenedFrom::backAlone($request, $this->urls->route(WebhookSubscriptionList::ROUTE), self::BACK_TO),

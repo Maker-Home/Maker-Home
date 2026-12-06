@@ -18,6 +18,7 @@ use App\Support\Admin\MoneyAmount;
 use App\Support\Api\ShownRefusal;
 use App\Support\Calendar\CalendarBusyTime;
 use App\Support\Calendar\CalendarEvent;
+use App\Support\Portal\CourseCard;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -71,6 +72,16 @@ final readonly class ComponentSamples
     public function today(): \DateTimeImmutable
     {
         return \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->organization->zone());
+    }
+
+    /**
+     * A day some days from today, as an event's panel names its day: `Fri 12 June`.
+     *
+     * @param  int  $days  How many days from today.
+     */
+    public function dayAfter(int $days): string
+    {
+        return $this->today()->modify('+'.$days.' days')->format(CourseCard::DAY);
     }
 
     /**

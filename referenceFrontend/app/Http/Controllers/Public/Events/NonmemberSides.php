@@ -232,7 +232,6 @@ final readonly class NonmemberSides
             $purchase->discountCodeApplied,
             $this->keys->forForm($request, NonmemberSide::CODE_FORM),
             $codeRefusal,
-            DiscountCodeWords::doneOf($done),
         );
         $offered = $code === null ? [] : $this->donations->choices();
         $donation = $offered === [] ? null : new DonationLinePart(
@@ -245,7 +244,7 @@ final readonly class NonmemberSides
         );
 
         return new NonmemberSide(
-            NonmemberSide::HELD, $closing, $refusal ?? ($code === null ? $codeRefusal : null) ?? ($donation === null ? $donationRefusal : null), $code?->done === null ? $done : null,
+            NonmemberSide::HELD, $closing, $refusal ?? ($code === null ? $codeRefusal : null) ?? ($donation === null ? $donationRefusal : null), DiscountCodeWords::doneOf($done) === null ? $done : null,
             key: $this->keys->forForm($request, NonmemberSide::HELD_FORM),
             paid: $total->amount > 0,
             purchaseId: $purchase->id,

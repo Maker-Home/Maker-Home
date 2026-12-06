@@ -8,9 +8,7 @@
 --}}
 <x-layouts.portal :title="$title" width="reading">
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="{{ $title }}" data-mh-modal-title-id="rosterChooserTitle" aria-labelledby="rosterChooserTitle" data-testid="rosterChooser">
-        <header class="mh-modal__header">
-            <h1 class="mh-modal__title" id="rosterChooserTitle">{{ $title }}</h1>
-        </header>
+        <x-modal-header :title="$title" id="rosterChooserTitle" />
         <div class="mh-modal__answer">
             @if ($refusal !== null)
                 <x-refusal :refusal="$refusal" />

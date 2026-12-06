@@ -7,9 +7,7 @@
     $entered = old('address', '');
 @endphp
 <x-layouts.public title="Choose a new password" width="reading">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Choose a new password</h1>
-    </div>
+    <x-page-header title="Choose a new password" />
     @if ($refusal !== null)
         @include('signIn.links.refusal', ['refusal' => $refusal])
     @endif

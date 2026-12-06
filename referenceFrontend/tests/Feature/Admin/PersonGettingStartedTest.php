@@ -62,8 +62,8 @@ final class PersonGettingStartedTest extends AdminTestCase
 
         $card = self::card((string) $this->get(self::PAGE)->assertOk()->getContent());
 
-        $day = (new \DateTimeImmutable($startsAt))->setTimezone(new \DateTimeZone(self::ZONE))->format('j M Y');
-        $this->assertSame('Orientation Registered for Orientation night on '.$day.'. Last: it sets up their access.', self::lines($card)['gettingStartedOrientation']);
+        $moment = (new \DateTimeImmutable($startsAt))->setTimezone(new \DateTimeZone(self::ZONE))->format('j M Y');
+        $this->assertSame('Orientation Registered for Orientation night on '.$moment.'. Last: it sets up their access.', self::lines($card)['gettingStartedOrientation']);
         $this->assertSame('Agreements All signed', self::lines($card)['gettingStartedAgreements']);
         $this->assertStringContainsString('class="mh-onboarding__mark mh-onboarding__mark--done"', $card, 'A line done has the filled mark.');
     }

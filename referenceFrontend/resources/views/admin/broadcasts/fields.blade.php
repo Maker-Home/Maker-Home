@@ -90,7 +90,7 @@
             @endphp
             <label class="form-check">
                 <input @class(['form-check-input', 'is-invalid' => $listsFault !== null]) type="checkbox" name="lists[]" value="{{ $list->id }}" @checked($ticked) @disabled($fromImport) data-testid="list">
-                <span class="form-check-label">{{ $list->name }} <span class="text-secondary">{{ number_format($list->size ?? 0) }} {{ $list->size === 1 ? 'recipient' : 'recipients' }}</span>
+                <span class="form-check-label">{{ $list->name }} <span class="text-secondary">{{ \App\Support\Admin\SystemWords::count($list->size ?? 0, 'recipient', 'recipients') }}</span>
                     @if ($fromImport)
                         <span class="text-secondary" data-testid="listFromImport">Managed by the import</span>
                     @endif

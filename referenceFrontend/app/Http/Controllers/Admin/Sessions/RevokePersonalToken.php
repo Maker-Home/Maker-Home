@@ -47,11 +47,11 @@ final readonly class RevokePersonalToken
         $backTo = $this->urls->route('admin.sessions.index');
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->back($this->refusals->forPerson($token ?? SessionRefusals::unreadable(), 'readCurrentToken'), $request, $backTo);
+            return $this->answers->back($this->refusals->forPerson($token ?? SessionRefusals::unreadable(), 'readCurrentToken'), $request, $backTo, ShowSessions::revokeForm($personalTokenId));
         }
         $revoked = $this->api->revokePersonalToken($token->person->id, $personalTokenId);
         if ($revoked instanceof Refusal) {
-            return $this->answers->actionRefused($revoked, 'revokePersonalToken', ['personId' => $token->person->id, 'personalTokenId' => $personalTokenId], $request, $backTo);
+            return $this->answers->actionRefused($revoked, 'revokePersonalToken', ['personId' => $token->person->id, 'personalTokenId' => $personalTokenId], $request, $backTo, ShowSessions::revokeForm($personalTokenId));
         }
 
         return $this->answers->shown($this->urls->route('admin.sessions.index'), 'tokensList');

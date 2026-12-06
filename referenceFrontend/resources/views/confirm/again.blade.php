@@ -4,9 +4,7 @@
     own words. It is drawn in the face the kept form belonged to, with that face's way home.
 --}}
 <x-layouts.face :face="$face" title="Confirm it is you">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">{{ $refusal === null ? 'Nothing waits' : 'Confirm it is you' }}</h1>
-    </div>
+    <x-page-header :title="$refusal === null ? 'Nothing waits' : 'Confirm it is you'" />
     <div class="card" data-testid="confirmAgain">
         <div class="card-body">
             @if ($refusal === null)

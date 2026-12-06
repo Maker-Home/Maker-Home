@@ -121,7 +121,7 @@
                             </div>
                         @endforeach
                         @if ($channelsShown !== null)
-                            <div class="form-text" data-testid="channelsMore">Showing the first {{ number_format($channelsShown) }} channels.</div>
+                            <div class="form-text" data-testid="channelsMore">Showing the first {{ \App\Support\Admin\SystemWords::number($channelsShown) }} channels.</div>
                         @endif
                     </div>
                     <div data-mh-shown-when="{{ DirectorySyncInput::CHANNEL }}:{{ DirectorySyncInput::NEW }}" data-testid="newChannel">

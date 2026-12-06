@@ -43,9 +43,7 @@
 <details class="mh-confirm-action" id="{{ $id }}" data-mh-confirm-action @if ($testid !== null) data-testid="{{ $testid }}" @endif @if ($open || $opens) open @endif @if ($opens) data-mh-confirm-action-opens @endif>
     <summary @class(['btn' => ! $item, 'btn-outline-'.$tone => ! $item, 'btn-sm' => $small && ! $item, 'dropdown-item' => $item, 'text-danger' => $item && $tone === 'danger'])>{{ $label }}</summary>
     <div class="mh-confirm-action__body" data-mh-confirm-action-body data-mh-modal-title-id="{{ $id }}Title">
-        <header class="mh-modal__header">
-            <h{{ (int) $level }} class="mh-modal__title" id="{{ $id }}Title">{{ $title }}</h{{ (int) $level }}>
-        </header>
+        <x-modal-header :title="$title" :id="$id.'Title'" :level="$level" />
         @if ($form !== null)
             <div class="mh-modal__fields">
                 {{ $slot }}

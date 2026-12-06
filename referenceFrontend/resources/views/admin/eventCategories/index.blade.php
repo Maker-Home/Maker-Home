@@ -37,7 +37,7 @@
                             <div class="btn-list">
                                 <x-button small :href="route('admin.eventCategories.rename', ['eventCategoryId' => $category->id])" modal target="categoriesList" testid="renameCategory" operation="changeEventCategory">Rename</x-button>
                                 <x-permitted-action operation="retireEventCategory" label="Delete" testid="retireCategory" small>
-                                    <x-confirm-action :id="'retire-'.$category->id" testid="retireCategory" label="Delete" :title="'Delete '.$category->name.'?'" confirm="Delete the category"
+                                    <x-confirm-action :id="'retire-'.$category->id" testid="retireCategory" label="Delete" :title="'Delete '.$category->name.'?'" confirm="Delete"
                                                       :action="route('admin.eventCategories.retire', ['eventCategoryId' => $category->id])" method="delete" small target="categoriesList"
                                                       :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\EventCategories\RetireEventCategory::FORM, $category->etag)">
                                         <p>It is kept in the history and can no longer be used. Events in it keep it, and the calendar no longer offers it as a choice.</p>

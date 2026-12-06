@@ -3,8 +3,9 @@
     with lifting it behind an "are you sure". Blocking one leads, in the page's header: a link to the form's
     own page (admin.limits.blockForm) that opens it in a modal over this page, and is that page with script
     off. Block an IP address and each Unblock are drawn disabled, with the kit's sentence, where the
-    person may not make the call each makes. The block's save and each Unblock redraw the list in place. On a
-    phone the table stacks.
+    person may not make the call each makes. The block's save and each Unblock redraw the list in place. A
+    refused Unblock is drawn in a line under its row ($faults), or by the page's notice where the row is no
+    longer on the page (every-refusal). On a phone the table stacks.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-notices.from every-refusal />
@@ -35,6 +36,11 @@
                             </x-permitted-action>
                         </td>
                     </tr>
+                    @if ($faults->refusalFor(\App\Http\Controllers\Admin\Limits\ListBlockedAddresses::unblockForm($block->id)) !== null)
+                        <tr data-testid="unblockRefused">
+                            <td colspan="5" data-label="Unblock">@include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Limits\ListBlockedAddresses::unblockForm($block->id)])</td>
+                        </tr>
+                    @endif
                 @endforeach
             </x-table>
         @endif

@@ -371,7 +371,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $this->assertSame('true', $this->api->callsTo('GET', '/api/v1/classRequests')[0]['query']['suggestion'] ?? null);
-        $page->assertSeeTextInOrder(['Name', 'Description', 'Person', 'Days', 'Times', 'Since', 'Chair caning', 'Weaving a seat.', 'Sample Asker', 'Any day', 'Any time']);
+        $page->assertSeeTextInOrder(['Name', 'Description', 'Suggested by', 'Days', 'Times', 'Since', 'Chair caning', 'Weaving a seat.', 'Sample Asker', 'Any day', 'Any time']);
         $page->assertSee('href="http://localhost/admin/classDemand/suggestions/'.self::SUGGESTION.'/course"', false)->assertSee('data-testid="setCourse">Set course</a>', false);
         $page->assertSee('data-testid="close"', false);
     }
@@ -439,7 +439,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         $this->assertSame(['status' => 'open', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/instructorApplications')[0]['query']);
         $page->assertSee('id="application-'.self::APPLICATION.'"', false);
-        $page->assertSeeInOrder(['Course', 'Person', 'What they know', 'Applied', 'Actions',
+        $page->assertSeeInOrder(['Course', 'Applicant', 'What they know', 'Applied', 'Actions',
             'href="http://localhost/admin/courses/'.self::COURSE.'">Sample course</a>', 'href="http://localhost/admin/people/'.A::id('applicant').'">Sample Applicant</a>',
             'I run the lathe at home.', self::shown(self::at('-2 days'))], false);
         $page->assertSee('action="http://localhost/admin/classDemand/applications/'.self::APPLICATION.'/acceptance"', false)

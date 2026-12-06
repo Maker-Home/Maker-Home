@@ -31,7 +31,7 @@ async function personWithOlderActivity(page) {
     );
     for (const address of links.filter((path) => /^\/admin\/people\/[A-Za-z0-9]+$/.test(path)).slice(0, LOOKED_AT)) {
         await openPage(page, `${address}#activity`);
-        if (await page.getByTestId('activity').getByTestId('activityOlder').count() > 0) {
+        if (await page.getByTestId('activity').getByTestId('nextPage').count() > 0) {
             return address;
         }
     }
@@ -63,7 +63,7 @@ test('an admin narrows a sample member\'s activity to payments and goes to the o
 
     await types.getByRole('link', { name: 'All' }).click();
     await expect(page).toHaveURL(new RegExp(`${address}\#activity$`));
-    await card.getByTestId('activityOlder').click();
+    await card.getByTestId('nextPage').click();
     await expect(page).toHaveURL(/[?&]activityCursor=/);
     await expect(card.getByTestId('activityLine').first()).not.toHaveText(firstOfFirstPage);
     expect(await page.evaluate(() => window.mhSamePage === true), 'The page was not loaded again.').toBe(true);

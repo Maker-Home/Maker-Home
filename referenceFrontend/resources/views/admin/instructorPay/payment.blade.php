@@ -15,12 +15,11 @@
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="{{ $title }}" data-mh-modal-title-id="instructorPaymentTitle" aria-labelledby="instructorPaymentTitle" data-testid="instructorPayment">
-        <header class="mh-modal__header">
-            <h1 class="mh-modal__title" id="instructorPaymentTitle">{{ $title }}</h1>
+        <x-modal-header :title="$title" id="instructorPaymentTitle">
             @if ($payment->void !== null)
                 <p class="mh-modal__line" data-testid="paymentVoided">{{ InstructorPaymentWords::voided($payment->void) }}</p>
             @endif
-        </header>
+        </x-modal-header>
         <div class="mh-modal__answer">
             <dl class="row mb-3">
                 <dt class="col-5">Date paid</dt>

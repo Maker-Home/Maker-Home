@@ -9,7 +9,7 @@
         <p>Members take classes at the member price.</p>
         <x-slot:actions>
             <x-button variant="soft" small :href="$here">See membership</x-button>
-            <a class="btn btn-sm" href="{{ route('signIn.start') }}">Sign in</a>
+            <x-button small :href="route('signIn.start')">Sign in</x-button>
         </x-slot:actions>
     </x-card>
     <x-card plain title="Hear about new classes" id="sketchToldCard" level="3" testid="sketchToldCard">
@@ -18,7 +18,7 @@
             <x-field field="address" id="sketchToldAddress" label="Email address" type="email" width="long" autocomplete="email" />
         </div>
         <x-slot:actions>
-            <button type="button" class="btn btn-sm w-100">Tell me</button>
+            <x-button small type="button" class="w-100">Tell me</x-button>
         </x-slot:actions>
     </x-card>
 </x-calendar>

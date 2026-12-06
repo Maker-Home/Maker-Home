@@ -20,9 +20,7 @@
     </x-slot:scripts>
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-stays data-mh-modal-title="{{ FindEventInstructor::TITLE }}" data-mh-modal-title-id="findEventInstructorTitle" aria-labelledby="findEventInstructorTitle" data-testid="findInstructorBody">
         <x-notices />
-        <header class="mh-modal__header">
-            <h1 class="mh-modal__title" id="findEventInstructorTitle">{{ FindEventInstructor::TITLE }}</h1>
-        </header>
+        <x-modal-header :title="FindEventInstructor::TITLE" id="findEventInstructorTitle" />
         <x-card title="Find a person" id="findTitle" class="mb-3">
             <form method="get" action="{{ route('admin.events.instructors.find', ['eventId' => $eventId]) }}" role="search" aria-label="Find a person" data-mh-target="findResults">
                 @foreach (\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request()) as $keptField => $keptValue)

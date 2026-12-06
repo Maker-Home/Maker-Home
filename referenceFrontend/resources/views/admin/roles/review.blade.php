@@ -17,28 +17,21 @@
         <div class="col-12 col-lg-7">
             <section class="card" aria-labelledby="roleChangeTitle" data-testid="roleChange">
                 <div class="card-header"><h2 class="card-title" id="roleChangeTitle">What changes</h2></div>
-                <div class="table-responsive" tabindex="0" role="region" aria-label="The change, which scrolls sideways on a narrow screen">
-                    <table class="table card-table table-vcenter">
-                        <thead>
-                            <tr><th scope="col">What</th><th scope="col">Now</th><th scope="col">After saving</th></tr>
-                        </thead>
-                        <tbody>
-                            <tr @if ($name !== $role->name) data-testid="changedName" @endif>
-                                <th scope="row">Name</th>
-                                <td>{{ $role->name }}</td>
-                                <td>{{ $name }} @if ($name !== $role->name) <x-status tone="warning">Changed</x-status>@endif</td>
-                            </tr>
-                            @if ($needsAfter !== null)
-                                @php($needsChanged = array_diff($needsNow, $needsAfter) !== [] || array_diff($needsAfter, $needsNow) !== [])
-                                <tr @if ($needsChanged) data-testid="changedNeeds" @endif>
-                                    <th scope="row">Needs</th>
-                                    <td>{{ $needsNow === [] ? 'Nothing' : implode(', ', $needsNow) }}</td>
-                                    <td>{{ $needsAfter === [] ? 'Nothing' : implode(', ', $needsAfter) }} @if ($needsChanged) <x-status tone="warning">Changed</x-status>@endif</td>
-                                </tr>
-                            @endif
-                        </tbody>
-                    </table>
-                </div>
+                <x-table label="The change" :headings="['What', 'Now', 'After saving']">
+                    <tr @if ($name !== $role->name) data-testid="changedName" @endif>
+                        <th scope="row">Name</th>
+                        <td>{{ $role->name }}</td>
+                        <td>{{ $name }} @if ($name !== $role->name) <x-status tone="warning">Changed</x-status>@endif</td>
+                    </tr>
+                    @if ($needsAfter !== null)
+                        @php($needsChanged = array_diff($needsNow, $needsAfter) !== [] || array_diff($needsAfter, $needsNow) !== [])
+                        <tr @if ($needsChanged) data-testid="changedNeeds" @endif>
+                            <th scope="row">Needs</th>
+                            <td>{{ $needsNow === [] ? 'Nothing' : implode(', ', $needsNow) }}</td>
+                            <td>{{ $needsAfter === [] ? 'Nothing' : implode(', ', $needsAfter) }} @if ($needsChanged) <x-status tone="warning">Changed</x-status>@endif</td>
+                        </tr>
+                    @endif
+                </x-table>
                 <div class="card-body">
                     <h3 class="h4 visually-hidden">Permissions</h3>
                     @include('admin.roles.permissionsChange', ['grid' => $grid, 'gained' => $gained, 'lost' => $lost])

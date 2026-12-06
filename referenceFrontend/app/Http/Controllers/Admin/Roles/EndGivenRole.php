@@ -41,7 +41,7 @@ final readonly class EndGivenRole
         $backTo = $this->urls->route('admin.roles.person', ['personId' => $personId]);
         $ended = $this->api->endGivenRole($personId, $givenRoleId);
         if ($ended instanceof Refusal) {
-            return $this->answers->actionRefused($ended, 'endGivenRole', ['personId' => $personId, 'givenRoleId' => $givenRoleId], $request, $backTo);
+            return $this->answers->actionRefused($ended, 'endGivenRole', ['personId' => $personId, 'givenRoleId' => $givenRoleId], $request, $backTo, ShowPersonRoles::endForm($givenRoleId));
         }
 
         return $this->answers->shown($this->urls->route('admin.roles.person', ['personId' => $personId]), ShowPersonRoles::HELD);

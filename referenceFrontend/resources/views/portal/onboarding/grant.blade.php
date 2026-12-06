@@ -18,10 +18,9 @@
 <x-layouts.portal :title="$title" width="reading">
     @if ($certifications === [])
         <section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="{{ $title }}" data-mh-modal-title-id="grantTitle" aria-labelledby="grantTitle" data-testid="grantNothing">
-            <header class="mh-modal__header">
-                <h1 class="mh-modal__title" id="grantTitle">{{ $title }}</h1>
+            <x-modal-header :title="$title" id="grantTitle">
                 <p class="mh-modal__line">{{ \App\Http\Controllers\Portal\Onboarding\ShowGrant::NOTHING_LEFT }}</p>
-            </header>
+            </x-modal-header>
             <footer class="mh-modal__actions">
                 <x-button variant="primary" :href="$back" data-mh-modal-close>Close</x-button>
             </footer>

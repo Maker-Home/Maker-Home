@@ -22,7 +22,7 @@ use Tests\Support\PageCells;
  * removeScheduledJob, listScheduledJobRuns, listJobQueueItems and retryJobQueueItem. The runs and the
  * background tasks are drawn under the list's bar, from what each list declares: their filters shown
  * from the start, their built-in views, the scheduled task the schedule sets said in a line, a mended
- * address and a refusal above the rows. Try again and Remove are sent in place too, and redraw the list
+ * address and a refusal above the rows. Try again and Delete are sent in place too, and redraw the list
  * as it was shown, with the notice, or their refusal beside the row.
  */
 final class JobsScreensTest extends SystemScreenTestCase
@@ -53,7 +53,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $response->assertSee('href="http://localhost/admin/jobs/runs?job=scheduling.purgeRuns"', false);
         $response->assertSee('href="http://localhost/admin/jobs/runs?scheduledJobId='.self::SCHEDULED_ID.'"', false);
         $response->assertSee('action="http://localhost/admin/jobs/'.self::SCHEDULED_ID.'/remove"', false);
-        $response->assertSee('Remove Announce quiet keys from the schedule?');
+        $response->assertSee('Delete Announce quiet keys from the schedule?');
         $this->assertSame(1, substr_count((string) $response->getContent(), '<details class="mh-confirm-action"'), 'Only a job a person scheduled can be removed.');
         $this->assertStringNotContainsString('data-bs-toggle', (string) $response->getContent());
         self::assertNothingInline($response);
@@ -124,7 +124,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $schedulable = (string) $this->get('/admin/jobs/schedulable')->assertOk()->assertDontSee('href="http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys"', false)->getContent();
         $queue = (string) $this->get('/admin/jobs/queue')->assertOk()->assertDontSee('/retry"', false)->getContent();
 
-        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="remove-'.self::SCHEDULED_ID.'">Remove/', $schedule);
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="remove-'.self::SCHEDULED_ID.'">Delete/', $schedule);
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="schedule-integrationKeys.announceQuietKeys">Schedule or run/', $schedulable);
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="retry-'.self::ITEM_ID.'">Try again/', $queue);
     }
@@ -287,7 +287,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->post('/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => self::TAG])->assertRedirect('http://localhost/admin/jobs');
 
         $this->assertCount(1, $this->sent('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID));
-        $this->assertSame('Task removed', session('admin.done'));
+        $this->assertSame('Task deleted', session('admin.done'));
     }
 
     public function test_a_refused_remove_is_shown_in_the_apis_words(): void
@@ -542,7 +542,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $html = (string) $this->get($page, InPlace::read(ListScheduledJobs::LIST))->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-job="integrationKeys.announceQuietKeys"', InPlace::part($html, ListScheduledJobs::LIST));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Task removed</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Task deleted</div>', $html);
         $this->assertSame(['cursor' => 'secondPage', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobs')[0]));
 
         $this->call('POST', '/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => self::TAG], [], [], InPlace::pressed(ListScheduledJobs::LIST, 'http://localhost/admin/jobs'))->assertRedirect('http://localhost/admin/jobs');

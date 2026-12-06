@@ -5,7 +5,6 @@
     subscription's page with the list's address ($from), so the page steps through the list. On a phone the
     table stacks.
 --}}
-<x-notices.from every-refusal />
 <x-layouts.admin title="Outgoing webhooks">
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>

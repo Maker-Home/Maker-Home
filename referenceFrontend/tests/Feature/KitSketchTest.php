@@ -226,7 +226,7 @@ final class KitSketchTest extends TestCase
         $this->assertStringContainsString('class="btn mh-btn--soft btn-sm"', $html);
         $this->assertStringContainsString('href="/components/sketches/visitorPanel"', $html);
         $this->assertStringContainsString('href="/components/sketches/memberPanel"', $html);
-        $this->assertStringContainsString('<button type="button" class="btn btn-sm w-100">Tell me</button>', $html, 'The sample button sends nothing.');
+        $this->assertStringContainsString('<button type="button" class="btn btn-outline-primary btn-sm w-100">Tell me</button>', $html, 'The sample button sends nothing.');
     }
 
     public function test_the_panel_for_a_visitor_holds_the_facts_the_two_sides_and_the_closing_line(): void

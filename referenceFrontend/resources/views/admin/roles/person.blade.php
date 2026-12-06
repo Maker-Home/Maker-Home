@@ -7,11 +7,13 @@
     they hold ($given) is drawn in the permissions component ($grid), read only, with where each comes from
     at its right ($sources). Giving,
     changing and ending redraw the roles held and the permissions in place (ShowPersonRoles::HELD,
-    public/assets/parts.js), each with its box where it has one and the dialog that confirms it is you.
+    public/assets/parts.js), each with its box where it has one and the dialog that confirms it is you. A
+    refused End it is drawn under its holding ($faults), or by the page's notice where the holding is no
+    longer on the page (every-refusal).
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
-@php($title = $name.'\'s roles')
 <x-notices.from every-refusal />
+@php($title = $name.'\'s roles')
 <x-layouts.admin :title="$title">
     <x-slot:scripts>
         <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
@@ -49,6 +51,9 @@
                                         </x-permitted-action>
                                     </div>
                                 </div>
+                                @if ($faults->refusalFor(\App\Http\Controllers\Admin\Roles\ShowPersonRoles::endForm($holding->id)) !== null)
+                                    <div class="mt-2" data-testid="endRoleRefused">@include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Roles\ShowPersonRoles::endForm($holding->id)])</div>
+                                @endif
                             </div>
                         @endforeach
                     </div>

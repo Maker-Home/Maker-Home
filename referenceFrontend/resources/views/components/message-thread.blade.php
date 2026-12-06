@@ -8,7 +8,7 @@
 --}}
 @props(['rows', 'roles' => false])
 @if ($rows === [])
-    <p class="text-secondary" data-testid="noMessages">No messages yet.</p>
+    <x-empty testid="noMessages">No messages yet.</x-empty>
 @else
     <ul class="list-unstyled mb-3" data-testid="messageThread">
         @foreach ($rows as $row)

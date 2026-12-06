@@ -19,7 +19,6 @@
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 {{-- Every paged part of the page, which each pager redraws together, so the address describes the screen. --}}
 @php($pagedParts = 'holdingsList stoppedList certificationHoldingsList keysReadingPersonalDataList keysOutlivingMakerList shellAccess')
-<x-notices.from every-refusal />
 <x-layouts.admin title="Who has which role">
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
@@ -113,12 +112,13 @@
                     @else
                         <form method="post" action="{{ route('admin.roles.shellAccess') }}" data-mh-target="{{ \App\Http\Controllers\Admin\Roles\ListGivenRoles::SHELL }}">
                             @csrf
-                            <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $shell->etag)" />
+                            <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Roles\ListGivenRoles::SHELL_FORM, $shell->etag)" />
                             @method('PUT')
                             @foreach ($shell->listed() as $personId)
                                 <input type="hidden" name="{{ \App\Support\Admin\Roles\ShellAccess::LISTED_FIELD }}[]" value="{{ $personId }}">
                             @endforeach
                             <fieldset class="card-body" {{ $mayChangeShell ? '' : 'disabled' }}>
+                                @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::SHELL_FORM])
                                 <p class="text-secondary">Tick each system admin who has command-line access to the server. This list is only a record: ticking a name gives nobody access.</p>
                                 @forelse ($shell->admins as $admin)
                                     <label class="form-check">

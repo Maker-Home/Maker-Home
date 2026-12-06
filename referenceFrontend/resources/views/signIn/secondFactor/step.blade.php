@@ -18,9 +18,7 @@
             <script src="/assets/passkey.js?v={{ (int) filemtime(public_path('assets/passkey.js')) }}" defer></script>
         </x-slot:scripts>
     @endif
-    <div class="page-header d-print-none">
-        <h1 class="page-title">{{ $title }}</h1>
-    </div>
+    <x-page-header :title="$title" />
     <div class="row row-cards" data-testid="secondFactorStep">
         <div class="col-12">
             @if ($step === 'link')

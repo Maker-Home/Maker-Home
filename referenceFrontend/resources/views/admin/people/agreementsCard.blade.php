@@ -83,7 +83,7 @@
                                 @endif
                             </td>
                             <td>{{ $signature->versionNumber }}</td>
-                            <td>{{ $signature->signedAt->setTimezone($zone)->format('j M Y') }}</td>
+                            <td><x-moment :at="$signature->signedAt" day /></td>
                             <td data-testid="signaturePlace">{{ $where($signature) }}@if ($signature->place === AgreementSigningPlace::CheckInTablet && $signature->pointedBy !== null), pointed by <x-person-link :id="$signature->pointedBy->id" :name="$signature->pointedBy->name" data-testid="tabletPointedBy" />@endif</td>
                             <td>
                                 @if ($signature->hasScan)

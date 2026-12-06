@@ -9,7 +9,6 @@
 --}}
 @use('App\ApiClient\CheckoutGuardSource')
 @use('App\Support\Admin\CheckoutGuardWords')
-<x-notices.from every-refusal />
 <x-layouts.admin title="Public checkout">
     <div id="checkoutHead" data-mh-part>
         <x-page-header title="Public checkout">Whether visitors can pay on the public pages, and the declined payments the site is counting.

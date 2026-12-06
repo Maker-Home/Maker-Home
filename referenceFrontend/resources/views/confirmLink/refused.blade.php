@@ -3,9 +3,7 @@
     (App\Http\Controllers\ConfirmLink). It is drawn in the layout of the face given, with its way home.
 --}}
 <x-layouts.face :face="$face" title="Confirm it is you">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Confirm it is you</h1>
-    </div>
+    <x-page-header title="Confirm it is you" />
     <x-refusal :refusal="$refusal" />
     <x-button :href="route($face->homeRoute())">{{ $face->homeLabel() }}</x-button>
 </x-layouts.face>

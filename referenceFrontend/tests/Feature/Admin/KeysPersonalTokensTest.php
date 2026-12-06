@@ -43,7 +43,7 @@ final class KeysPersonalTokensTest extends AdminTestCase
         $this->assertArrayNotHasKey('personId', $this->api->callsTo('GET', self::TOKENS)[0]['query']);
         $page->assertSeeInOrder(['data-testid="integrationKeys"', 'data-testid="personalTokens"'], false);
         $this->assertStringContainsString('<h2 class="card-title" id="personalTokensTitle">Personal tokens</h2>', $section);
-        foreach (['Person', 'Name', 'What it may do', 'Created', 'Last used', 'Expires'] as $heading) {
+        foreach (['Owner', 'Name', 'What it may do', 'Created', 'Last used', 'Expires'] as $heading) {
             $this->assertStringContainsString('<th scope="col">'.$heading.'</th>', $section);
         }
         $this->assertStringContainsString('<a href="http://localhost/admin/people/'.A::id('card').'">Card Person</a>', $section);

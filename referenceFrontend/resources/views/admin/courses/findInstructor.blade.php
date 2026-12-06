@@ -14,9 +14,7 @@
 <x-layouts.admin :title="FindCourseInstructor::TITLE" width="reading">
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-stays data-mh-modal-title="{{ FindCourseInstructor::TITLE }}" data-mh-modal-title-id="findInstructorTitle" aria-labelledby="findInstructorTitle" data-testid="findInstructorBody">
         <x-notices />
-        <header class="mh-modal__header">
-            <h1 class="mh-modal__title" id="findInstructorTitle">{{ FindCourseInstructor::TITLE }}</h1>
-        </header>
+        <x-modal-header :title="FindCourseInstructor::TITLE" id="findInstructorTitle" />
         <x-card title="Find a person" id="findTitle">
             <form method="get" action="{{ route('admin.courses.instructors.find', ['courseId' => $course->id]) }}" role="search" aria-label="Find a person" data-mh-target="findResults">
                 <x-field field="find" :name="FindCourseInstructor::FIND" id="find" label="Name or email" type="search" width="long" :value="$find ?? ''" autocomplete="off">

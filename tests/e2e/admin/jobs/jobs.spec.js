@@ -52,10 +52,10 @@ test('a job is scheduled through the reauthentication, listed, and removed after
     });
     const removable = rows.filter({ has: page.locator('details[data-mh-confirm-action]') }).last();
     await removable.locator('details[data-mh-confirm-action] > summary').click();
-    const confirm = page.getByRole('dialog', { name: `Remove ${NAME} from the schedule?` });
+    const confirm = page.getByRole('dialog', { name: `Delete ${NAME} from the schedule?` });
     await confirm.getByRole('button', { name: 'Remove' }).click();
 
-    await expect(page.getByTestId('notice').filter({ hasText: 'Task removed' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Task deleted' })).toBeVisible();
     await expect(page.locator(`[data-testid="scheduledJob"][data-job="${JOB}"]`)).toHaveCount(before);
     expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
 });

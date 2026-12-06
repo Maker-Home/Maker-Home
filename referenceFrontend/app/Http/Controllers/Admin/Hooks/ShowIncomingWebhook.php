@@ -9,6 +9,7 @@ use App\ApiClient\IncomingWebhook;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
+use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\ReauthenticationFor;
@@ -85,7 +86,7 @@ final readonly class ShowIncomingWebhook
 
         return $this->views->make('admin.hooks.incomingOne', [
             'call' => $call,
-            'refusal' => $this->feedback->refusal(),
+            'faults' => FormFaults::fromSession($request->session()),
             'notice' => $this->feedback->notice(),
             // The neighbors are read once the message is given, and only where the log opened it.
             'steps' => $this->stepping->steps($request, IncomingWebhookList::ROUTE, IncomingWebhookList::OPERATION, $incomingWebhookId, 'admin.incomingWebhooks.show', 'incomingWebhookId')

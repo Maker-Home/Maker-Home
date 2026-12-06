@@ -41,7 +41,7 @@
     if (($orientation ?? null) !== null) {
         $stands = match ($orientation['state']) {
             'completed' => 'Completed',
-            'registered' => 'Registered for '.$orientation['event'].($orientation['startsAt'] !== null ? ' on '.$orientation['startsAt']->setTimezone($zone)->format('j M Y') : ''),
+            'registered' => 'Registered for '.$orientation['event'].($orientation['startsAt'] !== null ? ' on '.app(\App\Services\Admin\OrganizationTime::class)->showDay($orientation['startsAt']) : ''),
             default => 'Not registered',
         };
         $lines['orientation'] = ['title' => 'Orientation', 'done' => $orientation['state'] === 'completed', 'line' => $stands.'. Last: it sets up their access.'];

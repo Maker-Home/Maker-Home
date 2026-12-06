@@ -5,13 +5,13 @@
     nothing. The member's side is the frontend's own sign-in, and comes back here.
 --}}
 @php
-    $day = $today->modify('+7 days');
+    $day = app(\App\Support\Kit\ComponentSamples::class)->dayAfter(7);
 @endphp
 <x-event-panel id="sketchPanel" testid="sketchPanel" title="Sample class" :back="$home" mark="Sample category" jump-to="sketchRegisterMember">
     <p>Three hours with your hands on each machine in the room. Bring closed shoes.</p>
     <x-slot:facts>
         <x-facts>
-            <x-facts.fact label="When" :value="[$day->format('D j F'), '10:00 am to 1:00 pm']" />
+            <x-facts.fact label="When" :value="[$day, '10:00 am to 1:00 pm']" />
             <x-facts.fact label="Location" value="Room one" />
             <x-facts.fact label="Seats" value="3 of 8 left" attention />
             <x-facts.fact label="You leave with" value="A sample certification" />

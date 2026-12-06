@@ -37,9 +37,7 @@
 <x-layouts.admin :title="$title" width="reading">
     @if ($lines === [])
         <section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="{{ $title }}" data-mh-modal-title-id="recordInstructorPaymentTitle" aria-labelledby="recordInstructorPaymentTitle" data-testid="nothingToRecord">
-            <header class="mh-modal__header">
-                <h1 class="mh-modal__title" id="recordInstructorPaymentTitle">{{ $title }}</h1>
-            </header>
+            <x-modal-header :title="$title" id="recordInstructorPaymentTitle" />
             @if ($faults->refusalFor($form) !== null)
                 <div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1"><x-refusal :refusal="$faults->refusalFor($form)" /></div>
             @endif

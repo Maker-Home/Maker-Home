@@ -122,12 +122,14 @@ final readonly class AdminAnswers
      * @param  array<string, string>  $pathParameters  Its path parameters, by name, which a reauthentication names.
      * @param  Request  $request  The form the person sent.
      * @param  string  $backTo  The page the form is on, as its controller names it.
+     * @param  ?string  $form  The form's name on its page, beside which the page draws the refusal; null
+     *                         for a press whose refusal is the page's notice.
      */
-    public function actionRefused(Refusal $refusal, string $operationId, array $pathParameters, Request $request, string $backTo): RedirectResponse
+    public function actionRefused(Refusal $refusal, string $operationId, array $pathParameters, Request $request, string $backTo, ?string $form = null): RedirectResponse
     {
         $next = $this->reauthentications->roundTrip($this->refusals->forPerson($refusal, $operationId), $operationId, $pathParameters, $request);
 
-        return $next instanceof RedirectResponse ? $next : $this->back($next, $request, $backTo);
+        return $next instanceof RedirectResponse ? $next : $this->back($next, $request, $backTo, $form);
     }
 
     /**
@@ -138,10 +140,11 @@ final readonly class AdminAnswers
      * @param  string  $operationId  The operation the form would have called, for the log.
      * @param  Request  $request  The form the person sent.
      * @param  string  $backTo  The page the form is on, as its controller names it.
+     * @param  ?string  $form  The form's name on its page; null for a press whose refusal is the page's notice.
      */
-    public function untagged(string $operationId, Request $request, string $backTo): RedirectResponse
+    public function untagged(string $operationId, Request $request, string $backTo, ?string $form = null): RedirectResponse
     {
-        return $this->back($this->refusals->untagged($operationId), $request, $backTo);
+        return $this->back($this->refusals->untagged($operationId), $request, $backTo, $form);
     }
 
     /**
@@ -151,13 +154,15 @@ final readonly class AdminAnswers
      * @param  ShownRefusal  $refusal  What to show.
      * @param  Request  $request  The form the person sent.
      * @param  string  $backTo  The page the form is on, as its controller names it.
+     * @param  ?string  $form  The form's name on its page, beside which the page draws the refusal; null
+     *                         for a press whose refusal is the page's notice.
      */
-    public function back(ShownRefusal $refusal, Request $request, string $backTo): RedirectResponse
+    public function back(ShownRefusal $refusal, Request $request, string $backTo, ?string $form = null): RedirectResponse
     {
         $input = $request->request->all();
         unset($input['_token'], $input['_method']);
 
-        return $this->outcome->refusedShown($request, $refusal, null, $backTo, $input);
+        return $this->outcome->refusedShown($request, $refusal, $form, $backTo, $input);
     }
 
     /**

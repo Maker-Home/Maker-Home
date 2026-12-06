@@ -619,7 +619,7 @@
                         <div class="d-flex flex-wrap gap-2 mt-2">
                             @if ($event->picture !== null)
                                 <x-permitted-action operation="removeEventPicture" :relationships="$relationships" label="Remove the picture" testid="removeEventPicture" small>
-                                    <x-confirm-action id="removeEventPicture" testid="removeEventPicture" label="Remove the picture" title="Remove the picture?" confirm="Remove it" method="delete" small
+                                    <x-confirm-action id="removeEventPicture" testid="removeEventPicture" label="Remove the picture" title="Remove the picture?" confirm="Remove" method="delete" small
                                                       :action="route('admin.events.removePicture', ['eventId' => $event->id, ...$fromList])" :keep="$here" :target="\App\Http\Controllers\Admin\Events\ShowEvent::PICTURE"
                                                       :etag="RecordTags::forForm(request(), RemoveEventPicture::FORM, $event->etag)">
                                         <p>It is no longer shown on the event's page or the calendar.</p>

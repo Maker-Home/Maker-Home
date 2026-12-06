@@ -25,7 +25,7 @@
                 @if ($listed->items === [])
                     <x-empty icon="inbox" testid="noApplications">{{ $filtered ? 'No application is in this list.' : 'No applications yet.' }}</x-empty>
                 @else
-                    <x-table label="Instructor applications" :headings="['Course', 'Person', 'What they know', 'Applied', 'Actions']" actions>
+                    <x-table label="Instructor applications" :headings="['Course', 'Applicant', 'What they know', 'Applied', 'Actions']" actions>
                         @foreach ($listed->items as $application)
                             <tr id="application-{{ $application->id }}" data-testid="applicationRow">
                                 <td>

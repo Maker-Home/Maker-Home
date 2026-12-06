@@ -16,7 +16,7 @@ use Tests\Support\InPlace;
  * its address and the page steps through it (readClientNeighbors); Save sends the name and the return
  * addresses as the old form did, with the tag the page was drawn with, and nothing for a form sent as drawn;
  * a refusal keeps what was typed; the dialog that confirms it is you stands over the page and the form sent
- * again keeps where the page was opened from; and Remove the app sends its tag once and goes on to where the
+ * again keeps where the page was opened from; and Delete sends its tag once and goes on to where the
  * page was opened from, never to a place the page does not believe.
  */
 final class AppPageTest extends AdminScreenTestCase

@@ -200,7 +200,7 @@
                         @endphp
                         <tr>
                             <td>{{ $what }}</td>
-                            <td>{{ $use->address ?? ($use->day === null ? '' : (\DateTimeImmutable::createFromFormat('!Y-m-d', $use->day) ?: null)?->format('D j M Y') ?? $use->day) }}</td>
+                            <td>{{ $use->address ?? ($use->day === null ? '' : \App\Support\Admin\MembershipWords::day($use->day)) }}</td>
                             <td>{{ $moments->show($use->at) }}</td>
                         </tr>
                     @endforeach

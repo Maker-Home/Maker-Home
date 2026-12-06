@@ -609,7 +609,7 @@ test('text typed, a file removed: the text stands, nothing is asked, and Save sa
     askNothing(page);
     await putMarkdown(page, 'Typed before the removal.');
     await page.getByTestId('pageFile').filter({ hasText: FILE }).getByTestId('removeFile').click();
-    await page.getByRole('button', { name: 'Remove it' }).click();
+    await page.getByRole('button', { name: 'Remove' }).click();
     await expect(page.getByTestId('pageFiles')).not.toContainText(FILE);
 
     await switchTo(page, 'Markdown mode');
@@ -642,7 +642,7 @@ test('a Save refused as changed since it was read, then a file removed: the next
     await expect(page.getByTestId('documentRefused')).toContainText('changed this since you opened it');
 
     await page.getByTestId('pageFile').filter({ hasText: FILE }).getByTestId('removeFile').click();
-    await page.getByRole('button', { name: 'Remove it' }).click();
+    await page.getByRole('button', { name: 'Remove' }).click();
     await expect(page.getByTestId('pageFiles')).not.toContainText(FILE);
     await expect(page.getByRole('button', { name: 'Save', exact: true }), 'The head stays marked as holding changes').toBeEnabled();
     await page.getByRole('button', { name: 'Save', exact: true }).click();

@@ -12,7 +12,8 @@
     fields are kept but any that a sign-in secret or a card's number could travel in (App\Support\SecretFields::KEPT_OUT). `footer`
     puts it in a card's footer. `list` is the client's list answer of the page drawn, asked with
     returnTotalSize: the pager says its total beside the links, as "142 total", and "10,000+ total" where the
-    count stopped at its ceiling (docs/design.md ADM-1), the total alone on a list of one page. Nothing
+    count stopped at its ceiling (docs/design.md ADM-1), the total alone on a list of one page. A page that
+    pages by addresses of its own and gives no `list` gives the total's words as `total` (ListTotal::words()), as a search's "See all" does. Nothing
     is said of an empty list, whose own empty state says so, nor where the answer carries no total; nothing
     at all is drawn for one page with no total. The total and the links stand in one row to the right,
     and where a phone's width does not hold both, the links wrap under the total, nothing hidden. `target` names the parts of the
@@ -25,7 +26,7 @@
 @php
     $cursorGiven = isset($attributes) && array_key_exists('cursor', $attributes->getAttributes());
 @endphp
-@props(['list' => null, 'first' => null, 'previous' => null, 'next' => null, 'cursor' => null, 'name' => 'cursor', 'label' => 'Pages of the list', 'footer' => false, 'filters' => null, 'target' => null])
+@props(['list' => null, 'first' => null, 'previous' => null, 'next' => null, 'cursor' => null, 'name' => 'cursor', 'label' => 'Pages of the list', 'footer' => false, 'filters' => null, 'target' => null, 'total' => null])
 @php
     if ($cursorGiven) {
         $query = request()->query();
@@ -40,7 +41,7 @@
         // The answer has no page before: this is the first page, however it was reached.
         $first = null;
     }
-    $total = $list === null ? null : \App\Support\Admin\Lists\ListTotal::words(count($list->items), $list->totalSize, $list->totalSizeIsMore);
+    $total = $list === null ? $total : \App\Support\Admin\Lists\ListTotal::words(count($list->items), $list->totalSize, $list->totalSizeIsMore);
     $links = $first !== null || $previous !== null || $next !== null;
 @endphp
 @if ($links || $total !== null)

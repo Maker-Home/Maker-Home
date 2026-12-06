@@ -50,7 +50,7 @@
                                     <div class="btn-list">
                                         <x-button small :href="route('admin.affiliationTypes.rename', ['affiliationTypeId' => $type->id])" modal target="affiliationTypesList" testid="renameAffiliationType" operation="changeAffiliationType">Rename</x-button>
                                         <x-permitted-action operation="retireAffiliationType" label="Delete" testid="retireAffiliationType" small>
-                                            <x-confirm-action :id="'retire-'.$type->id" testid="retireAffiliationType" label="Delete" :title="'Delete '.$type->name.'?'" confirm="Delete the affiliation type"
+                                            <x-confirm-action :id="'retire-'.$type->id" testid="retireAffiliationType" label="Delete" :title="'Delete '.$type->name.'?'" confirm="Delete"
                                                               :action="route('admin.affiliationTypes.retire', ['affiliationTypeId' => $type->id])" method="delete" small target="affiliationTypesList"
                                                               :etag="\App\Support\Admin\RecordTags::forForm(request(), RetireAffiliationType::FORM, $type->etag)">
                                                 <p>It is kept as retired and can no longer be recorded on a person or chosen for a discount. Affiliations and discounts of this type keep it.</p>

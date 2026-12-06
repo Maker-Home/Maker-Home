@@ -41,9 +41,7 @@
         </x-modal-page>
     @else
         <section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="{{ $holding->item->name }}" data-mh-modal-title-id="keepRecurringTitle" aria-labelledby="keepRecurringTitle" data-testid="keepNone">
-            <header class="mh-modal__header">
-                <h1 class="mh-modal__title" id="keepRecurringTitle">{{ $holding->item->name }}</h1>
-            </header>
+            <x-modal-header :title="$holding->item->name" id="keepRecurringTitle" />
             @if ($faults->refusalFor(KeepRecurringItem::FORM) !== null)
                 <div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1"><x-refusal :refusal="$faults->refusalFor(KeepRecurringItem::FORM)" /></div>
             @endif

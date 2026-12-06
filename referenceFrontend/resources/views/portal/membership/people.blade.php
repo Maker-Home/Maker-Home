@@ -41,7 +41,7 @@
             <x-refusal :refusal="$refusal" />
         @endif
         @if ($membership->people === [] && ($membership->invitations ?? []) === [])
-            <p class="text-secondary" data-testid="planPeopleNone">Nobody else is on this plan yet.</p>
+            <x-empty icon="users" testid="planPeopleNone">Nobody else is on this plan yet.</x-empty>
         @else
             <ul class="list-unstyled mb-4" data-testid="planPeopleRows">
                 @foreach ($membership->people as $person)

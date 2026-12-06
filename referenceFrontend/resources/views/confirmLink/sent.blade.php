@@ -5,9 +5,7 @@
     kept form belongs to (App\Support\Admin\Face), with that face's way home.
 --}}
 <x-layouts.face :face="$face" title="Check your email">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Check your email</h1>
-    </div>
+    <x-page-header title="Check your email" />
     <div class="card" data-testid="confirmLinkSent">
         <div class="card-body">
             <p>We sent a link to your sign-in email address. Open it in this browser, where you are signed in, and press Confirm on the page it opens. The link works for a few minutes.</p>

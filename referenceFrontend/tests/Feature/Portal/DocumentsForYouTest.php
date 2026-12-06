@@ -14,7 +14,7 @@ use Tests\Support\PricingLevelAnswers;
  * with a few documents sees them and nothing else, no search and no card; a person who took many classes sees
  * a card for each course, newest class first, five open, each document once with Sign it beside one still to
  * sign, and each class's links under "From your class, {day}"; a general event's links in a part of their
- * own; the search by title with script off, and its empty result; Show older classes where the registrations
+ * own; the search by title with script off, and its empty result; the classes' pager where the registrations
  * go on; nothing the server did not answer; and two calls for the page, whatever its rows.
  */
 final class DocumentsForYouTest extends PortalTestCase
@@ -31,7 +31,7 @@ final class DocumentsForYouTest extends PortalTestCase
         $this->assertStringNotContainsString('data-testid="documentsSearch"', $html, 'A short list has no search.');
         $this->assertStringNotContainsString('data-testid="courseCard"', $html);
         $this->assertStringNotContainsString('data-testid="eventLinks"', $html);
-        $this->assertStringNotContainsString('Show older classes', $html);
+        $this->assertStringNotContainsString('rel="next"', $html);
         $this->assertSame([['inMenu' => 'true', 'limit' => '50', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/documents'), 'query'));
         $this->assertSame([['sort' => '-createdAt', 'limit' => '200', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', $this->registrations()), 'query'));
     }
@@ -139,12 +139,12 @@ final class DocumentsForYouTest extends PortalTestCase
 
         $html = (string) $this->get('/portal/documents')->assertOk()->getContent();
 
-        $this->assertStringContainsString('href="'.e(url('/portal/documents?'.ShowDocuments::CLASSES_FIELD.'=olderOnes')).'" data-mh-target="'.ShowDocuments::LIST.'" data-testid="olderClasses">Show older classes</a>', $html);
+        $this->assertStringContainsString('href="'.e(url('/portal/documents?'.ShowDocuments::CLASSES_FIELD.'=olderOnes')).'" rel="next" data-testid="nextPage" data-mh-target="'.ShowDocuments::LIST.'">Next page</a>', $html);
 
         $older = (string) $this->get('/portal/documents?'.ShowDocuments::CLASSES_FIELD.'=olderOnes')->assertOk()->getContent();
 
         $this->assertStringContainsString('Lathe notes', $older);
-        $this->assertStringNotContainsString('Show older classes', $older);
+        $this->assertStringNotContainsString('rel="next"', $older);
         $this->assertSame('olderOnes', $this->api->callsTo('GET', $this->registrations())[1]['query']['cursor']);
     }
 

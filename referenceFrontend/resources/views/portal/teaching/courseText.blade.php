@@ -22,10 +22,8 @@
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
     </x-slot:scripts>
     @if (! $allowed)
-        <h1 class="h2">{{ ShowCourseText::TITLE }}</h1>
-        <p class="mb-1 fw-medium">{{ $course->name }}</p>
+        <x-page-header :title="ShowCourseText::TITLE" :back="$back">{{ $course->name }}</x-page-header>
         <x-alert tone="info" data-testid="courseTextNotAllowed">{{ ShowCourseText::ONLY_INSTRUCTORS }}</x-alert>
-        <x-button :href="$back">Back</x-button>
     @else
         <x-modal-page :title="ShowCourseText::TITLE" id="courseText" testid="courseTextForm" save="Save" method="patch" files
                       :back="$back" :action="$action" :refusal="$pictureOnly ? null : $refusal"

@@ -9,6 +9,7 @@ use App\ApiClient\WebhookDelivery;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
+use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\ReauthenticationFor;
@@ -80,7 +81,7 @@ final readonly class ShowWebhookDelivery
 
         return $this->views->make('admin.hooks.delivery', [
             'delivery' => $delivery,
-            'refusal' => $this->feedback->refusal(),
+            'faults' => FormFaults::fromSession($request->session()),
             'notice' => $this->feedback->notice(),
             // The neighbors are read once the delivery is given, and only where the log opened it.
             'steps' => $this->stepping->steps($request, WebhookDeliveryList::ROUTE, WebhookDeliveryList::OPERATION, $webhookDeliveryId, 'admin.webhookDeliveries.show', 'webhookDeliveryId')

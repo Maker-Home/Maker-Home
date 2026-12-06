@@ -206,9 +206,8 @@ final readonly class MemberSides
         $paid = $code === null ? self::paid($event) : $amount === null || $amount->amount > 0;
         $closing = $terms === null ? '' : TermsWords::closingLine($terms, self::firstStart($event), $paid);
         $done = $faults->done;
-        // A press of the discount code says what it did beside the code, so the side does not say it again.
-        $codeDone = DiscountCodeWords::doneOf($done);
-        $done = $codeDone === null ? $done : null;
+        // A press of the discount code is said by the page's notice alone: the side's own done is a registration's.
+        $done = DiscountCodeWords::doneOf($done) === null ? $done : null;
         $chargeId = $this->charges->remembered($event->id);
         if ($chargeId !== null) {
             $outcome = $this->charges->check($chargeId);
@@ -313,7 +312,7 @@ final readonly class MemberSides
 
         return $this->registering($event, $key, $closing, $refusal, $done, $paid, $toSign, $who, $entry?->id, people: $who !== [] ? self::party($request, $who) : null,
             waitlistEntryTag: $entry?->etag, choosing: $request, waitlistPlace: $entry,
-            joinKey: $entry === null && PricingLevelChoices::waitable($event) !== [] ? $this->keys->forForm($request, MemberSide::WAITLIST_FORM) : null, codeRefusal: $faults->refusalFor(MemberSide::CODE_FORM), donationRefusal: $faults->refusalFor(MemberSide::DONATION_FORM), codeDone: $codeDone,
+            joinKey: $entry === null && PricingLevelChoices::waitable($event) !== [] ? $this->keys->forForm($request, MemberSide::WAITLIST_FORM) : null, codeRefusal: $faults->refusalFor(MemberSide::CODE_FORM), donationRefusal: $faults->refusalFor(MemberSide::DONATION_FORM),
             adultsSign: self::adultsSign($event, $others), askDateOfBirth: $this->asksDateOfBirth($others), levelsSent: $request->old(PricingLevelChoices::OF_FIELD));
     }
 
@@ -346,7 +345,6 @@ final readonly class MemberSides
      *                              donation line; null where it does not, as for an event walk-in code.
      * @param  ?ShownRefusal  $codeRefusal  The refusal of the last press of the discount code.
      * @param  ?ShownRefusal  $donationRefusal  The refusal of the last press of the donation line.
-     * @param  ?string  $codeDone  What the last press of the discount code did.
      * @param  ?string  $waitlistEntryTag  The version tag of that place, as `yours` answers it; null for none.
      * @param  bool  $walkInParty  Whether the person registers others with an event walk-in code, so a quote
      *                             refused draws the press to the checkout, which shows its own total, in
@@ -357,7 +355,7 @@ final readonly class MemberSides
      * @param  ?WaitlistEntry  $waitlistPlace  Their place on a waiting list, where they hold one; a place in a pricing level's list is said with its level and position (EVT-31).
      * @param  ?string  $joinKey  The idempotency key of joining a sold-out pricing level's waiting list; null where none is offered.
      */
-    private function registering(CalendarEvent $event, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, bool $paid, array $toSign, array $who, ?string $waitlistEntryId = null, ?Money $walkInAmount = null, ?array $walkInCredit = null, ?array $people = null, ?Request $choosing = null, ?ShownRefusal $codeRefusal = null, ?ShownRefusal $donationRefusal = null, ?string $codeDone = null, ?string $waitlistEntryTag = null, bool $walkInParty = false, bool $adultsSign = false, bool $askDateOfBirth = false, mixed $levelsSent = null, ?WaitlistEntry $waitlistPlace = null, ?string $joinKey = null): MemberSide
+    private function registering(CalendarEvent $event, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, bool $paid, array $toSign, array $who, ?string $waitlistEntryId = null, ?Money $walkInAmount = null, ?array $walkInCredit = null, ?array $people = null, ?Request $choosing = null, ?ShownRefusal $codeRefusal = null, ?ShownRefusal $donationRefusal = null, ?string $waitlistEntryTag = null, bool $walkInParty = false, bool $adultsSign = false, bool $askDateOfBirth = false, mixed $levelsSent = null, ?WaitlistEntry $waitlistPlace = null, ?string $joinKey = null): MemberSide
     {
         $method = null;
         $button = 'Register';
@@ -391,7 +389,6 @@ final readonly class MemberSides
                 $choices['code'] !== null,
                 $this->keys->forForm($choosing, MemberSide::CODE_FORM),
                 $choices['codeRefusal'],
-                $codeDone,
             );
             $offered = $this->donations->choices();
             $donation = $offered === [] ? null : new DonationLinePart(

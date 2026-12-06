@@ -36,7 +36,7 @@
                     @if ($refusal !== null)
                         <p class="text-secondary mb-0 px-3 py-2" data-testid="pickRefused">{{ $refusal->message }}</p>
                     @elseif ($found === [])
-                        <p class="text-secondary mb-0 px-3 py-2" data-testid="pickNone">No results.</p>
+                        <x-empty testid="pickNone">No results.</x-empty>
                     @else
                         <ul class="list-group list-group-flush">
                             @foreach ($found as $thing)

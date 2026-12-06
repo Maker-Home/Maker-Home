@@ -58,6 +58,6 @@ final readonly class RemoveScheduledJob
         }
         $removed = $this->api->removeScheduledJob($scheduledJobId, $etag);
 
-        return $this->answers->settle($removed instanceof Refusal ? $this->refusals->forPerson($removed, 'removeScheduledJob') : 'Task removed', $request, 'removeScheduledJob', ['scheduledJobId' => $scheduledJobId], $input, $page, $page);
+        return $this->answers->settle($removed instanceof Refusal ? $this->refusals->forPerson($removed, 'removeScheduledJob') : 'Task deleted', $request, 'removeScheduledJob', ['scheduledJobId' => $scheduledJobId], $input, $page, $page);
     }
 }

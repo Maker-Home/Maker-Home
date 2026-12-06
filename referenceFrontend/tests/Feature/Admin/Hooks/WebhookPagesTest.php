@@ -23,7 +23,7 @@ use Tests\Support\MemoryLogger;
  * stepping through the list of outgoing webhooks (readWebhookSubscriptionNeighbors), whose Save sends what the
  * old form sent, with the page's tag, only what changed and nothing for a form sent as drawn; a new URL answers
  * with its signing secret, shown once on a whole page kept nowhere, also after the dialog that confirms it is
- * you, which stands over the page; a refusal comes back to the page with what was typed; Remove the webhook
+ * you, which stands over the page; a refusal comes back to the page with what was typed; Delete
  * leads back to where the page was opened from; without a permission each control is disabled with the kit's
  * words. New webhook
  * opens in a modal that posts to its own address and shows the secret once. A delivery's page and an incoming
@@ -85,7 +85,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->assertStringContainsString('href="'.url('/admin/webhooks/'.str_pad('SubscriptionOlder', 22, '0')).'?'.$kept.'" rel="next"', $head);
         $this->assertStringContainsString('2 of 3', $head);
         $this->assertStringContainsString('data-testid="save"', $head);
-        $this->assertStringContainsString('Remove the webhook', $head);
+        $this->assertStringContainsString('>Delete<', $head);
         $this->assertStringNotContainsString('data-testid="sectionLinks"', $head, 'One section: the head draws no links.');
         $this->assertSame(1, substr_count($html, 'A message says which record changed and which fields, and never their values.'), 'The form says what a message holds.');
         $this->assertStringNotContainsString('carriesPersonalData', $html, 'No tick for personal data.');
@@ -217,7 +217,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
 
         $this->from(url(self::PAGE))->patch(self::PAGE, ['address' => 'https://new.example.org/in'] + $drawn)
-            ->assertRedirect(url(self::PAGE))->assertSessionHas('admin.refusal', ['code' => 'changedSinceRead', 'message' => ChangeWebhookSubscription::SECRET_SHOWN, 'fields' => []]);
+            ->assertRedirect(url(self::PAGE))->assertSessionHas('admin.refusal', ['code' => 'changedSinceRead', 'message' => ChangeWebhookSubscription::SECRET_SHOWN, 'fields' => [], 'form' => 'subscriptionForm']);
     }
 
     public function test_the_dialog_stands_over_the_page_and_its_answer_sends_the_form_once_shows_the_secret_once_and_keeps_where_the_page_was_opened_from(): void
@@ -258,7 +258,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
 
         $head = InPlace::part($html, 'subscriptionHead');
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")?[^>]*title="'.preg_quote(NoPermission::WORDS, '/').'"[^>]*data-testid="save">Save/', $head);
-        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")?[^>]*data-testid="removeSubscription"/', $head, 'Remove the webhook is drawn disabled in More.');
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")?[^>]*data-testid="removeSubscription"/', $head, 'Delete is drawn disabled in More.');
         $details = InPlace::part($html, 'subscriptionDetails');
         $this->assertMatchesRegularExpression('/<fieldset\s+disabled(="")?\s+data-testid="subscriptionFields">/', $details);
         $this->assertStringContainsString(NoPermission::WORDS, $details);
@@ -280,7 +280,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $head = InPlace::part((string) $this->get(self::PAGE.'?'.$trusted)->assertOk()->getContent(), 'subscriptionHead');
         $this->assertStringContainsString('action="'.url(self::PAGE).'?'.$trusted.'"', $head, 'Remove keeps where the page was opened from.');
         $this->assertStringContainsString('Nothing more is sent to https://hooks.example.org/in.', $head);
-        $this->assertStringContainsString('>Remove it</button>', $head);
+        $this->assertStringContainsString('>Delete</button>', $head);
         $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="'.preg_quote(url(self::PAGE).'?'.$trusted, '#').'" data-mh-page(="")?>#', $head, 'Remove is sent as a page of its own.');
         $forms = $head.InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'subscriptionDetails').(string) $this->get('/admin/webhooks/new')->assertOk()->getContent();
         $this->assertDoesNotMatchRegularExpression('#<form [^>]*data-mh-target#', $forms, 'No form whose answer may show the secret, nor Remove, names a part.');

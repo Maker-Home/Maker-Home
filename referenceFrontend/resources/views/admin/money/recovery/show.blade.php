@@ -188,7 +188,7 @@
                                     <div class="text-secondary small" data-testid="graceExtension">{{ RecoveryWords::graceExtended($case->graceExtension) }}</div>
                                     <x-permitted-action operation="clearGraceExtension" label="Remove extension" testid="clearGraceExtension" small>
                                         <x-confirm-action id="clearGraceExtension" testid="clearGraceExtension" label="Remove extension" tone="secondary" method="delete" small
-                                                          title="Remove the extension?" confirm="Remove extension"
+                                                          title="Remove the extension?" confirm="Remove"
                                                           :action="route('admin.recoveryCases.clearGraceExtension', ['recoveryCaseId' => $case->id, ...$kept])" :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD"
                                                           :etag="$membershipTag">
                                             <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>

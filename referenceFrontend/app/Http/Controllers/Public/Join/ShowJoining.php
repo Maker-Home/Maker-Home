@@ -12,7 +12,6 @@ use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\ChallengePages;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\PaymentChoice;
-use App\Services\Purchases\DiscountCodeWords;
 use App\Services\Purchases\DonationLine;
 use App\Services\Purchases\DonationLinePart;
 use App\Services\Purchases\PurchaseSessions;
@@ -149,7 +148,6 @@ final readonly class ShowJoining
             'codeOpen' => $purchase instanceof Purchase && $purchase->state === PurchaseState::Open && ! $purchase->paymentUnderWay,
             'codeAction' => $this->urls->route('join.discountCode', ['purchaseId' => $kept->id], false),
             'codeRefusal' => $faults->refusalFor(self::CODE_FORM),
-            'codeDone' => DiscountCodeWords::doneOf($faults->done),
             'codeKey' => $this->keys->forForm($request, self::CODE_FORM),
             'donation' => $this->donationLine($request, $purchase, $faults),
             'payChoice' => $drawn ? $this->starts->offered($this->api)->choice($purchase->checkoutUse, $purchase->savesMethod) : PaymentChoice::none(),

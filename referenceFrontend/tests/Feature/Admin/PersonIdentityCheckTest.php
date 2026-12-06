@@ -143,7 +143,8 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
         $card = self::card((string) $this->get(self::PAGE)->assertOk()->getContent());
 
-        $this->assertStringContainsString('Driving license · '.self::day('-3 days'), $card);
+        $this->assertStringContainsString('Driving license · <time datetime="', $card);
+        $this->assertStringContainsString('>'.self::day('-3 days').'</time>', $card);
         $this->assertStringContainsString('Checked by Sample Checker', $card);
         $this->assertStringContainsString('The legal name was accepted by this check. Only an admin who may correct names changes it.', $card);
         $this->assertStringNotContainsString('earlierChecks', $card);
@@ -161,11 +162,12 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
         $card = self::card((string) $this->get(self::PAGE)->assertOk()->getContent());
 
-        $this->assertStringContainsString('Proof of address · '.self::day('-1 day'), $card);
+        $this->assertStringContainsString('Proof of address · <time datetime="', $card);
+        $this->assertStringContainsString('>'.self::day('-1 day').'</time>', $card);
         $this->assertStringContainsString('Checked by Third Checker', $card);
         $this->assertSame(2, substr_count($card, 'data-testid="earlierCheck"'));
-        $this->assertStringContainsString('Passport · '.self::day('-40 days').' · Sample Checker', $card);
-        $this->assertStringContainsString('ID card · '.self::day('-400 days').' · Other Checker', $card);
+        $this->assertMatchesRegularExpression('#Passport · <time datetime="[^"]+" title="[^"]+">'.preg_quote(self::day('-40 days'), '#').'</time>\s*· Sample Checker#', $card);
+        $this->assertMatchesRegularExpression('#ID card · <time datetime="[^"]+" title="[^"]+">'.preg_quote(self::day('-400 days'), '#').'</time>\s*· Other Checker#', $card);
         $this->assertStringNotContainsString('accepted by this check', $card, 'The legal name is not locked.');
     }
 

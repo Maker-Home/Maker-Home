@@ -52,9 +52,9 @@ test('a subscription is removed behind its confirm and leaves the list', async (
     await page.getByTestId('more').locator('summary').first().click();
     await page.getByTestId('removeSubscription').locator('summary').click();
     const confirm = page.getByTestId('modalDialog');
-    await expect(confirm.getByRole('heading', { name: 'Remove this webhook?' })).toBeVisible();
+    await expect(confirm.getByRole('heading', { name: 'Delete this webhook?' })).toBeVisible();
     await expect(confirm).toContainText(made.address);
-    await confirm.getByRole('button', { name: 'Remove it' }).click();
+    await confirm.getByRole('button', { name: 'Delete' }).click();
 
     await expect(page.getByTestId('notice')).toContainText('The webhook was removed.');
     await expect(page.getByRole('link', { name: made.address })).toHaveCount(0);

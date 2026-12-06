@@ -2,8 +2,7 @@
     How the person is told (App\Http\Controllers\Portal\Notifications\ShowNotifications): a table that
     stacks on a phone, one row for each type of notice, named in words and never by its key, with the
     channels it goes on now in the order they are tried, or Off, what holds for it (it must reach them, or
-    it goes by every way they have), and Change, which opens the form's own page in a modal; a link to the
-    next page where there is one, which redraws the card in place (ShowNotifications::CHOICES). Under it, their consent to texts: given, at which number, with Withdraw,
+    it goes by every way they have), and Edit, which opens the form's own page in a modal; the pager (<x-admin.pager>), which redraws the card in place (ShowNotifications::CHOICES). Under it, their consent to texts: given, at which number, with Withdraw,
     an "are you sure"; or not given, with Agree to texts, which opens its form's own page in a modal. A part
     the API refused says so in its place. Every press acts in place (public/assets/parts.js): Edit redraws
     the card of notifications when its modal saves (ShowNotifications::CHOICES), and Agree to texts and
@@ -44,11 +43,7 @@
                     </tr>
                 @endforeach
             </x-table>
-            @if ($nextCursor !== null)
-                <div class="card-footer">
-                    <a href="{{ route('portal.notifications', [ShowNotifications::CURSOR_FIELD => $nextCursor]) }}" data-mh-target="{{ \App\Http\Controllers\Portal\Notifications\ShowNotifications::CHOICES }}" data-testid="moreNotices">Show more notifications</a>
-                </div>
-            @endif
+            <x-admin.pager :list="$preferencePage" :cursor="$nextCursor" :name="ShowNotifications::CURSOR_FIELD" :target="ShowNotifications::CHOICES" label="Pages of your notifications" footer />
         @endif
     </x-card>
 

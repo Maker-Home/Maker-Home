@@ -31,8 +31,8 @@
     $failed = count(array_filter($calls, static fn (\App\Support\Api\ApiCallRecord $call): bool => $call->failed()));
     $summary = match ($count) {
         0 => 'No calls to the member system',
-        1 => '1 call to the member system, '.number_format($milliseconds).' ms',
-        default => $count.' calls to the member system, '.number_format($waited).' ms waiting, '.number_format($milliseconds).' ms in all',
+        1 => '1 call to the member system, '.\App\Support\Admin\SystemWords::number($milliseconds).' ms',
+        default => $count.' calls to the member system, '.\App\Support\Admin\SystemWords::number($waited).' ms waiting, '.\App\Support\Admin\SystemWords::number($milliseconds).' ms in all',
     };
     if ($failed > 0) {
         $summary .= $failed === 1 ? ', 1 refused or failed' : ', '.$failed.' refused or failed';

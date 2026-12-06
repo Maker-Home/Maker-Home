@@ -32,7 +32,7 @@
     };
 @endphp
 <div class="card-body">
-    <p class="mb-0" data-testid="rowCount">{{ $result->rowCount === 1 ? '1 row' : number_format($result->rowCount).' rows' }}</p>
+    <p class="mb-0" data-testid="rowCount">{{ \App\Support\Admin\SystemWords::count($result->rowCount, 'row', 'rows') }}</p>
     @if ($result->truncated)
         <x-alert tone="warning" class="mt-2 mb-0" data-testid="runTruncated">This run found more rows than one run keeps, so not every row is shown. Narrow the report to see every row.</x-alert>
     @endif
@@ -49,7 +49,7 @@
                     <td>{{ ReportWords::cell($types[$cell->column] ?? '', $cell->value, $cell->currency) }}</td>
                 @endforeach
                 @if ($grouped)
-                    <td>{{ $row->groupCount === null ? ReportWords::EMPTY : number_format($row->groupCount) }}</td>
+                    <td>{{ $row->groupCount === null ? ReportWords::EMPTY : \App\Support\Admin\SystemWords::number($row->groupCount) }}</td>
                 @endif
             </tr>
         @endforeach

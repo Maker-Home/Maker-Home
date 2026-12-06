@@ -100,7 +100,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/clients/'.A::id('app'));
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['data-mh-record-form="'.ShowClient::FORM_ID.'"', 'Remove the app', 'data-testid="clientForm"', 'name="_method" value="PATCH"', 'id="clientAddresses"', "https://app.example.org/a\nhttps://app.example.org/b", 'Client ID'], false);
+        $page->assertSeeInOrder(['data-mh-record-form="'.ShowClient::FORM_ID.'"', 'Delete', 'data-testid="clientForm"', 'name="_method" value="PATCH"', 'id="clientAddresses"', "https://app.example.org/a\nhttps://app.example.org/b", 'Client ID'], false);
         $page->assertDontSee('data-mh-modal-body', false)->assertDontSee('data-testid="changeClient"', false);
     }
 

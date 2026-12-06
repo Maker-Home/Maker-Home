@@ -5,9 +5,7 @@
 --}}
 @php($face = \App\Support\Admin\Face::of(request()->getPathInfo()))
 <x-layouts.face :face="$face" title="Nothing waits">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Nothing waits</h1>
-    </div>
+    <x-page-header title="Nothing waits" />
     <div class="card" data-testid="nothingWaits">
         <div class="card-body">
             <p>Nothing here waits for you to confirm it is you. It may have expired or been canceled. Start again from the page you were on.</p>

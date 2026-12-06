@@ -4,9 +4,7 @@
     (App\Http\Controllers\ConfirmLink). Nothing was done.
 --}}
 <x-layouts.public title="Nothing to confirm">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Nothing to confirm</h1>
-    </div>
+    <x-page-header title="Nothing to confirm" />
     <div class="card" data-testid="confirmLinkNothing">
         <div class="card-body">
             <p class="mb-0">Nothing in this browser waits for this confirmation. It may have been done already. Start again from the page you were on.</p>

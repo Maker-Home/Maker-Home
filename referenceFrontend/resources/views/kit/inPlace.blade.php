@@ -89,7 +89,7 @@
         <p class="mh-kit-part__line">Delete asks first, in the modal. Its Delete closes it and the row is gone, and the focus is on this part's heading, since the row that held it is gone.</p>
         <div id="inPlaceFiles" data-mh-part data-testid="inPlaceFiles">
             @if ($files === [])
-                <p class="text-secondary">No files.</p>
+                <x-empty>No files.</x-empty>
             @else
                 <ul class="list-group mb-3">
                     @foreach ($files as $at => $file)
@@ -118,7 +118,7 @@
         <x-list-bar :bar="$bar" label="Sample people" class="mb-3" />
         <x-list-bar.results>
             @if ($rows === [])
-                <p class="text-secondary" data-testid="inPlaceNoRows">Nobody matches.</p>
+                <x-empty testid="inPlaceNoRows">Nobody matches.</x-empty>
             @else
                 <ul class="list-group mb-2">
                     @foreach ($rows as $row)

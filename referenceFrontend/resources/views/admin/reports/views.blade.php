@@ -5,13 +5,12 @@
 --}}
 <x-layouts.admin title="Saved views" width="reading">
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="Saved views" data-mh-modal-title-id="savedViewsTitle" aria-labelledby="savedViewsTitle" data-testid="savedViewList">
-        <header class="mh-modal__header">
-            <h1 class="mh-modal__title" id="savedViewsTitle">Saved views</h1>
+        <x-modal-header title="Saved views" id="savedViewsTitle">
             <p class="mh-modal__line">Your saved views of {{ $report->name }}.</p>
-        </header>
+        </x-modal-header>
         <div class="mh-modal__answer">
             @if ($views === [])
-                <p class="mb-0" data-testid="noViews">You have no saved view of this report. Run it with the filters you want, then press Save view.</p>
+                <x-empty testid="noViews">You have no saved view of this report. Run it with the filters you want, then press Save view.</x-empty>
             @else
                 <ul class="list-unstyled mb-0">
                     @foreach ($views as $view)

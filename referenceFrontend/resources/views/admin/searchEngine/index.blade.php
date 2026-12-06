@@ -54,8 +54,8 @@
                     @endphp
                     <tr data-testid="searchGroup">
                         <td>{{ $name }}</td>
-                        <td>{{ number_format($row->records) }}</td>
-                        <td>{{ $row->documents === null ? 'Not known' : number_format($row->documents) }}</td>
+                        <td>{{ \App\Support\Admin\SystemWords::number($row->records) }}</td>
+                        <td>{{ $row->documents === null ? 'Not known' : \App\Support\Admin\SystemWords::number($row->documents) }}</td>
                         <td>
                             @if ($state->setUp && $group !== null)
                                 <x-permitted-action operation="startSearchRebuild" label="Rebuild" :testid="'rebuild-'.$group->value" small>

@@ -17,7 +17,6 @@
 @php
     $title = IntegrationWords::hook($delivery->hookName);
 @endphp
-<x-notices.from every-refusal />
 <x-layouts.admin :title="$title">
     <x-slot:scripts>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
@@ -37,6 +36,7 @@
             </x-permitted-action>
         </x-slot:act>
     </x-record-head>
+    @include('admin.shared.formRefusal', ['form' => ReplayWebhookDelivery::FORM, 'asNotice' => true])
     <div class="mh-record">
         <x-record-section id="deliveryAttempts" title="Attempts" card testid="sectionAttempts" data-mh-part>
             <dl class="row mb-0">

@@ -58,12 +58,11 @@
 @endphp
 <section {{ $attributes->only('class')->class([$boxWidth->modalClasses()]) }} data-mh-modal-body data-mh-modal-title="{{ $title }}"@if ($readOnly && $testid !== null) data-testid="{{ $testid }}"@endif data-mh-modal-title-id="{{ $id }}Title" aria-labelledby="{{ $id }}Title"@if ($boxWidth !== \App\Enums\PageWidth::Reading) data-mh-modal-width="{{ $boxWidth->value }}"@endif>
     <x-notices :drawn="$refusal" />
-    <header class="mh-modal__header">
-        <h{{ (int) $level }} class="mh-modal__title" id="{{ $id }}Title">{{ $title }}</h{{ (int) $level }}>
+    <x-modal-header :title="$title" :id="$id.'Title'" :level="$level">
         @if ($line !== null && trim((string) $line) !== '')
             <p class="mh-modal__line">{{ $line }}</p>
         @endif
-    </header>
+    </x-modal-header>
     @if ($refusal !== null)
         <div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">
             <x-refusal :refusal="$refusal" />

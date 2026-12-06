@@ -4,9 +4,7 @@
     for. Opening it does nothing.
 --}}
 <x-layouts.public title="Sign in with your link" width="reading">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Sign in with your link</h1>
-    </div>
+    <x-page-header title="Sign in with your link" />
     @if ($refusal !== null)
         @include('signIn.links.refusal', ['refusal' => $refusal])
     @endif

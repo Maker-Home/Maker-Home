@@ -6,9 +6,7 @@
 --}}
 <x-notices.from :faults="new \App\Support\Admin\FormFaults" />
 <x-layouts.public title="Sign in" width="reading">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Sign in</h1>
-    </div>
+    <x-page-header title="Sign in" />
     <x-alert tone="warning" role="alert" data-testid="signInRefused" data-refusal="{{ $refusal->value }}">
         {{ $refusal->message() }}
     </x-alert>

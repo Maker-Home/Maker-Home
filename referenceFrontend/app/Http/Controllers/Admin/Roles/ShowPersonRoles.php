@@ -43,6 +43,16 @@ final readonly class ShowPersonRoles
     public const string HELD = 'rolesHeld mayList';
 
     /**
+     * The name of the form of a role's End it, by the given role, whose refusal its line draws.
+     *
+     * @param  string  $givenRoleId  The given role's id.
+     */
+    public static function endForm(string $givenRoleId): string
+    {
+        return 'endRole-'.$givenRoleId;
+    }
+
+    /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  AdminAnswers  $answers  The page when the API refuses.

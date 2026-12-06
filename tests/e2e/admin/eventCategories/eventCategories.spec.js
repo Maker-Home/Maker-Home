@@ -74,7 +74,7 @@ function categoryWords() {
         newLabel: 'New category',
         save: 'Add the category',
         row: 'category',
-        retire: 'Delete the category',
+        retire: 'Delete',
         made: 'The category was added.',
         renamed: 'Category renamed',
         retired: 'The category was deleted. Events in it keep it.',
@@ -122,8 +122,8 @@ test.describe('with script off', () => {
 
         const box = page.getByTestId('category').filter({ hasText: name }).getByTestId('retireCategory');
         await box.locator('summary').click();
-        await expect(box.getByRole('button', { name: 'Delete the category' })).toBeVisible();
-        await box.getByRole('button', { name: 'Delete the category' }).click();
+        await expect(box.getByRole('button', { name: 'Delete' })).toBeVisible();
+        await box.getByRole('button', { name: 'Delete' }).click();
         await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The category was deleted. Events in it keep it.');
         await expect(page.getByTestId('category').filter({ hasText: name })).toHaveCount(0);
     });

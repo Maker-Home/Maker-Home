@@ -18,9 +18,7 @@
 <x-layouts.admin :title="$title" width="reading">
     @if ($payment->void !== null)
         <section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="{{ $title }}" data-mh-modal-title-id="voidInstructorPaymentTitle" aria-labelledby="voidInstructorPaymentTitle" data-testid="paymentVoidedAlready">
-            <header class="mh-modal__header">
-                <h1 class="mh-modal__title" id="voidInstructorPaymentTitle">{{ $title }}</h1>
-            </header>
+            <x-modal-header :title="$title" id="voidInstructorPaymentTitle" />
             @if ($faults->refusalFor($form) !== null)
                 <div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1"><x-refusal :refusal="$faults->refusalFor($form)" /></div>
             @endif

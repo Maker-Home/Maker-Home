@@ -19,7 +19,7 @@
     @endif
     <div class="btn-list mb-3">
         <x-button variant="primary" :href="route('kit.modal')" modal testid="openSampleForm" data-mh-page>Open a sample form</x-button>
-        <x-confirm-action id="sampleConfirm" testid="sampleConfirm" label="Remove the sample" title="Remove the sample?" confirm="Remove it" :action="route('kit.modal.save')" page>
+        <x-confirm-action id="sampleConfirm" testid="sampleConfirm" label="Remove the sample" title="Remove the sample?" confirm="Remove" :action="route('kit.modal.save')" page>
             <x-slot:fields><input type="hidden" name="name" value="The sample"></x-slot:fields>
             <p>The sample is removed for good.</p>
         </x-confirm-action>

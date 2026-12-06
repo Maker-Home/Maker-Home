@@ -38,7 +38,7 @@ final readonly class UnblockAddress
         $backTo = $this->urls->route('admin.limits.blocked');
         $lifted = $this->api->unblockAddress($blockedAddressId);
         if ($lifted instanceof Refusal) {
-            return $this->answers->actionRefused($lifted, 'unblockAddress', ['blockedAddressId' => $blockedAddressId], $request, $backTo);
+            return $this->answers->actionRefused($lifted, 'unblockAddress', ['blockedAddressId' => $blockedAddressId], $request, $backTo, ListBlockedAddresses::unblockForm($blockedAddressId));
         }
 
         return $this->answers->shown($this->urls->route('admin.limits.blocked'), 'blockedList');

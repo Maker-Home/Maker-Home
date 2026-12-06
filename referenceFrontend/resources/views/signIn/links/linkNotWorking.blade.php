@@ -3,9 +3,7 @@
     or, where the server refused to open it for another reason, that refusal in its words.
 --}}
 <x-layouts.public title="This link does not work" width="reading">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">This link does not work</h1>
-    </div>
+    <x-page-header title="This link does not work" />
     @if ($refusal !== null)
         @include('signIn.links.refusal', ['refusal' => $refusal])
     @endif

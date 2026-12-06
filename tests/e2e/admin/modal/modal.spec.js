@@ -82,10 +82,10 @@ test('an "are you sure" box is shown as a modal, Cancel closes it, and its butto
     await expect(modal.getByRole('link', { name: 'Cancel' })).toBeFocused();
     await modal.getByRole('link', { name: 'Cancel' }).click();
     await expect(modal).toBeHidden();
-    await expect(box.getByRole('button', { name: 'Remove it' })).toHaveCount(1);
+    await expect(box.getByRole('button', { name: 'Remove' })).toHaveCount(1);
 
     await box.locator('summary').click();
-    await modal.getByRole('button', { name: 'Remove it' }).click();
+    await modal.getByRole('button', { name: 'Remove' }).click();
     await expect(page).toHaveURL(/\/components$/);
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The sample was saved.');
 });
@@ -163,7 +163,7 @@ test.describe('with script off', () => {
 
         const box = page.getByTestId('sampleConfirm');
         await box.locator('summary').click();
-        await expect(box.getByRole('button', { name: 'Remove it' })).toBeVisible();
+        await expect(box.getByRole('button', { name: 'Remove' })).toBeVisible();
         await expect(box.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/components');
     });
 

@@ -250,7 +250,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
         $page = $this->get(self::PAGE.'?types=membership')->assertOk();
 
-        $page->assertSee('href="http://localhost'.self::PAGE.'?types=membership&amp;activityCursor=activityTwo" rel="next" data-mh-target="'.ShowPerson::PAGED.'" data-testid="activityOlder">Older</a>', false);
+        $page->assertSee('href="http://localhost'.self::PAGE.'?types=membership&amp;activityCursor=activityTwo" rel="next" data-testid="nextPage" data-mh-target="'.ShowPerson::PAGED.'">Next page</a>', false);
     }
 
     public function test_older_is_drawn_only_where_there_is_a_later_page(): void
@@ -259,7 +259,7 @@ final class PersonActivitySectionTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::activity([self::line('membership', 'suspended', [])]));
 
-        $this->get(self::PAGE)->assertOk()->assertSee('Suspended.')->assertDontSee('data-testid="activityOlder"', false);
+        $this->get(self::PAGE)->assertOk()->assertSee('Suspended.')->assertDontSee('rel="next"', false);
     }
 
     public function test_scans_held_back_until_the_caller_confirms_it_is_them_say_so(): void

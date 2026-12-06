@@ -42,7 +42,7 @@
                 <p>Members take classes at the member price.</p>
                 <x-slot:actions>
                     <x-button variant="soft" small :href="$here">A soft button</x-button>
-                    <a class="btn btn-sm" href="{{ $here }}">Sign in</a>
+                    <x-button small :href="$here">Sign in</x-button>
                 </x-slot:actions>
             </x-card>
             <h3 class="mh-kit-sample__title">A plain card with a link to more and no buttons</h3>

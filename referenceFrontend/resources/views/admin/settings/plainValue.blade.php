@@ -10,7 +10,7 @@
     $unitKey = isset($key) && is_string($key) ? \Illuminate\Support\Str::afterLast($key, '.') : '';
     $shown = null;
     if (is_int($value)) {
-        $counted = static fn (int $count, string $unit): string => number_format($count).' '.$unit.(abs($count) === 1 ? '' : 's');
+        $counted = static fn (int $count, string $unit): string => \App\Support\Admin\SystemWords::number($count).' '.$unit.(abs($count) === 1 ? '' : 's');
         $steps = match (true) {
             str_ends_with($unitKey, 'Seconds') => ['second', [[86400, 'day'], [3600, 'hour'], [60, 'minute']]],
             str_ends_with($unitKey, 'Minutes') => ['minute', [[1440, 'day'], [60, 'hour']]],
@@ -26,13 +26,13 @@
             default => '',
         };
         if ($steps === null) {
-            $shown = number_format($value).$rate;
+            $shown = \App\Support\Admin\SystemWords::number($value).$rate;
         } else {
             $shown = $counted($value, $steps[0]);
             foreach ($steps[1] as [$size, $larger]) {
                 if ($value !== 0 && $value % $size === 0) {
                     $whole = intdiv($value, $size);
-                    $shown = ($steps[0] === 'byte' ? number_format($whole).' '.$larger : $counted($whole, $larger)).' ('.$shown.')';
+                    $shown = ($steps[0] === 'byte' ? \App\Support\Admin\SystemWords::number($whole).' '.$larger : $counted($whole, $larger)).' ('.$shown.')';
                     break;
                 }
             }

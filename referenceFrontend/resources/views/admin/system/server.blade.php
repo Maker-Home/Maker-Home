@@ -51,7 +51,7 @@
                     @if ($status->jobQueue->stuck)
                         Stuck. A task has waited since <x-moment :at="$status->jobQueue->oldestWaitingSince" /> and no worker has taken it.
                     @else
-                        {{ number_format($status->jobQueue->waitingCount) }} waiting, {{ number_format($status->jobQueue->failedCount) }} failed.
+                        {{ SystemWords::number($status->jobQueue->waitingCount) }} waiting, {{ SystemWords::number($status->jobQueue->failedCount) }} failed.
                     @endif
                 </p>
                 <a href="{{ route('admin.jobs.queue', $status->jobQueue->failedCount > 0 ? ['state' => 'failed'] : []) }}" data-testid="queueLink">Background tasks</a>
@@ -74,7 +74,7 @@
                             Being brought up to date now.
                         @endif
                         @if ($differ > 0)
-                            {{ $differ === 1 ? '1 group differs from the records.' : number_format($differ).' groups differ from the records.' }}
+                            {{ SystemWords::count($differ, 'group differs', 'groups differ') }} from the records.
                         @endif
                     </p>
                 @endif

@@ -57,6 +57,16 @@ final readonly class ListIntegrationKeys
     public const string TOKENS_PARTS = 'personalTokensList';
 
     /**
+     * The name of the form of a personal token's Revoke, by the token, whose refusal its row draws.
+     *
+     * @param  string  $personalTokenId  The token's id.
+     */
+    public static function revokeForm(string $personalTokenId): string
+    {
+        return 'revokeToken-'.$personalTokenId;
+    }
+
+    /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  IntegrationKeyList  $list  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.

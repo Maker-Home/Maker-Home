@@ -83,6 +83,7 @@ final readonly class ShowNotifications
         return new Response($this->views->make('portal.notifications.show', [
             'preferences' => $preferences instanceof Refusal ? [] : $preferences->items,
             'nextCursor' => $preferences instanceof Refusal ? null : $preferences->nextCursor,
+            'preferencePage' => $preferences instanceof Refusal ? null : $preferences,
             'preferencesRefused' => $preferences instanceof Refusal ? $this->refusals->forPerson($preferences, 'listPersonNotificationPreferences') : null,
             'consent' => $consent instanceof Refusal ? null : $consent,
             'consentRefused' => $consent instanceof Refusal ? $this->refusals->forPerson($consent, 'readPersonTextConsent') : null,

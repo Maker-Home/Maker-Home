@@ -4,13 +4,13 @@
     another as rows, the tick and one button whose words carry the amount. The button sends nothing.
 --}}
 @php
-    $day = $today->modify('+4 days');
+    $day = app(\App\Support\Kit\ComponentSamples::class)->dayAfter(4);
 @endphp
 <x-event-panel id="sketchMemberPanel" testid="sketchMemberPanel" title="Another sample class" :back="$home" mark="Class · 4 Wednesdays">
     <p>Four evenings at the bench, and a small sample project to take home.</p>
     <x-slot:facts>
         <x-facts>
-            <x-facts.fact label="When" :value="['From '.$day->format('D j F'), '6:30 pm to 9:00 pm']" />
+            <x-facts.fact label="When" :value="['From '.$day, '6:30 pm to 9:00 pm']" />
             <x-facts.fact label="Location" value="Room two" />
         </x-facts>
     </x-slot:facts>

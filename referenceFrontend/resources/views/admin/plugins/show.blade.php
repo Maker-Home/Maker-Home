@@ -26,7 +26,8 @@
     the settings' place, as text: about this plugin (#pluginManifest, admin.plugins.sections.manifest) and its
     recent problems (#faultsList, admin.plugins.sections.faults) a page at a time; at their own places, its
     facts (admin.plugins.sections.facts) and an import source's runs (admin.plugins.sections.importRuns). What a
-    press did, and a refusal not drawn beside the form, is the page's notice (<x-notices>).
+    press did, and a refusal of an act of the head (Test the connection, Enable, Disable), is the page's
+    notice (<x-notices>); a refused dry run is drawn in its form.
 --}}
 @php
     use App\Http\Controllers\Admin\Plugins\ChangePluginSettings;
@@ -51,7 +52,6 @@
     }
     $tone = $settings === null ? \App\Enums\Tone::Neutral : ($settings->fits ? IntegrationWords::pluginStateTone($settings->state) : \App\Enums\Tone::Danger);
 @endphp
-<x-notices.from every-refusal />
 <x-layouts.admin :title="$plugin->name">
     <x-slot:scripts>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
@@ -108,6 +108,7 @@
             </x-slot:actions>
         @endif
     </x-record-head>
+    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Plugins\TestPlugin::FORM, 'asNotice' => true, 'faults' => $formFaults])
     <div class="mh-record">
         <div id="pluginUnfit" data-mh-part>
             @if ($settings !== null && ! $settings->fits)

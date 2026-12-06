@@ -65,15 +65,14 @@
     ] : [];
 @endphp
 <section class="mh-modal-page mh-roster-sheet" data-mh-modal-body data-mh-modal-title="{{ $name }}" data-mh-modal-title-id="{{ $testid }}Title" aria-labelledby="{{ $testid }}Title" data-testid="{{ $testid }}">
-    <header class="mh-modal__header">
-        <h{{ (int) $level }} class="mh-modal__title" id="{{ $testid }}Title">{{ $name }}</h{{ (int) $level }}>
+    <x-modal-header :title="$name" :id="$testid.'Title'" :level="$level">
         @if (is_string($line) && $line !== '')
             <p class="mh-modal__line" data-testid="{{ $testid }}Line">{{ $line }}</p>
         @endif
         @foreach ($notes as $note)
             <p class="mh-modal__line" data-testid="{{ $testid }}Note">{{ $note }}</p>
         @endforeach
-    </header>
+    </x-modal-header>
     @if ($refusal !== null)
         <div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1" data-testid="{{ $testid }}Refused">
             <x-refusal :refusal="$refusal" />

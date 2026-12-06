@@ -12,9 +12,7 @@
     $linkFieldWords = $linkRefusal === null ? [] : array_values(array_unique(array_filter($linkRefusal->fields, static fn (string $words): bool => $words !== $linkRefusal->message)));
 @endphp
 <x-layouts.public title="Sign in" width="reading">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Sign in</h1>
-    </div>
+    <x-page-header title="Sign in" />
     <div class="row row-cards">
         <div class="col-12 col-md-6">
             <section class="card" aria-labelledby="withPasswordTitle">

@@ -261,7 +261,7 @@
                     <x-refusal :refusal="$faults->refusalFor(AddItemPicture::FORM)" />
                 @endif
                 @if ($item->pictures === [])
-                    <p class="text-secondary" data-testid="noPictures">No pictures yet.</p>
+                    <x-empty testid="noPictures">No pictures yet.</x-empty>
                 @else
                     <ol class="mh-item-pictures__list" aria-label="Pictures in order">
                         @foreach ($item->pictures as $picture)
@@ -348,7 +348,7 @@
                         @elseif ($recurring->items === [])
                             <x-empty testid="noRecurringMatch">No recurring item matches these filters.</x-empty>
                         @else
-                            <x-table label="Recurring" :headings="['Person', 'Unit', 'Amount', 'Term', 'Status', 'Paid through']">
+                            <x-table label="Recurring" :headings="['Holder', 'Unit', 'Amount', 'Term', 'Status', 'Paid through']">
                                 @foreach ($recurring->items as $one)
                                     <tr data-testid="recurringRow">
                                         <td><a href="{{ route('admin.store.recurring', ['recurringItemId' => $one->id, ...$recurringFrom]) }}" data-testid="openRecurring">{{ $one->holder->name }}</a></td>

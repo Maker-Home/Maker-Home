@@ -8,11 +8,11 @@
     request that asks the dialog that confirms it is you, so the page itself never waits behind it; where
     the API refused to begin the dialog, its refusal ($confirmRefused) under the button. No "Nothing yet."
     where every type asked is held back. Each line is its moment, its sentence (App\Support\Admin\ActivityWords) and, where the admin's
-    page of its record exists, a link to it, drawn disabled where the caller may not open it. Under the list, Older, where there
-    is a later page, keeping the type and the page's other lists. $activity is the page of listPersonActivity, a ShownRefusal where it
+    page of its record exists, a link to it, drawn disabled where the caller may not open it. Under the list, the pager
+    (<x-admin.pager>), keeping the type and the page's other lists. $activity is the page of listPersonActivity, a ShownRefusal where it
     was refused, or null where the caller may not read the person's activity, which draws the kit's sentence for a
     part the person lacks the permission for in the card's place. The card
-    is the part personActivity, which the types' links and Older redraw in place with the page's other
+    is the part personActivity, which the types' links and the pager redraw in place with the page's other
     paged parts (ShowPerson::PAGED), the address following; with script off each is a plain link.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
@@ -76,11 +76,7 @@
                     @endforeach
                 </ul>
             @endif
-            @if ($activity->nextCursor !== null)
-                <div class="card-footer text-end">
-                    <x-button :href="route(ShowPerson::ROUTE, ['personId' => $person->id, ...ShowPerson::kept(request(), [PersonActivityReader::CURSOR => $activity->nextCursor])])" :target="ShowPerson::PAGED" testid="activityOlder" rel="next">Older</x-button>
-                </div>
-            @endif
+            <x-admin.pager :list="$activity" :cursor="$activity->nextCursor" :name="PersonActivityReader::CURSOR" :filters="[...ShowPerson::KEPT, PersonActivityReader::TYPES]" :target="ShowPerson::PAGED" label="Pages of the activity" footer />
         @endif
     </section>
 @else

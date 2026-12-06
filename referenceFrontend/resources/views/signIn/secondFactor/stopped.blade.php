@@ -5,9 +5,7 @@
     again from the step's own address.
 --}}
 <x-layouts.public title="Your second factor" width="reading">
-    <div class="page-header d-print-none">
-        <h1 class="page-title">Your second factor</h1>
-    </div>
+    <x-page-header title="Your second factor" />
     <x-alert tone="warning" role="alert" data-testid="secondFactorStopped" data-code="{{ $refusal->code }}">
         {{ $refusal->message }}
     </x-alert>

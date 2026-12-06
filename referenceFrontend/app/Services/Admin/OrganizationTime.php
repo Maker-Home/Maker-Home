@@ -41,6 +41,9 @@ final class OrganizationTime implements PooledReader
     /** How a moment is shown: the day, the minute and the zone. */
     public const string SHOWN = 'j M Y, H:i T';
 
+    /** How the day of a moment reads. */
+    public const string DAY = 'j M Y';
+
     /** How a date-and-time field writes a moment. */
     public const string FIELD = 'Y-m-d\TH:i';
 
@@ -212,6 +215,18 @@ final class OrganizationTime implements PooledReader
     public function show(?\DateTimeInterface $moment, string $none = 'Never'): string
     {
         return $moment === null ? $none : \DateTimeImmutable::createFromInterface($moment)->setTimezone($this->zone())->format(self::SHOWN);
+    }
+
+    /**
+     * The day of a moment as a page shows it, in the organization's time zone: `4 Nov 2026`; what to show
+     * for none.
+     *
+     * @param  ?\DateTimeInterface  $moment  The moment, as the API gave it.
+     * @param  string  $none  What to show when there is none.
+     */
+    public function showDay(?\DateTimeInterface $moment, string $none = 'Never'): string
+    {
+        return $moment === null ? $none : \DateTimeImmutable::createFromInterface($moment)->setTimezone($this->zone())->format(self::DAY);
     }
 
     /**
