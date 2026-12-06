@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support;
+
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * Class reviews as the API answers them (docs/design.md EVT-47), for the tests of the pages that draw them:
+ * a review with its questions, a question, the review a registration names, and a course's summary.
+ */
+final class ClassReviewAnswers
+{
+    /** The review most tests read. */
+    public const string REVIEW = 'ReviewReviewReviewRev01';
+
+    /** The review's version tag. */
+    public const string TAG = '"r1d2f3a4b5c6d7e8f90a1b2c3d4e5f6a7"';
+
+    /** When its class met: its first meeting. */
+    public const string CLASS_STARTS = '2030-01-10T23:00:00Z';
+
+    /**
+     * A review as readClassReview answers it: by default an open one of the class "Laser basics", with
+     * three questions, one of each type, none answered.
+     *
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    public static function review(array $fields = []): array
+    {
+        return [
+            'id' => self::REVIEW, 'etag' => self::TAG,
+            'person' => A::personSummary('reviewer', 'Sample Reviewer'),
+            'event' => ['id' => A::id('reviewedClass'), 'etag' => '"r2b3c4d5e6f708192a3b4c5d6e7f80910"', 'title' => 'Laser basics', 'startsAt' => self::CLASS_STARTS],
+            'course' => ['id' => A::id('laserCourse'), 'etag' => '"r3c4d5e6f708192a3b4c5d6e7f8091021"', 'name' => 'Laser basics'],
+            'state' => 'open', 'askedAt' => A::MOMENT, 'closesAt' => '2030-01-29T09:30:00Z', 'answeredAt' => null,
+            'questions' => [self::question('overall', 'Overall, how was the class?', 'scale'), self::question('recommend', 'Would you recommend this class to a friend?', 'yesNo'), self::question('comments', 'What would you change, or what stood out?', 'text')],
+            'quotable' => null, 'quoteAnsweredAt' => null,
+            ...$fields,
+        ];
+    }
+
+    /**
+     * The same review once answered: a rating of 4, Yes, words, and leave to quote.
+     *
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    public static function answered(array $fields = []): array
+    {
+        return self::review([
+            'state' => 'answered', 'answeredAt' => '2030-01-16T12:00:00Z', 'quotable' => true, 'quoteAnsweredAt' => '2030-01-16T12:00:00Z',
+            'questions' => [self::question('overall', 'Overall, how was the class?', 'scale', ['rating' => 4]), self::question('recommend', 'Would you recommend this class to a friend?', 'yesNo', ['yes' => true]), self::question('comments', 'What would you change, or what stood out?', 'text', ['words' => 'More time on the cutter.'])],
+            ...$fields,
+        ]);
+    }
+
+    /**
+     * One question as it was asked, with its answer.
+     *
+     * @param  string  $key  Its key.
+     * @param  string  $text  Its words.
+     * @param  string  $type  Its type.
+     * @param  array<string, mixed>  $answer  Its answer.
+     * @return array<string, mixed>
+     */
+    public static function question(string $key, string $text, string $type, array $answer = []): array
+    {
+        return ['key' => $key, 'etag' => '"r4d5e6f708192a3b4c5d6e7f809102132"', 'text' => $text, 'type' => $type, 'rating' => null, 'yes' => null, 'words' => null, ...$answer];
+    }
+
+    /**
+     * The review a registration names.
+     *
+     * @param  string  $state  Where it stands.
+     * @param  ?bool  $quotable  Whether its words may be quoted.
+     * @return array<string, mixed>
+     */
+    public static function onRegistration(string $state = 'open', ?bool $quotable = null): array
+    {
+        return ['id' => self::REVIEW, 'etag' => self::TAG, 'state' => $state, 'closesAt' => '2030-01-29T09:30:00Z', 'quotable' => $quotable];
+    }
+
+    /**
+     * A course's summary of its reviews: two classes, the newer under the minimum of 3, the older shown.
+     *
+     * @return array<string, mixed>
+     */
+    public static function summary(): array
+    {
+        $figures = [
+            ['key' => 'overall', 'etag' => '"r5e6f708192a3b4c5d6e7f80910213243"', 'text' => 'Overall, how was the class?', 'type' => 'scale', 'answered' => 4, 'mean' => 4.3, 'yesPercent' => null],
+            ['key' => 'recommend', 'etag' => '"r6f708192a3b4c5d6e7f8091021324354"', 'text' => 'Would you recommend this class to a friend?', 'type' => 'yesNo', 'answered' => 4, 'mean' => null, 'yesPercent' => 75],
+        ];
+
+        return [
+            'etag' => '"r708192a3b4c5d6e7f809102132435465"',
+            'course' => ['id' => A::id('laserCourse'), 'etag' => '"r3c4d5e6f708192a3b4c5d6e7f8091021"', 'name' => 'Laser basics'],
+            'minimum' => 3, 'answered' => 6, 'figures' => $figures,
+            'classes' => [
+                ['event' => ['id' => A::id('olderClass'), 'etag' => '"r8192a3b4c5d6e7f80910213243546576"', 'title' => 'Laser basics', 'startsAt' => '2029-11-10T23:00:00Z'], 'asked' => 6, 'answered' => 4, 'shown' => true,
+                    'figures' => $figures, 'comments' => [['key' => 'comments', 'etag' => '"r92a3b4c5d6e7f8091021324354657687"', 'text' => 'What would you change, or what stood out?', 'words' => ['More time on the cutter.', 'Great class.']]]],
+                ['event' => ['id' => A::id('newerClass'), 'etag' => '"ra3b4c5d6e7f809102132435465768798"', 'title' => 'Laser basics', 'startsAt' => '2030-01-10T23:00:00Z'], 'asked' => 5, 'answered' => 2, 'shown' => false,
+                    'figures' => [], 'comments' => []],
+            ],
+        ];
+    }
+}

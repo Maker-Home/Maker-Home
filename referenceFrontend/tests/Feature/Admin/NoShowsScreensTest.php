@@ -862,7 +862,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
             'person' => ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'name' => 'Sample Blocked'], 'registeredBy' => ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'name' => 'Sample Blocked'], 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => CalendarAnswers::money(0), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null,
-            'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null, 'notCompletedAt' => null,
+            'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 }

@@ -42,6 +42,7 @@ final class Scopes
         'membershipInvitationLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true, 'area' => null, 'changes' => false],
         'signatureRequestLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true, 'area' => null, 'changes' => false],
         'noShowAppealLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true, 'area' => null, 'changes' => false],
+        'classReviewLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true, 'area' => null, 'changes' => false],
         'handOver' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true, 'area' => null, 'changes' => false],
     ];
 }

@@ -18,7 +18,9 @@
     the setting's line where App\Support\Admin\SettingWords gives one, then the value now, the default beside it
     and whether it is changed. Then the form's two groups. The whole value ($wholeValue, not for a setting kept
     by key), its field shaped by the setting's declared type (a whole number with its unit, On or Off as two
-    plain choices, a list or a set of named values as JSON, text of several lines where SettingWords says the
+    plain choices, a list of objects of named text fields as rows ($rowsShape, App\Support\Admin\SettingRows:
+    <x-repeater>, ordered, each row admin.settings.row, the server's refusal of the value above them), any
+    other list or set of named values as JSON, text of several lines where SettingWords says the
     setting holds several), with the value as drawn in a hidden field where it is no secret, so a form sent
     unchanged sends nothing; a secret's field is always drawn empty, says it is kept where it is left empty, and
     clearing hidden text is its own tick. The entries to change ($entries: a set of named values, or a setting
@@ -59,6 +61,9 @@
 <x-layouts.admin :title="$name">
     <x-slot:scripts>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
+        @if ($rowsShape !== null)
+            <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
+        @endif
     </x-slot:scripts>
     <x-record-head :title="$name" :steps="$steps" part="settingHead" :form="ShowSetting::FORM_ID" :save-why-off="$saveWhyOff"
                    :discard="route('admin.settings.show', ['settingKey' => $settingKey, ...$kept])" :redraw="ShowSetting::DETAILS" :changed="$faults->form === $form">
@@ -125,7 +130,7 @@
                     @if ($wholeValue)
                         <fieldset @disabled(! $setOpen) class="mb-3" data-testid="settingSet">
                             @if (! $setOpen)
-                                <div class="form-hint mb-3" data-testid="setNoPermission">{{ NoPermission::WORDS }}</div>
+                                <div class="form-hint mb-3" id="setNoPermission" data-testid="setNoPermission">{{ NoPermission::WORDS }}</div>
                             @endif
                             <input type="hidden" name="type" value="{{ $type->value }}">
                             @if ($setting->secret)
@@ -139,6 +144,21 @@
                                     @if ($valueError !== null)
                                         <div class="invalid-feedback d-block" id="valueError">{{ $valueError }}</div>
                                     @endif
+                                </div>
+                            @elseif ($rowsShape !== null)
+                                @php
+                                    $rowsTyped = $faults->form === $form ? old(\App\Support\Admin\SettingRows::FIELD) : null;
+                                    $rowsDrawn = is_array($rowsTyped) ? $rowsShape->rowsSent($rowsTyped) : $rowsShape->rowsOf($setting->value);
+                                @endphp
+                                <div class="mb-3" data-testid="settingRows">
+                                    <p class="form-label mb-1">The whole value</p>
+                                    @if ($valueError !== null)
+                                        <div class="invalid-feedback d-block mb-2" id="valueError" data-testid="settingRowsRefused">{{ $valueError }}</div>
+                                    @endif
+                                    <x-repeater :name="\App\Support\Admin\SettingRows::FIELD" :thing="$rowsShape->thing" :rows="$rowsDrawn" :blank="$rowsShape->blank()" row="admin.settings.row"
+                                                :with="['shape' => $rowsShape]" testid="settingRow" :most="$rowsShape->most" :most-words="$rowsShape->mostWords" ordered
+                                                :disabled="$setOpen ? null : 'setNoPermission'" />
+                                    <div class="form-hint">Save replaces the whole value with these rows, in this order. A row left empty is left out.</div>
                                 </div>
                             @elseif ($type === SettingType::Structured)
                                 <x-field id="value" field="value" label="The whole value" type="textarea" rows="8" :value="$valueNow" :error="$valueError" :required="! $setting->secret"

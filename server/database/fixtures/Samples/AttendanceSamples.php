@@ -7,12 +7,14 @@ namespace Database\Fixtures\Samples;
 use App\Enums\EventGround\RegistrationState;
 use App\Enums\Events\EventType;
 use App\Models\Certifications\Certification;
+use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
+use App\Services\ClassReviews\ClassReviews;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
@@ -24,6 +26,8 @@ use App\Services\Registrations\Completions;
 use App\Support\ActedBy;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\ClassReviews\ClassReviewAnswer;
+use App\Support\Courses\CourseChange;
 use App\Support\Events\CalendarFilter;
 use App\Support\Refusal;
 
@@ -36,7 +40,8 @@ use App\Support\Refusal;
  * no-show; each person checked in is given what they lack of the joined lists of what the course grants
  * ({@see SampleRequirements}; CERT-15) and marked completed, but the second of three or more, whom the
  * teacher marks Did not complete with a note (EVT-10); and its attendance is submitted by the sample
- * admin, which grants what its course grants. The last class that ended is left with nothing taken, as
+ * admin, which grants what its course grants. Its course asks for reviews from then, and each person checked in
+ * is asked for one, the first answering theirs (EVT-47). The last class that ended is left with nothing taken, as
  * the instructors chapter leaves it. Only the set's own classes are taken, and one that names nobody
  * yet but the set's class instructor is passed over where its course is retired, since a retired course takes no new instructor. Once
  * a class the teacher teaches has its attendance submitted nothing more is taken, so a second load, or a load weeks on, adds
@@ -49,6 +54,9 @@ final readonly class AttendanceSamples implements SampleChapter
 
     /** The teacher's note on the person who came and did not finish. */
     private const string NOTE = 'Left before the hands-on part. Needs to do the practice cuts again before the next class.';
+
+    /** What the first person checked in writes in their review. */
+    private const string REVIEW = 'Clear and patient. I would take the next one.';
 
     /** The fewest people confirmed for the class, so one comes late and one is a no-show. */
     private const int FEWEST = 2;
@@ -66,6 +74,7 @@ final readonly class AttendanceSamples implements SampleChapter
      * @param  Completions  $completions  Marks each completed.
      * @param  AttendanceSubmissions  $submissions  Submits its attendance.
      * @param  SampleRequirements  $sampleRequirements  Gives a person what the course's certifications ask before a mark.
+     * @param  ClassReviews  $reviews  Asks for the class's reviews and answers the first (EVT-47).
      */
     public function __construct(
         private EventLists $lists,
@@ -77,6 +86,7 @@ final readonly class AttendanceSamples implements SampleChapter
         private Completions $completions,
         private AttendanceSubmissions $submissions,
         private SampleRequirements $sampleRequirements,
+        private ClassReviews $reviews,
     ) {}
 
     /**
@@ -171,12 +181,39 @@ final readonly class AttendanceSamples implements SampleChapter
                 $made++;
             }
         }
+        $course = $class->course_id === null ? null : (new Course)->newQuery()->whereKey($class->course_id)->first();
+        if ($course !== null && ! $course->class_reviews_asked && $course->retired_at === null) {
+            $asks = $this->courses->change($course, new CourseChange(null, null, null, false, null, false, null, null, classReviewsAsked: true));
+            if ($asks instanceof Refusal) {
+                throw new \LogicException('A sample course refused to ask for reviews: '.$asks->devMessage);
+            }
+        }
         $submitted = $this->submissions->submit($class, ActedBy::person($context->admin()));
         if ($submitted instanceof Refusal) {
             throw new \LogicException('A sample class refused its attendance: '.$submitted->devMessage);
         }
+        $made += $this->reviewed($submitted);
 
         return $made + 1;
+    }
+
+    /**
+     * Ask the people checked in at the class for a review, as the hook's listener does (EVT-47), and answer the
+     * first one, permission to quote given, so the reports and the summary have one to read.
+     *
+     * @param  Event  $class  The class, its attendance submitted.
+     * @return int How many reviews were made and answered.
+     */
+    private function reviewed(Event $class): int
+    {
+        $made = $this->reviews->askFor($class);
+        $first = $this->reviews->ofClass($class)[0] ?? null;
+        if ($first === null) {
+            return $made;
+        }
+        $answered = $this->reviews->submit($first, [new ClassReviewAnswer('overall', rating: 5), new ClassReviewAnswer('recommend', yes: true), new ClassReviewAnswer('instructor', rating: 4), new ClassReviewAnswer('comments', words: self::REVIEW)], true);
+
+        return $answered instanceof Refusal ? $made : $made + 1;
     }
 
     /**

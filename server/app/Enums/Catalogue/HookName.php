@@ -230,6 +230,13 @@ enum HookName: string
      */
     case EventAttendanceDue = 'event.attendanceDue';
 
+    /**
+     * An event's attendance was submitted (EVT-10, EVT-24): announced in the transaction that submits it,
+     * once for an event, since a submission is final. It carries the event's id; a listener reads who was
+     * checked in from the event (EVT-47).
+     */
+    case EventAttendanceSubmitted = 'event.attendanceSubmitted';
+
     // The registrations part.
 
     /**
@@ -524,7 +531,8 @@ enum HookName: string
             self::EventPublished,
             self::EventChanged,
             self::EventCanceled,
-            self::EventAttendanceDue => HookArea::Events,
+            self::EventAttendanceDue,
+            self::EventAttendanceSubmitted => HookArea::Events,
             // The registrations part.
             self::RegistrationConfirmed,
             self::RegistrationCanceled,

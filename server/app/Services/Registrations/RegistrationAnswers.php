@@ -39,6 +39,7 @@ use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\EventWalkInCode;
 use App\Models\Registrations\Registration;
+use App\Services\ClassReviews\RegistrationClassReviews;
 use App\Services\Documents\AttachedDocumentAnswers;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventLinks;
@@ -97,6 +98,7 @@ final readonly class RegistrationAnswers
      * @param  ListedItems  $items  The Store items each event lists.
      * @param  RegistrationMessages  $messages  Whether each one's person's side may write to its class's instructors now, and how many messages each has.
      * @param  PhotoAddresses  $addresses  The address of each roster photo.
+     * @param  RegistrationClassReviews  $reviews  The class review each registration was asked for.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -127,6 +129,7 @@ final readonly class RegistrationAnswers
         private ListedItems $items,
         private RegistrationMessages $messages,
         private PhotoAddresses $addresses,
+        private RegistrationClassReviews $reviews,
     ) {}
 
     /**
@@ -278,8 +281,9 @@ final readonly class RegistrationAnswers
         // Whether each one's person's side may write to its class's instructors now (EVT-46).
         $windows = $this->messages->windowsOf($registrations, $events->all(), $meetings);
         $messageCounts = $this->messages->countsOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
+        $reviews = $this->reviews->of(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $heldUpGiven, $levels, $changing, $items, $sets, $windows, $messageCounts): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $heldUpGiven, $levels, $changing, $items, $sets, $windows, $messageCounts, $reviews): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -336,6 +340,7 @@ final readonly class RegistrationAnswers
                 mayMessage: $windows[$registration->id]->open,
                 mayMessageUntil: $windows[$registration->id]->until,
                 messageCount: $messageCounts[$registration->id]['count'] ?? 0,
+                classReview: $reviews[$registration->id] ?? null,
             );
         }, $registrations);
     }

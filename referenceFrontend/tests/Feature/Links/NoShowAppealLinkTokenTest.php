@@ -48,7 +48,7 @@ final class NoShowAppealLinkTokenTest extends TestCase
                     'registeredBy' => null, 'registeredByIntegrationKey' => null, 'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(0), 'invoiceId' => null, 'withoutCharge' => false,
                     'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
                     'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => gmdate('Y-m-d\TH:i:s\Z', time() + 4 * 86400), 'appeal' => null],
-                    'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null, 'notCompletedAt' => null]),
+                    'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null, 'notCompletedAt' => null]),
                 str_ends_with($path, '/eventRegistrations/'.$this->registrationId.'/noShowAppeals') => Http::response([
                     'id' => A::id('appeal'),
                     'etag' => '"rc59ae4fa42e66f91fc89ea1a356e3b40"', 'person' => A::personSummary('missing', 'Sample Missing'),

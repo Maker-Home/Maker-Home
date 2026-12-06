@@ -59,6 +59,7 @@ final readonly class Registration
      * @param  bool  $mayMessage  Whether its person's side may write to its class's instructors now (EVT-46): it is confirmed, its class names an instructor, and the class's time for messages, a set number of days after its last meeting ends, has not passed. False for a general event, which has no instructor.
      * @param  \DateTimeImmutable|null  $mayMessageUntil  When its class's time for messages ends, after which nobody writes about it; null for a general event, and for a class with no meeting yet.
      * @param  int  $messageCount  How many messages there are about it, between its person's side and its class's instructors (EVT-46); 0 for none.
+     * @param  RegistrationClassReview|null  $classReview  The review its person was asked for once its class's attendance was handed in, where its course asks for reviews (EVT-47): its id, where it stands, when it closes and whether its words may be quoted. Null where none was asked. Given to its person, the link that asks for it and an admin who views every review, and to nobody else, so its class's instructor is not told who answered.
      * @param  RegistrationIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
      * @param  list<RegistrationInclude|string>|null  $includable  Every include this caller may be given for this registration, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
      * @param  list<RegistrationInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (R579). Given only by a read that sent `include`.
@@ -109,6 +110,7 @@ final readonly class Registration
         public bool $mayMessage,
         public ?\DateTimeImmutable $mayMessageUntil,
         public int $messageCount,
+        public ?RegistrationClassReview $classReview,
         public ?RegistrationIncluded $included,
         public ?array $includable,
         public ?array $includeWaiting,
@@ -169,6 +171,7 @@ final readonly class Registration
             mayMessage: Decode::asBool(Decode::field($data, 'mayMessage')),
             mayMessageUntil: (Decode::field($data, 'mayMessageUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'mayMessageUntil')),
             messageCount: Decode::asInt(Decode::field($data, 'messageCount')),
+            classReview: ($data['classReview'] ?? null) === null ? null : RegistrationClassReview::fromArray(Decode::asObject($data['classReview'] ?? null)),
             included: ($data['included'] ?? null) === null ? null : RegistrationIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
             includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): RegistrationInclude|string => Decode::caseOrValue(RegistrationInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
             includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): RegistrationInclude|string => Decode::caseOrValue(RegistrationInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
@@ -228,6 +231,7 @@ final readonly class Registration
         $fields['mayMessage'] = $this->mayMessage;
         $fields['mayMessageUntil'] = $this->mayMessageUntil === null ? null : Decode::moment($this->mayMessageUntil);
         $fields['messageCount'] = $this->messageCount;
+        $fields['classReview'] = $this->classReview === null ? null : $this->classReview->toArray();
         $fields['included'] = $this->included === null ? null : $this->included->toArray();
         $fields['includable'] = $this->includable === null ? null : array_map(static fn (RegistrationInclude|string $item): string => ($item instanceof RegistrationInclude ? $item->value : $item), $this->includable);
         $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (RegistrationInclude|string $item): string => ($item instanceof RegistrationInclude ? $item->value : $item), $this->includeWaiting);

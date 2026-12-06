@@ -10684,6 +10684,153 @@ final readonly class ApiClient
     }
 
     /**
+     * List class reviews, newest asked first.
+     *
+     * `GET /api/v1/classReviews`, permission events.classReview.view.
+     *
+     * @param  string|null  $eventId  Only the reviews of this class, by its id.
+     * @param  string|null  $courseId  Only the reviews of this course's classes, by its id.
+     * @param  string|null  $instructorId  Only the reviews of the classes this person teaches, by their id.
+     * @param  ClassReviewState|null  $state  Only the reviews that stand so now.
+     * @param  bool|null  $quotable  `true` for only the reviews whose words the person lets the organization quote, `false` for only the others. Left out for both.
+     * @param  \DateTimeImmutable|null  $answeredFrom  Only the reviews answered at or after this moment.
+     * @param  \DateTimeImmutable|null  $answeredBefore  Only the reviews answered before this moment.
+     * @param  string|null  $answeredPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listClassReviews(?string $eventId = null, ?string $courseId = null, ?string $instructorId = null, ?ClassReviewState $state = null, ?bool $quotable = null, ?\DateTimeImmutable $answeredFrom = null, ?\DateTimeImmutable $answeredBefore = null, ?string $answeredPreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ClassReviewList|Refusal
+    {
+        $query = [];
+        if ($eventId !== null) {
+            $query['eventId'] = $eventId;
+        }
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
+        if ($instructorId !== null) {
+            $query['instructorId'] = $instructorId;
+        }
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($quotable !== null) {
+            $query['quotable'] = $quotable ? 'true' : 'false';
+        }
+        if ($answeredFrom !== null) {
+            $query['answeredFrom'] = Decode::moment($answeredFrom);
+        }
+        if ($answeredBefore !== null) {
+            $query['answeredBefore'] = Decode::moment($answeredBefore);
+        }
+        if ($answeredPreset !== null) {
+            $query['answeredPreset'] = $answeredPreset;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', '/api/v1/classReviews', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ClassReviewList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read one class review, with its questions and answers.
+     *
+     * `GET /api/v1/classReviews/{classReviewId}`, permission events.classReview.view.
+     *
+     * @param  string  $classReviewId  The class review's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readClassReview(string $classReviewId): ClassReview|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/classReviews/{classReviewId}', ['{classReviewId}' => rawurlencode((string) $classReviewId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ClassReview::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change a class review.
+     *
+     * `PATCH /api/v1/classReviews/{classReviewId}`, built in for own.
+     *
+     * @param  string  $classReviewId  The class review's id.
+     * @param  ChangeClassReviewRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeClassReview(string $classReviewId, ChangeClassReviewRequest $body, string $ifMatch): ClassReview|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/classReviews/{classReviewId}', ['{classReviewId}' => rawurlencode((string) $classReviewId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ClassReview::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Answer a class review, once, while it is open.
+     *
+     * `POST /api/v1/classReviews/{classReviewId}/submit`, built in for own and scopeSubject.
+     *
+     * @param  string  $classReviewId  The class review's id.
+     * @param  SubmitClassReviewRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function submitClassReview(string $classReviewId, SubmitClassReviewRequest $body, string $ifMatch): ClassReview|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/classReviews/{classReviewId}/submit', ['{classReviewId}' => rawurlencode((string) $classReviewId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ClassReview::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read what the reviews of a course's classes say, naming nobody.
+     *
+     * `GET /api/v1/courses/{courseId}/classReviewSummary`, permission events.classReviewSummary.view.
+     *
+     * @param  string  $courseId  The course's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readCourseClassReviewSummary(string $courseId): ClassReviewSummary|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/courses/{courseId}/classReviewSummary', ['{courseId}' => rawurlencode((string) $courseId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ClassReviewSummary::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the closures, newest first.
      *
      * `GET /api/v1/closures`, permission events.closure.view.

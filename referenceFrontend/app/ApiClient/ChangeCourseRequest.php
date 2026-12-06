@@ -32,6 +32,7 @@ final readonly class ChangeCourseRequest
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.
      * @param  EventAccessInput|Omitted  $access  What a registration lets its holder into, sent whole: the areas and tools it opens, the window around each meeting, whether an outside door waits for an instructor, and the doors that stay unlocked by themselves. What it holds from then is what is sent. Left out, it is unchanged.
      * @param  list<string>|Omitted  $itemIds  The ids of the Store items that go with it, such as spare blades or the tool used in the class, in the order they are shown, each once, up to 20. Any item can be listed, one the Store shows or one it does not, and listItems kept to it answers them. Listing an item sells nothing and holds nothing. An id that names no item is refused with unknownReference. Every class of it answers them as its own. Left out, it is unchanged.
+     * @param  bool|Omitted  $classReviewsAsked  Whether each class of the course asks the people checked in at it for a review once its attendance is handed in (EVT-47). A class whose attendance was handed in already asks nothing more. Left out, it is unchanged.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
@@ -52,6 +53,7 @@ final readonly class ChangeCourseRequest
         public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
         public EventAccessInput|Omitted $access = Omitted::Field,
         public array|Omitted $itemIds = Omitted::Field,
+        public bool|Omitted $classReviewsAsked = Omitted::Field,
     ) {}
 
     /**
@@ -82,6 +84,7 @@ final readonly class ChangeCourseRequest
             whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
             access: array_key_exists('access', $data) ? (EventAccessInput::fromArray(Decode::asObject($data['access']))) : Omitted::Field,
             itemIds: array_key_exists('itemIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['itemIds']))) : Omitted::Field,
+            classReviewsAsked: array_key_exists('classReviewsAsked', $data) ? (Decode::asBool($data['classReviewsAsked'])) : Omitted::Field,
         );
     }
 
@@ -146,6 +149,9 @@ final readonly class ChangeCourseRequest
         }
         if ($this->itemIds !== Omitted::Field) {
             $fields['itemIds'] = $this->itemIds;
+        }
+        if ($this->classReviewsAsked !== Omitted::Field) {
+            $fields['classReviewsAsked'] = $this->classReviewsAsked;
         }
 
         return $fields;

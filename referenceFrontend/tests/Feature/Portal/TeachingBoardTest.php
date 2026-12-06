@@ -410,7 +410,7 @@ final class TeachingBoardTest extends PortalTestCase
         $this->scriptBoard([self::course('laser', 'Laser cutting'), self::course('weld', 'Welding basics', false)]);
 
         $card = self::cardOf($this->get('/portal/classes')->assertOk(), 'coursesYouTeach');
-        $this->assertMatchesRegularExpression('#Laser cutting</span>\s*<span class="badge bg-success-lt" data-testid="courseActive">Active</span>.*Welding basics</span>\s*<span class="badge bg-secondary-lt" data-testid="courseNotActive">Not active</span>#s', $card);
+        $this->assertMatchesRegularExpression('#Laser cutting</a>\s*<span class="badge bg-success-lt" data-testid="courseActive">Active</span>.*Welding basics</a>\s*<span class="badge bg-secondary-lt" data-testid="courseNotActive">Not active</span>#s', $card);
 
         $path = '/api/v1/courses/'.A::id('laser').'/instructors/'.$this->personId;
         $this->api->answer('PATCH', $path, 200, ['etag' => '"r79e8b72e49052074a9bd28de65115fcf"', 'person' => A::personSummary('signedIn', 'Sample Member'), 'active' => false]);
@@ -440,7 +440,7 @@ final class TeachingBoardTest extends PortalTestCase
         $this->scriptBoard([self::course('laser', 'Laser cutting', false)]);
         $html = (string) $this->get('/portal/classes', InPlace::read(ShowClasses::BOARD))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#Laser cutting</span>\s*<span class="badge bg-secondary-lt" data-testid="courseNotActive">Not active</span>.*?>Mark active</button>#s', InPlace::part($html, 'teachingBoard'));
+        $this->assertMatchesRegularExpression('#Laser cutting</a>\s*<span class="badge bg-secondary-lt" data-testid="courseNotActive">Not active</span>.*?>Mark active</button>#s', InPlace::part($html, 'teachingBoard'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Status saved</div>', $html);
     }
 

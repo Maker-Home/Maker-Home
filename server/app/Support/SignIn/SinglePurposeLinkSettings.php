@@ -6,6 +6,7 @@ namespace App\Support\SignIn;
 
 use App\Enums\SettingType;
 use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Support\ClassReviews\ClassReviewSettings;
 use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
@@ -103,6 +104,9 @@ final class SinglePurposeLinkSettings
             // A no-show's link stops once it is appealed, once appeals of it close or once it no longer
             // counts, which its owner answers; this is the most, as long as the longest time to appeal.
             SinglePurposeLinkType::NoShowAppeal => 7_776_000,
+            // A review's link stops once it is answered or closes, which its owner answers; this is the
+            // most, as long as the longest a review stays open.
+            SinglePurposeLinkType::ClassReview => ClassReviewSettings::MOST_OPEN_DAYS * 86_400,
         };
     }
 }

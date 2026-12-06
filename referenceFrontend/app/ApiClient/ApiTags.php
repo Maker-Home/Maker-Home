@@ -79,6 +79,7 @@ final class ApiTags
             ['name' => 'instructorApplications', 'area' => 'events', 'title' => 'Instructor applications'],
             ['name' => 'eventChangeRequests', 'area' => 'events', 'title' => 'Event change requests'],
             ['name' => 'noShows', 'area' => 'events', 'title' => 'No-shows'],
+            ['name' => 'classReviews', 'area' => 'events', 'title' => 'Class reviews'],
             ['name' => 'closures', 'area' => 'events', 'title' => 'Closures'],
             ['name' => 'timeEntries', 'area' => 'events', 'title' => 'Time entries'],
             ['name' => 'certifications', 'area' => 'certifications', 'title' => 'Certifications'],

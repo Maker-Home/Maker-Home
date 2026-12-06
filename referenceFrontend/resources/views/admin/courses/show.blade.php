@@ -30,7 +30,7 @@
     1. Details: About it (name, description, and its lines of pills, Categories, Prerequisites, Grants
        certifications with what it refreshes, which each certification sets on its own page and is read
        here, and Agreements required, then when it was created, last updated and deleted), then Picture
-       and Who can attend, one column (its Audience, the age bands, and whether its classes ask the place's agreements).
+       and Who can attend, one column (its Audience, the age bands, whether its classes ask the place's agreements, and whether they ask attendees for a review).
     2. Prices and seats, the whole width: its pricing levels, each with its Seats at this level, the time
        for changing one, the materials fee kept, the tax classes of its lines ($taxChoices), its duration
        and its seats.

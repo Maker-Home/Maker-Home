@@ -50,6 +50,7 @@ final readonly class Course
      * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for; left out where a person may not (EVT-44), and of the short answer.
      * @param  list<string>|null  $itemIds  The ids of the Store items every class of it lists, in the order they are shown, those the Store does not show among them; none where it lists none, as a course starts (EVT-45). listItems kept to it answers them. Left out of the short answer.
      * @param  bool|null  $keepsMaterialsFee  Whether a person's cancel after the time for changing the pricing level gives back nothing of the materials fee; set only where that time is (EVT-7). Left out of the short answer.
+     * @param  bool|null  $classReviewsAsked  Whether its classes ask the people checked in for a review once attendance is handed in (EVT-47). Given to a caller signed in, and to no visitor.
      * @param  list<CourseInclude|string>|null  $includable
      * @param  list<CourseInclude|string>|null  $includeWaiting
      */
@@ -90,6 +91,7 @@ final readonly class Course
         public ?int $pricingLevelChangeHoursBefore,
         public ?array $itemIds,
         public ?bool $keepsMaterialsFee,
+        public ?bool $classReviewsAsked,
         public ?CourseIncluded $included,
         public ?array $includable,
         public ?array $includeWaiting,
@@ -141,6 +143,7 @@ final readonly class Course
             pricingLevelChangeHoursBefore: ($data['pricingLevelChangeHoursBefore'] ?? null) === null ? null : Decode::asInt($data['pricingLevelChangeHoursBefore'] ?? null),
             itemIds: ($data['itemIds'] ?? null) === null ? null : array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['itemIds'] ?? null)),
             keepsMaterialsFee: ($data['keepsMaterialsFee'] ?? null) === null ? null : Decode::asBool($data['keepsMaterialsFee'] ?? null),
+            classReviewsAsked: ($data['classReviewsAsked'] ?? null) === null ? null : Decode::asBool($data['classReviewsAsked'] ?? null),
             included: ($data['included'] ?? null) === null ? null : CourseIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
             includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): CourseInclude|string => Decode::caseOrValue(CourseInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
             includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): CourseInclude|string => Decode::caseOrValue(CourseInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
@@ -191,6 +194,7 @@ final readonly class Course
         $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;
         $fields['itemIds'] = $this->itemIds;
         $fields['keepsMaterialsFee'] = $this->keepsMaterialsFee;
+        $fields['classReviewsAsked'] = $this->classReviewsAsked;
         $fields['included'] = $this->included === null ? null : $this->included->toArray();
         $fields['includable'] = $this->includable === null ? null : array_map(static fn (CourseInclude|string $item): string => ($item instanceof CourseInclude ? $item->value : $item), $this->includable);
         $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (CourseInclude|string $item): string => ($item instanceof CourseInclude ? $item->value : $item), $this->includeWaiting);

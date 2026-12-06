@@ -41,6 +41,9 @@ enum SinglePurposeLinkType: string
     /** Reads one no-show and appeals it, once, from the no-show's notice (EVT-22). */
     case NoShowAppeal = 'noShowAppeal';
 
+    /** Reads one class review and answers it, once, from the notice that asks for it (EVT-47). */
+    case ClassReview = 'classReview';
+
     /**
      * The scope of the token a link of this type is exchanged for.
      */
@@ -56,6 +59,7 @@ enum SinglePurposeLinkType: string
             self::MembershipInvitation => TokenScope::MembershipInvitationLink,
             self::SignatureRequest => TokenScope::SignatureRequestLink,
             self::NoShowAppeal => TokenScope::NoShowAppealLink,
+            self::ClassReview => TokenScope::ClassReviewLink,
         };
     }
 
@@ -74,6 +78,7 @@ enum SinglePurposeLinkType: string
             self::MembershipInvitation => SinglePurposeLinkSubject::MembershipInvitation,
             self::SignatureRequest => SinglePurposeLinkSubject::SignatureRequest,
             self::NoShowAppeal => SinglePurposeLinkSubject::NoShow,
+            self::ClassReview => SinglePurposeLinkSubject::ClassReview,
         };
     }
 }

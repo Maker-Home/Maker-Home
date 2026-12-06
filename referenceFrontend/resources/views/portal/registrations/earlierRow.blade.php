@@ -10,7 +10,10 @@
     (ShowChildRegistrations::LIST); or the appeal's status in words once one is on file (EVT-22). Where
     $acknowledge holds the row's address, which only the guardian's page gives, Acknowledge for the warning
     of a missed class (EVT-21), acting in place on the child's registrations, with its refusal under it. Message the instructor, or "Messages closed {day}."
-    once the class's time for messages has passed (portal.registrations.messagesClosed, EVT-46). Send a new pass where $passKeys holds the row's key (portal.registrations.newPass).
+    once the class's time for messages has passed (portal.registrations.messagesClosed, EVT-46). On the
+    person's own page, where the class asked them for a review (EVT-47), "Write a review" with the day it
+    closes while it is open, or "Your review" once it is sent, each leading to the review's page
+    (portal.classReview.show); nothing once it closed unanswered. Send a new pass where $passKeys holds the row's key (portal.registrations.newPass).
     Where $signs holds anything still to sign of the row, as the registration's `toSign` names it (a
     class under way that has not ended), "Still to sign:" with each by its title and its link
     (portal.documents.stillToSign), "Sign it" or, on the guardian's page, $signWords; nothing where the
@@ -45,6 +48,14 @@
             <x-button small :href="route('portal.noShowAppeal.show', ['eventRegistrationId' => $registration->id])" modal :target="\App\Http\Controllers\Portal\Registrations\ShowRegistrations::EARLIER" testid="earlierAppeal" class="mt-1">Appeal</x-button>
         @elseif (($appeals[$registration->id]['status'] ?? null) !== null)
             <span class="d-block text-secondary" data-testid="earlierAppealStatus">{{ $appeals[$registration->id]['status'] }}</span>
+        @endif
+        @if ($appealCarried === [] && $registration->classReview !== null)
+            @if ($registration->classReview->state === \App\ApiClient\ClassReviewState::Open)
+                <p class="mt-1 mb-0"><x-button small :href="route('portal.classReview.show', ['eventRegistrationId' => $registration->id])" testid="writeReview">Write a review</x-button>
+                    <span class="text-secondary" data-testid="reviewCloses">closes {{ \App\Support\Portal\ClassReviewForm::day($registration->classReview->closesAt, $moments->zone()) }}</span></p>
+            @elseif ($registration->classReview->state === \App\ApiClient\ClassReviewState::Answered)
+                <p class="mt-1 mb-0"><x-button small :href="route('portal.classReview.show', ['eventRegistrationId' => $registration->id])" testid="yourReview">Your review</x-button></p>
+            @endif
         @endif
         @if ($registration->mayMessage && $appealCarried !== [])
             <p class="mt-1 mb-0"><x-button small :href="route('portal.registrations.messages', ['eventRegistrationId' => $registration->id])" modal :target="\App\Http\Controllers\Portal\Registrations\ShowChildRegistrations::LIST" testid="messageInstructor">{{ \App\Support\Portal\MessageThread::button($registration->messageCount) }}</x-button></p>

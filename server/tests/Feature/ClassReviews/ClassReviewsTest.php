@@ -1,0 +1,213 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\ClassReviews;
+
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Permission;
+use App\Enums\SignIn\SignInFactor;
+use App\Models\ClassReviews\ClassReview;
+use App\Models\ClassReviews\ClassReviewQuestion;
+use App\Models\Courses\Course;
+use App\Models\Registrations\Registration;
+use App\Services\ClassReviews\ClassReviewNotices;
+use App\Services\Memberships\MembershipDays;
+use App\Services\Notifications\SequenceStepSends;
+use App\Services\Registrations\Completions;
+use App\Support\ActedBy;
+use App\Support\ClassReviews\ClassReviewSettings;
+use App\Support\Refusal;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Class reviews (docs/design.md EVT-47): asked of each person checked in once a class's attendance is handed
+ * in, where its course asks for reviews, by the notice's sequence with its one reminder; answered once,
+ * keeping the questions as they were asked; the permission to quote withdrawn by its person; and what a course's
+ * reviews say, naming nobody, to its instructors.
+ */
+final class ClassReviewsTest extends ClassReviewsTestCase
+{
+    public function test_a_course_asks_for_reviews_by_its_general_change_and_a_visitor_is_not_told_so(): void
+    {
+        $class = $this->aClass();
+        $course = $this->courseOf($class);
+        [, $manager] = $this->signedIn([Permission::EventsCourseEdit, Permission::EventsCourseView]);
+
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['classReviewsAsked' => true], $manager)->assertStatus(200)->assertJsonPath('classReviewsAsked', true);
+
+        $this->assertTrue($this->stored(Course::class)->whereKey($course->id)->sole()->class_reviews_asked);
+        $this->callOperation('GET', '/api/v1/courses/'.$course->public_id)->assertJsonMissingPath('classReviewsAsked');
+    }
+
+    public function test_handing_in_attendance_announces_once_and_asks_each_person_checked_in_once_and_no_no_show(): void
+    {
+        $class = $this->reviewedClass();
+        $registrations = $this->handedIn($class, 2, 1);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/submitAttendance', headers: $this->attendanceAdmin())->assertStatus(200);
+
+        $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::EventAttendanceSubmitted->value)->whereRaw("ids->>'eventId' = ?", [$class->public_id])->count(), 'A repeat announces nothing more.');
+        $this->deliver($class, 2);
+
+        $this->assertSame(2, $this->stored(ClassReview::class)->where('event_id', $class->id)->count(), 'A second delivery asks nobody twice.');
+        $this->assertFalse($this->stored(ClassReview::class)->where('event_registration_id', $registrations['missed'][0]->id)->exists(), 'A no-show is asked nothing.');
+        $this->assertSame(['overall', 'recommend', 'instructor', 'pace', 'value', 'space', 'comments'], $this->stored(ClassReviewQuestion::class)->where('class_review_id', $this->reviewOf($registrations['came'][0])->id)->orderBy('position')->pluck('key')->all());
+    }
+
+    public function test_a_person_marked_did_not_complete_is_asked_as_well(): void
+    {
+        $class = $this->reviewedClass();
+        ['came' => [$unfinished]] = $this->handedIn($class, 1, 0, function (array $came): void {
+            $marked = $this->app->make(Completions::class)->setIncomplete($came[0], 'Left before the hands-on part.', ActedBy::person($this->people->person()), true);
+            $this->assertNotInstanceOf(Refusal::class, $marked);
+        });
+        $this->deliver($class);
+
+        $this->assertNotNull($this->stored(Registration::class)->whereKey($unfinished->id)->sole()->not_completed_at);
+        $this->assertTrue($this->stored(ClassReview::class)->where('event_registration_id', $unfinished->id)->exists());
+    }
+
+    public function test_the_registrations_review_is_given_to_its_person_and_not_to_the_classs_instructor_or_an_admin_of_registrations(): void
+    {
+        $class = $this->reviewedClass();
+        $instructor = $this->member(null);
+        $this->teach($class, [$instructor]);
+        ['came' => [$registration]] = $this->handedIn($class, 1);
+        $this->deliver($class);
+        $path = '/api/v1/eventRegistrations/'.$registration->public_id;
+
+        $this->answered($this->callOperation('GET', $path, headers: $this->asPersonOf($registration)), 200, 'The person')->assertJsonPath('classReview.id', $this->reviewOf($registration)->public_id);
+        $made = $this->callers->signedIn($instructor);
+        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $roster = $this->answered($this->callOperation('GET', '/api/v1/events/'.$class->public_id.'/registrations', headers: $made['headers']), 200, 'The instructor');
+        $this->assertSame($registration->public_id, $roster->json('items.0.id'), 'The instructor reads the registration on the roster.');
+        $roster->assertJsonMissingPath('items.0.classReview');
+        $this->answered($this->callOperation('GET', $path, headers: $this->signedIn([Permission::EventsEventRegistrationView, Permission::MembersPersonView])[1]), 200, 'The admin')->assertJsonMissingPath('classReview');
+    }
+
+    public function test_a_course_that_does_not_ask_asks_nothing(): void
+    {
+        $class = $this->reviewedClass(false);
+        $this->handedIn($class, 1);
+        $this->deliver($class);
+
+        $this->assertFalse($this->stored(ClassReview::class)->where('event_id', $class->id)->exists());
+    }
+
+    public function test_the_ask_goes_at_once_and_the_one_reminder_three_days_after_only_to_whom_has_not_answered(): void
+    {
+        $class = $this->reviewedClass();
+        ['came' => [$answering, $silent]] = $this->handedIn($class, 2);
+        $this->deliver($class);
+        $this->sendSteps();
+        $first = $this->asksOf($this->reviewOf($answering));
+        $this->assertCount(1, $first, 'Asked at once.');
+        $this->assertStringStartsWith('Safety class one', $first[0]['class']);
+        $this->submitReview($this->reviewOf($answering), $this->exchanged($this->secretIn($first[0])))->assertStatus(200);
+
+        $this->travel(2)->days();
+        $this->sendSteps();
+        $this->assertCount(1, $this->asksOf($this->reviewOf($silent)), 'No reminder before its day.');
+        $this->travel(1)->days();
+        $this->sendSteps();
+
+        $this->assertCount(2, $this->asksOf($this->reviewOf($silent)), 'The one reminder.');
+        $this->assertCount(1, $this->asksOf($this->reviewOf($answering)), 'Whoever answered is reminded of nothing.');
+        $this->assertSame(['sent', 'stopped'], $this->app->make(SequenceStepSends::class)->statesOf(ClassReviewNotices::ASKED, $this->reviewOf($answering)->public_id));
+    }
+
+    public function test_a_review_is_answered_once_keeps_its_questions_as_asked_and_closes(): void
+    {
+        $class = $this->reviewedClass();
+        ['came' => [$answered, $late]] = $this->handedIn($class, 2);
+        $this->deliver($class);
+        $this->settings->set(ClassReviewSettings::QUESTIONS, [['key' => 'overall', 'text' => 'How did it go?', 'type' => 'scale']]);
+        $as = $this->asPersonOf($answered);
+
+        $this->submitReview($this->reviewOf($answered), $as, true, [['key' => 'overall', 'rating' => 5], ['key' => 'comments', 'words' => 'Loved it.']])
+            ->assertStatus(200)->assertJsonPath('state', 'answered')->assertJsonPath('quotable', true)
+            ->assertJsonPath('questions.0.text', 'Overall, how was the class?')->assertJsonPath('questions.0.rating', 5)->assertJsonPath('questions.6.words', 'Loved it.')->assertJsonPath('questions.1.yes', null);
+        $this->submitReview($this->reviewOf($answered), $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyAnswered');
+        $this->submitReview($this->reviewOf($late), $this->asPersonOf($late), null, [['key' => 'overall', 'yes' => true]])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+
+        $this->travel(ClassReviewSettings::DEFAULT_OPEN_DAYS)->days();
+        $this->submitReview($this->reviewOf($late), $this->asPersonOf($late))->assertStatus(422)->assertJsonPath('error.code', 'reviewClosed');
+        $this->assertNull($this->reviewOf($late)->answered_at);
+    }
+
+    public function test_the_person_withdraws_their_leave_to_quote_and_gives_none_back(): void
+    {
+        $class = $this->reviewedClass();
+        ['came' => [$registration]] = $this->handedIn($class, 1);
+        $this->deliver($class);
+        $as = $this->asPersonOf($registration);
+        $this->submitReview($this->reviewOf($registration), $as, true)->assertStatus(200);
+
+        $this->withdrawQuote($this->reviewOf($registration), $as)->assertStatus(200)->assertJsonPath('quotable', false);
+        $this->callOperationFromRead('PATCH', '/api/v1/classReviews/'.$this->reviewOf($registration)->public_id, ['quotable' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+
+        $this->assertFalse($this->reviewOf($registration)->quotable);
+    }
+
+    public function test_an_instructor_reads_their_courses_summary_naming_nobody_and_nothing_of_a_class_under_the_fewest(): void
+    {
+        $class = $this->reviewedClass();
+        $small = $this->aClass(10, courseId: $this->courseOf($class)->public_id);
+        $instructor = $this->member(null);
+        $this->teach($class, [$instructor]);
+        ['came' => $came] = $this->handedIn($class, 3);
+        $this->deliver($class);
+        foreach ($came as $index => $registration) {
+            $this->submitReview($this->reviewOf($registration), $this->asPersonOf($registration), null, [['key' => 'overall', 'rating' => 3 + $index], ['key' => 'recommend', 'yes' => $index > 0], ['key' => 'comments', 'words' => 'Comment '.$index]])->assertStatus(200);
+        }
+        ['came' => [$alone]] = $this->handedIn($small, 1);
+        $this->deliver($small);
+        $this->submitReview($this->reviewOf($alone), $this->asPersonOf($alone), null, [['key' => 'overall', 'rating' => 1], ['key' => 'comments', 'words' => 'Only me']])->assertStatus(200);
+
+        $summary = $this->callOperation('GET', '/api/v1/courses/'.$this->courseOf($class)->public_id.'/classReviewSummary', headers: $this->signedIn(person: $instructor)[1])->assertStatus(200);
+
+        $this->assertSame([3, 4.0, 67], [$summary->json('answered'), $summary->json('figures.0.mean'), $summary->json('figures.1.yesPercent')], 'The course counts the class enough people answered, and not the small one.');
+        $this->assertSame([[false, 1, []], [true, 3, ['Comment 0', 'Comment 1', 'Comment 2']]], array_map(static fn (array $one): array => [$one['shown'], $one['answered'], $one['comments'][0]['words'] ?? []], (array) $summary->json('classes')));
+        $this->assertStringNotContainsString('Only me', (string) $summary->getContent());
+        $this->assertStringNotContainsString($this->reviewOf($came[0])->public_id, (string) $summary->getContent(), 'No review is named.');
+    }
+
+    public function test_the_reports_give_the_figures_and_the_words_with_the_name_only_to_a_reader_of_every_person_and_filter_the_quotable(): void
+    {
+        $class = $this->reviewedClass();
+        ['came' => [$quoted, $private]] = $this->handedIn($class, 2);
+        $this->deliver($class);
+        $this->submitReview($this->reviewOf($quoted), $this->asPersonOf($quoted), true, [['key' => 'overall', 'rating' => 5], ['key' => 'comments', 'words' => 'Quote me.']])->assertStatus(200);
+        $this->submitReview($this->reviewOf($private), $this->asPersonOf($private), false, [['key' => 'overall', 'rating' => 2]])->assertStatus(200);
+        $day = $this->today->format('Y-m-d');
+        $this->travel(1)->days();
+        $until = $this->app->make(MembershipDays::class)->today();
+
+        $figures = $this->rowsOf('classReviews', ['from' => $day, 'to' => $until, 'parameters' => ['courseId' => $this->courseOf($class)->public_id]], $this->reviewsAdmin());
+        $this->assertSame([2, 2, '3.5'], [$figures[0]['asked'], $figures[0]['answered'], $figures[0]['answerOverall']]);
+
+        $named = $this->rowsOf('classReviewComments', ['from' => $day, 'to' => $until, 'parameters' => ['quotable' => 'yes', 'courseId' => $this->courseOf($class)->public_id]], $this->reviewsAdmin());
+        $this->assertSame(['Quote me.'], array_column($named, 'answerComments'));
+        $this->assertIsString($named[0]['writtenBy']);
+        $blind = $this->rowsOf('classReviewComments', ['from' => $day, 'to' => $until, 'parameters' => ['quotable' => 'yes', 'courseId' => $this->courseOf($class)->public_id]], $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsClassReviewView])[1]);
+        $this->assertSame(['Quote me.', null], [$blind[0]['answerComments'], $blind[0]['writtenBy'] ?? null], 'The words, without the name.');
+    }
+
+    /**
+     * The rows of a run of a report, each as its cells by column.
+     *
+     * @param  string  $report  The report's key.
+     * @param  array<string, mixed>  $body  The run's period and parameters.
+     * @param  array<string, string>  $as  Who runs it.
+     * @return list<array<string, mixed>>
+     */
+    private function rowsOf(string $report, array $body, array $as): array
+    {
+        $response = $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', $body, $as);
+        $this->assertSame(202, $response->getStatusCode(), (string) $response->getContent());
+        $this->assertSame('done', $response->json('state'), (string) $response->getContent());
+
+        return array_values(array_map(static fn (array $row): array => array_column((array) $row['cells'], 'value', 'column'), (array) $response->json('result.rows')));
+    }
+}

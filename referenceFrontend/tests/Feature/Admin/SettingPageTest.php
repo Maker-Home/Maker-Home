@@ -216,6 +216,37 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->assertSame('Setting saved', session('admin.done'));
     }
 
+    public function test_the_review_questions_are_edited_as_rows_and_save_sends_them_as_the_whole_value_in_order(): void
+    {
+        $questions = [['key' => 'overall', 'text' => 'Overall, how was the class?', 'type' => 'scale'], ['key' => 'comments', 'text' => 'What stood out?', 'type' => 'text']];
+        $this->signInHolding(...self::ADMIN);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings/classReviewQuestions', 200, self::setting('classReviewQuestions', $questions, type: 'structured'));
+        $this->answer('GET', '/api/v1/settings/classReviewQuestions', 200, self::setting('classReviewQuestions', $questions, type: 'structured'));
+        $this->answer('PUT', '/api/v1/settings/classReviewQuestions', 200, [...self::setting('classReviewQuestions', $questions, type: 'structured'), 'etag' => self::SAVED_TAG]);
+        $this->refuse('PUT', '/api/v1/settings/classReviewQuestions', 400, 'malformed', 'Check the value.', ['value' => 'Question 1\'s key is used by another question.']);
+
+        $html = (string) $this->get('/admin/settings/classReviewQuestions')->assertOk()->getContent();
+        $form = InPlace::part($html, ShowSetting::FORM_PART);
+        $this->assertStringNotContainsString('name="value"', $form, 'No field of JSON.');
+        $this->assertSame(3, substr_count($form, 'data-testid="settingRow"'), 'Its two rows, and the empty row Add copies.');
+        $this->assertMatchesRegularExpression('#name="rows\[0\]\[key\]"\s+value="overall".*name="rows\[0\]\[text\]"\s+value="Overall, how was the class\?".*<option value="scale" selected(="")?>Scale of 1 to 5</option>.*name="rows\[1\]\[key\]"\s+value="comments".*<option value="text" selected(="")?>Words</option>#s', $form);
+        $this->assertStringContainsString('+ Add question', $form);
+        $this->assertStringContainsString('data-mh-repeater-most="10"', $form);
+
+        $rows = [['key' => 'comments', 'text' => 'What stood out?', 'type' => 'text', 'position' => '2'], ['key' => '', 'text' => '', 'type' => '', 'position' => ''], ['key' => 'overall', 'text' => 'Overall?', 'type' => 'scale', 'position' => '1']];
+        $this->patch('/admin/settings/classReviewQuestions', ['type' => 'structured', 'rows' => $rows, 'drawnValue' => (string) json_encode($questions), 'etag' => self::TAG])
+            ->assertRedirect('http://localhost/admin/settings/classReviewQuestions');
+        $this->patch('/admin/settings/classReviewQuestions', ['type' => 'structured', 'rows' => [...$rows, ['key' => 'overall', 'text' => 'Again', 'type' => 'scale', 'position' => '3']], 'drawnValue' => (string) json_encode($questions), 'etag' => self::TAG]);
+
+        $put = $this->sent('PUT', '/api/v1/settings/classReviewQuestions');
+        $this->assertSame('{"value":[{"key":"overall","text":"Overall?","type":"scale"},{"key":"comments","text":"What stood out?","type":"text"}]}', $put[0]->body(), 'In the order of their positions, the empty row left out.');
+        $this->assertSame(self::TAG, $put[0]->header('If-Match')[0] ?? null);
+        $refused = InPlace::part((string) $this->get('/admin/settings/classReviewQuestions')->assertOk()->getContent(), ShowSetting::FORM_PART);
+        $this->assertStringContainsString('Question 1\'s key is used by another question.', $refused);
+        $this->assertSame(5, substr_count($refused, 'data-testid="settingRow"'), 'The four rows sent are drawn again, with the empty row Add copies.');
+    }
+
     public function test_one_save_sends_the_whole_value_then_the_entries_each_with_the_tag_the_one_before_answered(): void
     {
         $this->signInHolding(...self::ADMIN);
@@ -644,7 +675,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->assertMatchesRegularExpression('#disabled[^>]*data-testid="unsetConfirm"[^>]*>.*Reset to default.*'.$words.'#s', $head);
         $this->assertMatchesRegularExpression('#disabled[^>]*data-testid="secretConfirm"[^>]*>.*Make secret.*'.$words.'#s', $head);
         $this->assertStringNotContainsString('<details class="mh-confirm-action" id="secretConfirm"', $head);
-        $this->assertMatchesRegularExpression('#<fieldset disabled(="")? class="mb-3" data-testid="settingSet">\s*<div class="form-hint mb-3" data-testid="setNoPermission">'.$words.'</div>#', $form);
+        $this->assertMatchesRegularExpression('#<fieldset disabled(="")? class="mb-3" data-testid="settingSet">\s*<div class="form-hint mb-3" id="setNoPermission" data-testid="setNoPermission">'.$words.'</div>#', $form);
         $this->assertMatchesRegularExpression('#<input type="hidden" name="etag" value="[^"]*r9eea4b9bb0ba3900c44bf53df6c5e28f[^"]*">.*<fieldset disabled#s', $form, 'The tag stands outside the disabled fieldset.');
         $this->assertStringContainsString('value="A sample place"', $form);
         // Discard applies only once a field changes, so the kit draws none where the person may change nothing.

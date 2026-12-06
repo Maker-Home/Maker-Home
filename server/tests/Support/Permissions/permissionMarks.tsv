@@ -60,6 +60,12 @@ events.classRequest.mine.delete
 events.classRequest.mine.edit		
 events.classRequest.mine.view		
 events.classRequest.view	yes	
+events.classReview.mine.edit		
+events.classReview.mine.submit		
+events.classReview.mine.view		
+events.classReview.view	yes	
+events.classReviewSummary.mine.view		
+events.classReviewSummary.view		
 events.classScheduling.mine.view		
 events.closure.create		
 events.closure.lift		

@@ -200,6 +200,24 @@ enum Permission: string
     /** View class requests. */
     case EventsClassRequestView = 'events.classRequest.view';
 
+    /** Withdraw permission to quote a review. */
+    case EventsClassReviewMineEdit = 'events.classReview.mine.edit';
+
+    /** Answer a class review. */
+    case EventsClassReviewMineSubmit = 'events.classReview.mine.submit';
+
+    /** Read one's own class review. */
+    case EventsClassReviewMineView = 'events.classReview.mine.view';
+
+    /** View class reviews. */
+    case EventsClassReviewView = 'events.classReview.view';
+
+    /** Read the reviews of a course one teaches. */
+    case EventsClassReviewSummaryMineView = 'events.classReviewSummary.mine.view';
+
+    /** View review summaries. */
+    case EventsClassReviewSummaryView = 'events.classReviewSummary.view';
+
     /** View what they may schedule. */
     case EventsClassSchedulingMineView = 'events.classScheduling.mine.view';
 
@@ -1686,6 +1704,10 @@ enum Permission: string
             self::EventsClassRequestMineDelete => ['own'],
             self::EventsClassRequestMineEdit => ['own'],
             self::EventsClassRequestMineView => ['own'],
+            self::EventsClassReviewMineEdit => ['own'],
+            self::EventsClassReviewMineSubmit => ['own', 'scopeSubject'],
+            self::EventsClassReviewMineView => ['own', 'scopeSubject'],
+            self::EventsClassReviewSummaryMineView => ['courseInstructor'],
             self::EventsClassSchedulingMineView => ['own'],
             self::EventsCourseMineView => ['audience'],
             self::EventsCourseInstructorMineEdit => [['forEach' => ['courseId' => 'courseInstructor', 'personId' => 'own']]],

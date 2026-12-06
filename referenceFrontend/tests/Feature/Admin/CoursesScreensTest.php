@@ -986,6 +986,23 @@ final class CoursesScreensTest extends AdminScreenTestCase
         ]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
     }
 
+    public function test_ask_attendees_for_a_review_is_drawn_as_the_course_holds_it_and_sends_class_reviews_asked_where_changed(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['classReviewsAsked' => false]));
+        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+
+        $html = (string) $this->get('/admin/courses/'.A::id('members'))->getContent();
+        $this->patch('/admin/courses/'.A::id('two'), [...self::edited([]), 'classReviewsAsked' => '0', 'drawn' => [...self::edited([])['drawn'], 'classReviewsAsked' => '0']])->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
+        $this->patch('/admin/courses/'.A::id('two'), [...self::edited([]), 'classReviewsAsked' => '1', 'drawn' => [...self::edited([])['drawn'], 'classReviewsAsked' => '0']]);
+
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="classReviewsAsked" value="0">\s*<div class="">\s*<label class="form-check form-switch" for="course-classReviewsAsked">\s*<input type="checkbox" class="form-check-input" id="course-classReviewsAsked" name="classReviewsAsked" value="1"\s+data-testid="courseClassReviewsAsked"#', $html);
+        $this->assertStringContainsString('Ask attendees for a review', $html);
+        $this->assertStringContainsString('When attendance is handed in, each person checked in is asked for a review by their chosen channels.', $html);
+        $this->assertStringContainsString('<input type="hidden" name="drawn[classReviewsAsked]" value="0">', $html);
+        $this->assertSame([['classReviewsAsked' => true]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
+    }
+
     public function test_a_line_for_an_age_that_starts_no_band_is_refused_on_its_own_row_of_the_edit_form_in_the_servers_words(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);

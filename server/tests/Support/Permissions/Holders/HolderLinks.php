@@ -33,6 +33,7 @@ final class HolderLinks
         'membershipInvitation' => 'membership_invitations',
         'signatureRequest' => 'signature_requests',
         'noShowAppeal' => 'event_registrations',
+        'classReview' => 'class_reviews',
     ];
 
     /** How many records of a type are kept, the first it stands for. */

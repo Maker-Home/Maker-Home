@@ -106,6 +106,7 @@ final readonly class Course implements ShownForRecord
      * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for; left out where a person may not (EVT-44), and of the short answer.
      * @param  ?list<string>  $itemIds  The ids of the Store items every class of it lists, in the order they are shown, those the Store does not show among them; none where it lists none, as a course starts (EVT-45). listItems kept to it answers them. Left out of the short answer.
      * @param  ?bool  $keepsMaterialsFee  Whether a person's cancel after the time for changing the pricing level gives back nothing of the materials fee; set only where that time is (EVT-7). Left out of the short answer.
+     * @param  ?bool  $classReviewsAsked  Whether its classes ask the people checked in for a review once attendance is handed in (EVT-47). Given to a caller signed in, and to no visitor.
      * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
      * @param  ?list<CourseInclude>  $includable  Every include this caller may be given for this course, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
      * @param  ?list<CourseInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
@@ -147,6 +148,7 @@ final readonly class Course implements ShownForRecord
         #[MayBeLeftOut] public ?int $pricingLevelChangeHoursBefore = null,
         #[MayBeLeftOut] public ?array $itemIds = null,
         #[MayBeLeftOut] public ?bool $keepsMaterialsFee = null,
+        #[MayBeLeftOut] public ?bool $classReviewsAsked = null,
         /** @var array<string, object> */
         #[IncludeDependent(CourseInclude::class)] public ?array $included = null,
         /** @var list<CourseInclude> */

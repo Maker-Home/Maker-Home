@@ -6,6 +6,8 @@ namespace App\Services\Registrations;
 
 use App\Contracts\Certifications\ClassCertifications;
 use App\Contracts\EventGround\ClassEnding;
+use App\Contracts\HookAnnouncer;
+use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventGround\RegistrationState;
 use App\Jobs\NoShows\SettleNoShows;
@@ -38,7 +40,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * finished afterwards, and a charge ordered before that settles afterwards confirms a seat that is no
  * no-show ({@see AttendanceReader}).
  * Submitting ends the class: what is recorded of that is the class times' own, asked in the same
- * transaction ({@see ClassEnding}), and a submission that is refused records none of it. The
+ * transaction ({@see ClassEnding}), and a submission that is refused records none of it. It announces
+ * `event.attendanceSubmitted` in the same transaction, once, since a repeat changes nothing (EVT-47). The
  * event's row is taken for update, so two at once submit once, and a mark, which takes it
  * for share, waits for the submission or the submission for it.
  */
@@ -53,6 +56,7 @@ final readonly class AttendanceSubmissions
      * @param  ClassCertifications  $certifications  Which people completed still lack a requirement of a certification the course grants.
      * @param  RosterReach  $reach  Which registrations the caller is given, as the roster gives them.
      * @param  ClassEnding  $ending  Records what ends with the class.
+     * @param  HookAnnouncer  $hooks  Announces that it was submitted.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -63,6 +67,7 @@ final readonly class AttendanceSubmissions
         private ClassCertifications $certifications,
         private RosterReach $reach,
         private ClassEnding $ending,
+        private HookAnnouncer $hooks,
     ) {}
 
     /**
@@ -102,6 +107,7 @@ final readonly class AttendanceSubmissions
             }
             $locked->attendance_submitted_at = CarbonImmutable::instance($now);
             $locked->save();
+            $this->hooks->announce(HookName::EventAttendanceSubmitted, ['eventId' => $locked->public_id]);
             $this->jobs->dispatch(new SettleNoShows($locked->public_id));
             $this->ending->ending($locked, $now);
             $earned = $this->completions->earnedOf(array_values(array_map(static fn (Registration $registration): int => $registration->id, $completed)));

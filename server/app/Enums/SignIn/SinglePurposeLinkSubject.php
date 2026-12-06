@@ -36,4 +36,7 @@ enum SinglePurposeLinkSubject: string
      * own links go to whoever registered it.
      */
     case NoShow = 'noShow';
+
+    /** A class review, whose link goes to the person registered (EVT-47). */
+    case ClassReview = 'classReview';
 }

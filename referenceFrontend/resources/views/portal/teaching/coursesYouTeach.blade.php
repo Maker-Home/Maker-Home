@@ -1,7 +1,8 @@
 {{--
     "Courses you teach" on the page of classes (App\Services\Portal\TeachingBoard, CERT-11, POR-12), drawn
     where the person is on a course's list of instructors. $taught is the refusal of its read, drawn in its
-    place, or its rows (App\Support\Portal\TaughtCourse): each course by name, "Active" or "Not active",
+    place, or its rows (App\Support\Portal\TaughtCourse): each course by name, which opens the course's page in
+    the modal, where its instructors read its reviews (EVT-47), "Active" or "Not active",
     and one small button, Mark not active or Mark active, one press with no "are you sure", which sends
     `active` as 0 or 1 (App\Http\Controllers\Portal\Teaching\ChangeActive), with an empty version tag: the
     person is given no row of the course's list of instructors, so the server asks none. Beside it, Edit the course,
@@ -19,7 +20,7 @@
             @foreach ($taught as $course)
                 <div class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="taughtCourse">
                     <div class="flex-fill">
-                        <span class="d-block fw-bold">{{ $course->name }}</span>
+                        <a class="d-block fw-bold" href="{{ $course->page }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowClasses::BOARD }}" data-testid="taughtCoursePage">{{ $course->name }}</a>
                         @if ($course->active)
                             <x-status tone="success" data-testid="courseActive">Active</x-status>
                         @else

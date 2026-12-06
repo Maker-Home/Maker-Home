@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use App\Http\Controllers\Portal\ClassReviews\ShowClassReview;
+use App\Http\Controllers\Portal\Registrations\ShowRegistrations;
+use App\Http\Middleware\AnswerModal;
+use App\Support\Portal\ClassReviewForm;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\ClassReviewAnswers as R;
+use Tests\Support\InPlace;
+use Tests\Support\PricingLevelAnswers;
+
+/**
+ * A class review in the portal (docs/design.md EVT-47), with the client faked: My registrations offers
+ * "Write a review" with the day it closes while the review is open, "Your review" once it is sent, and
+ * nothing once it closed; the review's page sends the questions answered in place, the card then drawn
+ * with the answers read back; and Withdraw permission to quote sends `quotable` false with the review's tag
+ * and redraws the card.
+ */
+final class ClassReviewTest extends PortalTestCase
+{
+    /** The registration the review is of. */
+    private const string REGISTRATION = 'RegistrationReviewed001';
+
+    /** The review's page. */
+    private const string PAGE = '/portal/registrations/'.self::REGISTRATION.'/review';
+
+    /** The person stands on no waiting list, and has nothing coming up. */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+    }
+
+    public function test_my_registrations_offers_write_a_review_while_open_your_review_once_sent_and_nothing_once_closed(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+            self::registration('RegistrationReviewed001', 'An open review', R::onRegistration()),
+            self::registration('RegistrationReviewed002', 'A sent review', R::onRegistration('answered', true)),
+            self::registration('RegistrationReviewed003', 'A closed review', R::onRegistration('closed')),
+        ]));
+
+        $part = InPlace::part((string) $this->get('/portal/registrations')->assertOk()->getContent(), ShowRegistrations::EARLIER);
+
+        $this->assertStringContainsString('href="http://localhost/portal/registrations/RegistrationReviewed001/review" data-testid="writeReview">Write a review</a>', $part);
+        $this->assertStringContainsString('data-testid="reviewCloses">closes Tuesday, January 29</span>', $part);
+        $this->assertStringContainsString('href="http://localhost/portal/registrations/RegistrationReviewed002/review" data-testid="yourReview">Your review</a>', $part);
+        $this->assertSame(1, substr_count($part, 'Write a review'), 'A closed review offers nothing.');
+        $this->assertSame(1, substr_count($part, 'Your review'));
+    }
+
+    public function test_send_review_sends_what_was_answered_in_place_and_the_card_reads_the_answers_back(): void
+    {
+        $this->signInAsMember();
+        $this->scriptPage(R::review());
+        $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $this->assertStringContainsString(e(ClassReviewForm::confidential('Sample organization')), $page);
+        $this->assertStringContainsString('data-mh-target="'.ShowClassReview::CARD.'"', InPlace::part($page, ShowClassReview::CARD));
+        $this->api->answer('POST', '/api/v1/classReviews/'.R::REVIEW.'/submit', 200, R::answered());
+
+        $this->call('POST', self::PAGE.'/'.R::REVIEW, ['etag' => R::TAG, 'questions' => ['overall' => 'scale', 'recommend' => 'yesNo', 'comments' => 'text'], 'answers' => ['overall' => '4', 'recommend' => 'yes', 'comments' => ''], 'quotable' => 'no'],
+            [], [], InPlace::pressed(ShowClassReview::CARD, url(self::PAGE)))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE));
+
+        $sent = $this->api->callsTo('POST', '/api/v1/classReviews/'.R::REVIEW.'/submit')[0];
+        $this->assertSame(['answers' => [['key' => 'overall', 'rating' => 4], ['key' => 'recommend', 'yes' => true]], 'quotable' => false], $sent['body']);
+        $this->assertSame(R::TAG, $sent['headers']['If-Match'] ?? null);
+        $this->drawAfresh();
+        $this->signInAsMember();
+        $this->scriptPage(R::answered());
+        $card = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowClassReview::CARD))->assertOk()->getContent(), ShowClassReview::CARD);
+        $this->assertStringContainsString(ClassReviewForm::SENT_WORDS, $card);
+        $this->assertStringContainsString('data-testid="reviewAnswer-overall">Very good</dd>', $card);
+        $this->assertStringContainsString('data-testid="reviewAnswer-comments">More time on the cutter.</dd>', $card);
+        $this->assertStringNotContainsString('Send review', $card);
+    }
+
+    public function test_withdraw_permission_to_quote_sends_false_with_the_reviews_tag_and_redraws_the_card(): void
+    {
+        $this->signInAsMember();
+        $this->scriptPage(R::answered());
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowClassReview::CARD);
+        $this->assertStringContainsString('Withdraw permission to quote', $card);
+        $this->assertStringContainsString(ShowClassReview::WITHDRAW_WORDS, $card);
+        $this->api->answer('PATCH', '/api/v1/classReviews/'.R::REVIEW, 200, R::answered(['quotable' => false]));
+
+        $this->call('PATCH', self::PAGE.'/'.R::REVIEW, ['etag' => R::TAG], [], [], InPlace::pressed(ShowClassReview::CARD, url(self::PAGE)))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE));
+
+        $sent = $this->api->callsTo('PATCH', '/api/v1/classReviews/'.R::REVIEW)[0];
+        $this->assertSame(['quotable' => false], $sent['body']);
+        $this->assertSame(R::TAG, $sent['headers']['If-Match'] ?? null);
+        $this->drawAfresh();
+        $this->signInAsMember();
+        $this->scriptPage(R::answered(['quotable' => false]));
+        $card = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowClassReview::CARD))->assertOk()->getContent(), ShowClassReview::CARD);
+        $this->assertStringContainsString('data-testid="reviewAnswerQuotable">No</dd>', $card);
+        $this->assertStringNotContainsString('Withdraw permission to quote', $card);
+    }
+
+    /**
+     * Script what the review's page reads: the registration, then its review.
+     *
+     * @param  array<string, mixed>  $review  The review.
+     */
+    private function scriptPage(array $review): void
+    {
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.self::REGISTRATION, 200, self::registration(self::REGISTRATION, 'Laser basics', R::onRegistration($review['state'], $review['quotable'])));
+        $this->api->answer('GET', '/api/v1/classReviews/'.R::REVIEW, 200, $review);
+    }
+
+    /**
+     * A past registration its person attended, as the server answers it to them.
+     *
+     * @param  string  $id  Its id.
+     * @param  string  $title  Its class's title.
+     * @param  ?array<string, mixed>  $classReview  The review it names.
+     * @return array<string, mixed>
+     */
+    private static function registration(string $id, string $title, ?array $classReview): array
+    {
+        return [
+            'id' => $id,
+            'etag' => '"rb4c5d6e7f8091021324354657687980a"', 'event' => ['id' => A::id('reviewedClass'), 'etag' => '"r08de66634352dafc00057568ddf4910e"', 'name' => $title],
+            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
+            'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
+            'noShow' => null, 'classReview' => $classReview, 'passIssuedAt' => null, 'checkedInAt' => A::MOMENT, 'attendance' => 'attended', 'completedAt' => null, 'notCompletedAt' => null,
+        ];
+    }
+}

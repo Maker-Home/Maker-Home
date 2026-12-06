@@ -35,7 +35,8 @@
 
     `$only` draws one part of them, where the course's page lays them out in its sections
     (admin/courses/show.blade.php): `about` (the hidden fields, the name, the description and the four
-    lines), `attend` (who can come, and whether its classes ask the place's agreements), `roster` (the
+    lines), `attend` (who can come, whether its classes ask the place's agreements and, on a course that
+    exists, whether they ask attendees for a review), `roster` (the
     roster type, its scope and the fields its instructors can edit), `prices` (the pricing levels to the
     seats) and `access`. Unset or null, it draws them all, in the order above.
 --}}
@@ -56,6 +57,7 @@
         \App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE => $course->keepsMaterialsFee ? '1' : '0',
         CourseInput::CATEGORIES => implode(' ', array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->id, $course->categories)),
         CourseInput::AGREEMENTS => $course->agreementsAsked ? '1' : '0',
+        CourseInput::CLASS_REVIEWS => $course->classReviewsAsked === true ? '1' : '0',
         CourseInput::ROSTER_TYPE => $course->rosterType,
     ];
     $certificationIds = static fn (array $named): array => array_map(static fn (\App\ApiClient\Reference $certification): string => $certification->id, $named);
@@ -138,6 +140,13 @@
 <div class="mb-3">
     <x-choices :name="CourseInput::AGREEMENTS" :id="$form.'-agreementsAsked'" label="The place's agreements" :value="$agreements" :choices="['1' => 'Yes', '0' => 'No']" />
     <div class="form-hint">Each class asks the agreements of the place it is held in, and none online. The doors there ask them either way.</div>
+</div>
+@endif
+@if ($shows('attend') && $course !== null)
+<div class="mb-3">
+    <input type="hidden" name="{{ CourseInput::CLASS_REVIEWS }}" value="0">
+    <x-field :form="$form" :faults="$faults" :field="CourseInput::CLASS_REVIEWS" label="Ask attendees for a review" type="switch" value="1" :checked="$course->classReviewsAsked === true"
+             hint="When attendance is handed in, each person checked in is asked for a review by their chosen channels." testid="courseClassReviewsAsked" />
 </div>
 @endif
 @if ($shows('prices'))

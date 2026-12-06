@@ -137,6 +137,8 @@ final readonly class Registration implements BilledRecordAnswer, ShownForRecord
         #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $mayMessageUntil = null,
         /** @var int How many messages there are about it, between its person's side and its class's instructors (EVT-46); 0 for none. */
         #[AlwaysPresent] #[Derived] public int $messageCount = 0,
+        /** @var ?RegistrationClassReview The review its person was asked for once its class's attendance was handed in, where its course asks for reviews (EVT-47): its id, where it stands, when it closes and whether its words may be quoted. Null where none was asked. Given to its person, the link that asks for it and an admin who views every review, and to nobody else, so its class's instructor is not told who answered. */
+        #[ShownWith(Permission::EventsClassReviewView, Permission::EventsClassReviewMineView)] #[Derived] public ?RegistrationClassReview $classReview = null,
         /** @var array<string, object> Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given. */
         #[IncludeDependent(RegistrationInclude::class)] public ?array $included = null,
         /** @var list<RegistrationInclude> Every include this caller may be given for this registration, asked for or not, one that waits among them (R579). Given only by a read that sent `include`. */

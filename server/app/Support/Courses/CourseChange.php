@@ -35,6 +35,7 @@ final readonly class CourseChange
      * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null where a person may not (EVT-44).
      * @param  bool  $keepsMaterialsFeeSent  Whether keeping the materials fee was sent.
      * @param  bool  $keepsMaterialsFee  Whether a person's cancel after that time keeps the materials fee (EVT-7).
+     * @param  ?bool  $classReviewsAsked  Whether its classes ask their attendees for a review from now (EVT-47); null where it was not sent.
      */
     public function __construct(
         public ?string $name,
@@ -54,5 +55,6 @@ final readonly class CourseChange
         public ?int $pricingLevelChangeHoursBefore = null,
         public bool $keepsMaterialsFeeSent = false,
         public bool $keepsMaterialsFee = false,
+        public ?bool $classReviewsAsked = null,
     ) {}
 }

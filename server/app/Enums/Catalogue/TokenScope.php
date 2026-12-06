@@ -133,6 +133,12 @@ enum TokenScope: string
     case NoShowAppealLink = 'noShowAppealLink';
 
     /**
+     * A link that reads one class review and answers it once, sent in the notice that asks the person
+     * registered for it (EVT-47).
+     */
+    case ClassReviewLink = 'classReviewLink';
+
+    /**
      * A hand-over: the person fills in their own forms on an admin's screen, and reaches nothing
      * else (SEC-33).
      */
@@ -171,6 +177,7 @@ enum TokenScope: string
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
             self::NoShowAppealLink,
+            self::ClassReviewLink,
             self::HandOver => false,
         };
     }
@@ -209,6 +216,7 @@ enum TokenScope: string
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
             self::NoShowAppealLink,
+            self::ClassReviewLink,
             self::HandOver => false,
         };
     }
@@ -250,6 +258,7 @@ enum TokenScope: string
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
             self::NoShowAppealLink,
+            self::ClassReviewLink,
             self::HandOver => true,
         };
     }
@@ -296,6 +305,7 @@ enum TokenScope: string
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
             self::NoShowAppealLink,
+            self::ClassReviewLink,
             self::HandOver => false,
         };
     }
@@ -334,6 +344,7 @@ enum TokenScope: string
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
             self::NoShowAppealLink,
+            self::ClassReviewLink,
             self::HandOver => null,
         };
     }
@@ -372,6 +383,7 @@ enum TokenScope: string
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
             self::NoShowAppealLink,
+            self::ClassReviewLink,
             self::HandOver => false,
         };
     }
@@ -410,6 +422,7 @@ enum TokenScope: string
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
             self::NoShowAppealLink,
+            self::ClassReviewLink,
             self::HandOver => false,
         };
     }

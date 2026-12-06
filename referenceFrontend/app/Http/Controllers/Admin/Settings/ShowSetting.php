@@ -15,6 +15,7 @@ use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\SettingRows;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -31,7 +32,8 @@ use Illuminate\Http\Response;
  * to Settings.
  *
  * Its one section holds the form the head's Save sends ({@see ChangeSetting}), shaped by the type the setting
- * is declared with and never by the value it holds now, so a secret whole number is still sent as a number. It
+ * is declared with and never by the value it holds now, so a secret whole number is still sent as a number; a
+ * structured setting whose value is a list of objects of named text fields is drawn as rows ({@see SettingRows}). It
  * has two groups: the whole value, which replaces it (setSetting), and, for a structured setting that holds
  * named values, the entries to change, part by part (changeSetting). A setting kept by key draws the entries
  * alone. Save sends the whole value first, then the entries, each only where something was typed for it. A
@@ -115,6 +117,7 @@ final readonly class ShowSetting
             'settingKey' => $setting->key,
             'setting' => $setting,
             'type' => $type,
+            'rowsShape' => $type === SettingType::Structured && ! $setting->secret ? SettingRows::of($setting->key) : null,
             'current' => self::currentText($setting),
             'wholeValue' => $wholeValue,
             'entries' => $entries,

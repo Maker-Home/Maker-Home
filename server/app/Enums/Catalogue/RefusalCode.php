@@ -849,6 +849,14 @@ enum RefusalCode: string
      */
     case AppealClosed = 'appealClosed';
 
+    // The class reviews part.
+
+    /** The class review was answered already, and a review is answered once and never changed (EVT-47). */
+    case AlreadyAnswered = 'alreadyAnswered';
+
+    /** The class review closed unanswered, the days a review stays open after it was asked (EVT-47). */
+    case ReviewClosed = 'reviewClosed';
+
     // The time entries part.
 
     /**
@@ -1300,6 +1308,9 @@ enum RefusalCode: string
             self::EmailRefused,
             self::NotANoShow => RefusalType::Rule,
             self::AppealClosed => RefusalType::Conflict,
+            // The class reviews part.
+            self::AlreadyAnswered => RefusalType::Conflict,
+            self::ReviewClosed => RefusalType::Rule,
             // The time entries part.
             self::NotTeachingTime => RefusalType::Rule,
             // The plugins part.

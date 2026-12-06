@@ -161,6 +161,7 @@ final readonly class Courses implements CourseBook
                 'seats' => $course->seats,
                 'pricing_level_change_hours_before' => $course->pricingLevelChangeHoursBefore,
                 'keeps_materials_fee' => $course->keepsMaterialsFee,
+                'class_reviews_asked' => false,
                 'audience' => $course->audience,
                 'agreements_asked' => $course->agreementsAsked,
                 ...self::accessColumns($access),
@@ -253,6 +254,9 @@ final readonly class Courses implements CourseBook
             }
             if ($change->agreementsAsked !== null) {
                 $columns['agreements_asked'] = $change->agreementsAsked;
+            }
+            if ($change->classReviewsAsked !== null) {
+                $columns['class_reviews_asked'] = $change->classReviewsAsked;
             }
             if ($change->rosterType !== null && $this->rosterTypeColumn->isThere()) {
                 $columns['roster_type'] = $change->rosterType;

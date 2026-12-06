@@ -54,6 +54,7 @@ use Illuminate\Validation\Validator;
 #[Describes(ListedItemFields::ID_WORDS, field: ListedItemFields::FIELD.'.*')]
 #[Describes(PricingLevelChangeFields::WORDS.' A registration already made follows it from now.', field: PricingLevelChangeFields::FIELD)]
 #[Describes(KeepsMaterialsFeeFields::WORDS.' A registration already made follows it from now.', field: KeepsMaterialsFeeFields::FIELD)]
+#[Describes('Whether each class of the course asks the people checked in at it for a review once its attendance is handed in (EVT-47). A class whose attendance was handed in already asks nothing more. Left out, it is unchanged.', field: 'classReviewsAsked')]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
 #[Describes(CourseFields::ROSTER_SCOPE_WORDS, field: 'rosterScope')]
 #[Describes(CourseFields::EDITABLE_WORDS.' Left out, it is unchanged.', field: 'instructorEditableFields', checkedBeyondRules: true)]
@@ -94,7 +95,7 @@ final class ChangeCourseRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return [...CourseFields::rules(false), ...ListedItemFields::rules()];
+        return [...CourseFields::rules(false), ...ListedItemFields::rules(), 'classReviewsAsked' => ['sometimes', 'boolean:strict']];
     }
 
     /**
@@ -145,6 +146,7 @@ final class ChangeCourseRequest extends ApiRequest
             pricingLevelChangeHoursBefore: PricingLevelChangeFields::of($this->validated()),
             keepsMaterialsFeeSent: KeepsMaterialsFeeFields::sent($this->validated()),
             keepsMaterialsFee: KeepsMaterialsFeeFields::of($this->validated()),
+            classReviewsAsked: is_bool($this->validated('classReviewsAsked')) ? (bool) $this->validated('classReviewsAsked') : null,
         );
     }
 

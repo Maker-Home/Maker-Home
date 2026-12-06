@@ -35,7 +35,7 @@ final class PathResolversPartOfTest extends TestCase
         'documentFileId' => 'documentId', 'documentVersionNumber' => 'documentId',
         'coursePictureId' => 'courseId', 'eventPictureId' => 'eventId', 'itemPictureId' => 'itemId', 'planChangeId' => 'membershipId', 'queueItemId' => 'queueKey',
         'agreementSignatureId' => null, 'affiliationTypeId' => null, 'announcementId' => null, 'areaId' => null, 'blockedAddressId' => null, 'broadcastId' => null,
-        'certificationHoldingId' => null, 'certificationId' => null, 'chargeId' => null, 'checkoutId' => null, 'classRequestId' => null,
+        'certificationHoldingId' => null, 'certificationId' => null, 'chargeId' => null, 'checkoutId' => null, 'classRequestId' => null, 'classReviewId' => null,
         'clientId' => null, 'closureId' => null, 'courseId' => null, 'creditPayoutOrderId' => null, 'directorySyncId' => null,
         'discountCodeClaimId' => null, 'discountCodeId' => null, 'disputeId' => null, 'documentFileName' => null, 'documentId' => null,
         'eventCategoryId' => null, 'eventChangeRequestId' => null, 'eventCheckInId' => null, 'eventId' => null, 'eventRegistrationId' => null,

@@ -18,6 +18,7 @@ final readonly class TaughtCourse
      * @param  string  $change  The address Mark active and Mark not active send to.
      * @param  string  $edit  The address of Edit the course.
      * @param  bool  $editable  Whether the course answers that the person is on its list of instructors.
+     * @param  string  $page  The address of the course's page, where its instructors read its reviews.
      */
     public function __construct(
         public string $name,
@@ -25,5 +26,6 @@ final readonly class TaughtCourse
         public string $change,
         public string $edit,
         public bool $editable,
+        public string $page,
     ) {}
 }

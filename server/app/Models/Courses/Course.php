@@ -48,6 +48,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $seats The seats of every class of it; null for no limit.
  * @property ?int $pricing_level_change_hours_before Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null where a person may not (EVT-44).
  * @property bool $keeps_materials_fee Whether a person's cancel after the time for changing the pricing level keeps the materials fee (EVT-7).
+ * @property bool $class_reviews_asked Whether its classes ask their attendees for a review once attendance is handed in (EVT-47).
  * @property EventAudience $audience Who every class of it is for.
  * @property bool $agreements_asked Whether every class of it asks the agreements the place it is held in requires (the course's own documents are asked either way).
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is offered.
@@ -61,7 +62,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('courses')]
-#[Fillable(['name', 'description', 'length_seconds', 'seats', 'audience', 'agreements_asked', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope', 'pricing_level_change_hours_before', 'keeps_materials_fee'])]
+#[Fillable(['name', 'description', 'length_seconds', 'seats', 'audience', 'agreements_asked', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope', 'pricing_level_change_hours_before', 'keeps_materials_fee', 'class_reviews_asked'])]
 final class Course extends Model implements AuditedRecord, InstructedCourseRecord, Referable
 {
     use Audited;
@@ -93,6 +94,7 @@ final class Course extends Model implements AuditedRecord, InstructedCourseRecor
             'roster_scope' => AuditClass::Ordinary,
             'pricing_level_change_hours_before' => AuditClass::Ordinary,
             'keeps_materials_fee' => AuditClass::Ordinary,
+            'class_reviews_asked' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -159,6 +161,7 @@ final class Course extends Model implements AuditedRecord, InstructedCourseRecor
             'seats' => 'integer',
             'pricing_level_change_hours_before' => 'integer',
             'keeps_materials_fee' => 'boolean',
+            'class_reviews_asked' => 'boolean',
             'audience' => EventAudience::class,
             'roster_scope' => RosterScope::class,
             'agreements_asked' => 'boolean',

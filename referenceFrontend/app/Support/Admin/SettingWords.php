@@ -16,6 +16,8 @@ final class SettingWords
     /** @var array<string, string> The settings named in words of their own, by key. */
     private const array NAMES = [
         'classDemandCountsExpiring' => 'Count expiring certifications as class demand',
+        'classReviewInstructorMinimum' => 'Reviews a class needs before its instructors read them',
+        'classReviewOpenDays' => 'Days a class review stays open',
         'eventEarlyCheckInMinutes' => 'Minutes before a class that check-in opens',
         'eventEarlyCheckInRefused' => 'Refuse check-ins before then',
         'eventInstructorDaysAfterEnd' => 'Days after a class that its instructors can take attendance',
@@ -32,6 +34,9 @@ final class SettingWords
     private const array HINTS = [
         'adminMessageSentAs' => 'admin, to start an admin\'s message under their own name, or organization, to start it as the general sender.',
         'classDemandCountsExpiring' => 'Turn this on when more certifications expire.',
+        'classReviewInstructorMinimum' => 'At least 1. A class with fewer answered reviews shows its instructors no figures and no comments.',
+        'classReviewOpenDays' => '1 to 90. A review closes this many days after it is asked, and its link stops working.',
+        'classReviewQuestions' => 'The questions each review asks, in order, 10 at most. The key names the question in the reports: a small letter first, then letters and digits. A review keeps its questions as they were asked.',
         'eventEarlyCheckInMinutes' => 'A check-in or Start class earlier than this asks the instructor to confirm.',
         'eventEarlyCheckInRefused' => 'Turn this on to refuse an early check-in or Start class instead of asking to confirm.',
         'eventInstructorDaysAfterEnd' => 'After this, an admin submits the attendance.',

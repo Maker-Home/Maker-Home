@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Classes;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\ClassReviewSummary;
 use App\ApiClient\Course;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\Relationship;
 use App\Http\Controllers\Admin\Courses\CourseWords;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
@@ -37,6 +39,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * press. What the last press did, or its refusal, is drawn at the top of the side. In the modal the page
  * draws the answers of its forms in itself; opened as a page of its own, each press redraws the side in
  * place ({@see self::SIDE}).
+ *
+ * Under the description, for a person the summary of the course's reviews is given to, as an instructor of
+ * it or by a role that reads every course's (readCourseClassReviewSummary, EVT-47), the card Reviews
+ * (portal.classes.reviews); a summary refused draws nothing.
  *
  * A course the server does not have is the not-found page; any other refusal, one that the person may not
  * view the course among them, is drawn in the server's words.
@@ -98,6 +104,9 @@ final readonly class ShowCourse
 
             return $this->answers->refusedPage($course, 'readCourse', ShowClasses::TITLE);
         }
+        // The summary of its reviews is asked once the course says the person teaches it, or where their role reads every course's.
+        $relationships = $course->yours?->instructor !== null ? [Relationship::CourseInstructor] : [];
+        $summary = $this->access->mayCallAs('readCourseClassReviewSummary', $relationships) ? $this->pool->readCourseClassReviewSummary($course->id)->answer() : null;
         $zone = $this->organization->zone();
         $next = $course->nextClass;
         $yours = $course->yours;
@@ -106,6 +115,7 @@ final readonly class ShowCourse
             'course' => $course,
             'text' => array_values(array_filter(array_map(trim(...), preg_split('/\R/', $course->description ?? '') ?: []), static fn (string $line): bool => $line !== '')),
             'facts' => self::facts($course),
+            'reviews' => $summary instanceof ClassReviewSummary ? $summary : null,
             'nextClass' => $next === null ? null : [
                 'day' => $next->startsAt === null ? $next->title : $next->startsAt->setTimezone($zone)->format(CourseCard::DAY),
                 'href' => $this->urls->route('events.event', ['eventId' => $next->id]),

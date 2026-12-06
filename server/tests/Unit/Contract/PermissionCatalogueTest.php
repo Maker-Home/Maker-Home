@@ -74,7 +74,7 @@ final class PermissionCatalogueTest extends TestCase
             'ticks' => [['name' => 'merge', 'label' => 'Merge', 'permissions' => ['members.person.merge']], ['name' => 'suspend', 'label' => 'Suspend', 'permissions' => ['members.person.suspend', 'members.person.reinstate'], 'sentence' => 'Suspend a person and reinstate them.']]],
             $catalogues['permissionRows'][0]);
         $this->assertSame(['name' => 'signIn', 'title' => 'Sign-in', 'area' => 'members', 'group' => 'people'], array_intersect_key($catalogues['permissionRows'][1], ['name' => 1, 'title' => 1, 'area' => 1, 'group' => 1]));
-        $this->assertCount(79, $catalogues['verbs']);
+        $this->assertCount(80, $catalogues['verbs']);
         $this->assertSame(['name' => 'recordHandedOverMethods', 'label' => 'Record handed over methods'], $catalogues['verbs'][34]);
     }
 

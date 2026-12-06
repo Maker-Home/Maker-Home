@@ -34,6 +34,8 @@ use App\Services\Reports\Board\QueuesWaitingReport;
 use App\Services\Reports\Certifications\CertificationGrantsReport;
 use App\Services\Reports\Certifications\CertificationHoldersReport;
 use App\Services\Reports\Certifications\ToolCertifiedMembersReport;
+use App\Services\Reports\Events\ClassReviewCommentsReport;
+use App\Services\Reports\Events\ClassReviewsReport;
 use App\Services\Reports\Events\CoursesNotTaughtReport;
 use App\Services\Reports\Events\EventActivityReport;
 use App\Services\Reports\Events\NonmembersWhoJoinedReport;
@@ -180,6 +182,8 @@ final class ReportsServiceProvider extends ServiceProvider
         $definitions->add(fn (): ReportDefinition => $this->app->make(EventActivityReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(CoursesNotTaughtReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(NonmembersWhoJoinedReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(ClassReviewsReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(ClassReviewCommentsReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(CertificationHoldersReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(CertificationGrantsReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(ToolCertifiedMembersReport::class));

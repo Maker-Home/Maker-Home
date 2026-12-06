@@ -103,6 +103,13 @@ final readonly class CourseInput
     /** The field that says whether every class of the course asks the agreements of its place, `1` or `0`. */
     public const string AGREEMENTS = 'agreementsAsked';
 
+    /**
+     * The field that says whether every class of the course asks the people checked in for a review once its
+     * attendance is handed in (EVT-47), `1` or `0`: a switch, after a hidden `0`, so one left off sends `0`.
+     * Only a course that exists draws it, since a new course's call takes it not.
+     */
+    public const string CLASS_REVIEWS = 'classReviewsAsked';
+
     /** The field of until how many hours before a class a person changes their option, as the API names it (EVT-44). */
     public const string CHANGE_HOURS = 'pricingLevelChangeHoursBefore';
 
@@ -198,6 +205,7 @@ final readonly class CourseInput
         }
         $categories = FormInput::values($this->request, self::CATEGORIES);
         $agreements = FormInput::text($this->request, self::AGREEMENTS);
+        $reviews = FormInput::text($this->request, self::CLASS_REVIEWS);
         $rosterType = FormInput::text($this->request, self::ROSTER_TYPE);
         $rosterScope = RosterScope::tryFrom(FormInput::text($this->request, self::ROSTER_SCOPE));
         $editable = $this->editableFields();
@@ -225,6 +233,7 @@ final readonly class CourseInput
             access: $access,
             documentIds: CarriedDocuments::toSend($this->request) ?? Omitted::Field,
             itemIds: ListedItemsChoice::toSend($this->request) ?? Omitted::Field,
+            classReviewsAsked: $reviews !== '' && $changed(self::CLASS_REVIEWS) ? $reviews === '1' : Omitted::Field,
         );
 
         return $change->toArray() === [] ? null : $change;

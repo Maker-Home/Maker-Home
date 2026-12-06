@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResolver;
+use App\Enums\SignIn\SinglePurposeLinkSubject;
+use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Listeners\ClassReviews\AskForClassReviews;
+use App\Services\ClassReviews\ClassReviewLinks;
+use App\Services\ClassReviews\ClassReviewNotices;
+use App\Services\ClassReviews\ClassReviewPathResolver;
+use App\Services\ClassReviews\ClassReviewRecordAnswer;
+use App\Support\Api\PathRecords;
+use App\Support\ClassReviews\ClassReviewSettings;
+use App\Support\Hooks\HookListeners;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\NotificationSequences;
+use App\Support\Seams\SinglePurposeLinkTypes;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
+use App\Support\SignIn\LinkSubject;
+use App\Support\SignIn\LinkSubjects;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * Class reviews (docs/design.md EVT-47): one person's answers about one class they came to, asked once its
+ * attendance is handed in, where its course asks for reviews.
+ *
+ * It declares and checks the part's settings, listens on `event.attendanceSubmitted` to ask for the reviews,
+ * declares the notice that asks for one and its sequence, resolves the path parameter `classReviewId` and
+ * answers it for the check of a write's `If-Match`, and answers for the link that answers a review. Its two
+ * reports of the catalogue, Class reviews and Review comments, are the reports part's.
+ */
+final class ClassReviewsServiceProvider extends ServiceProvider
+{
+    /**
+     * Declare the part's settings, listener, notice, path parameter and link.
+     */
+    public function boot(): void
+    {
+        $settings = $this->app->make(SettingDeclarations::class);
+        foreach (ClassReviewSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+        }
+        $checks = $this->app->make(SettingChecks::class);
+        $checks->add(ClassReviewSettings::QUESTIONS, ClassReviewSettings::questionsProblem(...));
+        $checks->add(ClassReviewSettings::OPEN_DAYS, SettingChecks::between(ClassReviewSettings::FEWEST_OPEN_DAYS, ClassReviewSettings::MOST_OPEN_DAYS));
+        $checks->add(ClassReviewSettings::INSTRUCTOR_MINIMUM, SettingChecks::atLeast(1));
+
+        $this->app->make(HookListeners::class)->listen(AskForClassReviews::HOOK, AskForClassReviews::class);
+
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        foreach (ClassReviewNotices::entries() as $entry) {
+            $catalogue->declare($entry);
+        }
+        foreach (ClassReviewNotices::sequences() as $sequence) {
+            $this->app->make(NotificationSequences::class)->declare($sequence);
+        }
+
+        $this->app->make(PathRecords::class)->register(ClassReviewRecordAnswer::PARAMETER, fn (): PathRecordResolver => $this->app->make(ClassReviewPathResolver::class));
+        $this->app->make(PathRecords::class)->registerAnswer(ClassReviewRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(ClassReviewRecordAnswer::class));
+        $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::ClassReview, fn (string $id): ?LinkSubject => $this->app->make(ClassReviewLinks::class)->subject($id));
+        $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::ClassReview, fn (string $id): bool => $this->app->make(ClassReviewLinks::class)->stands($id));
+    }
+}

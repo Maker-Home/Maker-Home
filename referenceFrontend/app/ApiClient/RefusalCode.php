@@ -205,6 +205,8 @@ enum RefusalCode: string
     case EmailRefused = 'emailRefused';
     case NotANoShow = 'notANoShow';
     case AppealClosed = 'appealClosed';
+    case AlreadyAnswered = 'alreadyAnswered';
+    case ReviewClosed = 'reviewClosed';
     case NotTeachingTime = 'notTeachingTime';
     case SettingsNeeded = 'settingsNeeded';
     case NotRunnable = 'notRunnable';

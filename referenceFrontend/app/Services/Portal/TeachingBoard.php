@@ -303,6 +303,7 @@ final class TeachingBoard
             $this->urls->route('portal.teaching.courses.instructor', ['courseId' => $course->id]),
             $this->urls->route('portal.teaching.courses.text', ['courseId' => $course->id]),
             $course->yours?->instructor !== null,
+            $this->urls->route('portal.classes.course', ['courseId' => $course->id]),
         ), $courses);
     }
 }

@@ -90,6 +90,7 @@ enum Verb: string
     case Revoke = 'revoke';
     case Check = 'check';
     case Reopen = 'reopen';
+    case Submit = 'submit';
 
     /**
      * Its row's label in x-catalogues.verbs, as the catalogue gives it.
@@ -176,6 +177,7 @@ enum Verb: string
             self::Revoke => 'Revoke',
             self::Check => 'Check',
             self::Reopen => 'Reopen',
+            self::Submit => 'Submit',
         };
     }
 }

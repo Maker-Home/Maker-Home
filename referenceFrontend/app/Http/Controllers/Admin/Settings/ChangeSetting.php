@@ -18,6 +18,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\SettingRows;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -42,6 +43,9 @@ use Illuminate\Http\Request;
  *    empty keeps the value stored: nothing is sent, and the form says to type the new value. Clearing a
  *    secret text is its own tick, which sends the empty text; the field is never read as a clearing
  *    (docs/design.md SEC-4).
+ *    A setting whose value is a list of objects of named text fields ({@see SettingRows}) is sent from its
+ *    rows instead, in the order of their positions, a row left empty left out; a press of the rows' Add or
+ *    Remove with script off saves nothing and draws the form again with one row more or one row less.
  * 2. The entries to change of a structured setting, in place (changeSetting): a JSON object typed, a part set
  *    to null removing it, sent as typed, objects kept apart from lists, so a part set to `{}` stays an object
  *    and an object keyed by numbers is not made a list. The server checks the result against the setting's own
@@ -91,9 +95,13 @@ final readonly class ChangeSetting
     public function __invoke(Request $request, string $settingKey): RedirectResponse
     {
         $page = $this->urls->route('admin.settings.show', ['settingKey' => $settingKey, ...OpenedFrom::keptOrSent($request)]);
+        $rowsChanged = $this->outcome->rowsChanged($request, self::FORM, $page);
+        if ($rowsChanged !== null) {
+            return $rowsChanged;
+        }
         $secret = self::secretTyped($request);
         $typed = self::typed($request, $secret);
-        $set = self::valueToSet($request);
+        $set = self::valueToSet($request, $settingKey);
         if ($set instanceof ShownRefusal) {
             return $this->outcome->refusedShown($request, $set, self::FORM, $page, $typed);
         }
@@ -178,7 +186,7 @@ final readonly class ChangeSetting
      *
      * @param  Request  $request  The form.
      * @param  bool  $secret  Whether the value typed is a secret, which is never put back.
-     * @return array<string, string>
+     * @return array<string, mixed>
      */
     private static function typed(Request $request, bool $secret): array
     {
@@ -188,6 +196,9 @@ final readonly class ChangeSetting
             if (is_string($sent)) {
                 $typed[$field] = $sent;
             }
+        }
+        if (! $secret && FormInput::group($request, SettingRows::FIELD) !== []) {
+            $typed[SettingRows::FIELD] = FormInput::group($request, SettingRows::FIELD);
         }
         $value = $request->input('value');
         if (! $secret && is_string($value)) {
@@ -204,14 +215,19 @@ final readonly class ChangeSetting
      * the field, for a secret left empty with no tick to clear it and for a structured value that is not JSON.
      *
      * @param  Request  $request  The form.
+     * @param  string  $settingKey  The setting's key, which names a setting drawn as rows ({@see SettingRows}).
      */
-    private static function valueToSet(Request $request): SetSettingRequest|ShownRefusal|null
+    private static function valueToSet(Request $request, string $settingKey): SetSettingRequest|ShownRefusal|null
     {
         $sentType = $request->input('type');
         if (! is_string($sentType)) {
             return null;
         }
         $type = SettingType::tryFrom($sentType) ?? SettingType::Text;
+        $shape = SettingRows::of($settingKey);
+        if ($type === SettingType::Structured && $shape !== null && $request->input('wasSecret') !== '1') {
+            return self::rowsToSet($request, $shape);
+        }
         $value = $request->input('value');
         $text = is_string($value) ? $value : '';
         $wasSecret = $request->input('wasSecret') === '1';
@@ -235,6 +251,24 @@ final readonly class ChangeSetting
         }
 
         return new SetSettingRequest($sent, Omitted::Field);
+    }
+
+    /**
+     * The whole value of a setting drawn as rows ({@see SettingRows}): the rows sent, as the list of objects
+     * the setting holds, and null where it is the value the form was drawn with.
+     *
+     * @param  Request  $request  The form.
+     * @param  SettingRows  $shape  The setting's rows.
+     */
+    private static function rowsToSet(Request $request, SettingRows $shape): ?SetSettingRequest
+    {
+        $value = $shape->toValue(FormInput::group($request, SettingRows::FIELD));
+        $drawn = $request->input(self::DRAWN_VALUE);
+        if (is_string($drawn) && json_encode(json_decode($drawn)) === json_encode($value)) {
+            return null;
+        }
+
+        return new SetSettingRequest($value, Omitted::Field);
     }
 
     /**
@@ -275,7 +309,7 @@ final readonly class ChangeSetting
      * @param  string  $operation  The operation refused.
      * @param  string  $page  The setting's page.
      * @param  array<string, string>  $for  The setting, for the dialog that confirms it is you.
-     * @param  array<string, string>  $typed  What is put back into the form.
+     * @param  array<string, mixed>  $typed  What is put back into the form.
      * @param  bool  $secret  Whether a secret was typed.
      */
     private function refused(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $page, array $for, array $typed, bool $secret): RedirectResponse

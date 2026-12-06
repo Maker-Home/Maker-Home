@@ -257,6 +257,10 @@ final class RefusalCodes
         'notANoShow' => 422,
         'appealClosed' => 409,
 
+        // The class reviews part.
+        'alreadyAnswered' => 409,
+        'reviewClosed' => 422,
+
         // The time entries part.
         'notTeachingTime' => 422,
 

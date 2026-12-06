@@ -93,6 +93,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-94 | An instructor edits the description and picture of their course | Instructor |
 | W-45 | Check-in on the day | Instructor, attendees |
 | W-46 | After class: completion and attendance | Instructor |
+| W-143 | A person reviews a class they came to | Member, nonmember, instructor, admin |
 | W-95 | An instructor runs a class from their phone | Instructor |
 | W-96 | What an instructor earned is worked out | System, treasurer |
 | W-97 | The treasurer reviews and pays instructors | Treasurer |
@@ -1117,9 +1118,24 @@ The teacher card, with its roster and marks, is W-95.
 2. If attendance is not handed in by the deadline, the instructor is reminded, and then it appears in the "Attendance due" queue.
 3. Where it is still not handed in three days after the class's last meeting ends, a setting, the roster closes to its instructors and their reminders stop. The Classes page still lists the class and says that it closed, and an admin who manages events takes and hands in the attendance (EVT-11).
 
-The marks, the Submit attendance button and what submitting grants are W-95.
+The marks, the Submit attendance button and what submitting grants are W-95. The review that follows, where the course asks for one, is W-143.
 
 **Needs:** EVT-10, EVT-11, EVT-24, CERT-3, QUE-3.
+
+### W-143 A person reviews a class they came to
+**Who:** a person who came to a class whose course asks for reviews; its instructors; an admin who reads reviews. **Starts when:** the class's attendance is handed in (W-46).
+1. Each person checked in at a meeting of the class, one marked Did not complete among them, is sent the ask on the channels they chose, with a link to their one review. A no-show is sent nothing.
+2. They open the link, with no sign-in, or open their registration in the portal. The page names the class and its day, says under its title that the review is confidential, and asks the organization's questions, then whether their comments may be quoted. Every question may be left blank.
+3. They send it once. It cannot be changed afterwards, and the link opens nothing more.
+4. Someone who has not answered is reminded once, a few days later. A review not answered closes after the set days, and the link stops working.
+5. An admin who reads reviews runs Class reviews for the figures of each class, and Review comments for each review with its words, its writer and whether it may be quoted, filtered to those that may be. The list of reviews shows each one whole.
+6. An instructor of the course opens the course's page under Teaching and reads its summary: the figures and the words of each class, with no names, for each class with enough answers.
+7. A person who said their comments may be quoted withdraws that from their registration's page at any time.
+
+**Ends with:** the class's reviews on file, each keeping the questions as they were asked.
+**Goes wrong:** the review was answered already, or it closed (the page says so and offers nothing to send); the person cannot be reached on any channel (nothing is sent, and the review counts as asked); a class has fewer answers than the minimum (the instructor reads nothing of it).
+
+**Needs:** EVT-47, EVT-24, EVT-10, NTF-1, NTF-3, NTF-4, SEC-32, API-19, POR-8, REP-4, REP-7, REP-9, ADM-1, PRM-15.
 
 ### W-95 An instructor runs a class from their phone
 **Who:** an instructor of the class. **Starts when:** they arrive to teach and open the teacher card on their phone, by Roster in the Utilities card of their home, or from the Classes page.
