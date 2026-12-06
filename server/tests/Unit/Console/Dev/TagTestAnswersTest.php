@@ -16,7 +16,8 @@ use PHPUnit\Framework\TestCase;
  * list of an answer's field names gains `etag` after `id`, and a whole answer compared with a literal is
  * compared without its tags, through `self::` in a class that extends the API test case and otherwise
  * through its short name with its import added in order, as the formatter writes it. A second run
- * changes nothing.
+ * changes nothing. A walk that keeps one parsed file at a time writes what a walk that keeps them all does,
+ * a body two tests follow into a support class's file let go between them tagged once.
  */
 final class TagTestAnswersTest extends TestCase
 {
@@ -66,10 +67,30 @@ final class TagTestAnswersTest extends TestCase
         $this->assertSame([], $this->tags()->server([...$files, self::SERVER_SUBCLASS_FILE => $this->fixture('ServerSubclass.after')]));
     }
 
+    public function test_a_walk_that_keeps_one_file_at_a_time_writes_what_one_that_keeps_them_all_does(): void
+    {
+        $support = 'referenceFrontend/tests/Support/Tools.php';
+        $test = static fn (string $name): string => "<?php\n\nnamespace Tests\\Feature;\n\nuse Tests\\Support\\Tools;\n\nfinal class {$name} extends TestCase\n{\n    public function test_it(): void\n    {\n        \$this->api->answer('GET', '/api/v1/tools/one', 200, Tools::LATHE);\n    }\n}\n";
+        $files = [
+            'referenceFrontend/tests/Feature/AFirstTest.php' => $test('AFirstTest'),
+            'referenceFrontend/tests/Feature/BetweenTest.php' => "<?php\n\nnamespace Tests\\Feature;\n\nfinal class BetweenTest extends TestCase {}\n",
+            'referenceFrontend/tests/Feature/ZLastTest.php' => $test('ZLastTest'),
+            $support => "<?php\n\nnamespace Tests\\Support;\n\nfinal class Tools\n{\n    public const array LATHE = ['id' => 'toolOne', 'name' => 'Lathe', 'picture' => null];\n}\n",
+        ];
+
+        $one = $this->tags(1)->frontend($files);
+
+        $this->assertSame($this->tags()->frontend($files), $one);
+        $this->assertSame([$support], array_keys($one));
+        $this->assertSame(1, substr_count($one[$support][0], "'etag' => "), 'The body is tagged once, however many tests follow it.');
+    }
+
     /**
      * The tagger over a contract of two reads, with the fixture's body sent named as a place it leaves.
+     *
+     * @param  int  $treesKept  How many parsed files it keeps at once.
      */
-    private function tags(): TestAnswerTags
+    private function tags(int $treesKept = 64): TestAnswerTags
     {
         $answer = static fn (string $schema): array => ['200' => ['content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/'.$schema]]]]];
         $contract = [
@@ -84,7 +105,7 @@ final class TagTestAnswersTest extends TestCase
             ]],
         ];
 
-        return new TestAnswerTags($contract, [self::FRONTEND_FILE => ["'id' => 'sentOne'"]]);
+        return new TestAnswerTags($contract, [self::FRONTEND_FILE => ["'id' => 'sentOne'"]], TestAnswerTags::SUPPORT_RECORDS, $treesKept);
     }
 
     /**

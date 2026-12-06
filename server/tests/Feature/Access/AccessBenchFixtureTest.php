@@ -32,6 +32,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\SampleAreas;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Hardware\BuildingNetwork;
@@ -48,7 +49,9 @@ use Tests\Support\Hardware\BuildingNetwork;
  * from an address of the containers' network, and a list someone set is kept. A check-in tablet, not set up,
  * waits at the bench's area, and a wall display showing who's here, not set up, at the site. A load after
  * one that gave its people made-up addresses finds each again, by their card or as their guardian's child,
- * makes nobody, assigns no card twice and gives each their sample address.
+ * makes nobody, assigns no card twice and gives each their sample address. Where an admin revoked the
+ * bench reader's key, a revoke being an admin's own act, each later load leaves the reader exactly as it is,
+ * makes no key, says so, and ends well.
  */
 final class AccessBenchFixtureTest extends MembershipsTestCase
 {
@@ -255,5 +258,50 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
         $this->runCommand('mh:db:load-samples');
         $stored->refresh();
         $this->assertSame(['192.0.2.0/24'], $stored->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES), 'A list someone set is kept.');
+    }
+
+    public function test_loads_after_the_bench_readers_key_was_revoked_leave_the_reader_as_it_is_and_end_well(): void
+    {
+        // A second factor is proven outside any transaction, so the admin is signed in before it.
+        $admin = $this->signedIn([Permission::SystemIntegrationKeyView, Permission::SystemIntegrationKeyDelete])[1];
+        // The other tests of the class read the bench reader, so the revoke and the loads after it are rolled back.
+        DB::beginTransaction();
+        try {
+            $this->loadsAfterTheRevoke($admin);
+        } finally {
+            DB::rollBack();
+        }
+    }
+
+    /**
+     * Load the samples, revoke the bench reader's key as an admin does, and load them twice more.
+     *
+     * @param  array<string, string>  $admin  The headers of an admin who may revoke a key.
+     */
+    private function loadsAfterTheRevoke(array $admin): void
+    {
+        [$exit, $output] = $this->runCommand('mh:db:load-samples');
+        $this->assertSame(0, $exit, $output);
+        $this->assertStringContainsString(AccessBenchFixture::KEY, $output);
+        $keys = $this->app->make(IntegrationKeyService::class);
+        $known = $keys->liveKeyOf(AccessBenchFixture::KEY);
+        $this->assertInstanceOf(IntegrationKey::class, $known);
+        $reader = $this->app->make(HardwareService::class)->ofKey($known);
+        $this->assertInstanceOf(Hardware::class, $reader);
+
+        $this->callOperationFromRead('DELETE', '/api/v1/integrationKeys/'.$known->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('state', 'revoked');
+        $this->assertNull($keys->liveKeyOf(AccessBenchFixture::KEY));
+
+        foreach ([1, 2] as $load) {
+            [$exit, $output] = $this->runCommand('mh:db:load-samples');
+            $this->assertSame(0, $exit, $output);
+            $this->assertStringContainsString('The bench reader\'s key was revoked, so it is left as it is.', $output, "Load {$load} says so.");
+            $this->assertStringNotContainsString(AccessBenchFixture::KEY, $output, 'The revoked key is not offered.');
+            $this->assertStringNotContainsString('mhk_', $output, 'No key\'s text is printed.');
+            $this->assertSame(0, $this->stored(IntegrationKey::class)->where('hardware_id', $reader->id)->whereNull('revoked_at')->count(), 'The reader has no key that works.');
+            $this->assertSame(1, $this->stored(IntegrationKey::class)->where('hardware_id', $reader->id)->count(), 'No key is made.');
+            $stood = $this->stored(Hardware::class)->whereKey($reader->id)->sole();
+            $this->assertFalse($this->app->make(HardwareService::class)->factsOf([$stood])[$stood->id]->state->hasWorkingKey());
+        }
     }
 }

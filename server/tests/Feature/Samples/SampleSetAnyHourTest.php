@@ -37,7 +37,9 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
  * finds the people in another order than a first load made them in asks nobody new. The clock is
  * stopped on one fixed day and never reads the machine's time, so a run proves each hour whatever day
  * and hour it is run at, and what a test writes is undone after it, so no other test finds a record
- * dated after its own clock.
+ * dated after its own clock. It is a class of its own, apart from the set's other tests, since each of
+ * its loads is a whole load into an empty database on a day of its own, which no other test's load could
+ * share.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.

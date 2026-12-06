@@ -4,13 +4,24 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Samples;
 
+use App\Contracts\Memberships\MembershipStandings;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\EnvironmentName;
+use App\Enums\Memberships\Standing;
 use App\Enums\People\ContactPointType;
 use App\Models\People\Person;
+use App\Models\Permissions\Role;
+use App\Services\Agreements\AgreementSignatures;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleHoldings;
 use App\Services\SignInPages\Passwords;
+use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SignInFlows;
+use App\Support\Permissions\StartingRoles;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\SignInPages\SampleAdmin;
+use Database\Fixtures\Samples\SampleAgreements;
 use Database\Fixtures\Samples\SamplePerson;
 use Database\Fixtures\Samples\SampleRoster;
 use Database\Fixtures\Samples\SampleSize;
@@ -21,10 +32,16 @@ use Tests\Feature\FrontendSignIn\FrontendSignInTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * The sample people who are said to sign in, through the operation a first-party frontend signs a password
- * in with (docs/design.md OPS-37): after a load each of them signs in with the password the load's output
- * names, which the rule for a member's password takes, and a wrong one is refused; a person an earlier
- * load gave the sample admin's short password is given theirs by the next load, once.
+ * The sample people who are said to sign in, after a load of the samples, through the operation a
+ * first-party frontend signs a password in with (docs/design.md OPS-37): each of them signs in with the
+ * password the load's output names, which the rule for a member's password takes, and a wrong one is
+ * refused; a person an earlier load gave the sample admin's short password is given theirs by the next load,
+ * once. The second sample sign-in, who signs in as `membership`, is there, an adult member in good standing
+ * who signed the agreement, holding the Membership role with no limit and no end and no other role; the
+ * load's output names them, and a second load adds nothing. On a developer's machine they sign in with no
+ * second factor asked and the role's powers live: they reach what the role gives, are refused what it does
+ * not, and hold the permissions any holder of the role holds, from which the admin's menu is drawn. Loading
+ * the samples says that the development frontend's key passes on sign-ins (docs/design.md API-14, API-17).
  */
 final class SamplePeopleSignInTest extends FrontendSignInTestCase
 {
@@ -37,6 +54,7 @@ final class SamplePeopleSignInTest extends FrontendSignInTestCase
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
         $this->assertSame(0, $exit, $output);
         $this->assertStringContainsString('sign in with the password '.SamplePerson::SIGN_IN_PASSWORD.'.', $output);
+        $this->assertStringContainsString('signs in with '.SampleAdmin::MEMBERSHIP_ADDRESS.', or as '.SampleAdmin::MEMBERSHIP_SHORT_NAME.' on a developer\'s machine, with the password '.SampleAdmin::MEMBERSHIP_PASSWORD.'.', $output);
     }
 
     public function test_each_sample_person_who_signs_in_does_so_with_the_password_named_and_a_wrong_one_is_refused(): void
@@ -68,6 +86,61 @@ final class SamplePeopleSignInTest extends FrontendSignInTestCase
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
         $this->assertSame(0, $exit, $output);
         $this->assertStringContainsString('Sample people: 0 made', $output, 'A later load changes nothing.');
+    }
+
+    public function test_after_a_load_the_second_sample_sign_in_is_a_member_in_good_standing_holding_the_membership_role_alone(): void
+    {
+        $person = $this->app->make(SignInAccounts::class)->byAddress(SampleAdmin::MEMBERSHIP_ADDRESS);
+        $this->assertNotNull($person);
+        $this->assertSame(SampleAdmin::MEMBERSHIP_NAME, $person->display_name);
+
+        $held = $this->app->make(RoleGrantService::class)->heldBy($person);
+        $this->assertCount(1, $held, 'One role and no other.');
+        $this->assertSame(StartingRoles::keyOf(StartingRoles::MEMBERSHIP), $held[0]->role->starting_key);
+        $this->assertNull($held[0]->grant->ends_at);
+        $this->assertNull($held[0]->grant->limit_type);
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($person)->standing);
+        $placeAgreement = $this->app->make(SampleAgreements::class)->liabilityWaiver();
+        $this->assertTrue($this->app->make(AgreementSignatures::class)->isCurrent($person, $placeAgreement, new \DateTimeImmutable));
+        $this->assertNotNull($person->date_of_birth);
+        $this->assertGreaterThanOrEqual(18, (new \DateTimeImmutable($person->date_of_birth))->diff(new \DateTimeImmutable)->y);
+
+        [$exit, $output] = $this->runCommand('mh:db:load-samples');
+        $this->assertSame(0, $exit, $output);
+        $this->assertStringContainsString('Sample people: 0 made', $output, 'A later load adds nothing.');
+        $this->assertCount(1, $this->app->make(RoleGrantService::class)->heldBy($person));
+    }
+
+    public function test_on_a_developers_machine_they_sign_in_with_live_powers_and_reach_what_the_role_gives_and_nothing_else(): void
+    {
+        $this->inEnvironment(EnvironmentName::Local);
+
+        $answer = $this->signIn(SampleAdmin::MEMBERSHIP_SHORT_NAME, SampleAdmin::MEMBERSHIP_PASSWORD);
+
+        $answer->assertStatus(200)->assertJsonPath('state', 'signedIn');
+        $headers = $this->tokenFor($this->handleOf($answer));
+        $this->callOperation('GET', '/api/v1/people', headers: $headers)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(403);
+        $current = $this->callOperation('GET', '/api/v1/tokens/current', headers: $headers)->assertStatus(200)
+            ->assertJsonPath('rolePowersLive', true)
+            ->assertJsonPath('factors.1.factor', 'developmentSignIn');
+        $role = $this->app->make(RoleHoldings::class)->inUse()->where('starting_key', StartingRoles::keyOf(StartingRoles::MEMBERSHIP))->sole();
+        $this->assertInstanceOf(Role::class, $role);
+        $given = array_map(static fn (Permission $permission): string => $permission->value, $this->app->make(RoleHoldings::class)->gives($role));
+        $standing = array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->heldInGoodStanding()));
+        $expected = array_values(array_unique([...$given, ...$standing]));
+        $held = $current->json('permissionsHeld');
+        sort($expected);
+        sort($held);
+        $this->assertSame($expected, $held, 'The permissions any holder of the role in good standing holds, and no other.');
+    }
+
+    public function test_loading_the_samples_says_the_development_key_passes_on_sign_ins(): void
+    {
+        [$exit, $output] = $this->runCommand('mh:db:load-samples');
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame(1, substr_count($output, 'The development frontend\'s key passes on sign-ins: whoever reaches this server can sign people in through the operations of a first-party frontend with it, since its text is in the repository.'));
     }
 
     /**

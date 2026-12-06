@@ -38,8 +38,8 @@ use Tests\Support\Dev\DevelopmentFiles;
  * development frontend is given, and
  * production refuses a client or a key whose id, secret or text was not made by the random source. The
  * key passes on sign-ins for its client alone, the development one made by the sample admin so it has not
- * outlived its maker; loading the samples revokes the development key from before the mark, once, and
- * says that the development key passes on sign-ins. Another client it registers is not first-party: it
+ * outlived its maker; loading the samples revokes the development key from before the mark, once.
+ * Another client it registers is not first-party: it
  * returns to the one address given, holds no key, and the code it is given for a person signed in is
  * exchanged with its own secret. Where the development key was revoked, or its client removed, loading
  * them again changes nothing and says what to run instead. Outside development the development key and
@@ -125,14 +125,6 @@ final class FrontendFixtureTest extends SignInTestCase
         } finally {
             DB::rollBack();
         }
-    }
-
-    public function test_loading_the_samples_says_the_development_key_passes_on_sign_ins(): void
-    {
-        [$exit, $output] = $this->runCommand('mh:db:load-samples');
-
-        $this->assertSame(0, $exit, $output);
-        $this->assertSame(1, substr_count($output, 'The development frontend\'s key passes on sign-ins: whoever reaches this server can sign people in through the operations of a first-party frontend with it, since its text is in the repository.'));
     }
 
     public function test_registering_the_same_frontend_again_leaves_its_client_and_its_key_as_they_are(): void

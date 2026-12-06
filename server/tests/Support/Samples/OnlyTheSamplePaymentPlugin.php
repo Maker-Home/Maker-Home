@@ -8,9 +8,12 @@ use App\Contracts\ActorContext;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Payments\PaymentPluginUse;
+use App\Providers\IntegrationsServiceProvider;
+use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Payments\PaymentsSettings;
 use Database\Fixtures\SettingFixture;
+use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -24,6 +27,18 @@ trait OnlyTheSamplePaymentPlugin
 {
     /** The development payment plugin, by its manifest's name. */
     private const string SAMPLE_PAYMENT_PLUGIN = 'SamplePayments';
+
+    /**
+     * Read the development plugins' folder as a developer's machine does, and offer the development payment
+     * plugin alone ({@see self::offerOnlyTheSamplePaymentPlugin()}).
+     */
+    private function withTheDevelopmentPlugins(): void
+    {
+        $development = [base_path(IntegrationsServiceProvider::DEVELOPMENT_PLUGINS)];
+        $this->app->instance(PluginFolders::class, new PluginFolders([base_path('plugins'), ...$development], $this->app->make(LoggerInterface::class), $development));
+        $this->app->forgetInstance(PluginRegistry::class);
+        $this->offerOnlyTheSamplePaymentPlugin();
+    }
 
     /**
      * Set every column of the payment settings to the development payment plugin alone where it is on, and

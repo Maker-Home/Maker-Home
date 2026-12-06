@@ -13,44 +13,71 @@ use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Access\AccessCredentialType;
+use App\Enums\Access\AccessNotice;
+use App\Enums\Access\AccessReason;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\HardwareType;
+use App\Enums\Catalogue\QueueKey;
+use App\Enums\Certifications\GrantMethod;
 use App\Enums\CredentialType;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventState;
 use App\Enums\Items\UnitState;
 use App\Enums\Memberships\Standing;
 use App\Enums\People\ContactPointType;
+use App\Enums\Requirements\CredentialAccepts;
+use App\Enums\Requirements\RequirementType;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Announcements\Announcement;
+use App\Models\Areas\Area;
+use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationHolding;
+use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
 use App\Models\Items\Item;
+use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Referrals\Referral;
-use App\Models\Registrations\Registration;
+use App\Models\Requirements\Requirement;
+use App\Models\Tools\Tool;
+use App\Services\Access\AccessDecision;
+use App\Services\Access\PlaceRequirements;
+use App\Services\Areas\Areas;
+use App\Services\Certifications\CertificationHoldings;
+use App\Services\Certifications\CertificationRequirements;
+use App\Services\Courses\CourseCertifications;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventLists;
 use App\Services\Items\UnitStates;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\Referrals\ReferralStanding;
-use App\Services\Registrations\CertificationsOnTheWay;
 use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
 use App\Services\ShadowBilling\ShadowComparison;
-use App\Services\SignIn\SigningKeys;
+use App\Support\Access\AccessAnswer;
+use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessWords;
+use App\Support\Access\PlaceRequirement;
 use App\Support\ActedBy;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Areas\AreaChain;
+use App\Support\Areas\AreaChange;
 use App\Support\Audit\Actor;
 use App\Support\Events\CalendarFilter;
 use App\Support\Events\MeetingSpan;
+use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
+use App\Support\Requirements\JoinedRequirement;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\AccessBenchFixture;
+use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\CallerFixture;
+use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\AreaSamples;
 use Database\Fixtures\Samples\CertificationSamples;
 use Database\Fixtures\Samples\DoorSamples;
@@ -60,7 +87,9 @@ use Database\Fixtures\Samples\NoShowSamples;
 use Database\Fixtures\Samples\OrganizationSamples;
 use Database\Fixtures\Samples\ReferralSamples;
 use Database\Fixtures\Samples\SampleAgreements;
+use Database\Fixtures\Samples\SampleAreas;
 use Database\Fixtures\Samples\SamplePerson;
+use Database\Fixtures\Samples\SampleRequirements;
 use Database\Fixtures\Samples\SampleRoster;
 use Database\Fixtures\Samples\SampleSetWords;
 use Database\Fixtures\Samples\SampleSize;
@@ -69,10 +98,7 @@ use Database\Fixtures\SettingFixture;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
-use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
-use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
  * The sample set of a development site, as `mh db load-samples` loads it in a test run: the small set,
@@ -90,34 +116,26 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
  * private events. The standings are the ones the set says, worked out by the server. No two events meet in
  * one area, every address is under example.org, and every number is in the range kept for fiction.
  *
- * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
- * `mh test phpunit integration --group slow`.
+ * The queues an admin opens hold the work the set leaves (docs/design.md QUE-1 to QUE-4): a locker given
+ * two months ago and never paid for again in Expired services, a bounced address in Unreachable, a payment
+ * kept awaiting a decision in Payments with no member, the sample instructor's offer in Offers to teach, a
+ * sample member's application in Instructor applications, two keys that never called in Gone quiet, and two
+ * runs of wrong passwords in Security events; a load over an older load whose rooms are not there makes
+ * them and goes on. Every certification the set names is there (docs/design.md CERT-1, CERT-6, OPS-37): the
+ * site and the building mark the orientation as required, so it is required to enter, and the site lists
+ * the liability waiver and the ID check, which the building asks from it; the machines list their own, the
+ * jointer class requires the wood shop safety that the woodshop safety class grants, the bench people answer
+ * at the bench reader's place as their standing says, and a member without the orientation is refused as
+ * not certified until it is granted. The orientation's own list asks the access card alone, every holder of
+ * it meets its joined list, the site's among it, a member not yet oriented has no ID check, and a second
+ * load adds nothing to any of it (CERT-15).
+ *
+ * The tests that take seconds are {@see SampleSetAgainTest}.
  */
-final class SampleSetTest extends ApiTestCase
+final class SampleSetTest extends SampleSetTestCase
 {
-    use ClassDatabaseOfItsOwn;
-
     /** The two settings of the public pages' words, which another part declares. */
     private const array PUBLIC_LINES = ['organizationHeadline', 'organizationIntroduction'];
-
-    /** How many days on the set is loaded as of before its next Saturday or Wednesday: after every load of the other tests of this class. */
-    private const int DAYS_ON = 14;
-
-    /** How many addresses this class has handed out. */
-    private static int $addresses = 0;
-
-    #[\Override]
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $keys = $this->app->make(SigningKeys::class);
-        if (! $keys->exist()) {
-            $keys->make();
-        }
-        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:5a:'.dechex(++self::$addresses).'::1']);
-        [$exit, $output] = $this->runCommand('mh:db:load-samples');
-        $this->assertSame(0, $exit, $output);
-    }
 
     public function test_the_referrals_of_the_set_stand_each_way(): void
     {
@@ -336,22 +354,6 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame(DB::table('courses')->where('name', SampleSetWords::COURSES['lathe101'][0])->value('id'), $lathe->course_id, 'The lathe course grants the metal lathe on completion.');
         $holders = DB::table('certification_holdings')->where('certification_id', $access->id)->whereNull('revoked_at')->count();
         $this->assertTrue($holders >= 1 && $holders <= DoorSamples::MACHINE_SHOP_HOLDERS, "A few members hold it, not {$holders}.");
-    }
-
-    #[Group('slow')]
-    public function test_a_load_a_week_on_adds_only_events_and_paid_days(): void
-    {
-        $before = $this->counts();
-        $this->travel(7)->days();
-        [$exit, $output] = $this->runCommand('mh:db:load-samples');
-
-        $this->assertSame(0, $exit, $output);
-        $after = $this->counts();
-        $changed = array_keys(array_filter($after, static fn (int $count, string $table): bool => $count !== ($before[$table] ?? 0), ARRAY_FILTER_USE_BOTH));
-        $this->assertGreaterThan($before['events'], $after['events'], 'The events of the new week are added.');
-        foreach (['people', 'contact_points', 'memberships', 'households', 'areas', 'event_categories', 'courses', 'course_editable_fields', 'plans', 'agreements', 'agreement_signatures', 'documents', 'items', 'item_units', 'discount_codes', 'saved_views', 'role_grants', 'settings', 'suspensions'] as $table) {
-            $this->assertNotContains($table, $changed, "A load a week on changes no {$table}.");
-        }
     }
 
     public function test_a_value_an_admin_set_is_left_and_a_setting_nobody_declares_is_never_written(): void
@@ -605,42 +607,6 @@ final class SampleSetTest extends ApiTestCase
         $this->assertTrue($this->app->make(TimedClasses::class)->isTimed($event), 'The class whose attendance is submitted is timed.');
     }
 
-    #[Group('slow')]
-    public function test_the_set_names_its_agreement_and_a_sample_member_registers_for_a_free_public_class(): void
-    {
-        $this->assertArrayHasKey(SampleAgreements::WAIVER, SampleSetWords::AGREEMENTS);
-        $ada = $this->person('Ada');
-        $signedIn = $this->asSystem(fn (): array => $this->app->make(CallerFixture::class)->signedIn($ada));
-        DB::beginTransaction();
-        try {
-            $this->asSystem(fn (): int => $this->app->make(OrganizationSamples::class)->settings());
-            $this->app->make(StoredSettings::class)->refresh();
-            $today = CarbonImmutable::now()->utc();
-            $query = '/api/v1/events?coming=true&from='.$today->format('Y-m-d').'&until='.$today->addDays(28)->format('Y-m-d');
-
-            $free = [];
-            $cursor = null;
-            do {
-                Once::flush();
-                $answer = $this->callOperation('GET', $query.($cursor === null ? '' : '&cursor='.$cursor), headers: $signedIn['headers'])->assertStatus(200);
-                foreach ((array) $answer->json('items') as $item) {
-                    if ($item['whoCanCome']['audience'] === 'everyone' && $item['registration'] === 'here' && ($item['pricingLevels'][0]['memberPrice']['amount'] ?? null) === 0 && $item['yours']['mayRegister'] === true) {
-                        $free[] = $item;
-                    }
-                }
-                $cursor = $answer->json('nextCursor');
-            } while (is_string($cursor));
-            $this->assertNotEmpty($free, 'The calendar says the sample member may register for a free public class.');
-            $this->assertSame(0, $free[0]['pricingLevels'][0]['memberPrice']['amount']);
-
-            $this->callOperation('POST', '/api/v1/people/'.$ada->public_id.'/eventRegistrations', ['eventId' => $free[0]['id']], [...$signedIn['headers'], 'Idempotency-Key' => 'sample-'.bin2hex(random_bytes(8))])
-                ->assertStatus(201)->assertJsonPath('registrations.0.state', 'confirmed')->assertJsonPath('charge', null);
-        } finally {
-            DB::rollBack();
-            $this->app->make(StoredSettings::class)->refresh();
-        }
-    }
-
     public function test_the_sample_member_holds_a_seat_in_a_later_class_that_rests_on_her_woodshop_seat(): void
     {
         $this->assertHerLaterSeat();
@@ -649,68 +615,6 @@ final class SampleSetTest extends ApiTestCase
     public function test_the_next_woodshop_class_has_three_seats_left_and_the_next_laser_class_is_full_as_a_visitor_reads_them(): void
     {
         $this->assertTheNextClassesSeats();
-    }
-
-    #[Group('slow')]
-    public function test_the_sample_members_own_list_holds_the_two_and_the_woodshop_one_is_confirmed(): void
-    {
-        $this->assertHerOwnList();
-    }
-
-    /**
-     * The moments the set is loaded as of, where the organization is: a Saturday while the woodshop class
-     * is under way, the same Saturday after it, and a Wednesday at noon.
-     *
-     * @return array<string, array{string, int, int}>
-     */
-    public static function moments(): array
-    {
-        return [
-            'a Saturday while the woodshop class is under way' => ['saturday', 10, 30],
-            'a Saturday after the woodshop class' => ['saturday', 14, 30],
-            'a Wednesday at noon' => ['wednesday', 12, 0],
-        ];
-    }
-
-    #[DataProvider('moments')]
-    #[Group('slow')]
-    public function test_the_next_classes_are_filled_as_the_set_says_at_any_hour(string $weekday, int $hour, int $minute): void
-    {
-        $zone = new \DateTimeZone($this->app->make(StoredSettings::class)->text(SystemSettings::ORGANIZATION_TIME_ZONE));
-        $moment = CarbonImmutable::now()->setTimezone($zone)->addDays(self::DAYS_ON)->modify('next '.$weekday)->setTime($hour, $minute);
-        // The load as of that moment is undone after it, as a load as of each of the next days is.
-        DB::beginTransaction();
-        try {
-            $this->travelTo($moment);
-            [$exit, $output] = $this->runCommand('mh:db:load-samples');
-            $this->assertSame(0, $exit, $output);
-
-            $this->assertTheNextClassesSeats();
-            $this->assertHerOwnList();
-            $this->assertHerLaterSeat();
-        } finally {
-            DB::rollBack();
-        }
-    }
-
-    #[Group('slow')]
-    public function test_a_second_load_adds_no_registration_and_a_load_two_weeks_on_fills_the_new_next_classes(): void
-    {
-        $before = DB::table('event_registrations')->count();
-        $this->assertGreaterThan(20, $before);
-        [$exit, $output] = $this->runCommand('mh:db:load-samples');
-        $this->assertSame(0, $exit, $output);
-        $this->assertSame($before, DB::table('event_registrations')->count(), 'A second load adds no registration.');
-        $firstWoodshop = $this->nextComing('woodshopSafety', [])['id'];
-
-        $this->travel(14)->days();
-        [$exit, $output] = $this->runCommand('mh:db:load-samples');
-
-        $this->assertSame(0, $exit, $output);
-        $woodshop = $this->nextComing('woodshopSafety', []);
-        $this->assertNotSame($firstWoodshop, $woodshop['id']);
-        $this->assertSame(3, $woodshop['seats']['left']);
-        $this->assertSame('full', $this->nextComing('laserOrientation', [])['seats']['standing']);
     }
 
     public function test_no_registration_is_for_a_person_the_events_audience_or_age_lines_shut_out(): void
@@ -849,33 +753,139 @@ final class SampleSetTest extends ApiTestCase
         $this->assertGreaterThanOrEqual(15, $checked);
     }
 
-    /**
-     * The count of rows of every table.
-     *
-     * @return array<string, int>
-     */
-    private function counts(): array
+    public function test_each_queue_holds_the_items_the_small_set_leaves(): void
     {
-        $counts = [];
-        foreach (DB::select("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name") as $row) {
-            $table = (string) $row->table_name;
-            $counts[$table] = DB::table($table)->count();
-        }
+        $about = fn (QueueKey $key, string $firstName): bool => array_filter($this->items($key), fn (QueueFact $fact): bool => $fact->person?->id === $this->person($firstName)->id) !== [];
 
-        return $counts;
+        $this->assertTrue($about(QueueKey::ExpiredItems, 'Cora'), 'The locker brought paid through long ago is past the day it was to be cleared by.');
+        $this->assertTrue($about(QueueKey::Unreachable, $this->firstName(104)), 'The address with no number beside it bounced for good.');
+        $this->assertTrue($about(QueueKey::PaymentsWithNoMember, 'Dev'), 'A payment of the member is kept awaiting a decision.');
+        $this->assertTrue($about(QueueKey::InstructorRequests, SampleRoster::people()[2]->firstName), 'The sample member who teaches the class after next asks for it to be moved a week on.');
+        $this->assertTrue($about(QueueKey::TeachingOffers, SampleRoster::people()[0]->firstName), 'The sample member who signs in offers to teach a course that needs a teacher.');
+        $this->assertTrue($about(QueueKey::InstructorApplications, SampleRoster::people()[0]->firstName), 'The first sample member who signs in applies to teach three courses.');
+        $keys = DB::table('integration_keys')->whereIn('name', SampleSetWords::QUIET_KEYS)->whereNull('revoked_at')->pluck('public_id')->all();
+        $quiet = array_filter($this->items(QueueKey::GoneQuiet), static fn (QueueFact $fact): bool => in_array($fact->recordId->value, $keys, true));
+        $this->assertCount(2, $quiet, 'Both keys expected to call every day have not called for ten days.');
+        $this->assertGreaterThanOrEqual(2, count($this->items(QueueKey::SecurityEvents)), 'Two runs of wrong passwords are counted past the alert.');
+    }
+
+    public function test_a_load_over_an_older_load_whose_rooms_are_not_there_makes_them_and_goes_on(): void
+    {
+        // The tests of a run share one database, so the older shape and what a load makes of it are
+        // rolled back.
+        DB::beginTransaction();
+        try {
+            $this->overAnOlderLoad();
+        } finally {
+            DB::rollBack();
+        }
     }
 
     /**
-     * The sample person of a first name.
-     *
-     * @param  string  $firstName  The first name.
+     * Make the areas of a load not found by their names, the site and the building among them, and load
+     * twice.
      */
-    private function person(string $firstName): Person
+    private function overAnOlderLoad(): void
     {
-        $email = strtolower($firstName).'.sample@example.org';
-        $key = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', $email)->value('person_id');
+        // The nearest thing a test can make to a load made before the areas' chapter: its rows are no
+        // longer found by their names.
+        $names = [...array_values(SampleSetWords::EVENT_AREAS), SampleSetWords::SITE, SampleSetWords::BUILDING];
+        $this->asSystem(fn (): bool => DB::transaction(function () use ($names): bool {
+            $areas = $this->app->make(Areas::class);
+            foreach ((new Area)->newQuery()->whereIn('name', $names)->whereNull('retired_at')->get() as $area) {
+                self::assertInstanceOf(Area::class, $areas->change($area, new AreaChange($area->name.' of an older load', false, null, false, null)));
+            }
 
-        return (new Person)->newQuery()->whereKey((int) $key)->sole();
+            return true;
+        }));
+
+        $this->load();
+
+        foreach ($names as $name) {
+            $this->assertTrue(DB::table('areas')->where('name', $name)->whereNull('retired_at')->exists(), $name);
+        }
+        $this->load();
+    }
+
+    public function test_the_orientation_lists_the_access_card_alone_every_holder_meets_its_joined_list_and_a_second_load_adds_nothing(): void
+    {
+        $orientation = (new Certification)->newQuery()->where('name', CertificationSamples::CERTIFICATIONS['orientation'][0])->sole();
+        $own = (new Requirement)->newQuery()->where('certification_id', $orientation->id)->orderBy('position')->get();
+        $this->assertSame([[RequirementType::Credential, CredentialAccepts::AccessCard]], $own->map(static fn (Requirement $requirement): array => [$requirement->type, $requirement->accepts])->all(), 'Its own list is the access card alone.');
+        $requirements = $this->app->make(CertificationRequirements::class);
+        $this->assertSame(['agreement', 'identityCheck', 'credential'], array_map(static fn (JoinedRequirement $joined): string => $joined->requirement->type->value, $requirements->joined([$orientation])[$orientation->id] ?? []), 'It takes the agreement and the ID check from the site.');
+        $holders = array_values(array_unique((new CertificationHolding)->newQuery()->where('certification_id', $orientation->id)->whereNull('revoked_at')->pluck('person_id')->all()));
+        $this->assertNotSame([], $holders);
+        $people = array_values((new Person)->newQuery()->whereKey($holders)->get()->all());
+        $this->assertSame([], $requirements->unmet($people, [$orientation], now()->toDateTimeImmutable()), 'Every holder of the orientation meets its joined list.');
+        $member = (new Membership)->newQuery()->whereNotIn('person_id', $holders)->whereNotIn('person_id', DB::table('identity_checks')->select('person_id'))->exists();
+        $this->assertTrue($member, 'A member who has joined and not yet done orientation has no ID check.');
+        $counts = [DB::table('identity_checks')->count(), DB::table('access_cards')->count(), DB::table('agreement_signatures')->count()];
+
+        [$exit, $output] = $this->runCommand('mh:db:load-samples');
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame($counts, [DB::table('identity_checks')->count(), DB::table('access_cards')->count(), DB::table('agreement_signatures')->count()], 'A second load records no check, assigns no card and signs nothing.');
+    }
+
+    public function test_the_sample_places_require_them_and_the_bench_people_keep_their_answers_while_a_member_without_the_orientation_is_refused(): void
+    {
+        $areas = $this->app->make(SampleAreas::class);
+        $building = $areas->named(AccessBenchFixture::READER_AREA);
+        $this->assertNotNull($building);
+        $decision = $this->app->make(AccessDecision::class);
+        $ask = static fn (Person $person, Tool|Area $place): AccessAnswer => $decision->decide(new AccessQuestion($person, new \DateTimeImmutable, true, null, AccessCredentialType::Badge, 1, $place));
+        $expected = [
+            AccessBenchFixture::GOOD_STANDING => [true, [], null],
+            AccessBenchFixture::IN_GRACE => [true, [], AccessNotice::PaymentOverdue],
+            AccessBenchFixture::SUSPENDED => [false, [AccessReason::Suspended], null],
+            AccessBenchFixture::NO_MEMBERSHIP => [false, [AccessReason::NoMembership], null],
+            AccessBenchFixture::NOT_JOINED_YET => [false, [AccessReason::MembershipPending], null],
+            AccessBenchFixture::LAPSED => [false, [AccessReason::MembershipLapsed], null],
+        ];
+        foreach ($expected as $code => $answer) {
+            $person = $this->app->make(AccessBenchFixture::class)->personOf($code);
+            $this->assertInstanceOf(Person::class, $person);
+            $given = $ask($person, $building);
+            $this->assertSame($answer, [$given->allowed, $given->reasons, $given->notice], AccessBenchFixture::PEOPLE[$code][0].' answers as before at the bench reader\'s place.');
+        }
+
+        $saw = (new Tool)->newQuery()->where('name', 'Table saw')->sole();
+        $requirements = $this->app->make(PlaceRequirements::class)->ofTool($saw, $saw->area?->chain() ?? new AreaChain([]));
+        $this->assertSame([['Table saw', true, null], ['Orientation', true, AccessBenchFixture::READER_AREA]], array_map(static fn (PlaceRequirement $requirement): array => [$requirement->certification->name, $requirement->required, $requirement->from?->name], $requirements));
+        $jointer = (new Course)->newQuery()->where('name', SampleSetWords::COURSES['jointerPlanerBandsaw'][0])->sole();
+        $required = $this->app->make(CourseCertifications::class)->requiredOf([$jointer->id])[$jointer->id] ?? [];
+        $this->assertSame([['Wood shop safety', SampleSetWords::COURSES['woodshopSafety'][0]]], array_map(static fn (Certification $certification): array => [$certification->name, $certification->course?->name], $required), 'A sample course requires what another sample course grants.');
+
+        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData');
+        $actors = $this->app->make(ActorContext::class);
+        $member = $actors->actingAs($system, fn (): Person => $this->app->make(AccessCheckFixture::class)->inGoodStanding());
+        $refused = $ask($member, $building);
+        $lines = AccessWords::of($refused, $member->display_name);
+        $this->assertSame([[AccessReason::CertificationMissing], 'Orientation needed', 'Orientation'], [$refused->reasons, $lines->line1, $lines->line2]);
+        $orientation = (new Certification)->newQuery()->where('name', 'Orientation')->sole();
+        // The member is given first what the orientation's joined list asks (CERT-15).
+        $actors->actingAs($system, fn (): ?int => $this->app->make(SampleRequirements::class)->before($member, [$orientation], $this->app->make(SampleAdminFixture::class)->sampleAdmin()));
+        $actors->actingAs($system, fn (): mixed => $this->app->make(CertificationHoldings::class)->grant($member, $orientation, GrantMethod::Hand, ActedBy::system(), 'Walked through the building.'));
+        $this->assertTrue($ask($member, $building)->allowed, 'Granted, the member is let in.');
+    }
+
+    public function test_the_site_lists_the_agreement_and_the_id_check_the_building_asks_them_from_the_site_and_the_orientation_is_required_to_enter(): void
+    {
+        $areas = $this->app->make(SampleAreas::class);
+        $site = $areas->site();
+        $building = $areas->named(AccessBenchFixture::READER_AREA);
+        $this->assertNotNull($site);
+        $this->assertNotNull($building);
+        $placeAgreement = $this->app->make(SampleAgreements::class)->liabilityWaiver();
+        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData');
+        $admin = $this->app->make(ActorContext::class)->actingAs($system, fn (): array => $this->app->make(CallerFixture::class)->admin($this->app->make(SampleAdminFixture::class)->signingInWith('samples-'.bin2hex(random_bytes(6)).'@example.org')));
+
+        $listed = static fn (array $items): array => array_map(static fn (array $item): array => [$item['type'], $item['document']['id'] ?? null, $item['from']['id'] ?? null], $items);
+        $this->assertSame([['agreement', $placeAgreement->public_id, null], ['identityCheck', null, null]], $listed((array) $this->callOperation('GET', '/api/v1/areas/'.$site->public_id, headers: $admin['headers'])->assertStatus(200)->json('requirements')));
+        $this->assertSame([['agreement', $placeAgreement->public_id, $site->public_id], ['identityCheck', null, $site->public_id]], $listed((array) $this->callOperation('GET', '/api/v1/areas/'.$building->public_id, headers: $admin['headers'])->assertStatus(200)->json('requirements')));
+        $required = (array) $this->callOperation('GET', '/api/v1/certifications?limit=200&requiredToEnter=true', headers: $admin['headers'])->assertStatus(200)->json('items');
+        $this->assertContains(CertificationSamples::CERTIFICATIONS['orientation'][0], array_column($required, 'name'));
     }
 
     /**
@@ -923,121 +933,5 @@ final class SampleSetTest extends ApiTestCase
         }
 
         return array_values($events);
-    }
-
-    /**
-     * The next woodshop class not started has three seats left and the next laser class is full, as a
-     * visitor reads them.
-     */
-    private function assertTheNextClassesSeats(): void
-    {
-        $woodshop = $this->nextComing('woodshopSafety', []);
-        $laser = $this->nextComing('laserOrientation', []);
-
-        $this->assertSame(3, $woodshop['seats']['left']);
-        $this->assertSame('few', $woodshop['seats']['standing']);
-        $this->assertSame(0, $laser['seats']['left']);
-        $this->assertSame('full', $laser['seats']['standing']);
-    }
-
-    /**
-     * The sample member's own coming list holds the next woodshop class not started, confirmed, and the
-     * last of the coming weeks.
-     */
-    private function assertHerOwnList(): void
-    {
-        $ada = $this->person('Ada');
-        $signedIn = $this->asSystem(fn (): array => $this->app->make(CallerFixture::class)->signedIn($ada, secondFactor: false));
-        $woodshop = $this->nextComing('woodshopSafety', $signedIn['headers']);
-
-        $mine = $this->comingList($signedIn['headers'], '&mine=true');
-
-        $this->assertGreaterThanOrEqual(2, count($mine), 'The next woodshop class and one further ahead; a load weeks on, in the same run, may add the then next one.');
-        $this->assertContains($woodshop['id'], array_column($mine, 'id'));
-        $this->assertGreaterThanOrEqual(2, count(array_filter($mine, static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS['woodshopSafety']['title'])), 'The next woodshop class and the last of the coming weeks.');
-        $this->assertSame('confirmed', $woodshop['yours']['registration']['state']);
-        $this->assertNotEmpty(array_filter($this->comingList([], ''), static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS['laserOrientation']['title']));
-    }
-
-    /**
-     * The sample member holds a seat, with the certification on its way, in one later class that rests on
-     * her woodshop seat, wherever the calendar holds a class of that row starting after her next woodshop
-     * class ends, and in none where it holds none. The set plans that row's classes four weeks apart, on a
-     * Sunday, and plans four weeks ahead, so on the Saturday before one of them, from the start of that
-     * day's woodshop class to the end of the day, her next woodshop class is a week on, after it, and the
-     * set holds no later class of that row for her seat to carry her into.
-     */
-    private function assertHerLaterSeat(): void
-    {
-        $ada = $this->person('Ada');
-        $signedIn = $this->asSystem(fn (): array => $this->app->make(CallerFixture::class)->signedIn($ada, secondFactor: false));
-        $woodshop = $this->nextComing('woodshopSafety', $signedIn['headers']);
-        $ends = array_reduce((array) $woodshop['meetings'], static fn (CarbonImmutable $last, array $meeting): CarbonImmutable => $last->max(CarbonImmutable::parse((string) $meeting['endsAt'])), CarbonImmutable::parse((string) $woodshop['meetings'][0]['startsAt']));
-        $title = SampleSetWords::EVENTS[SampleSetWords::RESTS_ON_WOODSHOP]['title'];
-        $later = array_column(array_filter($this->comingList($signedIn['headers'], ''), static fn (array $item): bool => $item['title'] === $title && ! isset($item['cancellation']) && CarbonImmutable::parse((string) $item['meetings'][0]['startsAt'])->greaterThan($ends)), 'id');
-        $events = DB::table('events')->whereIn('public_id', $later)->pluck('id')->all();
-        // The registrations of loads up to now alone: a test that loads a week or two on leaves its own.
-        $resting = DB::table('event_registrations')->where('person_id', $ada->id)->whereIn('event_id', $events)->whereNull('canceled_at')->where('certification_on_its_way', true)->where('created_at', '<=', now())->get();
-
-        $this->assertCount(min(1, count($later)), $resting, 'One later registration taken with the certification on its way, where a later class follows her woodshop class.');
-        foreach ($resting as $row) {
-            $key = (int) $row->id;
-            $rows = $this->app->make(CertificationsOnTheWay::class)->restsOn(array_values((new Registration)->newQuery()->whereKey($key)->get()->all()));
-            $this->assertCount(1, $rows[$key] ?? [], 'It rests on her woodshop seat.');
-        }
-    }
-
-    /**
-     * The next event of a row of the set that has not started, as a caller reads it on the calendar: the
-     * one the load fills as the next coming, so a class under way is passed over.
-     *
-     * @param  string  $row  The row of the set's events.
-     * @param  array<string, string>  $headers  The caller's headers; none for a visitor.
-     * @return array<string, mixed>
-     */
-    private function nextComing(string $row, array $headers): array
-    {
-        $now = CarbonImmutable::now();
-        $items = array_values(array_filter($this->comingList($headers, ''), static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS[$row]['title'] && ! isset($item['cancellation']) && CarbonImmutable::parse((string) $item['meetings'][0]['startsAt'])->greaterThan($now)));
-        usort($items, static fn (array $one, array $other): int => strcmp((string) $one['meetings'][0]['startsAt'], (string) $other['meetings'][0]['startsAt']));
-        $this->assertNotEmpty($items, "A {$row} is coming.");
-
-        return $items[0];
-    }
-
-    /**
-     * The coming events of the next four weeks, as a caller reads the calendar, every page followed.
-     *
-     * @param  array<string, string>  $headers  The caller's headers; none for a visitor.
-     * @param  string  $more  More of the query.
-     * @return list<array<string, mixed>>
-     */
-    private function comingList(array $headers, string $more): array
-    {
-        $today = CarbonImmutable::now()->utc();
-        $query = 'from='.$today->format('Y-m-d').'&until='.$today->addDays(28)->format('Y-m-d').'&coming=true'.$more;
-        $items = [];
-        $cursor = null;
-        do {
-            Once::flush();
-            $answer = $this->callOperation('GET', '/api/v1/events?'.$query.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
-            array_push($items, ...(array) $answer->json('items'));
-            $cursor = $answer->json('nextCursor');
-        } while (is_string($cursor));
-
-        return $items;
-    }
-
-    /**
-     * Run something as the system acting at a developer's request.
-     *
-     * @template TResult
-     *
-     * @param  \Closure(): TResult  $work  The work.
-     * @return TResult
-     */
-    private function asSystem(\Closure $work): mixed
-    {
-        return $this->app->make(ActorContext::class)->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData'), $work);
     }
 }

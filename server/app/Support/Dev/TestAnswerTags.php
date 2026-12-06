@@ -73,6 +73,13 @@ use PhpParser\ParserFactory;
  * class that extends the test case that has it, and otherwise `ApiTestCase::withoutTags(` with its import
  * added in the order of the imports. What is not an answer, a hook's body above all, is compared as it is, so a tag
  * that ever appears in it fails its test. A comparison in another form is mended by hand.
+ *
+ * The files are parsed one at a time and a tree is kept only while it is in use: a first pass keeps of each
+ * file the names of its classes and of their parents, and the walk parses a file again where it reaches it,
+ * holding the last {@see self::TREES_KEPT} trees by default, so a run over every test of both applications stays
+ * within the command line's memory however many files there are. What the walk has decided of a node, and
+ * where it has put a tag, is kept by the node's file, type and place in its file, which a second parse of
+ * the file gives again.
  */
 final class TestAnswerTags
 {
@@ -93,6 +100,9 @@ final class TestAnswerTags
 
     /** The server's test case that has `withoutTags()`. */
     private const string API_TEST_CASE = 'Tests\\ApiTestCase';
+
+    /** How many parsed files are kept at once, the one in use and those it most lately reached. */
+    private const int TREES_KEPT = 64;
 
     /**
      * The places that are no answer, which a run leaves: by the file under the repository, the source text
@@ -130,16 +140,16 @@ final class TestAnswerTags
     /** @var array<string, string> Each file's source, by its path under the repository. */
     private array $sources = [];
 
-    /** @var array<string, array<Node>> Each file's statements, its names resolved. */
+    /** @var array<string, array{0: array<Node>, 1: list<ClassLike>}> The files parsed most lately, the latest last: each one's statements, its names resolved, and its named classes. */
     private array $trees = [];
 
-    /** @var array<string, array{0: string, 1: ClassLike}> Each class of the files, by its full name: its file and its node. */
+    /** @var array<string, array{0: string, 1: ?string}> Each class of the files, by its full name: its file and the full name of the class it extends, if any. */
     private array $classes = [];
 
-    /** @var array<int, true> The arrays the contract's walk decided, by their node's object id. */
+    /** @var array<string, array<string, true>> The arrays the contract's walk decided, by their file and their place ({@see self::place()}). */
     private array $decided = [];
 
-    /** @var array<string, array<int, true>> The places given a tag, by the file and their node's object id. */
+    /** @var array<string, array<string, true>> The places given a tag, by their file and their place ({@see self::place()}). */
     private array $tagged = [];
 
     /** @var array<string, list<array{0: int, 1: string}>> The text to put in, by the file, each at its offset. */
@@ -152,8 +162,9 @@ final class TestAnswerTags
      * @param  array<string, mixed>  $contract  The contract, `api/openapi.json`, decoded.
      * @param  array<string, list<string>>  $leaves  The places with an `'id'` item that are no answer ({@see self::LEAVES}).
      * @param  list<string>  $supportRecords  The support methods whose arrays are records named by a key or by nothing ({@see self::SUPPORT_RECORDS}).
+     * @param  int  $treesKept  How many parsed files are kept at once ({@see self::TREES_KEPT}); at least one.
      */
-    public function __construct(array $contract, private array $leaves = self::LEAVES, private array $supportRecords = self::SUPPORT_RECORDS)
+    public function __construct(array $contract, private array $leaves = self::LEAVES, private array $supportRecords = self::SUPPORT_RECORDS, private int $treesKept = self::TREES_KEPT)
     {
         $this->parser = (new ParserFactory)->createForHostVersion();
         $this->contract = $contract;
@@ -169,7 +180,8 @@ final class TestAnswerTags
     {
         $this->read($files);
         $finder = new NodeFinder;
-        foreach ($this->trees as $file => $statements) {
+        foreach (array_keys($this->sources) as $file) {
+            $statements = $this->tree($file);
             foreach ($finder->find($statements, static fn (Node $node): bool => $node instanceof MethodCall || $node instanceof StaticCall) as $call) {
                 /** @var MethodCall|StaticCall $call */
                 $this->scripted($call, $file);
@@ -180,7 +192,8 @@ final class TestAnswerTags
                 $this->constructed($new, $file);
             }
         }
-        foreach ($this->trees as $file => $statements) {
+        foreach (array_keys($this->sources) as $file) {
+            $statements = $this->tree($file);
             foreach ($finder->findInstanceOf($statements, ClassMethod::class) as $method) {
                 /** @var ClassMethod $method */
                 $class = $this->classOf($method, $file);
@@ -189,7 +202,7 @@ final class TestAnswerTags
                 }
                 foreach ($finder->findInstanceOf($method->stmts ?? [], Return_::class) as $return) {
                     /** @var Return_ $return */
-                    if ($return->expr instanceof Array_ && ! isset($this->decided[spl_object_id($return->expr)])) {
+                    if ($return->expr instanceof Array_ && ! isset($this->decided[$file][self::place($return->expr)])) {
                         $this->give($return->expr, $this->item($return->expr, 'key') !== null ? 'key' : null, $file);
                     }
                 }
@@ -200,15 +213,15 @@ final class TestAnswerTags
                 /** @var MethodCall|StaticCall $assertion */
                 $first = $assertion->args[0] ?? null;
                 foreach ($first instanceof Arg ? $finder->findInstanceOf([$first->value], Array_::class) : [] as $expected) {
-                    $this->decided[spl_object_id($expected)] = true;
+                    $this->decided[$file][self::place($expected)] = true;
                 }
             }
             foreach ($finder->findInstanceOf($statements, Array_::class) as $array) {
                 /** @var Array_ $array */
                 $id = $this->item($array, 'id');
-                if ($id !== null && ! isset($this->decided[spl_object_id($array)]) && ! in_array($this->text($id, $file), $this->leaves[$file] ?? [], true) && ! $this->noRecord($array, $file)) {
+                if ($id !== null && ! isset($this->decided[$file][self::place($array)]) && ! in_array($this->text($id, $file), $this->leaves[$file] ?? [], true) && ! $this->noRecord($array, $file)) {
                     $this->give($array, 'id', $file);
-                } elseif ($id === null && ! isset($this->decided[spl_object_id($array)]) && ($place = $this->fitsOnlyTagged($array)) !== false) {
+                } elseif ($id === null && ! isset($this->decided[$file][self::place($array)]) && ($place = $this->fitsOnlyTagged($array)) !== false) {
                     $this->give($array, $place, $file);
                 }
             }
@@ -227,8 +240,8 @@ final class TestAnswerTags
     public function server(array $files): array
     {
         $this->read($files);
-        foreach ($this->trees as $file => $statements) {
-            foreach ((new NodeFinder)->find($statements, static fn (Node $node): bool => $node instanceof MethodCall || $node instanceof StaticCall) as $call) {
+        foreach (array_keys($this->sources) as $file) {
+            foreach ((new NodeFinder)->find($this->tree($file), static fn (Node $node): bool => $node instanceof MethodCall || $node instanceof StaticCall) as $call) {
                 /** @var MethodCall|StaticCall $call */
                 if (! $call->name instanceof Identifier || ! in_array($call->name->toString(), ['assertSame', 'assertEquals', 'assertEqualsCanonicalizing', 'assertContains'], true) || count($call->args) < 2) {
                     continue;
@@ -259,7 +272,7 @@ final class TestAnswerTags
                 } elseif (str_contains($file, '/tests/Feature/') && ! self::calls($actual, 'withoutTags') && $this->namesFields($expected) && $this->readsAnswer($actual, $file, 0)) {
                     $this->edits[$file][] = [$actual->getStartFilePos(), $this->withoutTagsClass($actual, $file).'::withoutTags('];
                     $this->edits[$file][] = [$actual->getEndFilePos() + 1, ')'];
-                    $this->tagged[$file][spl_object_id($actual)] = true;
+                    $this->tagged[$file][self::place($actual)] = true;
                 }
             }
         }
@@ -283,7 +296,7 @@ final class TestAnswerTags
             return 'self';
         }
         $short = substr(self::API_TEST_CASE, (int) strrpos(self::API_TEST_CASE, '\\') + 1);
-        $namespace = (new NodeFinder)->findFirstInstanceOf($this->trees[$file], Namespace_::class);
+        $namespace = (new NodeFinder)->findFirstInstanceOf($this->tree($file), Namespace_::class);
         if (! $namespace instanceof Namespace_ || $namespace->name === null) {
             return '\\'.self::API_TEST_CASE;
         }
@@ -340,8 +353,8 @@ final class TestAnswerTags
     private function extendsApiTestCase(ClassLike $class): bool
     {
         $seen = [];
-        while ($class instanceof Class_ && $class->extends !== null) {
-            $parent = $class->extends->toString();
+        $parent = $class instanceof Class_ ? $class->extends?->toString() : null;
+        while ($parent !== null) {
             if ($parent === self::API_TEST_CASE) {
                 return true;
             }
@@ -349,7 +362,7 @@ final class TestAnswerTags
                 return false;
             }
             $seen[$parent] = true;
-            $class = $this->classes[$parent][1] ?? null;
+            $parent = $this->classes[$parent][1] ?? null;
         }
 
         return false;
@@ -365,12 +378,13 @@ final class TestAnswerTags
     {
         $start = $node->getStartFilePos();
 
-        return (new NodeFinder)->findFirst($this->trees[$file], static fn (Node $candidate): bool => $candidate instanceof Class_ && $candidate->isAnonymous()
+        return (new NodeFinder)->findFirst($this->tree($file), static fn (Node $candidate): bool => $candidate instanceof Class_ && $candidate->isAnonymous()
             && $candidate->getStartFilePos() <= $start && $start <= $candidate->getEndFilePos()) !== null;
     }
 
     /**
-     * Parse the files, their names resolved, and index their classes.
+     * Take the files, and index their classes: each file is parsed, its classes' names and their parents'
+     * kept, and its tree let go before the next.
      *
      * @param  array<string, string>  $files  Each file's source, by its path.
      */
@@ -383,17 +397,110 @@ final class TestAnswerTags
         $this->tagged = [];
         $this->edits = [];
         $this->imported = [];
-        foreach ($files as $file => $source) {
-            $statements = $this->parser->parse($source) ?? [];
-            $statements = (new NodeTraverser(new NameResolver))->traverse($statements);
-            $this->trees[$file] = $statements;
-            foreach ((new NodeFinder)->findInstanceOf($statements, ClassLike::class) as $class) {
+        foreach (array_keys($files) as $file) {
+            foreach ((new NodeFinder)->findInstanceOf($this->parsed($file), ClassLike::class) as $class) {
                 /** @var ClassLike $class */
                 if ($class->namespacedName !== null) {
-                    $this->classes[$class->namespacedName->toString()] = [$file, $class];
+                    $this->classes[$class->namespacedName->toString()] = [$file, $class instanceof Class_ ? $class->extends?->toString() : null];
                 }
             }
         }
+    }
+
+    /**
+     * A file's statements, its names resolved: kept from a parse of late, or parsed again, the file parsed
+     * longest ago let go where more than the number kept would be kept.
+     *
+     * @param  string  $file  The file, by its path.
+     * @return array<Node>
+     */
+    private function tree(string $file): array
+    {
+        return $this->kept($file)[0];
+    }
+
+    /**
+     * The classes of a file that have a name, as {@see self::tree()} keeps them.
+     *
+     * @param  string  $file  The file, by its path.
+     * @return list<ClassLike>
+     */
+    private function classesIn(string $file): array
+    {
+        return $this->kept($file)[1];
+    }
+
+    /**
+     * A file's statements and its named classes, kept from a parse of late or parsed again, and marked as
+     * the latest kept.
+     *
+     * @param  string  $file  The file, by its path.
+     * @return array{0: array<Node>, 1: list<ClassLike>}
+     */
+    private function kept(string $file): array
+    {
+        if (isset($this->trees[$file])) {
+            $kept = $this->trees[$file];
+            unset($this->trees[$file]);
+        } else {
+            $statements = $this->parsed($file);
+            $named = [];
+            foreach ((new NodeFinder)->findInstanceOf($statements, ClassLike::class) as $class) {
+                /** @var ClassLike $class */
+                if ($class->namespacedName !== null) {
+                    $named[] = $class;
+                }
+            }
+            $kept = [$statements, $named];
+            if (count($this->trees) >= max(1, $this->treesKept)) {
+                unset($this->trees[array_key_first($this->trees)]);
+            }
+        }
+        $this->trees[$file] = $kept;
+
+        return $kept;
+    }
+
+    /**
+     * A file's statements as a parse gives them, their names resolved.
+     *
+     * @param  string  $file  The file, by its path.
+     * @return array<Node>
+     */
+    private function parsed(string $file): array
+    {
+        return (new NodeTraverser(new NameResolver))->traverse($this->parser->parse($this->sources[$file] ?? '') ?? []);
+    }
+
+    /**
+     * Where a node stands in its file, which every parse of the file gives it alike: its type and the first
+     * and last place of its text.
+     *
+     * @param  Node  $node  The node.
+     */
+    private static function place(Node $node): string
+    {
+        return $node::class.'@'.$node->getStartFilePos().'-'.$node->getEndFilePos();
+    }
+
+    /**
+     * A class of the files, by its full name, as a parse of its file gives it.
+     *
+     * @param  string  $name  The class's full name.
+     */
+    private function classNamed(string $name): ?ClassLike
+    {
+        $file = $this->classes[$name][0] ?? null;
+        if ($file === null) {
+            return null;
+        }
+        foreach ($this->classesIn($file) as $class) {
+            if ($class->namespacedName?->toString() === $name) {
+                return $class;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -477,7 +584,7 @@ final class TestAnswerTags
         $properties = $schema === null ? [] : (is_array($schema['properties'] ?? null) ? array_map('strval', array_keys($schema['properties'])) : []);
         $index = array_search(RecordTag::FIELD, $properties, true);
         $args = array_values(array_filter($new->args, static fn (Node $arg): bool => $arg instanceof Arg));
-        if (! is_int($index) || $args === [] || isset($this->tagged[$file][spl_object_id($new)])) {
+        if (! is_int($index) || $args === [] || isset($this->tagged[$file][self::place($new)])) {
             return;
         }
         foreach ($args as $arg) {
@@ -498,7 +605,7 @@ final class TestAnswerTags
             $positional === 0 => [$args[0]->getStartFilePos(), RecordTag::FIELD.': '.$tag.', '],
             default => [$args[count($args) - 1]->getEndFilePos() + 1, ', '.RecordTag::FIELD.': '.$tag],
         };
-        $this->tagged[$file][spl_object_id($new)] = true;
+        $this->tagged[$file][self::place($new)] = true;
     }
 
     /**
@@ -643,7 +750,7 @@ final class TestAnswerTags
         if (! $value instanceof Array_) {
             return;
         }
-        $this->decided[spl_object_id($value)] = true;
+        $this->decided[$file][self::place($value)] = true;
         $properties = is_array($schema['properties'] ?? null) ? $schema['properties'] : null;
         $items = is_array($schema['items'] ?? null) ? $schema['items'] : null;
         if ($properties === null && $items === null) {
@@ -732,7 +839,7 @@ final class TestAnswerTags
             $value instanceof MethodCall => $value->var instanceof Variable && $value->var->name === 'this' ? $this->classOf($value, $file) : null,
             ! $value->class instanceof Name => null,
             in_array(strtolower($value->class->toString()), ['self', 'static'], true) => $this->classOf($value, $file),
-            default => $this->classes[$value->class->toString()][1] ?? null,
+            default => $this->classNamed($value->class->toString()),
         };
         $name = $value->name->toString();
         for ($hops = 0; $class !== null && $hops < 6; $hops++) {
@@ -764,7 +871,7 @@ final class TestAnswerTags
                     return $returned;
                 }
             }
-            $class = $class instanceof Class_ && $class->extends !== null ? ($this->classes[$class->extends->toString()][1] ?? null) : null;
+            $class = $class instanceof Class_ && $class->extends !== null ? $this->classNamed($class->extends->toString()) : null;
         }
 
         return [];
@@ -782,7 +889,7 @@ final class TestAnswerTags
     {
         $at = $variable->getStartFilePos();
         $function = null;
-        foreach ((new NodeFinder)->findInstanceOf($this->trees[$file], Node\FunctionLike::class) as $candidate) {
+        foreach ((new NodeFinder)->findInstanceOf($this->tree($file), Node\FunctionLike::class) as $candidate) {
             /** @var Node\FunctionLike&Node $candidate */
             if ($candidate->getStartFilePos() <= $at && $at <= $candidate->getEndFilePos()
                 && ($function === null || $candidate->getStartFilePos() >= $function->getStartFilePos())) {
@@ -818,7 +925,7 @@ final class TestAnswerTags
      */
     private function give(Array_ $array, ?string $after, string $file): void
     {
-        if ($this->item($array, RecordTag::FIELD) !== null || $array->items === [] || isset($this->tagged[$file][spl_object_id($array)])) {
+        if ($this->item($array, RecordTag::FIELD) !== null || $array->items === [] || isset($this->tagged[$file][self::place($array)])) {
             return;
         }
         $index = 0;
@@ -839,7 +946,7 @@ final class TestAnswerTags
         $this->edits[$file][] = $index === 0
             ? [$first->getStartFilePos(), $item.($ownLine ? ",\n".$indent : ', ')]
             : [$follows->getEndFilePos() + 1, ($ownLine ? ",\n".$indent : ', ').$item];
-        $this->tagged[$file][spl_object_id($array)] = true;
+        $this->tagged[$file][self::place($array)] = true;
     }
 
     /**
@@ -857,7 +964,7 @@ final class TestAnswerTags
             }
             $listed[] = $item->value->value;
         }
-        if ($listed === [] || isset($this->tagged[$file][spl_object_id($names)]) || in_array($this->text($names, $file), $this->leaves[$file] ?? [], true)) {
+        if ($listed === [] || isset($this->tagged[$file][self::place($names)]) || in_array($this->text($names, $file), $this->leaves[$file] ?? [], true)) {
             return;
         }
         // The records of the contract the names can be the fields of: each it requires is named, and each named is its.
@@ -881,7 +988,7 @@ final class TestAnswerTags
         $this->edits[$file][] = is_int($after)
             ? [$names->items[$after]->getEndFilePos() + 1, ", '".RecordTag::FIELD."'"]
             : [$names->items[0]->getStartFilePos(), "'".RecordTag::FIELD."', "];
-        $this->tagged[$file][spl_object_id($names)] = true;
+        $this->tagged[$file][self::place($names)] = true;
     }
 
     /**
@@ -942,8 +1049,9 @@ final class TestAnswerTags
     private function classOf(Node $node, string $file): ?ClassLike
     {
         $start = $node->getStartFilePos();
-        foreach ($this->classes as [$classFile, $class]) {
-            if ($classFile === $file && $class->getStartFilePos() <= $start && $start <= $class->getEndFilePos()) {
+        foreach ($this->classesIn($file) as $class) {
+            if ($class->namespacedName !== null && ($this->classes[$class->namespacedName->toString()][0] ?? null) === $file
+                && $class->getStartFilePos() <= $start && $start <= $class->getEndFilePos()) {
                 return $class;
             }
         }
@@ -1069,7 +1177,7 @@ final class TestAnswerTags
                 continue;
             }
             $values = array_map(static fn (array $assigned): Expr => $assigned[0], $this->assigned($variable, $file));
-            foreach ((new NodeFinder)->findInstanceOf($this->trees[$file], Foreach_::class) as $loop) {
+            foreach ((new NodeFinder)->findInstanceOf($this->tree($file), Foreach_::class) as $loop) {
                 /** @var Foreach_ $loop */
                 if ($loop->getStartFilePos() < $variable->getStartFilePos() && $variable->getEndFilePos() <= $loop->getEndFilePos()
                     && $loop->valueVar instanceof Variable && $loop->valueVar->name === $variable->name) {
