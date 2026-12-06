@@ -125,6 +125,7 @@ final readonly class ContractGenerator
     {
         $routes = is_array($routes) ? array_values($routes) : iterator_to_array($routes, false);
         $registry = new SchemaRegistry(ContractFrame::SCHEMAS);
+        $this->types->personReference($registry);
         $tagOrder = array_flip(array_keys($frame->tags));
         $problems = [];
         $described = [];

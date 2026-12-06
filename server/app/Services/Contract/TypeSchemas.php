@@ -520,12 +520,13 @@ final readonly class TypeSchemas
 
     /**
      * A reference to the schema of a mention of a person, `personReference`, written the first time: the
-     * reference's fields and the address of the person's picture.
+     * reference's fields and the address of the person's picture. The contract frame's refusal of a
+     * check-in refers to it, so the generator writes it whatever the operations mention.
      *
      * @param  SchemaRegistry  $registry  Where named schemas go.
      * @return array{'$ref': string}
      */
-    private function personReference(SchemaRegistry $registry): array
+    public function personReference(SchemaRegistry $registry): array
     {
         return $registry->reference('personReference', 'a mention of a person', function () use ($registry): array {
             $this->resource(Reference::class, $registry);
