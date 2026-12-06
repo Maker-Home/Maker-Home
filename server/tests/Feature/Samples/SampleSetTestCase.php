@@ -34,10 +34,10 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
  * loaded on a machine set up otherwise, as one whose registry lists the development payment plugin, sets
  * the machine up in {@see self::beforeLoad()}.
  *
- * The integration suite deals each test of a class that holds a test of the group slow as a run of its
- * own, with a database and a whole load of its own, and runs any other class whole. So the quick tests of
- * a set are a class with no test of the group slow, which makes the set whole once, and the tests that take
- * seconds are a class of their own.
+ * The integration suite deals each test of a class marked slow as a run of its own, with a database and
+ * a whole load of its own, and runs any other class whole. So the quick tests of a set are a class not
+ * marked slow, which makes the set whole once, and the tests that take seconds are a class of their own,
+ * marked slow.
  */
 abstract class SampleSetTestCase extends ApiTestCase
 {
