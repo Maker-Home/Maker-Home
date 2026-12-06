@@ -31,14 +31,14 @@
                         <tr data-testid="referralRow">
                             <td data-testid="referralReferrer">
                                 @if ($referral->referrer !== null)
-                                    <x-person-link :id="$referral->referrer->id" :name="$referral->referrer->name" />
+                                    <x-person-link :person="$referral->referrer" />
                                 @else
                                     —
                                 @endif
                             </td>
                             <td data-testid="referralReferred">
                                 @if ($referral->referred !== null)
-                                    <x-person-link :id="$referral->referred->id" :name="$referral->referred->name" />
+                                    <x-person-link :person="$referral->referred" />
                                 @else
                                     —
                                 @endif

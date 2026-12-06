@@ -77,7 +77,7 @@ final class ClassLinksTest extends PortalTestCase
             'documents' => [self::handout()],
             'links' => [['title' => 'Slides', 'address' => 'https://slides.example.org/wood'], ['title' => 'Safety video', 'address' => 'https://video.example.org/saw']],
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => true, 'maySetLinks' => $maySetLinks, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true],
-            'instructors' => [['id' => A::id('signedIn'), 'etag' => '"rdca38957793b630deedc159ce6e52fed"', 'name' => 'Sample Member', 'hasPhoto' => false]],
+            'instructors' => [['id' => A::id('signedIn'), 'etag' => '"rdca38957793b630deedc159ce6e52fed"', 'name' => 'Sample Member', 'photoUrl' => null]],
             ...$fields,
         ]);
     }

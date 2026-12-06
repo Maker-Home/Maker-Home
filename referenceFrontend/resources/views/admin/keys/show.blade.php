@@ -152,7 +152,7 @@
                         <dt class="col-5">Created by</dt>
                         <dd class="col-7" data-testid="keyMaker">
                             @if ($maker !== null)
-                                <x-person-link :id="$maker->id" :name="$maker->name" />
+                                <x-person-link :person="$maker" />
                             @else
                                 Someone whose name you may not see
                             @endif

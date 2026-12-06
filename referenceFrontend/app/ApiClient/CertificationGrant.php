@@ -17,7 +17,7 @@ final readonly class CertificationGrant
      * @param  string  $id  The grant's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  GrantMethod|string  $method  How it was made.
-     * @param  Reference|null  $grantedBy  Who granted it; null where nobody on record did, as for an import, or the caller may not see that person's name.
+     * @param  PersonReference|null  $grantedBy  Who granted it; null where nobody on record did, as for an import, or the caller may not see that person's name.
      * @param  Reference|null  $grantedByIntegrationKey  The integration key that granted it, where a key did; null otherwise.
      * @param  string|null  $note  What whoever granted it wrote, such as what the check covered; null for none.
      * @param  \DateTimeImmutable  $grantedAt  When it was made.
@@ -29,7 +29,7 @@ final readonly class CertificationGrant
         public string $id,
         public string $etag,
         public GrantMethod|string $method,
-        public ?Reference $grantedBy,
+        public ?PersonReference $grantedBy,
         public ?Reference $grantedByIntegrationKey,
         public ?string $note,
         public \DateTimeImmutable $grantedAt,
@@ -51,7 +51,7 @@ final readonly class CertificationGrant
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             method: Decode::caseOrValue(GrantMethod::class, Decode::asString(Decode::field($data, 'method'))),
-            grantedBy: (Decode::field($data, 'grantedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'grantedBy'))),
+            grantedBy: (Decode::field($data, 'grantedBy')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'grantedBy'))),
             grantedByIntegrationKey: ($data['grantedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['grantedByIntegrationKey'] ?? null)),
             note: (Decode::field($data, 'note')) === null ? null : Decode::asString(Decode::field($data, 'note')),
             grantedAt: Decode::asMoment(Decode::field($data, 'grantedAt')),

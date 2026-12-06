@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Support\Api;
 
+use App\Support\Api\AnswerWriter;
+use App\Support\Api\RecordTag;
 use Illuminate\Testing\AssertableJsonString;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,7 +33,7 @@ final class AnswerTestResponse extends TestResponse
     #[\Override]
     public function assertJsonPath(mixed $path, mixed $expect): static
     {
-        $this->body($expect)->assertPath($path, $expect);
+        $this->body($expect, (string) $path)->assertPath($path, $expect);
 
         return $this;
     }
@@ -47,7 +49,7 @@ final class AnswerTestResponse extends TestResponse
     #[\Override]
     public function assertJsonPathCanonicalizing(mixed $path, array $expect): static
     {
-        $this->body($expect)->assertPathCanonicalizing($path, $expect);
+        $this->body($expect, (string) $path)->assertPathCanonicalizing($path, $expect);
 
         return $this;
     }
@@ -67,17 +69,20 @@ final class AnswerTestResponse extends TestResponse
     }
 
     /**
-     * The answer's body to compare with what a test expects: without tags, unless the test expects one.
+     * The answer's body to compare with what a test expects: without tags and picture addresses, unless the test names them.
      *
      * @param  array<mixed>|scalar|\BackedEnum|\Closure|null  $expect  What the test expects.
+     * @param  string  $path  The path it is expected at; a field the path names is kept.
      */
-    private function body(mixed $expect): AssertableJsonString
+    private function body(mixed $expect, string $path = ''): AssertableJsonString
     {
         $decoded = $this->decodeResponseJson();
-        if (str_contains((string) json_encode($expect), '"etag"')) {
+        $named = (string) json_encode($expect).'"'.str_replace('.', '"', $path).'"';
+        $fields = array_values(array_filter([RecordTag::FIELD, AnswerWriter::PHOTO_URL], static fn (string $field): bool => ! str_contains($named, '"'.$field.'"')));
+        if ($fields === []) {
             return $decoded;
         }
-        $without = ApiTestCase::withoutTags($decoded->json());
+        $without = ApiTestCase::withoutTags($decoded->json(), $fields);
 
         return new AssertableJsonString(is_array($without) ? $without : []);
     }

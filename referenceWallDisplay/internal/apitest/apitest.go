@@ -69,8 +69,8 @@ type API struct {
 	State  string
 	// Names is who is in the building, and Events the calendar.
 	Names []string
-	// Photos is the photo the roster shows of a person, by their name, and PhotoIDs its id, which the
-	// stand-in makes.
+	// Photos is the photo the roster shows of a person, by their name, which the stand-in gives at the
+	// address of readPresencePhoto with the id PhotoID makes.
 	Photos map[string][]byte
 	// OrgName is the organization's name, and Logo its logo, none where it is nil.
 	OrgName string
@@ -326,9 +326,9 @@ func (a *API) presences(w http.ResponseWriter, query url.Values) {
 	for _, name := range a.Names[from:to] {
 		var photo any
 		if _, ok := a.Photos[name]; ok {
-			photo = PhotoID(name)
+			photo = a.URL + "/api/v1/presencePhotos/" + PhotoID(name)
 		}
-		items = append(items, map[string]any{"name": name, "area": map[string]string{"id": "ar0000000000000000000a", "name": "Building"}, "lastCheckAt": stamp(), "photoId": photo})
+		items = append(items, map[string]any{"name": name, "area": map[string]string{"id": "ar0000000000000000000a", "name": "Building"}, "lastCheckAt": stamp(), "photoUrl": photo})
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	answer(w, map[string]any{"items": items, "nextCursor": next(to, len(a.Names))})

@@ -92,7 +92,7 @@ final class PersonProfileTagsTest extends PersonProfileTestCase
         $replaced = $this->callOperationWithBody('PUT', $read.'/photo', self::png(4, 4), 'image/png', $before)->assertStatus(200);
 
         $this->assertNotSame($before['If-Match'], $replaced->json('etag'), 'A photo kept in place of another is a change of the person.');
-        $this->assertNotNull($replaced->json('photoKeptAt'));
+        $this->assertNotNull($replaced->json('photoUrl'));
         $this->callOperation('PATCH', $read, ['displayName' => 'Saved From Before'], $before)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
         $this->assertNotSame('Saved From Before', DB::table('people')->where('id', $person->id)->value('display_name'));
     }

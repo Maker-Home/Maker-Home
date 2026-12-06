@@ -273,7 +273,8 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $this->assertEqualsCanonicalizing([$own->public_id, $theirs->public_id], $listed, 'A holding is read by its own permission.');
         $this->assertContains($other->public_id, array_column(array_column($holders, 'person'), 'id'));
         foreach ($holders as $holder) {
-            $this->assertSame(['id', 'etag', 'name'], array_keys((array) $holder['person']), 'A person is named whole or not at all.');
+            $isViewer = $holder['person']['id'] === $viewer->public_id;
+            $this->assertSame($isViewer ? ['id', 'etag', 'name', 'photoUrl'] : ['id', 'etag', 'name'], array_keys((array) $holder['person']), 'A person is named whole or not at all, with the address of their picture only where the caller sees it.');
         }
         $this->callOperation('GET', '/api/v1/people/'.$viewer->public_id, headers: $as)->assertStatus(200)->assertJsonPath('roles.0.id', $own->public_id);
         $this->callOperation('GET', '/api/v1/people/'.$viewer->public_id.'/permissions', headers: $as)->assertStatus(200)->assertJsonPath('items.0.permission', Permission::SystemRoleView->value);

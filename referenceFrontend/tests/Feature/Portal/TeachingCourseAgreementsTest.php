@@ -239,7 +239,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
     {
         $this->signInTeaching();
         $amy = ['id' => A::id('amy'), 'etag' => '"r2df4c5e9cb9d120d23c7550895dd764d"', 'person' => ['id' => A::id('amyP'), 'etag' => '"r9339867862e30fc52275e35c94e186ff"', 'name' => 'Amy Later'], 'state' => 'confirmed',
-            'toSign' => [self::rules(['person'], ['person'])], 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => []];
+            'toSign' => [self::rules(['person'], ['person'])], 'guestCount' => 0, 'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => []];
         $this->scriptClass(['toSign' => [self::agreement(['person'], ['person'])]], [], [$amy]);
         $this->scriptRequests([]);
 
@@ -321,7 +321,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
             'priceFor' => 'member', 'agreementsAsked' => true,
             'documents' => [['id' => A::id('handout'), 'etag' => '"ra426f763c68a523455ca4e457d33e03c"', 'title' => 'Laser handout', 'mustBeSigned' => false, 'linkAddress' => null], ['id' => A::id('laserRules'), 'etag' => '"r1cc1cc3c4d100541c74d890c2dd99ac1"', 'title' => 'Laser safety rules', 'mustBeSigned' => true, 'linkAddress' => null]],
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
-            'instructors' => [['id' => $this->personId, 'etag' => '"r7ee0a2efd63f4d629285c97271f219f5"', 'name' => 'Sample Member', 'hasPhoto' => false]],
+            'instructors' => [['id' => $this->personId, 'etag' => '"r7ee0a2efd63f4d629285c97271f219f5"', 'name' => 'Sample Member', 'photoUrl' => null]],
             ...$fields,
         ]);
     }
@@ -341,7 +341,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('zed'),
             'etag' => '"r5990c168679d5dcfe1044a27c7212f20"', 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'toSign' => [self::agreement(['person'], ['person']), self::rules(['person'], ['person'])], 'guestCount' => 0,
-            'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$registrant,
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$registrant,
         ], ...$others]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([[
             'id' => A::id('zedC'),

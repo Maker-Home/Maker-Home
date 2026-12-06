@@ -16,6 +16,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\SectionPager;
 use App\Support\Api\StandardRefusals;
+use App\Support\People\PhotoAddresses;
 use App\Support\Refusal;
 use App\Support\WebsiteDirectory\ListingChoices;
 use App\Support\WebsiteDirectory\ShownEntry;
@@ -53,6 +54,7 @@ final readonly class WebsiteDirectoryListings
      * @param  PersonAges  $ages  Who is known to be an adult.
      * @param  PersonPhotos  $photos  Who has a photo.
      * @param  SectionPager  $sections  Pages the shown matches, held whole.
+     * @param  PhotoAddresses  $addresses  The address of each photo that shows.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -60,6 +62,7 @@ final readonly class WebsiteDirectoryListings
         private PersonAges $ages,
         private PersonPhotos $photos,
         private SectionPager $sections,
+        private PhotoAddresses $addresses,
     ) {}
 
     /**
@@ -142,7 +145,7 @@ final readonly class WebsiteDirectoryListings
         }
         $standings = $this->standings->peopleNow($listed);
         $listedKeys = array_map(static fn (Person $person): int => $person->id, $listed);
-        $photos = $this->photos->holders($listedKeys);
+        $photos = $this->photos->given($listedKeys);
         $fields = $this->shownFieldsOf($listedKeys);
         $shown = [];
         foreach ($listed as $person) {
@@ -151,10 +154,12 @@ final readonly class WebsiteDirectoryListings
             if ($standing === null || ! $standing->isMember() || ! $listing instanceof WebsiteDirectoryListing || $this->ageReasonOf($person) !== null) {
                 continue;
             }
+            $photo = $listing->show_photo ? ($photos[$person->id] ?? null) : null;
             $shown[$person->id] = new ShownEntry(
                 $person,
-                $listing->show_photo && isset($photos[$person->id]),
+                $photo !== null,
                 $fields[$person->id] ?? [],
+                $photo === null ? null : $this->addresses->ofWebsiteDirectoryListing($person->publicId(), $photo->keptAt),
             );
         }
 

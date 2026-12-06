@@ -197,7 +197,7 @@ final class AdminSupportTest extends TestCase
             'rolePowersUntil' => null,
             'teaching' => false,
             'schedulesClasses' => false,
-            'onFamilyAccount' => false, 'member' => false, 'hasPhoto' => false, 'photoKeptAt' => null,
+            'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
         ]);
     }
 }

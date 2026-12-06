@@ -107,7 +107,7 @@
                 <span data-testid="planLine">{{ $person->plan->name }}@if ($paidThrough !== null), paid through {{ $paidThrough }}@endif</span>
             @endif
             @if ($person->suspension !== null)
-                <span data-testid="suspensionLine">Suspended <x-moment :at="$person->suspension->suspendedAt" />. Reason: {{ $person->suspension->reason }}@if ($person->suspension->suspendedBy !== null){{ preg_match('/[.!?]$/u', $person->suspension->reason) === 1 ? '' : '.' }} Suspended by <x-person-link :id="$person->suspension->suspendedBy->id" :name="$person->suspension->suspendedBy->name" data-testid="suspendedBy" />.@endif</span>
+                <span data-testid="suspensionLine">Suspended <x-moment :at="$person->suspension->suspendedAt" />. Reason: {{ $person->suspension->reason }}@if ($person->suspension->suspendedBy !== null){{ preg_match('/[.!?]$/u', $person->suspension->reason) === 1 ? '' : '.' }} Suspended by <x-person-link :person="$person->suspension->suspendedBy" plain data-testid="suspendedBy" />.@endif</span>
             @endif
         </x-slot:line>
         <x-slot:actions>
@@ -173,7 +173,7 @@
                 <ul class="mb-0">
                     @foreach ($looksLike as $other)
                         <li>
-                            <x-person-link :id="$other->id" :name="$other->name" />
+                            <x-person-link :person="$other" />
                             · <x-permitted-action operation="mergePeople|mergePeopleWithSignIn" label="Review a merge" testid="reviewMerge" small><a href="{{ route('admin.people.merge', ['personId' => $other->id, 'mergedPersonId' => $person->id]) }}" data-testid="reviewMerge">Review a merge</a></x-permitted-action>
                         </li>
                     @endforeach

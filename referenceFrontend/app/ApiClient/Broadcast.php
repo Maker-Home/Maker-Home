@@ -24,7 +24,7 @@ final readonly class Broadcast
      * @param  list<Reference>|null  $lists  The mailing lists it goes to, in the order they were chosen. Given by the read alone.
      * @param  list<BroadcastSharedPlace>|null  $sharedPlaces  The shared places a post goes to, each with where its post stands. Given by the read alone.
      * @param  \DateTimeImmutable|null  $sendAt  When its send is to start, or started; null while no send is ordered.
-     * @param  Reference|null  $sendOrderedBy  Who ordered the send; null while none is, where the caller is not signed in, or where an integration key ordered it.
+     * @param  PersonReference|null  $sendOrderedBy  Who ordered the send; null while none is, where the caller is not signed in, or where an integration key ordered it.
      * @param  Reference|null  $sendOrderedByIntegrationKey  The integration key that ordered the send, where a key did; null while none is, or where a person did.
      * @param  \DateTimeImmutable|null  $startedAt  When the send started, and its recipients were worked out.
      * @param  \DateTimeImmutable|null  $finishedAt  When the send finished.
@@ -45,7 +45,7 @@ final readonly class Broadcast
         public ?array $lists,
         public ?array $sharedPlaces,
         public ?\DateTimeImmutable $sendAt,
-        public ?Reference $sendOrderedBy,
+        public ?PersonReference $sendOrderedBy,
         public ?Reference $sendOrderedByIntegrationKey,
         public ?\DateTimeImmutable $startedAt,
         public ?\DateTimeImmutable $finishedAt,
@@ -76,7 +76,7 @@ final readonly class Broadcast
             lists: ($data['lists'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['lists'] ?? null)),
             sharedPlaces: ($data['sharedPlaces'] ?? null) === null ? null : array_map(static fn (mixed $item): BroadcastSharedPlace => BroadcastSharedPlace::fromArray(Decode::asObject($item)), Decode::asList($data['sharedPlaces'] ?? null)),
             sendAt: (Decode::field($data, 'sendAt')) === null ? null : Decode::asMoment(Decode::field($data, 'sendAt')),
-            sendOrderedBy: (Decode::field($data, 'sendOrderedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'sendOrderedBy'))),
+            sendOrderedBy: (Decode::field($data, 'sendOrderedBy')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'sendOrderedBy'))),
             sendOrderedByIntegrationKey: ($data['sendOrderedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['sendOrderedByIntegrationKey'] ?? null)),
             startedAt: (Decode::field($data, 'startedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'startedAt')),
             finishedAt: (Decode::field($data, 'finishedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'finishedAt')),

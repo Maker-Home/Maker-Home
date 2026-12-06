@@ -16,7 +16,7 @@ final readonly class BillerSwitch
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  MembershipSummary  $membership  The membership.
-     * @param  Reference  $payer  Who pays for it: the household's payer for a household's membership.
+     * @param  PersonReference  $payer  Who pays for it: the household's payer for a household's membership.
      * @param  MembershipBiller|string  $billedBy  Who bills it now.
      * @param  string|null  $paidThrough  The last day it is paid for, `Y-m-d`; null for none.
      * @param  \DateTimeImmutable|null  $lastBroughtAt  When the source last brought it; null for never.
@@ -34,7 +34,7 @@ final readonly class BillerSwitch
     public function __construct(
         public string $etag,
         public MembershipSummary $membership,
-        public Reference $payer,
+        public PersonReference $payer,
         public MembershipBiller|string $billedBy,
         public ?string $paidThrough,
         public ?\DateTimeImmutable $lastBroughtAt,
@@ -62,7 +62,7 @@ final readonly class BillerSwitch
         return new self(
             etag: Decode::asString(Decode::field($data, 'etag')),
             membership: MembershipSummary::fromArray(Decode::asObject(Decode::field($data, 'membership'))),
-            payer: Reference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            payer: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             billedBy: Decode::caseOrValue(MembershipBiller::class, Decode::asString(Decode::field($data, 'billedBy'))),
             paidThrough: (Decode::field($data, 'paidThrough')) === null ? null : Decode::asString(Decode::field($data, 'paidThrough')),
             lastBroughtAt: (Decode::field($data, 'lastBroughtAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastBroughtAt')),

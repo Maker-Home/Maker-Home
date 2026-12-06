@@ -16,13 +16,13 @@ final readonly class TimeEntryCorrection
      *
      * @param  string  $reason  Why it was corrected.
      * @param  \DateTimeImmutable  $correctedAt  When.
-     * @param  Reference|null  $correctedBy  Who; left out to a caller not signed in, and where a key corrected it.
+     * @param  PersonReference|null  $correctedBy  Who; left out to a caller not signed in, and where a key corrected it.
      * @param  Reference|null  $correctedByIntegrationKey  The integration key that corrected it, where a key did; null otherwise.
      */
     public function __construct(
         public string $reason,
         public \DateTimeImmutable $correctedAt,
-        public ?Reference $correctedBy,
+        public ?PersonReference $correctedBy,
         public ?Reference $correctedByIntegrationKey,
     ) {}
 
@@ -38,7 +38,7 @@ final readonly class TimeEntryCorrection
         return new self(
             reason: Decode::asString(Decode::field($data, 'reason')),
             correctedAt: Decode::asMoment(Decode::field($data, 'correctedAt')),
-            correctedBy: ($data['correctedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['correctedBy'] ?? null)),
+            correctedBy: ($data['correctedBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['correctedBy'] ?? null)),
             correctedByIntegrationKey: ($data['correctedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['correctedByIntegrationKey'] ?? null)),
         );
     }

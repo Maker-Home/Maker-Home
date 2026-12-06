@@ -117,7 +117,7 @@
                                     <td>{{ $member->address }}</td>
                                     <td>
                                         @if ($member->person !== null)
-                                            <x-person-link :id="$member->person->id" :name="$member->person->name" />
+                                            <x-person-link :person="$member->person" />
                                         @else
                                             —
                                         @endif

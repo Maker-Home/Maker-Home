@@ -89,7 +89,7 @@
                 @include('admin.shared.formRefusal', ['form' => ShowInvoice::CHARGE_FORM, 'asNotice' => true])
             @endif
             @if ($invoice->reassigned)
-                <p class="text-secondary" data-testid="invoiceReassigned">Raised for {{ $invoice->raisedFor?->legalName ?? 'another person' }}. {{ $invoice->owed->amount > 0 ? 'Now owed by' : 'Paid by' }} <x-person-link :id="$invoice->payer->id" :name="$invoice->payer->name" />.</p>
+                <p class="text-secondary" data-testid="invoiceReassigned">Raised for {{ $invoice->raisedFor?->legalName ?? 'another person' }}. {{ $invoice->owed->amount > 0 ? 'Now owed by' : 'Paid by' }} <x-person-link :person="$invoice->payer" plain />.</p>
             @endif
             @if ($invoice->broughtByImport)
                 <x-alert tone="info" data-testid="imported">This invoice was imported. While the system it came from still bills it, it takes no payment here.</x-alert>

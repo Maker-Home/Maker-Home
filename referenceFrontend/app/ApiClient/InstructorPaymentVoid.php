@@ -16,13 +16,13 @@ final readonly class InstructorPaymentVoid
      *
      * @param  string  $reason  Why, in the words of who voided it.
      * @param  \DateTimeImmutable  $voidedAt  When.
-     * @param  Reference|null  $voidedBy  The person who voided it; null to a caller not signed in, and where a key did.
+     * @param  PersonReference|null  $voidedBy  The person who voided it; null to a caller not signed in, and where a key did.
      * @param  Reference|null  $voidedByIntegrationKey  The integration key that voided it, where a key did; null where a person did.
      */
     public function __construct(
         public string $reason,
         public \DateTimeImmutable $voidedAt,
-        public ?Reference $voidedBy,
+        public ?PersonReference $voidedBy,
         public ?Reference $voidedByIntegrationKey,
     ) {}
 
@@ -38,7 +38,7 @@ final readonly class InstructorPaymentVoid
         return new self(
             reason: Decode::asString(Decode::field($data, 'reason')),
             voidedAt: Decode::asMoment(Decode::field($data, 'voidedAt')),
-            voidedBy: (Decode::field($data, 'voidedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'voidedBy'))),
+            voidedBy: (Decode::field($data, 'voidedBy')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'voidedBy'))),
             voidedByIntegrationKey: ($data['voidedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['voidedByIntegrationKey'] ?? null)),
         );
     }

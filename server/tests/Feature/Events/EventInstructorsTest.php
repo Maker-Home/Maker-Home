@@ -43,7 +43,7 @@ final class EventInstructorsTest extends EventsTestCase
 
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $response->assertJsonPath('id', $event->public_id)
-            ->assertJsonPath('instructors', [['id' => $first->public_id, 'name' => 'Avery Example', 'hasPhoto' => false], ['id' => $second->public_id, 'name' => 'Blake Example', 'hasPhoto' => false]]);
+            ->assertJsonPath('instructors', [['id' => $first->public_id, 'name' => 'Avery Example', 'photoUrl' => null], ['id' => $second->public_id, 'name' => 'Blake Example', 'photoUrl' => null]]);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('instructors', $response->json('instructors'));
         $this->assertSame(2, DB::table('audit_entries')->where('operation_id', 'setEventInstructors')->where('actor_person_id', $admin->public_id)->where('action', 'created')->count());
 
@@ -51,7 +51,7 @@ final class EventInstructorsTest extends EventsTestCase
         $this->callOperationFromRead('PUT', $path, ['personIds' => [$first->public_id, $second->public_id]], $as)->assertStatus(200);
         $this->assertSame($before, DB::table('audit_entries')->count(), 'The same people in another order write nothing.');
 
-        $this->callOperationFromRead('PUT', $path, ['personIds' => [$second->public_id]], $as)->assertStatus(200)->assertJsonPath('instructors', [['id' => $second->public_id, 'name' => 'Blake Example', 'hasPhoto' => false]]);
+        $this->callOperationFromRead('PUT', $path, ['personIds' => [$second->public_id]], $as)->assertStatus(200)->assertJsonPath('instructors', [['id' => $second->public_id, 'name' => 'Blake Example', 'photoUrl' => null]]);
         $this->callOperationFromRead('PUT', $path, ['personIds' => []], $as)->assertStatus(200)->assertJsonPath('instructors', []);
         $this->assertSame(0, $this->stored(EventInstructor::class)->where('event_id', $event->id)->count());
     }
@@ -152,7 +152,7 @@ final class EventInstructorsTest extends EventsTestCase
         $this->teach($open, [$teacher]);
         $this->teach($forMembers, [$teacher]);
         [, $nonmember] = $this->signedIn();
-        $named = [['id' => $teacher->public_id, 'name' => 'Casey Example', 'hasPhoto' => false]];
+        $named = [['id' => $teacher->public_id, 'name' => 'Casey Example', 'photoUrl' => null]];
 
         $this->callOperation('GET', '/api/v1/events/'.$open->public_id)->assertStatus(200)->assertJsonPath('instructors', $named);
         $this->callOperation('GET', '/api/v1/events/'.$open->public_id, headers: $nonmember)->assertStatus(200)->assertJsonPath('instructors', $named);
@@ -160,7 +160,7 @@ final class EventInstructorsTest extends EventsTestCase
         $this->assertArrayNotHasKey('instructors', (array) $short->json());
         $this->assertStringNotContainsString('Casey Example', (string) $short->getContent());
         $listed = $this->callOperation('GET', '/api/v1/events?'.$this->span($category->id))->assertStatus(200);
-        $this->assertSame($named, self::withoutTags($listed->json('items.0.instructors')));
+        $listed->assertJsonPath('items.0.instructors', $named);
         $this->callOperation('GET', '/api/v1/events/'.$this->aClass($category)->public_id)->assertStatus(200)->assertJsonPath('instructors', []);
     }
 

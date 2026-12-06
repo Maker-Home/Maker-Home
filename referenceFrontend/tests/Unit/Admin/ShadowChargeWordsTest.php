@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Admin;
 
 use App\ApiClient\Money;
-use App\ApiClient\Reference;
+use App\ApiClient\PersonReference;
 use App\ApiClient\ShadowCharge;
 use App\ApiClient\ShadowChargeCharged;
 use App\ApiClient\ShadowChargeDifference;
@@ -40,7 +40,7 @@ final class ShadowChargeWordsTest extends TestCase
     {
         $money = new Money(5000, 'USD');
         $charged = new ShadowChargeCharged('invoice', '2030-01-15', $money, new Money(0, 'USD'), $money, $money);
-        $payer = new Reference('payer', '"r2dfc9061060874e957332d86a551fa57"', 'Sample Payer');
+        $payer = new PersonReference('payer', '"r2dfc9061060874e957332d86a551fa57"', 'Sample Payer', null);
 
         $this->assertSame('Matches', ShadowChargeWords::noDifference(new ShadowCharge('row', '"r40e3671cfeba03a73f8f1af9d9c04948"', '2030-01-15', $payer, 'membership', null, $charged, [])));
         $this->assertSame('None yet', ShadowChargeWords::noDifference(new ShadowCharge('row', '"r40e3671cfeba03a73f8f1af9d9c04948"', '2030-01-15', $payer, 'membership', null, null, [])));

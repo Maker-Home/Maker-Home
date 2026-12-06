@@ -18,8 +18,8 @@ final readonly class Registration
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  Reference  $event  The event.
      * @param  \DateTimeImmutable|null  $eventStartsAt  When its event's first meeting starts, the moment until which it may be canceled; null for an event with no meeting yet.
-     * @param  Reference|null  $person  Who is registered. Null to the link that manages it while the address its confirmation went to is not proven, so a mistyped address learns no name.
-     * @param  Reference|null  $registeredBy  Who registered them: the person, their guardian or an admin; null where an integration key did.
+     * @param  PersonReference|null  $person  Who is registered. Null to the link that manages it while the address its confirmation went to is not proven, so a mistyped address learns no name.
+     * @param  PersonReference|null  $registeredBy  Who registered them: the person, their guardian or an admin; null where an integration key did.
      * @param  Reference|null  $registeredByIntegrationKey  The integration key that registered them, where a key did; null where a person did.
      * @param  RegistrationState|string  $state  Where it stands: awaiting payment, confirmed or canceled.
      * @param  EventPriceFor|string  $priceFor  Whether the seat was priced as a member's or a nonmember's.
@@ -68,8 +68,8 @@ final readonly class Registration
         public string $etag,
         public Reference $event,
         public ?\DateTimeImmutable $eventStartsAt,
-        public ?Reference $person,
-        public ?Reference $registeredBy,
+        public ?PersonReference $person,
+        public ?PersonReference $registeredBy,
         public ?Reference $registeredByIntegrationKey,
         public RegistrationState|string $state,
         public EventPriceFor|string $priceFor,
@@ -128,8 +128,8 @@ final readonly class Registration
             etag: Decode::asString(Decode::field($data, 'etag')),
             event: Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
             eventStartsAt: (Decode::field($data, 'eventStartsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'eventStartsAt')),
-            person: (Decode::field($data, 'person')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
-            registeredBy: ($data['registeredBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['registeredBy'] ?? null)),
+            person: (Decode::field($data, 'person')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            registeredBy: ($data['registeredBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['registeredBy'] ?? null)),
             registeredByIntegrationKey: ($data['registeredByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['registeredByIntegrationKey'] ?? null)),
             state: Decode::caseOrValue(RegistrationState::class, Decode::asString(Decode::field($data, 'state'))),
             priceFor: Decode::caseOrValue(EventPriceFor::class, Decode::asString(Decode::field($data, 'priceFor'))),

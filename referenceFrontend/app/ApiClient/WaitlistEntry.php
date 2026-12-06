@@ -19,7 +19,7 @@ final readonly class WaitlistEntry
      * @param  Reference  $event  The event.
      * @param  int  $quantity  The seats wanted, 1 to 9.
      * @param  WaitlistEntryState|string  $state  Where it stands, by the first that fits: accepted or left, as it ended; closed, where the event no longer takes registrations; offered, while its offer's time is ahead; waiting.
-     * @param  Reference|null  $person  Whose it is; left out for one made without signing in, and to a caller given the first fields alone.
+     * @param  PersonReference|null  $person  Whose it is; left out for one made without signing in, and to a caller given the first fields alone.
      * @param  int|null  $position  Its place among the places waiting or offered, by joining; left out for one ended.
      * @param  \DateTimeImmutable|null  $offerExpiresAt  Until when a seat is held for it; left out where none is offered.
      * @param  bool|null  $offerShared  Whether the seat offered goes to the first of everyone waiting who takes it.
@@ -36,7 +36,7 @@ final readonly class WaitlistEntry
         public Reference $event,
         public int $quantity,
         public WaitlistEntryState|string $state,
-        public ?Reference $person,
+        public ?PersonReference $person,
         public ?int $position,
         public ?\DateTimeImmutable $offerExpiresAt,
         public ?bool $offerShared,
@@ -63,7 +63,7 @@ final readonly class WaitlistEntry
             event: Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
             quantity: Decode::asInt(Decode::field($data, 'quantity')),
             state: Decode::caseOrValue(WaitlistEntryState::class, Decode::asString(Decode::field($data, 'state'))),
-            person: ($data['person'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['person'] ?? null)),
+            person: ($data['person'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['person'] ?? null)),
             position: ($data['position'] ?? null) === null ? null : Decode::asInt($data['position'] ?? null),
             offerExpiresAt: ($data['offerExpiresAt'] ?? null) === null ? null : Decode::asMoment($data['offerExpiresAt'] ?? null),
             offerShared: ($data['offerShared'] ?? null) === null ? null : Decode::asBool($data['offerShared'] ?? null),

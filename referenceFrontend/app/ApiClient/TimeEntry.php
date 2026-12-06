@@ -17,7 +17,7 @@ final readonly class TimeEntry
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $eventId  The class.
      * @param  string  $meetingId  The meeting.
-     * @param  Reference  $instructor  Who taught it.
+     * @param  PersonReference  $instructor  Who taught it.
      * @param  \DateTimeImmutable  $scheduledStartsAt  The meeting's scheduled start.
      * @param  \DateTimeImmutable  $scheduledEndsAt  The meeting's scheduled end.
      * @param  \DateTimeImmutable|null  $startedAt  When they started, by Start class or a correction; null for not recorded, where the scheduled start stands.
@@ -28,7 +28,7 @@ final readonly class TimeEntry
         public string $etag,
         public string $eventId,
         public string $meetingId,
-        public Reference $instructor,
+        public PersonReference $instructor,
         public \DateTimeImmutable $scheduledStartsAt,
         public \DateTimeImmutable $scheduledEndsAt,
         public ?\DateTimeImmutable $startedAt,
@@ -49,7 +49,7 @@ final readonly class TimeEntry
             etag: Decode::asString(Decode::field($data, 'etag')),
             eventId: Decode::asString(Decode::field($data, 'eventId')),
             meetingId: Decode::asString(Decode::field($data, 'meetingId')),
-            instructor: Reference::fromArray(Decode::asObject(Decode::field($data, 'instructor'))),
+            instructor: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'instructor'))),
             scheduledStartsAt: Decode::asMoment(Decode::field($data, 'scheduledStartsAt')),
             scheduledEndsAt: Decode::asMoment(Decode::field($data, 'scheduledEndsAt')),
             startedAt: (Decode::field($data, 'startedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'startedAt')),

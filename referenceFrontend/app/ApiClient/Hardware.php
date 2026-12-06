@@ -36,7 +36,7 @@ final readonly class Hardware
      * @param  HardwareSession|null  $session  The open tool session its key that works opened, naming nobody: by it a reader that restarted learns the session it holds. Null where none is open. Derived.
      * @param  \DateTimeImmutable|null  $unlockedUntil  The moment the door or the tool this hardware is located at stops being kept unlocked by itself, for an event or by an admin's unlock of this piece, while it is unlocked now; null while it is locked, for hardware located nowhere, and to the key tied to it where that key may not make the access check. While it holds, a tool runs for anyone with no session. Worked out at each read.
      * @param  HardwareKeySummary|null  $key  Its key that works; null where none works, or the caller may not see integration keys (`system.integrationKey.view`).
-     * @param  Reference|null  $addedBy  Who added it; null where they are gone, or the caller may not see hardware (`access.hardware.view`) or that person's name. So the hardware reading itself is never given it.
+     * @param  PersonReference|null  $addedBy  Who added it; null where they are gone, or the caller may not see hardware (`access.hardware.view`) or that person's name. So the hardware reading itself is never given it.
      * @param  Reference|null  $addedByIntegrationKey  The integration key that added it, where a key did, under the same rule as `addedBy`; null where a person did.
      * @param  HardwareUnlock|null  $unlock  An admin's unlock of this piece that holds now, which Lock ends; null for none.
      * @param  Reference|null  $unlockedFor  The event its place is kept unlocked for now, where that is what the unlock names and the caller may read the event; null otherwise. Lock does not end it.
@@ -67,7 +67,7 @@ final readonly class Hardware
         public ?HardwareSession $session,
         public ?\DateTimeImmutable $unlockedUntil,
         public ?HardwareKeySummary $key,
-        public ?Reference $addedBy,
+        public ?PersonReference $addedBy,
         public ?Reference $addedByIntegrationKey,
         public ?HardwareUnlock $unlock,
         public ?Reference $unlockedFor,
@@ -108,7 +108,7 @@ final readonly class Hardware
             session: (Decode::field($data, 'session')) === null ? null : HardwareSession::fromArray(Decode::asObject(Decode::field($data, 'session'))),
             unlockedUntil: (Decode::field($data, 'unlockedUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'unlockedUntil')),
             key: (Decode::field($data, 'key')) === null ? null : HardwareKeySummary::fromArray(Decode::asObject(Decode::field($data, 'key'))),
-            addedBy: (Decode::field($data, 'addedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'addedBy'))),
+            addedBy: (Decode::field($data, 'addedBy')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'addedBy'))),
             addedByIntegrationKey: ($data['addedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['addedByIntegrationKey'] ?? null)),
             unlock: (Decode::field($data, 'unlock')) === null ? null : HardwareUnlock::fromArray(Decode::asObject(Decode::field($data, 'unlock'))),
             unlockedFor: (Decode::field($data, 'unlockedFor')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'unlockedFor'))),

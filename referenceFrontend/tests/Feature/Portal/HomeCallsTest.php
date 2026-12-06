@@ -152,7 +152,7 @@ final class HomeCallsTest extends PortalTestCase
             $events[] = C::event('taughtEvent', 'Taught class', (new \DateTimeImmutable('today 23:00', new \DateTimeZone('UTC'))), [
                 'priceFor' => 'member',
                 'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true],
-                'instructors' => [['id' => A::id('signedIn'), 'etag' => '"r0ad600f284e24ff14fdd05e69b2a7859"', 'name' => 'Sample Member', 'hasPhoto' => false]],
+                'instructors' => [['id' => A::id('signedIn'), 'etag' => '"r0ad600f284e24ff14fdd05e69b2a7859"', 'name' => 'Sample Member', 'photoUrl' => null]],
             ]);
         }
         if ($calendarRefused) {

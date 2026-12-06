@@ -193,7 +193,9 @@ class the caller may see (SEC-10). Such a schema is marked `x-personRecord`.
 **References.** A record mentioned inside another is given in one shape for every type,
 `reference`: its id and its name. The property that holds it names the type it mentions in
 `x-references` (`person`, `area`, `course`). A reference to a person is given where the caller may
-see that person's name, as a field of the class `name` is.
+see that person's name, as a field of the class `name` is, and is a `personReference`, which adds
+`photoUrl`, the address of the person's picture: null where they have none, and left out where the
+caller may not see it. A picture of a record is always given as the address of its read.
 
 **Fields read alone.** A property marked `x-readAlone` is given by the record's own read, and by
 an answer that gives the record as its read does, and is left out of every row of a list of such

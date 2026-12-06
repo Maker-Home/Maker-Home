@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Portal\Registrations;
 use App\ApiClient\DocumentSummary;
 use App\ApiClient\EventLink;
 use App\ApiClient\HeldUpRegistration;
-use App\ApiClient\Reference;
+use App\ApiClient\PersonReference;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\Registration;
@@ -158,7 +158,7 @@ final readonly class ShowChildRegistrations
      *
      * @param  string  $personId  The id from the path.
      */
-    private function child(string $personId): ?Reference
+    private function child(string $personId): ?PersonReference
     {
         foreach ($this->person->children() as $child) {
             if ($child->id === $personId) {

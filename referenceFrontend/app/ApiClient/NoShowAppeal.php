@@ -16,12 +16,12 @@ final readonly class NoShowAppeal
      *
      * @param  string  $id  The appeal's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  Reference  $person  Whose no-show it is.
+     * @param  PersonReference  $person  Whose no-show it is.
      * @param  RegistrationBlockRegistration  $registration  The no-show appealed, its class and the day the class ended.
      * @param  NoShowAppealStatus|string  $status  Waiting, granted (the no-show excused or its block ended early at or after the appeal), declined, or withdrawn (the no-show stopped counting otherwise).
      * @param  string  $reason  Why, in the person's words.
      * @param  \DateTimeImmutable  $appealedAt  When it was made.
-     * @param  Reference|null  $declinedBy  Who declined it; null for one not declined. Left out for a caller who may not see that admin's name, as who decided a block is.
+     * @param  PersonReference|null  $declinedBy  Who declined it; null for one not declined. Left out for a caller who may not see that admin's name, as who decided a block is.
      * @param  Reference|null  $declinedByIntegrationKey  The integration key that declined it, where a key did; null otherwise.
      * @param  \DateTimeImmutable|null  $declinedAt  When it was declined; null for one not declined.
      * @param  string|null  $declineReason  Why it was declined, in the admin's words; null for one not declined. The person is not told it.
@@ -30,12 +30,12 @@ final readonly class NoShowAppeal
     public function __construct(
         public string $id,
         public string $etag,
-        public Reference $person,
+        public PersonReference $person,
         public RegistrationBlockRegistration $registration,
         public NoShowAppealStatus|string $status,
         public string $reason,
         public \DateTimeImmutable $appealedAt,
-        public ?Reference $declinedBy,
+        public ?PersonReference $declinedBy,
         public ?Reference $declinedByIntegrationKey,
         public ?\DateTimeImmutable $declinedAt,
         public ?string $declineReason,
@@ -54,12 +54,12 @@ final readonly class NoShowAppeal
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             registration: RegistrationBlockRegistration::fromArray(Decode::asObject(Decode::field($data, 'registration'))),
             status: Decode::caseOrValue(NoShowAppealStatus::class, Decode::asString(Decode::field($data, 'status'))),
             reason: Decode::asString(Decode::field($data, 'reason')),
             appealedAt: Decode::asMoment(Decode::field($data, 'appealedAt')),
-            declinedBy: ($data['declinedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['declinedBy'] ?? null)),
+            declinedBy: ($data['declinedBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['declinedBy'] ?? null)),
             declinedByIntegrationKey: ($data['declinedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['declinedByIntegrationKey'] ?? null)),
             declinedAt: (Decode::field($data, 'declinedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'declinedAt')),
             declineReason: (Decode::field($data, 'declineReason')) === null ? null : Decode::asString(Decode::field($data, 'declineReason')),

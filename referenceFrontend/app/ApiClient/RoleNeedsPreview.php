@@ -14,7 +14,7 @@ final readonly class RoleNeedsPreview
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<Reference>  $stopping  The holders who would stop, in the order they were recorded.
+     * @param  list<PersonReference>  $stopping  The holders who would stop, in the order they were recorded.
      */
     public function __construct(
         public array $stopping,
@@ -30,7 +30,7 @@ final readonly class RoleNeedsPreview
     public static function fromArray(array $data): self
     {
         return new self(
-            stopping: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'stopping'))),
+            stopping: array_map(static fn (mixed $item): PersonReference => PersonReference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'stopping'))),
         );
     }
 
@@ -42,7 +42,7 @@ final readonly class RoleNeedsPreview
     public function toArray(): array
     {
         $fields = [];
-        $fields['stopping'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->stopping);
+        $fields['stopping'] = array_map(static fn (PersonReference $item): array => $item->toArray(), $this->stopping);
 
         return $fields;
     }

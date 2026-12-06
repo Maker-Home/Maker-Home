@@ -71,7 +71,7 @@
                                 <div class="card-header">
                                     <h2 class="card-title" id="item-{{ $item->id }}">
                                         @if ($item->person !== null)
-                                            <x-person-link :id="$item->person->id" :name="$item->person->name" />
+                                            <x-person-link :person="$item->person" />
                                         @elseif ($item->securityEvent !== null)
                                             {{ $word('event', $item->securityEvent->type) }}, {{ $item->securityEvent->count === 1 ? 'once' : $item->securityEvent->count.' times' }}
                                         @elseif ($item->refundNotMade !== null)

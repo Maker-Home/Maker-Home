@@ -16,7 +16,7 @@ final readonly class PaymentReportsRefundOrder
      *
      * @param  string  $id  The order's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  Reference  $payer  The person the money goes back to, named whole.
+     * @param  PersonReference  $payer  The person the money goes back to, named whole.
      * @param  string  $paymentId  The payment it gives back of.
      * @param  Money  $amount  What goes back in all, tax included.
      * @param  Money  $creditAmount  What of it is taken of credit, and not of the lines the payment paid: the whole of a refund of a payment that could not be applied, which paid no line, and the whole of the refund a move down made now orders of the credit the change left; nothing otherwise.
@@ -40,7 +40,7 @@ final readonly class PaymentReportsRefundOrder
     public function __construct(
         public string $id,
         public string $etag,
-        public Reference $payer,
+        public PersonReference $payer,
         public string $paymentId,
         public Money $amount,
         public Money $creditAmount,
@@ -74,7 +74,7 @@ final readonly class PaymentReportsRefundOrder
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            payer: Reference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            payer: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             paymentId: Decode::asString(Decode::field($data, 'paymentId')),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             creditAmount: Money::fromArray(Decode::asObject(Decode::field($data, 'creditAmount'))),

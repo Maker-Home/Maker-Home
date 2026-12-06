@@ -30,7 +30,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
     /** The fields of every class a person sees of themselves: all but what admins record. */
     private const array OWN_FIELDS = [
         'id', 'etag', 'displayName', 'legalName', 'legalNameLocked', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf',
-        'inChargeElsewhere', 'importedAt', 'hasPhoto', 'photoKeptAt', 'useGravatar', 'dateOfBirth', 'statedAge', 'under18', 'signInAddress', 'secondFactorSetUp', 'privatePhoto', 'householdId', 'suspended', 'standing',
+        'inChargeElsewhere', 'importedAt', 'photoUrl', 'useGravatar', 'dateOfBirth', 'statedAge', 'under18', 'signInAddress', 'secondFactorSetUp', 'privatePhoto', 'householdId', 'suspended', 'standing',
         'plan', 'paidThrough', 'registrationBlockedUntil', 'referralCode', 'referrals', 'untiedChatAccounts', 'profileFields', 'mayBeTexted', 'household', 'memberships', 'roles', 'noShowWarning', 'balance', 'courseFields',
     ];
 
@@ -116,7 +116,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
 
         $this->travelTo($birthday->subDay());
         $child = $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $as)->assertStatus(200);
-        $this->assertSame(['id', 'etag', 'displayName', 'legalName', 'legalNameLocked', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf', 'inChargeElsewhere', 'importedAt', 'hasPhoto', 'photoKeptAt', 'useGravatar', 'profileFields', 'mayBeTexted', 'courseFields'], array_keys((array) $child->json()));
+        $this->assertSame(['id', 'etag', 'displayName', 'legalName', 'legalNameLocked', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf', 'inChargeElsewhere', 'importedAt', 'photoUrl', 'useGravatar', 'profileFields', 'mayBeTexted', 'courseFields'], array_keys((array) $child->json()));
         $this->assertSame([['id' => $guardian->public_id, 'name' => $guardian->display_name, 'email' => $this->emailOf($guardian), 'phone' => null]], ApiTestCase::withoutTags($child->json('guardians')));
 
         $this->travelTo($birthday);

@@ -73,7 +73,7 @@
                 @foreach ($registrants['list']->items as $registrant)
                     <tr id="registrant-{{ $registrant->id }}" data-testid="registrant">
                         <td>
-                            <x-person-link :id="$registrant->person->id" :name="$registrant->person->name" />
+                            <x-person-link :person="$registrant->person" />
                             @if ($registrant->walkInBy !== null)
                                 <span class="d-block text-secondary" data-testid="registrantWalkIn">{{ EventRegistrants::walkIn($registrant->walkInBy) }}</span>
                             @endif

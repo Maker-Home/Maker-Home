@@ -68,7 +68,7 @@ final class WebsiteDirectoryNotShownTest extends PersonProfileTestCase
         $this->choose($noPhotoChosen, new ListingChoices(true, false, false, []));
         $this->choose($young, new ListingChoices(true, true, false, []));
 
-        $this->callOperation('GET', '/api/v1/websiteDirectoryListings/'.$noPhotoChosen->public_id, headers: $as)->assertStatus(200)->assertJsonPath('hasPhoto', false);
+        $this->callOperation('GET', '/api/v1/websiteDirectoryListings/'.$noPhotoChosen->public_id, headers: $as)->assertStatus(200)->assertJsonPath('photoUrl', null);
         $this->assertAnsweredAsNobody($searcher, $as, $noPhotoChosen, '/photo', 'A listed person who did not choose to show their photo');
         $this->assertAnsweredAsNobody($searcher, $as, $young, '/photo', 'A listed person under 18');
         $this->assertAnsweredAsNobody($searcher, $as, $young, '', 'A listed person under 18');

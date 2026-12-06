@@ -17,10 +17,22 @@ final readonly class PrivatePhotoView
      * @param  \DateTimeImmutable  $takenAt  When the picture on record now was set.
      * @param  ?Person  $takenBy  Who set it; null where nobody is recorded, or an integration key set it.
      * @param  ?Reference  $takenByIntegrationKey  The integration key that set it; null where none did.
+     * @param  ?string  $url  The address of the picture's read ({@see PhotoAddresses::ofPrivatePhoto()}); null until the person's answer is built.
      */
     public function __construct(
         public \DateTimeImmutable $takenAt,
         public ?Person $takenBy,
         public ?Reference $takenByIntegrationKey = null,
+        public ?string $url = null,
     ) {}
+
+    /**
+     * The same photo with the address of its read.
+     *
+     * @param  string  $url  The address.
+     */
+    public function withUrl(string $url): self
+    {
+        return new self($this->takenAt, $this->takenBy, $this->takenByIntegrationKey, $url);
+    }
 }

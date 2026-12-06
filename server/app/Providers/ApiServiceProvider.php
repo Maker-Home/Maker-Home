@@ -25,6 +25,7 @@ use App\Services\Api\AnsweredReachesColumn;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Services\Api\IdempotentAnswerSecrets;
 use App\Services\Contract\ContractFiles;
+use App\Services\Permissions\MentionPhotos;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\ApiControllerDispatcher;
 use App\Support\Api\ConnectionOnlyCallerAddress;
@@ -86,6 +87,8 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->singleton(OperationDeclarations::class);
         $this->app->singleton(PathRecords::class);
         $this->app->singleton(SeenClasses::class);
+        // Bound, so the answer writer is given it: the picture beside each person an answer mentions.
+        $this->app->singleton(MentionPhotos::class);
         $this->app->singleton(RequestMemo::class);
         $this->app->singleton(AnswerWriter::class);
         $this->app->singleton(RecordTag::class, static fn (Application $app): RecordTag => RecordTag::fromMap($app->make(ContractFiles::class)->recordAnswersPath(), $app->make(OutgoingWebhooks::class)));

@@ -72,7 +72,7 @@ final class TeachingOnboardingTest extends PortalTestCase
             'etag' => '"rc7d47662730401311da95934bf234b74"',
             'priceFor' => 'member',
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true],
-            'instructors' => [['id' => A::id('signedIn'), 'etag' => '"ra104dd3e48cad8076d02a86757cd9de6"', 'name' => 'Sample Member', 'hasPhoto' => false]],
+            'instructors' => [['id' => A::id('signedIn'), 'etag' => '"ra104dd3e48cad8076d02a86757cd9de6"', 'name' => 'Sample Member', 'photoUrl' => null]],
             'registeredCount' => 4,
         ]);
 
@@ -93,7 +93,7 @@ final class TeachingOnboardingTest extends PortalTestCase
         return [
             'id' => A::id($word),
             'etag' => '"r4f9c153d4b7ab86b926fabfe35e84ff8"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"r3b5cc76cc9747b1ef13be6ca73e66fc1"', 'name' => $name], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
             ...($onboarded === null ? [] : ['courseCompleted' => $onboarded]), ...$fields,
         ];
     }

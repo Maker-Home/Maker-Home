@@ -19,7 +19,7 @@ final readonly class LegacySubscription
      * @param  string  $pluginId  The plugin whose payment company runs it.
      * @param  string|null  $companyReference  The payment company's own id for it; null until a notice of it gives one.
      * @param  string|null  $payerEmail  The payer's email address at the payment company; null where none is known.
-     * @param  Reference  $person  The person it pays for.
+     * @param  PersonReference  $person  The person it pays for.
      * @param  string  $membershipId  The membership it pays for.
      * @param  Money|null  $amount  The amount last seen: the newest report's that gives one, or else the amount it was made with; null where none is known.
      * @param  int|null  $intervalMonths  The months each payment is for, last seen as the amount is; null where none is known.
@@ -42,7 +42,7 @@ final readonly class LegacySubscription
         public string $pluginId,
         public ?string $companyReference,
         public ?string $payerEmail,
-        public Reference $person,
+        public PersonReference $person,
         public string $membershipId,
         public ?Money $amount,
         public ?int $intervalMonths,
@@ -75,7 +75,7 @@ final readonly class LegacySubscription
             pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             companyReference: (Decode::field($data, 'companyReference')) === null ? null : Decode::asString(Decode::field($data, 'companyReference')),
             payerEmail: (Decode::field($data, 'payerEmail')) === null ? null : Decode::asString(Decode::field($data, 'payerEmail')),
-            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             membershipId: Decode::asString(Decode::field($data, 'membershipId')),
             amount: (Decode::field($data, 'amount')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             intervalMonths: (Decode::field($data, 'intervalMonths')) === null ? null : Decode::asInt(Decode::field($data, 'intervalMonths')),

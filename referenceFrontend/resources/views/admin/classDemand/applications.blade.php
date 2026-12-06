@@ -37,7 +37,7 @@
                                 </td>
                                 <td>
                                     @if ($application->person !== null)
-                                        <x-person-link :id="$application->person->id" :name="$application->person->name" />
+                                        <x-person-link :person="$application->person" />
                                     @endif
                                 </td>
                                 <td>{{ $application->note }}</td>

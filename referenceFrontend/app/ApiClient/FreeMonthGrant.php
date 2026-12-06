@@ -22,9 +22,9 @@ final readonly class FreeMonthGrant
      * @param  int  $monthsUsed  How many of its months renewals have used, worked out now: the months a membership's renewals use are counted against its grants not taken back, the oldest first. Always 0 for one taken back.
      * @param  \DateTimeImmutable  $givenAt  When it was given.
      * @param  \DateTimeImmutable|null  $takenBackAt  When an admin took it back, which they do only while none of its months is used; null while it stands. One taken back gives no month.
-     * @param  Reference|null  $givenBy  The admin who gave it; null where an integration key or the system did, and left out where the caller may not see the admin's name.
+     * @param  PersonReference|null  $givenBy  The admin who gave it; null where an integration key or the system did, and left out where the caller may not see the admin's name.
      * @param  Reference|null  $givenByIntegrationKey  The integration key that gave it, where a key did; null otherwise.
-     * @param  Reference|null  $takenBackBy  The admin who took it back; null where a key did or it stands, and left out where the caller may not see the admin's name.
+     * @param  PersonReference|null  $takenBackBy  The admin who took it back; null where a key did or it stands, and left out where the caller may not see the admin's name.
      * @param  Reference|null  $takenBackByIntegrationKey  The integration key that took it back, where a key did; null otherwise.
      */
     public function __construct(
@@ -36,9 +36,9 @@ final readonly class FreeMonthGrant
         public int $monthsUsed,
         public \DateTimeImmutable $givenAt,
         public ?\DateTimeImmutable $takenBackAt,
-        public ?Reference $givenBy,
+        public ?PersonReference $givenBy,
         public ?Reference $givenByIntegrationKey,
-        public ?Reference $takenBackBy,
+        public ?PersonReference $takenBackBy,
         public ?Reference $takenBackByIntegrationKey,
     ) {}
 
@@ -60,9 +60,9 @@ final readonly class FreeMonthGrant
             monthsUsed: Decode::asInt(Decode::field($data, 'monthsUsed')),
             givenAt: Decode::asMoment(Decode::field($data, 'givenAt')),
             takenBackAt: (Decode::field($data, 'takenBackAt')) === null ? null : Decode::asMoment(Decode::field($data, 'takenBackAt')),
-            givenBy: ($data['givenBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['givenBy'] ?? null)),
+            givenBy: ($data['givenBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['givenBy'] ?? null)),
             givenByIntegrationKey: ($data['givenByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['givenByIntegrationKey'] ?? null)),
-            takenBackBy: ($data['takenBackBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['takenBackBy'] ?? null)),
+            takenBackBy: ($data['takenBackBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['takenBackBy'] ?? null)),
             takenBackByIntegrationKey: ($data['takenBackByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['takenBackByIntegrationKey'] ?? null)),
         );
     }

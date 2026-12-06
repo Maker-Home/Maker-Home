@@ -27,7 +27,7 @@ var templateFiles embed.FS
 // Source is the server's reads a layout draws from.
 type Source interface {
 	Presences(ctx context.Context) ([]server.Presence, error)
-	PresencePhoto(ctx context.Context, id string) (server.Picture, error)
+	PresencePhoto(ctx context.Context, address string) (server.Picture, error)
 	Events(ctx context.Context, from, until string) ([]server.Event, error)
 }
 

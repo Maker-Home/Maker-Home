@@ -9,6 +9,7 @@ use App\Http\Middleware\AnswerModal;
 use App\Support\Admin\SeveralCallSave;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Route;
+use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -33,7 +34,7 @@ final class ProfileMoreTest extends PortalTestCase
     private const string SAVED_TAG = '"r6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a"';
 
     /** The private photo, as the member's record says it was taken. */
-    private const array PRIVATE_PHOTO = ['takenAt' => A::MOMENT, 'takenBy' => null];
+    private const array PRIVATE_PHOTO = ['url' => 'https://server.example.org/api/v1/people/Ph0to0000000000000000001/privatePhoto?v=0123456789abcdef', 'takenAt' => A::MOMENT, 'takenBy' => null];
 
     /**
      * The member's path at the API.
@@ -43,29 +44,9 @@ final class ProfileMoreTest extends PortalTestCase
         return '/api/v1/people/'.$this->personId;
     }
 
-    public function test_the_own_photo_address_gives_the_signed_in_persons_picture_kept_by_no_shared_cache(): void
-    {
-        $this->signInAsMember(token: ['hasPhoto' => true, 'photoKeptAt' => A::MOMENT]);
-        $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
-
-        $answer = $this->get('/portal/profile/photo?v=0123456789abcdef')->assertOk();
-
-        $this->assertSame(self::PICTURE, $answer->getContent());
-        $this->assertSame('image/png', $answer->headers->get('Content-Type'));
-        $this->assertSame('immutable, max-age=31536000, private', $answer->headers->get('Cache-Control'), 'Kept a year by the person\'s own browser, by no shared cache.');
-        $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/photo'));
-    }
-
-    public function test_the_own_photo_address_refuses_a_visitor_and_asks_nothing(): void
-    {
-        $this->get('/portal/profile/photo')->assertRedirect('http://localhost/signIn?returnTo=%2Fportal%2Fprofile%2Fphoto');
-
-        $this->assertSame([], $this->api->calls);
-    }
-
     public function test_the_profile_draws_the_photo_into_its_form_and_the_values_on_record_into_their_fields(): void
     {
-        $this->signInAsMember(['hasPhoto' => true, 'profileFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'text', 'value' => 'Welding']]]);
+        $this->signInAsMember(['photoUrl' => ContractAnswers::PHOTO_URL, 'profileFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'text', 'value' => 'Welding']]]);
         $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
         $this->answerFields();
 
@@ -79,7 +60,7 @@ final class ProfileMoreTest extends PortalTestCase
 
     public function test_under_their_own_photo_the_profile_draws_the_private_photo_with_nothing_to_press(): void
     {
-        $this->signInAsMember(['hasPhoto' => true, 'privatePhoto' => self::PRIVATE_PHOTO]);
+        $this->signInAsMember(['photoUrl' => ContractAnswers::PHOTO_URL, 'privatePhoto' => self::PRIVATE_PHOTO]);
         $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
         $this->api->answerFile('GET', $this->person().'/privatePhoto', self::PICTURE.'2', 'image/jpeg', 'privatePhoto.jpg');
 
@@ -119,7 +100,7 @@ final class ProfileMoreTest extends PortalTestCase
 
     public function test_a_photo_read_the_server_refuses_says_so_even_where_it_is_not_found(): void
     {
-        $this->signInAsMember(['hasPhoto' => true]);
+        $this->signInAsMember(['photoUrl' => ContractAnswers::PHOTO_URL]);
         $this->api->answer('GET', $this->person().'/photo', 429, A::refusal('overLimit', 'Too many requests just now. Try again in a minute.'));
         $this->api->answer('GET', $this->person().'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
 
@@ -159,7 +140,7 @@ final class ProfileMoreTest extends PortalTestCase
 
     public function test_the_edit_form_draws_the_picture_small_with_remove_offered(): void
     {
-        $this->signInAsMember(['hasPhoto' => true, 'useGravatar' => false]);
+        $this->signInAsMember(['photoUrl' => ContractAnswers::PHOTO_URL, 'useGravatar' => false]);
         $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $group = $this->photoGroup((string) $this->get('/portal/profile')->assertOk()->getContent());
@@ -199,7 +180,7 @@ final class ProfileMoreTest extends PortalTestCase
         $this->signInAsMember(['useGravatar' => true]);
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
         $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG, 'useGravatar' => false]));
-        $this->api->answer('PUT', $this->person().'/photo', 200, self::personAnswer($this->personId, ['hasPhoto' => true]));
+        $this->api->answer('PUT', $this->person().'/photo', 200, self::personAnswer($this->personId, ['photoUrl' => ContractAnswers::PHOTO_URL]));
         unset($sent['useGravatar']);
 
         $this->call('PATCH', '/portal/profile', ['removePhoto' => '1'] + $sent, [],
@@ -218,7 +199,7 @@ final class ProfileMoreTest extends PortalTestCase
 
     public function test_remove_ticked_alone_removes_the_photo_with_the_forms_tag_and_redraws_the_form(): void
     {
-        $this->signInAsMember(['hasPhoto' => true]);
+        $this->signInAsMember(['photoUrl' => ContractAnswers::PHOTO_URL]);
         $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
         $this->api->answer('DELETE', $this->person().'/photo', 200, self::personAnswer($this->personId));
@@ -239,8 +220,8 @@ final class ProfileMoreTest extends PortalTestCase
 
     public function test_remove_ticked_where_the_picture_is_no_photo_they_gave_saves_as_done(): void
     {
-        $this->signInAsMember(['hasPhoto' => true, 'useGravatar' => true]);
-        $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG, 'hasPhoto' => true]));
+        $this->signInAsMember(['photoUrl' => ContractAnswers::PHOTO_URL, 'useGravatar' => true]);
+        $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG, 'photoUrl' => ContractAnswers::PHOTO_URL]));
         $this->api->answer('DELETE', $this->person().'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
         $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
 
@@ -366,7 +347,7 @@ final class ProfileMoreTest extends PortalTestCase
         $fieldsTag = '"r7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c"';
         $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG]));
         $this->api->answer('PUT', $this->person().'/profileFields', 200, self::personAnswer($this->personId, ['etag' => $fieldsTag]));
-        $this->api->answer('PUT', $this->person().'/photo', 200, self::personAnswer($this->personId, ['hasPhoto' => true]));
+        $this->api->answer('PUT', $this->person().'/photo', 200, self::personAnswer($this->personId, ['photoUrl' => ContractAnswers::PHOTO_URL]));
         $values = $sent['values'];
         $values['skills']['value'] = ' Welding ';
 

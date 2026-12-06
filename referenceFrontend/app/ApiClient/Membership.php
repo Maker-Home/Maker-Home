@@ -16,7 +16,7 @@ final readonly class Membership
      *
      * @param  string  $id  The membership's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  Reference  $person  Who it belongs to now: its holder, or for a membership that covers a household the person who pays for the household now (R207).
+     * @param  PersonReference  $person  Who it belongs to now: its holder, or for a membership that covers a household the person who pays for the household now (R207).
      * @param  Reference  $plan  Its plan.
      * @param  string|null  $householdId  The household it covers, where it covers one.
      * @param  string|null  $startedOn  The day the membership started. Null while it is pending.
@@ -42,7 +42,7 @@ final readonly class Membership
     public function __construct(
         public string $id,
         public string $etag,
-        public Reference $person,
+        public PersonReference $person,
         public Reference $plan,
         public ?string $householdId,
         public ?string $startedOn,
@@ -78,7 +78,7 @@ final readonly class Membership
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             plan: Reference::fromArray(Decode::asObject(Decode::field($data, 'plan'))),
             householdId: (Decode::field($data, 'householdId')) === null ? null : Decode::asString(Decode::field($data, 'householdId')),
             startedOn: (Decode::field($data, 'startedOn')) === null ? null : Decode::asString(Decode::field($data, 'startedOn')),

@@ -21,6 +21,7 @@ use App\Http\Middleware\AnswerStatus;
 use App\Http\Resources\Reference;
 use App\Services\Contract\DeclaredTypes;
 use App\Services\Files\StoredFiles;
+use App\Services\Permissions\MentionPhotos;
 use App\Services\Permissions\PersonMentions;
 use App\Services\Permissions\PersonReads;
 use App\Services\Permissions\RecordPermissions;
@@ -56,6 +57,8 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * ({@see Reference}) is given to a person signed in and to an integration key; a caller not signed in (a
  * frontend's key alone, a link's or a hand-over's token, no credential) is given it only of its own person,
  * as a field with no class of a person's record is, so such a caller is answered no person it was not before.
+ * A mention of a person carries the address of their picture, `photoUrl`, read for the whole answer before it is
+ * written ({@see MentionPhotos}): null where they have none, and left out where the caller is not given it.
  * A resource that is one person's record ({@see PersonRecordAnswer}) may carry a {@see Visibility} on a
  * private field, and that field leaves only when the permission function says the caller may see its class
  * for that person; a nested record is judged for its own person. A person read whole ({@see ReadAsWhole}) is
@@ -101,6 +104,9 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  */
 final readonly class AnswerWriter
 {
+    /** The field of a mention of a person that holds the address of their picture ({@see MentionPhotos}). */
+    public const string PHOTO_URL = 'photoUrl';
+
     /**
      * How every answer is written as JSON: `<`, `>` and `&` as escapes, so text a person wrote never
      * reads as markup to a browser that guesses an answer is a page (SEC-19). A decoded answer is the same.
@@ -117,6 +123,7 @@ final readonly class AnswerWriter
      *                               asked alone, which then gives a whole person to a caller who sees any class of theirs.
      * @param  ?PersonMentions  $mentions  Whether a person a record mentions is given to the caller; null to ask the
      *                                     same rule of `$permissions` and `$seen`.
+     * @param  ?MentionPhotos  $photos  The picture beside each person an answer mentions, read for the whole answer; null to give none.
      */
     public function __construct(
         private PermissionAnswer $permissions,
@@ -126,6 +133,7 @@ final readonly class AnswerWriter
         private RecordTag $tags = new RecordTag,
         private ?PersonReads $reads = null,
         private ?PersonMentions $mentions = null,
+        private ?MentionPhotos $photos = null,
     ) {}
 
     /**
@@ -163,7 +171,9 @@ final readonly class AnswerWriter
         $reached = [];
         $print = [];
         $hiddenBy = null;
+        $this->photos?->read($caller, $result);
         $fields = $this->given($result, $caller, $people, $reached, $print, hiddenBy: $hiddenBy);
+        $this->photos?->forget();
         if ($fields === null) {
             PeopleAnswered::keep($request, []);
 
@@ -228,7 +238,9 @@ final readonly class AnswerWriter
         $this->seen->forget();
         $reached = [];
         $print = [];
+        $this->photos?->read($caller, $resource);
         $fields = $this->given($resource, $caller, $people, $reached, $print) ?? [];
+        $this->photos?->forget();
         $this->seen->forget();
 
         return $fields;
@@ -362,7 +374,8 @@ final readonly class AnswerWriter
             $required = FieldPresence::withholdsItsRecord($property, $isPerson);
             $beyond = $declared !== null && ! in_array($declared, $visible, true) && $property->getAttributes(SeenBeyondClass::class) !== []
                 && $resource instanceof PersonRecordSight && in_array($property->getName(), $resource->seenBeyondClass(), true);
-            if ($declared !== null ? ! in_array($declared, $visible, true) && ! $beyond : $mentionsHidden) {
+            $withheld = $declared !== null && $resource instanceof PersonRecordSight && in_array($property->getName(), $resource->withheldInClass(), true);
+            if ($declared !== null ? (! in_array($declared, $visible, true) && ! $beyond) || $withheld : $mentionsHidden) {
                 if ($required) {
                     $hiddenBy = $declared ?? Permission::MembersPersonView;
 
@@ -405,6 +418,11 @@ final readonly class AnswerWriter
             if ($declared !== null && ! $beyond) {
                 $shownClasses[$declared->value] = $declared;
             }
+        }
+        // A mention of a person carries the address of their picture where the caller is given it, worked out at each read.
+        $photo = $resource instanceof Reference && $resource->ofPerson() && $this->photos !== null ? $this->photos->of($caller, $resource) : false;
+        if ($photo !== false) {
+            $fields[self::PHOTO_URL] = $photo;
         }
         $personId = $isPerson ? $resource->belongsTo() : null;
         if ($personId !== null && $fields !== []) {

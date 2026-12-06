@@ -15,7 +15,7 @@ final readonly class CurrentToken
      * The fields, as the contract names them.
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  Reference  $person  The person it stands for.
+     * @param  PersonReference  $person  The person it stands for.
      * @param  string|null  $signInAddress  The address they sign in with; null where they have none.
      * @param  list<string>  $permissionsHeld  The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. For a personal token its person narrowed, only those of the areas it was given, and what only a role gives only where it was given the admin work.
      * @param  string|null  $clientId  The client it was issued to; null for a personal token.
@@ -31,14 +31,13 @@ final readonly class CurrentToken
      * @param  bool  $schedulesClasses  Whether the person is on the list of instructors of a course that is not retired, so may schedule a class of it, and the member's menu offers Teaching with Schedule a class. Worked out when asked.
      * @param  bool  $onFamilyAccount  Whether the person is on a family account now, as its payer or one of its people, so the member's menu offers Family account. Worked out when asked.
      * @param  bool  $member  Whether the person holds a membership in good standing or in grace now, so the member's menu offers Teaching to them (POR-12). The person's own standing, whatever the token's scope. Worked out when asked.
-     * @param  bool  $hasPhoto  Whether the person has a picture, the photo they gave or their Gravatar, the one readPersonPhoto gives them, so the header shows it. As the person's own read gives it to them. Worked out when asked.
-     * @param  \DateTimeImmutable|null  $photoKeptAt  When the picture on file now was kept, so an address of it changes when it does; null where they have none. As the person's own read gives it to them. Worked out when asked.
+     * @param  string|null  $photoUrl  The address of the person's picture, the photo they gave or their Gravatar, so the header shows it: readPersonPhoto for them on this server, whose query changes when the picture does, so a changed picture is a new address; null where they have none. As the person's own read gives it to them. Worked out when asked.
      * @param  list<CurrentTokenInclude|string>|null  $includable
      * @param  list<CurrentTokenInclude|string>|null  $includeWaiting
      */
     public function __construct(
         public string $etag,
-        public Reference $person,
+        public PersonReference $person,
         public ?string $signInAddress,
         public array $permissionsHeld,
         public ?string $clientId,
@@ -54,8 +53,7 @@ final readonly class CurrentToken
         public bool $schedulesClasses,
         public bool $onFamilyAccount,
         public bool $member,
-        public bool $hasPhoto,
-        public ?\DateTimeImmutable $photoKeptAt,
+        public ?string $photoUrl,
         public ?CurrentTokenIncluded $included,
         public ?array $includable,
         public ?array $includeWaiting,
@@ -72,7 +70,7 @@ final readonly class CurrentToken
     {
         return new self(
             etag: Decode::asString(Decode::field($data, 'etag')),
-            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             signInAddress: (Decode::field($data, 'signInAddress')) === null ? null : Decode::asString(Decode::field($data, 'signInAddress')),
             permissionsHeld: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissionsHeld'))),
             clientId: (Decode::field($data, 'clientId')) === null ? null : Decode::asString(Decode::field($data, 'clientId')),
@@ -88,8 +86,7 @@ final readonly class CurrentToken
             schedulesClasses: Decode::asBool(Decode::field($data, 'schedulesClasses')),
             onFamilyAccount: Decode::asBool(Decode::field($data, 'onFamilyAccount')),
             member: Decode::asBool(Decode::field($data, 'member')),
-            hasPhoto: Decode::asBool(Decode::field($data, 'hasPhoto')),
-            photoKeptAt: (Decode::field($data, 'photoKeptAt')) === null ? null : Decode::asMoment(Decode::field($data, 'photoKeptAt')),
+            photoUrl: (Decode::field($data, 'photoUrl')) === null ? null : Decode::asString(Decode::field($data, 'photoUrl')),
             included: ($data['included'] ?? null) === null ? null : CurrentTokenIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
             includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): CurrentTokenInclude|string => Decode::caseOrValue(CurrentTokenInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
             includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): CurrentTokenInclude|string => Decode::caseOrValue(CurrentTokenInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
@@ -121,8 +118,7 @@ final readonly class CurrentToken
         $fields['schedulesClasses'] = $this->schedulesClasses;
         $fields['onFamilyAccount'] = $this->onFamilyAccount;
         $fields['member'] = $this->member;
-        $fields['hasPhoto'] = $this->hasPhoto;
-        $fields['photoKeptAt'] = $this->photoKeptAt === null ? null : Decode::moment($this->photoKeptAt);
+        $fields['photoUrl'] = $this->photoUrl;
         $fields['included'] = $this->included === null ? null : $this->included->toArray();
         $fields['includable'] = $this->includable === null ? null : array_map(static fn (CurrentTokenInclude|string $item): string => ($item instanceof CurrentTokenInclude ? $item->value : $item), $this->includable);
         $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (CurrentTokenInclude|string $item): string => ($item instanceof CurrentTokenInclude ? $item->value : $item), $this->includeWaiting);

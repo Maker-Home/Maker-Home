@@ -21,7 +21,7 @@ final readonly class ItemUnit
      * @param  string  $location  Where it is.
      * @param  UnitState|string  $state  Where it stands today: paid, overdue or to be cleared as its holding stands; offered, kept for a live offer of the item's waitlist, the first free units in the list's order one for each offer, since an offer names no unit; free; or out of use, once retired.
      * @param  string|null  $clearBy  The day it is to be cleared by: its item's days to clear after the first day its holding stood expired or ended. Null unless it is to be cleared.
-     * @param  Reference|null  $holder  Who holds it; null where nobody does, or the caller may not read the holding that holds it.
+     * @param  PersonReference|null  $holder  Who holds it; null where nobody does, or the caller may not read the holding that holds it.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired; null while it is in use.
      * @param  \DateTimeImmutable  $createdAt  When it was added.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
@@ -34,7 +34,7 @@ final readonly class ItemUnit
         public string $location,
         public UnitState|string $state,
         public ?string $clearBy,
-        public ?Reference $holder,
+        public ?PersonReference $holder,
         public ?\DateTimeImmutable $retiredAt,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
@@ -57,7 +57,7 @@ final readonly class ItemUnit
             location: Decode::asString(Decode::field($data, 'location')),
             state: Decode::caseOrValue(UnitState::class, Decode::asString(Decode::field($data, 'state'))),
             clearBy: (Decode::field($data, 'clearBy')) === null ? null : Decode::asString(Decode::field($data, 'clearBy')),
-            holder: (Decode::field($data, 'holder')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'holder'))),
+            holder: (Decode::field($data, 'holder')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'holder'))),
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),

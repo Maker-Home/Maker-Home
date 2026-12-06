@@ -268,7 +268,7 @@ final class TeachingScanTest extends PortalTestCase
         return C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
             'priceFor' => 'member',
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => $mayTake, 'maySubmitAttendance' => $mayTake, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
-            'instructors' => [['id' => A::id('signedIn'), 'etag' => '"r9315c6a02b97ebfaf3bc3093325b4806"', 'name' => 'Sample Member', 'hasPhoto' => false]],
+            'instructors' => [['id' => A::id('signedIn'), 'etag' => '"r9315c6a02b97ebfaf3bc3093325b4806"', 'name' => 'Sample Member', 'photoUrl' => null]],
         ]);
     }
 
@@ -284,7 +284,7 @@ final class TeachingScanTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('amy'),
             'etag' => '"r539e0eed3b0dc2ae0a61e82f3c9cf078"', 'person' => ['id' => A::id('amyP'), 'etag' => '"rd4f1225665b262314df3f0c00415d75a"', 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
         ]]));
         $this->api->answer('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
     }

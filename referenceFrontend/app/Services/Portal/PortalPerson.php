@@ -13,7 +13,7 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreementList;
 use App\ApiClient\PersonInclude;
-use App\ApiClient\Reference;
+use App\ApiClient\PersonReference;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Contracts\PooledReader;
@@ -275,7 +275,7 @@ final class PortalPerson implements PooledReader
     /**
      * The children the person is a guardian of, as their own record names them (PRM-15, W-87).
      *
-     * @return list<Reference> None when the record names none, or could not be read.
+     * @return list<PersonReference> None when the record names none, or could not be read.
      */
     public function children(): array
     {

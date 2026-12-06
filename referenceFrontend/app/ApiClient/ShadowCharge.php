@@ -17,7 +17,7 @@ final readonly class ShadowCharge
      * @param  string|null  $id  The shadow charge; null for a renewal invoice nothing here expected.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $onDay  The day the term fell due here, `Y-m-d`; for a renewal invoice nothing here expected, the day the source raised it.
-     * @param  Reference  $payer  Who pays.
+     * @param  PersonReference  $payer  Who pays.
      * @param  string|null  $membershipId  The membership; null for a renewal invoice nothing here expected, which names none.
      * @param  ShadowChargeExpected|null  $expected  What this system would have charged; null for a renewal invoice nothing here expected.
      * @param  ShadowChargeCharged|null  $charged  The source's renewal invoice paired with it; null while there is none.
@@ -27,7 +27,7 @@ final readonly class ShadowCharge
         public ?string $id,
         public string $etag,
         public string $onDay,
-        public Reference $payer,
+        public PersonReference $payer,
         public ?string $membershipId,
         public ?ShadowChargeExpected $expected,
         public ?ShadowChargeCharged $charged,
@@ -47,7 +47,7 @@ final readonly class ShadowCharge
             id: (Decode::field($data, 'id')) === null ? null : Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             onDay: Decode::asString(Decode::field($data, 'onDay')),
-            payer: Reference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            payer: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             membershipId: (Decode::field($data, 'membershipId')) === null ? null : Decode::asString(Decode::field($data, 'membershipId')),
             expected: (Decode::field($data, 'expected')) === null ? null : ShadowChargeExpected::fromArray(Decode::asObject(Decode::field($data, 'expected'))),
             charged: (Decode::field($data, 'charged')) === null ? null : ShadowChargeCharged::fromArray(Decode::asObject(Decode::field($data, 'charged'))),

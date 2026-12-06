@@ -40,7 +40,7 @@
                             <x-table :label="'Pay waiting for '.$group['event']->name" :headings="['Instructor', 'Worked from', 'Amount', 'Type', 'Actions']" actions>
                                 @foreach ($group['lines'] as $line)
                                     <tr id="earning-{{ $line->id }}" data-testid="waitingRow">
-                                        <td><x-person-link :id="$line->instructor->id" :name="$line->instructor->name" data-testid="instructor" /></td>
+                                        <td><x-person-link :person="$line->instructor" data-testid="instructor" /></td>
                                         <td data-testid="workedFrom">{{ EarningWords::workedFrom($line) }}</td>
                                         <td data-testid="earningAmount">{{ EarningWords::amount($line) }}</td>
                                         <td data-testid="earningType">{{ EarningWords::type($line, $read) }}</td>

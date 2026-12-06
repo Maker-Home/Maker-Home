@@ -34,7 +34,7 @@
                 <x-status tone="success" data-testid="glanceStatus">Received</x-status>
             @endif
             <p class="mh-record-aside__figure" data-testid="glanceFigure">{{ MoneyWords::money($payment->amount) }}</p>
-            <p class="text-secondary mb-0" data-testid="glanceUnder">{{ MoneyWords::method($payment->method) }} · {{ MembershipWords::day($payment->receivedOn) }} · <x-person-link :id="$payment->payer->id" :name="$payment->payer->name" data-testid="payer" /></p>
+            <p class="text-secondary mb-0" data-testid="glanceUnder">{{ MoneyWords::method($payment->method) }} · {{ MembershipWords::day($payment->receivedOn) }} · <x-person-link :person="$payment->payer" plain data-testid="payer" /></p>
         </x-card>
         <x-card title="Summary" id="paymentGlanceSummaryTitle" part="paymentGlanceSummary" testid="glanceSummary" :level="2">
             <dl class="mb-0">

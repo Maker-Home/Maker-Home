@@ -16,12 +16,12 @@ final readonly class MailingListMember
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $address  The email address, in lower case.
-     * @param  Reference|null  $person  The person a computed list gave it for; null for a subscription, which is kept by its address alone. The person is a reference, given as every reference to a person is (SEC-10).
+     * @param  PersonReference|null  $person  The person a computed list gave it for; null for a subscription, which is kept by its address alone. The person is a reference, given as every reference to a person is (SEC-10).
      */
     public function __construct(
         public string $etag,
         public string $address,
-        public ?Reference $person,
+        public ?PersonReference $person,
     ) {}
 
     /**
@@ -36,7 +36,7 @@ final readonly class MailingListMember
         return new self(
             etag: Decode::asString(Decode::field($data, 'etag')),
             address: Decode::asString(Decode::field($data, 'address')),
-            person: (Decode::field($data, 'person')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: (Decode::field($data, 'person')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
         );
     }
 

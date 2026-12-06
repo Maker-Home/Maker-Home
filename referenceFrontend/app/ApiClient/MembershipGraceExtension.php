@@ -17,14 +17,14 @@ final readonly class MembershipGraceExtension
      * @param  string  $until  The last day of grace, in the organization's time zone: the membership stands in grace through it, or through the plan's own grace where that runs later.
      * @param  string  $reason  Why, as the admin wrote it.
      * @param  \DateTimeImmutable  $extendedAt  When it was extended.
-     * @param  Reference|null  $extendedBy  The admin who extended it; null where an integration key did, and left out where the caller may not see the admin's name.
+     * @param  PersonReference|null  $extendedBy  The admin who extended it; null where an integration key did, and left out where the caller may not see the admin's name.
      * @param  Reference|null  $extendedByIntegrationKey  The integration key that extended it, where a key did; null where a person did.
      */
     public function __construct(
         public string $until,
         public string $reason,
         public \DateTimeImmutable $extendedAt,
-        public ?Reference $extendedBy,
+        public ?PersonReference $extendedBy,
         public ?Reference $extendedByIntegrationKey,
     ) {}
 
@@ -41,7 +41,7 @@ final readonly class MembershipGraceExtension
             until: Decode::asString(Decode::field($data, 'until')),
             reason: Decode::asString(Decode::field($data, 'reason')),
             extendedAt: Decode::asMoment(Decode::field($data, 'extendedAt')),
-            extendedBy: ($data['extendedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['extendedBy'] ?? null)),
+            extendedBy: ($data['extendedBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['extendedBy'] ?? null)),
             extendedByIntegrationKey: ($data['extendedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['extendedByIntegrationKey'] ?? null)),
         );
     }

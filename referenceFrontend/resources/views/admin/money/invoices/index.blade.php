@@ -45,7 +45,7 @@
                     @foreach ($invoices->items as $invoice)
                         <tr data-testid="invoiceRow">
                             <td><a href="{{ route('admin.invoices.show', ['invoiceId' => $invoice->id, ...$bar->from]) }}" data-testid="invoiceLink">{{ $invoice->reference }}</a></td>
-                            <td>{{ $invoice->payer->name }}</td>
+                            <td><x-person-link :person="$invoice->payer" /></td>
                             <td>{{ MoneyWords::invoiceType($invoice->type) }}</td>
                             <td>{{ MembershipWords::day($invoice->dueOn) }}</td>
                             <td data-testid="invoiceTotal">{{ MoneyWords::money($invoice->total) }}</td>

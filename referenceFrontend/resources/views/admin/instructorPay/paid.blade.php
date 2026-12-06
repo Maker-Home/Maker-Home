@@ -33,7 +33,7 @@
                     <x-table label="Payments to instructors" :headings="['Instructor', 'Date paid', 'Method', 'Reference', 'Amount', 'Actions']" actions>
                         @foreach ($listed->items as $payment)
                             <tr id="payment-{{ $payment->id }}" data-testid="paidRow">
-                                <td><a href="{{ route('admin.instructorPay.paid', [ShowInstructorPayments::INSTRUCTOR => $payment->instructor->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}" data-testid="paidInstructor">{{ $payment->instructor->name }}</a></td>
+                                <td><x-person-link :person="$payment->instructor" :href="route('admin.instructorPay.paid', [ShowInstructorPayments::INSTRUCTOR => $payment->instructor->id])" :data-mh-target="\App\Support\Admin\Lists\ListBar::TARGET" data-testid="paidInstructor" /></td>
                                 <td>
                                     <a href="{{ route('admin.instructorPay.payments.show', ['instructorPaymentId' => $payment->id]) }}" data-mh-modal data-mh-target="paidList" data-testid="paidOn">{{ MembershipWords::day($payment->paidOn) }}</a>
                                     @if ($payment->void !== null)

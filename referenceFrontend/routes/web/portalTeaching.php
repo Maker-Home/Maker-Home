@@ -4,7 +4,7 @@
  * Teaching, on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11), which the page of classes
  * holds (routes/web/portalClasses.php, POR-8): `GET /portal/teaching`
  * answers 301 to it. Under it stand which roster to open, which Roster in the home's Utilities card asks
- * (POR-22), a class's roster at one meeting, the photo of a person on it, a person's sheet that More
+ * (POR-22), a class's roster at one meeting (its photos are App\Http\Controllers\Photos\ShowPhoto), a person's sheet that More
  * on their row opens, each mark of the roster with its Undo, the form that names the certifications a person
  * earned, a code scanned, Add a walk-in and Close of its code (EVT-40), a signature request for a person
  * waiting to sign and Close of its code (AGR-6), Start class, End class, and Submit attendance. Each mark and each press comes back to the roster at the meeting it was made at,
@@ -69,7 +69,6 @@ use App\Http\Controllers\Portal\Teaching\ShowMarkNotCompleted;
 use App\Http\Controllers\Portal\Teaching\ShowOfferToTeach;
 use App\Http\Controllers\Portal\Teaching\ShowRosterChooser;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPerson;
-use App\Http\Controllers\Portal\Teaching\ShowRosterPhoto;
 use App\Http\Controllers\Portal\Teaching\ShowScheduleClass;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingMessages;
@@ -132,7 +131,6 @@ Route::prefix('portal/teaching')->middleware([RequireSignIn::ALIAS, BackToRoster
     Route::get('/roster', ShowRosterChooser::class)->name('.roster');
     Route::get('/{eventId}', ShowTeachingCard::class)->where($event)->name('.class');
     Route::get('/{eventId}/meetings/{meetingId}', ShowTeachingCard::class)->where($meeting)->name('.meeting');
-    Route::get('/{eventId}/registrations/{eventRegistrationId}/photo', ShowRosterPhoto::class)->where([...$event, 'eventRegistrationId' => $id])->name('.photo');
     Route::get($person, ShowRosterPerson::class)->where($registration)->name('.person');
     Route::post($person.'/checkIn', CheckIn::class)->where($registration)->name('.checkIn');
     Route::patch($person.'/checkIns/{eventCheckInId}', ChangeCheckIn::class)->where($checkIn)->name('.checkIns');

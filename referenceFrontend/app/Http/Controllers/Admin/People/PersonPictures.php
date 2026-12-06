@@ -61,7 +61,7 @@ final readonly class PersonPictures
      */
     public function askPhoto(Person $person): ?PendingCall
     {
-        return $person->hasPhoto === true ? $this->pool->readPersonPhoto($person->id) : null;
+        return $person->photoUrl !== null ? $this->pool->readPersonPhoto($person->id) : null;
     }
 
     /**

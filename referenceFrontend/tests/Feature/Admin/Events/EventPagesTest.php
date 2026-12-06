@@ -122,7 +122,7 @@ final class EventPagesTest extends EventsScreenTestCase
             'listings' => [['publisher' => ['id' => A::id('board'), 'etag' => '"rb36997a1d236dcfbb4361d66a41384ec"', 'name' => 'Sample board'], 'posted' => true, 'status' => 'posted', 'due' => null, 'address' => null, 'postedAt' => null, 'postedByIntegrationKey' => null, 'failure' => null, 'prepared' => null]],
         ], [
             'registeredCount' => 4, 'registeredGuestCount' => 1, 'seats' => ['limit' => 6, 'left' => 2, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
-            'instructors' => [['id' => A::id('avery'), 'etag' => '"rc5312c879eaa508e533084fd7dc0ab1d"', 'name' => 'Avery Example', 'hasPhoto' => false]],
+            'instructors' => [['id' => A::id('avery'), 'etag' => '"rc5312c879eaa508e533084fd7dc0ab1d"', 'name' => 'Avery Example', 'photoUrl' => null]],
             'agreements' => [['documentId' => A::id('rules'), 'versionNumber' => 1, 'title' => 'Shop rules']],
         ]));
 

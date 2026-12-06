@@ -211,7 +211,7 @@ final class EventPageTest extends PortalTestCase
 
     public function test_a_class_with_one_instructor_names_them_as_a_fact_that_is_no_link(): void
     {
-        $this->scriptEvent(['instructors' => [['id' => A::id('avery'), 'etag' => '"rf4476588f3e67d276e966f3bf88b6570"', 'name' => 'Avery Example', 'hasPhoto' => false]]]);
+        $this->scriptEvent(['instructors' => [['id' => A::id('avery'), 'etag' => '"rf4476588f3e67d276e966f3bf88b6570"', 'name' => 'Avery Example', 'photoUrl' => null]]]);
         $one = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventFacts');
         $this->assertMatchesRegularExpression('#Location</dt>.*Instructor</dt>\s*<dd class="mh-fact__value">\s*<span class="mh-fact__line mh-instructor" data-testid="eventInstructor">\s*<span>Avery Example</span>#s', $one);
         $this->assertStringNotContainsString('<a ', $one);
@@ -228,13 +228,13 @@ final class EventPageTest extends PortalTestCase
     public function test_a_class_with_several_instructors_names_each_in_the_order_answered_with_the_photo_each_gave_to_a_member_signed_in(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['priceFor' => 'member', 'instructors' => [['id' => A::id('blake'), 'etag' => '"rc5ac0e12db84d3db7672d27d29737f76"', 'name' => 'Blake Example', 'hasPhoto' => true], ['id' => A::id('avery'), 'etag' => '"rf4476588f3e67d276e966f3bf88b6570"', 'name' => 'Avery Example', 'hasPhoto' => false]]]);
+        $this->scriptEvent(['priceFor' => 'member', 'instructors' => [['id' => A::id('blake'), 'etag' => '"rc5ac0e12db84d3db7672d27d29737f76"', 'name' => 'Blake Example', 'photoUrl' => 'https://server.example.org/api/v1/events/'.A::id('event').'/instructors/'.A::id('blake').'/photo?v=0123456789abcdef'], ['id' => A::id('avery'), 'etag' => '"rf4476588f3e67d276e966f3bf88b6570"', 'name' => 'Avery Example', 'photoUrl' => null]]]);
 
         $response = $this->get($this->path());
         self::assertPortalPage($response);
         $facts = self::part((string) $response->getContent(), 'eventFacts');
 
-        $photo = '/events/'.$this->eventId.'/instructors/'.A::id('blake').'/photo';
+        $photo = '/photos/events/'.$this->eventId.'/instructors/'.A::id('blake').'/photo?v=0123456789abcdef';
         $this->assertMatchesRegularExpression('#Instructors</dt>\s*<dd class="mh-fact__value">\s*'
             .'<span class="mh-fact__line mh-instructor" data-testid="eventInstructor">\s*<img class="mh-instructor__photo" src="'.preg_quote($photo, '#').'" alt="" loading="lazy">\s*<span>Blake Example</span>\s*</span>\s*'
             .'<span class="mh-fact__line mh-instructor" data-testid="eventInstructor">\s*<span>Avery Example</span>\s*</span>#', $facts);

@@ -83,7 +83,7 @@
                 <x-facts class="mb-3" testid="blockFacts">
                     <div class="mh-fact">
                         <dt class="mh-fact__label">Person</dt>
-                        <dd class="mh-fact__value"><x-person-link :id="$block->person->id" :name="$block->person->name" data-testid="blockPerson" /></dd>
+                        <dd class="mh-fact__value"><x-person-link :person="$block->person" data-testid="blockPerson" /></dd>
                     </div>
                     <x-facts.fact label="No-shows" :value="(string) ($block->noShowCount ?? '—')" />
                     <x-facts.fact label="Status" :value="NoShowWords::status($block->status)" />

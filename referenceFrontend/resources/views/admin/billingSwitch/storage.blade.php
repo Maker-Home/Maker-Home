@@ -47,7 +47,7 @@
                         @foreach ($holdings->items as $row)
                             @php($form = SwitchStorageBiller::form($row->id))
                             <tr id="storage-{{ $row->id }}" data-testid="storageRow">
-                                <td data-testid="storageHolder">{{ $row->holder->name }}</td>
+                                <td data-testid="storageHolder"><x-person-link :person="$row->holder" /></td>
                                 <td>{{ $row->item->name }}</td>
                                 <td>{{ $row->unit === null ? 'None' : $row->unit->number.', '.$row->unit->location }}</td>
                                 <td data-testid="storagePaidThrough">{{ MembershipWords::day($row->paidThrough, 'None') }}</td>

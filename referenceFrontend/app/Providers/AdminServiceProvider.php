@@ -73,7 +73,7 @@ final class AdminServiceProvider extends ServiceProvider
                 'showsSwitch' => $person->holdsRolePermission(),
                 'accountName' => $person->name(),
                 'accountAddress' => $person->signInAddress(),
-                'accountPhoto' => $person->photoVersion(),
+                'accountPhoto' => $person->photo(),
             ]);
         });
     }

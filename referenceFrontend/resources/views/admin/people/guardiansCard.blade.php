@@ -22,7 +22,7 @@
                 <ul class="list-unstyled">
                     @foreach ($person->guardians as $guardian)
                         <li class="d-flex flex-wrap align-items-center gap-2 mb-2" data-testid="guardian">
-                            @if ($currentPerson->mayOpenPerson($guardian->id))<a href="{{ route('admin.people.show', ['personId' => $guardian->id]) }}">{{ $guardian->name }}</a>@else<span>{{ $guardian->name }}</span>@endif
+                            <x-person-link :id="$guardian->id" :name="$guardian->name" :href="$currentPerson->mayOpenPerson($guardian->id) ? route('admin.people.show', ['personId' => $guardian->id]) : false" />
                             @if ($guardian->email !== null)
                                 <span class="text-secondary" data-testid="guardianEmail">{{ $guardian->email }}</span>
                             @endif
@@ -46,7 +46,7 @@
                 <h3 class="h4">Guardian of</h3>
                 <ul class="mb-0">
                     @foreach ($person->guardianOf as $child)
-                        <li>@if ($currentPerson->mayOpenPerson($child->id))<a href="{{ route('admin.people.show', ['personId' => $child->id]) }}">{{ $child->name }}</a>@else{{ $child->name }}@endif</li>
+                        <li><x-person-link :person="$child" :href="$currentPerson->mayOpenPerson($child->id) ? route('admin.people.show', ['personId' => $child->id]) : false" /></li>
                     @endforeach
                 </ul>
             @endif

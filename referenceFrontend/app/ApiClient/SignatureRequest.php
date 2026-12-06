@@ -27,7 +27,7 @@ final readonly class SignatureRequest
      * @param  string|null  $secret  A code's secret, 256 random bits, which with its id is the credential the person signs with: given only by the press that made it, and left out of every other answer.
      * @param  string|null  $eventCheckInId  The check-in that waits to sign; null for a request made for a person.
      * @param  SignatureRequestDelivery|string|null  $delivery  How it reaches the person.
-     * @param  Reference|null  $createdBy  The instructor or admin who made it; null to a caller not signed in.
+     * @param  PersonReference|null  $createdBy  The instructor or admin who made it; null to a caller not signed in.
      * @param  \DateTimeImmutable|null  $createdAt  When it was made.
      * @param  string|null  $addressHint  The address an email went to, in part, as `s•••@g•••.com`; null for a code.
      * @param  bool|null  $addressTyped  Whether the sender typed the address an email went to; false for a code.
@@ -48,7 +48,7 @@ final readonly class SignatureRequest
         public ?string $secret,
         public ?string $eventCheckInId,
         public SignatureRequestDelivery|string|null $delivery,
-        public ?Reference $createdBy,
+        public ?PersonReference $createdBy,
         public ?\DateTimeImmutable $createdAt,
         public ?string $addressHint,
         public ?bool $addressTyped,
@@ -79,7 +79,7 @@ final readonly class SignatureRequest
             secret: ($data['secret'] ?? null) === null ? null : Decode::asString($data['secret'] ?? null),
             eventCheckInId: ($data['eventCheckInId'] ?? null) === null ? null : Decode::asString($data['eventCheckInId'] ?? null),
             delivery: ($data['delivery'] ?? null) === null ? null : Decode::caseOrValue(SignatureRequestDelivery::class, Decode::asString($data['delivery'] ?? null)),
-            createdBy: ($data['createdBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['createdBy'] ?? null)),
+            createdBy: ($data['createdBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['createdBy'] ?? null)),
             createdAt: ($data['createdAt'] ?? null) === null ? null : Decode::asMoment($data['createdAt'] ?? null),
             addressHint: ($data['addressHint'] ?? null) === null ? null : Decode::asString($data['addressHint'] ?? null),
             addressTyped: ($data['addressTyped'] ?? null) === null ? null : Decode::asBool($data['addressTyped'] ?? null),

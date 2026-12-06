@@ -21,7 +21,7 @@ final readonly class HardwareRelease
      * @param  int  $sizeBytes  The program's size, in bytes.
      * @param  string  $sha256  The SHA-256 of the program, in lower-case hex.
      * @param  \DateTimeImmutable  $createdAt  When it was uploaded.
-     * @param  Reference|null  $uploadedBy  Who uploaded it; null where an integration key did, they are gone, or the caller is not signed in.
+     * @param  PersonReference|null  $uploadedBy  Who uploaded it; null where an integration key did, they are gone, or the caller is not signed in.
      * @param  bool  $inUse  Whether some piece of hardware of its type that is not retired states that it runs this version now. Derived.
      * @param  Reference|null  $uploadedByIntegrationKey  The integration key that uploaded it, where a key did; null where a person did.
      */
@@ -33,7 +33,7 @@ final readonly class HardwareRelease
         public int $sizeBytes,
         public string $sha256,
         public \DateTimeImmutable $createdAt,
-        public ?Reference $uploadedBy,
+        public ?PersonReference $uploadedBy,
         public bool $inUse,
         public ?Reference $uploadedByIntegrationKey,
     ) {}
@@ -55,7 +55,7 @@ final readonly class HardwareRelease
             sizeBytes: Decode::asInt(Decode::field($data, 'sizeBytes')),
             sha256: Decode::asString(Decode::field($data, 'sha256')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
-            uploadedBy: (Decode::field($data, 'uploadedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'uploadedBy'))),
+            uploadedBy: (Decode::field($data, 'uploadedBy')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'uploadedBy'))),
             inUse: Decode::asBool(Decode::field($data, 'inUse')),
             uploadedByIntegrationKey: ($data['uploadedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['uploadedByIntegrationKey'] ?? null)),
         );

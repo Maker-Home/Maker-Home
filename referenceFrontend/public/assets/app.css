@@ -6385,3 +6385,22 @@ body.mh-devbar-on .mh-up {
     color: inherit;
     text-decoration: none;
 }
+
+/* A person beside their name (<x-person-link>): their picture, or their initials, in the kit's round avatar. */
+.mh-person {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    vertical-align: middle;
+}
+
+.mh-person > .avatar {
+    margin-inline-end: 0;
+}
+
+img.avatar {
+    object-fit: cover;
+    /* White in both themes: a picture with a clear background is made to be seen on white. */
+    background: #fff;
+}

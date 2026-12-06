@@ -62,7 +62,7 @@
                             <td><x-moment :at="$record->checkedAt" /></td>
                             <td data-testid="accessRecordPerson">
                                 @if ($record->person !== null)
-                                    <a href="{{ route('admin.accessRecords', ['personId' => $record->person->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">{{ $record->person->name }}</a>
+                                    <x-person-link :person="$record->person" :href="route('admin.accessRecords', ['personId' => $record->person->id])" :data-mh-target="\App\Support\Admin\Lists\ListBar::TARGET" />
                                 @else
                                     <span class="text-secondary">—</span>
                                 @endif
@@ -80,7 +80,7 @@
                                 @if ($unlocked)
                                     @php([$before, $after] = AccessRecordWords::unlockAnswer($record->event !== null, $record->unlockedBy !== null || $record->unlockedByIntegrationKey !== null, $record->unlockedUntil, $zone))
                                     <x-status tone="warning" data-testid="accessRecordUnlock">{{ AccessRecordWords::action($record->action) }}</x-status>
-                                    <span data-testid="accessRecordUnlockAnswer">{{ $before }}@if ($record->event !== null)<a href="{{ route('admin.events.show', ['eventId' => $record->event->id]) }}">{{ $record->event->name }}</a>@elseif ($record->unlockedBy !== null)<x-person-link :id="$record->unlockedBy->id" :name="$record->unlockedBy->name" />@elseif ($record->unlockedByIntegrationKey !== null){{ $record->unlockedByIntegrationKey->name }}@endif{{ $after }}</span>
+                                    <span data-testid="accessRecordUnlockAnswer">{{ $before }}@if ($record->event !== null)<a href="{{ route('admin.events.show', ['eventId' => $record->event->id]) }}">{{ $record->event->name }}</a>@elseif ($record->unlockedBy !== null)<x-person-link :person="$record->unlockedBy" plain />@elseif ($record->unlockedByIntegrationKey !== null){{ $record->unlockedByIntegrationKey->name }}@endif{{ $after }}</span>
                                 @elseif ($record->allowed)
                                     <x-status tone="success">Allowed</x-status>
                                 @elseif ($record->reason === \App\ApiClient\AccessReason::SessionEnded)

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 )
 
@@ -50,18 +51,49 @@ func (c *Client) Logo(ctx context.Context, id string) (Picture, error) {
 	return c.picture(ctx, pathLogos, id)
 }
 
-// PresencePhoto reads the photo the roster shows of a person by its id, readPresencePhoto.
-func (c *Client) PresencePhoto(ctx context.Context, id string) (Picture, error) {
-	return c.picture(ctx, pathPhotos, id)
+// PresencePhoto reads the photo the roster shows of a person at the address the roster gave,
+// readPresencePhoto. Only an address of the server's own photos is read, so the key is never sent anywhere
+// else.
+func (c *Client) PresencePhoto(ctx context.Context, address string) (Picture, error) {
+	if _, ok := c.photoID(address); !ok {
+		return Picture{}, fmt.Errorf("the address %q is not one of the server's photos", address)
+	}
+	return c.fetch(ctx, pathPhotos, address)
 }
 
-// picture reads one picture by its id under a path. Its type is sniffed from its bytes, never taken from
-// the answer, and a picture of any other type than the page shows is refused.
+// photoID is the id of the photo's file an address of readPresencePhoto names, and whether the address is
+// one: this display's server (SameServer), the operation's path, and an id, with nothing after it but a query.
+func (c *Client) photoID(address string) (string, bool) {
+	parsed, err := url.Parse(address)
+	if err != nil || parsed.User != nil || parsed.Fragment != "" {
+		return "", false
+	}
+	// The scheme, host and port are compared with each scheme's default port filled in on both sides, so
+	// https://server.example and https://server.example:443 are one server.
+	server, err := url.Parse(c.server)
+	if err != nil || !SameServer(address, c.server) {
+		return "", false
+	}
+	id, found := strings.CutPrefix(parsed.EscapedPath(), strings.TrimRight(server.EscapedPath(), "/")+pathPhotos)
+	if !found || !isID(id) {
+		return "", false
+	}
+	return id, true
+}
+
+// picture reads one picture by its id under a path.
 func (c *Client) picture(ctx context.Context, path, id string) (Picture, error) {
 	if !isID(id) {
 		return Picture{}, fmt.Errorf("the picture's id %q is not an id", id)
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, c.server+path+id, nil)
+	return c.fetch(ctx, path, c.server+path+id)
+}
+
+// fetch reads one picture at an address on the server, path naming it in an error. Its type is sniffed
+// from its bytes, never taken from the answer, and a picture of any other type than the page shows is
+// refused.
+func (c *Client) fetch(ctx context.Context, path, address string) (Picture, error) {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
 		return Picture{}, fmt.Errorf("making the request for %s: %w", path, err)
 	}

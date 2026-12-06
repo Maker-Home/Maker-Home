@@ -8,7 +8,7 @@ use App\ApiClient\AddGuardianRequest;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CreatePersonRequest;
 use App\ApiClient\Omitted;
-use App\ApiClient\Reference;
+use App\ApiClient\PersonReference;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
 use App\Services\Admin\AdminFeedback;
@@ -111,7 +111,7 @@ final readonly class CreatePerson
 
             return $this->outcome->refused($request, $made, 'createPerson', self::FORM, $form);
         }
-        $this->outcome->keep(self::LOOKS_LIKE, array_map(static fn (Reference $person): array => $person->toArray(), $made->possibleDuplicates));
+        $this->outcome->keep(self::LOOKS_LIKE, array_map(static fn (PersonReference $person): array => $person->toArray(), $made->possibleDuplicates));
         $personId = $made->person->id;
         $page = $this->pages->person($personId);
         $created = 'Created. '.$made->person->displayName.' is on the roll.';

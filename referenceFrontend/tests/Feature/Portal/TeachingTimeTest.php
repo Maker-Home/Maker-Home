@@ -65,7 +65,7 @@ final class TeachingTimeTest extends PortalTestCase
             'etag' => '"r502ef5f692655682e655f5aeb538d443"',
             'priceFor' => 'member',
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
-            'instructors' => [['id' => $this->personId, 'etag' => '"r48be27a9c9dc1bc0380033915771ab70"', 'name' => 'Sample Member', 'hasPhoto' => false]],
+            'instructors' => [['id' => $this->personId, 'etag' => '"r48be27a9c9dc1bc0380033915771ab70"', 'name' => 'Sample Member', 'photoUrl' => null]],
             'registeredCount' => 0,
         ], $meetings);
         $id = A::id(self::CLASS_WORD);

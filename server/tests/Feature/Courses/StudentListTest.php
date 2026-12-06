@@ -83,7 +83,7 @@ final class StudentListTest extends StudentsTestCase
 
         $this->assertCount(1, $items);
         $this->assertIsArray($items[0]);
-        $this->assertEqualsCanonicalizing(['id', 'etag', 'displayName', 'hasPhoto', 'photoKeptAt'], array_keys($items[0]));
+        $this->assertEqualsCanonicalizing(['id', 'etag', 'displayName', 'photoUrl'], array_keys($items[0]));
     }
 
     public function test_who_completed_the_course_is_refused_without_holding_view_and_given_with_the_course_limited_holding(): void

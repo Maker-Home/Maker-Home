@@ -39,7 +39,7 @@
                         <ul class="list-group list-group-flush">
                             @foreach ($found->items as $person)
                                 <li class="list-group-item" data-testid="foundPerson">
-                                    <a href="{{ $links[$person->id] }}" data-mh-person-pick data-field="{{ $field }}" data-id="{{ $person->id }}" data-name="{{ $person->displayName }}" data-testid="pickPerson">{{ $person->displayName }}</a>
+                                    <x-person-link :id="$person->id" :name="$person->displayName" :photo-url="$person->photoUrl" size="md" :href="$links[$person->id]" data-mh-person-pick :data-field="$field" :data-id="$person->id" :data-name="$person->displayName" data-testid="pickPerson" />
                                     @if (is_string($person->email))
                                         <span class="text-secondary d-block">{{ $person->email }}</span>
                                     @endif

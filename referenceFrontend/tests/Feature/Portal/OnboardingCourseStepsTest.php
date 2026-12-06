@@ -8,6 +8,7 @@ use App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use Carbon\CarbonImmutable;
+use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CourseAnswers;
@@ -79,7 +80,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
     private static function student(array $holdings = [], array $settable = self::SETTABLE): array
     {
         return self::personAnswer(self::NEW_MEMBER, [
-            'displayName' => 'Sam', 'privatePhoto' => null, 'hasPhoto' => true, 'standing' => 'good',
+            'displayName' => 'Sam', 'privatePhoto' => null, 'photoUrl' => ContractAnswers::PHOTO_URL, 'standing' => 'good',
             'dateOfBirth' => '2001-04-02',
             'emergencyContact' => ['name' => 'Alex Sample', 'phone' => '+15555550100', 'relationship' => 'Parent'],
             'profileFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'text', 'value' => 'Welding']],
@@ -295,7 +296,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
     public function test_use_this_photo_is_offered_only_where_the_read_names_the_private_photo(): void
     {
         $this->scriptPage(self::GUIDE, [['field' => 'dateOfBirth']]);
-        $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...self::student([], [['field' => 'dateOfBirth']]), 'privatePhoto' => ['takenAt' => $this->now->format(C::MOMENT), 'takenBy' => null]]);
+        $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...self::student([], [['field' => 'dateOfBirth']]), 'privatePhoto' => ['url' => 'https://server.example.org/api/v1/people/Ph0to0000000000000000001/privatePhoto?v=0123456789abcdef', 'takenAt' => $this->now->format(C::MOMENT), 'takenBy' => null]]);
         $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->answerFile('GET', self::PERSON.'/privatePhoto', self::PICTURE, 'image/png', 'private.png');
 

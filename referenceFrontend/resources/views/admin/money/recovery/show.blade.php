@@ -151,7 +151,7 @@
             <x-slot:side>
                 <x-card title="Summary" id="summaryTitle" part="caseSummary" testid="summary" :level="3">
                     <dl class="mb-0">
-                        <dt>Payer</dt><dd><x-person-link :id="$case->payer->id" :name="$case->payer->name" data-testid="payer" /></dd>
+                        <dt>Payer</dt><dd><x-person-link :person="$case->payer" data-testid="payer" /></dd>
                         <dt>For</dt>
                         <dd data-testid="caseFor">
                             @if ($case->type === InvoiceLineType::MembershipTerm)

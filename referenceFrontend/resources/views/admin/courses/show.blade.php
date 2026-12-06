@@ -275,11 +275,7 @@
                                 @php($instructor = $row->person)
                                 <tr data-testid="instructor">
                                     <td>
-                                        @if (isset($instructors['links'][$instructor->id]))
-                                            <a href="{{ $instructors['links'][$instructor->id] }}">{{ $instructor->name }}</a>
-                                        @else
-                                            {{ $instructor->name }}
-                                        @endif
+                                        <x-person-link :person="$instructor" :href="$instructors['links'][$instructor->id] ?? false" />
                                     </td>
                                     <td>
                                         @if ($row->active)

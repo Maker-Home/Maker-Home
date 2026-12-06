@@ -16,8 +16,8 @@ final readonly class Referral
      *
      * @param  string  $id  The referral's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  Reference|null  $referrer  The member whose code was used; null to a caller not signed in.
-     * @param  Reference|null  $referred  The person who joined with the code; null to a caller not signed in.
+     * @param  PersonReference|null  $referrer  The member whose code was used; null to a caller not signed in.
+     * @param  PersonReference|null  $referred  The person who joined with the code; null to a caller not signed in.
      * @param  string  $code  The code as it was used.
      * @param  string  $joinedOn  The day they joined, in the organization's time zone: the day of the referral.
      * @param  ReferralStatus|string  $status  Where it stands now: pending until the new member has stayed long enough and the daily job has settled it, then rewarded, or noReward where their membership lapsed, ended or was refunded first, its first yearly term charged nothing, or it was settled without a reward.
@@ -29,8 +29,8 @@ final readonly class Referral
     public function __construct(
         public string $id,
         public string $etag,
-        public ?Reference $referrer,
-        public ?Reference $referred,
+        public ?PersonReference $referrer,
+        public ?PersonReference $referred,
         public string $code,
         public string $joinedOn,
         public ReferralStatus|string $status,
@@ -52,8 +52,8 @@ final readonly class Referral
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            referrer: (Decode::field($data, 'referrer')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'referrer'))),
-            referred: (Decode::field($data, 'referred')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'referred'))),
+            referrer: (Decode::field($data, 'referrer')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'referrer'))),
+            referred: (Decode::field($data, 'referred')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'referred'))),
             code: Decode::asString(Decode::field($data, 'code')),
             joinedOn: Decode::asString(Decode::field($data, 'joinedOn')),
             status: Decode::caseOrValue(ReferralStatus::class, Decode::asString(Decode::field($data, 'status'))),

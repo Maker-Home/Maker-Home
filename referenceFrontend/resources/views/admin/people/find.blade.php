@@ -56,9 +56,9 @@
                                 <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
                                     <span class="me-auto">
                                         @if ($act === FindNewGuardian::ACT)
-                                            <a href="{{ $links[$other->id] }}" data-mh-person-pick data-field="{{ CreatePerson::GUARDIAN_FIELD }}" data-id="{{ $other->id }}" data-name="{{ $other->displayName }}" data-testid="pickPerson">{{ $other->displayName }}</a>
+                                            <x-person-link :id="$other->id" :name="$other->displayName" :photo-url="$other->photoUrl" size="md" :href="$links[$other->id]" data-mh-person-pick :data-field="CreatePerson::GUARDIAN_FIELD" :data-id="$other->id" :data-name="$other->displayName" data-testid="pickPerson" />
                                         @else
-                                            <x-person-link :id="$other->id" :name="$other->displayName" />
+                                            <x-person-link :id="$other->id" :name="$other->displayName" :photo-url="$other->photoUrl" size="md" />
                                         @endif
                                         @if (is_string($other->email))
                                             <span class="text-secondary d-block">{{ $other->email }}</span>

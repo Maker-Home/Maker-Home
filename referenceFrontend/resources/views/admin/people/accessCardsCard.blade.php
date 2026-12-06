@@ -38,7 +38,7 @@
                         <td><x-moment :at="$card->assignedAt" /></td>
                         <td>
                             @if ($card->assignedBy !== null)
-                                <x-person-link :id="$card->assignedBy->id" :name="$card->assignedBy->name" />
+                                <x-person-link :person="$card->assignedBy" />
                             @else
                                 —
                             @endif

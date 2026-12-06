@@ -10,6 +10,7 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\TraceRequest;
 use App\Services\Contract\AnswerSchemaCheck;
+use App\Support\Api\AnswerWriter;
 use App\Support\Api\EntityTagHeader;
 use App\Support\Api\OpaqueAnswer;
 use App\Support\Api\OperationDeclarations;
@@ -535,19 +536,22 @@ abstract class ApiTestCase extends TestCase
     }
 
     /**
-     * An answer, or a part of one, without the version tag of any record in it, at every depth: what a
-     * test compares whole, since the tag is made from the whole record (docs/design.md API-26).
+     * An answer, or a part of one, without the version tag of any record in it and without the address of the
+     * picture beside any person it mentions, at every depth: what a test compares whole, since the tag is made
+     * from the whole record (docs/design.md API-26) and the address is worked out at each read from the
+     * person's picture, which its own tests hold ({@see AnswerWriter::PHOTO_URL}).
      *
      * @param  array<mixed>|\stdClass|scalar|null  $answer  The answer as `json()` or `json_decode()` gives it, or a value in it.
-     * @return mixed The same, without any `etag`.
+     * @param  list<string>  $fields  The fields left out; both unless a test names one it expects.
+     * @return mixed The same, without any `etag` or `photoUrl`.
      */
-    public static function withoutTags(mixed $answer): mixed
+    public static function withoutTags(mixed $answer, array $fields = [RecordTag::FIELD, AnswerWriter::PHOTO_URL]): mixed
     {
         if ($answer instanceof \stdClass) {
             $without = new \stdClass;
             foreach (get_object_vars($answer) as $name => $value) {
-                if ($name !== RecordTag::FIELD) {
-                    $without->{$name} = self::withoutTags($value);
+                if (! in_array($name, $fields, true)) {
+                    $without->{$name} = self::withoutTags($value, $fields);
                 }
             }
 
@@ -558,8 +562,8 @@ abstract class ApiTestCase extends TestCase
         }
         $without = [];
         foreach ($answer as $name => $value) {
-            if ($name !== RecordTag::FIELD) {
-                $without[$name] = self::withoutTags($value);
+            if (! in_array($name, $fields, true)) {
+                $without[$name] = self::withoutTags($value, $fields);
             }
         }
 

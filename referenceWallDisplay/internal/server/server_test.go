@@ -102,6 +102,61 @@ func TestPresencesStopsAtTheLastPage(t *testing.T) {
 	}
 }
 
+func TestAPhotoIsReadAtTheAddressTheRosterGivesAndOnlyOnTheDisplaysServer(t *testing.T) {
+	api := apitest.New(key)
+	defer api.Close()
+	api.Names = []string{"Ada Sample", "Bo Plain"}
+	api.Photos = map[string][]byte{"Ada Sample": []byte("\x89PNG\r\n\x1a\nsample")}
+	c := client(t, api)
+	people, err := c.Presences(context.Background())
+	if err != nil || len(people) != 2 {
+		t.Fatalf("read %v, %v", people, err)
+	}
+	if people[0].PhotoURL != api.URL+"/api/v1/presencePhotos/"+apitest.PhotoID("Ada Sample") || people[0].PhotoID != apitest.PhotoID("Ada Sample") || people[1].PhotoURL != "" {
+		t.Fatalf("read the photos %+v", people)
+	}
+	picture, err := c.PresencePhoto(context.Background(), people[0].PhotoURL)
+	if err != nil || picture.Type != "image/png" {
+		t.Fatalf("read %q, %v", picture.Type, err)
+	}
+	for _, address := range []string{"https://elsewhere.example.org/api/v1/presencePhotos/" + apitest.PhotoID("Ada Sample"), api.URL + "/api/v1/organization", api.URL + "/api/v1/presencePhotos/../organization"} {
+		if _, err := c.PresencePhoto(context.Background(), address); err == nil {
+			t.Fatalf("read %s, which is no photo of the server", address)
+		}
+	}
+	if sent := api.Sent("/api/v1/presencePhotos/" + apitest.PhotoID("Ada Sample")); len(sent) != 1 {
+		t.Fatalf("asked for the photo %d times", len(sent))
+	}
+}
+
+func TestAPhotoAddressNamesTheServerWithOrWithoutItsDefaultPort(t *testing.T) {
+	api := apitest.New(key)
+	defer api.Close()
+	api.Names = []string{"Ada Sample"}
+	api.Photos = map[string][]byte{"Ada Sample": []byte("\x89PNG\r\n\x1a\nsample")}
+	id := apitest.PhotoID("Ada Sample")
+	for _, pair := range [][2]string{
+		{"https://server.example", "https://server.example:443/api/v1/presencePhotos/" + id},
+		{"https://server.example:443", "https://server.example/api/v1/presencePhotos/" + id},
+		{"https://SERVER.example:443/", "https://server.example/api/v1/presencePhotos/" + id},
+	} {
+		c, err := server.New(pair[0], key, "1.2.3", api.Client())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.PresencePhoto(context.Background(), pair[1]); err == nil || strings.Contains(err.Error(), "not one of the server's photos") {
+			t.Fatalf("%s refused %s as another server's: %v", pair[0], pair[1], err)
+		}
+	}
+	c, err := server.New("https://server.example:8443", key, "1.2.3", api.Client())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.PresencePhoto(context.Background(), "https://server.example/api/v1/presencePhotos/"+id); err == nil || !strings.Contains(err.Error(), "not one of the server's photos") {
+		t.Fatalf("another port was taken as the same server: %v", err)
+	}
+}
+
 func TestEventsFollowsEveryPageUpTo100Events(t *testing.T) {
 	api := apitest.New(key)
 	defer api.Close()

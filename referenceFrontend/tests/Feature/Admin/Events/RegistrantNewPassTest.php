@@ -103,7 +103,7 @@ final class RegistrantNewPassTest extends EventsScreenTestCase
         $row = static fn (string $word, string $name, string $state, bool $pass): array => [
             'id' => A::id($word),
             'etag' => '"re22ef82f8e4f2597493e9ec338468d7c"', 'person' => A::personSummary($word.'Person', $name), 'state' => $state, 'toSign' => [],
-            'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => $pass ? A::MOMENT : null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
+            'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => $pass ? A::MOMENT : null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
         ];
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([

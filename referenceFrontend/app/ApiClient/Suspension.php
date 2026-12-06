@@ -16,13 +16,13 @@ final readonly class Suspension
      *
      * @param  string  $reason  Why, as the admin wrote it.
      * @param  \DateTimeImmutable  $suspendedAt  When it took effect.
-     * @param  Reference|null  $suspendedBy  Who suspended the person; null to a caller not signed in, where an integration key did, or there is none.
+     * @param  PersonReference|null  $suspendedBy  Who suspended the person; null to a caller not signed in, where an integration key did, or there is none.
      * @param  Reference|null  $suspendedByIntegrationKey  The integration key that suspended the person, where a key did; null where a person did.
      */
     public function __construct(
         public string $reason,
         public \DateTimeImmutable $suspendedAt,
-        public ?Reference $suspendedBy,
+        public ?PersonReference $suspendedBy,
         public ?Reference $suspendedByIntegrationKey,
     ) {}
 
@@ -38,7 +38,7 @@ final readonly class Suspension
         return new self(
             reason: Decode::asString(Decode::field($data, 'reason')),
             suspendedAt: Decode::asMoment(Decode::field($data, 'suspendedAt')),
-            suspendedBy: (Decode::field($data, 'suspendedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'suspendedBy'))),
+            suspendedBy: (Decode::field($data, 'suspendedBy')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'suspendedBy'))),
             suspendedByIntegrationKey: ($data['suspendedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['suspendedByIntegrationKey'] ?? null)),
         );
     }

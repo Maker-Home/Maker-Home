@@ -16,7 +16,7 @@ final readonly class PaymentsCharge
      *
      * @param  string  $id  The charge's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  Reference|null  $payer  Whose money; null for a purchase's charge whose buyer is not on record yet.
+     * @param  PersonReference|null  $payer  Whose money; null for a purchase's charge whose buyer is not on record yet.
      * @param  PaymentsChargeState|string  $state  Where it stands: ordered, sending and pending are not yet settled.
      * @param  bool  $stuck  Whether it is stuck: sent or pending at its payment company past the setting's age since it was first sent, so an admin may settle it by hand.
      * @param  Money  $amount  How much.
@@ -35,7 +35,7 @@ final readonly class PaymentsCharge
     public function __construct(
         public string $id,
         public string $etag,
-        public ?Reference $payer,
+        public ?PersonReference $payer,
         public PaymentsChargeState|string $state,
         public bool $stuck,
         public Money $amount,
@@ -64,7 +64,7 @@ final readonly class PaymentsCharge
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            payer: (Decode::field($data, 'payer')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            payer: (Decode::field($data, 'payer')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             state: Decode::caseOrValue(PaymentsChargeState::class, Decode::asString(Decode::field($data, 'state'))),
             stuck: Decode::asBool(Decode::field($data, 'stuck')),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),

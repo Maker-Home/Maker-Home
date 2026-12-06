@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"makerhome/referenceWallDisplay/internal/server"
 )
 
 // whosHere is who is in the building: the heading, how many, and each person as a tile with their photo,
@@ -45,14 +47,18 @@ func (whosHere) Read(ctx context.Context, from Source, _ time.Time, photos *Pict
 	}
 	data := whosHereData{Count: count(len(people)), Size: size(len(people))}
 	var ids []string
+	addresses := map[string]string{}
 	if data.Size != "names" {
 		for _, one := range people {
 			if one.PhotoID != "" {
 				ids = append(ids, one.PhotoID)
+				addresses[one.PhotoID] = one.PhotoURL
 			}
 		}
 	}
-	held := photos.Fetch(ctx, ids, from.PresencePhoto)
+	held := photos.Fetch(ctx, ids, func(ctx context.Context, id string) (server.Picture, error) {
+		return from.PresencePhoto(ctx, addresses[id])
+	})
 	for _, one := range people {
 		shown := person{Name: one.Name, Initials: initials(one.Name)}
 		if held[one.PhotoID] {

@@ -133,7 +133,7 @@ final class PersonDetailsReader implements PooledReader
             'ownFields' => $this->ownFields($person),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
             'mayChangePhoto' => $this->access->mayCallAs('setPersonPhoto', $relationships),
-            'photoRemovable' => $this->access->mayCallAs('removePersonPhoto', $relationships) && $person->hasPhoto === true,
+            'photoRemovable' => $this->access->mayCallAs('removePersonPhoto', $relationships) && $person->photoUrl !== null,
             'maySetPrivatePhoto' => $this->access->mayCall('setPersonPrivatePhoto'),
             'saveWhyOff' => $mayAny ? null : NoPermission::WORDS,
         ];

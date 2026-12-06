@@ -57,7 +57,7 @@ use Illuminate\Http\Response;
  * sees of themselves, those seen as their contact details are, never
  * the fields admins keep for their own work, each starting from the value on record; where the list is
  * refused, the card says so in the server's words and holds no field. Beside them the photo: the picture the
- * person is shown by now (`readPersonPhoto`, read only where their record says they have one, `hasPhoto`), the
+ * person is shown by now (`readPersonPhoto`, read only where their record gives its address, `photoUrl`), the
  * field that gives a photo, Remove my photo wherever they have a picture, and, where the organization looks
  * pictures up from Gravatar (`gravatarEnabled`), Use my Gravatar, ticked from `useGravatar`; under it their
  * private photo, the one the organization took, where their record says it has one (`privatePhoto`, read by
@@ -162,7 +162,7 @@ final readonly class ShowProfile
         }
 
         $agreements = $this->person->agreements();
-        $photo = $record->hasPhoto === true ? $this->pool->readPersonPhoto($record->id)->answer() : null;
+        $photo = $record->photoUrl !== null ? $this->pool->readPersonPhoto($record->id)->answer() : null;
         $privatePhoto = $record->privatePhoto !== null ? $this->pool->readPersonPrivatePhoto($record->id)->answer() : null;
         $certifications = $this->person->included(PersonInclude::CertificationHoldings, CertificationHoldingList::class);
         $affiliations = $this->person->included(PersonInclude::Affiliations, AffiliationList::class);
@@ -191,7 +191,7 @@ final readonly class ShowProfile
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
             'photo' => $photo instanceof FileAnswer ? PictureData::of($photo) : null,
             'photoRefused' => $photo instanceof Refusal ? $this->refusals->forPerson($photo, 'readPersonPhoto') : null,
-            'photoRemovable' => $record->hasPhoto === true,
+            'photoRemovable' => $record->photoUrl !== null,
             'gravatarOffered' => $this->time->organization()?->gravatarEnabled === true,
             'privatePhoto' => $privatePhoto instanceof FileAnswer ? PictureData::of($privatePhoto) : null,
             'privatePhotoRefused' => $privatePhoto instanceof Refusal ? $this->refusals->forPerson($privatePhoto, 'readPersonPrivatePhoto') : null,

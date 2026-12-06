@@ -73,7 +73,7 @@
                     <dt>Key</dt><dd data-testid="glanceKey"><a href="{{ route('admin.keys.show', ['integrationKeyId' => $piece->key->id]) }}" data-testid="hardwareKeyName">{{ $piece->key->name }}</a></dd>
                 @endif
                 <dt>Added</dt>
-                <dd class="mb-0" data-testid="glanceAdded"><x-moment :at="$piece->createdAt" />@if ($piece->addedByIntegrationKey !== null) · by {{ $piece->addedByIntegrationKey->name }}@elseif ($piece->addedBy !== null) · by <x-person-link :id="$piece->addedBy->id" :name="$piece->addedBy->name" />@endif</dd>
+                <dd class="mb-0" data-testid="glanceAdded"><x-moment :at="$piece->createdAt" />@if ($piece->addedByIntegrationKey !== null) · by {{ $piece->addedByIntegrationKey->name }}@elseif ($piece->addedBy !== null) · by <x-person-link :person="$piece->addedBy" plain />@endif</dd>
             </dl>
         </x-card>
     </x-slot:lead>

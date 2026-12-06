@@ -19,7 +19,7 @@ final readonly class FeedbackReport
      * @param  FeedbackType|string  $type  What the person picked.
      * @param  FeedbackStatus|string  $status  New, or how it was closed. Worked out from how it was closed.
      * @param  string  $message  What the person typed.
-     * @param  Reference|null  $sender  Who sent it, given to every caller who may read the report.
+     * @param  PersonReference|null  $sender  Who sent it, given to every caller who may read the report.
      * @param  \DateTimeImmutable  $receivedAt  When it arrived.
      * @param  string|null  $release  The commit the server ran when it arrived; null where it could not be read.
      * @param  string  $url  The address of the page it was sent from.
@@ -43,7 +43,7 @@ final readonly class FeedbackReport
         public FeedbackType|string $type,
         public FeedbackStatus|string $status,
         public string $message,
-        public ?Reference $sender,
+        public ?PersonReference $sender,
         public \DateTimeImmutable $receivedAt,
         public ?string $release,
         public string $url,
@@ -77,7 +77,7 @@ final readonly class FeedbackReport
             type: Decode::caseOrValue(FeedbackType::class, Decode::asString(Decode::field($data, 'type'))),
             status: Decode::caseOrValue(FeedbackStatus::class, Decode::asString(Decode::field($data, 'status'))),
             message: Decode::asString(Decode::field($data, 'message')),
-            sender: ($data['sender'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['sender'] ?? null)),
+            sender: ($data['sender'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['sender'] ?? null)),
             receivedAt: Decode::asMoment(Decode::field($data, 'receivedAt')),
             release: (Decode::field($data, 'release')) === null ? null : Decode::asString(Decode::field($data, 'release')),
             url: Decode::asString(Decode::field($data, 'url')),

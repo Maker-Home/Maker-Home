@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarInstructor;
 use App\ApiClient\CourseInstructor;
-use App\ApiClient\Reference;
+use App\ApiClient\PersonReference;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -77,7 +77,7 @@ final readonly class EventInstructorCard
      * person may not set its instructors or list its course's, or the list is refused.
      *
      * @param  CalendarEvent  $event  The class, as readEvent answered it.
-     * @return list<Reference>
+     * @return list<PersonReference>
      */
     public function offered(CalendarEvent $event): array
     {
@@ -93,8 +93,8 @@ final readonly class EventInstructorCard
         }
         $named = array_map(static fn (CalendarInstructor $instructor): string => $instructor->id, $names);
 
-        $people = array_map(static fn (CourseInstructor $row): Reference => $row->person, $listed->items);
+        $people = array_map(static fn (CourseInstructor $row): PersonReference => $row->person, $listed->items);
 
-        return array_values(array_filter($people, static fn (Reference $person): bool => ! in_array($person->id, $named, true)));
+        return array_values(array_filter($people, static fn (PersonReference $person): bool => ! in_array($person->id, $named, true)));
     }
 }

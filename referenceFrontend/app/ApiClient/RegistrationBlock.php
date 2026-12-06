@@ -16,36 +16,36 @@ final readonly class RegistrationBlock
      *
      * @param  string  $id  The block's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  Reference  $person  Who it blocks.
+     * @param  PersonReference  $person  Who it blocks.
      * @param  RegistrationBlockStatus|string  $status  Waiting, declined, withdrawn, active (approved and holding now) or ended (approved and over).
      * @param  RegistrationBlockRegistration  $registration  The no-show that called for it.
      * @param  int|null  $noShowCount  That no-show's step on the person's ladder now; null where it no longer counts.
      * @param  int|null  $days  How many days it runs: while it waits, what an approval would write now; once approved, what was written; null where declined or withdrawn, and while it waits where its no-show no longer calls for a block.
      * @param  \DateTimeImmutable|null  $startsAt  When it starts: while it waits, now; once approved, when it was approved; null where declined or withdrawn.
      * @param  \DateTimeImmutable|null  $endsAt  When it ends, the start of a day where the organization is, the moment itself counting as over: while it waits, what an approval would write now; once approved, what was written, or when an admin ended it early; null where declined or withdrawn.
-     * @param  Reference|null  $decidedBy  Who approved or declined it; null while it waits and where the system withdrew it. Left out for a caller who may not see that admin's name, as who registered a registration is.
+     * @param  PersonReference|null  $decidedBy  Who approved or declined it; null while it waits and where the system withdrew it. Left out for a caller who may not see that admin's name, as who registered a registration is.
      * @param  Reference|null  $decidedByIntegrationKey  The integration key that approved or declined it, where a key did; null otherwise.
      * @param  \DateTimeImmutable|null  $decidedAt  When it was decided or withdrawn; null while it waits.
      * @param  string|null  $declineReason  Why it was declined, in the admin's words; null for any other.
-     * @param  Reference|null  $endedBy  Who ended it early; null for one not ended early. Left out for a caller who may not see that admin's name.
+     * @param  PersonReference|null  $endedBy  Who ended it early; null for one not ended early. Left out for a caller who may not see that admin's name.
      * @param  Reference|null  $endedByIntegrationKey  The integration key that ended it early, where a key did; null otherwise.
      * @param  string|null  $endReason  Why it was ended early, in the admin's words; null for one not ended early.
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public Reference $person,
+        public PersonReference $person,
         public RegistrationBlockStatus|string $status,
         public RegistrationBlockRegistration $registration,
         public ?int $noShowCount,
         public ?int $days,
         public ?\DateTimeImmutable $startsAt,
         public ?\DateTimeImmutable $endsAt,
-        public ?Reference $decidedBy,
+        public ?PersonReference $decidedBy,
         public ?Reference $decidedByIntegrationKey,
         public ?\DateTimeImmutable $decidedAt,
         public ?string $declineReason,
-        public ?Reference $endedBy,
+        public ?PersonReference $endedBy,
         public ?Reference $endedByIntegrationKey,
         public ?string $endReason,
     ) {}
@@ -62,18 +62,18 @@ final readonly class RegistrationBlock
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             status: Decode::caseOrValue(RegistrationBlockStatus::class, Decode::asString(Decode::field($data, 'status'))),
             registration: RegistrationBlockRegistration::fromArray(Decode::asObject(Decode::field($data, 'registration'))),
             noShowCount: (Decode::field($data, 'noShowCount')) === null ? null : Decode::asInt(Decode::field($data, 'noShowCount')),
             days: (Decode::field($data, 'days')) === null ? null : Decode::asInt(Decode::field($data, 'days')),
             startsAt: (Decode::field($data, 'startsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'startsAt')),
             endsAt: (Decode::field($data, 'endsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endsAt')),
-            decidedBy: ($data['decidedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['decidedBy'] ?? null)),
+            decidedBy: ($data['decidedBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['decidedBy'] ?? null)),
             decidedByIntegrationKey: ($data['decidedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['decidedByIntegrationKey'] ?? null)),
             decidedAt: (Decode::field($data, 'decidedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'decidedAt')),
             declineReason: (Decode::field($data, 'declineReason')) === null ? null : Decode::asString(Decode::field($data, 'declineReason')),
-            endedBy: ($data['endedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['endedBy'] ?? null)),
+            endedBy: ($data['endedBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['endedBy'] ?? null)),
             endedByIntegrationKey: ($data['endedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['endedByIntegrationKey'] ?? null)),
             endReason: (Decode::field($data, 'endReason')) === null ? null : Decode::asString(Decode::field($data, 'endReason')),
         );

@@ -16,11 +16,13 @@ final readonly class ShownEntry
      * @param  Person  $person  The person.
      * @param  bool  $photo  Whether their photo shows.
      * @param  list<ShownField>  $fields  The values that show, in the fields' key order.
+     * @param  ?string  $photoUrl  The address of the photo that shows; null where none does.
      */
     public function __construct(
         public Person $person,
         public bool $photo,
         public array $fields,
+        public ?string $photoUrl = null,
     ) {}
 
     /**

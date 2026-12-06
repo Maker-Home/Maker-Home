@@ -10,6 +10,7 @@ use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Events\RosterActions;
 use App\Support\Kit\NoPermission;
+use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
@@ -61,7 +62,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         return [
             'id' => A::id($word),
             'etag' => '"rd8274e06c269d93839acb3d9ed584bbd"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"rddbe1f051453a4cfa81fcca4d1d834d9"', 'name' => $name], 'state' => 'confirmed', 'toSign' => [], 'createdAt' => A::MOMENT,
-            'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
+            'guestCount' => 0, 'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
         ];
     }
 
@@ -136,7 +137,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptRoster(self::readable(true, null, self::startedMeeting()), [
-            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'hasPhoto' => true]),
+            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'photoUrl' => ContractAnswers::PHOTO_URL]),
             self::registrant('bob', 'Bob Absent', ['noShowMeetingIds' => [self::MEETING]]),
             self::registrant('held', 'Held Unpaid', ['state' => 'awaitingPayment']),
         ], [self::checkIn('amy', 'Amy Arrived', ['late' => true])]);
@@ -149,7 +150,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $page->assertSeeTextInOrder(['Amy Arrived', 'Late', 'Mark completed', 'Bob Absent', 'No-show', 'Check in']);
         $page->assertSee('href="'.self::person('amy').'" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false)->assertSee('href="'.self::person('bob').'" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false);
         $page->assertDontSeeText('Held Unpaid');
-        $page->assertSee('src="http://localhost/admin/events/'.self::EVENT.'/attendance/registrations/'.A::id('amy').'/photo"', false);
+        $page->assertSee('src="/photos/people/Ph0to0000000000000000001/photo?v=0123456789abcdef"', false);
         $page->assertSee('action="'.self::person('bob').'/checkIn"', false);
         $page->assertSeeTextInOrder(['Submit attendance', '1 checked in, 0 completed, 1 did not come.']);
         $page->assertDontSee('data-testid="attendanceSubmitted"', false);
@@ -293,7 +294,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_before_submission_the_classs_instructor_who_does_not_manage_events_is_offered_the_marks(): void
     {
         $this->holding(PermissionKey::EventsEventView);
-        $instructor = ['id' => $this->personId, 'etag' => self::SAMPLE_TAG, 'name' => self::ACCOUNT_NAME, 'hasPhoto' => false];
+        $instructor = ['id' => $this->personId, 'etag' => self::SAMPLE_TAG, 'name' => self::ACCOUNT_NAME, 'photoUrl' => null];
         $this->scriptRoster(self::readable(true, null, ['instructors' => [$instructor]]), [self::registrant('amy', 'Amy Arrived')]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([]));
 
@@ -303,7 +304,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_once_submitted_the_classs_instructor_who_does_not_manage_events_sees_the_marks_and_the_sheet_disabled(): void
     {
         $this->holding(PermissionKey::EventsEventView);
-        $instructor = ['id' => $this->personId, 'etag' => self::SAMPLE_TAG, 'name' => self::ACCOUNT_NAME, 'hasPhoto' => false];
+        $instructor = ['id' => $this->personId, 'etag' => self::SAMPLE_TAG, 'name' => self::ACCOUNT_NAME, 'photoUrl' => null];
         $script = fn (): null => $this->scriptRoster(self::readable(true, self::at('-1 hour'), ['instructors' => [$instructor]]), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended'])], [self::checkIn('amy', 'Amy Arrived')]);
         $script();
         $script();

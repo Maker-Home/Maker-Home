@@ -57,7 +57,7 @@ final class OnboardingByCourseTest extends PortalTestCase
      */
     private static function student(string $word, string $displayName): array
     {
-        return ['id' => A::id($word), 'etag' => '"rc8525bdf574a61a34fb2554cc8ca473d"', 'displayName' => $displayName, 'hasPhoto' => false];
+        return ['id' => A::id($word), 'etag' => '"rc8525bdf574a61a34fb2554cc8ca473d"', 'displayName' => $displayName, 'photoUrl' => null];
     }
 
     public function test_an_instructor_finds_waiting_the_members_of_their_course_who_have_not_completed_it_each_opening_with_the_course(): void

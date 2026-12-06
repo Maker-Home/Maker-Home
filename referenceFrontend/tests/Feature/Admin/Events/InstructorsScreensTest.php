@@ -254,10 +254,10 @@ final class InstructorsScreensTest extends EventsScreenTestCase
      *
      * @param  string  $word  The word their id is made from.
      * @param  string  $name  Their name.
-     * @return array{id: string, name: string, hasPhoto: bool}
+     * @return array{id: string, name: string, photoUrl: ?string}
      */
     private static function named(string $word, string $name): array
     {
-        return ['id' => A::id($word), 'etag' => '"r363688254b4f664cf5d99ce2caf9489d"', 'name' => $name, 'hasPhoto' => false];
+        return ['id' => A::id($word), 'etag' => '"r363688254b4f664cf5d99ce2caf9489d"', 'name' => $name, 'photoUrl' => null];
     }
 }

@@ -15,6 +15,7 @@ use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CourseAnswers;
@@ -86,7 +87,7 @@ final class TeachingTest extends PortalTestCase
         $event = C::event($word, $title, $starts, [
             'priceFor' => 'member',
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => $mayTake, 'maySubmitAttendance' => $mayTake],
-            'instructors' => [['id' => A::id('signedIn'), 'etag' => '"r0ad600f284e24ff14fdd05e69b2a7859"', 'name' => 'Sample Member', 'hasPhoto' => false]],
+            'instructors' => [['id' => A::id('signedIn'), 'etag' => '"r0ad600f284e24ff14fdd05e69b2a7859"', 'name' => 'Sample Member', 'photoUrl' => null]],
         ], $meetings);
         if ($mayTake) {
             $event['registeredCount'] = 8;
@@ -111,7 +112,7 @@ final class TeachingTest extends PortalTestCase
         return [
             'id' => A::id($word),
             'etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"r9e5ea0774cafba493242eb7c0b664d97"', 'name' => $name], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
         ];
     }
 
@@ -344,17 +345,6 @@ final class TeachingTest extends PortalTestCase
         $this->assertIsArray(session(Reauthentications::DIALOG_KEY), 'The roster draws the dialog.');
     }
 
-    public function test_the_photo_is_passed_on_from_the_server_and_kept_by_no_shared_cache(): void
-    {
-        $this->signInTeaching();
-        $this->api->answerFile('GET', '/api/v1/eventRegistrations/'.A::id('amy').'/photo', 'sample photo bytes', 'image/png', 'photo.png');
-
-        $photo = $this->get('/portal/teaching/'.A::id(self::CLASS_WORD).'/registrations/'.A::id('amy').'/photo');
-
-        $photo->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('Cache-Control', 'no-cache, private');
-        $this->assertSame('sample photo bytes', $photo->getContent());
-    }
-
     public function test_the_homes_roster_opens_the_class_taught_today_and_the_home_holds_no_card_of_it(): void
     {
         $this->signInTeaching();
@@ -462,7 +452,7 @@ final class TeachingTest extends PortalTestCase
         $meeting = A::id(self::CLASS_WORD.'m0');
         $this->scriptRoster($event, [
             self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 3]),
-            self::registrant('bob', 'Bob Waiting', ['guestCount' => 1, 'hasPhoto' => true]),
+            self::registrant('bob', 'Bob Waiting', ['guestCount' => 1, 'photoUrl' => ContractAnswers::PHOTO_URL]),
         ], [self::checkIn('amy', 'Amy Arrived', $meeting, ['guestCount' => 3, 'guestsPresent' => 2])]);
     }
 
@@ -502,7 +492,7 @@ final class TeachingTest extends PortalTestCase
         $meeting = A::id(self::CLASS_WORD.'m0');
         $this->scriptRoster($this->tonight(), [
             self::registrant('zed', 'Zed Waiting', ['etag' => '"r137e9c7fcb3442fc2b003edfa9ae6292"', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
-            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'hasPhoto' => true]),
+            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'photoUrl' => ContractAnswers::PHOTO_URL]),
             self::registrant('bob', 'Bob Absent', ['noShowMeetingIds' => [$meeting]]),
             self::registrant('dan', 'Dan Unsigned', ['etag' => '"r137e9c7fcb3442fc2b003edfa9ae6292"', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
             self::registrant('held', 'Held Unpaid', ['state' => 'awaitingPayment']),
@@ -524,7 +514,7 @@ final class TeachingTest extends PortalTestCase
         foreach (['zed', 'amy', 'bob', 'dan'] as $word) {
             $page->assertSee('href="'.self::person($word).'" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false);
         }
-        $page->assertSee('src="http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/registrations/'.A::id('amy').'/photo"', false);
+        $page->assertSee('src="/photos/people/Ph0to0000000000000000001/photo?v=0123456789abcdef"', false);
         $this->assertSame($meeting, $this->api->callsTo('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns')[0]['query']['meetingId']);
     }
 

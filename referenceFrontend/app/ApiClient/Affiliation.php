@@ -22,9 +22,9 @@ final readonly class Affiliation
      * @param  bool  $holds  Whether it holds today: not ended, and today is on or before the day it runs out.
      * @param  \DateTimeImmutable  $recordedAt  When it was recorded.
      * @param  \DateTimeImmutable|null  $endedAt  When it was ended early; null while it is not.
-     * @param  Reference|null  $recordedBy  Who recorded it; null where an integration key did.
+     * @param  PersonReference|null  $recordedBy  Who recorded it; null where an integration key did.
      * @param  Reference|null  $recordedByIntegrationKey  The integration key that recorded it; null where an admin did.
-     * @param  Reference|null  $endedBy  Who ended it; null where it is not ended, or a key ended it.
+     * @param  PersonReference|null  $endedBy  Who ended it; null where it is not ended, or a key ended it.
      * @param  Reference|null  $endedByIntegrationKey  The integration key that ended it; null where none did.
      * @param  string|null  $endReason  Why it was ended; null while it is not.
      */
@@ -37,9 +37,9 @@ final readonly class Affiliation
         public bool $holds,
         public \DateTimeImmutable $recordedAt,
         public ?\DateTimeImmutable $endedAt,
-        public ?Reference $recordedBy,
+        public ?PersonReference $recordedBy,
         public ?Reference $recordedByIntegrationKey,
-        public ?Reference $endedBy,
+        public ?PersonReference $endedBy,
         public ?Reference $endedByIntegrationKey,
         public ?string $endReason,
     ) {}
@@ -62,9 +62,9 @@ final readonly class Affiliation
             holds: Decode::asBool(Decode::field($data, 'holds')),
             recordedAt: Decode::asMoment(Decode::field($data, 'recordedAt')),
             endedAt: ($data['endedAt'] ?? null) === null ? null : Decode::asMoment($data['endedAt'] ?? null),
-            recordedBy: ($data['recordedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['recordedBy'] ?? null)),
+            recordedBy: ($data['recordedBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['recordedBy'] ?? null)),
             recordedByIntegrationKey: ($data['recordedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['recordedByIntegrationKey'] ?? null)),
-            endedBy: ($data['endedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['endedBy'] ?? null)),
+            endedBy: ($data['endedBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['endedBy'] ?? null)),
             endedByIntegrationKey: ($data['endedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['endedByIntegrationKey'] ?? null)),
             endReason: ($data['endReason'] ?? null) === null ? null : Decode::asString($data['endReason'] ?? null),
         );

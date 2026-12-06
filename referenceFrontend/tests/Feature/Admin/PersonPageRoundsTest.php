@@ -9,6 +9,7 @@ use App\Support\Admin\PersonSections;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\BillingAnswers as B;
+use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\Admin\PersonPageAnswers;
@@ -310,7 +311,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     {
         $this->api->answer('GET', self::PERSON, 200, array_diff_key(self::person(self::OTHER, [
             'etag' => '"r48056cc0ae104abc675a590c6250ffcd"',
-            'hasPhoto' => true, 'privatePhoto' => ['takenAt' => self::at('-3 days'), 'takenBy' => null], 'secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org',
+            'photoUrl' => ContractAnswers::PHOTO_URL, 'privatePhoto' => ['url' => 'https://server.example.org/api/v1/people/Ph0to0000000000000000001/privatePhoto?v=0123456789abcdef', 'takenAt' => self::at('-3 days'), 'takenBy' => null], 'secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org',
             'roles' => [A::givenRole('membershipRole', 'other', 'Sample Person', 'membership', 'Membership')], 'memberships' => [],
             'included' => ['certificationHoldings' => self::guideHoldings(), 'messages' => self::page([])],
             'includable' => ['agreements', 'identityChecks', 'certificationHoldings', 'messages'], 'includeWaiting' => [],

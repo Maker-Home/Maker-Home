@@ -16,7 +16,7 @@ final readonly class ClassRequest
      *
      * @param  string  $id  The request's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  Reference|null  $person  Who asked; left out to a caller not signed in.
+     * @param  PersonReference|null  $person  Who asked; left out to a caller not signed in.
      * @param  Reference|null  $course  The course asked for; null for a suggestion not yet put under a course.
      * @param  ClassSuggestion|null  $suggestion  The class suggested, as the person typed it; null for an ask for a course.
      * @param  list<Weekday|string>  $weekdays  The days that suit, in the order of the week; empty for any.
@@ -29,7 +29,7 @@ final readonly class ClassRequest
     public function __construct(
         public string $id,
         public string $etag,
-        public ?Reference $person,
+        public ?PersonReference $person,
         public ?Reference $course,
         public ?ClassSuggestion $suggestion,
         public array $weekdays,
@@ -52,7 +52,7 @@ final readonly class ClassRequest
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            person: ($data['person'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['person'] ?? null)),
+            person: ($data['person'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['person'] ?? null)),
             course: (Decode::field($data, 'course')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'course'))),
             suggestion: (Decode::field($data, 'suggestion')) === null ? null : ClassSuggestion::fromArray(Decode::asObject(Decode::field($data, 'suggestion'))),
             weekdays: array_map(static fn (mixed $item): Weekday|string => Decode::caseOrValue(Weekday::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'weekdays'))),

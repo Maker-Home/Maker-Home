@@ -8,6 +8,9 @@ use App\Contracts\Includes\RecordIncludeName;
 use App\Contracts\PersonRecordAnswer;
 use App\Contracts\TextAnswer;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Contract\StringFormat;
+use App\Http\Resources\Reference;
 use App\Services\Includes\RecordIncludes;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\OpaqueAnswer;
@@ -455,6 +458,9 @@ final readonly class TypeSchemas
             $references = $property->getAttributes(References::class);
             if ($references !== []) {
                 $schema['x-references'] = $references[0]->newInstance()->type;
+                if ($schema['x-references'] === References::PERSON) {
+                    $schema = $this->ofPersonReference($schema, $registry);
+                }
             }
             if ($readAlone) {
                 $schema['x-readAlone'] = true;
@@ -488,6 +494,56 @@ final readonly class TypeSchemas
         $schema['properties'] = $properties === [] ? new \stdClass : $properties;
 
         return $schema;
+    }
+
+    /**
+     * A field's schema with each `reference` it holds written as `personReference`, a mention of a person
+     * with the address of their picture ({@see AnswerWriter::PHOTO_URL}).
+     *
+     * @param  array<array-key, mixed>  $schema  The field's schema.
+     * @param  SchemaRegistry  $registry  Where named schemas go.
+     * @return array<array-key, mixed>
+     */
+    private function ofPersonReference(array $schema, SchemaRegistry $registry): array
+    {
+        $plain = SchemaRegistry::refTo(lcfirst((new \ReflectionClass(Reference::class))->getShortName()))['$ref'];
+        foreach ($schema as $key => $value) {
+            if ($key === '$ref' && $value === $plain) {
+                $schema[$key] = $this->personReference($registry)['$ref'];
+            } elseif (is_array($value)) {
+                $schema[$key] = $this->ofPersonReference($value, $registry);
+            }
+        }
+
+        return $schema;
+    }
+
+    /**
+     * A reference to the schema of a mention of a person, `personReference`, written the first time: the
+     * reference's fields and the address of the person's picture.
+     *
+     * @param  SchemaRegistry  $registry  Where named schemas go.
+     * @return array{'$ref': string}
+     */
+    private function personReference(SchemaRegistry $registry): array
+    {
+        return $registry->reference('personReference', 'a mention of a person', function () use ($registry): array {
+            $this->resource(Reference::class, $registry);
+            $schema = $this->resourceSchema(new \ReflectionClass(Reference::class), $registry);
+            $schema['description'] = 'A person mentioned inside another record\'s answer: their id, their name and the address of their picture.';
+            $example = $schema['examples'][0] ?? [];
+            $schema['examples'] = [[...$example, AnswerWriter::PHOTO_URL => 'https://server.example.org/api/v1/people/Kq7mZx2NvR9tLb4WpY8sHd/photo?v=3f9a1c2b7d4e5f60']];
+            $properties = $schema['properties'];
+            $properties[AnswerWriter::PHOTO_URL] = [
+                'type' => ['string', 'null'],
+                'format' => StringFormat::Uri->value,
+                'description' => 'The address of the picture the person is shown by, the photo they gave or their Gravatar: readPersonPhoto for the person on this server, whose query changes when the picture does, so a changed picture is a new address. Null where they have none. Given to a caller who sees the person\'s profile, and to an instructor whose student the person is, the callers readPersonPhoto gives the picture to; left out for any other caller, who is still given the name.',
+                'x-visibility' => VisibilityClass::Profile->value,
+            ];
+            $schema['properties'] = $properties;
+
+            return $schema;
+        });
     }
 
     /**

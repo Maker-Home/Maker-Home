@@ -48,10 +48,8 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if ($offer->person !== null && isset($personLinks[$offer->person->id]))
-                                        <a href="{{ $personLinks[$offer->person->id] }}">{{ $offer->person->name }}</a>
-                                    @else
-                                        {{ $offer->person?->name }}
+                                    @if ($offer->person !== null)
+                                        <x-person-link :person="$offer->person" :href="$personLinks[$offer->person->id] ?? false" />
                                     @endif
                                 </td>
                                 <td data-testid="offerStarts">

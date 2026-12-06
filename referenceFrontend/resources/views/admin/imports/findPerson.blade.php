@@ -26,7 +26,7 @@
                 <div class="list-group list-group-flush">
                     @forelse ($people->items as $person)
                         <a class="list-group-item list-group-item-action" href="{{ route('admin.plugins.runs.confirmLink', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $person->id, 'sourceReference' => $sourceReference]) }}" data-testid="personFound">
-                            {{ $person->displayName }}
+                            <x-person-link :id="$person->id" :name="$person->displayName" :photo-url="$person->photoUrl" size="md" :href="false" />
                             @if ($person->email !== null)
                                 <span class="text-secondary d-block">{{ $person->email }}</span>
                             @endif

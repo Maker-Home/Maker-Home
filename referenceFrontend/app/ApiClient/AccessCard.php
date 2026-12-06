@@ -20,7 +20,7 @@ final readonly class AccessCard
      * @param  string  $name  What it is listed by.
      * @param  \DateTimeImmutable  $assignedAt  When it was assigned.
      * @param  \DateTimeImmutable|null  $unassignedAt  When it stopped being the person's; null while it is.
-     * @param  Reference|null  $assignedBy  Who assigned it; null for a card assigned before who assigned one was kept, one assigned with no person calling, or where the caller is not signed in, and one an integration key assigned.
+     * @param  PersonReference|null  $assignedBy  Who assigned it; null for a card assigned before who assigned one was kept, one assigned with no person calling, or where the caller is not signed in, and one an integration key assigned.
      * @param  Reference|null  $assignedByIntegrationKey  The integration key that assigned it, where a key did; null otherwise.
      */
     public function __construct(
@@ -30,7 +30,7 @@ final readonly class AccessCard
         public string $name,
         public \DateTimeImmutable $assignedAt,
         public ?\DateTimeImmutable $unassignedAt,
-        public ?Reference $assignedBy,
+        public ?PersonReference $assignedBy,
         public ?Reference $assignedByIntegrationKey,
     ) {}
 
@@ -50,7 +50,7 @@ final readonly class AccessCard
             name: Decode::asString(Decode::field($data, 'name')),
             assignedAt: Decode::asMoment(Decode::field($data, 'assignedAt')),
             unassignedAt: (Decode::field($data, 'unassignedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'unassignedAt')),
-            assignedBy: (Decode::field($data, 'assignedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'assignedBy'))),
+            assignedBy: (Decode::field($data, 'assignedBy')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'assignedBy'))),
             assignedByIntegrationKey: ($data['assignedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['assignedByIntegrationKey'] ?? null)),
         );
     }

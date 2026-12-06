@@ -94,7 +94,7 @@
                 <x-facts class="mb-3" testid="appealFacts">
                     <div class="mh-fact">
                         <dt class="mh-fact__label">Person</dt>
-                        <dd class="mh-fact__value"><x-person-link :id="$appeal->person->id" :name="$appeal->person->name" data-testid="appealPerson" /></dd>
+                        <dd class="mh-fact__value"><x-person-link :person="$appeal->person" data-testid="appealPerson" /></dd>
                     </div>
                     <div class="mh-fact">
                         <dt class="mh-fact__label">Class</dt>

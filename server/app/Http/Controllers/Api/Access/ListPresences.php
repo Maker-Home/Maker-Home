@@ -12,6 +12,7 @@ use App\Services\Access\BuildingRoster;
 use App\Services\Access\RosterPhotos;
 use App\Services\Areas\Areas;
 use App\Support\Access\RosterEntry;
+use App\Support\People\PhotoAddresses;
 use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
@@ -29,12 +30,14 @@ final readonly class ListPresences
      * @param  Areas  $areas  The area a filter names.
      * @param  ClockInterface  $clock  The moment it is read at.
      * @param  RosterPhotos  $photos  The photos the roster shows.
+     * @param  PhotoAddresses  $addresses  The address of each photo.
      */
     public function __construct(
         private BuildingRoster $roster,
         private Areas $areas,
         private ClockInterface $clock,
         private RosterPhotos $photos,
+        private PhotoAddresses $addresses,
     ) {}
 
     /**
@@ -60,6 +63,6 @@ final readonly class ListPresences
 
         $photos = $this->photos->fileIdsOf($page->items);
 
-        return new PresenceList(array_map(static fn (RosterEntry $entry): Presence => Presence::of($entry, $photos[$entry->person->id] ?? null), $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new PresenceList(array_map(fn (RosterEntry $entry): Presence => Presence::of($entry, isset($photos[$entry->person->id]) ? $this->addresses->ofPresencePhoto($photos[$entry->person->id]) : null), $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

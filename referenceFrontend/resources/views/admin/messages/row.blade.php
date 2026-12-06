@@ -10,7 +10,7 @@
 <tr data-testid="message">
     <td data-testid="messageFrom">
         @if ($message->from !== null)
-            <x-person-link :id="$message->from->id" :name="$message->from->name" />
+            <x-person-link :person="$message->from" />
         @else
             {{ MessageWords::fromWords($message) }}
         @endif
@@ -19,7 +19,7 @@
         @endif
     </td>
     @if ($withRecipient)
-        <td data-testid="messageTo"><x-person-link :id="$message->person->id" :name="$message->person->name" /></td>
+        <td data-testid="messageTo"><x-person-link :person="$message->person" /></td>
     @endif
     <td>
         <a href="{{ route('admin.messages.show', ['messageId' => $message->id]) }}" data-mh-modal data-mh-page data-testid="openMessage">{{ MessageWords::title($message) }}</a>

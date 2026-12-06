@@ -13,6 +13,7 @@ use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Route;
+use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -41,7 +42,7 @@ final class PersonEditPhotosTest extends AdminTestCase
     private const string PRIVATE_PICTURE = "\x89PNG\r\n\x1a\nsample";
 
     /** When the private photo was taken, as the person's record says. */
-    private const array TAKEN = ['takenAt' => '2030-01-15T09:30:00Z', 'takenBy' => null];
+    private const array TAKEN = ['url' => 'https://server.example.org/api/v1/people/Ph0to0000000000000000001/privatePhoto?v=0123456789abcdef', 'takenAt' => '2030-01-15T09:30:00Z', 'takenBy' => null];
 
     /** The display name as the form draws it, sent unchanged, so the form's other fields send nothing. */
     private const array UNCHANGED = ['displayName' => 'Sample Person', 'drawn' => ['displayName' => 'Sample Person']];
@@ -52,7 +53,7 @@ final class PersonEditPhotosTest extends AdminTestCase
     public function test_the_details_section_draws_each_group_in_its_card_with_its_picture_at_the_kits_size_its_field_and_the_tick(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersPrivatePhotoEdit);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true, 'privatePhoto' => self::TAKEN]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['photoUrl' => ContractAnswers::PHOTO_URL, 'privatePhoto' => self::TAKEN]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
         $this->api->answerFile('GET', self::PERSON.'/privatePhoto', self::PRIVATE_PICTURE, 'image/png', 'privatePhoto.png');
 
@@ -85,10 +86,10 @@ final class PersonEditPhotosTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['photoUrl' => ContractAnswers::PHOTO_URL]));
         $this->api->answer('GET', self::PERSON.'/photo', 503, self::refusal('unavailable', 'Photos cannot be read just now.'));
         $notShown = self::person(self::OTHER);
-        unset($notShown['contactPoints'], $notShown['hasPhoto']);
+        unset($notShown['contactPoints'], $notShown['photoUrl']);
         $this->api->answer('GET', self::PERSON, 200, $notShown);
 
         $none = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
@@ -110,7 +111,7 @@ final class PersonEditPhotosTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['privatePhoto' => self::TAKEN]));
         $this->api->answerFile('GET', self::PERSON.'/privatePhoto', self::PRIVATE_PICTURE, 'image/png', 'privatePhoto.png');
-        $this->api->answer('PUT', self::PERSON.'/photo', 200, self::person(self::OTHER, ['hasPhoto' => true]));
+        $this->api->answer('PUT', self::PERSON.'/photo', 200, self::person(self::OTHER, ['photoUrl' => ContractAnswers::PHOTO_URL]));
 
         $form = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
         $this->patch(self::SAVE, [...self::UNCHANGED, 'etag' => self::PERSON_TAG, 'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE),
@@ -124,7 +125,7 @@ final class PersonEditPhotosTest extends AdminTestCase
     public function test_a_caller_who_may_set_the_private_photo_alone_finds_save_enabled_and_the_photo_disabled(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPrivatePhotoEdit);
-        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['photoUrl' => ContractAnswers::PHOTO_URL]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -152,9 +153,9 @@ final class PersonEditPhotosTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersPrivatePhotoEdit);
         $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER, ['etag' => self::TAGS[0], 'displayName' => 'Sample Renamed']));
-        $this->api->answer('PUT', self::PERSON.'/photo', 200, self::person(self::OTHER, ['etag' => self::TAGS[1], 'hasPhoto' => true]));
+        $this->api->answer('PUT', self::PERSON.'/photo', 200, self::person(self::OTHER, ['etag' => self::TAGS[1], 'photoUrl' => ContractAnswers::PHOTO_URL]));
         $this->api->answer('PUT', self::PERSON.'/privatePhoto', 200, self::person(self::OTHER, ['etag' => self::TAGS[2], 'privatePhoto' => self::TAKEN]));
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true, 'privatePhoto' => self::TAKEN]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['photoUrl' => ContractAnswers::PHOTO_URL, 'privatePhoto' => self::TAKEN]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
         $this->api->answerFile('GET', self::PERSON.'/privatePhoto', self::PRIVATE_PICTURE, 'image/png', 'privatePhoto.png');
 
@@ -192,7 +193,7 @@ final class PersonEditPhotosTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
         $this->api->answer('DELETE', self::PERSON.'/photo', 200, self::person(self::OTHER));
         $this->api->answer('DELETE', self::PERSON.'/photo', 404, self::refusal('notFound', 'There is no such photo.'));
-        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['photoUrl' => ContractAnswers::PHOTO_URL]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $this->patch(self::SAVE, [...self::UNCHANGED, 'removePhoto' => '1', 'etag' => self::PERSON_TAG])->assertSessionHas('admin.done', 'Person saved');
@@ -207,7 +208,7 @@ final class PersonEditPhotosTest extends AdminTestCase
     public function test_a_photo_chosen_with_its_removal_ticked_is_refused_before_anything_is_sent(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
-        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['photoUrl' => ContractAnswers::PHOTO_URL]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $this->patch(self::SAVE, ['displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person'], 'removePhoto' => '1', 'etag' => self::PERSON_TAG, 'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)])
@@ -237,9 +238,9 @@ final class PersonEditPhotosTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersPrivatePhotoEdit);
         $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER, ['etag' => self::TAGS[0], 'displayName' => 'Sample Renamed']));
-        $this->api->answer('PUT', self::PERSON.'/photo', 200, self::person(self::OTHER, ['etag' => self::TAGS[1], 'displayName' => 'Sample Renamed', 'hasPhoto' => true]));
+        $this->api->answer('PUT', self::PERSON.'/photo', 200, self::person(self::OTHER, ['etag' => self::TAGS[1], 'displayName' => 'Sample Renamed', 'photoUrl' => ContractAnswers::PHOTO_URL]));
         $this->api->answer('PUT', self::PERSON.'/privatePhoto', 422, self::refusal('fileRefused', 'That picture is too large.'));
-        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['etag' => self::TAGS[1], 'displayName' => 'Sample Renamed', 'hasPhoto' => true]));
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['etag' => self::TAGS[1], 'displayName' => 'Sample Renamed', 'photoUrl' => ContractAnswers::PHOTO_URL]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $this->patch(self::SAVE, ['displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person'], 'etag' => self::PERSON_TAG, 'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE),

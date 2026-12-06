@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\WebsiteDirectory;
 
+use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Reference;
+use App\Support\Contract\Format;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -23,14 +25,14 @@ final readonly class WebsiteDirectoryEntry
     /**
      * @param  PublicId  $personId  The person.
      * @param  string  $name  Their display name.
-     * @param  bool  $hasPhoto  Whether their photo shows, read by its own operation.
+     * @param  ?string  $photoUrl  The address of their photo where it shows, read by its own operation, whose query changes when the photo does, so a changed photo is a new address; null where none shows.
      * @param  list<WebsiteDirectoryEntryField>  $fields  The values they chose to show, in the fields' key order.
      * @param  ?list<Reference>  $completedCourses  The courses they have completed, by name. Given by the read of the entry alone. Empty while completing a course is not recorded.
      */
     public function __construct(
         public PublicId $personId,
         public string $name,
-        public bool $hasPhoto,
+        #[Format(StringFormat::Uri)] public ?string $photoUrl,
         public array $fields,
         /** @var list<Reference>|null The courses they have completed, by name. Given by the read of the entry alone. Empty while completing a course is not recorded. */
         #[ReadAlone] #[References('course')] public ?array $completedCourses,
@@ -44,7 +46,7 @@ final readonly class WebsiteDirectoryEntry
      */
     public static function of(ShownEntry $entry): self
     {
-        return new self($entry->person->publicId(), $entry->person->display_name, $entry->photo, array_map(WebsiteDirectoryEntryField::of(...), $entry->fields), []);
+        return new self($entry->person->publicId(), $entry->person->display_name, $entry->photoUrl, array_map(WebsiteDirectoryEntryField::of(...), $entry->fields), []);
     }
 
     /**
@@ -55,6 +57,6 @@ final readonly class WebsiteDirectoryEntry
      */
     public static function row(ShownEntry $entry): self
     {
-        return new self($entry->person->publicId(), $entry->person->display_name, $entry->photo, array_map(WebsiteDirectoryEntryField::of(...), $entry->fields), null);
+        return new self($entry->person->publicId(), $entry->person->display_name, $entry->photoUrl, array_map(WebsiteDirectoryEntryField::of(...), $entry->fields), null);
     }
 }

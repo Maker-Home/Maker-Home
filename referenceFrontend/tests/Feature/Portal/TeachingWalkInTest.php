@@ -86,7 +86,7 @@ final class TeachingWalkInTest extends PortalTestCase
     public function test_add_a_walk_in_is_not_drawn_for_a_person_who_does_not_teach_it_nor_once_attendance_is_submitted(): void
     {
         $this->signInTeaching();
-        $this->scriptClass(['instructors' => [['id' => A::id('otherTeacher'), 'etag' => '"r509a9b13d2645e77ece92ef59fbc5cb4"', 'name' => 'Other Teacher', 'hasPhoto' => false]]]);
+        $this->scriptClass(['instructors' => [['id' => A::id('otherTeacher'), 'etag' => '"r509a9b13d2645e77ece92ef59fbc5cb4"', 'name' => 'Other Teacher', 'photoUrl' => null]]]);
         $this->scriptCodes([]);
 
         $html = (string) $this->get(self::card())->assertOk()->getContent();
@@ -409,7 +409,7 @@ final class TeachingWalkInTest extends PortalTestCase
         return C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
             'priceFor' => 'member',
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
-            'instructors' => [['id' => $this->personId, 'etag' => '"r1b48ade8a65f7503af042fc69cc6c2db"', 'name' => 'Sample Member', 'hasPhoto' => false]],
+            'instructors' => [['id' => $this->personId, 'etag' => '"r1b48ade8a65f7503af042fc69cc6c2db"', 'name' => 'Sample Member', 'photoUrl' => null]],
             ...$fields,
         ]);
     }
@@ -426,7 +426,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('amy'),
             'etag' => '"r38057fbb94a09ea3168885c944b4d910"', 'person' => ['id' => A::id('amyP'), 'etag' => '"rcb90c3b336c72c662f768530fd3d3550"', 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
         ]]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
     }

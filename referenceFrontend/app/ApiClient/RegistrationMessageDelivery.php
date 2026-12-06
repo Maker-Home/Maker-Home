@@ -14,13 +14,13 @@ final readonly class RegistrationMessageDelivery
     /**
      * The fields, as the contract names them.
      *
-     * @param  Reference|null  $recipient  Who it went to; null for a person no longer on record.
+     * @param  PersonReference|null  $recipient  Who it went to; null for a person no longer on record.
      * @param  Channel|string  $channel  The channel it went on.
      * @param  MessageState|string  $state  Where it stands: waiting, sent, delivered, bounced or failed.
      * @param  \DateTimeImmutable|null  $sentAt  When a transport took it; null until one did.
      */
     public function __construct(
-        public ?Reference $recipient,
+        public ?PersonReference $recipient,
         public Channel|string $channel,
         public MessageState|string $state,
         public ?\DateTimeImmutable $sentAt,
@@ -36,7 +36,7 @@ final readonly class RegistrationMessageDelivery
     public static function fromArray(array $data): self
     {
         return new self(
-            recipient: (Decode::field($data, 'recipient')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'recipient'))),
+            recipient: (Decode::field($data, 'recipient')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'recipient'))),
             channel: Decode::caseOrValue(Channel::class, Decode::asString(Decode::field($data, 'channel'))),
             state: Decode::caseOrValue(MessageState::class, Decode::asString(Decode::field($data, 'state'))),
             sentAt: (Decode::field($data, 'sentAt')) === null ? null : Decode::asMoment(Decode::field($data, 'sentAt')),

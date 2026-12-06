@@ -2,7 +2,7 @@
 
 /*
  * Taking an event's attendance on the admin's side (docs/design.md EVT-9, EVT-10): the roster at one
- * meeting, the photo of a person on it, a person's sheet that More on their row opens, each mark with its Undo, the form that names the certifications a person earned, a signature request for a person waiting to sign and Close of its code (AGR-6), and Submit attendance, each mark coming
+ * meeting, a person's sheet that More on their row opens, each mark with its Undo, the form that names the certifications a person earned, a signature request for a person waiting to sign and Close of its code (AGR-6), and Submit attendance, each mark coming
  * back to the roster at the meeting it was made at, at the address of the roster it was pressed on
  * (App\Http\Middleware\BackToRoster); the messages about a person's registration, with whom each went to, and
  * Send (EVT-46); and the form that corrects when an instructor started and stopped a meeting (INS-2). The event's page leads here. Every route passes the
@@ -20,7 +20,6 @@ use App\Http\Controllers\Admin\Events\ShowAttendanceMessages;
 use App\Http\Controllers\Admin\Events\ShowAttendanceNotCompleted;
 use App\Http\Controllers\Admin\Events\ShowAttendancePerson;
 use App\Http\Controllers\Admin\Events\ShowCorrectTimeEntry;
-use App\Http\Controllers\Portal\Teaching\ShowRosterPhoto;
 use App\Http\Middleware\BackToRoster;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
@@ -33,10 +32,9 @@ $checkIn = [...$registration, 'eventCheckInId' => $id];
 $person = '/meetings/{meetingId}/registrations/{eventRegistrationId}';
 $timeEntry = [...$meeting, 'personId' => $id];
 
-Route::prefix('admin/events/{eventId}/attendance')->middleware([RequireSignIn::ALIAS, BackToRoster::class.':admin.events.attendance'])->name('admin.events.attendance')->group(function () use ($event, $meeting, $registration, $checkIn, $person, $timeEntry, $id): void {
+Route::prefix('admin/events/{eventId}/attendance')->middleware([RequireSignIn::ALIAS, BackToRoster::class.':admin.events.attendance'])->name('admin.events.attendance')->group(function () use ($event, $meeting, $registration, $checkIn, $person, $timeEntry): void {
     Route::get('/', ShowAttendance::class)->where($event);
     Route::get('/meetings/{meetingId}', ShowAttendance::class)->where($meeting)->name('.meeting');
-    Route::get('/registrations/{eventRegistrationId}/photo', ShowRosterPhoto::class)->where([...$event, 'eventRegistrationId' => $id])->name('.photo');
     Route::get($person, ShowAttendancePerson::class)->where($registration)->name('.person');
     Route::post($person.'/checkIn', [AttendanceMarks::class, 'checkIn'])->where($registration)->name('.checkIn');
     Route::patch($person.'/checkIns/{eventCheckInId}', [AttendanceMarks::class, 'changeCheckIn'])->where($checkIn)->name('.checkIns');

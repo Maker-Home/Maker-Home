@@ -100,7 +100,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
             'title' => $title,
             'meetings' => [['id' => 'Meeting'.substr($id, -15), 'etag' => '"r032edfddce667496e570a960e310d245"', 'startsAt' => $at, 'endsAt' => self::at($starts.' +2 hours'), 'day' => substr($at, 0, 10)]],
             'registeredCount' => $registered,
-            'instructors' => $instructor ? [['id' => A::id('teacher'), 'etag' => '"rbd126cc1e2af6d855089a60494b2783d"', 'name' => 'Sample Instructor', 'hasPhoto' => false]] : [],
+            'instructors' => $instructor ? [['id' => A::id('teacher'), 'etag' => '"rbd126cc1e2af6d855089a60494b2783d"', 'name' => 'Sample Instructor', 'photoUrl' => null]] : [],
         ]);
     }
 

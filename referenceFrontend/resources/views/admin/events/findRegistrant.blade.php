@@ -34,7 +34,7 @@
                         <div class="list-group list-group-flush">
                             @foreach ($people->items as $person)
                                 <a class="list-group-item list-group-item-action" href="{{ route('admin.events.registrations.new', ['eventId' => $eventId, 'personId' => $person->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())]) }}" data-mh-modal data-mh-page data-testid="personFound">
-                                    {{ $person->displayName }}
+                                    <x-person-link :id="$person->id" :name="$person->displayName" :photo-url="$person->photoUrl" size="md" :href="false" />
                                     @if ($person->email !== null)
                                         <span class="text-secondary d-block">{{ $person->email }}</span>
                                     @endif

@@ -158,7 +158,7 @@
                         <dt>Sender</dt>
                         <dd data-testid="reportSender">
                             @if ($report->sender !== null)
-                                <x-person-link :id="$report->sender->id" :name="$report->sender->name" />
+                                <x-person-link :person="$report->sender" />
                             @endif
                         </dd>
                         <dt>Received</dt><dd data-testid="reportReceived"><x-moment :at="$report->receivedAt" /></dd>

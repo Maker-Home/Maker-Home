@@ -16,11 +16,13 @@ const (
 	largestPage = 200
 )
 
-// Presence is one person on the roster, as the who's here screen draws them: their name, and the id of
-// the photo the roster shows of them, empty where it shows none.
+// Presence is one person on the roster, as the who's here screen draws them: their name, and the address
+// of the photo the roster shows of them, readPresencePhoto on this display's server, with the id of its file,
+// both empty where it shows none or the address is not one of the server's photos.
 type Presence struct {
-	Name    string
-	PhotoID string
+	Name     string
+	PhotoURL string
+	PhotoID  string
 }
 
 // Presences reads every page of who is in the building, listPresences (GET /api/v1/presences),
@@ -36,8 +38,8 @@ func (c *Client) Presences(ctx context.Context) ([]Presence, error) {
 		}
 		var page struct {
 			Items []struct {
-				Name    string  `json:"name"`
-				PhotoID *string `json:"photoId"`
+				Name     string  `json:"name"`
+				PhotoURL *string `json:"photoUrl"`
 			} `json:"items"`
 			NextCursor *string `json:"nextCursor"`
 		}
@@ -49,8 +51,10 @@ func (c *Client) Presences(ctx context.Context) ([]Presence, error) {
 				break
 			}
 			person := Presence{Name: Clean(item.Name)}
-			if item.PhotoID != nil && isID(*item.PhotoID) {
-				person.PhotoID = *item.PhotoID
+			if item.PhotoURL != nil {
+				if id, ok := c.photoID(*item.PhotoURL); ok {
+					person.PhotoURL, person.PhotoID = *item.PhotoURL, id
+				}
 			}
 			people = append(people, person)
 		}

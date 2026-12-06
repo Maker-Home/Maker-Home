@@ -17,7 +17,7 @@ final readonly class LedgerPayment
      * @param  string  $id  The payment's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $reference  The short reference its receipt names it by, cut from its id.
-     * @param  Reference  $payer  The person who paid, named whole.
+     * @param  PersonReference  $payer  The person who paid, named whole.
      * @param  string|null  $payerLegalName  The payer's legal name as it was when the payment was recorded, which the payment keeps unchanged; for a payment recorded before the name was kept, the name as it is now. Given only to a caller who may see the payer's contact details: the payer, and an admin who reads people.
      * @param  LedgerPaymentMethod|string  $method  How it was made.
      * @param  Money  $amount  How much.
@@ -42,7 +42,7 @@ final readonly class LedgerPayment
         public string $id,
         public string $etag,
         public string $reference,
-        public Reference $payer,
+        public PersonReference $payer,
         public ?string $payerLegalName,
         public LedgerPaymentMethod|string $method,
         public Money $amount,
@@ -77,7 +77,7 @@ final readonly class LedgerPayment
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             reference: Decode::asString(Decode::field($data, 'reference')),
-            payer: Reference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            payer: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             payerLegalName: ($data['payerLegalName'] ?? null) === null ? null : Decode::asString($data['payerLegalName'] ?? null),
             method: Decode::caseOrValue(LedgerPaymentMethod::class, Decode::asString(Decode::field($data, 'method'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),

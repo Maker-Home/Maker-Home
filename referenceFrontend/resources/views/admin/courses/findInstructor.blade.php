@@ -35,7 +35,7 @@
                             @foreach ($found->items as $person)
                                 <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
                                     <span class="me-auto">
-                                        {{ $person->displayName }}
+                                        <x-person-link :id="$person->id" :name="$person->displayName" :photo-url="$person->photoUrl" size="md" :href="false" />
                                         @if (is_string($person->email))
                                             <span class="text-secondary d-block">{{ $person->email }}</span>
                                         @endif

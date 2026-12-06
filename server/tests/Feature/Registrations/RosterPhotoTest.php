@@ -81,7 +81,10 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->photoOf($rows[$unpaid->id], $as)->assertStatus(404);
         $listed = [];
         foreach ((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items') as $item) {
-            $listed[$item['id']] = $item['hasPhoto'];
+            $listed[$item['id']] = $item['photoUrl'] !== null;
+            if ($item['photoUrl'] !== null) {
+                $this->assertStringStartsWith((string) config('app.url').'/api/v1/eventRegistrations/'.$item['id'].'/photo?v=', $item['photoUrl'], 'The address is readEventRegistrationPhoto\'s.');
+            }
         }
         $this->assertSame([true, true, false, false], [$listed[$rows[$both->id]->public_id], $listed[$rows[$givenOnly->id]->public_id], $listed[$rows[$none->id]->public_id], $listed[$rows[$unpaid->id]->public_id]]);
     }
@@ -210,7 +213,10 @@ final class RosterPhotoTest extends RegistrationsTestCase
 
         $instructors = [];
         foreach ((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->json('instructors') as $instructor) {
-            $instructors[$instructor['id']] = $instructor['hasPhoto'];
+            $instructors[$instructor['id']] = $instructor['photoUrl'] !== null;
+            if ($instructor['photoUrl'] !== null) {
+                $this->assertStringStartsWith((string) config('app.url').'/api/v1/events/'.$event->public_id.'/instructors/'.$instructor['id'].'/photo?v=', $instructor['photoUrl'], 'The address is readEventInstructorPhoto\'s.');
+            }
         }
         $this->assertSame([true, false], [$instructors[$givingTeacher->public_id], $instructors[$orientedTeacher->public_id]], 'Whether each gave a photo; the private photo counts for nothing here.');
         $this->assertSame($given, $this->instructorPhoto($event, $givingTeacher, [])->assertStatus(200)->streamedContent(), 'A visitor is given it.');
@@ -278,7 +284,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->assertInstanceOf(Event::class, DB::transaction(fn (): Event|Refusal => $this->app->make(AttendanceSubmissions::class)->submit($submitted, ActedBy::person($named))));
 
         foreach (['an event nobody registers for here' => $meetup, 'a canceled class' => $canceled, 'a class over and submitted' => $submitted] as $which => $event) {
-            $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('instructors.0.hasPhoto', true);
+            $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('instructors.0.photoUrl', fn (mixed $url): bool => is_string($url));
             $this->assertSame($given, $this->instructorPhoto($event, $named, [])->assertStatus(200)->streamedContent(), "The page of {$which} and its photo agree.");
         }
         $this->instructorPhoto($draft, $named, [])->assertStatus(404)->assertJsonPath('error.code', 'notFound');

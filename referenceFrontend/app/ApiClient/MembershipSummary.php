@@ -16,13 +16,13 @@ final readonly class MembershipSummary
      *
      * @param  string  $id  The membership's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  Reference  $person  Who holds it.
+     * @param  PersonReference  $person  Who holds it.
      * @param  Reference  $plan  Its plan.
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public Reference $person,
+        public PersonReference $person,
         public Reference $plan,
     ) {}
 
@@ -38,7 +38,7 @@ final readonly class MembershipSummary
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             plan: Reference::fromArray(Decode::asObject(Decode::field($data, 'plan'))),
         );
     }

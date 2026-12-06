@@ -30,7 +30,7 @@
         </x-card>
         <x-card title="Summary" id="invoiceGlanceSummaryTitle" part="invoiceGlanceSummary" testid="glanceSummary" :level="2">
             <dl class="mb-0">
-                <dt>Payer</dt><dd data-testid="glancePayer"><x-person-link :id="$invoice->payer->id" :name="$invoice->payer->name" data-testid="payer" /></dd>
+                <dt>Payer</dt><dd data-testid="glancePayer"><x-person-link :person="$invoice->payer" data-testid="payer" /></dd>
                 @if ($invoice->raisedFor !== null && $invoice->raisedFor->legalName !== $invoice->payer->name)
                     <dt>Billed to</dt><dd data-testid="billedTo">{{ $invoice->raisedFor->legalName }}</dd>
                 @endif

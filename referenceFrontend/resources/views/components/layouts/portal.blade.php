@@ -117,7 +117,7 @@
             @if ($hasAdminPages)
                 <x-area-switch area="member" />
             @endif
-            <x-account-menu :name="$caller?->name()" :email="$caller?->signInAddress()" :photo-version="$caller?->photoVersion()">
+            <x-account-menu :name="$caller?->name()" :email="$caller?->signInAddress()" :photo="$caller?->photo()">
                 @foreach ($accountEntries as $entry)
                     <x-menu.entry :label="$entry->label" :href="route($entry->routeName)" :current="request()->routeIs(...$entry->marksRoutes())" :no-permission="$entry->isDisabledFor($caller)" />
                 @endforeach

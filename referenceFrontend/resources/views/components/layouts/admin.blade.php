@@ -66,7 +66,7 @@
         @if ($showsSwitch)
             <x-area-switch area="admin" />
         @endif
-        <x-account-menu :name="$accountName" :email="$accountAddress" :photo-version="$accountPhoto">
+        <x-account-menu :name="$accountName" :email="$accountAddress" :photo="$accountPhoto">
             <x-menu.entry :href="route('portal.profile')" label="Profile" />
         </x-account-menu>
     </x-slot:actions>

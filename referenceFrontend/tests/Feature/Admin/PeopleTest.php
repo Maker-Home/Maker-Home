@@ -13,6 +13,7 @@ use App\Support\Kit\NoPermission;
 use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Http\UploadedFile;
+use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -226,7 +227,7 @@ final class PeopleTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonCreate, PermissionKey::MembersPersonEdit, PermissionKey::MembersGuardianCreate);
         $this->api->answer('POST', self::PEOPLE, 201, ['person' => self::person(self::OTHER, ['displayName' => 'Young Sample']), 'possibleDuplicates' => []]);
-        $this->api->answer('PUT', self::PEOPLE.'/'.self::OTHER.'/photo', 200, self::person(self::OTHER, ['hasPhoto' => true]));
+        $this->api->answer('PUT', self::PEOPLE.'/'.self::OTHER.'/photo', 200, self::person(self::OTHER, ['photoUrl' => ContractAnswers::PHOTO_URL]));
         $this->api->answer('POST', self::PEOPLE.'/'.self::OTHER.'/guardians', 204);
 
         $this->from('/admin/people/new')->post('/admin/people', ['legalName' => 'Young Sample', 'dateOfBirth' => self::on('-12 years'), 'guardianPersonId' => self::ME, 'idempotencyKey' => str_repeat('ef', 16),

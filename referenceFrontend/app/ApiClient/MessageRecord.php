@@ -16,9 +16,9 @@ final readonly class MessageRecord
      *
      * @param  string  $id  The message's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  Reference  $person  The person it was sent to, given as every person is named (SEC-10).
+     * @param  PersonReference  $person  The person it was sent to, given as every person is named (SEC-10).
      * @param  MessageSource|string  $source  Where it came from, worked out from its notification and its broadcast.
-     * @param  Reference|null  $from  The person who wrote it under their own name, or who ordered the send of its broadcast; null for the system, an integration key, the organization's general sender, and a caller not given the writer's name.
+     * @param  PersonReference|null  $from  The person who wrote it under their own name, or who ordered the send of its broadcast; null for the system, an integration key, the organization's general sender, and a caller not given the writer's name.
      * @param  Reference|null  $fromIntegrationKey  The integration key that wrote it, or that ordered the send of its broadcast; null otherwise.
      * @param  string|null  $sender  The words shown as its sender where it names nobody, as a message an admin sent as the organization's general sender does; null otherwise.
      * @param  string|null  $notificationKey  The notification it was, where it was one.
@@ -35,9 +35,9 @@ final readonly class MessageRecord
     public function __construct(
         public string $id,
         public string $etag,
-        public Reference $person,
+        public PersonReference $person,
         public MessageSource|string $source,
-        public ?Reference $from,
+        public ?PersonReference $from,
         public ?Reference $fromIntegrationKey,
         public ?string $sender,
         public ?string $notificationKey,
@@ -64,9 +64,9 @@ final readonly class MessageRecord
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             source: Decode::caseOrValue(MessageSource::class, Decode::asString(Decode::field($data, 'source'))),
-            from: (Decode::field($data, 'from')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'from'))),
+            from: (Decode::field($data, 'from')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'from'))),
             fromIntegrationKey: ($data['fromIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['fromIntegrationKey'] ?? null)),
             sender: (Decode::field($data, 'sender')) === null ? null : Decode::asString(Decode::field($data, 'sender')),
             notificationKey: (Decode::field($data, 'notificationKey')) === null ? null : Decode::asString(Decode::field($data, 'notificationKey')),

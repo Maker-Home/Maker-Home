@@ -26,11 +26,10 @@ final readonly class Person
      * @param  EmergencyContact|null  $emergencyContact  Who to call in an emergency.
      * @param  list<ContactPoint>|null  $contactPoints  Each way the person can be reached and whether it works. Derived.
      * @param  list<Guardian>|null  $guardians  The guardians on record for this person while they are under 18, with each one's contact details (AGE-8, D186). Other people's details, worked out at each read.
-     * @param  list<Reference>|null  $guardianOf  The children under 18 this person is a guardian of.
+     * @param  list<PersonReference>|null  $guardianOf  The children under 18 this person is a guardian of.
      * @param  bool|null  $inChargeElsewhere  True while the import source is in charge of this person's contact details, which are then read-only here (MIG-25).
      * @param  \DateTimeImmutable|null  $importedAt  When the import source last brought this person's details: the end of the last run that read them. Null while no import source is in charge of them, or none has brought them yet (MIG-29).
-     * @param  bool|null  $hasPhoto  Whether the person has given a photo, the one readPersonPhoto gives.
-     * @param  \DateTimeImmutable|null  $photoKeptAt  When the photo the person gave that is on file now was kept, so a photo kept in place of another is a change of the person; null where they gave none.
+     * @param  string|null  $photoUrl  The address of the picture the person is shown by, the photo they gave or their Gravatar: readPersonPhoto for the person on this server, whose query changes when the picture does, so a changed picture is a new address and a change of the person. Null where they have none.
      * @param  bool|null  $useGravatar  Whether the person's Gravatar is looked up and shown where they gave no photo: on until they switch it off, and changed by changePerson. Off, or with the setting `gravatarEnabled` off, no Gravatar is given and what was kept is removed.
      * @param  string|null  $dateOfBirth  The day of birth.
      * @param  StatedAge|string|null  $statedAge  The age saved where no date of birth is known, the answer given at onboarding: `adult` or `under18`. Null where none was saved. A date of birth, where one is on record, is read in its place (AGR-8, MEM-22).
@@ -80,8 +79,7 @@ final readonly class Person
         public ?array $guardianOf,
         public ?bool $inChargeElsewhere,
         public ?\DateTimeImmutable $importedAt,
-        public ?bool $hasPhoto,
-        public ?\DateTimeImmutable $photoKeptAt,
+        public ?string $photoUrl,
         public ?bool $useGravatar,
         public ?string $dateOfBirth,
         public StatedAge|string|null $statedAge,
@@ -138,11 +136,10 @@ final readonly class Person
             emergencyContact: ($data['emergencyContact'] ?? null) === null ? null : EmergencyContact::fromArray(Decode::asObject($data['emergencyContact'] ?? null)),
             contactPoints: ($data['contactPoints'] ?? null) === null ? null : array_map(static fn (mixed $item): ContactPoint => ContactPoint::fromArray(Decode::asObject($item)), Decode::asList($data['contactPoints'] ?? null)),
             guardians: ($data['guardians'] ?? null) === null ? null : array_map(static fn (mixed $item): Guardian => Guardian::fromArray(Decode::asObject($item)), Decode::asList($data['guardians'] ?? null)),
-            guardianOf: ($data['guardianOf'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['guardianOf'] ?? null)),
+            guardianOf: ($data['guardianOf'] ?? null) === null ? null : array_map(static fn (mixed $item): PersonReference => PersonReference::fromArray(Decode::asObject($item)), Decode::asList($data['guardianOf'] ?? null)),
             inChargeElsewhere: ($data['inChargeElsewhere'] ?? null) === null ? null : Decode::asBool($data['inChargeElsewhere'] ?? null),
             importedAt: ($data['importedAt'] ?? null) === null ? null : Decode::asMoment($data['importedAt'] ?? null),
-            hasPhoto: ($data['hasPhoto'] ?? null) === null ? null : Decode::asBool($data['hasPhoto'] ?? null),
-            photoKeptAt: ($data['photoKeptAt'] ?? null) === null ? null : Decode::asMoment($data['photoKeptAt'] ?? null),
+            photoUrl: ($data['photoUrl'] ?? null) === null ? null : Decode::asString($data['photoUrl'] ?? null),
             useGravatar: ($data['useGravatar'] ?? null) === null ? null : Decode::asBool($data['useGravatar'] ?? null),
             dateOfBirth: ($data['dateOfBirth'] ?? null) === null ? null : Decode::asString($data['dateOfBirth'] ?? null),
             statedAge: ($data['statedAge'] ?? null) === null ? null : Decode::caseOrValue(StatedAge::class, Decode::asString($data['statedAge'] ?? null)),
@@ -198,11 +195,10 @@ final readonly class Person
         $fields['emergencyContact'] = $this->emergencyContact === null ? null : $this->emergencyContact->toArray();
         $fields['contactPoints'] = $this->contactPoints === null ? null : array_map(static fn (ContactPoint $item): array => $item->toArray(), $this->contactPoints);
         $fields['guardians'] = $this->guardians === null ? null : array_map(static fn (Guardian $item): array => $item->toArray(), $this->guardians);
-        $fields['guardianOf'] = $this->guardianOf === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->guardianOf);
+        $fields['guardianOf'] = $this->guardianOf === null ? null : array_map(static fn (PersonReference $item): array => $item->toArray(), $this->guardianOf);
         $fields['inChargeElsewhere'] = $this->inChargeElsewhere;
         $fields['importedAt'] = $this->importedAt === null ? null : Decode::moment($this->importedAt);
-        $fields['hasPhoto'] = $this->hasPhoto;
-        $fields['photoKeptAt'] = $this->photoKeptAt === null ? null : Decode::moment($this->photoKeptAt);
+        $fields['photoUrl'] = $this->photoUrl;
         $fields['useGravatar'] = $this->useGravatar;
         $fields['dateOfBirth'] = $this->dateOfBirth;
         $fields['statedAge'] = $this->statedAge === null ? null : ($this->statedAge instanceof StatedAge ? $this->statedAge->value : $this->statedAge);

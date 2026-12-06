@@ -262,8 +262,8 @@ final class AttendancePermissionsTest extends AttendanceTestCase
 
         $this->assertCount(2, $rows);
         foreach ($rows as $row) {
-            $this->assertSame(['id', 'etag', 'person', 'state', 'toSign', 'guestCount', 'passIssuedAt', 'hasPhoto', 'attendance', 'checkedInAt', 'completedAt', 'notCompletedAt', 'completionNote', 'notCompletedBefore', 'earnedCertifications', 'noShowMeetingIds', 'emailHint', 'guardianOnRecord', 'pricingLevel', 'messageCount', 'lastMessageAt'], array_keys((array) $row));
-            $this->assertSame(['id', 'etag', 'name'], array_keys((array) $row['person']));
+            $this->assertSame(['id', 'etag', 'person', 'state', 'toSign', 'guestCount', 'passIssuedAt', 'photoUrl', 'attendance', 'checkedInAt', 'completedAt', 'notCompletedAt', 'completionNote', 'notCompletedBefore', 'earnedCertifications', 'noShowMeetingIds', 'emailHint', 'guardianOnRecord', 'pricingLevel', 'messageCount', 'lastMessageAt'], array_keys((array) $row));
+            $this->assertSame(['id', 'etag', 'name', 'photoUrl'], array_keys((array) $row['person']), 'An instructor is given the picture of a student, as the roster gives it.');
         }
         [, $member] = $this->signedIn(person: $this->member(null));
         [, $eventsRole] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRosterView], person: $this->member(null));

@@ -28,6 +28,7 @@ use App\Contracts\Permissions\LimitedReach;
 use App\Contracts\Permissions\LimitedRecord;
 use App\Contracts\Permissions\ListReach;
 use App\Contracts\Permissions\PathPersons;
+use App\Contracts\Permissions\PeopleReach;
 use App\Contracts\Permissions\PointedHardwareRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Contracts\Permissions\RecordPaidByPerson;
@@ -229,7 +230,7 @@ use Psr\Clock\ClockInterface;
  * showing fields only once the answer writer says a field of another person's record left in an answer
  * by a class the role gave ({@see FieldsShownByRole}).
  */
-final readonly class PermissionFunction implements CourseFieldDecider, FieldsShownByRole, ForOperationOfKeys, LimitedReach, ListReach, PathPersons, PermissionAnswer, RecordReach, StandingPermissions, StudentReach, TaughtRecords, VisibleClassesOfMany
+final readonly class PermissionFunction implements CourseFieldDecider, FieldsShownByRole, ForOperationOfKeys, LimitedReach, ListReach, PathPersons, PeopleReach, PermissionAnswer, RecordReach, StandingPermissions, StudentReach, TaughtRecords, VisibleClassesOfMany
 {
     /** The words of the refusal to change a record shared with the caller to read, which only its maker changes. */
     private const string SHARED_NOT_CHANGED = 'Only the person who saved this can change it. You can save a copy of your own.';
@@ -1444,6 +1445,44 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         }
 
         return $answers;
+    }
+
+    /**
+     * The people of a list the caller holds a permission for, as {@see forRecordUnstamped()} answers an
+     * operation open to the every-record key and its mine twin: every one where the caller holds the key for
+     * every record, else those the twin's relationships reach, within the token's scope, read with the
+     * relationships to them all at once and the caller's students once. A holding limited to some records
+     * gives none here. Nothing is stamped.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $every  The every-record key.
+     * @param  list<Person>  $people  The people.
+     * @return array<int, true> By the row keys of those held.
+     */
+    #[\Override]
+    public function heldForPeopleUnstamped(Caller $caller, Permission $every, array $people): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        if ($this->holdsUnstamped($caller, $every) === true) {
+            return array_fill_keys(array_map(static fn (Person $person): int => $person->id, $people), true);
+        }
+        $twin = self::values(self::twinThrough($every));
+        if ($twin === [] || $caller->personId === null || ! self::cameWithToken($caller)) {
+            return [];
+        }
+        $through = $this->relationships->betweenMany($caller->personId, $people);
+        $students = in_array(Relationship::Student->value, $twin, true) ? array_flip($this->studentsAmong($caller, $people)) : [];
+        $held = [];
+        foreach ($people as $person) {
+            $toPerson = self::values(self::withinScope($caller, [...$through[$person->id] ?? [], ...(isset($students[$person->id]) ? [Relationship::Student] : [])]));
+            if (array_intersect($twin, $toPerson) !== []) {
+                $held[$person->id] = true;
+            }
+        }
+
+        return $held;
     }
 
     /**

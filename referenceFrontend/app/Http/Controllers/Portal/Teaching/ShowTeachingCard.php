@@ -468,7 +468,7 @@ final readonly class ShowTeachingCard
 
         return [
             'line' => $line,
-            'photo' => $line->hasPhoto ? $this->urls->route('portal.teaching.photo', ['eventId' => $event->id, 'eventRegistrationId' => $line->registrationId]) : null,
+            'photo' => $line->photo,
             'checkIn' => $line->checkedInAt === null && ! $line->waiting() ? $this->urls->route('portal.teaching.checkIn', $at) : null,
             'key' => $this->keys->forForm($request, RosterActions::form('checkIn', $line->registrationId)),
             'completion' => $completes ? $this->urls->route('portal.teaching.completion', $at) : null,

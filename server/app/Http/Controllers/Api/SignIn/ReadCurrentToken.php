@@ -20,6 +20,7 @@ use App\Http\Resources\SignIn\CurrentToken;
 use App\Http\Resources\SignIn\FactorProof;
 use App\Services\Includes\IncludeReader;
 use App\Support\Api\Caller;
+use App\Support\People\PhotoAddresses;
 use App\Support\PublicId;
 use App\Support\SignIn\CurrentAccessToken;
 
@@ -28,7 +29,7 @@ use App\Support\SignIn\CurrentAccessToken;
  * stands for, with their name, their sign-in address and the permission keys they hold apart from any
  * one record, its client, its scopes and times, when each factor was last proven in its sign-in session,
  * whether the person's roles count now, whether they teach a class that is coming up or whose attendance is
- * not submitted, whether they may schedule a class of a course they teach, whether they are on a family account, whether they are a member: in good standing or in grace now, by the one answer to where a person stands ({@see MembershipStandings}), and whether they have a picture and when it was kept, by the same answer the person's own read gives ({@see PersonPhotoFiles::givenPhotos()}), so the header shows it. It is the one read of who is calling: a page's frame asks it
+ * not submitted, whether they may schedule a class of a course they teach, whether they are on a family account, whether they are a member: in good standing or in grace now, by the one answer to where a person stands ({@see MembershipStandings}), and the address of their picture, by the same answer the person's own read gives ({@see PersonPhotoFiles::givenPhotos()}), so the header shows it. It is the one read of who is calling: a page's frame asks it
  * and nothing else about the caller. The token is never in a path, so it is the current one, and the
  * answer names nobody but the person it stands for. Whether the roles count, and which keys are held,
  * are the permission function's own answers ({@see RolePowers}, {@see StandingPermissions}), so the
@@ -56,6 +57,7 @@ final readonly class ReadCurrentToken
      * @param  MembershipStandings  $standings  Whether the person is a member now.
      * @param  PersonPhotoFiles  $photos  Whether the person has a picture, and when it was kept.
      * @param  IncludeReader  $includes  Gives the includes named.
+     * @param  PhotoAddresses  $addresses  The address of the person's picture.
      */
     public function __construct(
         private SignInSessions $sessions,
@@ -68,6 +70,7 @@ final readonly class ReadCurrentToken
         private MembershipStandings $standings,
         private PersonPhotoFiles $photos,
         private IncludeReader $includes,
+        private PhotoAddresses $addresses,
     ) {}
 
     /**
@@ -114,8 +117,7 @@ final readonly class ReadCurrentToken
             $this->courseInstructors->teachesAny($person->id),
             $this->households->placeOf($person) !== null,
             $this->standings->personNow($person)->standing?->isMember() ?? false,
-            $photo !== null,
-            $photo?->keptAt,
+            $photo === null ? null : $this->addresses->ofPerson($person->publicId(), $photo->keptAt),
         );
 
         return $request->sentInclude() ? $current->withIncluded($this->includes->read(Caller::of($request), $person, $person->publicId(), $request->includes())) : $current;

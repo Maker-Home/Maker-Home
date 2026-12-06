@@ -15,6 +15,7 @@ use App\Support\Portal\PortalSlots;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\View;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
@@ -344,11 +345,11 @@ final class HomeTest extends PortalTestCase
 
     public function test_the_account_mark_draws_the_persons_picture_where_they_have_one_at_an_address_that_changes_with_it(): void
     {
-        $this->signInAsMember(['displayName' => 'Ada Sample'], token: ['hasPhoto' => true, 'photoKeptAt' => A::MOMENT]);
+        $this->signInAsMember(['displayName' => 'Ada Sample'], token: ['photoUrl' => ContractAnswers::PHOTO_URL]);
 
         $menu = self::accountMenuOf($this->get('/portal'));
 
-        $this->assertMatchesRegularExpression('#<span class="mh-account__mark" aria-hidden="true">\s*<img class="mh-account__photo" src="http://localhost/portal/profile/photo\?v=[0-9a-f]{16}" alt="" width="34" height="34" data-testid="accountPhoto">\s*</span>#', $menu);
+        $this->assertMatchesRegularExpression('#<span class="mh-account__mark" aria-hidden="true">\s*<img class="mh-account__photo" src="/photos/people/Ph0to0000000000000000001/photo\?v=0123456789abcdef" alt="" width="34" height="34" data-testid="accountPhoto">\s*</span>#', $menu);
         $this->assertStringNotContainsString('>AS<', str_replace([' ', "\n"], '', $menu));
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/tokens/current'), 'Who is calling is read once for the page, the picture with it.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/photo'), 'The page reads no picture: the browser asks for it.');

@@ -115,7 +115,7 @@
                     <x-card title="Summary" id="summaryTitle" testid="summary" :level="3">
                         <dl class="mb-0">
                             <dt>Amount</dt><dd data-testid="amount">{{ $amount }}</dd>
-                            <dt>Goes back to</dt><dd><x-person-link :id="$order->payer->id" :name="$order->payer->name" data-testid="payer" /></dd>
+                            <dt>Goes back to</dt><dd><x-person-link :person="$order->payer" data-testid="payer" /></dd>
                             @if (! MoneyWords::isNothing($order->creditAmount))
                                 <dt>Of the payment's credit</dt><dd data-testid="creditAmount">{{ MoneyWords::money($order->creditAmount) }}</dd>
                             @endif

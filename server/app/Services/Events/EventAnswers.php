@@ -74,6 +74,7 @@ use App\Support\Events\ManagedEventFacts;
 use App\Support\Events\MeetingArea as SupportMeetingArea;
 use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\RosterTypes;
+use App\Support\People\PhotoAddresses;
 use App\Support\PublicId;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -119,6 +120,7 @@ final readonly class EventAnswers
      * @param  EventAgreements  $agreements  What each event asks to be signed.
      * @param  VisibleClassesOfMany  $visible  What the caller sees of the names of the other people they may register, read for them all at once.
      * @param  ListedItems  $items  The Store items each lists.
+     * @param  PhotoAddresses  $addresses  The address of each instructor's photo.
      */
     public function __construct(
         private EventBook $book,
@@ -151,6 +153,7 @@ final readonly class EventAnswers
         private EventAgreements $agreements,
         private VisibleClassesOfMany $visible,
         private ListedItems $items,
+        private PhotoAddresses $addresses,
     ) {}
 
     /**
@@ -349,7 +352,7 @@ final readonly class EventAnswers
         $granted = $this->certifications->grantedOf($courseKeys);
         $reserved = $this->registrations->reservedForWaitlistUntil($events);
         $taught = $this->instructors->of($events);
-        $withPhoto = $this->photos->givenHolders(array_values(array_unique(array_map(static fn (Person $person): int => $person->id, array_merge([], ...array_values($taught))))));
+        $withPhoto = $this->photos->givenPhotos(array_values(array_unique(array_map(static fn (Person $person): int => $person->id, array_merge([], ...array_values($taught))))));
         [$takers, $readers, $changeReaders, $askers, $messagers, $setters, $submitters] = $rights;
         // Counted only for the events whose roster the caller may read, and not at all where there is none.
         $readable = array_values(array_filter($events, static fn (Event $event): bool => in_array($event->id, $readers, true)));
@@ -425,7 +428,7 @@ final readonly class EventAnswers
                 requiredCertifications: array_map(Reference::of(...), $event->course_id === null ? [] : ($required[$event->course_id] ?? [])),
                 grantedCertifications: array_map(Reference::of(...), $event->course_id === null ? [] : ($granted[$event->course_id] ?? [])),
                 waitlistMode: $this->modes->of($event),
-                instructors: array_map(static fn (Person $person): CalendarInstructor => CalendarInstructor::of($person, isset($withPhoto[$person->id])), $taught[$event->id] ?? []),
+                instructors: array_map(fn (Person $person): CalendarInstructor => CalendarInstructor::of($person, isset($withPhoto[$person->id]) ? $this->addresses->ofEventInstructor($event->publicId(), $person->publicId(), $withPhoto[$person->id]->keptAt) : null), $taught[$event->id] ?? []),
                 registeredCount: isset($counts[$event->id]) ? $counts[$event->id]->registered : null,
                 registeredGuestCount: isset($counts[$event->id]) ? $counts[$event->id]->registeredGuests : null,
                 rosterType: isset($counts[$event->id]) ? $this->rosterTypes->inForce($course?->rosterType) : null,

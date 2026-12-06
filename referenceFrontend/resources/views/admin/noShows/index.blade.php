@@ -26,7 +26,7 @@
                 <x-table label="Blocks" :headings="['Person', 'Missed class', 'No-shows', 'Status', 'Until', 'Decided by']">
                     @foreach ($blocks->items as $block)
                         <tr data-testid="blockRow">
-                            <td><x-person-link :id="$block->person->id" :name="$block->person->name" /></td>
+                            <td><x-person-link :person="$block->person" /></td>
                             <td><a href="{{ route('admin.noShows.show', ['registrationBlockId' => $block->id, ...$bar->from]) }}" data-testid="blockLink">{{ $block->registration->event->name }}, {{ NoShowWords::calendarDay($block->registration->endsOn) }}</a></td>
                             <td>{{ $block->noShowCount ?? '—' }}</td>
                             <td><x-status :tone="NoShowWords::tone($block->status)">{{ NoShowWords::status($block->status) }}</x-status></td>

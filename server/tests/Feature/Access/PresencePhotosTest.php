@@ -66,14 +66,15 @@ final class PresencePhotosTest extends AreasTestCase
 
         $items = [];
         foreach ($this->callOperation('GET', '/api/v1/presences?limit=100', headers: $headers)->assertStatus(200)->json('items') as $item) {
-            $items[$item['name']] = $item['photoId'];
+            $items[$item['name']] = $item['photoUrl'];
         }
-        $photoId = $items[AccessWords::shortName($adult->display_name)];
-        $this->assertIsString($photoId);
+        $photoUrl = $items[AccessWords::shortName($adult->display_name)];
+        $this->assertIsString($photoUrl);
+        $this->assertStringStartsWith((string) config('app.url').'/api/v1/presencePhotos/', $photoUrl, 'The address is readPresencePhoto\'s on this server.');
         foreach ([$child, $unknown, $plain] as $person) {
             $this->assertNull($items[AccessWords::shortName($person->display_name)]);
         }
-        $answer = $this->callOperation('GET', '/api/v1/presencePhotos/'.$photoId, headers: $headers)->assertStatus(200);
+        $answer = $this->callOperation('GET', (string) parse_url($photoUrl, PHP_URL_PATH), headers: $headers)->assertStatus(200);
         $this->assertSame($bytes, $answer->streamedContent());
         $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
     }

@@ -318,7 +318,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
     public function test_the_events_instructor_who_may_not_manage_events_is_offered_remove_the_picture(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $instructor = ['id' => $this->personId, 'etag' => self::SAMPLE_TAG, 'name' => self::ACCOUNT_NAME, 'hasPhoto' => false];
+        $instructor = ['id' => $this->personId, 'etag' => self::SAMPLE_TAG, 'name' => self::ACCOUNT_NAME, 'photoUrl' => null];
         $canceled = ['cancellation' => ['reason' => 'The room flooded.', 'canceledAt' => self::at('-1 hour')], 'instructors' => [$instructor], ...self::withPicture()];
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['state' => 'canceled'], $canceled));
         foreach (['timeEntries', 'registrations', 'purchases', 'waitlistEntries'] as $list) {

@@ -16,14 +16,14 @@ final readonly class RecoveryCaseHold
      *
      * @param  string  $reason  Why, as the admin wrote it.
      * @param  \DateTimeImmutable  $heldAt  When.
-     * @param  Reference|null  $heldBy  The admin who holds it; null to a caller not signed in, and where a key holds it.
+     * @param  PersonReference|null  $heldBy  The admin who holds it; null to a caller not signed in, and where a key holds it.
      * @param  Reference|null  $heldByIntegrationKey  The integration key that holds it, where a key does; null where a person does.
      * @param  string|null  $expectedPaymentOn  The day the payer promised to pay by, in the organization's time zone; null for a hold with no day.
      */
     public function __construct(
         public string $reason,
         public \DateTimeImmutable $heldAt,
-        public ?Reference $heldBy,
+        public ?PersonReference $heldBy,
         public ?Reference $heldByIntegrationKey,
         public ?string $expectedPaymentOn,
     ) {}
@@ -40,7 +40,7 @@ final readonly class RecoveryCaseHold
         return new self(
             reason: Decode::asString(Decode::field($data, 'reason')),
             heldAt: Decode::asMoment(Decode::field($data, 'heldAt')),
-            heldBy: (Decode::field($data, 'heldBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'heldBy'))),
+            heldBy: (Decode::field($data, 'heldBy')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'heldBy'))),
             heldByIntegrationKey: ($data['heldByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['heldByIntegrationKey'] ?? null)),
             expectedPaymentOn: (Decode::field($data, 'expectedPaymentOn')) === null ? null : Decode::asString(Decode::field($data, 'expectedPaymentOn')),
         );

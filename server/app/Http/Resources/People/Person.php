@@ -114,14 +114,10 @@ final readonly class Person implements PersonRecordSight, ReadAsWhole, RowAnswer
     public ?\DateTimeInterface $importedAt;
 
     // Of the class the photo's purpose declares (PersonPhotos::purpose()), so it is given to exactly those
-    // whom readPersonPhoto gives the picture, and its value is the website directory's rule of who has one.
-    /** @var bool Whether the person has given a photo, the one readPersonPhoto gives. */
-    #[Visibility(VisibilityClass::Profile)] #[SeenBeyondClass('Also given to an instructor whose student the person is (the relationship student), as a roster shows it.')]
-    public bool $hasPhoto;
-
-    /** @var ?\DateTimeInterface When the photo the person gave that is on file now was kept, so a photo kept in place of another is a change of the person; null where they gave none. */
-    #[Visibility(VisibilityClass::Profile)] #[SeenBeyondClass('Also given to an instructor whose student the person is (the relationship student), as a roster shows it.')]
-    public ?\DateTimeInterface $photoKeptAt;
+    // whom readPersonPhoto gives the picture.
+    /** @var ?string The address of the picture the person is shown by, the photo they gave or their Gravatar: readPersonPhoto for the person on this server, whose query changes when the picture does, so a changed picture is a new address and a change of the person. Null where they have none. */
+    #[Visibility(VisibilityClass::Profile)] #[Format(StringFormat::Uri)] #[SeenBeyondClass('Also given to an instructor whose student the person is (the relationship student), as a roster shows it.')]
+    public ?string $photoUrl;
 
     /** @var bool Whether the person's Gravatar is looked up and shown where they gave no photo: on until they switch it off, and changed by changePerson. Off, or with the setting `gravatarEnabled` off, no Gravatar is given and what was kept is removed. */
     #[Visibility(VisibilityClass::Profile)]
@@ -263,6 +259,9 @@ final readonly class Person implements PersonRecordSight, ReadAsWhole, RowAnswer
     /** @var list<string> The fields given beyond their class to this caller. */
     private array $seenBeyondClass;
 
+    /** @var list<string> The fields of a class this caller sees that are left out for them all the same. */
+    private array $withheldInClass;
+
     /**
      * The answer for a person as read: whole where the view was read whole, and as a row of a list
      * otherwise, the fields read alone then null.
@@ -277,6 +276,7 @@ final readonly class Person implements PersonRecordSight, ReadAsWhole, RowAnswer
         $this->row = $row;
         $this->classesSeen = $view->classesSeen;
         $this->seenBeyondClass = $view->seenBeyondClass;
+        $this->withheldInClass = $view->withheldInClass;
         $person = $view->person;
         $this->id = $person->publicId();
         $this->displayName = $person->display_name;
@@ -292,8 +292,7 @@ final readonly class Person implements PersonRecordSight, ReadAsWhole, RowAnswer
         $this->guardianOf = array_map(Reference::of(...), $view->guardianOf);
         $this->inChargeElsewhere = $view->inChargeElsewhere;
         $this->importedAt = $view->importedAt;
-        $this->hasPhoto = $view->hasPhoto;
-        $this->photoKeptAt = $view->photoKeptAt;
+        $this->photoUrl = $view->photoUrl;
         $this->useGravatar = $person->use_gravatar;
         $this->dateOfBirth = $person->date_of_birth;
         $this->statedAge = $person->statedAge();
@@ -400,6 +399,18 @@ final readonly class Person implements PersonRecordSight, ReadAsWhole, RowAnswer
     public function seenBeyondClass(): array
     {
         return $this->seenBeyondClass;
+    }
+
+    /**
+     * The fields of a class the caller sees that are left out for them all the same: the photo's address
+     * where `readPersonPhoto` refuses them.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public function withheldInClass(): array
+    {
+        return $this->withheldInClass;
     }
 
     /**

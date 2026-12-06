@@ -40,7 +40,7 @@
             @endforeach
             <dl class="row mb-3">
                 <dt class="col-5">Instructor</dt>
-                <dd class="col-7" data-testid="voidInstructor">{{ $payment->instructor->name }}</dd>
+                <dd class="col-7" data-testid="voidInstructor"><x-person-link :person="$payment->instructor" /></dd>
                 <dt class="col-5">Amount</dt>
                 <dd class="col-7" data-testid="voidAmount">{{ InstructorPaymentWords::amount($payment) }}</dd>
             </dl>

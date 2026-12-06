@@ -310,8 +310,8 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $named = $this->get('/admin/invoices/'.A::id('invoice'));
         $unnamed = $this->get('/admin/invoices/'.A::id('other'));
 
-        $named->assertOk()->assertSeeInOrder(['data-testid="payer">Sample Payer</a></dd>', '<dt>Billed to</dt><dd data-testid="billedTo">Sample Legal Payer</dd>', '<dt>Total</dt>'], false);
-        $unnamed->assertOk()->assertSee('data-testid="payer">Sample Payer</a></dd>', false)->assertDontSee('Billed to')->assertDontSee('data-testid="billedTo"', false);
+        $named->assertOk()->assertSeeInOrder(['data-testid="payer">Sample Payer</a></span></dd>', '<dt>Billed to</dt><dd data-testid="billedTo">Sample Legal Payer</dd>', '<dt>Total</dt>'], false);
+        $unnamed->assertOk()->assertSee('data-testid="payer">Sample Payer</a></span></dd>', false)->assertDontSee('Billed to')->assertDontSee('data-testid="billedTo"', false);
     }
 
     public function test_the_at_a_glance_column_leads_with_the_amount_due_and_sums_up_the_invoice_each_line_a_link_to_its_tab(): void

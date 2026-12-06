@@ -55,11 +55,7 @@
             @foreach ($instructors['names'] as $instructor)
                 <tr data-testid="instructor">
                     <td>
-                        @if (isset($instructors['links'][$instructor->id]))
-                            <a href="{{ $instructors['links'][$instructor->id] }}">{{ $instructor->name }}</a>
-                        @else
-                            {{ $instructor->name }}
-                        @endif
+                        <x-person-link :person="$instructor" :href="$instructors['links'][$instructor->id] ?? false" />
                         @if (in_array($instructor->id, $event->instructorsNotCertified ?? [], true))
                             <div class="form-hint" data-testid="instructorNotCertified">Not certified to teach this course now.</div>
                         @endif

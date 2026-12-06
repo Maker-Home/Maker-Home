@@ -15,12 +15,12 @@ final readonly class ReferredBy
      * The fields, as the contract names them.
      *
      * @param  string  $referralId  The referral, which readReferral reads whole.
-     * @param  Reference|null  $referrer  The member who referred them; null where they are no longer on file.
+     * @param  PersonReference|null  $referrer  The member who referred them; null where they are no longer on file.
      * @param  ReferralStatus|string  $status  Where the referral stands now.
      */
     public function __construct(
         public string $referralId,
-        public ?Reference $referrer,
+        public ?PersonReference $referrer,
         public ReferralStatus|string $status,
     ) {}
 
@@ -35,7 +35,7 @@ final readonly class ReferredBy
     {
         return new self(
             referralId: Decode::asString(Decode::field($data, 'referralId')),
-            referrer: (Decode::field($data, 'referrer')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'referrer'))),
+            referrer: (Decode::field($data, 'referrer')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'referrer'))),
             status: Decode::caseOrValue(ReferralStatus::class, Decode::asString(Decode::field($data, 'status'))),
         );
     }

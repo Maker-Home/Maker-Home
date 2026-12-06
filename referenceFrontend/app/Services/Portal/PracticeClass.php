@@ -221,7 +221,7 @@ final readonly class PracticeClass
             $checkedIn = is_int($in) ? (new \DateTimeImmutable('@'.$in)) : null;
             $completed = ($marks['completed'] ?? false) === true;
             $lines[] = new RosterLine(
-                registrationId: $id, name: $person['name'], guests: $person['guests'], signed: $signed, hasPhoto: false,
+                registrationId: $id, name: $person['name'], guests: $person['guests'], signed: $signed, photo: null,
                 checkInId: $checkedIn !== null || ($marks['arrived'] ?? false) === true ? $id : null, checkedInAt: $checkedIn,
                 late: ($marks['late'] ?? false) === true, leftEarly: ($marks['leftEarly'] ?? false) === true, noShow: ($marks['noShow'] ?? false) === true,
                 completed: $completed, attended: $checkedIn !== null, arrived: ($marks['arrived'] ?? false) === true,

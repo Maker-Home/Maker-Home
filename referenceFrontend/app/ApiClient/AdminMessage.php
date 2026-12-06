@@ -17,7 +17,7 @@ final readonly class AdminMessage
      * @param  string  $id  The message's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $personId  The person it was written to.
-     * @param  Reference|null  $writtenBy  Who wrote it; null where an integration key wrote it, and to a caller not given the writer's name.
+     * @param  PersonReference|null  $writtenBy  Who wrote it; null where an integration key wrote it, and to a caller not given the writer's name.
      * @param  Reference|null  $writtenByIntegrationKey  The integration key that wrote it, where a key did; null where a person did.
      * @param  string  $text  What they wrote, as plain text. It is sent as written.
      * @param  AdminMessageSentAs|string  $sentAs  Whom it was sent as: the admin, or the organization's general sender.
@@ -28,7 +28,7 @@ final readonly class AdminMessage
         public string $id,
         public string $etag,
         public string $personId,
-        public ?Reference $writtenBy,
+        public ?PersonReference $writtenBy,
         public ?Reference $writtenByIntegrationKey,
         public string $text,
         public AdminMessageSentAs|string $sentAs,
@@ -49,7 +49,7 @@ final readonly class AdminMessage
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             personId: Decode::asString(Decode::field($data, 'personId')),
-            writtenBy: (Decode::field($data, 'writtenBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'writtenBy'))),
+            writtenBy: (Decode::field($data, 'writtenBy')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'writtenBy'))),
             writtenByIntegrationKey: ($data['writtenByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['writtenByIntegrationKey'] ?? null)),
             text: Decode::asString(Decode::field($data, 'text')),
             sentAs: Decode::caseOrValue(AdminMessageSentAs::class, Decode::asString(Decode::field($data, 'sentAs'))),

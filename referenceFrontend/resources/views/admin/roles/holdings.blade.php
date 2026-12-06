@@ -38,7 +38,7 @@
                     <x-table label="The people and their roles" :headings="['Person', 'Role', 'Given', 'Ends', 'Last used']">
                         @foreach ($holdings->items as $holding)
                             <tr>
-                                <td><a href="{{ route('admin.roles.person', ['personId' => $holding->person->id]) }}">{{ $holding->person->name }}</a></td>
+                                <td><x-person-link :person="$holding->person" :href="route('admin.roles.person', ['personId' => $holding->person->id])" /></td>
                                 <td>
                                     <a href="{{ route('admin.roles.show', ['roleId' => $holding->role->id]) }}">{{ $holding->role->name }}</a>
                                     @include('admin.roles.holdingLimit', ['holding' => $holding, 'limits' => $limits])
@@ -62,7 +62,7 @@
                     <x-table label="The people whose role is stopped by training" :headings="['Person', 'Role', 'Training']">
                         @foreach ($stopped->items as $holding)
                             <tr data-testid="roleStopped">
-                                <td><a href="{{ route('admin.roles.person', ['personId' => $holding->person->id]) }}">{{ $holding->person->name }}</a></td>
+                                <td><x-person-link :person="$holding->person" :href="route('admin.roles.person', ['personId' => $holding->person->id])" /></td>
                                 <td>
                                     <a href="{{ route('admin.roles.show', ['roleId' => $holding->role->id]) }}">{{ $holding->role->name }}</a>
                                     @include('admin.roles.holdingLimit', ['holding' => $holding, 'limits' => $limits])
@@ -86,7 +86,7 @@
                         <x-table label="The people and the certifications that carry permissions" :headings="['Person', 'Certification', 'Counts until', 'Last used']">
                             @foreach ($certificationHoldings->items as $holding)
                                 <tr data-testid="certificationHoldingCarrying">
-                                    <td><a href="{{ route('admin.roles.person', ['personId' => $holding->person->id]) }}">{{ $holding->person->name }}</a></td>
+                                    <td><x-person-link :person="$holding->person" :href="route('admin.roles.person', ['personId' => $holding->person->id])" /></td>
                                     <td><a href="{{ route('admin.certifications.show', ['certificationId' => $holding->certification->id]) }}">{{ $holding->certification->name }}</a></td>
                                     <td>{{ \App\Support\Admin\MembershipWords::day($holding->validUntil, 'Does not expire') }}</td>
                                     <td>{{ $moments->show($holding->lastUsedAt, 'Not used yet') }}</td>

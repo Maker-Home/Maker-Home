@@ -10,12 +10,13 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\CurrentTokenInclude;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
-use App\ApiClient\Reference;
+use App\ApiClient\PersonReference;
 use App\ApiClient\Refusal;
 use App\ApiClient\Relationship;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Api\OperationPermission;
+use App\Support\Kit\PhotoAddress;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -145,20 +146,17 @@ final class CurrentPerson
     }
 
     /**
-     * What tells one picture of the signed-in person from another, for the address the account mark draws
-     * it from: a short hash of who they are and when the picture on file was kept, as the read of who is
-     * calling answers them, so a changed picture, or another person's, is a new address.
+     * The address the account mark draws the signed-in person's picture from, at the frontend's address for
+     * pictures ({@see PhotoAddress}), from the address the read of who is calling gives (`photoUrl`), which
+     * changes when the picture does.
      *
      * @return ?string Null when nobody is signed in, the API did not answer who, or they have no picture.
      */
-    public function photoVersion(): ?string
+    public function photo(): ?string
     {
         $token = $this->token();
-        if (! $token instanceof CurrentToken || ! $token->hasPhoto || $token->photoKeptAt === null) {
-            return null;
-        }
 
-        return substr(hash('sha256', $token->person->id.'|'.$token->photoKeptAt->format('Y-m-d\TH:i:s.uP')), 0, 16);
+        return $token instanceof CurrentToken ? PhotoAddress::of($token->photoUrl) : null;
     }
 
     /**
@@ -333,7 +331,7 @@ final class CurrentPerson
         if ($own === null) {
             return [];
         }
-        $named = static fn (array $people): bool => array_any($people, static fn (Reference $other): bool => $other->id === $personId);
+        $named = static fn (array $people): bool => array_any($people, static fn (PersonReference $other): bool => $other->id === $personId);
         $relationships = [];
         $household = $own->household;
         if ($household !== null && $named($household->people)) {

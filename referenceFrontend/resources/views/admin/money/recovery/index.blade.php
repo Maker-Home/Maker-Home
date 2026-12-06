@@ -46,7 +46,7 @@
                         @foreach ($cases->items as $case)
                             @php($open = BillingWords::caseIsOpen($case->standing))
                             <tr data-testid="caseRow">
-                                <td><x-person-link :id="$case->payer->id" :name="$case->payer->name" /></td>
+                                <td><x-person-link :person="$case->payer" /></td>
                                 <td>
                                     @if (isset($caseLinks[$case->id]))
                                         <a href="{{ $caseLinks[$case->id] }}" data-testid="caseLink">{{ $case->words }}</a>

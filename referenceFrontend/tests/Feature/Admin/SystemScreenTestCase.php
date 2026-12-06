@@ -116,7 +116,7 @@ abstract class SystemScreenTestCase extends TestCase
             'rolePowersUntil' => gmdate('Y-m-d\TH:i:s\Z', time() + 3600),
             'teaching' => false,
             'schedulesClasses' => false,
-            'onFamilyAccount' => false, 'member' => false, 'hasPhoto' => false, 'photoKeptAt' => null,
+            'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
         ]);
     }
 

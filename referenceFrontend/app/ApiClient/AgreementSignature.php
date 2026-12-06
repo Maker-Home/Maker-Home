@@ -28,7 +28,7 @@ final readonly class AgreementSignature
      * @param  bool  $voided  Whether it no longer counts: a merge voided it, because it was typed while registering before the email address was confirmed (D214). It is still shown, and never makes the person current.
      * @param  bool  $hasScan  Whether the scan of the paper it was signed on is kept, to be read with readSignatureScan. Only a signature on paper has one, and only once it is attached.
      * @param  bool  $counts  Whether it counts toward its person being current now, by the one rule of current: not voided, of a version that still counts, not run out, and given as the part the person's age now takes, so a person who has turned 18 since counts neither their own signature of when they were under 18 nor a guardian's. The guardian who signed is named from a signature that counts.
-     * @param  Reference|null  $pointedBy  At a check-in tablet, the person who had pointed the tablet at the class at the moment of signing, kept as it was then, named as their record says now; null where nobody on record had, and at every other place. Given only to a caller who sees what admins record of the person, and left out where the caller may not see the name of the person who pointed it.
+     * @param  PersonReference|null  $pointedBy  At a check-in tablet, the person who had pointed the tablet at the class at the moment of signing, kept as it was then, named as their record says now; null where nobody on record had, and at every other place. Given only to a caller who sees what admins record of the person, and left out where the caller may not see the name of the person who pointed it.
      */
     public function __construct(
         public string $id,
@@ -45,7 +45,7 @@ final readonly class AgreementSignature
         public bool $voided,
         public bool $hasScan,
         public bool $counts,
-        public ?Reference $pointedBy,
+        public ?PersonReference $pointedBy,
     ) {}
 
     /**
@@ -72,7 +72,7 @@ final readonly class AgreementSignature
             voided: Decode::asBool(Decode::field($data, 'voided')),
             hasScan: Decode::asBool(Decode::field($data, 'hasScan')),
             counts: Decode::asBool(Decode::field($data, 'counts')),
-            pointedBy: ($data['pointedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['pointedBy'] ?? null)),
+            pointedBy: ($data['pointedBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['pointedBy'] ?? null)),
         );
     }
 

@@ -83,7 +83,7 @@
                 <x-facts testid="eventFacts">
                     @foreach ($panel->facts as $fact)
                         @if (isset($fact['instructors']))
-                            @include('public.events.instructorsFact', ['label' => $fact['label'], 'instructors' => $fact['instructors'], 'eventId' => $event->id])
+                            @include('public.events.instructorsFact', ['label' => $fact['label'], 'instructors' => $fact['instructors']])
                         @else
                             <x-facts.fact :label="$fact['label']" :value="$fact['value']" :attention="$fact['attention']" />
                         @endif

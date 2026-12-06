@@ -619,7 +619,7 @@ final readonly class ShowOnboardingPerson
             'action' => $photo === null ? 'Take photo' : 'Replace',
             'href' => $this->urls->route('portal.onboarding.privatePhoto.edit', $at),
             'permitted' => $permitted,
-            'usePhoto' => $photo === null && $person->hasPhoto === true && $permitted ? $this->urls->route('portal.onboarding.privatePhoto.fromPhoto', $at) : null,
+            'usePhoto' => $photo === null && $person->photoUrl !== null && $permitted ? $this->urls->route('portal.onboarding.privatePhoto.fromPhoto', $at) : null,
             'refusal' => $faults->refusalFor(self::USE_PHOTO_FORM)?->message,
         ];
     }
@@ -835,7 +835,7 @@ final readonly class ShowOnboardingPerson
 
     /**
      * The picture of the head as a `data:` address: the private photo where one is on record, else the
-     * person's own photo where the record says they have one (`hasPhoto`); null where neither is given.
+     * person's own photo where the record says they have one (`photoUrl`); null where neither is given.
      *
      * @param  Person  $person  The person, as read.
      */
@@ -843,7 +843,7 @@ final readonly class ShowOnboardingPerson
     {
         $file = match (true) {
             $person->privatePhoto !== null => $this->pool->readPersonPrivatePhoto($person->id)->answer(),
-            $person->hasPhoto === true => $this->pool->readPersonPhoto($person->id)->answer(),
+            $person->photoUrl !== null => $this->pool->readPersonPhoto($person->id)->answer(),
             default => null,
         };
 

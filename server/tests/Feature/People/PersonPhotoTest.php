@@ -34,7 +34,7 @@ final class PersonPhotoTest extends PersonProfileTestCase
 
         $kept = $this->callOperationWithBody('PUT', $path, $picture, 'application/octet-stream', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
 
-        $kept->assertJsonPath('id', $person->public_id)->assertJsonPath('hasPhoto', true);
+        $kept->assertJsonPath('id', $person->public_id)->assertJsonPath('photoUrl', fn (mixed $url): bool => is_string($url) && str_starts_with($url, (string) config('app.url').'/api/v1/people/'.$person->public_id.'/photo?v='));
         $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->json('etag'), $kept->json('etag'), 'The person is answered with the tag their read now gives.');
         $photo = $this->stored(PersonPhoto::class)->where('person_id', $person->id)->sole();
         $file = $this->stored(StoredFile::class)->where('purpose', PersonPhotos::PURPOSE)->where('owner_id', $photo->id)->sole();
@@ -148,7 +148,7 @@ final class PersonPhotoTest extends PersonProfileTestCase
 
         $this->callOperationWithBody('PUT', $path, $picture, 'image/png', $this->withTagOf('/api/v1/people/'.$minor->public_id, $as))->assertStatus(200);
         $this->assertSame($picture, $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->streamedContent());
-        $this->callOperation('DELETE', $path, headers: $this->withTagOf('/api/v1/people/'.$minor->public_id, $as))->assertStatus(200)->assertJsonPath('hasPhoto', false);
+        $this->callOperation('DELETE', $path, headers: $this->withTagOf('/api/v1/people/'.$minor->public_id, $as))->assertStatus(200)->assertJsonPath('photoUrl', null);
 
         $this->assertSame(0, $this->stored(PersonPhoto::class)->where('person_id', $minor->id)->count());
     }
@@ -179,7 +179,7 @@ final class PersonPhotoTest extends PersonProfileTestCase
         $this->photo($person);
         $photo = $this->stored(PersonPhoto::class)->where('person_id', $person->id)->sole();
 
-        $this->callOperation('DELETE', $this->personPath($person, 'photo'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonPath('hasPhoto', false);
+        $this->callOperation('DELETE', $this->personPath($person, 'photo'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonPath('photoUrl', null);
 
         $this->assertSame(0, $this->stored(PersonPhoto::class)->whereKey($photo->id)->count());
         $this->assertSame(0, $this->stored(StoredFile::class)->where('purpose', PersonPhotos::PURPOSE)->where('owner_id', $photo->id)->count());

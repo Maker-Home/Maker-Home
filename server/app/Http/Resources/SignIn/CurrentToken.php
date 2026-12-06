@@ -51,8 +51,7 @@ final readonly class CurrentToken implements PersonRecordAnswer
      * @param  bool  $schedulesClasses  Whether the person is on the list of instructors of a course that is not retired, so may schedule a class of it, and the member's menu offers Teaching with Schedule a class. Worked out when asked.
      * @param  bool  $onFamilyAccount  Whether the person is on a family account now, as its payer or one of its people, so the member's menu offers Family account. Worked out when asked.
      * @param  bool  $member  Whether the person holds a membership in good standing or in grace now, so the member's menu offers Teaching to them (POR-12). The person's own standing, whatever the token's scope. Worked out when asked.
-     * @param  bool  $hasPhoto  Whether the person has a picture, the photo they gave or their Gravatar, the one readPersonPhoto gives them, so the header shows it. As the person's own read gives it to them. Worked out when asked.
-     * @param  ?\DateTimeInterface  $photoKeptAt  When the picture on file now was kept, so an address of it changes when it does; null where they have none. As the person's own read gives it to them. Worked out when asked.
+     * @param  ?string  $photoUrl  The address of the person's picture, the photo they gave or their Gravatar, so the header shows it: readPersonPhoto for them on this server, whose query changes when the picture does, so a changed picture is a new address; null where they have none. As the person's own read gives it to them. Worked out when asked.
      * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
      * @param  ?list<CurrentTokenInclude>  $includable  Every include this caller may be given for this token, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
      * @param  ?list<CurrentTokenInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
@@ -74,8 +73,7 @@ final readonly class CurrentToken implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $schedulesClasses,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $onFamilyAccount,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $member,
-        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $hasPhoto,
-        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $photoKeptAt,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] #[Format(StringFormat::Uri)] public ?string $photoUrl,
         /** @var array<string, object> */
         #[Visibility(VisibilityClass::Private)] #[IncludeDependent(CurrentTokenInclude::class)] public ?array $included = null,
         /** @var list<CurrentTokenInclude> */

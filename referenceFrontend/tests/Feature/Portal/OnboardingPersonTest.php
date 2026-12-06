@@ -9,6 +9,7 @@ use App\Http\Middleware\AnswerModal;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
+use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CourseAnswers;
@@ -180,7 +181,7 @@ final class OnboardingPersonTest extends PortalTestCase
 
     public function test_with_no_private_photo_the_head_reads_the_persons_own_photo_only_where_the_record_says_there_is_one(): void
     {
-        $this->scriptPage(self::newMember(fields: ['hasPhoto' => true]));
+        $this->scriptPage(self::newMember(fields: ['photoUrl' => ContractAnswers::PHOTO_URL]));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE.'own', 'image/png', 'photo.png');
         $with = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::HEAD);
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/photo'));
@@ -197,7 +198,7 @@ final class OnboardingPersonTest extends PortalTestCase
     public function test_the_page_reads_the_person_once_with_what_the_steps_need_and_draws_both_names_the_photo_and_the_standing_and_nothing_else(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->scriptPage(self::newMember(fields: ['privatePhoto' => ['takenAt' => $this->today('10:03'), 'takenBy' => ['id' => A::id('admin'), 'etag' => '"rb245feecb423200b8b7a58525fde8937"', 'name' => 'Sample Admin']]]));
+        $this->scriptPage(self::newMember(fields: ['privatePhoto' => ['url' => 'https://server.example.org/api/v1/people/Ph0to0000000000000000001/privatePhoto?v=0123456789abcdef', 'takenAt' => $this->today('10:03'), 'takenBy' => ['id' => A::id('admin'), 'etag' => '"rb245feecb423200b8b7a58525fde8937"', 'name' => 'Sample Admin']]]));
 
         $page = $this->get(self::PAGE);
         self::assertPortalPage($page);
@@ -244,7 +245,7 @@ final class OnboardingPersonTest extends PortalTestCase
             [self::agreement(true, [self::signature('onboarding', $this->today('09:58')), self::signature('paper', $earlier)])],
             [['id' => A::id('check'), 'etag' => '"r328760fd25306d446c5f8f4b93899a08"', 'personId' => self::NEW_MEMBER, 'documentType' => 'drivingLicense', 'checkedBy' => ['id' => A::id('admin'), 'etag' => '"rb245feecb423200b8b7a58525fde8937"', 'name' => 'Sample Admin'], 'checkedAt' => $earlier]],
             [$this->orientationHolding($this->today('10:06'))],
-            ['privatePhoto' => ['takenAt' => $this->today('10:03'), 'takenBy' => null]],
+            ['privatePhoto' => ['url' => 'https://server.example.org/api/v1/people/Ph0to0000000000000000001/privatePhoto?v=0123456789abcdef', 'takenAt' => $this->today('10:03'), 'takenBy' => null]],
         ));
 
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
@@ -506,7 +507,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->assertSame(self::PICTURE, $this->api->callsTo('PUT', self::PERSON.'/privatePhoto')[0]['body']);
         $form->assertSee('<input type="hidden" name="etag" value="'.e(self::MEMBER_TAG).'">', false);
         $this->assertSame(self::MEMBER_TAG, $this->api->callsTo('PUT', self::PERSON.'/privatePhoto')[0]['headers']['If-Match'] ?? null, 'The photo goes with the tag of the person its form was drawn from.');
-        $this->scriptPage(self::newMember(fields: ['privatePhoto' => ['takenAt' => $this->today('11:45'), 'takenBy' => ['id' => $this->personId, 'etag' => '"r8e2c1db5c643217697e36feb648b988a"', 'name' => 'Sample Member']]]));
+        $this->scriptPage(self::newMember(fields: ['privatePhoto' => ['url' => 'https://server.example.org/api/v1/people/Ph0to0000000000000000001/privatePhoto?v=0123456789abcdef', 'takenAt' => $this->today('11:45'), 'takenBy' => ['id' => $this->personId, 'etag' => '"r8e2c1db5c643217697e36feb648b988a"', 'name' => 'Sample Member']]]));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::HEAD_AND_STEPS))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowOnboardingPerson::HEAD_AND_STEPS);
         $this->assertStringContainsString('data-testid="onboardingPicture"', $parts[ShowOnboardingPerson::HEAD]);

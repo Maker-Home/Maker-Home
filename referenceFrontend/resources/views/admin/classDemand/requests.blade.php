@@ -46,10 +46,8 @@
                         @foreach ($listed->items as $asked)
                             <tr data-testid="requestRow">
                                 <td>
-                                    @if ($asked->person !== null && isset($personLinks[$asked->person->id]))
-                                        <a href="{{ $personLinks[$asked->person->id] }}">{{ $asked->person->name }}</a>
-                                    @else
-                                        {{ $asked->person?->name }}
+                                    @if ($asked->person !== null)
+                                        <x-person-link :person="$asked->person" :href="$personLinks[$asked->person->id] ?? false" />
                                     @endif
                                 </td>
                                 <td>{{ ClassDemandWords::days($asked->weekdays) }}</td>

@@ -38,6 +38,7 @@ use App\Support\Audit\PersonFieldRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Files\FilePurposes;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\People\PhotoAddresses;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
@@ -53,7 +54,7 @@ use Psr\Clock\ClockInterface;
  * profile (docs/design.md MEM-13, DIR-1 to DIR-4): the fields and people's values of them, the photo a
  * person gives and the one taken at orientation, each kept through the stored files, a person's choices
  * for the website directory, and the one answer to what the website directory shows of whom. The other parts reach
- * the two photos through {@see PersonPhotoFiles}.
+ * the two photos through {@see PersonPhotoFiles}, and an answer gives each picture as its read's address ({@see PhotoAddresses}).
  *
  * Where a person gave no photo, their Gravatar is their picture in its place ({@see PersonGravatars}): the
  * part declares its file purpose and its setting, binds its lookup, and schedules the job that looks
@@ -94,6 +95,7 @@ final class PersonProfileServiceProvider extends ServiceProvider
             static fn (): PersonPrivatePhotos => $app->make(PersonPrivatePhotos::class),
         ));
         $this->app->singleton(WebsiteDirectoryListings::class);
+        $this->app->singleton(PhotoAddresses::class, static fn (): PhotoAddresses => new PhotoAddresses((string) config('app.url')));
     }
 
     /**

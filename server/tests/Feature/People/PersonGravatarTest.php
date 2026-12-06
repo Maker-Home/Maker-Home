@@ -63,8 +63,7 @@ final class PersonGravatarTest extends PersonProfileTestCase
 
         $this->assertSame(1, $this->lookup->timesAsked($hash));
         $read = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200);
-        $this->assertSame([true, true], [$read->json('hasPhoto'), $read->json('useGravatar')]);
-        $this->assertNotNull($read->json('photoKeptAt'));
+        $this->assertSame([true, true], [$read->json('photoUrl') !== null, $read->json('useGravatar')]);
         $this->assertSame($picture, $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $as)->assertStatus(200)->streamedContent());
         $file = $this->stored(StoredFile::class)->where('purpose', PersonGravatars::PURPOSE)->where('owner_id', $this->rowOf($person)->id)->sole();
         $this->assertNotNull($file->encrypted_key, 'The picture is kept encrypted, as a photo is.');
@@ -90,7 +89,7 @@ final class PersonGravatarTest extends PersonProfileTestCase
         $this->assertSame([1, 1], [$this->lookup->timesAsked($hash), $this->lookup->timesAsked($this->hashOf($other))]);
         $this->assertSame([null, null], [$this->rowOf($person)->picture_sha256, $this->rowOf($other)->picture_sha256], 'None, and bytes that fail the photo\'s checks, are kept as no picture.');
         $read = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200);
-        $this->assertFalse($read->json('hasPhoto'));
+        $this->assertNull($read->json('photoUrl'));
         $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $as)->assertStatus(404);
     }
 
@@ -131,16 +130,16 @@ final class PersonGravatarTest extends PersonProfileTestCase
         $this->runJob();
 
         $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['useGravatar' => false], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))
-            ->assertStatus(200)->assertJsonPath('hasPhoto', false)->assertJsonPath('useGravatar', false);
+            ->assertStatus(200)->assertJsonPath('photoUrl', null)->assertJsonPath('useGravatar', false);
         $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $as)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $otherAs)->assertJsonPath('hasPhoto', true);
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $otherAs)->assertJsonPath('photoUrl', fn (mixed $url): bool => is_string($url));
         $row = $this->rowOf($person);
         $this->runJob();
         $this->assertSame(0, $this->stored(PersonGravatar::class)->where('person_id', $person->id)->count());
         $this->assertSame(0, $this->stored(StoredFile::class)->where('purpose', PersonGravatars::PURPOSE)->where('owner_id', $row->id)->count(), 'Its file went first.');
 
         $this->settings->set(PersonGravatars::ENABLED_SETTING, false);
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $otherAs)->assertJsonPath('hasPhoto', false);
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $otherAs)->assertJsonPath('photoUrl', null);
         $this->callOperation('GET', '/api/v1/organization')->assertJsonPath('gravatarEnabled', false);
         $this->runJob();
         $this->assertSame(0, $this->stored(PersonGravatar::class)->where('person_id', $other->id)->count());
@@ -171,12 +170,12 @@ final class PersonGravatarTest extends PersonProfileTestCase
         $upload = self::png(9, 9).random_bytes(100);
 
         $this->callOperationWithBody('PUT', $this->personPath($person, 'photo'), $upload, 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $as))
-            ->assertStatus(200)->assertJsonPath('hasPhoto', true);
+            ->assertStatus(200)->assertJsonPath('photoUrl', fn (mixed $url): bool => is_string($url));
         $this->assertSame($upload, $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $as)->streamedContent());
         $this->runJob();
         $this->callOperation('DELETE', $this->personPath($person, 'photo'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
 
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertJsonPath('hasPhoto', true);
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertJsonPath('photoUrl', fn (mixed $url): bool => is_string($url));
         $this->assertSame($gravatar, $this->callOperation('GET', $this->personPath($person, 'photo'), headers: $as)->streamedContent());
         $this->callOperation('DELETE', $this->personPath($person, 'photo'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(404);
     }
@@ -210,9 +209,8 @@ final class PersonGravatarTest extends PersonProfileTestCase
         foreach ([[$uploaded, $uploadedAs, true], [$gravatar, $gravatarAs, true], [$none, $noneAs, false]] as [$person, $as, $has]) {
             $token = $this->callOperation('GET', '/api/v1/tokens/current', headers: $as)->assertStatus(200);
             $read = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200);
-            $this->assertSame([$has, $read->json('photoKeptAt')], [$token->json('hasPhoto'), $token->json('photoKeptAt')]);
-            $this->assertSame($has, $read->json('hasPhoto'));
-            $this->assertSame($has, $token->json('photoKeptAt') !== null);
+            $this->assertSame($read->json('photoUrl'), $token->json('photoUrl'));
+            $this->assertSame($has, $token->json('photoUrl') !== null);
             $this->assertSame('no-store', $token->headers->get('Cache-Control'));
         }
     }

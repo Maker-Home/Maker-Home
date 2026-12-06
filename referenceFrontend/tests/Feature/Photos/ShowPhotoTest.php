@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Photos;
+
+use App\Http\Controllers\Photos\ShowPhoto;
+use App\Support\Kit\PhotoAddress;
+use Tests\Feature\Portal\PortalTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The frontend's one address of the pictures the API gives as the address of their read, `/photos/{path}`
+ * (docs/design.md MEM-13, SEC-62, `photoUrl`): one call of the read the path names, as the caller, its bytes
+ * passed on inline with the type the server read from them, kept by the person's own browser for a year; not
+ * found, with nothing in the answer and nothing kept, where the server says so and for a file that is no
+ * picture a page draws. A path that is no picture read is never passed on.
+ */
+final class ShowPhotoTest extends PortalTestCase
+{
+    /** A picture's bytes, as the server would answer them. */
+    private const string PICTURE = "\x89PNG\r\n\x1a\nsample";
+
+    public function test_a_visitor_is_given_an_instructors_photo_with_its_type_kept_by_their_own_browser(): void
+    {
+        $api = '/api/v1/events/'.A::id('event').'/instructors/'.A::id('blake').'/photo';
+        $this->api->answerFile('GET', $api, self::PICTURE, 'image/png', 'photo.png');
+        $address = PhotoAddress::of('https://server.example.org'.$api.'?v=3f9a1c2b7d4e5f60');
+        $this->assertSame('/photos/events/'.A::id('event').'/instructors/'.A::id('blake').'/photo?v=3f9a1c2b7d4e5f60', $address, 'The page draws it from the frontend\'s address, with the API\'s path and version.');
+
+        $answer = $this->get((string) $address)->assertOk();
+
+        $this->assertSame(self::PICTURE, $answer->getContent());
+        $this->assertSame('image/png', $answer->headers->get('Content-Type'));
+        $this->assertSame('inline', $answer->headers->get('Content-Disposition'));
+        $this->assertEqualsCanonicalizing(explode(', ', ShowPhoto::KEPT), explode(', ', (string) $answer->headers->get('Cache-Control')));
+        $this->assertSame('nosniff', $answer->headers->get('X-Content-Type-Options'));
+        $this->assertCount(1, $this->api->callsTo('GET', $api));
+    }
+
+    public function test_a_member_signed_in_is_given_a_persons_photo_and_not_found_where_the_server_says_so(): void
+    {
+        $this->signInAsMember();
+        $api = '/api/v1/people/'.A::id('blake').'/photo';
+        $this->api->answerFile('GET', $api, self::PICTURE, 'image/webp', 'photo.webp');
+        $this->api->answer('GET', $api, 403, A::refusal('permissionMissing', 'You may not see this photo.'));
+
+        $given = $this->get('/photos/people/'.A::id('blake').'/photo?v=0123456789abcdef')->assertOk();
+        $this->assertSame('image/webp', $given->headers->get('Content-Type'));
+        $this->assertSame(self::PICTURE, $given->getContent());
+        $this->assertEqualsCanonicalizing(explode(', ', ShowPhoto::KEPT), explode(', ', (string) $given->headers->get('Cache-Control')));
+
+        $refused = $this->get('/photos/people/'.A::id('blake').'/photo?v=0123456789abcdef')->assertNotFound();
+        $this->assertSame('', $refused->getContent());
+        $this->assertStringContainsString(ShowPhoto::NOT_KEPT, (string) $refused->headers->get('Cache-Control'));
+        $this->assertCount(2, $this->api->callsTo('GET', $api));
+    }
+
+    public function test_a_presence_photo_is_kept_a_year_by_the_persons_own_browser_drawn_on_an_admin_page(): void
+    {
+        $this->signInAsMember();
+        $api = '/api/v1/presencePhotos/'.A::id('presencePhoto');
+        $this->api->answerFile('GET', $api, self::PICTURE, 'image/png', 'photo.png');
+
+        $answer = $this->withHeader('Referer', 'http://localhost/admin/presences')->get('/photos/presencePhotos/'.A::id('presencePhoto'))->assertOk();
+
+        $this->assertEqualsCanonicalizing(explode(', ', ShowPhoto::KEPT), explode(', ', (string) $answer->headers->get('Cache-Control')));
+    }
+
+    public function test_a_rosters_photo_is_kept_by_no_one(): void
+    {
+        $this->signInAsMember();
+        $api = '/api/v1/eventRegistrations/'.A::id('registration').'/photo';
+        $this->api->answerFile('GET', $api, self::PICTURE, 'image/png', 'photo.png');
+
+        $answer = $this->get('/photos/eventRegistrations/'.A::id('registration').'/photo?v=0123456789abcdef')->assertOk();
+
+        $this->assertTrue($answer->headers->hasCacheControlDirective('no-store'), 'The private photo is kept by no one, wherever it is drawn.');
+        $this->assertFalse($answer->headers->hasCacheControlDirective('max-age'));
+    }
+
+    public function test_a_file_that_is_no_picture_is_not_found(): void
+    {
+        $api = '/api/v1/eventRegistrations/'.A::id('registration').'/photo';
+        $this->api->answerFile('GET', $api, '<svg></svg>', 'image/svg+xml', 'photo.svg');
+
+        $this->assertSame('', $this->get('/photos/eventRegistrations/'.A::id('registration').'/photo')->assertNotFound()->getContent());
+    }
+
+    public function test_a_path_that_is_no_picture_read_is_never_passed_on_nor_drawn(): void
+    {
+        $this->signInAsMember();
+
+        foreach (['/photos/people/'.A::id('blake'), '/photos/people/'.A::id('blake').'/calendarFeed', '/photos/invoices/'.A::id('invoice').'/document', '/photos/people/..%2Fhealth/photo'] as $address) {
+            $this->get($address)->assertNotFound();
+        }
+        foreach (['/api/v1/people/'.A::id('blake'), '/api/v1/people/'.A::id('blake').'/calendarFeed', '/api/v1/invoices/'.A::id('invoice').'/document'] as $api) {
+            $this->assertSame([], $this->api->callsTo('GET', $api), 'Nothing was asked of the API.');
+        }
+        $this->assertNull(PhotoAddress::of('https://server.example.org/api/v1/people/'.A::id('blake').'/calendarFeed?secret=x'), 'An address of another read is not drawn.');
+        $this->assertNull(PhotoAddress::of('https://elsewhere.example.org/photo.png'));
+        $this->assertNull(PhotoAddress::of(null));
+    }
+}

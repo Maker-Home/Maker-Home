@@ -79,10 +79,10 @@
             <x-record-section id="recurringSection" title="Recurring item" card testid="recurringItem">
                 <dl class="row mb-0">
                     <dt class="col-5">Holder</dt>
-                    <dd class="col-7"><x-person-link :id="$holding->holder->id" :name="$holding->holder->name" /></dd>
+                    <dd class="col-7"><x-person-link :person="$holding->holder" /></dd>
                     @if ($holding->payer !== null && $holding->payer->id !== $holding->holder->id)
                         <dt class="col-5">Paid for by</dt>
-                        <dd class="col-7"><x-person-link :id="$holding->payer->id" :name="$holding->payer->name" /></dd>
+                        <dd class="col-7"><x-person-link :person="$holding->payer" /></dd>
                     @endif
                     <dt class="col-5">Amount</dt>
                     <dd class="col-7" data-testid="recurringAmount">{{ IncludedWords::amount($holding) }}</dd>

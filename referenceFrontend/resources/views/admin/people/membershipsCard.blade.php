@@ -38,7 +38,7 @@
                 @if ($referred !== null)
                     <p class="mb-0" data-testid="referredBy">Referred by
                         @if ($referred->referrer !== null)
-                            <x-person-link :id="$referred->referrer->id" :name="$referred->referrer->name" />
+                            <x-person-link :person="$referred->referrer" />
                         @else
                             a person no longer on file
                         @endif

@@ -16,7 +16,7 @@ final readonly class PersonalToken
      *
      * @param  string  $id  The personal token's id. It is not the token.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  Reference  $person  Whose token it is.
+     * @param  PersonReference  $person  Whose token it is.
      * @param  string  $name  What the member called it.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable|null  $lastUsedAt  When it was last used; null if never.
@@ -26,7 +26,7 @@ final readonly class PersonalToken
     public function __construct(
         public string $id,
         public string $etag,
-        public Reference $person,
+        public PersonReference $person,
         public string $name,
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $lastUsedAt,
@@ -46,7 +46,7 @@ final readonly class PersonalToken
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            person: Reference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             name: Decode::asString(Decode::field($data, 'name')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             lastUsedAt: (Decode::field($data, 'lastUsedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastUsedAt')),

@@ -382,7 +382,7 @@
                             @foreach ($waitlist as $entry)
                                 <tr data-testid="waitlistRow">
                                     <td>{{ $entry->position ?? '—' }}</td>
-                                    <td><x-person-link :id="$entry->person->id" :name="$entry->person->name" /></td>
+                                    <td><x-person-link :person="$entry->person" /></td>
                                     <td>{{ StoreWords::waitlistState($entry->state) }}</td>
                                     <td><x-moment :at="$entry->createdAt" /></td>
                                 </tr>

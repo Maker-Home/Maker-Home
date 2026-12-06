@@ -350,7 +350,7 @@ final class QueuesTest extends AdminTestCase
             self::item(['queueKey' => 'attendanceDue', 'record' => ['type' => 'event', 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"'], 'person' => null]),
         ]));
         $this->api->answer('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"',
-            'instructors' => [['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Sample Teacher', 'hasPhoto' => false]]]);
+            'instructors' => [['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Sample Teacher', 'photoUrl' => null]]]);
 
         $page = $this->get('/admin/queues/attendanceDue')->assertOk();
 

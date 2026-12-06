@@ -65,7 +65,7 @@
                     @foreach ($items as $listed)
                         <tr>
                             <td>
-                                <a href="{{ route('admin.people.show', ['personId' => $listed->id, ...$bar->from]) }}">{{ $listed->displayName }}</a>
+                                <x-person-link :id="$listed->id" :name="$listed->displayName" :photo-url="$listed->photoUrl" :href="route('admin.people.show', ['personId' => $listed->id, ...$bar->from])" />
                                 @if ($listed->suspended === true)
                                     <x-status tone="danger" class="ms-1">Suspended</x-status>
                                 @endif

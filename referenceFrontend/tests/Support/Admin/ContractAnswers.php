@@ -16,6 +16,9 @@ final class ContractAnswers
     /** A moment as the API writes one. */
     public const string MOMENT = '2030-01-15T09:30:00Z';
 
+    /** The address of a person's picture as the API gives it (`photoUrl`), which the frontend draws at its own address for pictures. */
+    public const string PHOTO_URL = 'https://server.example.org/api/v1/people/Ph0to0000000000000000001/photo?v=0123456789abcdef';
+
     /**
      * An id of the contract's shape, made from a word so a test can read it.
      *
@@ -70,7 +73,7 @@ final class ContractAnswers
             'etag' => '"r47c0d66199f4af8b686320d2c52e67c2"',
             'person' => ['id' => $personId, 'etag' => '"rf9990e272ca6b314b8bf7419e423ec96"', 'name' => $name], 'signInAddress' => $signInAddress, 'permissionsHeld' => $permissionsHeld, 'clientId' => self::id('frontendClient'), 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => self::MOMENT, 'expiresAt' => '2030-01-15T09:45:00Z', 'signInSessionId' => $signInSessionId,
-            'factors' => [['factor' => 'password', 'provenAt' => self::MOMENT]], 'rolePowersLive' => true, 'rolePowersUntil' => '2030-01-15T21:30:00Z', 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false, 'hasPhoto' => false, 'photoKeptAt' => null,
+            'factors' => [['factor' => 'password', 'provenAt' => self::MOMENT]], 'rolePowersLive' => true, 'rolePowersUntil' => '2030-01-15T21:30:00Z', 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
         ];
     }
 

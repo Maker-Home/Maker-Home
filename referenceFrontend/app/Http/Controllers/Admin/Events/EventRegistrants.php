@@ -9,7 +9,7 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\CheckInToSign;
 use App\ApiClient\EventInclude;
 use App\ApiClient\PendingCall;
-use App\ApiClient\Reference;
+use App\ApiClient\PersonReference;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registrant;
 use App\ApiClient\RegistrantList;
@@ -144,9 +144,9 @@ final readonly class EventRegistrants
      * The line under the name of a person registered with an event walk-in code (docs/design.md EVT-40):
      * "Walk-in. Let in by Sample Instructor."
      *
-     * @param  Reference  $by  The instructor whose code it was made with, as the server names them.
+     * @param  PersonReference  $by  The instructor whose code it was made with, as the server names them.
      */
-    public static function walkIn(Reference $by): string
+    public static function walkIn(PersonReference $by): string
     {
         return 'Walk-in. Let in by '.$by->name.'.';
     }

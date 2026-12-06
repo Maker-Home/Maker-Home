@@ -6,9 +6,9 @@
     Escape or a press elsewhere. A class given is added to its button's own, and `open` draws it open.
 
     `name` and `email` are the person as readPerson answers them; a page that reads nothing from the API
-    gives neither, and the menu then says "Signed in". `photoVersion` is given where the read of who is
-    calling says the person has a picture (App\Services\Admin\CurrentPerson::photoVersion()): the mark
-    then draws their picture from their own address (App\Http\Controllers\Portal\Profile\ShowOwnPhoto),
+    gives neither, and the menu then says "Signed in". `photo` is given where the read of who is
+    calling gives the address of the person's picture (App\Services\Admin\CurrentPerson::photo()): the mark
+    then draws their picture from the frontend's address for pictures (App\Support\Kit\PhotoAddress),
     with empty alt text since the name stands beside it, and otherwise their initials, or the icon of a
     person where the name gives none. The slot holds the person's own entries, each an
     <x-menu.entry> (Profile, and the entries the member's menu places here). Preferences follows them, the
@@ -20,7 +20,7 @@
     what the portal keeps on the device is forgotten (assets/signOut.js). The offline page draws no
     account menu. `testid` is the menu's test id, another only for a sample on the component page.
 --}}
-@props(['name' => null, 'email' => null, 'photoVersion' => null, 'open' => false, 'testid' => 'accountMenu'])
+@props(['name' => null, 'email' => null, 'photo' => null, 'open' => false, 'testid' => 'accountMenu'])
 @php
     $initials = \App\Support\Kit\AccountMark::initials($name);
     $shownName = $name !== null && trim($name) !== '' ? $name : null;
@@ -28,8 +28,8 @@
 <x-dropdown label="Your account" align="end" :testid="$testid" :open="$open" {{ $attributes->class(['mh-account__toggle']) }}>
     <x-slot:toggle>
         <span class="mh-account__mark" aria-hidden="true">
-            @if ($photoVersion !== null)
-                <img class="mh-account__photo" src="{{ route('portal.profile.photo', [\App\Http\Controllers\Portal\Profile\ShowOwnPhoto::VERSION => $photoVersion]) }}" alt="" width="34" height="34" data-testid="accountPhoto">
+            @if ($photo !== null)
+                <img class="mh-account__photo" src="{{ $photo }}" alt="" width="34" height="34" data-testid="accountPhoto">
             @elseif ($initials !== '')
                 {{ $initials }}
             @else

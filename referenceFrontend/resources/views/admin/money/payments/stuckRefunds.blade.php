@@ -19,7 +19,7 @@
                 @foreach ($orders->items as $order)
                     <tr data-testid="stuckRefundRow">
                         <td><a href="{{ route('admin.refundOrders.show', ['refundOrderId' => $order->id, ...$from]) }}" data-testid="refundOrderLink"><x-moment :at="$order->orderedAt" /></a></td>
-                        <td>{{ $order->payer->name }}</td>
+                        <td><x-person-link :person="$order->payer" /></td>
                         <td data-testid="refundOrderAmount">{{ MoneyWords::money($order->amount) }}</td>
                         <td><x-status tone="warning">{{ MoneyWords::refundState($order->state) }}</x-status></td>
                     </tr>

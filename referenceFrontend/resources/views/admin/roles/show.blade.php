@@ -96,7 +96,7 @@
                     <x-table label="Who has the role" :headings="['Person', 'Ends', 'Last used']">
                         @foreach ($holders->items as $holding)
                             <tr>
-                                <td><a href="{{ route('admin.roles.person', ['personId' => $holding->person->id]) }}">{{ $holding->person->name }}</a></td>
+                                <td><x-person-link :person="$holding->person" :href="route('admin.roles.person', ['personId' => $holding->person->id])" /></td>
                                 <td>{{ $moments->show($holding->endsAt, 'No end date') }}</td>
                                 <td>{{ $moments->show($holding->lastUsedAt, 'Not used yet') }}</td>
                             </tr>

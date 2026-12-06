@@ -14,7 +14,7 @@
             <x-table label="The people" :headings="['Person', 'From']">
                 @foreach ($holders->items as $holder)
                     <tr>
-                        <td><a href="{{ route('admin.roles.person', ['personId' => $holder->person->id]) }}">{{ $holder->person->name }}</a></td>
+                        <td><x-person-link :person="$holder->person" :href="route('admin.roles.person', ['personId' => $holder->person->id])" /></td>
                         <td>@include('admin.roles.sources', ['roles' => $holder->roles, 'certifications' => $holder->certifications])</td>
                     </tr>
                 @endforeach

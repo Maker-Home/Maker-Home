@@ -70,6 +70,19 @@ final class SeenClasses
     }
 
     /**
+     * The classes the caller sees of one person, where they were worked out already for this caller; null where
+     * they were not.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  PublicId  $personId  The person.
+     * @return ?list<VisibilityClass>
+     */
+    public function known(Caller $caller, PublicId $personId): ?array
+    {
+        return ($this->kept[$caller] ?? [])[$personId->value] ?? null;
+    }
+
+    /**
      * Whether the caller holds a permission for one record, worked out by `$work` the first time for this
      * caller: a page of rows that name one record, as a roster's rows name its event, asks once.
      *

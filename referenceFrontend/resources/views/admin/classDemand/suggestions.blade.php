@@ -27,7 +27,7 @@
                             <tr data-testid="suggestionRow">
                                 <td>{{ $asked->suggestion?->name }}</td>
                                 <td>{{ $asked->suggestion?->description }}</td>
-                                <td>{{ $asked->person?->name }}</td>
+                                <td>@if ($asked->person !== null)<x-person-link :person="$asked->person" />@endif</td>
                                 <td>{{ ClassDemandWords::days($asked->weekdays) }}</td>
                                 <td>{{ ClassDemandWords::times($asked->timesOfDay) }}</td>
                                 <td><x-moment :at="$asked->createdAt" /></td>

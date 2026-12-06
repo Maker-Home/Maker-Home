@@ -16,7 +16,7 @@ final readonly class LedgerPayoutOrder
      *
      * @param  string  $id  The order's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  Reference  $payer  The person whose credit is paid out, named whole.
+     * @param  PersonReference  $payer  The person whose credit is paid out, named whole.
      * @param  Money  $amount  How much.
      * @param  LedgerOutsideMethod|string  $method  How it is paid.
      * @param  string|null  $note  The note; null for none.
@@ -31,7 +31,7 @@ final readonly class LedgerPayoutOrder
     public function __construct(
         public string $id,
         public string $etag,
-        public Reference $payer,
+        public PersonReference $payer,
         public Money $amount,
         public LedgerOutsideMethod|string $method,
         public ?string $note,
@@ -56,7 +56,7 @@ final readonly class LedgerPayoutOrder
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            payer: Reference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
+            payer: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             method: Decode::caseOrValue(LedgerOutsideMethod::class, Decode::asString(Decode::field($data, 'method'))),
             note: (Decode::field($data, 'note')) === null ? null : Decode::asString(Decode::field($data, 'note')),

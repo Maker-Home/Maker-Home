@@ -40,7 +40,7 @@
                     @foreach ($rows->items as $row)
                         <tr data-testid="shadowRow">
                             <td>{{ MembershipWords::day($row->onDay) }}</td>
-                            <td data-testid="shadowPayer">{{ $row->payer->name }}</td>
+                            <td data-testid="shadowPayer"><x-person-link :person="$row->payer" /></td>
                             <td data-testid="shadowExpected">
                                 @if ($row->expected === null)
                                     <span class="text-secondary">Nothing expected</span>

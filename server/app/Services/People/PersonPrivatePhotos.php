@@ -240,6 +240,26 @@ final readonly class PersonPrivatePhotos
     }
 
     /**
+     * When the private photo on record now of each of some people was kept, in one statement: a photo kept in
+     * place of another touches its record.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return array<int, \DateTimeImmutable> By the row keys of those who have one.
+     */
+    public function keptAt(array $personKeys): array
+    {
+        if ($personKeys === []) {
+            return [];
+        }
+        $found = [];
+        foreach (PersonPrivatePhoto::query()->whereIn('person_id', array_values(array_unique($personKeys)))->get(['person_id', 'updated_at']) as $photo) {
+            $found[(int) $photo->person_id] = $photo->updated_at->toDateTimeImmutable();
+        }
+
+        return $found;
+    }
+
+    /**
      * Which of some people have a private photo.
      *
      * @param  list<int>  $personKeys  The people's row keys.

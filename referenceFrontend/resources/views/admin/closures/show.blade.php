@@ -65,7 +65,7 @@
                         <dd data-testid="reason">{{ $closure->reason }}</dd>
                         @if ($closure->declaredBy !== null)
                             <dt>Declared by</dt>
-                            <dd data-testid="declaredBy">{{ $closure->declaredBy->name }}</dd>
+                            <dd data-testid="declaredBy"><x-person-link :person="$closure->declaredBy" /></dd>
                         @endif
                         <dt>Announcement</dt>
                         <dd>
@@ -76,7 +76,7 @@
                             <dd data-testid="liftedAt"><x-moment :at="$closure->liftedAt" /></dd>
                             @if ($closure->liftedBy !== null)
                                 <dt>Lifted by</dt>
-                                <dd data-testid="liftedBy">{{ $closure->liftedBy->name }}</dd>
+                                <dd data-testid="liftedBy"><x-person-link :person="$closure->liftedBy" /></dd>
                             @endif
                         @endif
                         @if ($closure->reopeningAnnouncementId !== null)

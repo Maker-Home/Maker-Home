@@ -16,8 +16,8 @@ final readonly class RecurringItem
      *
      * @param  string  $id  The holding's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  Reference  $holder  Who holds it.
-     * @param  Reference|null  $payer  Who pays for it: whoever pays for the holder's membership, or the holder.
+     * @param  PersonReference  $holder  Who holds it.
+     * @param  PersonReference|null  $payer  Who pays for it: whoever pays for the holder's membership, or the holder.
      * @param  ItemSummary  $item  The item: its id, its name and whether it is a donation.
      * @param  PlanTerm|string  $term  The term it is billed on.
      * @param  Money  $amount  What each term costs before tax: the amount the giver chose, or its price as it stands.
@@ -42,8 +42,8 @@ final readonly class RecurringItem
     public function __construct(
         public string $id,
         public string $etag,
-        public Reference $holder,
-        public ?Reference $payer,
+        public PersonReference $holder,
+        public ?PersonReference $payer,
         public ItemSummary $item,
         public PlanTerm|string $term,
         public Money $amount,
@@ -78,8 +78,8 @@ final readonly class RecurringItem
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            holder: Reference::fromArray(Decode::asObject(Decode::field($data, 'holder'))),
-            payer: ($data['payer'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['payer'] ?? null)),
+            holder: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'holder'))),
+            payer: ($data['payer'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['payer'] ?? null)),
             item: ItemSummary::fromArray(Decode::asObject(Decode::field($data, 'item'))),
             term: Decode::caseOrValue(PlanTerm::class, Decode::asString(Decode::field($data, 'term'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),

@@ -20,7 +20,7 @@ final readonly class EventListing
      * @param  EventListingDue|string|null  $due  What is due there now; null for nothing.
      * @param  string|null  $address  Its address at the place; null where none is known.
      * @param  \DateTimeImmutable|null  $postedAt  When it was last posted, changed or canceled there; null until it is.
-     * @param  Reference|null  $postedBy  Who marked it posted by hand; left out where the system posted it, where a key marked it, and to a caller not signed in.
+     * @param  PersonReference|null  $postedBy  Who marked it posted by hand; left out where the system posted it, where a key marked it, and to a caller not signed in.
      * @param  Reference|null  $postedByIntegrationKey  The integration key that marked it posted, where a key did; null otherwise.
      * @param  string|null  $failure  The words of the last failure, or of why the place takes it only by hand; null when the last call went through.
      * @param  PreparedEventListing|null  $prepared  What to post at the place by hand, while it waits for a person; null otherwise.
@@ -32,7 +32,7 @@ final readonly class EventListing
         public EventListingDue|string|null $due,
         public ?string $address,
         public ?\DateTimeImmutable $postedAt,
-        public ?Reference $postedBy,
+        public ?PersonReference $postedBy,
         public ?Reference $postedByIntegrationKey,
         public ?string $failure,
         public ?PreparedEventListing $prepared,
@@ -54,7 +54,7 @@ final readonly class EventListing
             due: (Decode::field($data, 'due')) === null ? null : Decode::caseOrValue(EventListingDue::class, Decode::asString(Decode::field($data, 'due'))),
             address: (Decode::field($data, 'address')) === null ? null : Decode::asString(Decode::field($data, 'address')),
             postedAt: (Decode::field($data, 'postedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'postedAt')),
-            postedBy: ($data['postedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['postedBy'] ?? null)),
+            postedBy: ($data['postedBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['postedBy'] ?? null)),
             postedByIntegrationKey: ($data['postedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['postedByIntegrationKey'] ?? null)),
             failure: (Decode::field($data, 'failure')) === null ? null : Decode::asString(Decode::field($data, 'failure')),
             prepared: (Decode::field($data, 'prepared')) === null ? null : PreparedEventListing::fromArray(Decode::asObject(Decode::field($data, 'prepared'))),

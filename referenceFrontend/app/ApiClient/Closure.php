@@ -21,11 +21,11 @@ final readonly class Closure
      * @param  string  $reason  Why.
      * @param  string  $announcementId  The announcement posted with it (readAnnouncement).
      * @param  ClosureState|string  $state  Where it stands, worked out now.
-     * @param  Reference|null  $declaredBy  Who declared it; left out to a caller not signed in, and where a key declared it.
+     * @param  PersonReference|null  $declaredBy  Who declared it; left out to a caller not signed in, and where a key declared it.
      * @param  Reference|null  $declaredByIntegrationKey  The integration key that declared it, where a key did; null otherwise.
      * @param  \DateTimeImmutable  $createdAt  When it was declared.
      * @param  \DateTimeImmutable|null  $liftedAt  When it was lifted; left out while it is not.
-     * @param  Reference|null  $liftedBy  Who lifted it; left out while it is not lifted, and to a caller not signed in.
+     * @param  PersonReference|null  $liftedBy  Who lifted it; left out while it is not lifted, and to a caller not signed in.
      * @param  Reference|null  $liftedByIntegrationKey  The integration key that lifted it, where a key did; null otherwise.
      * @param  string|null  $reopeningAnnouncementId  The reopening announcement, posted when it was lifted; left out while it is not lifted.
      */
@@ -37,11 +37,11 @@ final readonly class Closure
         public string $reason,
         public string $announcementId,
         public ClosureState|string $state,
-        public ?Reference $declaredBy,
+        public ?PersonReference $declaredBy,
         public ?Reference $declaredByIntegrationKey,
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $liftedAt,
-        public ?Reference $liftedBy,
+        public ?PersonReference $liftedBy,
         public ?Reference $liftedByIntegrationKey,
         public ?string $reopeningAnnouncementId,
     ) {}
@@ -63,11 +63,11 @@ final readonly class Closure
             reason: Decode::asString(Decode::field($data, 'reason')),
             announcementId: Decode::asString(Decode::field($data, 'announcementId')),
             state: Decode::caseOrValue(ClosureState::class, Decode::asString(Decode::field($data, 'state'))),
-            declaredBy: ($data['declaredBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['declaredBy'] ?? null)),
+            declaredBy: ($data['declaredBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['declaredBy'] ?? null)),
             declaredByIntegrationKey: ($data['declaredByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['declaredByIntegrationKey'] ?? null)),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             liftedAt: ($data['liftedAt'] ?? null) === null ? null : Decode::asMoment($data['liftedAt'] ?? null),
-            liftedBy: ($data['liftedBy'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['liftedBy'] ?? null)),
+            liftedBy: ($data['liftedBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['liftedBy'] ?? null)),
             liftedByIntegrationKey: ($data['liftedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['liftedByIntegrationKey'] ?? null)),
             reopeningAnnouncementId: ($data['reopeningAnnouncementId'] ?? null) === null ? null : Decode::asString($data['reopeningAnnouncementId'] ?? null),
         );

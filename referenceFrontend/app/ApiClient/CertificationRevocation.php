@@ -15,13 +15,13 @@ final readonly class CertificationRevocation
      * The fields, as the contract names them.
      *
      * @param  \DateTimeImmutable  $revokedAt  When it was revoked, from which moment it counts nowhere.
-     * @param  Reference|null  $revokedBy  Who revoked it; null where nobody on record did, or the caller may not see that person's name.
+     * @param  PersonReference|null  $revokedBy  Who revoked it; null where nobody on record did, or the caller may not see that person's name.
      * @param  Reference|null  $revokedByIntegrationKey  The integration key that revoked it, where a key did; null otherwise.
      * @param  string  $reason  Why, in the words of whoever revoked it.
      */
     public function __construct(
         public \DateTimeImmutable $revokedAt,
-        public ?Reference $revokedBy,
+        public ?PersonReference $revokedBy,
         public ?Reference $revokedByIntegrationKey,
         public string $reason,
     ) {}
@@ -37,7 +37,7 @@ final readonly class CertificationRevocation
     {
         return new self(
             revokedAt: Decode::asMoment(Decode::field($data, 'revokedAt')),
-            revokedBy: (Decode::field($data, 'revokedBy')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'revokedBy'))),
+            revokedBy: (Decode::field($data, 'revokedBy')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'revokedBy'))),
             revokedByIntegrationKey: ($data['revokedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['revokedByIntegrationKey'] ?? null)),
             reason: Decode::asString(Decode::field($data, 'reason')),
         );

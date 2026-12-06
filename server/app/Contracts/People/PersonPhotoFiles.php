@@ -60,6 +60,14 @@ interface PersonPhotoFiles
     public function privatePhotoHolders(array $personKeys): array;
 
     /**
+     * When the private photo on record now of each of some people was kept: a replaced photo is kept anew.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return array<int, \DateTimeImmutable> By the row keys of those who have one.
+     */
+    public function privatePhotosKeptAt(array $personKeys): array;
+
+    /**
      * The photo a roster shows of a person, as an attachment that must not be stored: their private
      * photo, or where there is none the one they gave.
      *

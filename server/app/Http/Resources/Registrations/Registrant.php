@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Resources\Registrations;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Contract\StringFormat;
 use App\Enums\EventGround\Attendance;
 use App\Enums\EventGround\RegistrationState;
 use App\Http\Resources\Reference;
 use App\Models\Events\Event;
 use App\Support\Contract\Derived;
+use App\Support\Contract\Format;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
@@ -19,7 +21,7 @@ use App\Support\PublicId;
 /**
  * One person on the roster of an event (docs/design.md ADM-1, EVT-9, EVT-10, EVT-12): the registration, the
  * person, where it stands and each document the event asks that they have still to sign, with who still signs it, how many guests they
- * bring, whether the roster's photo of them is given, whether they attended and when they were last
+ * bring, the address of the roster's photo of them where it is given, whether they attended and when they were last
  * checked in, when the class pass that works was last issued (EVT-33), where they are marked no-shows, and their mark of completion with what they earned, or of Did not complete
  * with its note and the note of an earlier class of the course they did not complete, which only a caller who
  * reads the roster is given, and
@@ -46,8 +48,7 @@ final readonly class Registrant implements ShownForRecord
      * @param  ?\DateTimeInterface  $createdAt  When they were registered; left out for an instructor.
      * @param  int  $guestCount  How many guests they bring, each taking a seat and none named.
      * @param  ?\DateTimeInterface  $passIssuedAt  When the class pass that works was last issued, for a seat priced as a nonmember's; null where it has no working pass.
-     * @param  bool  $hasPhoto  Whether their photo is given, read by its own operation: only for a
-     *                          registration confirmed, of a person with a private photo or one they gave.
+     * @param  ?string  $photoUrl  The address of the roster's photo of them: readEventRegistrationPhoto for the registration on this server, whose query changes when the photo does, so a changed photo is a new address. Given only for a registration confirmed, of a person with a private photo the caller is given or a photo they gave; null otherwise.
      * @param  ?Attendance  $attendance  Attended once checked in at any meeting; a no-show once attendance is submitted, where checked in at none and not canceled before the cancellation deadline; null otherwise.
      * @param  ?\DateTimeInterface  $checkedInAt  When they were last checked in at a meeting; null for never.
      * @param  ?\DateTimeInterface  $completedAt  When they were marked completed; null for not marked.
@@ -74,7 +75,7 @@ final readonly class Registrant implements ShownForRecord
         #[MayBeLeftOut] public ?\DateTimeInterface $createdAt,
         public int $guestCount,
         public ?\DateTimeInterface $passIssuedAt,
-        public bool $hasPhoto,
+        #[Format(StringFormat::Uri)] public ?string $photoUrl,
         public ?Attendance $attendance,
         public ?\DateTimeInterface $checkedInAt,
         public ?\DateTimeInterface $completedAt,

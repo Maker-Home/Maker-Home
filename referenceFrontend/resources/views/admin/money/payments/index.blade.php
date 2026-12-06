@@ -58,7 +58,7 @@
                                         <x-status tone="warning" class="ms-1" data-testid="awaitingDecision">Waiting for a decision</x-status>
                                     @endif
                                 </td>
-                                <td>{{ $payment->payer->name }}</td>
+                                <td><x-person-link :person="$payment->payer" /></td>
                                 <td>{{ MembershipWords::day($payment->receivedOn) }}</td>
                                 <td>{{ MoneyWords::method($payment->method) }}</td>
                                 <td data-testid="paymentAmount">{{ MoneyWords::money($payment->amount) }}</td>

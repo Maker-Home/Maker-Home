@@ -33,7 +33,7 @@
                             <td class="text-break" data-testid="feedbackPage">{{ $report->title ?? $report->url }}</td>
                             <td data-testid="feedbackSender">
                                 @if ($report->sender !== null)
-                                    <x-person-link :id="$report->sender->id" :name="$report->sender->name" />
+                                    <x-person-link :person="$report->sender" />
                                 @endif
                             </td>
                             <td><x-moment :at="$report->receivedAt" /></td>

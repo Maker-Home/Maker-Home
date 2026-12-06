@@ -51,7 +51,7 @@
                         <p>These people have the role. The change applies to them right away:</p>
                         <ul>
                             @foreach ($holders->items as $holding)
-                                <li>{{ $holding->person->name }}</li>
+                                <li><x-person-link :person="$holding->person" /></li>
                             @endforeach
                         </ul>
                         @if ($holders->nextCursor !== null)

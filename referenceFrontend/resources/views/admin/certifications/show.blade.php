@@ -224,7 +224,7 @@
                         <x-table label="Holders" :headings="['Name', 'Status', 'Valid until', 'Last granted', 'Note', 'Revoke']" actions>
                             @foreach ($holders->items as $holding)
                                 <tr data-testid="holderRow">
-                                    <td><x-person-link :id="$holding->person->id" :name="$holding->person->name" /></td>
+                                    <td><x-person-link :person="$holding->person" /></td>
                                     <td data-testid="holderState">
                                         {{ CertificationWords::stateWord($holding->state) }}
                                         @if ($holding->revocation !== null)

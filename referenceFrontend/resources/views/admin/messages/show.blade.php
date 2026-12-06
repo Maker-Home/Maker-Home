@@ -17,13 +17,13 @@
             <dt class="col-4">From</dt>
             <dd class="col-8" data-testid="messageFrom">
                 @if ($message->from !== null)
-                    <x-person-link :id="$message->from->id" :name="$message->from->name" />
+                    <x-person-link :person="$message->from" />
                 @else
                     {{ MessageWords::fromWords($message) }}
                 @endif
             </dd>
             <dt class="col-4">To</dt>
-            <dd class="col-8" data-testid="messageTo"><x-person-link :id="$message->person->id" :name="$message->person->name" /></dd>
+            <dd class="col-8" data-testid="messageTo"><x-person-link :person="$message->person" /></dd>
             <dt class="col-4">Channel</dt>
             <dd class="col-8">{{ MessageWords::channel($message->channel) }}</dd>
             <dt class="col-4">Sent</dt>

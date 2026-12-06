@@ -69,7 +69,7 @@ final class PricingLevelViewsTest extends TestCase
 
     public function test_the_roster_counts_each_level_with_the_guests_of_the_person_who_brings_them(): void
     {
-        $line = static fn (string $id, string $level, int $guests): RosterLine => new RosterLine($id, 'Sample Person', $guests, true, false, null, null, false, false, false, false, false, false, [], null, level: $level);
+        $line = static fn (string $id, string $level, int $guests): RosterLine => new RosterLine($id, 'Sample Person', $guests, true, null, null, null, false, false, false, false, false, false, [], null, level: $level);
         $lines = [$line('one', 'Regular', 0), $line('two', 'VIP', 1), $line('three', 'Regular', 0)];
 
         $html = (string) $this->view('portal.teaching.levelCounts', ['event' => self::event(false), 'lines' => $lines]);

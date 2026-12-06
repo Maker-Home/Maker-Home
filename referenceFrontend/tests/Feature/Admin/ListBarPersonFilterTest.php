@@ -93,7 +93,7 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
 
         $this->assertSame([['search' => 'a', 'limit' => '10', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/people'), 'query'));
         $set = 'http://localhost/admin/courses?scheduled=yes&amp;instructorId=';
-        $this->assertStringContainsString('href="'.$set.A::id('alex').'&amp;view='.$view.'" data-mh-person-pick data-field="instructorId" data-id="'.A::id('alex').'" data-name="Alex Rivera" data-testid="pickPerson">Alex Rivera</a>', $html);
+        $this->assertStringContainsString('href="'.$set.A::id('alex').'&amp;view='.$view.'" data-mh-person-pick="data-mh-person-pick" data-field="instructorId" data-id="'.A::id('alex').'" data-name="Alex Rivera" data-testid="pickPerson">Alex Rivera</a>', $html);
         $this->assertStringContainsString('href="'.$set.$this->personId.'&amp;view='.$view.'"', $html, 'The person themselves is among the people found.');
         $this->assertStringContainsString('data-mh-modal-stays', $html);
         $this->assertStringContainsString('cursor=peopleNext', $html);

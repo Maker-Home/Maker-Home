@@ -183,6 +183,6 @@ final class HardwarePagesTest extends TestCase
      */
     public static function presence(string $name, ?string $person = null, string $area = 'main', string $areaName = 'Main building'): array
     {
-        return ['etag' => '"r304540e2747850c279da70ffeb09fca3"', 'name' => $name, 'area' => ['id' => A::id($area), 'etag' => '"re873c79c7c1c278fd225ca8e043f53a9"', 'name' => $areaName], 'lastCheckAt' => CarbonImmutable::now('UTC')->setTime(13, 40)->format('Y-m-d\TH:i:s\Z'), 'personId' => $person === null ? null : A::id($person), 'photoId' => null];
+        return ['etag' => '"r304540e2747850c279da70ffeb09fca3"', 'name' => $name, 'area' => ['id' => A::id($area), 'etag' => '"re873c79c7c1c278fd225ca8e043f53a9"', 'name' => $areaName], 'lastCheckAt' => CarbonImmutable::now('UTC')->setTime(13, 40)->format('Y-m-d\TH:i:s\Z'), 'personId' => $person === null ? null : A::id($person), 'photoUrl' => null];
     }
 }

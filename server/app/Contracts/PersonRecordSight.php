@@ -12,7 +12,7 @@ use App\Support\Api\SeenBeyondClass;
  * EVT-1): the answer writer takes the classes from it where they were read for a page of people at once,
  * so a page costs the same however many people it holds, and gives a field marked
  * {@see SeenBeyondClass} whose class the caller does not see where the record says the
- * permission function gave it to them.
+ * permission function gave it to them, and leaves out a field the record says is withheld though its class is seen.
  */
 interface PersonRecordSight extends PersonRecordAnswer
 {
@@ -31,4 +31,12 @@ interface PersonRecordSight extends PersonRecordAnswer
      * @return list<string>
      */
     public function seenBeyondClass(): array;
+
+    /**
+     * The fields of a class the caller sees that are left out for them all the same, by the property's name:
+     * a field that stands for an operation's answer, such as the address of a read the caller is refused.
+     *
+     * @return list<string>
+     */
+    public function withheldInClass(): array;
 }

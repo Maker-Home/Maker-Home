@@ -114,7 +114,7 @@ final class MiddlewareTest extends TestCase
     {
         $signedIn = new MarkCacheControl(new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600)), new Repository(new Dispatcher));
 
-        $photo = $signedIn->handle(self::routed('/portal/profile/photo', 'portal.profile.photo'), static fn (): Response => new Response('bytes', 200, ['Cache-Control' => 'private, max-age=31536000, immutable']));
+        $photo = $signedIn->handle(self::routed('/photos/people/Ph0to0000000000000000001/photo', 'photos.show'), static fn (): Response => new Response('bytes', 200, ['Cache-Control' => 'private, max-age=31536000, immutable']));
         $secret = $signedIn->handle(self::routed('/portal/badge/time', 'portal.badge.time'), static fn (): Response => new Response('{}', 200, ['Cache-Control' => 'no-store']));
         $public = $signedIn->handle(self::routed('/portal/x', 'portal.x'), static fn (): Response => new Response('bytes', 200, ['Cache-Control' => 'public, max-age=31536000, immutable']));
 

@@ -29,7 +29,7 @@
                         <td>{{ $entry->position ?? '—' }}</td>
                         <td>
                             @if ($entry->person !== null)
-                                <x-person-link :id="$entry->person->id" :name="$entry->person->name" />
+                                <x-person-link :person="$entry->person" />
                             @else
                                 {{ $entry->email ?? '—' }}
                             @endif

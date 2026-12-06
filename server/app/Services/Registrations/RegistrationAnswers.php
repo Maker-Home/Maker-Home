@@ -51,6 +51,8 @@ use App\Support\Api\Caller;
 use App\Support\Certifications\ClassCertification;
 use App\Support\Events\EventRuleSet;
 use App\Support\Memberships\Money as MoneyValue;
+use App\Support\People\GivenPhoto;
+use App\Support\People\PhotoAddresses;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Registrations\MaterialsFeeKept;
@@ -94,6 +96,7 @@ final readonly class RegistrationAnswers
      * @param  PricingLevelChangeRules  $changes  Whether each registration's pricing level may be changed now, and what a change costs.
      * @param  ListedItems  $items  The Store items each event lists.
      * @param  RegistrationMessages  $messages  Whether each one's person's side may write to its class's instructors now, and how many messages each has.
+     * @param  PhotoAddresses  $addresses  The address of each roster photo.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -123,6 +126,7 @@ final readonly class RegistrationAnswers
         private PricingLevelChangeRules $changes,
         private ListedItems $items,
         private RegistrationMessages $messages,
+        private PhotoAddresses $addresses,
     ) {}
 
     /**
@@ -492,7 +496,7 @@ final readonly class RegistrationAnswers
 
     /**
      * The roster of an event, in the order given: who is registered, with what is left for them to sign of
-     * what it asks, whether the roster's photo of them is given (only for a registration confirmed, of a person
+     * what it asks, the address of the roster's photo of them where it is given (only for a registration confirmed, of a person
      * with a photo they gave or a private photo the caller is given, {@see RosterReach::privatePhotosGiven()}), whether they attended and when they were last checked
      * in, when the class pass that works was last issued (EVT-33), their no-show marks, and their mark of
      * completion; and, to an admin who reads it whole, what each
@@ -517,8 +521,10 @@ final readonly class RegistrationAnswers
         $notCurrent = array_keys($toSign);
         $confirmed = array_values(array_filter($registrations, static fn (Registration $registration): bool => $registration->state() === RegistrationState::Confirmed));
         $confirmedPeople = array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed)));
-        $privatePhotos = $caller === null ? [] : $this->rosterReach->privatePhotosGiven($caller, $event, array_values(array_intersect_key($people, $this->photos->privatePhotoHolders($confirmedPeople))));
-        $withPhoto = $this->photos->givenHolders($confirmedPeople) + $privatePhotos;
+        $privateKeptAt = $this->photos->privatePhotosKeptAt($confirmedPeople);
+        $privatePhotos = $caller === null ? [] : $this->rosterReach->privatePhotosGiven($caller, $event, array_values(array_intersect_key($people, $privateKeptAt)));
+        // When the picture the roster gives was kept: the private photo where it is given, else the one the person gave.
+        $withPhoto = array_intersect_key($privateKeptAt, $privatePhotos) + array_map(static fn (GivenPhoto $photo): \DateTimeImmutable => $photo->keptAt, $this->photos->givenPhotos($confirmedPeople));
 
         $attended = $this->attendance->of($registrations);
         $earned = $this->completions->earnedOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
@@ -539,7 +545,7 @@ final readonly class RegistrationAnswers
         $before = $this->notCompletedBefore($event, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))));
         $messages = $this->messages->countsOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
 
-        return array_map(static function (Registration $registration) use ($event, $people, $toSign, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes, $levels, $before, $messages): Registrant {
+        return array_map(function (Registration $registration) use ($event, $people, $toSign, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes, $levels, $before, $messages): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
             $standing = $attended[$registration->id];
 
@@ -551,7 +557,7 @@ final readonly class RegistrationAnswers
                 $whole ? $registration->created_at : null,
                 $registration->guest_count,
                 $passes[$registration->id] ?? null,
-                $registration->state() === RegistrationState::Confirmed && isset($withPhoto[$registration->person_id]),
+                $registration->state() === RegistrationState::Confirmed && isset($withPhoto[$registration->person_id]) ? $this->addresses->ofEventRegistration($registration->publicId(), $withPhoto[$registration->person_id]) : null,
                 $standing->attendance,
                 $standing->checkedInAt,
                 $registration->completed_at,

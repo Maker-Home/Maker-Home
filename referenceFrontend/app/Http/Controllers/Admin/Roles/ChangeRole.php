@@ -8,8 +8,8 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeRoleRequest;
 use App\ApiClient\NeededCertification;
 use App\ApiClient\Omitted;
+use App\ApiClient\PersonReference;
 use App\ApiClient\PreviewRoleNeedsRequest;
-use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminAnswers;
@@ -202,7 +202,7 @@ final readonly class ChangeRole
             if ($preview instanceof Refusal) {
                 return $this->outcome->refused($request, $preview, 'previewRoleNeeds', self::FORM, $page);
             }
-            $stopping = RoleNeeds::stopping(array_map(static fn (Reference $person): string => $person->name, $preview->stopping));
+            $stopping = RoleNeeds::stopping(array_map(static fn (PersonReference $person): string => $person->name, $preview->stopping));
             $choices = $this->needs->read($role->needsCertifications);
             $needsNames = is_array($choices) ? $choices : RoleNeeds::choices(null, $role->needsCertifications);
         }
