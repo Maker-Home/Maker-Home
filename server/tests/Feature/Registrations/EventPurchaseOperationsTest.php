@@ -19,10 +19,9 @@ use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
  * startEventPurchase against what it declares (docs/design.md EVT-4, R419, R524, SEC-16): what each caller
- * may send and what the event asks, a repeat with the same key that opens one purchase, a draft that is not
- * found, a child the caller may not register, a member's other card at the member's price that leaves
- * their saved card as it was, what the event's read now says it asks, and an event that stops taking
- * registrations before its purchase is paid.
+ * may send and what the event asks, a draft that is not found, a child the caller may not register, a
+ * member's other card at the member's price that leaves their saved card as it was, what the event's read now
+ * says it asks, and an event that stops taking registrations before its purchase is paid.
  */
 final class EventPurchaseOperationsTest extends EventPurchasesTestCase
 {
@@ -42,19 +41,6 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
             ->assertJsonPath('error.fields.name', 'This is on record already, so it is not sent when signed in.');
         $this->buy($event, ['attends' => false], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->assertSame(0, $this->stored(EventPurchase::class)->where('event_id', $event->id)->count(), 'Nothing refused opened a purchase.');
-    }
-
-    public function test_a_repeat_with_the_same_key_answers_the_first_and_opens_one_purchase(): void
-    {
-        $event = $this->openClass();
-        $body = $this->nonmember();
-        $headers = ['Idempotency-Key' => 'buy-'.$this->unknownId()->value];
-        $path = '/api/v1/events/'.$event->public_id.'/purchases';
-
-        $first = $this->callOperation('POST', $path, $body, $headers)->assertStatus(201);
-        $this->callOperation('POST', $path, $body, $headers)->assertStatus(201)->assertJsonPath('purchase.id', $first->json('purchase.id'));
-
-        $this->assertSame(1, $this->stored(EventPurchase::class)->where('event_id', $event->id)->count());
     }
 
     public function test_a_draft_is_not_found_and_a_child_the_caller_may_not_register_is_refused(): void

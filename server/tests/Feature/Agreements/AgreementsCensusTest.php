@@ -5,25 +5,20 @@ declare(strict_types=1);
 namespace Tests\Feature\Agreements;
 
 use App\Contracts\People\PersonMerger;
-use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSignatureVoidReason;
-use App\Enums\Agreements\AgreementSigningPlace;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementSignatureVoid;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
-use App\Support\Agreements\SignatureToRecord;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\People\PersonMerge;
-use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
  * The agreements part's records pass the audit census (docs/design.md AUD-9, R51), and a published
- * version and a signature are kept as they were written (AGR-1, AGR-2): never changed and never removed,
- * but for a merge moving the one column that names a person, through the audit path (MEM-14).
+ * version and a signature are kept as they were written (AGR-1, AGR-2): never changed and never removed.
  */
 final class AgreementsCensusTest extends AgreementsTestCase
 {
@@ -127,19 +122,5 @@ final class AgreementsCensusTest extends AgreementsTestCase
         $stored = $this->stored(AgreementSignature::class)->whereKey($signature->id)->firstOrFail();
         $this->assertSame([$keptMinor->id, $keptGuardian->id, 'Signed Name'], [$stored->person_id, $stored->guardian_person_id, $stored->name_as_signed]);
         $this->assertSame(2, DB::table('audit_entries')->where('record_type', 'agreementSignature')->where('record_public_id', $signature->public_id)->where('action', 'updated')->count());
-    }
-
-    public function test_a_merge_moves_who_pointed_the_tablet_a_signature_names_to_the_person_kept(): void
-    {
-        $person = $this->people->person();
-        $instructor = $this->people->person();
-        $kept = $this->people->person();
-        $signature = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->record(new SignatureToRecord($this->currentOf($this->agreement()), $person, 'Signed Name', AgreementSigningPlace::CheckInTablet, credentialType: AccessCredentialType::Badge, pointedByPersonKey: $instructor->id)));
-        $this->assertInstanceOf(AgreementSignature::class, $signature);
-
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $instructor));
-
-        $stored = $this->stored(AgreementSignature::class)->whereKey($signature->id)->firstOrFail();
-        $this->assertSame([$person->id, $kept->id, AccessCredentialType::Badge], [$stored->person_id, $stored->pointed_by_person_id, $stored->credential_type]);
     }
 }

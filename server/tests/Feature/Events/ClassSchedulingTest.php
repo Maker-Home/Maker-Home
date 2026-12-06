@@ -30,16 +30,15 @@ use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * An instructor of a course schedules a class of it themselves (docs/design.md EVT-11, POR-12, EVT-1,
- * EVT-25, CERT-11, PRM-15, SEC-2), through `scheduleClass` and the relationship `courseInstructor`: a
- * person on the course's list makes a class of it, published at once, with themselves its one instructor,
- * that carries nothing but its meetings, its area and what its course states; a person on another course's
- * list, on none, taken off it, or whose holding was revoked or expired, is refused; it holds only with a
- * live second factor, never for a personal token or a key, and no role gives it; and the relationship
- * reaches nothing but scheduling. A double booking is warned of until the caller says to go on, and a
- * class sent twice is made once. What an instructor schedules is bounded: the course's length stands, a
- * meeting is otherwise at most twelve hours, a class has at most twelve meetings and starts at most a year
- * ahead, and a person schedules a set number of classes a day.
+ * An instructor of a course schedules a class of it themselves (docs/design.md EVT-11, POR-12, EVT-1, EVT-25,
+ * CERT-11, PRM-15, SEC-2), through `scheduleClass` and the relationship `courseInstructor`: a person on the
+ * course's list makes a class of it, published at once, with themselves its one instructor, that carries
+ * nothing but its meetings, its area and what its course states; a person on another course's list, on none,
+ * taken off it, or whose holding was revoked or expired, is refused; it holds only with a live second factor,
+ * never for a personal token or a key, and no role gives it; and the relationship reaches nothing but
+ * scheduling. A double booking is warned of until the caller says to go on. What an instructor schedules is
+ * bounded: the course's length stands, a meeting is otherwise at most twelve hours, a class has at most
+ * twelve meetings and starts at most a year ahead, and a person schedules a set number of classes a day.
  */
 final class ClassSchedulingTest extends ClassSchedulingTestCase
 {
@@ -327,20 +326,6 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $this->schedule($course, [...$clashing, 'allowDoubleBooking' => true], $as)->assertStatus(201);
 
         $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(9)), 'areas' => [['areaId' => $area]]]]], $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
-    }
-
-    public function test_a_class_sent_twice_is_made_once(): void
-    {
-        $course = $this->course();
-        [, $as] = $this->instructorOf($course);
-        $headers = [...$as, 'Idempotency-Key' => 'class-'.$this->unknownId()->value];
-        $body = ['meetings' => [['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $this->ground->area()->id]]]]];
-        $before = $this->stored(Event::class)->count();
-
-        $first = (string) $this->callOperation('POST', '/api/v1/courses/'.$course->id.'/classes', $body, $headers)->assertStatus(201)->json('id');
-        $this->callOperation('POST', '/api/v1/courses/'.$course->id.'/classes', $body, $headers)->assertStatus(201)->assertJsonPath('id', $first);
-
-        $this->assertSame($before + 1, $this->stored(Event::class)->count());
     }
 
     /**

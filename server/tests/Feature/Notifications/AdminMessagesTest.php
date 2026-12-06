@@ -7,7 +7,6 @@ namespace Tests\Feature\Notifications;
 use App\Contracts\ActorContext;
 use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
@@ -47,8 +46,7 @@ use Tests\Support\Notifications\TransportOutbox;
  * naming that sender and carrying no address; its deliveries are the messages of its origin, read in the one
  * list of messages, each naming who it is from. A person no channel reaches is refused and nothing is kept. A
  * repeat under one key writes once; the same words twice in a day are two messages, each delivered. The
- * Membership and Board member starting roles hold the one permission and Communications not. A merge moves
- * the messages to and by the person merged to the person kept (MEM-14).
+ * Membership and Board member starting roles hold the one permission and Communications not.
  */
 final class AdminMessagesTest extends KeyActsTestCase
 {
@@ -178,21 +176,6 @@ final class AdminMessagesTest extends KeyActsTestCase
         }
         $this->assertNotContains(Permission::MembersAdminMessageCreate->value, $roles['Communications']);
         $this->assertNotContains('members.adminMessage.view', array_map(static fn (Permission $permission): string => $permission->value, Permission::cases()), 'A message an admin wrote is read where every message is.');
-    }
-
-    public function test_a_merge_moves_the_messages_to_and_by_the_merged_person_to_the_person_kept(): void
-    {
-        $merged = $this->people->person();
-        $kept = $this->people->person();
-        [, $as] = $this->signedIn(self::ADMIN, $merged);
-        $to = $this->send($merged, $this->signedIn(self::ADMIN)[1])->assertStatus(201)->json('id');
-        $by = $this->send($this->people->withSignIn(), $as)->assertStatus(201)->json('id');
-
-        $this->assertInstanceOf(Person::class, $this->asSomeone(fn (): mixed => $this->app->make(PersonMerger::class)->merge($kept, $merged)));
-
-        $this->assertSame($kept->id, $this->stored(AdminMessage::class)->where('public_id', $to)->sole()->person_id, 'The message to the merged person is the kept person\'s.');
-        $this->assertSame($kept->id, $this->stored(AdminMessage::class)->where('public_id', $by)->sole()->written_by_person_id, 'The message the merged person wrote names the kept person.');
-        $this->assertSame(0, $this->stored(AdminMessage::class)->where('person_id', $merged->id)->orWhere('written_by_person_id', $merged->id)->count());
     }
 
     /**

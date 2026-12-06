@@ -25,10 +25,9 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
  * The writes of a person take the person's tag (docs/design.md API-26, MEM-10, MEM-13, MEM-14), the clock
  * stopped: each is refused without it and from a tag another's change moved past, with nothing written and no
  * audit entry, and taken from the tag the read gives, answering the person with their new tag. A merge is
- * guarded by the person it keeps. A personal token and an integration key are held to it as a person is. No
- * caller writes a person they may not read: a write of a person is given only to a caller who sees their name
- * (R129). A membership, a charge or a role of the person leaves the tag, as their standing, balance and roles are
- * worked out at each read.
+ * guarded by the person it keeps. No caller writes a person they may not read: a write of a person is given
+ * only to a caller who sees their name (R129). A membership, a charge or a role of the person leaves the tag,
+ * as their standing, balance and roles are worked out at each read.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -66,15 +65,6 @@ final class PersonTagsTest extends KeyActsTestCase
         [, $as] = $this->signedIn(self::WRITER);
 
         $this->assertWeakAndAnyRefused($this->writes()['changePerson'], $as);
-    }
-
-    public function test_a_personal_token_and_an_integration_key_are_held_to_the_tag_as_a_person_is(): void
-    {
-        [, $token] = $this->withPersonalToken(self::WRITER);
-        $key = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonEdit]);
-
-        $this->assertGuardedFor($this->writes()['changePerson'], $token, 'A personal token');
-        $this->assertGuardedFor($this->writes()['changePerson'], ['MH-Integration-Key' => $key->text->text()], 'An integration key');
     }
 
     public function test_a_caller_who_may_not_save_an_age_is_told_the_permission_before_whether_they_are_shown_it(): void

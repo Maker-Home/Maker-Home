@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Console\Commands\Test\FrontendCredentials;
 use App\Enums\Catalogue\Permission;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\InvoiceLine;
@@ -12,10 +11,7 @@ use App\Models\Ledger\Refund;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Registrations\Registration;
 use App\Services\Audit\MigrationWindow;
-use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\IntegrationKeys\MadeKey;
-use Database\Fixtures\FrontendFixture;
-use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -28,10 +24,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * permission to cancel registrations cancels any as an admin does, and the registration, the refund it
  * orders and confirms, and the void of what was still owed each name the key and no person, with the key
  * as their audit entries' actor. A repeat of the same press cancels once and refunds once. The key is given
- * only to a reader who may see integration keys. A key without the permission is refused and nothing is
- * canceled. A person's cancel is unchanged and names the person, and so does one by a personal token and one
- * by the frontend's key beside a person's token. Until the migration that keeps the key has
- * run, a key is refused and a person's cancel is taken. Money moves, so each protection has its test.
+ * only to a reader who may see integration keys. Money moves, so each protection has its test.
  */
 final class KeyCancelRegistrationTest extends RegistrationsTestCase
 {
@@ -104,46 +97,6 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
             ->assertJsonPath('orderedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('confirmedByIntegrationKey.id', $made->key->public_id);
     }
 
-    public function test_a_key_without_the_permission_is_refused_and_a_persons_cancel_names_the_person(): void
-    {
-        $this->freezeTime();
-        $member = $this->member();
-        $event = $this->membersClass(price: 2500);
-        $registration = $this->registrations->registered($event, $member)->registrations[0];
-        $this->work();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        [$admin, $as] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
-
-        $this->cancel($registration, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->canceled_at, 'Nothing is canceled.');
-        $this->cancel($registration, $as)->assertStatus(200);
-
-        $stored = $this->stored(Registration::class)->whereKey($registration->id)->sole();
-        $this->assertSame([$admin->id, null], [$stored->canceled_by_person_id, $stored->canceled_by_integration_key_id]);
-        $order = $this->stored(RefundOrder::class)->whereKey($stored->refund_order_id)->sole();
-        $this->assertSame([$admin->id, null, $admin->id, null], [$order->ordered_by_person_id, $order->ordered_by_integration_key_id, $order->confirmed_by_person_id, $order->confirmed_by_integration_key_id]);
-    }
-
-    public function test_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_record_the_person(): void
-    {
-        $this->freezeTime();
-        $member = $this->member();
-        $other = $this->member();
-        $event = $this->membersClass(seats: 3, price: 0);
-        $first = $this->registrations->registered($event, $member)->registrations[0];
-        $second = $this->registrations->registered($event, $other)->registrations[0];
-        [, $token] = $this->signedInWithPersonalToken(person: $member);
-        $given = FrontendCredentials::fresh();
-        $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
-        [$beside, $as] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
-
-        $this->cancel($first, $token)->assertStatus(200);
-        $this->cancel($second, [...$as, 'MH-Integration-Key' => $given->frontendKey])->assertStatus(200);
-
-        $this->assertSame([$member->id, null], $this->cancelers($first), 'A personal token cancels its person\'s own as that person.');
-        $this->assertSame([$beside->id, null], $this->cancelers($second));
-    }
-
     public function test_the_check_holds_a_cancel_to_one_canceler(): void
     {
         $this->freezeTime();
@@ -165,34 +118,6 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
         }
     }
 
-    public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_cancel_is_taken(): void
-    {
-        $this->freezeTime();
-        $member = $this->member();
-        $other = $this->member();
-        $event = $this->membersClass(seats: 3, price: 0);
-        $first = $this->registrations->registered($event, $member)->registrations[0];
-        $second = $this->registrations->registered($event, $other)->registrations[0];
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        [$admin, $as] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
-        DB::beginTransaction();
-        try {
-            $this->app->make(MigrationWindow::class)->during(static function (): void {
-                DB::statement('ALTER TABLE event_registrations DROP COLUMN canceled_by_integration_key_id');
-            });
-            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
-
-            $this->cancel($first, KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
-                ->assertJsonPath('error.message', "You can't cancel registrations with an integration key until the update finishes.");
-            $this->cancel($second, $as)->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
-
-            $this->assertNull($this->stored(Registration::class)->whereKey($first->id)->sole()->canceled_at);
-            $this->assertSame($admin->id, $this->stored(Registration::class)->whereKey($second->id)->sole()->canceled_by_person_id);
-        } finally {
-            DB::rollBack();
-        }
-    }
-
     /**
      * Cancel a registration through the API.
      *
@@ -203,19 +128,6 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
     private function cancel(Registration $registration, array $headers): TestResponse
     {
         return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', ['reason' => 'Moved by the front desk.'], $headers);
-    }
-
-    /**
-     * Who a registration records as having canceled it: the person and the key.
-     *
-     * @param  Registration  $registration  The registration.
-     * @return array{0: ?int, 1: ?int}
-     */
-    private function cancelers(Registration $registration): array
-    {
-        $stored = $this->stored(Registration::class)->whereKey($registration->id)->sole();
-
-        return [$stored->canceled_by_person_id, $stored->canceled_by_integration_key_id];
     }
 
     /**

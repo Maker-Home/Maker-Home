@@ -5,15 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Contracts\ActorContext;
-use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
-use App\Models\People\Person;
 use App\Services\Hardware\HardwareService;
-use App\Support\People\NewPerson;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
@@ -24,14 +20,14 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * Pointing a check-in tablet at a class and releasing it (docs/design.md HW-11, API-22, AUD-1), the clock
  * stopped: an instructor points an idle tablet at their own class and is recorded as who did it, a repeat
  * changes nothing, and releasing clears the pointing, a second release writing nothing; an admin who checks
- * people in to every class points one at any class; an integration key given the permission points one and
- * is recorded as who did it, with the key as the audit entry's actor; an instructor of another class is
- * refused naming the permission; a tablet that reaches another class is taken, a reader and a retired
- * tablet are refused to an instructor, who reaches neither, and a class canceled, which its instructor reaches no more,
- * or whose window has closed takes no tablet; a merge moves who pointed a tablet to the person kept; the
- * list names each tablet not retired, by name, saying nothing of another class but that a tablet is not
- * idle, and where a tablet is located and where it stands only to a caller who may see hardware; and a
- * tablet's own key lists no tablet, points no other and releases none, itself included.
+ * people in to every class points one at any class; an integration key given the permission points one and is
+ * recorded as who did it, with the key as the audit entry's actor; an instructor of another class is refused
+ * naming the permission; a tablet that reaches another class is taken, a reader and a retired tablet are
+ * refused to an instructor, who reaches neither, and a class canceled, which its instructor reaches no more,
+ * or whose window has closed takes no tablet; the list names each tablet not retired, by name, saying nothing
+ * of another class but that a tablet is not idle, and where a tablet is located and where it stands only to a
+ * caller who may see hardware; and a tablet's own key lists no tablet, points no other and releases none,
+ * itself included.
  */
 final class CheckInTabletPointingTest extends CheckInTabletTestCase
 {
@@ -177,19 +173,6 @@ final class CheckInTabletPointingTest extends CheckInTabletTestCase
         $this->assertNull($this->stored(Hardware::class)->whereKey($idle['hardware']->id)->value('pointed_event_id'), 'The idle tablet stays idle.');
         $this->assertSame($at['event']->id, $this->stored(Hardware::class)->whereKey($tablet['hardware']->id)->value('pointed_event_id'), 'The tablet stays pointed.');
         $this->search($at['event'], $this->tailOf($at['people'][0]), $this->asHardware($tablet))->assertStatus(200);
-    }
-
-    public function test_a_merge_moves_who_pointed_a_tablet_to_the_person_kept(): void
-    {
-        $at = $this->classAtItsStart();
-        $tablet = $this->hardwareOf();
-        $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
-        $tail = bin2hex(random_bytes(4));
-        $kept = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: "Sample Person {$tail}", dateOfBirth: new \DateTimeImmutable((string) $at['teacherPerson']->date_of_birth), email: "kept-{$tail}@example.org"));
-
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $at['teacherPerson'], $at['teacherPerson']));
-
-        $this->assertSame($kept->id, $this->stored(Hardware::class)->whereKey($tablet['hardware']->id)->value('pointed_by_person_id'));
     }
 
     /**

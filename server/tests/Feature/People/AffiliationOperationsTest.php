@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * The operations of a person's affiliations for a lower price (docs/design.md MEM-23, SEC-10, PRM-10, AUD-1): an
  * admin who records affiliations records one by its type and the day it runs out, as the one who recorded it now,
- * and the trail says so; a repeat with the same idempotency key answers the first; nobody records their
+ * and the trail says so; nobody records their
  * own, whatever they hold; a retired type and a day before today are refused. An admin ends one with a
  * reason, once. A person lists their own without who recorded or ended each, or why, and an admin who
  * reads affiliations lists anyone's with them; another person's are answered as an id that names nobody.
@@ -61,20 +61,6 @@ final class AffiliationOperationsTest extends AffiliationsTestCase
         $stored = $this->stored(Affiliation::class)->where('person_id', $person->id)->sole();
         $this->assertSame(null, $stored->recorded_by_person_id);
         $this->assertNotNull($stored->recorded_by_integration_key_id);
-    }
-
-    public function test_a_repeat_with_the_same_idempotency_key_answers_the_first_and_records_once(): void
-    {
-        $person = $this->person();
-        $type = $this->affiliationType();
-        $headers = [...$this->signedIn($this->staff(self::RECORDER)), 'Idempotency-Key' => 'sample-affiliation-'.$this->ids->next()->value];
-        $body = ['affiliationTypeId' => $type->public_id, 'runsOutOn' => $this->dayIn(30)];
-
-        $first = $this->callOperation('POST', $this->affiliationsOf($person), $body, $headers)->assertStatus(201);
-        $second = $this->callOperation('POST', $this->affiliationsOf($person), $body, $headers);
-
-        $this->assertSame([201, $first->getContent()], [$second->getStatusCode(), $second->getContent()]);
-        $this->assertSame(1, $this->stored(Affiliation::class)->where('person_id', $person->id)->count());
     }
 
     public function test_a_retired_type_and_a_day_before_today_are_refused(): void

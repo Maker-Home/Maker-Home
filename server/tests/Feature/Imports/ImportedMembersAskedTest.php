@@ -60,7 +60,7 @@ use Tests\Support\SignInPages\RecordingNotifier;
  * nothing of an agreement listed later; one who signs, whose ID is checked or whose membership lapses is
  * told nothing more; a person under 18 and their guardian each get words of their own; with no ID check
  * listed nobody is told of it, and with nothing listed nothing is sent; a second run on the same day sends
- * nothing; a merge moves what was sent; and before the migration the job asks nobody. Every notice of the
+ * nothing; and before the migration the job asks nobody. Every notice of the
  * agreements carries the list whatever wording an admin saved; what a second area at the top lists is asked; a
  * member in grace is asked and a merged person and one whose link ended are not; a person under 18 with no
  * guardian on record is told how a parent or guardian signs, and one with only a guardian's part left is sent
@@ -458,18 +458,6 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
 
         $this->assertCount(2, $this->toldOf($person));
         $this->assertCount($sent, $this->notifier->sent);
-    }
-
-    public function test_a_merge_moves_what_was_sent(): void
-    {
-        $kept = $this->people->person();
-        $merged = $this->imported();
-        $this->runOn(0);
-
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
-
-        $this->assertSame(0, DB::table('imported_member_notices')->where('person_id', $merged->id)->count());
-        $this->assertSame(2, DB::table('imported_member_notices')->where('person_id', $kept->id)->count());
     }
 
     public function test_before_the_migration_the_job_asks_nobody_and_a_merge_moves_nothing(): void

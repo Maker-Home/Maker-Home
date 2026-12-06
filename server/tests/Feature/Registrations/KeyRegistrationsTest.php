@@ -14,16 +14,13 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Audit\MigrationWindow;
 use App\Services\Events\EventBook;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Registrations\RegistrationNotices;
 use App\Support\Events\EventsForMembers;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\IntegrationKeys\MadeKey;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,8 +36,7 @@ use Symfony\Component\HttpFoundation\Response;
  * key's registrations naming nobody as their canceler or as the voider of what was owed, and refunds and
  * tells the person. The key that registered is given only to a reader who may see integration keys. A
  * person's token registers as its owner, a key beside a person's token registers as that person, and a
- * personal token's scope shuts it out. Until the migration that keeps the key has run, a key alone is
- * refused and a person's registration is taken. Who registers a person, so each protection has its test.
+ * personal token's scope shuts it out. Who registers a person, so each protection has its test.
  */
 final class KeyRegistrationsTest extends AttendanceTestCase
 {
@@ -190,31 +186,6 @@ final class KeyRegistrationsTest extends AttendanceTestCase
         foreach ([$first, $second] as $person) {
             $stored = $this->stored(Registration::class)->where('person_id', $person->id)->sole();
             $this->assertSame([$admin->id, null], [$stored->registered_by_person_id, $stored->registered_by_integration_key_id]);
-        }
-    }
-
-    public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_registration_is_taken(): void
-    {
-        $made = $this->key([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
-        [$admin, $as] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
-        $first = $this->member();
-        $second = $this->member();
-        $event = $this->membersClass();
-        $body = ['reason' => 'A sample reason.', 'withoutCharge' => true];
-        DB::beginTransaction();
-        try {
-            $this->app->make(MigrationWindow::class)->during(static function (): void {
-                DB::statement('ALTER TABLE event_registrations DROP COLUMN registered_by_integration_key_id');
-            });
-            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
-
-            $this->register($event, [...$body, 'personId' => $first->public_id], $this->as($made))->assertStatus(503)
-                ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', "You can't register people with an integration key until the update finishes.");
-            $this->register($event, [...$body, 'personId' => $second->public_id], [...$as, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('registrations.0.registeredBy.id', $admin->public_id)
-                ->assertJsonPath('registrations.0.registeredByIntegrationKey', null);
-            $this->assertSame([0, 1], [$this->stored(Registration::class)->where('person_id', $first->id)->count(), $this->stored(Registration::class)->where('person_id', $second->id)->count()]);
-        } finally {
-            DB::rollBack();
         }
     }
 

@@ -16,8 +16,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 /**
  * An integration key removes an entry from an item's waitlist (docs/design.md SVC-10, API-22, AUD-1): a key
  * given the permission removes any entry as an admin does, and the entry names the key and no person as who
- * ended it, with the key as its audit entry's actor. A repeat answers the entry as it stands. A key without
- * the permission is refused and the entry is left. A person's leave is unchanged and names the person.
+ * ended it, with the key as its audit entry's actor. A repeat answers the entry as it stands.
  */
 final class KeyLeaveItemWaitlistTest extends ItemWaitlistsTestCase
 {
@@ -39,21 +38,6 @@ final class KeyLeaveItemWaitlistTest extends ItemWaitlistsTestCase
         $this->assertSame([null, $made->key->id], $this->enders($entry));
         $this->assertActorIsTheKey($entry->public_id, $made);
         KeyColumnChecks::assertHeld($this, $this->app, 'item_waitlist_entries', $entry->id, 'ended', $member->id);
-    }
-
-    public function test_a_key_without_the_permission_is_refused_and_a_persons_leave_names_the_person(): void
-    {
-        $this->freezeTime();
-        $member = $this->member();
-        $entry = $this->joined($this->fullItem(), $member);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView]);
-
-        $this->leave($entry, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertNull($this->fresh($entry)->ended_at, 'The entry is left waiting.');
-        [$admin, $as] = $this->signedIn(self::REMOVES);
-        $this->leave($entry, $as)->assertStatus(200)->assertJsonPath('state', 'left');
-
-        $this->assertSame([$admin->id, null], $this->enders($entry));
     }
 
     /**

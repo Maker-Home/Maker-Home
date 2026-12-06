@@ -86,21 +86,6 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $this->assertSame(['Made Trimmed', 'Made Trimmed'], [$made->json('person.legalName'), $made->json('person.displayName')]);
     }
 
-    public function test_a_repeat_of_create_person_with_the_same_idempotency_key_makes_one_record_and_answers_the_first(): void
-    {
-        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
-        $headers = [...$as, 'Idempotency-Key' => 'createPerson-'.$this->ids->next()->value];
-        $body = ['legalName' => 'Sample '.$this->ids->next()->value];
-
-        $first = $this->callOperation('POST', '/api/v1/people', $body, $headers)->assertStatus(201);
-        $again = $this->callOperation('POST', '/api/v1/people', $body, $headers)->assertStatus(201);
-        $this->callOperation('POST', '/api/v1/people', ['legalName' => 'Sample Another'], $headers)->assertStatus(409)->assertJsonPath('error.code', 'idempotencyKeyReused');
-
-        $this->assertSame($first->json('person.id'), $again->json('person.id'));
-        $this->assertSame(1, $this->stored(Person::class)->where('display_name', $body['legalName'])->count(), 'One record, however often the same press is sent.');
-        $this->assertCount(1, array_filter($this->announced(HookName::PersonCreated), static fn (array $about): bool => $about['personId'] === $first->json('person.id')));
-    }
-
     public function test_a_key_that_may_create_and_not_view_is_refused_and_makes_no_record(): void
     {
         $keyId = $this->ids->next();

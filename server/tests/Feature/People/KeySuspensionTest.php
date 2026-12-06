@@ -22,10 +22,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
  * An integration key suspends and reinstates a person (docs/design.md MEM-10, API-22, AUD-1): a key given
  * the permission to suspend people does both, and the suspension names the key as who suspended and who
  * lifted it, and no person, with the key as the audit entries' actor. The key is given only to a reader
- * who may see integration keys. A key without the permission is refused and nothing is written. A
- * person's suspension names the person, and so does one by a personal token and one by the frontend's key
- * beside a person's token. Until the migrations that keep the key have run, a key is refused and a
- * person's suspension is taken. The check holds a suspension to one suspender.
+ * who may see integration keys. The check holds a suspension to one suspender.
  */
 final class KeySuspensionTest extends KeyActsTestCase
 {
@@ -87,61 +84,6 @@ final class KeySuspensionTest extends KeyActsTestCase
             ->assertJsonPath('suspension.suspendedBy', null)->assertJsonPath('suspension.suspendedByIntegrationKey.id', $made->key->public_id);
     }
 
-    public function test_a_key_without_the_permission_is_refused_and_nothing_is_written(): void
-    {
-        $made = $this->key([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $person = $this->people->withSignIn();
-
-        $this->suspend($person, $made)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', $this->path($person, 'reinstate'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $this->headersOf($made)))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-
-        $this->assertSame(0, $this->stored(Suspension::class)->where('person_id', $person->id)->count());
-    }
-
-    public function test_a_person_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_name_the_person(): void
-    {
-        $permissions = [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
-        [$admin, $as] = $this->signedIn($permissions);
-        [$owner, $token] = $this->withPersonalToken($permissions);
-        [$beside, $besideHeaders] = $this->besideFrontendKey($permissions);
-        $first = $this->people->withSignIn();
-        $second = $this->people->withSignIn();
-        $third = $this->people->withSignIn();
-
-        $this->suspend($first, $as)->assertStatus(200);
-        $this->suspend($second, $token)->assertStatus(200);
-        $this->suspend($third, $besideHeaders)->assertStatus(200);
-        $this->callOperation('POST', $this->path($first, 'reinstate'), headers: $this->withTagOf('/api/v1/people/'.$first->public_id, $token))->assertStatus(200);
-
-        $this->assertSame([$admin->id, null], $this->suspendersOf($first));
-        $this->assertSame([$owner->id, null], $this->suspendersOf($second));
-        $this->assertSame([$beside->id, null], $this->suspendersOf($third));
-        $lifted = $this->stored(Suspension::class)->where('person_id', $first->id)->sole();
-        $this->assertSame([$owner->id, null], [$lifted->lifted_by_person_id, $lifted->lifted_by_integration_key_id]);
-    }
-
-    public function test_while_the_columns_are_pending_a_key_is_refused_and_a_persons_suspension_is_taken(): void
-    {
-        $made = $this->key([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        [$admin, $as] = $this->signedIn([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $person = $this->people->withSignIn();
-        $other = $this->people->withSignIn();
-
-        $this->whileColumnIsPending('suspensions', 'suspended_by_integration_key_id', [Suspensions::class], function () use ($made, $as, $admin, $person, $other): void {
-            $this->assertUnavailable($this->suspend($person, $made));
-            $this->suspend($other, $as)->assertStatus(200);
-
-            $this->assertSame(0, $this->stored(Suspension::class)->where('person_id', $person->id)->count());
-            $this->assertSame($admin->id, $this->stored(Suspension::class)->where('person_id', $other->id)->sole()->suspended_by_person_id);
-        });
-        $this->suspend($person, $as)->assertStatus(200);
-        $this->whileColumnIsPending('suspensions', 'lifted_by_integration_key_id', [Suspensions::class], function () use ($made, $person): void {
-            $this->assertUnavailable($this->callOperation('POST', $this->path($person, 'reinstate'), headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $this->headersOf($made))));
-
-            $this->assertTrue($this->app->make(Suspensions::class)->isSuspended($person));
-        });
-    }
-
     public function test_the_check_holds_a_suspension_to_one_suspender(): void
     {
         [, $as] = $this->signedIn([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
@@ -194,18 +136,5 @@ final class KeySuspensionTest extends KeyActsTestCase
     private function path(Person $person, string $verb): string
     {
         return '/api/v1/people/'.$person->public_id.'/'.$verb;
-    }
-
-    /**
-     * Who a person's suspension records as having suspended them: the person and the key.
-     *
-     * @param  Person  $person  The person suspended.
-     * @return array{0: ?int, 1: ?int}
-     */
-    private function suspendersOf(Person $person): array
-    {
-        $suspension = $this->stored(Suspension::class)->where('person_id', $person->id)->sole();
-
-        return [$suspension->suspended_by_person_id, $suspension->suspended_by_integration_key_id];
     }
 }

@@ -4,27 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Announcements;
 
-use App\Contracts\People\PersonMerger;
-use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Catalogue\HookName;
 use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
-use App\Models\People\Person;
-use App\Services\Announcements\AnnouncementBook;
-use App\Support\ActedBy;
-use App\Support\Announcements\AnnouncementWriting;
-use App\Support\Refusal;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
-use Tests\Support\FakeActorContext;
 
 /**
- * The announcements part's record passes the audit census (docs/design.md AUD-9, R51), a merge moves who
- * posted one, the read of the newest three that every home makes takes the same statements however many
- * are on record, and the part is no second broadcast system and no notification type (MSG-12): nothing in it
- * names a recipient or a message, nothing but the job that keeps the persistent places names a transport
- * or the plugins, and no hook names it.
+ * The announcements part's record passes the audit census (docs/design.md AUD-9, R51), the read of the newest
+ * three that every home makes takes the same statements however many are on record, and the part is no second
+ * broadcast system and no notification type (MSG-12): nothing in it names a recipient or a message, nothing
+ * but the job that keeps the persistent places names a transport or the plugins, and no hook names it.
  */
 final class AnnouncementsCensusTest extends AnnouncementsTestCase
 {
@@ -34,20 +24,6 @@ final class AnnouncementsCensusTest extends AnnouncementsTestCase
         $this->assertSame([], AuditedModelCensus::findings([Announcement::class]));
         $this->assertContains('announcements', AuditedModelCensus::recordTables());
         $this->assertSame([], AuditedModelCensus::tableFindings(['announcements']));
-    }
-
-    public function test_a_merge_moves_who_posted_an_announcement_to_the_person_kept(): void
-    {
-        $merged = $this->people->person();
-        $kept = $this->people->person();
-        $book = $this->app->make(AnnouncementBook::class);
-        $posted = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => $book->post(new AnnouncementWriting('Notice of a merge', 'Open late.', null, CarbonImmutable::now('UTC')->addDay(), AnnouncementWebsiteVisibility::SignedIn, [], []), ActedBy::person($merged), static fn (Broadcast $broadcast): ?Refusal => null));
-        $this->assertInstanceOf(Announcement::class, $posted);
-        $id = $this->keep($posted)->public_id;
-
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
-
-        $this->assertSame($kept->id, $this->announcement($id)->posted_by_person_id);
     }
 
     public function test_the_read_of_the_newest_three_takes_the_same_statements_however_many_are_on_record(): void

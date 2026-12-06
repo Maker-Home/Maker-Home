@@ -18,8 +18,8 @@ use Tests\Support\RateLimits\GuessesCountedOnce;
 /**
  * Signing the agreement through a signature request (docs/design.md AGR-2, AGR-6, AGR-8, SEC-32): the full
  * set, as for a credential that signs a legal agreement. A code signs once, as the person's own signature
- * at the check-in, naming the request and the name as typed, and the hook checks the person in. A repeat
- * of one press signs once, an ended request has its one answer, a newer version and another agreement are
+ * at the check-in, naming the request and the name as typed, and the hook checks the person in. An ended
+ * request has its one answer, a newer version and another agreement are
  * refused, a wrong secret is written as a refused credential and counted once, as a failure of the
  * operation's class, and its id alone reads as nothing. The secret
  * is in no log line, hook, job or kept row after the press. A person under 18 is
@@ -53,18 +53,6 @@ final class SignatureRequestSigningTest extends SignatureRequestsTestCase
         $this->assertSame(1, $this->stored(AgreementSignature::class)->where('signature_request_id', $request->id)->count());
         $this->read((string) $made->json('id'), null, $at['as'])->assertStatus(200)->assertJsonPath('status', 'signed');
         $this->assertNotNull($this->read((string) $made->json('id'), null, $at['as'])->json('signedAt'));
-    }
-
-    public function test_a_repeat_of_one_press_signs_once(): void
-    {
-        $at = $this->arrivedWaiting();
-        $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
-        $key = 'sign-once-'.$this->unknownId()->value;
-
-        $this->sign($made, key: $key)->assertStatus(200)->assertJsonPath('status', 'signed');
-        $this->sign($made, key: $key)->assertStatus(200)->assertJsonPath('status', 'signed');
-
-        $this->assertSame(1, $this->stored(AgreementSignature::class)->where('signature_request_id', $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole()->id)->count());
     }
 
     public function test_a_newer_version_and_another_agreement_are_refused_and_nothing_is_signed(): void

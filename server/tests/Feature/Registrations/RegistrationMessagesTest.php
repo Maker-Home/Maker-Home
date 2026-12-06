@@ -148,18 +148,6 @@ final class RegistrationMessagesTest extends AttendanceTestCase
         $this->send($registration, $asTeacher, 'Later.')->assertStatus(201);
     }
 
-    public function test_a_repeat_under_the_same_key_writes_one_message(): void
-    {
-        [$registration, , , $asPerson] = $this->taughtClass();
-        $key = 'message-'.$this->unknownId()->value;
-
-        $first = $this->send($registration, $asPerson, 'Once.', $key)->assertStatus(201)->json('id');
-        $again = $this->send($registration, $asPerson, 'Once.', $key)->assertStatus(201)->json('id');
-
-        $this->assertSame($first, $again);
-        $this->assertSame(1, $this->stored(RegistrationMessage::class)->where('registration_id', $registration->id)->count());
-    }
-
     public function test_the_same_words_twice_in_a_day_are_both_delivered_and_no_kept_text_holds_a_reply_token(): void
     {
         $outbox = $this->recordingTransport();

@@ -15,7 +15,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * An integration key grants and revokes a certification (docs/design.md CERT-4, CERT-9, API-22, AUD-1): a key
  * given the permissions grants one by hand and revokes a holding, and the grant and the revocation name the
  * key and no person, with the key as the audit entry's actor. A repeat of the grant grants once. The key is
- * given only to a reader who may see integration keys. A key without the permission is refused. A key's grant
+ * given only to a reader who may see integration keys. A key's grant
  * is recorded as a key's read of personal data.
  */
 final class KeyCertificationGrantTest extends CertificationsTestCase
@@ -55,21 +55,6 @@ final class KeyCertificationGrantTest extends CertificationsTestCase
             ->assertJsonPath('lastGrant.grantedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('revocation.revokedByIntegrationKey.id', $made->key->public_id);
     }
 
-    public function test_a_key_without_the_permission_is_refused_and_a_persons_grant_names_the_person(): void
-    {
-        $this->freezeTime();
-        $keeper = $this->keeper();
-        $id = $this->certification($keeper['headers']);
-        $person = $this->people->person();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::CertificationsCertificationHoldingView, Permission::MembersPersonView]);
-
-        $this->grant(KeysAlone::headers($unable), $person, $id)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count(), 'Nothing is granted.');
-        $holdingId = (string) $this->grant($keeper['headers'], $person, $id)->assertStatus(200)->json('id');
-
-        $this->assertSame([$keeper['person']->id, null], $this->granters($holdingId));
-    }
-
     public function test_a_keys_grant_to_a_person_who_does_not_meet_the_requirements_is_refused_and_nothing_is_written(): void
     {
         $this->freezeTime();
@@ -81,19 +66,5 @@ final class KeyCertificationGrantTest extends CertificationsTestCase
         $this->grant(KeysAlone::headers($made), $person, $id)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
 
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count(), 'Nothing is granted.');
-    }
-
-    /**
-     * Who the one grant of a holding records as having granted it: the person and the key.
-     *
-     * @param  string  $holdingId  The holding's public id.
-     * @return array{0: ?int, 1: ?int}
-     */
-    private function granters(string $holdingId): array
-    {
-        $holding = $this->stored(CertificationHolding::class)->where('public_id', $holdingId)->sole();
-        $grant = $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->sole();
-
-        return [$grant->granted_by_person_id, $grant->granted_by_integration_key_id];
     }
 }

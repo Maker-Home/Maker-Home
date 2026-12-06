@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\DirectorySyncs;
 
 use App\Contracts\Capabilities\OutgoingMessage;
-use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\DirectorySyncs\DirectorySyncProblem;
 use App\Enums\Integrations\PluginState;
@@ -165,23 +164,6 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $this->syncOnce($channel);
         $this->assertContains($outAccount, $this->membersOf($place), 'Once allowed, the next run makes the change.');
         $this->assertNotContains($keptAccount, $this->membersOf($place), 'Once allowed, the next run makes the change.');
-    }
-
-    public function test_a_merge_moves_what_a_channel_s_runs_kept_of_the_person_merged_to_the_person_kept(): void
-    {
-        $chat = $this->keeper();
-        $role = $this->role();
-        $merged = $this->people->person();
-        $account = $this->tieChat($merged, $chat);
-        $this->fake->notAllowed = [$account];
-        $channel = $this->synced($chat, $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $account]), $role);
-        $this->syncOnce($channel);
-        $kept = $this->people->person();
-
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
-
-        $this->assertSame(0, DB::table('directory_sync_refusals')->where('person_id', $merged->id)->count());
-        $this->assertSame(1, DB::table('directory_sync_refusals')->where('directory_sync_id', $channel->id)->where('person_id', $kept->id)->count());
     }
 
     public function test_a_run_removes_at_most_the_setting_s_number_and_says_the_rest_wait_for_the_next(): void

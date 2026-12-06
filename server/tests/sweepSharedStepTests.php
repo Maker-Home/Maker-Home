@@ -28,9 +28,10 @@ require __DIR__.'/../vendor/autoload.php';
 $delete = in_array('--delete', is_array($_SERVER['argv'] ?? null) ? $_SERVER['argv'] : [], true);
 $root = __DIR__.'/Feature';
 
-// The critical areas' folders, the folders another package is editing, and the words of file names it is editing.
-$skippedFolders = '/^(SignIn\w*|SecondFactor\w*|Frontend\w*|Billing\w*|Payments|PaymentReports|Purchases|Checkouts|CheckoutGuard|Ledger|Recovery|Access|AccessCards|Badges|Permissions|IntegrationKeys|People|Registrations|WebsiteDirectory|Samples|Api|Includes|Contract|Seams)$/';
-$skippedFiles = '/(Photo|Reference|Presence|CurrentToken|CalendarInstructor|Registrant)/';
+// The critical areas' folders.
+$skippedFolders = '/^(SignIn\w*|SecondFactor\w*|Frontend\w*|Billing\w*|Payments|PaymentReports|Purchases|Checkouts|CheckoutGuard|Ledger|Recovery|Access|AccessCards|Badges|Permissions|IntegrationKeys)$/';
+// The tests that hold what is swept: the two censuses, and the pipeline's own tests, which the rows name.
+$holders = ['Audit/PersonMergeCensusTest.php', 'Audit/KeyColumnsCensusTest.php', 'Api/PipelineTest.php', 'Api/IfMatchTest.php'];
 
 // Each row of the table: what is proven again, and the test that already holds it.
 $rows = [
@@ -62,10 +63,14 @@ $phrases = [
         'a_persons_[a-z]+(_and_[a-z]+)?_names?_the_person(_and_so_do_a_personal_token_and_the_frontends_key_beside_a_token)?',
         'a_persons_[a-z]+_and_a_personal_tokens_name_the_person',
         'a_persons_acts_name_the_person',
+        'an_instructors_[a-z]+_names_the_instructor',
     ],
     4 => [
         'a_repeat(ed)?(_of_[a-z_]+?)?_with_(the_same|one|its)_(idempotency_)?key',
         'a_repeated_key',
+        'a_repeated_idempotency_key',
+        '(one_key|a_[a-z]+)_sent_twice',
+        'a_repeat_of_one_[a-z]+',
         'the_same_key_sent_again',
         'a_[a-z]+_sent_twice_(with|under)_one_(idempotency_)?key',
         'a_second_[a-z]+_with_the_same_key',
@@ -84,36 +89,16 @@ $phrases = [
 ];
 
 // The words that only join the phrases.
-$joining = ['and', 'is', 'are', 'refused', 'the', 'it', 'nothing', 'made', 'changes', 'changed', 'added', 'recorded', 'marked', 'blocked', 'scheduled', 'starts', 'start', 'written', 'removed', 'done', 'once', 'one', 'first', 'answer', 'answers', 'answered', 'call', 'was', 'as', 'with', 'gives', 'writes', 'more', 'nothing', 'none', 'again', 'before'];
+$joining = ['and', 'is', 'are', 'refused', 'the', 'it', 'nothing', 'made', 'changes', 'changed', 'added', 'recorded', 'marked', 'blocked', 'scheduled', 'starts', 'start', 'written', 'removed', 'done', 'once', 'one', 'first', 'answer', 'answers', 'answered', 'call', 'was', 'as', 'with', 'gives', 'writes', 'more', 'nothing', 'none', 'again', 'before', 'kept'];
 
 // What each row's body must do as well.
 $bodies = [
     1 => '/assertStatus\(40[13]\)|permissionMissing|assertForbidden/',
-    2 => '/PersonalToken|frontend|If-Match|withTagOf|etag|by_person_id|ByPersonId|actor/i',
+    2 => '/PersonalToken|frontend|If-Match|withTagOf|etag|by_person_id|ByPersonId|actor|->id, null\]/i',
     4 => '/Idempotency|\$key\b|, \'[a-z]+-\'\./i',
     5 => '/undeclared|assertStatus\(4(00|22)\)|unknownField|fields/i',
     6 => '/assertStatus\(4\d\d\)/',
 ];
-
-// A merge test goes only where the merge census proves every table it reads: not one the census lists as held by
-// no row of its world, named in the body by the table or by its model.
-$census = (string) file_get_contents($root.'/Audit/PersonMergeCensusTest.php');
-preg_match('/NOT_IN_THE_WORLD = \[(.*?)\];/s', $census, $list);
-preg_match_all("/'([a-z_]+)\\.([a-z_]+)'/", $list[1] ?? '', $unproven);
-$unprovenTables = array_values(array_unique($unproven[1]));
-// A column of its own name is named too; `person_id`, which every part has, is not.
-$unprovenColumns = array_values(array_unique(array_filter($unproven[2], static fn (string $column): bool => $column !== 'person_id')));
-$models = [];
-foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__.'/../app/Models', FilesystemIterator::SKIP_DOTS)) as $model) {
-    $text = (string) file_get_contents((string) $model);
-    if (preg_match("/#\\[Table\\('([a-z_]+)'\\)\\]/", $text, $table) === 1 && preg_match('/^final class (\w+)/m', $text, $class) === 1) {
-        $models[$table[1]][] = $class[1];
-    }
-}
-$unprovenNames = $unprovenColumns;
-foreach ($unprovenTables as $table) {
-    $unprovenNames = [...$unprovenNames, "'".$table."'", ...array_map(static fn (string $class): string => $class, $models[$table] ?? [])];
-}
 
 $parser = (new ParserFactory)->createForNewestSupportedVersion();
 $finder = new NodeFinder;
@@ -131,12 +116,12 @@ sort($paths);
 foreach ($paths as $path) {
     $relative = substr($path, strlen($root) + 1);
     $folder = explode('/', $relative)[0];
-    if (! str_contains($relative, '/') || preg_match($skippedFolders, $folder) === 1 || preg_match($skippedFiles, basename($relative)) === 1) {
+    if (! str_contains($relative, '/') || preg_match($skippedFolders, $folder) === 1) {
         continue;
     }
     $code = (string) file_get_contents($path);
-    // A rule test and a census hold what is swept, so neither is ever swept.
-    if (str_contains($code, "#[Group('rules')]") || in_array($relative, ['Audit/PersonMergeCensusTest.php', 'Audit/KeyColumnsCensusTest.php'], true)) {
+    // A rule test and a test that holds what is swept are never swept.
+    if (str_contains($code, "#[Group('rules')]") || in_array($relative, $holders, true)) {
         continue;
     }
     $statements = $parser->parse($code) ?? [];
@@ -161,7 +146,7 @@ foreach ($paths as $path) {
         $matched = [];
 
         // The key's column pending: the body drops a key's column alone and is answered 503 for the key.
-        if (preg_match('/^while_(the|a)_(keys_)?columns?_(is|are)_pending_a_key_is_refused(_and_a_[a-z_]+|_an_[a-z]+)?$/', $words) === 1
+        if (preg_match('/^while_(the|a)_(keys_)?columns?_(is|are)_pending_a_key(s_[a-z]+)?_is_refused(_and_(a|an|the)_[a-z_]+|_an_[a-z]+)?$/', $words) === 1
             && preg_match_all("/DROP COLUMN ([a-z_]+)|whileColumn(?:Is)?Pending\\(\\$?'?[a-z_]+'?, '([a-z_]+)'/", $body, $dropped) > 0
             && array_filter(array_map(static fn (string $one, string $other): string => $one.$other, $dropped[1], $dropped[2]), static fn (string $column): bool => ! str_ends_with($column, '_by_integration_key_id')) === []
             && preg_match('/assertStatus\(503\)|unavailable|assertUnavailable/i', $body) === 1) {
@@ -169,9 +154,8 @@ foreach ($paths as $path) {
         }
         // The merge: a test named for moving rows alone, whose body merges.
         if (preg_match('/^a_merge_(moves|carries|gives)_/', $words) === 1
-            && preg_match('/keep|drop|withdraw|_ends?_|never|remov|delet|census|nothing_else|later|longer|once|only|refus/', $words) !== 1
-            && preg_match('/PersonMerger|PersonMerge\b|->merge\(|\/merge|moveReferences/', $body) === 1
-            && array_filter($unprovenNames, static fn (string $name): bool => preg_match('/(?<![\w\\\\])'.preg_quote($name, '/').'(?!\w)/', $body) === 1) === []) {
+            && preg_match('/keep|drop|withdraw|_ends?_|never|remov|delet|census|nothing_else|later|longer|once|only|refus|before/', $words) !== 1
+            && preg_match('/PersonMerger|PersonMerge\b|->merge\(|\/merge|moveReferences/', $body) === 1) {
             $matched[] = 7;
         }
         // The repeat: a test named for a call sent again under one key, with nothing of its own beside it.

@@ -8,14 +8,11 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Audit\MigrationWindow;
 use App\Services\Events\EventBook;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Registrations\WaitlistReader;
 use App\Support\Events\EventInput;
 use App\Support\IntegrationKeys\MadeKey;
-use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -119,29 +116,6 @@ final class WaitlistAdminRegistrationTest extends WaitlistTestCase
         $this->assertSame(['accepted', null, $made->key->id], [$entry->ended_as?->value, $entry->ended_by_person_id, $entry->ended_by_integration_key_id]);
         KeyColumnChecks::assertHeld($this, $this->app, 'event_waitlist_entries', $entry->id, 'ended', $member->id);
         $this->assertSame(1, $this->registered($event, $member));
-    }
-
-    public function test_while_the_column_is_pending_a_key_is_refused_and_the_place_is_left_waiting(): void
-    {
-        [$event] = $this->fullClass();
-        $member = $this->member();
-        $mine = $this->joinAs($event, $member);
-        $made = $this->key();
-        DB::beginTransaction();
-        try {
-            $this->app->make(MigrationWindow::class)->during(static function (): void {
-                DB::statement('ALTER TABLE event_waitlist_entries DROP COLUMN ended_by_integration_key_id');
-            });
-            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
-
-            $this->registerBy($event, $member, ['MH-Integration-Key' => $made->text->text()])->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
-
-            $this->assertNull($this->entry($mine)->ended_at);
-            $this->assertSame(0, $this->registered($event, $member));
-        } finally {
-            DB::rollBack();
-            $this->app->forgetInstance(KeyColumns::class);
-        }
     }
 
     /**

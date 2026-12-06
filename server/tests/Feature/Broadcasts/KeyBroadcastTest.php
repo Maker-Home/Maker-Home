@@ -18,8 +18,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * key given the permissions makes a broadcast and orders its send as an admin does, and the broadcast names
  * the key and no person as who made it and who ordered the send, with the key as its audit entries' actor. A
  * repeat makes one broadcast and sets the same send. Who ordered it is given as the key only to a reader who
- * may see integration keys, and a canceled send clears both columns of who ordered it. A key without the
- * permission is refused.
+ * may see integration keys, and a canceled send clears both columns of who ordered it.
  */
 final class KeyBroadcastTest extends BroadcastsTestCase
 {
@@ -70,25 +69,6 @@ final class KeyBroadcastTest extends BroadcastsTestCase
         $this->assertSame([null, null], [$canceled->ordered_by_person_id, $canceled->ordered_by_integration_key_id], 'A canceled send names nobody as its orderer.');
     }
 
-    public function test_a_key_without_the_permission_is_refused_and_a_persons_broadcast_and_send_name_the_person(): void
-    {
-        $this->freezeTime();
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::MessagesBroadcastView]);
-        [$admin, $as] = $this->signedIn(self::ADMIN);
-        $list = $this->lists->subscribed();
-        $this->lists->subscribedTo($list);
-        $draft = $this->broadcasts->draft([$list]);
-
-        $this->callOperation('POST', '/api/v1/broadcasts', $this->body(), KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->send($draft, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertNull($this->broadcast($draft->public_id)->send_at, 'Nothing is sent.');
-        $id = (string) $this->createBroadcast($as, $this->body())->assertStatus(201)->json('id');
-        $this->send($draft, $as)->assertStatus(202)->assertJsonPath('sendOrderedBy.id', $admin->public_id);
-
-        $this->assertSame([$admin->id, null], $this->makers($id));
-        $this->assertSame([$admin->id, null], $this->orderers($draft));
-    }
-
     /**
      * A key alone that writes, sends and reads broadcasts.
      */
@@ -128,32 +108,6 @@ final class KeyBroadcastTest extends BroadcastsTestCase
     private function broadcast(string $id): Broadcast
     {
         return $this->stored(Broadcast::class)->where('public_id', $id)->sole();
-    }
-
-    /**
-     * Who a broadcast records as having made it: the person and the key.
-     *
-     * @param  string  $id  The broadcast's id.
-     * @return array{0: ?int, 1: ?int}
-     */
-    private function makers(string $id): array
-    {
-        $stored = $this->broadcast($id);
-
-        return [$stored->made_by_person_id, $stored->made_by_integration_key_id];
-    }
-
-    /**
-     * Who a broadcast records as having ordered its send: the person and the key.
-     *
-     * @param  Broadcast  $broadcast  The broadcast.
-     * @return array{0: ?int, 1: ?int}
-     */
-    private function orderers(Broadcast $broadcast): array
-    {
-        $stored = $this->broadcast($broadcast->public_id);
-
-        return [$stored->ordered_by_person_id, $stored->ordered_by_integration_key_id];
     }
 
     /**

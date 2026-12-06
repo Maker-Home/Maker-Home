@@ -28,8 +28,7 @@ use Tests\Support\People\RecordingSignInAddressConfirmations;
  * changeSignInAddressForPerson (docs/design.md MEM-20, MEM-21, SEC-16, D119): an admin with the
  * permission records that they checked a photo ID, of what type, and the new address is asked to confirm;
  * once it is confirmed the change is recorded with the address it replaced. Without the type of ID seen
- * it is refused, for a person who holds a role it is a system admin's, and a repeat of the call with the
- * same idempotency key is answered with the first answer.
+ * it is refused, and for a person who holds a role it is a system admin's.
  */
 final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
 {
@@ -81,20 +80,6 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $this->assertSame($old, $change->previous_address);
         $this->assertSame($address, $change->address);
         $this->assertSame($check->id, $change->sign_in_address_check_id);
-    }
-
-    public function test_a_repeat_with_the_same_idempotency_key_is_answered_with_the_first_answer_and_changes_nothing_more(): void
-    {
-        $person = $this->person();
-        $as = [...$this->signedIn($this->addressAdmin()), 'Idempotency-Key' => 'key-'.$this->unknownId()];
-        $body = ['newAddress' => 'first-'.$this->unknownId().'@example.org', 'idTypeSeen' => 'Passport'];
-
-        $this->callOperation('POST', $this->path($person), $body, $as)->assertStatus(202);
-        $this->callOperation('POST', $this->path($person), $body, $as)->assertStatus(202);
-        $this->callOperation('POST', $this->path($person), [...$body, 'idTypeSeen' => 'State ID'], $as)->assertStatus(409)->assertJsonPath('error.code', 'idempotencyKeyReused');
-
-        $this->assertSame(1, $this->stored(SignInAddressCheck::class)->where('person_id', $person->id)->count());
-        $this->assertCount(1, $this->confirmations->asked);
     }
 
     public function test_for_a_person_who_holds_a_role_it_belongs_to_a_system_admin(): void

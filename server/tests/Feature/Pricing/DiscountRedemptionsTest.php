@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Pricing;
 
-use App\Contracts\People\PersonMerger;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\RefusalCode;
@@ -27,8 +26,8 @@ use Illuminate\Support\Facades\DB;
  * The uses of a discount code (docs/design.md PAY-17; the plan's decision 11): a use is claimed in the
  * transaction that orders a charge and stands or falls with it; one order claims once; of two orders that
  * claim the last use the second is refused when it is ordered; a released use is free again; an order
- * that asks a price is not counted against itself; a claim whose order is no longer live stops counting
- * with nothing swept; and a merge of two people moves the payer of a claim and the person a code is for.
+ * that asks a price is not counted against itself; and a claim whose order is no longer live stops counting
+ * with nothing swept.
  */
 final class DiscountRedemptionsTest extends PricingTestCase
 {
@@ -213,21 +212,6 @@ final class DiscountRedemptionsTest extends PricingTestCase
         $this->assertFalse((new ClaimingOrder(ClaimingOrderType::EventRegistration, 'sampleOne'))->is(null));
         $this->expectException(\InvalidArgumentException::class);
         new ClaimingOrder(ClaimingOrderType::EventRegistration, ' ');
-    }
-
-    public function test_a_merge_moves_the_payer_of_a_claim_and_the_person_a_code_is_for(): void
-    {
-        $kept = $this->people->person();
-        $merged = $this->people->person();
-        $code = $this->pricing->shareCode(forPerson: $merged);
-        $this->assertInstanceOf(DiscountRedemption::class, $this->claim($code->code, $merged, $this->order()));
-
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
-
-        $this->assertSame(0, DB::table('discount_redemptions')->where('person_id', $merged->id)->count());
-        $this->assertSame(0, DB::table('discount_codes')->where('for_person_id', $merged->id)->count());
-        $this->assertSame($kept->public_id, $this->app->make(DiscountCodes::class)->forPersonPublicId($this->stored(DiscountCode::class)->whereKey($code->id)->firstOrFail()));
-        $this->assertSame(1, DB::table('discount_redemptions')->where('person_id', $kept->id)->where('discount_code_id', $code->id)->count());
     }
 
     /**

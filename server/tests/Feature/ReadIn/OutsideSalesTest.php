@@ -56,12 +56,12 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
 
 /**
- * The sales taken at a payment company outside this system, read in (docs/design.md PAY-61 to PAY-63,
- * PAY-18, MEM-14, P7): each written once with every value it was read with, a sale read again written
- * nowhere but for what more was given back of it, which is one refund of the difference on the day it went
- * back; a payment this system started at the company written nowhere; the member it belongs to found once,
- * only where exactly one member is on file for the customer's address; a merge moving it to the person kept;
- * and nobody's standing, invoices, credit or access changed by it.
+ * The sales taken at a payment company outside this system, read in (docs/design.md PAY-61 to PAY-63, PAY-18,
+ * MEM-14, P7): each written once with every value it was read with, a sale read again written nowhere but for
+ * what more was given back of it, which is one refund of the difference on the day it went back; a payment
+ * this system started at the company written nowhere; the member it belongs to found once, only where exactly
+ * one member is on file for the customer's address; and nobody's standing, invoices, credit or access changed
+ * by it.
  */
 final class OutsideSalesTest extends PaymentReportsTestCase
 {
@@ -302,25 +302,6 @@ final class OutsideSalesTest extends PaymentReportsTestCase
         $this->assertNotNull($sale);
         $this->assertNull($sale->person_id, 'The person is found on the first write alone.');
         $this->assertCount(1, $this->sales()->refundsOf($sale));
-    }
-
-    public function test_a_merge_moves_a_sale_to_the_person_kept(): void
-    {
-        $plugin = $this->fakePlugin();
-        $merged = $this->people->withSignIn();
-        $this->fixture->inGoodStanding(holder: $merged);
-        $kept = $this->people->person();
-        $this->record($plugin, $this->payment('sq-merged', 1_000, $this->hoursAgo(1), address: $this->addressOf($merged)));
-        $sale = $this->sales()->find($this->keyOf($plugin), 'sq-merged');
-        $this->assertSame($merged->id, $sale?->person_id);
-        $sequence = (int) DB::table('audit_entries')->max('sequence');
-
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged, $merged));
-
-        $moved = $this->stored(OutsideSale::class)->whereKey($sale->id)->sole();
-        $this->assertSame($kept->id, $moved->person_id);
-        $this->assertSame([1_000, $sale->sold_on], [$moved->amount, $moved->sold_on], 'Nothing else of it moves.');
-        $this->assertSame(1, DB::table('audit_entries')->where('sequence', '>', $sequence)->where('record_public_id', $sale->public_id)->where('action', 'updated')->count(), 'The move is written through the audit path.');
     }
 
     public function test_a_members_sale_leaves_their_standing_invoices_credit_and_access_as_they_were(): void

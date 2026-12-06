@@ -24,11 +24,10 @@ use Tests\Support\TableText;
  * Where an event walk-in code stands, worked out each time and never stored (docs/design.md EVT-40, P6):
  * open, then ended when it runs out, when its maker presses again, when its maker is taken off the class or
  * suspended, and when attendance is submitted; paying while an open purchase or a registration not yet
- * confirmed names it, and used once a confirmed registration does, itself or through its purchase. Rows
- * that name a code are written here by hand, to reach each status alone. A press sent twice makes
- * one code; a wrong secret is answered as a code that does not exist, written as a refused credential and
- * counted once, as a failure of the class;
- * and the secret is in no table, log line, audit entry or hook after the press.
+ * confirmed names it, and used once a confirmed registration does, itself or through its purchase. Rows that
+ * name a code are written here by hand, to reach each status alone. A wrong secret is answered as a code that
+ * does not exist, written as a refused credential and counted once, as a failure of the class; and the secret
+ * is in no table, log line, audit entry or hook after the press.
  */
 final class EventWalkInCodeStatusTest extends EventWalkInCodesTestCase
 {
@@ -136,18 +135,6 @@ final class EventWalkInCodeStatusTest extends EventWalkInCodesTestCase
         $this->byHand(Purchase::class, $purchaseKey, ['completed_at' => null, 'canceled_at' => CarbonImmutable::now()]);
         $this->assertSame('open', $this->statusOf($made), 'A purchase let go leaves it open.');
         $this->assertSame(1, $this->stored(EventPurchase::class)->where('event_walk_in_code_id', $code->id)->count());
-    }
-
-    public function test_a_press_sent_twice_makes_one_code(): void
-    {
-        [$event, $teacher] = $this->taughtClass();
-        [, $as] = $this->signedIn(person: $teacher);
-        $key = 'walk-in-'.$this->unknownId()->value;
-
-        $first = $this->press($event, $as, $key)->assertStatus(201);
-        $this->press($event, $as, $key)->assertStatus(201)->assertJsonPath('id', $first->json('id'))->assertJsonPath('secret', $first->json('secret'));
-        $this->assertSame(1, $this->stored(EventWalkInCode::class)->where('event_id', $event->id)->count());
-        $this->answered($this->press($event, $as, body: ['seats' => 2]), 400, 'a field it does not declare');
     }
 
     public function test_a_wrong_secret_is_not_found_written_once_and_counted_once_as_a_failure(): void

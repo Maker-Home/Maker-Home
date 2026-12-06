@@ -18,8 +18,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * An integration key closes a class request (docs/design.md EVT-17, API-22, AUD-1): a key given the
  * permission closes any request as an admin does, with a reason its person is told, and the request names the
  * key and no person as who ended it, with the key as its audit entry's actor. A repeat answers the request as
- * it stands. A key without the permission is refused and the request stays open. A person's withdrawal and an
- * admin's close are unchanged and name the person.
+ * it stands.
  */
 final class KeyWithdrawClassRequestTest extends ClassRequestsTestCase
 {
@@ -44,20 +43,6 @@ final class KeyWithdrawClassRequestTest extends ClassRequestsTestCase
         $this->assertCount(1, $this->noticesTo(ClassRequestNotices::CLOSED, $person), 'Its person is told.');
         $this->assertActorIsTheKey($id, $made);
         KeyColumnChecks::assertHeld($this, $this->app, 'class_requests', $this->request($id)->id, 'ended', $person->id);
-    }
-
-    public function test_a_key_without_the_permission_is_refused_and_a_persons_withdrawal_names_the_person(): void
-    {
-        $this->freezeTime();
-        [$person, $as] = $this->signedIn();
-        $id = $this->asked($person, $as);
-        $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsClassRequestView, Permission::MembersPersonView]);
-
-        $this->withdraw($id, KeysAlone::headers($unable), 'No.')->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertNull($this->request($id)->ended_at, 'The request stays open.');
-        $this->withdraw($id, $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
-
-        $this->assertSame([$person->id, null], $this->enders($id));
     }
 
     /**

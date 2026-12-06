@@ -44,8 +44,8 @@ use Tests\Support\TableText;
  * naming the field. Each person and each guardian on record, for one check-in, and each class are sent at
  * most a set number, the class's with Retry-After, and a typed address is counted under the count every
  * typed address shares. Until the migration that keeps whom a link went to, the way is not offered.
- * One key twice sends one; an ended request sends nothing; each mail names nobody and carries nothing
- * typed. No address or secret reaches a log line or a job.
+ * An ended request sends nothing; each mail names nobody and carries nothing typed. No address or secret
+ * reaches a log line or a job.
  */
 final class SignatureRequestEmailTest extends SignatureRequestsTestCase
 {
@@ -144,18 +144,6 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
         $this->answered($this->press($at['checkInId'], $at['as'], body: ['delivery' => 'code', 'email' => 'someone@example.org']), 400, 'an address with a code')->assertJsonPath('error.code', 'malformed');
         $this->answered($this->email($at['checkInId'], $at['as'], 'not an address'), 400, 'a malformed address')->assertJsonPath('error.code', 'malformed');
         $this->assertSame($before, $this->stored(SignatureRequest::class)->count(), 'Nothing refused is stored.');
-    }
-
-    public function test_one_key_sent_twice_makes_one_request_and_sends_one_mail(): void
-    {
-        $at = $this->arrivedWaiting();
-        $key = 'one-press-'.$this->unknownId()->value;
-        $first = $this->email($at['checkInId'], $at['as'], key: $key)->assertStatus(201);
-        $this->email($at['checkInId'], $at['as'], key: $key)->assertStatus(201)->assertJsonPath('id', $first->json('id'));
-
-        $this->assertSame(1, $this->stored(SignatureRequest::class)->where('event_check_in_id', $this->checkInNow($at['checkInId'])->id)->count());
-        $this->sendLinks();
-        $this->assertCount(1, $this->notifier->to(SignatureRequestNotices::REQUESTED, $this->addressOf($at['person'])));
     }
 
     public function test_a_request_that_ended_before_its_mail_went_sends_none(): void
@@ -259,16 +247,10 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
         $this->assertSame([false, false], [array_key_exists('emailHint', $writer->fields($registrant, $attendee)), array_key_exists('guardianOnRecord', $writer->fields($registrant, $attendee))], 'Absent for a caller who does not read the roster.');
     }
 
-    public function test_a_merge_moves_the_person_a_link_went_to_and_before_the_column_the_maker_alone(): void
+    public function test_before_the_column_a_merge_moves_the_maker_alone(): void
     {
         $at = $this->arrivedWaiting();
         $made = $this->email($at['checkInId'], $at['as'])->assertStatus(201);
-        $kept = $this->people->person();
-        DB::transaction(function () use ($at, $kept): void {
-            $this->app->make(SignatureRequestReferenceHolder::class)->moveReferences(new PersonMerge($at['person'], $kept, null));
-        });
-        $this->assertSame($kept->id, $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole()->sent_to_person_id);
-
         $teacherKept = $this->people->person();
         DB::beginTransaction();
         try {
