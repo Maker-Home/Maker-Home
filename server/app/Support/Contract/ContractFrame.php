@@ -688,17 +688,7 @@ TEXT;
                                 RecordTag::FIELD => ['type' => 'string', 'description' => RecordTag::DESCRIPTION],
                                 'meetingId' => ['type' => 'string', 'description' => 'The meeting.'],
                                 'eventRegistrationId' => ['type' => 'string', 'description' => 'The registration.'],
-                                'person' => [
-                                    'type' => 'object',
-                                    'additionalProperties' => false,
-                                    'required' => ['id', RecordTag::FIELD, 'name'],
-                                    'description' => 'Who is registered.',
-                                    'properties' => [
-                                        'id' => ['type' => 'string', 'description' => 'The person\'s id.'],
-                                        RecordTag::FIELD => ['type' => 'string', 'description' => RecordTag::DESCRIPTION],
-                                        'name' => ['type' => 'string', 'description' => 'Their name.'],
-                                    ],
-                                ],
+                                'person' => ['$ref' => '#/components/schemas/personReference', 'description' => 'Who is registered.', 'x-references' => 'person'],
                                 'guestCount' => ['type' => 'integer', 'description' => 'How many guests they bring.'],
                                 'guestsPresent' => ['type' => 'integer', 'description' => 'How many of those guests came, whom this check-in covers: 0 to guestCount, and 0 while it waits to sign.'],
                                 'arrivedAt' => ['type' => 'string', 'format' => 'date-time', 'description' => 'When they were marked as arrived.'],

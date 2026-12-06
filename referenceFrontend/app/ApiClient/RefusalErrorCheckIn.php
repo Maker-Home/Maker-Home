@@ -18,7 +18,7 @@ final readonly class RefusalErrorCheckIn
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $meetingId  The meeting.
      * @param  string  $eventRegistrationId  The registration.
-     * @param  RefusalErrorCheckInPerson  $person  Who is registered.
+     * @param  PersonReference  $person  Who is registered.
      * @param  int  $guestCount  How many guests they bring.
      * @param  int  $guestsPresent  How many of those guests came, whom this check-in covers: 0 to guestCount, and 0 while it waits to sign.
      * @param  \DateTimeImmutable  $arrivedAt  When they were marked as arrived.
@@ -33,7 +33,7 @@ final readonly class RefusalErrorCheckIn
         public string $etag,
         public string $meetingId,
         public string $eventRegistrationId,
-        public RefusalErrorCheckInPerson $person,
+        public PersonReference $person,
         public int $guestCount,
         public int $guestsPresent,
         public \DateTimeImmutable $arrivedAt,
@@ -58,7 +58,7 @@ final readonly class RefusalErrorCheckIn
             etag: Decode::asString(Decode::field($data, 'etag')),
             meetingId: Decode::asString(Decode::field($data, 'meetingId')),
             eventRegistrationId: Decode::asString(Decode::field($data, 'eventRegistrationId')),
-            person: RefusalErrorCheckInPerson::fromArray(Decode::asObject(Decode::field($data, 'person'))),
+            person: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             guestCount: Decode::asInt(Decode::field($data, 'guestCount')),
             guestsPresent: Decode::asInt(Decode::field($data, 'guestsPresent')),
             arrivedAt: Decode::asMoment(Decode::field($data, 'arrivedAt')),
