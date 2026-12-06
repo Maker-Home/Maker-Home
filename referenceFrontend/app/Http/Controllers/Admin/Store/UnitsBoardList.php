@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Store;
 
 use App\ApiClient\UnitState;
 use App\Support\Admin\ItemWords;
+use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 
@@ -39,7 +40,9 @@ final readonly class UnitsBoardList
     {
         $states = [];
         foreach (UnitState::cases() as $state) {
-            $states[$state->value] = ItemWords::unitState($state);
+            if ($state !== UnitState::OutOfUse) {
+                $states[$state->value] = ItemWords::unitState($state);
+            }
         }
 
         return new ListDeclaration(
@@ -49,7 +52,9 @@ final readonly class UnitsBoardList
                 ListFilter::record(self::ITEM, 'Item', ItemChoices::class)->shownFromStart(),
                 ListFilter::choice(self::STATE, 'State', $states)->shownFromStart(),
                 ListFilter::text(self::LOCATION, 'Location')->shownFromStart(),
+                ListFilter::retired(),
             ],
+            views: [BuiltInView::retired()],
         );
     }
 }

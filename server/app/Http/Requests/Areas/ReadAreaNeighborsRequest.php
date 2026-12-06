@@ -6,8 +6,10 @@ namespace App\Http\Requests\Areas;
 
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\RetiredFilter;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
+use App\Support\Contract\InputDefault;
 use App\Support\Contract\ShownWith;
 
 /**
@@ -20,6 +22,9 @@ use App\Support\Contract\ShownWith;
 #[Filter('parentId', reads: 'parent')]
 #[Filter('inService')]
 #[Filter('manageable', shownWith: new ShownWith(Permission::AccessAreaView))]
+#[Describes(RetiredFilter::WORDS, field: RetiredFilter::FIELD)]
+#[InputDefault(RetiredFilter::FIELD, false)]
+#[Filter(RetiredFilter::FIELD, reads: 'retiredAt')]
 final class ReadAreaNeighborsRequest extends ApiRequest
 {
     use AreaListFields;

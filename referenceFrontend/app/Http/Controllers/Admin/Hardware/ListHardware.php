@@ -13,17 +13,23 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\HardwareReads;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormInput;
 use App\Support\Admin\HardwareWords;
 use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /admin/hardware`: the Hardware page (docs/design.md D38, R586, R576, INT-14): everything the
- * organization has attached or placed, by name, each with its type, its location, its status and when
+ * `GET /admin/hardware`: the Hardware page (docs/design.md D38, R586, R576, INT-14, ADM-1): everything the
+ * organization has attached or placed, by name, under the list's bar, which holds Deleted alone, shown from
+ * the start, and its built-in view, so the retired pieces are left out unless it asks for them alone, each with its type, its location, its status and when
  * it was last seen, its version and its screen. The pieces are read from `listHardware` a page at a
  * time, up to {@see HardwareReads::MOST_PAGES} pages; the page says so where more were left unread. Each
  * piece's status is the one read as the page was loaded, and the browser's reload shows it as it now is. Each piece's name leads to its page ({@see ShowHardware}), which is
@@ -93,20 +99,35 @@ final readonly class ListHardware
 
     /**
      * The page.
+     *
+     * @param  Request  $request  The request, with the bar's filter in its query.
      */
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
+        $list = $this->lists->named(HardwareList::ROUTE, HardwareList::OPERATION);
+        $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
+        $asked = FormInput::query($request, ListDeclaration::VIEW);
+        $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
+        $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
+        if ($mended !== null) {
+            return new RedirectResponse($mended, 303);
+        }
+        $this->bars->ask($list, $query);
+        $bar = $this->bars->bar($list, $query, $view);
+        if ($bar->openView !== $view) {
+            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+        }
+        $retired = $query->bool(ListFilter::RETIRED) === true;
         // The pieces, the releases and the setting of plain HTTP, together with the organization.
-        $askedHardware = $this->reads->askHardware();
+        $askedHardware = $this->reads->askHardware($retired);
         $askedReleases = $this->reads->askReleases();
         $askedPlainHttp = $this->access->mayCall('readSetting') ? $this->pool->readSetting(HardwareWords::PLAIN_HTTP_SETTING) : null;
-        $read = $this->reads->hardware($askedHardware);
+        $read = $this->reads->hardware($askedHardware, $retired);
         if ($read instanceof Refusal) {
             return $this->answers->refusedPage($read, 'listHardware', 'Hardware');
         }
         $hardware = $read['items'];
         $releases = $this->reads->releases(null, $askedReleases);
-        $list = $this->lists->named(HardwareList::ROUTE, HardwareList::OPERATION);
 
         return new Response($this->views->make('admin.hardware.index', [
             'hardware' => $hardware,
@@ -114,7 +135,9 @@ final readonly class ListHardware
             'releases' => $releases instanceof Refusal ? $this->refusals->forPerson($releases, 'listHardwareReleases') : $releases,
             'updateAllOffered' => ! $releases instanceof Refusal && array_filter($releases, static fn (HardwareRelease $release): bool => $release->inUse) !== [],
             'now' => $this->clock->now(),
-            'from' => $this->bars->from($list, ListReader::read($list, [])),
+            'bar' => $bar,
+            'kept' => $query->withoutPage(),
+            'from' => $bar->from,
             'plainHttpOn' => self::plainHttpOn($askedPlainHttp),
         ])->render());
     }

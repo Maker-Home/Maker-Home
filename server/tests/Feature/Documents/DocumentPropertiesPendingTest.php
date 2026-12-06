@@ -63,7 +63,7 @@ final class DocumentPropertiesPendingTest extends DocumentsTestCase
             $this->callOperation('GET', $path, headers: $lapsed)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
             $ours = [$document->public_id, $open->public_id, $retired->public_id];
             $this->assertSame([$document->public_id, $open->public_id], $this->ofOurs('/api/v1/documents?inMenu=true', $viewer, $ours), 'Every document not retired is in the menu.');
-            $this->assertSame([$retired->public_id], $this->ofOurs('/api/v1/documents?inMenu=false', $viewer, $ours));
+            $this->assertSame([$retired->public_id], $this->ofOurs('/api/v1/documents?inMenu=false&retired=true', $viewer, $ours));
             $this->assertSame([$open->public_id], $this->ofOurs('/api/v1/documents?inMenu=true', [], $ours));
             $this->publish($path, ['title' => 'Pending', 'body' => "Written while pending.\n"], $as)->assertStatus(201)->assertJsonPath('version', 2)->assertJsonPath('audience.set', 'goodStanding');
             $this->assertSame('goodStanding', DB::table('document_versions')->where('document_id', $document->id)->where('number', 2)->value('audience_set'), 'The new version carries the audience.');

@@ -75,7 +75,7 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$deleted, null, $keeper)->assertStatus(200);
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::CertificationsCertificationView]);
 
-        foreach ([[], ['requiredToEnter' => 'true'], ['requiredToEnter' => 'false'], ['carriesPermissions' => 'true'], ['carriesPermissions' => 'false']] as $filter) {
+        foreach ([[], ['requiredToEnter' => 'true'], ['requiredToEnter' => 'false'], ['carriesPermissions' => 'true'], ['carriesPermissions' => 'false'], ['retired' => 'true']] as $filter) {
             $filters = ['search' => $word, ...$filter];
             $listed = (array) $this->callOperation('GET', '/api/v1/certifications?'.http_build_query([...$filters, 'limit' => 200]), null, $admin)->assertStatus(200)->json('items');
             $rows = $this->rows($this->runReport('certificationList', $filters, $admin));
@@ -85,12 +85,14 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
         }
 
         $rows = $this->rows($this->runReport('certificationList', ['search' => $word], $admin));
-        $this->assertSame(["Alpha {$word}", "Bravo {$word}", "Charlie {$word}", "Delta {$word}"], array_column($rows, 'name'), 'By name, a deleted one included.');
+        $this->assertSame(["Alpha {$word}", "Bravo {$word}", "Charlie {$word}"], array_column($rows, 'name'), 'By name, a deleted one left out.');
         $this->assertSame(['Bench room '.$word, 365, true, false, ''], [$rows[0]['managedFrom'], $rows[0]['validityDays'], $rows[0]['requiredToEnter'], $rows[0]['carriesPermissions'], $rows[0]['requirements']]);
         $this->assertSame([null, null, false, true, ''], [$rows[1]['managedFrom'], $rows[1]['validityDays'], $rows[1]['requiredToEnter'], $rows[1]['carriesPermissions'], $rows[1]['requirements']]);
         $this->assertSame('an ID check; an access card or a scanned QR badge', $rows[2]['requirements'], 'Its own requirements in their order, in words.');
         $this->assertSame([null, null, null], [$rows[0]['retiredAt'], $rows[1]['retiredAt'], $rows[2]['retiredAt']]);
-        $this->assertNotNull($rows[3]['retiredAt'], 'A deleted certification says when.');
+        $gone = $this->rows($this->runReport('certificationList', ['search' => $word, 'retired' => 'true'], $admin));
+        $this->assertSame(["Delta {$word}"], array_column($gone, 'name'), 'The deleted ones alone where asked.');
+        $this->assertNotNull($gone[0]['retiredAt'], 'A deleted certification says when.');
     }
 
     public function test_the_courses_report_gives_the_rows_the_list_gives_under_each_filter(): void

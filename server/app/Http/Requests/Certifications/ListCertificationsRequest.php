@@ -7,8 +7,10 @@ namespace App\Http\Requests\Certifications;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Http\Requests\RetiredFilter;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
+use App\Support\Contract\InputDefault;
 use App\Support\Contract\ShownWith;
 
 /**
@@ -22,6 +24,9 @@ use App\Support\Contract\ShownWith;
 #[Filter('search', reads: 'name')]
 #[Filter('requiredToEnter', shownWith: new ShownWith(Permission::CertificationsCertificationView))]
 #[Filter('carriesPermissions', reads: 'permissions')]
+#[Describes(RetiredFilter::WORDS, field: RetiredFilter::FIELD)]
+#[InputDefault(RetiredFilter::FIELD, false)]
+#[Filter(RetiredFilter::FIELD, reads: 'retiredAt')]
 final class ListCertificationsRequest extends ApiRequest
 {
     use CertificationListFields;

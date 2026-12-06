@@ -11,6 +11,7 @@ use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListOrder;
@@ -68,7 +69,9 @@ final readonly class CourseList implements NeighborsRead
                 ListFilter::yesOrNo('notMeetingDemand', 'Not meeting demand', $demand),
                 ListFilter::yesOrNo('needsMoreInstructors', 'Needs more instructors'),
                 ListFilter::person('instructorId', 'Instructor', 'listCourseInstructors'),
+                ListFilter::retired(),
             ],
+            views: [BuiltInView::retired()],
             orders: [
                 new ListOrder(CourseSort::Name->value, 'Name, A to Z'),
                 new ListOrder(CourseSort::MinusName->value, 'Name, Z to A'),
@@ -92,6 +95,7 @@ final readonly class CourseList implements NeighborsRead
             notMeetingDemand: $query->bool('notMeetingDemand'),
             needsMoreInstructors: $query->bool('needsMoreInstructors'),
             instructorId: $query->get('instructorId'),
+            retired: $query->bool(ListFilter::RETIRED),
             sort: CourseSort::tryFrom($query->get(ListDeclaration::SORT) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
@@ -116,6 +120,7 @@ final readonly class CourseList implements NeighborsRead
             notMeetingDemand: $query->bool('notMeetingDemand'),
             needsMoreInstructors: $query->bool('needsMoreInstructors'),
             instructorId: $query->get('instructorId'),
+            retired: $query->bool(ListFilter::RETIRED),
             sort: CourseSort::tryFrom($query->get(ListDeclaration::SORT) ?? ''),
         );
     }

@@ -194,9 +194,12 @@ final class HardwareOperationsTest extends HardwareTestCase
         $ids = fn (string $query): array => array_column((array) $this->callOperation('GET', '/api/v1/hardware?limit=200&'.$query, headers: $admin['headers'])->assertStatus(200)->json('items'), 'id');
         $mine = [$notSetUp['id'], $online['id'], $offline['id'], $revoked['id'], $retired['id']];
 
-        foreach (['notSetUp' => $notSetUp['id'], 'online' => $online['id'], 'offline' => $offline['id'], 'revoked' => $revoked['id'], 'retired' => $retired['id']] as $state => $id) {
+        foreach (['notSetUp' => $notSetUp['id'], 'online' => $online['id'], 'offline' => $offline['id'], 'revoked' => $revoked['id']] as $state => $id) {
             $this->assertSame([$id], array_values(array_intersect($ids('state='.$state), $mine)), $state);
         }
+        $this->assertSame([$retired['id']], array_values(array_intersect($ids('retired=true'), $mine)), 'A retired piece is asked by the filter of the retired.');
+        $this->assertNotContains($retired['id'], $ids(''), 'And left out where it is not.');
+        $this->callOperation('GET', '/api/v1/hardware?state=retired', headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $both = array_values(array_intersect($ids('state=online,offline'), $mine));
         sort($both);
         $expected = [$online['id'], $offline['id']];

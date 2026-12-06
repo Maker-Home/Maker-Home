@@ -368,13 +368,14 @@ final readonly class AnnouncementBook
      *
      * @param  PageRequest  $request  The page asked for.
      * @param  ?AnnouncementStatus  $status  Only those that stand so; null for all.
+     * @param  bool  $retired  Only the retired ones; false for those not retired.
      * @param  bool  $everyoneOnly  Only those shown to everyone on the website.
      * @return Page<Announcement>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $request, ?AnnouncementStatus $status, bool $everyoneOnly): Page|Refusal
+    public function page(PageRequest $request, ?AnnouncementStatus $status, bool $retired, bool $everyoneOnly): Page|Refusal
     {
         /** @var Page<Announcement>|Refusal */
-        return $this->pager->page($this->listQuery($status, $everyoneOnly), $request);
+        return $this->pager->page($this->listQuery($status, $retired, $everyoneOnly), $request);
     }
 
     /**
@@ -384,13 +385,14 @@ final readonly class AnnouncementBook
      *
      * @param  Announcement  $announcement  The announcement.
      * @param  ?AnnouncementStatus  $status  Only those that stand so; null for all.
+     * @param  bool  $retired  Only the retired ones; false for those not retired.
      * @param  bool  $everyoneOnly  Only those shown to everyone on the website.
      * @return Neighbors<Announcement>
      */
-    public function neighbors(Announcement $announcement, ?AnnouncementStatus $status, bool $everyoneOnly): Neighbors
+    public function neighbors(Announcement $announcement, ?AnnouncementStatus $status, bool $retired, bool $everyoneOnly): Neighbors
     {
         /** @var Neighbors<Announcement> */
-        return $this->pager->neighbors($this->listQuery($status, $everyoneOnly), $announcement);
+        return $this->pager->neighbors($this->listQuery($status, $retired, $everyoneOnly), $announcement);
     }
 
     /**
@@ -399,14 +401,16 @@ final readonly class AnnouncementBook
      * {@see Announcement::status()}'s rule, kept here as query conditions.
      *
      * @param  ?AnnouncementStatus  $status  Only those that stand so; null for all.
+     * @param  bool  $retired  Only the retired ones; false for those not retired.
      * @param  bool  $everyoneOnly  Only those shown to everyone on the website.
      * @return Builder<Model> The pager takes any model's query.
      */
-    private function listQuery(?AnnouncementStatus $status, bool $everyoneOnly): Builder
+    private function listQuery(?AnnouncementStatus $status, bool $retired, bool $everyoneOnly): Builder
     {
         $now = $this->now();
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = Announcement::query()->orderByDesc('starts_at')->orderByDesc('id');
+        $retired ? $query->whereNotNull('retired_at') : $query->whereNull('retired_at');
         match ($status) {
             null => null,
             AnnouncementStatus::Scheduled => $query->whereNull('retired_at')->where('starts_at', '>', $now),

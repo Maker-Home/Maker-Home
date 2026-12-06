@@ -15,10 +15,12 @@ final readonly class AreaListFilters
      * @param  ?string  $parentId  Only the areas directly inside this one, by its id; null for any.
      * @param  ?bool  $inService  Only the areas in service, or only those out of it; null for both.
      * @param  bool  $manageable  Only the areas the caller may manage.
+     * @param  bool  $retired  Only the areas retired; false for only those not retired.
      */
     public function __construct(
         public ?string $parentId = null,
         public ?bool $inService = null,
         public bool $manageable = false,
+        public bool $retired = false,
     ) {}
 }

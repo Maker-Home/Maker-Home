@@ -10,6 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
+use App\Http\Requests\RetiredFilter;
 use App\Http\Requests\Tools\ListToolsRequest;
 use App\Models\Tools\Tool;
 use App\Services\Areas\Areas;
@@ -24,8 +25,8 @@ use App\Support\Reports\ReportRowValues;
 
 /**
  * The list of tools, declared as a report (docs/design.md REP-3, ADM-1, ACC-29), so it can be saved as a
- * view, exported and sent on a schedule: every tool on file by the end of a day, retired ones included,
- * by name, under the filters of the list `listTools` by the same names. It reads its rows through the
+ * view, exported and sent on a schedule: every tool on file by the end of a day, those not retired or the retired
+ * ones alone, by name, under the filters of the list `listTools` by the same names. It reads its rows through the
  * list's own query ({@see Tools::listQuery()}), each value checked by the list's own rules, and each row
  * as the list answers it ({@see PlaceAnswers::toolRows()}), so whether a tool is in service, and the mark
  * in force, are as the list works them out now. It needs the permission that views tools, and holds no
@@ -104,6 +105,7 @@ final readonly class ToolListReport implements ListReport, WholeReport
         return [
             new ReportParameter('areaId', 'Only the tools in this area and in every area inside it, by its id.'),
             new ReportParameter('inService', 'Only the tools in service, with true; only those out of service, by their own mark or a mark of their area or an area above it, with false.', ['true', 'false']),
+            new ReportParameter(RetiredFilter::FIELD, 'Only the tools retired, with true; only those not retired, with false or left out.', ['true', 'false']),
         ];
     }
 
@@ -238,6 +240,7 @@ final readonly class ToolListReport implements ListReport, WholeReport
             null,
             $area === null ? null : $this->areas->keysWithin([$area->public_id]),
             $inService === null ? null : $inService === 'true',
+            $query->parameter(RetiredFilter::FIELD) === 'true',
         )->where('tools.created_at', '<=', $query->atText());
         $rows = [];
         foreach ($tools->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Tools;
 
 use App\Http\Requests\Places\PlaceFields;
+use App\Http\Requests\RetiredFilter;
 use App\Services\Tools\ToolListFilters;
 use App\Support\Contract\QueryBoolean;
 
@@ -25,6 +26,7 @@ trait ToolListFields
         return [
             'areaId' => ['sometimes', 'string', PlaceFields::ID_PATTERN],
             'inService' => ['sometimes', new QueryBoolean],
+            ...RetiredFilter::rules(),
         ];
     }
 
@@ -40,6 +42,6 @@ trait ToolListFields
             $inService === true || $inService === 'true' => true,
             $inService === false || $inService === 'false' => false,
             default => null,
-        });
+        }, RetiredFilter::of($this));
     }
 }

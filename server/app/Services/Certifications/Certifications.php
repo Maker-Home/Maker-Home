@@ -372,7 +372,7 @@ final readonly class Certifications
     }
 
     /**
-     * The query of every certification the list's filters keep, deleted ones included, within what the
+     * The query of every certification the list's filters keep, those not deleted or the deleted ones alone, within what the
      * caller reaches, by name and then by row key, so the order is total. The list pages it
      * (CertificationList), and the certifications' report reads its rows through it (docs/design.md REP-3), so a view of the list keeps
      * to what the list does.
@@ -381,11 +381,13 @@ final readonly class Certifications
      * @param  ?bool  $requiredToEnter  Only those that are, or are not, required to enter ({@see requiredToEnter()}); null for either.
      * @param  list<string>  $words  Words each found in the name, case ignored; none for any name.
      * @param  ?literal-string  $carries  The SQL condition of the certifications kept by what they carry, over `certifications`; null for any.
+     * @param  bool  $retired  Only those deleted; false for only those not deleted.
      * @return Builder<Certification>
      */
-    public function listQuery(?CertificationReach $reach, ?bool $requiredToEnter = null, array $words = [], ?string $carries = null): Builder
+    public function listQuery(?CertificationReach $reach, ?bool $requiredToEnter = null, array $words = [], ?string $carries = null, bool $retired = false): Builder
     {
         $query = $this->reached($reach);
+        $retired ? $query->whereNotNull('certifications.retired_at') : $query->whereNull('certifications.retired_at');
         foreach ($words as $word) {
             $query->where('certifications.name', 'ilike', '%'.addcslashes($word, '\\%_').'%');
         }

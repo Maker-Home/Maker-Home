@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Announcements;
 
 use App\Enums\Announcements\AnnouncementStatus;
+use App\Http\Requests\RetiredFilter;
 use Illuminate\Validation\Rule;
 
 /**
@@ -22,6 +23,7 @@ trait AnnouncementListFields
     {
         return [
             'status' => ['sometimes', Rule::enum(AnnouncementStatus::class)],
+            ...RetiredFilter::rules(),
         ];
     }
 
@@ -33,5 +35,13 @@ trait AnnouncementListFields
         $status = $this->validated('status');
 
         return is_string($status) ? AnnouncementStatus::from($status) : null;
+    }
+
+    /**
+     * Whether the retired announcements alone are asked for; false for those not retired.
+     */
+    public function retired(): bool
+    {
+        return RetiredFilter::of($this);
     }
 }

@@ -43,7 +43,7 @@
                     @if ($card['refusal'] !== null)
                         <x-refusal :refusal="$card['refusal']" />
                     @elseif ($card['units'] === [])
-                        <x-empty testid="noUnits">{{ $filtered ? 'No unit of this item is in this view.' : 'This item has no units yet.' }}</x-empty>
+                        <x-empty testid="noUnits">{{ \App\Support\Admin\Lists\ListFilter::retiredAlone($kept) ? 'This item has no deleted units.' : ($filtered ? 'No unit of this item is in this view.' : 'This item has no units yet.') }}</x-empty>
                     @else
                         <x-tiles compact :label="'Units of '.$item->name" data-testid="unitTiles">
                             @foreach ($card['units'] as $unit)

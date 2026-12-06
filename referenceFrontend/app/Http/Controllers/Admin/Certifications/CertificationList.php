@@ -9,6 +9,7 @@ use App\ApiClient\CertificationList as Certifications;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
+use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
@@ -58,7 +59,9 @@ final readonly class CertificationList implements NeighborsRead
             filters: [
                 ListFilter::yesOrNo('requiredToEnter', 'Required to enter')->shownFromStart(),
                 ListFilter::yesOrNo('carriesPermissions', 'Carries permissions')->shownFromStart(),
+                ListFilter::retired(),
             ],
+            views: [BuiltInView::retired()],
         );
     }
 
@@ -73,6 +76,7 @@ final readonly class CertificationList implements NeighborsRead
             search: $query->get('search'),
             requiredToEnter: $query->bool('requiredToEnter'),
             carriesPermissions: $query->bool('carriesPermissions'),
+            retired: $query->bool(ListFilter::RETIRED),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
         )->answer();
@@ -93,6 +97,7 @@ final readonly class CertificationList implements NeighborsRead
             search: $query->get('search'),
             requiredToEnter: $query->bool('requiredToEnter'),
             carriesPermissions: $query->bool('carriesPermissions'),
+            retired: $query->bool(ListFilter::RETIRED),
         );
     }
 }

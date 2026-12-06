@@ -65,8 +65,10 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
                     $read->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
                 }
             }
-            $this->assertSame($this->ordered($made, $readable), $this->listed($headers, '', $made), "The list {$who} is given.");
+            $this->assertSame($this->ordered($made, array_values(array_diff($readable, ['endedByRetire']))), $this->listed($headers, '', $made), "The list {$who} is given, the retired left out.");
         }
+        $this->assertSame([$made['endedByRetire']], $this->listed($reader, '&retired=true', $made), 'The retired ones alone where a reader asks.');
+        $this->callOperation('GET', '/api/v1/announcements?retired=true', headers: $member)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.view');
     }
 
     public function test_the_scheduled_or_the_ended_ones_alone_are_refused_to_anyone_but_a_broadcast_reader_and_counted(): void
@@ -90,7 +92,8 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
         $this->assertSame($this->ordered($made, ['currentEveryone', 'currentSignedIn']), $this->listed($member, '&status=current', $made));
         $this->assertSame($this->ordered($made, ['scheduled']), $this->listed($reader, '&status=scheduled', $made));
         $this->assertSame($this->ordered($made, ['currentEveryone', 'currentSignedIn']), $this->listed($reader, '&status=current', $made));
-        $this->assertSame($this->ordered($made, ['endedByItsEnd', 'endedByRetire']), $this->listed($reader, '&status=ended', $made));
+        $this->assertSame($this->ordered($made, ['endedByItsEnd']), $this->listed($reader, '&status=ended', $made));
+        $this->assertSame($this->ordered($made, ['endedByRetire']), $this->listed($reader, '&status=ended&retired=true', $made));
         $this->assertCount($counted, $this->refused->counted, 'A list given is counted as nothing.');
     }
 
@@ -102,9 +105,9 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
 
         $listed = $this->listed($reader, '', $made);
 
-        $this->assertSame([$made['scheduled'], $made['endedByRetire'], $made['currentSignedIn'], $made['currentEveryone'], $made['endedByItsEnd']], $listed, 'The newest start first, then the newest made.');
+        $this->assertSame([$made['scheduled'], $made['currentSignedIn'], $made['currentEveryone'], $made['endedByItsEnd']], $listed, 'The newest start first, then the newest made.');
         foreach (['scheduled', 'current', 'ended'] as $status) {
-            foreach ($this->listed($reader, '&status='.$status, $made) as $id) {
+            foreach ([...$this->listed($reader, '&status='.$status, $made), ...$this->listed($reader, '&retired=true&status='.$status, $made)] as $id) {
                 $this->callOperation('GET', '/api/v1/announcements/'.$id, headers: $reader)->assertStatus(200)->assertJsonPath('status', $status);
             }
         }

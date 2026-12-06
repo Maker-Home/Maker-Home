@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\MailingLists;
 
+use App\Http\Requests\RetiredFilter;
 use App\Support\Contract\QueryBoolean;
 
 /**
@@ -22,6 +23,7 @@ trait MailingListListFields
     {
         return [
             'takesSignUps' => ['sometimes', new QueryBoolean],
+            ...RetiredFilter::rules(),
         ];
     }
 
@@ -37,5 +39,14 @@ trait MailingListListFields
             $value === false || $value === 'false' => false,
             default => null,
         };
+    }
+
+    /**
+     * Whether the retired lists alone are asked for, which only a caller who reads every list may ask; false
+     * for those not retired.
+     */
+    public function retired(): bool
+    {
+        return RetiredFilter::of($this);
     }
 }

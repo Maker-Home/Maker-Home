@@ -363,7 +363,7 @@ final readonly class Courses implements CourseBook
     }
 
     /**
-     * One page of the courses not retired, in the order asked, filtered in the query, so a page is whole
+     * One page of the courses not retired, or of the retired ones alone, in the order asked, filtered in the query, so a page is whole
      * whatever it leaves out (EVT-17, API-5, ADM-1).
      *
      * @param  PageRequest  $page  The page asked for.
@@ -375,20 +375,21 @@ final readonly class Courses implements CourseBook
      * @param  ?int  $instructorKey  Only the courses on whose list of instructors the person of this row key is; null for any (CERT-11).
      * @param  list<string>  $words  Words each found in the name, case ignored; none for any name (ADM-1).
      * @param  CourseSort  $sort  The order (ADM-1).
+     * @param  bool  $retired  Only the courses retired, which only a caller who reads every course is given; false for those not retired.
      * @return Page<Course>|Refusal A refusal with code `malformed` for a cursor this list did not give,
      *                              one of another order's among them.
      */
-    public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], CourseSort $sort = CourseSort::Name): Page|Refusal
+    public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], CourseSort $sort = CourseSort::Name, bool $retired = false): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->listQuery($audiences, $scheduled, $needsTeacher, $notMeetingDemand, $needsMoreInstructors, $instructorKey, $words, $sort);
+        $query = $this->listQuery($audiences, $scheduled, $needsTeacher, $notMeetingDemand, $needsMoreInstructors, $instructorKey, $words, $sort, $retired);
 
         /** @var Page<Course>|Refusal */
         return $this->pager->page($query, $page);
     }
 
     /**
-     * The query of every course not retired that the list's filters keep, in the order asked and then by
+     * The query of every course that the list's filters keep, those not retired or the retired ones alone, in the order asked and then by
      * row key, so the order is total. The list pages it, and the courses' report reads its rows through it
      * (docs/design.md REP-3), and a course's place in it is read through it, so a view of the list and
      * stepping through it keep to what the list does. Its order is {@see ordered()}'s.
@@ -401,11 +402,16 @@ final readonly class Courses implements CourseBook
      * @param  ?int  $instructorKey  Only the courses on whose list of instructors the person of this row key is; null for any (CERT-11).
      * @param  list<string>  $words  Words each found in the name, case ignored; none for any name (ADM-1).
      * @param  CourseSort  $sort  The order (ADM-1).
+     * @param  bool  $retired  Only the courses retired; false for those not retired. A retired course is given only to
+     *                         a caller who reads every course, so for one kept to audiences it keeps none.
      * @return Builder<Course>
      */
-    public function listQuery(?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], CourseSort $sort = CourseSort::Name): Builder
+    public function listQuery(?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], CourseSort $sort = CourseSort::Name, bool $retired = false): Builder
     {
-        $query = Course::query()->whereNull('courses.retired_at');
+        $query = $retired ? Course::query()->whereNotNull('courses.retired_at') : Course::query()->whereNull('courses.retired_at');
+        if ($retired && $audiences !== null) {
+            $query->whereRaw('false');
+        }
         foreach ($words as $word) {
             $query->where('courses.name', 'ilike', '%'.addcslashes($word, '\\%_').'%');
         }
@@ -440,12 +446,13 @@ final readonly class Courses implements CourseBook
      * @param  ?int  $instructorKey  Only the courses on whose list of instructors the person of this row key is; null for any (CERT-11).
      * @param  list<string>  $words  Words each found in the name, case ignored; none for any name.
      * @param  CourseSort  $sort  The order.
+     * @param  bool  $retired  Only the courses retired; false for those not retired.
      * @return Neighbors<Course>
      */
-    public function neighbors(Course $course, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], CourseSort $sort = CourseSort::Name): Neighbors
+    public function neighbors(Course $course, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], CourseSort $sort = CourseSort::Name, bool $retired = false): Neighbors
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->listQuery($audiences, $scheduled, $needsTeacher, $notMeetingDemand, $needsMoreInstructors, $instructorKey, $words, $sort);
+        $query = $this->listQuery($audiences, $scheduled, $needsTeacher, $notMeetingDemand, $needsMoreInstructors, $instructorKey, $words, $sort, $retired);
         $row = $this->ordered(Course::query()->where('courses.id', $course->id), $sort)->firstOrFail();
 
         /** @var Neighbors<Course> */

@@ -292,7 +292,8 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->publish($path, ['title' => 'Back again', 'body' => ''], $as)->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
         $this->putFile($path.'/fileNames/late.png', $this->picture(), $as)->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
         $this->callOperation('GET', $path.'/versions/1', headers: $as)->assertStatus(200);
-        $this->assertContains($document->public_id, $this->listed('/api/v1/documents', $as));
+        $this->assertNotContains($document->public_id, $this->listed('/api/v1/documents', $as), 'The list leaves a retired document out.');
+        $this->assertContains($document->public_id, $this->listed('/api/v1/documents?retired=true', $as), 'And gives it with the retired ones.');
         $this->assertSame(1, $this->stored(Document::class)->whereKey($document->id)->count());
     }
 
@@ -493,7 +494,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $ids = [];
         $cursor = null;
         do {
-            $response = $this->callOperation('GET', $path.'?limit=200'.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
+            $response = $this->callOperation('GET', $path.(str_contains($path, '?') ? '&' : '?').'limit=200'.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
             foreach ((array) $response->json('items') as $item) {
                 $ids[] = (string) ((array) $item)['id'];
             }

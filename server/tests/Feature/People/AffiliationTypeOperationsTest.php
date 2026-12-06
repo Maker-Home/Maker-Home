@@ -39,9 +39,9 @@ final class AffiliationTypeOperationsTest extends AffiliationsTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/affiliationTypes/'.$retired->public_id, null, $as)->assertStatus(200);
 
         $ids = static fn (mixed $items): array => array_column((array) $items, 'id');
-        $this->assertContains($offered->public_id, $ids($this->callOperation('GET', '/api/v1/affiliationTypes?state=offered&limit=100', headers: $as)->assertStatus(200)->json('items')));
-        $this->assertNotContains($retired->public_id, $ids($this->callOperation('GET', '/api/v1/affiliationTypes?state=offered&limit=100', headers: $as)->json('items')));
-        $this->assertContains($retired->public_id, $ids($this->callOperation('GET', '/api/v1/affiliationTypes?state=retired&limit=100', headers: $as)->json('items')));
+        $this->assertContains($offered->public_id, $ids($this->callOperation('GET', '/api/v1/affiliationTypes?limit=100', headers: $as)->assertStatus(200)->json('items')));
+        $this->assertNotContains($retired->public_id, $ids($this->callOperation('GET', '/api/v1/affiliationTypes?limit=100', headers: $as)->json('items')));
+        $this->assertContains($retired->public_id, $ids($this->callOperation('GET', '/api/v1/affiliationTypes?retired=true&limit=100', headers: $as)->json('items')));
     }
 
     public function test_a_caller_without_the_permission_names_none(): void

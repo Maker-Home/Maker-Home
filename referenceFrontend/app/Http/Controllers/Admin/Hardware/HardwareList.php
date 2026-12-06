@@ -7,7 +7,9 @@ namespace App\Http\Controllers\Admin\Hardware;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
+use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 
@@ -43,11 +45,13 @@ final readonly class HardwareList implements NeighborsRead
             routeName: self::ROUTE,
             operation: self::OPERATION,
             neighbors: self::class,
+            filters: [ListFilter::retired()],
+            views: [BuiltInView::retired()],
         );
     }
 
     /**
-     * Ask for a piece's neighbors in the list, which the page draws with no filter.
+     * Ask for a piece's neighbors in the list, with the filter of the retired.
      *
      * @param  string  $recordId  The piece's id.
      * @param  ListQuery  $query  The list's query, as its reader kept it.
@@ -56,6 +60,6 @@ final readonly class HardwareList implements NeighborsRead
     #[\Override]
     public function askNeighbors(string $recordId, ListQuery $query): PendingCall
     {
-        return $this->pool->readHardwareNeighbors($recordId);
+        return $this->pool->readHardwareNeighbors($recordId, retired: $query->bool(ListFilter::RETIRED));
     }
 }

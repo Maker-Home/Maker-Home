@@ -178,20 +178,21 @@ final readonly class MailingListBook
     }
 
     /**
-     * One page of the lists the caller may read, the first made first, in one query: every list, retired ones
-     * included, for a caller who reads every list ({@see readsEvery()}), and the lists that take a sign-up from
+     * One page of the lists the caller may read, the first made first, in one query: every list, those not
+     * retired or the retired ones alone, for a caller who reads every list ({@see readsEvery()}), and the lists that take a sign-up from
      * the public ({@see takesSignUps()}) for anyone else, a caller with no credential included.
      *
      * @param  bool  $readsEvery  Whether the caller reads every list, as {@see readsEvery()} answers, asked
      *                            once for the call.
      * @param  PageRequest  $request  The page asked for.
      * @param  ?bool  $takesSignUps  Only the lists that take a sign-up, or only those that do not; null for both.
+     * @param  bool  $retired  Only the retired lists; false for those not retired.
      * @return Page<MailingList>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function readable(bool $readsEvery, PageRequest $request, ?bool $takesSignUps): Page|Refusal
+    public function readable(bool $readsEvery, PageRequest $request, ?bool $takesSignUps, bool $retired = false): Page|Refusal
     {
         /** @var Page<MailingList>|Refusal */
-        return $this->pager->page($this->listQuery($readsEvery, $takesSignUps), $request);
+        return $this->pager->page($this->listQuery($readsEvery, $takesSignUps, $retired), $request);
     }
 
     /**
@@ -204,31 +205,34 @@ final readonly class MailingListBook
      * @param  bool  $readsEvery  Whether the caller reads every list, as {@see readsEvery()} answers, asked
      *                            once for the call.
      * @param  ?bool  $takesSignUps  Only the lists that take a sign-up, or only those that do not; null for both.
+     * @param  bool  $retired  Only the retired lists; false for those not retired.
      * @return Neighbors<MailingList>|false False for a list the caller may not read.
      */
-    public function neighbors(MailingList $list, bool $readsEvery, ?bool $takesSignUps): Neighbors|false
+    public function neighbors(MailingList $list, bool $readsEvery, ?bool $takesSignUps, bool $retired = false): Neighbors|false
     {
         if (! $readsEvery && ! self::takesSignUps($list)) {
             return false;
         }
 
         /** @var Neighbors<MailingList> */
-        return $this->pager->neighbors($this->listQuery($readsEvery, $takesSignUps), $list);
+        return $this->pager->neighbors($this->listQuery($readsEvery, $takesSignUps, $retired), $list);
     }
 
     /**
      * The lists the caller may read, as a page of them and a list's neighbors both read them: every list,
-     * retired ones included, for a caller who reads every list, and the lists that take a sign-up for anyone
+     * those not retired or the retired ones alone, for a caller who reads every list, and the lists that take a sign-up for anyone
      * else, under the filter; the first made first, by row key, which is total and holds no null.
      *
      * @param  bool  $readsEvery  Whether the caller reads every list.
      * @param  ?bool  $takesSignUps  Only the lists that take a sign-up, or only those that do not; null for both.
+     * @param  bool  $retired  Only the retired lists; false for those not retired.
      * @return Builder<Model> The pager takes any model's query.
      */
-    private function listQuery(bool $readsEvery, ?bool $takesSignUps): Builder
+    private function listQuery(bool $readsEvery, ?bool $takesSignUps, bool $retired): Builder
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = MailingList::query()->orderBy('id');
+        $retired ? $query->whereNotNull('retired_at') : $query->whereNull('retired_at');
         if ($takesSignUps === true || ! $readsEvery) {
             $query->where(self::takingSignUps(...));
         }

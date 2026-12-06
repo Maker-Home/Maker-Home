@@ -56,14 +56,16 @@ final readonly class Places
     public function __construct(private ApiClient $api, private ApiPool $pool) {}
 
     /**
-     * Every tool or area the person may see, up to {@see MOST_PAGES} pages, for a form's choices.
+     * Every tool or area the person may see, up to {@see MOST_PAGES} pages, for a form's choices: those not
+     * retired, or the retired ones alone.
      *
      * @param  HardwareLocationType  $type  Tools or areas.
+     * @param  bool  $retired  The retired ones alone; false for those not retired.
      * @return list<PlaceShown>|Refusal
      */
-    public function all(HardwareLocationType $type): array|Refusal
+    public function all(HardwareLocationType $type, bool $retired = false): array|Refusal
     {
-        return $this->allFrom($type, $type === HardwareLocationType::Tool ? $this->pool->listTools(limit: self::PAGE_SIZE)->answer() : $this->pool->listAreas(limit: self::PAGE_SIZE)->answer());
+        return $this->allFrom($type, self::askAll($this->pool, $type, $retired)->answer(), $retired);
     }
 
     /**
@@ -72,11 +74,12 @@ final readonly class Places
      *
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  HardwareLocationType  $type  Tools or areas.
+     * @param  bool  $retired  The retired ones alone; false for those not retired.
      * @return PendingCall<ToolList>|PendingCall<AccessAreaList>
      */
-    public static function askAll(ApiPool $pool, HardwareLocationType $type): PendingCall
+    public static function askAll(ApiPool $pool, HardwareLocationType $type, bool $retired = false): PendingCall
     {
-        return $type === HardwareLocationType::Tool ? $pool->listTools(limit: self::PAGE_SIZE) : self::askAreas($pool);
+        return $type === HardwareLocationType::Tool ? $pool->listTools(retired: $retired ?: null, limit: self::PAGE_SIZE) : self::askAreas($pool, $retired);
     }
 
     /**
@@ -84,11 +87,12 @@ final readonly class Places
      * it; {@see allFrom()} reads on from its answer.
      *
      * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  bool  $retired  The retired ones alone; false for those not retired.
      * @return PendingCall<AccessAreaList>
      */
-    public static function askAreas(ApiPool $pool): PendingCall
+    public static function askAreas(ApiPool $pool, bool $retired = false): PendingCall
     {
-        return $pool->listAreas(limit: self::PAGE_SIZE);
+        return $pool->listAreas(retired: $retired ?: null, limit: self::PAGE_SIZE);
     }
 
     /**
@@ -97,9 +101,10 @@ final readonly class Places
      *
      * @param  HardwareLocationType  $type  Tools or areas.
      * @param  ToolList|AccessAreaList|Refusal  $page  The first page, of the largest size, as the API answered it.
+     * @param  bool  $retired  Whether the first page was of the retired ones alone, as the pages after it are asked.
      * @return list<PlaceShown>|Refusal
      */
-    public function allFrom(HardwareLocationType $type, ToolList|AccessAreaList|Refusal $page): array|Refusal
+    public function allFrom(HardwareLocationType $type, ToolList|AccessAreaList|Refusal $page, bool $retired = false): array|Refusal
     {
         $all = [];
         $pages = 0;
@@ -113,7 +118,7 @@ final readonly class Places
             if ($cursor === null || $pages >= self::MOST_PAGES) {
                 return $all;
             }
-            $page = $type === HardwareLocationType::Tool ? $this->pool->listTools(cursor: $cursor, limit: self::PAGE_SIZE)->answer() : $this->pool->listAreas(cursor: $cursor, limit: self::PAGE_SIZE)->answer();
+            $page = $type === HardwareLocationType::Tool ? $this->pool->listTools(retired: $retired ?: null, cursor: $cursor, limit: self::PAGE_SIZE)->answer() : $this->pool->listAreas(retired: $retired ?: null, cursor: $cursor, limit: self::PAGE_SIZE)->answer();
         }
     }
 

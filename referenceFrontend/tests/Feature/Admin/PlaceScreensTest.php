@@ -109,6 +109,24 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/shops'));
     }
 
+    public function test_the_areas_page_offers_retired_from_the_start_and_asks_the_retired_ones_alone_where_it_is_set(): void
+    {
+        $this->signInHolding(['access.area.view']);
+        $this->api->answer('GET', '/api/v1/areas', 200, A::list([self::area('main', 'Main building')]));
+
+        $page = $this->get('/admin/areas');
+
+        $page->assertSee('data-testid="listBar"', false)->assertSeeInOrder(['Deleted', 'Main building']);
+        $page->assertSee('built-in-deleted', false);
+        $this->assertArrayNotHasKey('retired', $this->api->callsTo('GET', '/api/v1/areas')[0]['query'], 'Left out, the list asks the areas not retired, as the API gives them.');
+
+        $this->api->answerFor('GET', '/api/v1/areas', ['retired' => 'true', 'limit' => '200'], 200, A::list([]));
+        $retired = $this->get('/admin/areas?retired=yes');
+
+        $retired->assertOk()->assertSee('No deleted areas.');
+        $this->assertSame('true', array_last($this->api->callsTo('GET', '/api/v1/areas'))['query']['retired'] ?? null, 'Set, the list asks the retired ones alone.');
+    }
+
     public function test_an_areas_page_names_what_it_is_inside_its_address_stewards_and_what_is_inside_it(): void
     {
         $this->signInHolding(['access.area.view', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view', 'access.area.returnToService', 'access.area.takeOutOfService', 'access.tool.returnToService', 'access.tool.takeOutOfService', 'system.role.view']);

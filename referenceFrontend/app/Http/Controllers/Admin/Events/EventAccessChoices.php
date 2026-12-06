@@ -7,7 +7,9 @@ namespace App\Http\Controllers\Admin\Events;
 use App\ApiClient\AccessAreaList;
 use App\ApiClient\ApiPool;
 use App\ApiClient\EventAccess;
+use App\ApiClient\EventAccessTool;
 use App\ApiClient\PendingCall;
+use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\Tool;
 use App\ApiClient\ToolList;
@@ -22,12 +24,12 @@ use App\Support\Api\ShownRefusal;
 /**
  * The places the Access fields offer (docs/design.md EVT-34; resources/views/admin/shared/eventAccessFields.blade.php):
  * the areas from listAreas, drawn as their tree, and the tools from listTools, by name, each one page of
- * the largest the API gives, without the retired ones. Each is asked only of an admin who may make its call,
+ * the largest the API gives, which gives none retired. Each is asked only of an admin who may make its call,
  * and the tools only of one who may also call listAreas, whose permission the server checks every place
  * named against today: the server reaches a tool through its area, so an admin without it would be
  * refused every tool ticked. A place already set
  * that the list does not offer, past the page or retired since, is drawn after the list by the name the
- * server answered, a retired one marked so, so the admin sees it ticked and may take it off. A list the
+ * server answered, a retired one marked so by the retired ones' list, read only then, so the admin sees it ticked and may take it off. A list the
  * admin may not see is null, and the partial draws it disabled. Beside them, for a door kept unlocked by
  * itself (EVT-39), the limit readOrganization answers, and the time a door not set yet starts at
  * ({@see EventAccessFields::startingUnlock()}).
@@ -141,16 +143,14 @@ final readonly class EventAccessChoices
         if ($listed instanceof Refusal) {
             return $this->refusals->forPerson($listed, 'listAreas');
         }
-        $retired = [];
-        foreach ($listed->items as $listedArea) {
-            $retired[$listedArea->id] = $listedArea->retiredAt !== null;
-        }
         $rows = [];
         foreach (AreaTree::of(array_map(PlaceShown::ofArea(...), $listed->items))->choicesFor(null)->rows as ['area' => $area, 'depth' => $depth]) {
             $rows[$area->id] = ['id' => $area->id, 'name' => $area->name, 'depth' => $depth, 'retired' => false];
         }
-        foreach ($access === null ? [] : $access->areas as $area) {
-            $rows[$area->id] ??= ['id' => $area->id, 'name' => $area->name, 'depth' => 0, 'retired' => $retired[$area->id] ?? false];
+        $missing = array_values(array_filter($access === null ? [] : $access->areas, static fn (Reference $area): bool => ! isset($rows[$area->id])));
+        $retired = $missing === [] ? [] : self::ids($this->pool->listAreas(retired: true, limit: self::MOST)->answer());
+        foreach ($missing as $area) {
+            $rows[$area->id] = ['id' => $area->id, 'name' => $area->name, 'depth' => 0, 'retired' => isset($retired[$area->id])];
         }
 
         return array_values($rows);
@@ -168,20 +168,38 @@ final readonly class EventAccessChoices
         if ($listed instanceof Refusal) {
             return $this->refusals->forPerson($listed, 'listTools');
         }
-        $retired = [];
-        foreach ($listed->items as $listedTool) {
-            $retired[$listedTool->id] = $listedTool->retiredAt !== null;
-        }
-        $tools = array_values(array_filter($listed->items, static fn (Tool $tool): bool => $tool->retiredAt === null));
+        $tools = $listed->items;
         usort($tools, static fn (Tool $one, Tool $other): int => [mb_strtolower($one->name), $one->id] <=> [mb_strtolower($other->name), $other->id]);
         $rows = [];
         foreach ($tools as $tool) {
             $rows[$tool->id] = ['id' => $tool->id, 'name' => $tool->name, 'retired' => false];
         }
-        foreach ($access === null ? [] : $access->tools as $line) {
-            $rows[$line->tool->id] ??= ['id' => $line->tool->id, 'name' => $line->tool->name, 'retired' => $retired[$line->tool->id] ?? false];
+        $missing = array_values(array_filter($access === null ? [] : $access->tools, static fn (EventAccessTool $line): bool => ! isset($rows[$line->tool->id])));
+        $retired = $missing === [] ? [] : self::ids($this->pool->listTools(retired: true, limit: self::MOST)->answer());
+        foreach ($missing as $line) {
+            $rows[$line->tool->id] = ['id' => $line->tool->id, 'name' => $line->tool->name, 'retired' => isset($retired[$line->tool->id])];
         }
 
         return array_values($rows);
+    }
+
+    /**
+     * The ids of a page of retired areas or tools, read only where a place set is not among those offered,
+     * so that one retired since is marked so; none where the page was refused.
+     *
+     * @param  AccessAreaList|ToolList|Refusal  $retired  The retired ones' page.
+     * @return array<string, true>
+     */
+    private static function ids(AccessAreaList|ToolList|Refusal $retired): array
+    {
+        if ($retired instanceof Refusal) {
+            return [];
+        }
+        $ids = [];
+        foreach ($retired->items as $place) {
+            $ids[$place->id] = true;
+        }
+
+        return $ids;
     }
 }

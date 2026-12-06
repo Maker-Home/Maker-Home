@@ -14,6 +14,7 @@ use Database\Fixtures\EventCategoryFixture;
 use Database\Fixtures\EventFixture;
 use Database\Fixtures\ItemFixture;
 use Database\Fixtures\LedgerFixture;
+use Database\Fixtures\MailingListFixture;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
 use PHPUnit\Framework\Attributes\Group;
@@ -200,6 +201,10 @@ final class ListFilterRefusalsTest extends ReportsTestCase
             // held by its list's own case.
             'chargeId', 'refundOrderId', 'disputeId', 'recoveryCaseId', 'registrationBlockId', 'recurringItemId' => $this->ids->next()->value,
             'itemId' => $this->app->make(ItemFixture::class)->item()->public_id,
+            // A list closed to the public, which the key without the permission is refused as reading it is.
+            'mailingListId' => $this->app->make(MailingListFixture::class)->subscribed(false)->public_id,
+            // An announcement needs its broadcast; an id that names none is answered as the step for records answers it.
+            'announcementId' => $this->ids->next()->value,
             'courseId' => $this->app->make(CourseFixture::class)->forMembers()->public_id,
             'eventId' => $this->app->make(EventFixture::class)->event('An event a test gives', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'A bench a test gives'), now()->addDays(3)->toDateTimeImmutable(), publish: false)->public_id,
             default => self::fail("No record is made for the path's {$match[1]}: name how one is made."),

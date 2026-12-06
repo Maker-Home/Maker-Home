@@ -856,19 +856,20 @@ final readonly class DocumentBook
      *                          not; null for both.
      * @param  ?string  $courseId  Only the documents the course of this id carries, in its order; null for any.
      * @param  ?string  $certificationId  Only the documents the certification of this id carries, in its order; null for any.
+     * @param  bool  $retired  Only the retired documents, which only a caller who reads every document is given; false for those not retired.
      * @return ListPage<Document>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function readable(Caller $caller, PageRequest $request, ?bool $inMenu, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null): ListPage|Refusal
+    public function readable(Caller $caller, PageRequest $request, ?bool $inMenu, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null, bool $retired = false): ListPage|Refusal
     {
         /** @var ListPage<Document>|Refusal */
-        return $this->pager->page($this->readableQuery($caller, $inMenu, $signing, $courseId, $certificationId), $request);
+        return $this->pager->page($this->readableQuery($caller, $inMenu, $signing, $courseId, $certificationId, $retired), $request);
     }
 
     /**
      * The query of the documents the caller may read ({@see refusalToRead()}, without a steward's own reading),
      * filtered and in the list's order: the one list that a page of the documents and a document's place in it
-     * both read. A caller who reads every document is given every one, retired ones among them. Anyone else is
-     * given no retired document, and a token that carries no roles the documents for everyone alone. Who else
+     * both read. A caller who reads every document is given every one, those not retired or the retired ones alone as
+     * asked. Anyone else is given no retired document, and a token that carries no roles the documents for everyone alone. Who else
      * reads a document for a set is decided before any page is cut: every document of the list that is for a
      * set is asked of {@see ReadableDocuments::among()}, {@see ASK_BATCH} at a time, which asks the permission
      * function once for each key of {@see ReadableDocuments::askKeys()}, and the documents it keeps are a
@@ -881,11 +882,13 @@ final readonly class DocumentBook
      *                          not; null for both.
      * @param  ?string  $courseId  Only the documents the course of this id carries, in its order; null for any.
      * @param  ?string  $certificationId  Only the documents the certification of this id carries, in its order; null for any.
+     * @param  bool  $retired  Only the retired documents, which only a caller who reads every document is given; false for those not retired.
      * @return Builder<Model>
      */
-    public function readableQuery(Caller $caller, ?bool $inMenu, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null): Builder
+    public function readableQuery(Caller $caller, ?bool $inMenu, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null, bool $retired = false): Builder
     {
         $query = $this->listed($inMenu, $signing, $courseId, $certificationId);
+        $retired ? $query->whereNotNull('documents.retired_at') : $query->whereNull('documents.retired_at');
         if ($this->readsEvery($caller)) {
             return $query;
         }
@@ -923,9 +926,10 @@ final readonly class DocumentBook
      * @param  ?bool  $signing  True for only the documents that must be signed, false for only those that need not; null for both.
      * @param  ?string  $courseId  Only the documents the course of this id carries, in its order; null for any.
      * @param  ?string  $certificationId  Only the documents the certification of this id carries, in its order; null for any.
+     * @param  bool  $retired  Only the retired documents, which only a caller who reads every document is given; false for those not retired.
      * @return Neighbors<Document>
      */
-    public function neighbors(Caller $caller, Document $document, ?bool $inMenu, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null): Neighbors
+    public function neighbors(Caller $caller, Document $document, ?bool $inMenu, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null, bool $retired = false): Neighbors
     {
         $row = $this->listed(null, null, $courseId, $certificationId)->where('documents.id', $document->id)->first();
         if ($row === null) {
@@ -934,7 +938,7 @@ final readonly class DocumentBook
         }
         $carried = $courseId !== null || $certificationId !== null;
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = Document::query()->fromSub($this->readableQuery($caller, $inMenu, $signing, $courseId, $certificationId)->reorder(), 'documents');
+        $query = Document::query()->fromSub($this->readableQuery($caller, $inMenu, $signing, $courseId, $certificationId, $retired)->reorder(), 'documents');
         foreach (self::listOrder($carried) as $column) {
             $query->orderBy($column);
         }

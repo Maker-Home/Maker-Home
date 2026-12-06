@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\DiscountCodes;
 
 use App\ApiClient\AffiliationTypeList;
-use App\ApiClient\AffiliationTypeState;
 use App\ApiClient\ApiPool;
 use App\ApiClient\PendingCall;
 use App\Services\Admin\CurrentPerson;
@@ -32,7 +31,7 @@ final class EligibleAffiliationInput
      */
     public static function ask(ApiPool $pool, CurrentPerson $access): ?PendingCall
     {
-        return $access->mayCall('listAffiliationTypes') ? $pool->listAffiliationTypes(state: AffiliationTypeState::Offered, limit: self::TYPES) : null;
+        return $access->mayCall('listAffiliationTypes') ? $pool->listAffiliationTypes(limit: self::TYPES) : null;
     }
 
     /**

@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Tools and areas through their operations (docs/design.md ACC-29, ACC-12, D284, D285): each made, read,
  * listed, changed and retired by a system admin as the operations declare, an area made inside another and
- * listed by it, a retired one read and listed and taking no change, each thing in an area keeping it from
+ * listed by it, a retired one read and taking no change, left out of the list unless the retired ones alone
+ * are asked, each thing in an area keeping it from
  * being retired, a repeat with one idempotency key making one record, and an undeclared or blank field
  * refused.
  */
@@ -54,6 +55,20 @@ final class AreaOperationsTest extends AreasTestCase
         $this->callOperationFromRead('POST', '/api/v1/areas/'.$shopId.'/takeOutOfService', ['reason' => 'Gone'], $admin['headers'])->assertStatus(404);
         $this->callOperation('GET', '/api/v1/areas/'.$shopId, headers: $admin['headers'])->assertStatus(200);
         $this->callOperation('POST', '/api/v1/tools', ['name' => 'Saw', 'areaId' => $shopId], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+    }
+
+    public function test_the_list_leaves_a_retired_area_out_and_gives_the_retired_ones_alone_where_asked(): void
+    {
+        $admin = $this->manager();
+        $building = $this->area($admin['headers']);
+        $kept = $this->area($admin['headers'], $building);
+        $gone = $this->area($admin['headers'], $building);
+        $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$gone, headers: $admin['headers'])->assertStatus(200);
+
+        $this->assertSame([$kept], $this->ids($this->callOperation('GET', '/api/v1/areas?parentId='.$building, headers: $admin['headers'])), 'Left out, the list gives the areas not retired.');
+        $this->assertSame([$kept], $this->ids($this->callOperation('GET', '/api/v1/areas?retired=false&parentId='.$building, headers: $admin['headers'])));
+        $this->assertSame([$gone], $this->ids($this->callOperation('GET', '/api/v1/areas?retired=true&parentId='.$building, headers: $admin['headers'])), 'Asked, it gives the retired ones alone.');
+        $this->callOperation('GET', '/api/v1/areas?retired=yes', headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
 
     public function test_an_area_inside_a_tool_in_it_and_hardware_at_it_each_keep_it_from_being_retired(): void

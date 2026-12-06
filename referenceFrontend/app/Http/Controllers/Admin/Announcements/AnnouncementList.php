@@ -11,6 +11,7 @@ use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
@@ -57,7 +58,9 @@ final readonly class AnnouncementList implements NeighborsRead
             neighbors: self::class,
             filters: [
                 ListFilter::choice(self::STATUS, 'Status', AnnouncementWords::STATUSES, PermissionKey::MessagesBroadcastView)->shownFromStart(),
+                ListFilter::yesOrNo(ListFilter::RETIRED, 'Deleted', PermissionKey::MessagesBroadcastView)->shownFromStart(),
             ],
+            views: [BuiltInView::retired()],
         );
     }
 
@@ -72,6 +75,7 @@ final readonly class AnnouncementList implements NeighborsRead
 
         return $this->pool->listAnnouncements(
             status: $status === null ? null : AnnouncementStatus::tryFrom($status),
+            retired: $query->bool(ListFilter::RETIRED),
             cursor: $query->get(ListDeclaration::CURSOR),
             limit: self::PAGE_SIZE,
             returnTotalSize: true,
@@ -90,6 +94,6 @@ final readonly class AnnouncementList implements NeighborsRead
     {
         $status = $query->get(self::STATUS);
 
-        return $this->pool->readAnnouncementNeighbors($recordId, status: $status === null ? null : AnnouncementStatus::tryFrom($status));
+        return $this->pool->readAnnouncementNeighbors($recordId, status: $status === null ? null : AnnouncementStatus::tryFrom($status), retired: $query->bool(ListFilter::RETIRED));
     }
 }

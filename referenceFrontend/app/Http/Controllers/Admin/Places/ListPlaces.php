@@ -14,6 +14,7 @@ use App\Support\Admin\AreaTree;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Admin\PlaceShown;
@@ -29,9 +30,10 @@ use Illuminate\Http\Response;
  * status, drawn from what the list declares ({@see ToolList}): its address is read by the list's reader,
  * which keeps what the operation allows and drops the rest, and the API is asked with that, paged by its
  * cursor. Over it stands the list's bar ({@see ListBars}): Views, with the saved views of the report
- * `toolList`; then the bar's one form, with Area and In service, sent by its one Apply; then Clear all. An address the reader had to mend is answered with a
- * redirect to the address as mended before anything is read for the bar. The Areas page reads every area,
- * as its forms do, and draws them as their tree, each under the area it is inside, with its address, its
+ * `toolList`; then the bar's one form, with Area, In service and Deleted, sent by its one Apply; then Clear all. An address the reader had to mend is answered with a
+ * redirect to the address as mended before anything is read for the bar. The Areas page has the bar too, with
+ * Deleted alone, shown from the start, and its built-in view; it reads every area not retired, as its
+ * forms do, or the retired ones alone where the bar asks, and draws them as their tree, each under the area it is inside, with its address, its
  * stewards where the person may see who holds roles, and its status. An area's steward is shown their own
  * area and what is inside it alone, as the API answers. Each row's name leads to its page, carrying the
  * list's address, so the page steps through the list ({@see ToolList}, {@see AreaList}). New tool and New
@@ -77,39 +79,36 @@ final readonly class ListPlaces
         $cursor = null;
         $page = ['items' => [], 'nextCursor' => null, 'previousCursor' => null];
         $toolPage = null;
+        $list = $tools ? $this->lists->named(ToolList::ROUTE, ToolList::OPERATION) : $this->lists->named(AreaList::ROUTE, AreaList::OPERATION);
+        $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
+        $asked = FormInput::query($request, ListDeclaration::VIEW);
+        $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
+        $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
+        if ($mended !== null) {
+            return new RedirectResponse($mended, 303);
+        }
+        // What the bar reads goes in the first round; the list itself once the address stands.
+        $this->bars->ask($list, $query);
+        $bar = $this->bars->bar($list, $query, $view);
+        $from = $bar->from;
+        if ($bar->openView !== $view) {
+            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+        }
+        $kept = $query->withoutPage();
+        $retired = $query->bool(ListFilter::RETIRED) === true;
         if ($tools) {
-            $list = $this->lists->named(ToolList::ROUTE, ToolList::OPERATION);
-            $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
-            $asked = FormInput::query($request, ListDeclaration::VIEW);
-            $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
-            $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
-            if ($mended !== null) {
-                return new RedirectResponse($mended, 303);
-            }
-            // What the bar reads goes in the first round; the list itself once the address stands.
-            $this->bars->ask($list, $query);
-            $bar = $this->bars->bar($list, $query, $view);
-            $from = $bar->from;
-            if ($bar->openView !== $view) {
-                return new RedirectResponse($this->bars->address($list, $query, null), 303);
-            }
             $listed = $this->toolList->page($query);
             if ($listed instanceof Refusal) {
                 return $this->pages->refusedPage($listed, Places::operation('list', $type), PlaceWords::plural($type));
             }
             $page = ['items' => array_map(PlaceShown::ofTool(...), $listed->items), 'nextCursor' => $listed->nextCursor, 'previousCursor' => $listed->previousCursor];
             $toolPage = $listed;
-            $kept = $query->withoutPage();
             $cursor = $query->get(ListDeclaration::CURSOR);
         }
-        if (! $tools) {
-            $areaList = $this->lists->named(AreaList::ROUTE, AreaList::OPERATION);
-            $from = $this->bars->from($areaList, ListReader::read($areaList, []));
-        }
         // The areas and their stewards, asked together and sent with the organization.
-        $askedAreas = $tools ? null : Places::askAreas($this->pool);
+        $askedAreas = $tools ? null : Places::askAreas($this->pool, $retired);
         $askedStewards = ! $tools && $this->access->mayCall('listPermissionHolders') ? $this->places->askStewards() : null;
-        $areas = $askedAreas === null ? [] : $this->places->allFrom($type, $askedAreas->answer());
+        $areas = $askedAreas === null ? [] : $this->places->allFrom($type, $askedAreas->answer(), $retired);
         if ($areas instanceof Refusal) {
             return $this->pages->refusedPage($areas, Places::operation('list', $type), PlaceWords::plural($type));
         }
@@ -121,7 +120,7 @@ final readonly class ListPlaces
             }
         }
 
-        $retireWords = $tools || ! $this->access->mayCall('retireArea') ? [] : $this->retireWords($areas);
+        $retireWords = $tools || $retired || ! $this->access->mayCall('retireArea') ? [] : $this->retireWords($areas);
         if ($retireWords instanceof Refusal) {
             return $this->pages->refusedPage($retireWords, 'listHardware', PlaceWords::plural($type));
         }

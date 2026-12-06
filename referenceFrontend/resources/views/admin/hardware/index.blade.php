@@ -1,5 +1,7 @@
 {{--
-    The Hardware page (App\Http\Controllers\Admin\Hardware\ListHardware): everything the organization has
+    The Hardware page (App\Http\Controllers\Admin\Hardware\ListHardware): over the list stands its bar
+    (<x-list-bar>, $bar), with Deleted alone and its built-in view, the retired pieces left out unless it asks
+    for them alone, and $kept the address's filter. Everything the organization has
     attached or placed, by name, each with its type, the types of credential it reads and its location in words; its status, the state the
     server worked out as the page was loaded, with a dot beside it, "In use until" the end of the tool session its key holds open, and when it was last seen ($now is the moment seen from); its key,
     by its name as a link to the key's page, with the networks it may be used from (App\Support\Admin\KeyNetworks), where the piece holds
@@ -47,6 +49,7 @@
 <x-layouts.admin title="Hardware">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+        <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header title="Hardware" part="hardwareHead">
         Everything attached or placed here: readers, tablets, stations and screens.
@@ -67,74 +70,80 @@
             Legacy hardware calls the server over plain HTTP. This is not secure: anyone on the building network can read its key and the card numbers it sends, and can answer in the server's place. It is kept only until the legacy hardware is removed, and it turns itself off when none is left.
         </x-alert>
     @endif
-    <div id="hardwareList" data-mh-part>
-        <x-card title="Hardware" id="hardwareTitle" flush testid="hardware">
-            @if ($hardware === [])
-                <x-empty testid="noHardware">
-                    Nothing is attached or placed yet. Add a reader, then set it up to give it its key.
-                </x-empty>
-            @else
-                <x-table label="Hardware" :headings="['Name', 'Type', 'Reads', 'Location', 'Status', 'Key', 'Version', 'Screen']">
-                    @foreach ($hardware as $piece)
-                        @php($setUp = HardwareWords::hasWorkingKey($piece))
-                        @php($lastSeen = HardwareWords::lastSeen($piece, $now))
-                        <tr data-testid="hardwareRow">
-                            <td><a href="{{ route('admin.hardware.show', ['hardwareId' => $piece->id, ...$from]) }}" data-testid="hardwareName">{{ $piece->name }}</a></td>
-                            <td>{{ HardwareWords::type($piece->type) }}</td>
-                            <td data-testid="hardwareReads">{{ HardwareWords::reads($piece) }}</td>
-                            <td data-testid="hardwareLocation">{{ HardwareWords::location($piece) }}</td>
-                            <td data-testid="hardwareStatus">
-                                <span @class(['badge', 'me-1', 'bg-success' => $piece->state === HardwareState::Online, 'bg-warning' => $piece->state === HardwareState::Offline, 'bg-secondary' => ! $setUp]) aria-hidden="true"></span>
-                                {{ HardwareWords::status($piece) }}
-                                @php($session = HardwareWords::session($piece, $moments->zone()))
-                                @if ($session !== null)
-                                    <div data-testid="hardwareSession">{{ $session }}</div>
-                                @endif
-                                @if ($piece->unlockedUntil !== null)
-                                    <div><x-status tone="warning" data-testid="hardwareUnlocked">{{ \App\Support\Admin\HardwareWords::unlocked($piece, $moments->zone()) }}</x-status></div>
-                                @endif
-                                @if (! $piece->inService)
-                                    <div data-testid="hardwareOutOfService"><x-status tone="danger">Out of service</x-status> {{ $piece->outOfServiceReason }}</div>
-                                @endif
-                                @if ($lastSeen !== null)
-                                    <div class="form-hint" data-testid="hardwareLastSeen">{{ $lastSeen }}</div>
-                                @endif
-                                @foreach ($piece->faults as $fault)
-                                    <div data-testid="hardwareFault"><x-status tone="danger">Fault</x-status> <span title="{{ HardwareWords::oneLine($fault->text) }}">{{ HardwareWords::faultShown($fault->text) }}</span></div>
-                                @endforeach
-                                @if (HardwareWords::plainHttp($piece))
-                                    <div data-testid="hardwarePlainHttp"><x-status tone="danger">Plain HTTP</x-status>@if ($plainHttpOn === false) {{ HardwareWords::PLAIN_HTTP_OFF }}@endif</div>
-                                @endif
-                            </td>
-                            <td data-testid="hardwareKey">
-                                @if ($piece->key !== null)
-                                    <a href="{{ route('admin.keys.show', ['integrationKeyId' => $piece->key->id]) }}" data-testid="hardwareKeyName">{{ $piece->key->name }}</a>
-                                    <div class="form-hint" data-testid="hardwareKeyNetworks">{{ KeyNetworks::of($piece->key->allowedNetworks)->words() }}</div>
-                                @elseif ($setUp)
-                                    Set up
-                                @else
-                                    None
-                                @endif
-                            </td>
-                            <td data-testid="hardwareVersion">{{ HardwareWords::version($piece) }}@if ($piece->release !== null)
-                                    <div data-testid="hardwareUpdatePending"><x-status tone="info">Update pending</x-status> To {{ $piece->release->version }}, ordered {{ $moments->show($piece->release->orderedAt) }}</div>
-                                @elseif ($piece->releaseNotTaken !== null)
-                                    <div data-testid="hardwareUpdateNotTaken"><x-status tone="warning">Update to {{ $piece->releaseNotTaken->version }} not taken</x-status>@if ($piece->releaseNotTaken->fault !== null)
-                                        <div class="form-hint" title="{{ HardwareWords::oneLine($piece->releaseNotTaken->fault) }}">{{ HardwareWords::faultShown($piece->releaseNotTaken->fault) }}</div>
-                                    @endif</div>
-                                @endif</td>
-                            <td data-testid="hardwareScreen">{{ HardwareWords::screen($piece) }}</td>
-                        </tr>
-                    @endforeach
-                </x-table>
-            @endif
-            @if ($more)
-                <div class="card-footer">
-                    <p class="form-hint mb-0" data-testid="hardwareMore">There is more hardware than this page reads, so some may be missing.</p>
-                </div>
-            @endif
-        </x-card>
-    </div>
+    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
+    <x-list-bar :bar="$bar" label="Hardware" class="mb-3" />
+    <x-list-bar.results>
+        <div id="hardwareList" data-mh-part>
+            <x-card title="Hardware" id="hardwareTitle" flush testid="hardware">
+                @if ($hardware === [] && \App\Support\Admin\Lists\ListFilter::retiredAlone($kept))
+                    <x-empty testid="noRetired">No deleted hardware.</x-empty>
+                @elseif ($hardware === [])
+                    <x-empty testid="noHardware">
+                        Nothing is attached or placed yet. Add a reader, then set it up to give it its key.
+                    </x-empty>
+                @else
+                    <x-table label="Hardware" :headings="['Name', 'Type', 'Reads', 'Location', 'Status', 'Key', 'Version', 'Screen']">
+                        @foreach ($hardware as $piece)
+                            @php($setUp = HardwareWords::hasWorkingKey($piece))
+                            @php($lastSeen = HardwareWords::lastSeen($piece, $now))
+                            <tr data-testid="hardwareRow">
+                                <td><a href="{{ route('admin.hardware.show', ['hardwareId' => $piece->id, ...$from]) }}" data-testid="hardwareName">{{ $piece->name }}</a></td>
+                                <td>{{ HardwareWords::type($piece->type) }}</td>
+                                <td data-testid="hardwareReads">{{ HardwareWords::reads($piece) }}</td>
+                                <td data-testid="hardwareLocation">{{ HardwareWords::location($piece) }}</td>
+                                <td data-testid="hardwareStatus">
+                                    <span @class(['badge', 'me-1', 'bg-success' => $piece->state === HardwareState::Online, 'bg-warning' => $piece->state === HardwareState::Offline, 'bg-secondary' => ! $setUp]) aria-hidden="true"></span>
+                                    {{ HardwareWords::status($piece) }}
+                                    @php($session = HardwareWords::session($piece, $moments->zone()))
+                                    @if ($session !== null)
+                                        <div data-testid="hardwareSession">{{ $session }}</div>
+                                    @endif
+                                    @if ($piece->unlockedUntil !== null)
+                                        <div><x-status tone="warning" data-testid="hardwareUnlocked">{{ \App\Support\Admin\HardwareWords::unlocked($piece, $moments->zone()) }}</x-status></div>
+                                    @endif
+                                    @if (! $piece->inService)
+                                        <div data-testid="hardwareOutOfService"><x-status tone="danger">Out of service</x-status> {{ $piece->outOfServiceReason }}</div>
+                                    @endif
+                                    @if ($lastSeen !== null)
+                                        <div class="form-hint" data-testid="hardwareLastSeen">{{ $lastSeen }}</div>
+                                    @endif
+                                    @foreach ($piece->faults as $fault)
+                                        <div data-testid="hardwareFault"><x-status tone="danger">Fault</x-status> <span title="{{ HardwareWords::oneLine($fault->text) }}">{{ HardwareWords::faultShown($fault->text) }}</span></div>
+                                    @endforeach
+                                    @if (HardwareWords::plainHttp($piece))
+                                        <div data-testid="hardwarePlainHttp"><x-status tone="danger">Plain HTTP</x-status>@if ($plainHttpOn === false) {{ HardwareWords::PLAIN_HTTP_OFF }}@endif</div>
+                                    @endif
+                                </td>
+                                <td data-testid="hardwareKey">
+                                    @if ($piece->key !== null)
+                                        <a href="{{ route('admin.keys.show', ['integrationKeyId' => $piece->key->id]) }}" data-testid="hardwareKeyName">{{ $piece->key->name }}</a>
+                                        <div class="form-hint" data-testid="hardwareKeyNetworks">{{ KeyNetworks::of($piece->key->allowedNetworks)->words() }}</div>
+                                    @elseif ($setUp)
+                                        Set up
+                                    @else
+                                        None
+                                    @endif
+                                </td>
+                                <td data-testid="hardwareVersion">{{ HardwareWords::version($piece) }}@if ($piece->release !== null)
+                                        <div data-testid="hardwareUpdatePending"><x-status tone="info">Update pending</x-status> To {{ $piece->release->version }}, ordered {{ $moments->show($piece->release->orderedAt) }}</div>
+                                    @elseif ($piece->releaseNotTaken !== null)
+                                        <div data-testid="hardwareUpdateNotTaken"><x-status tone="warning">Update to {{ $piece->releaseNotTaken->version }} not taken</x-status>@if ($piece->releaseNotTaken->fault !== null)
+                                            <div class="form-hint" title="{{ HardwareWords::oneLine($piece->releaseNotTaken->fault) }}">{{ HardwareWords::faultShown($piece->releaseNotTaken->fault) }}</div>
+                                        @endif</div>
+                                    @endif</td>
+                                <td data-testid="hardwareScreen">{{ HardwareWords::screen($piece) }}</td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                @endif
+                @if ($more)
+                    <div class="card-footer">
+                        <p class="form-hint mb-0" data-testid="hardwareMore">There is more hardware than this page reads, so some may be missing.</p>
+                    </div>
+                @endif
+            </x-card>
+        </div>
+    </x-list-bar.results>
     @php($deleteRefused = $faults->refusalFor(DeleteHardwareRelease::FORM))
     <x-card title="Releases" id="releasesTitle" part="hardwareReleases" flush testid="releases">
         <x-slot:actions>

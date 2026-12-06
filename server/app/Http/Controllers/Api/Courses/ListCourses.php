@@ -72,7 +72,7 @@ final readonly class ListCourses
 
             return new CourseList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
-        $page = $this->courses->page($request->page(), $this->sight->audiencesOf($caller), $request->scheduled(), $needsTeacher, $notMeetingDemand, $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort());
+        $page = $this->courses->page($request->page(), $this->sight->audiencesOf($caller), $request->scheduled(), $needsTeacher, $notMeetingDemand, $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort(), $request->retired());
         if ($page instanceof Refusal) {
             return $page;
         }

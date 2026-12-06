@@ -10,6 +10,7 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\ToolList as Tools;
 use App\Http\Controllers\Admin\Events\AreaChoices;
+use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
@@ -17,8 +18,8 @@ use App\Support\Admin\Lists\NeighborsRead;
 
 /**
  * The list of tools as it declares itself (docs/design.md ADM-1, ACC-29, listTools, readToolNeighbors): the
- * area a tool is in, which keeps the tools in it and in every area inside it, and whether it is in service,
- * both shown from the start. It has no search, no orders and no built-in views, since the operation takes no
+ * area a tool is in, which keeps the tools in it and in every area inside it, whether it is in service and
+ * whether it is retired, each shown from the start, with the built-in view Deleted. It has no search and no orders, since the operation takes no
  * search or order. A tool's page opened from it steps through it as it was filtered, by name, its neighbors
  * read from the server with the same filters; the server gives each caller the tools the list gives them,
  * an area's steward those of their own area alone. Its report, `toolList`,
@@ -57,7 +58,9 @@ final readonly class ToolList implements NeighborsRead
             filters: [
                 ListFilter::record('areaId', 'Area', AreaChoices::class)->shownFromStart(),
                 ListFilter::yesOrNo('inService', 'In service')->shownFromStart(),
+                ListFilter::retired(),
             ],
+            views: [BuiltInView::retired()],
         );
     }
 
@@ -71,6 +74,7 @@ final readonly class ToolList implements NeighborsRead
         return $this->pool->listTools(
             areaId: $query->get('areaId'),
             inService: $query->bool('inService'),
+            retired: $query->bool(ListFilter::RETIRED),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
         )->answer();
@@ -86,6 +90,6 @@ final readonly class ToolList implements NeighborsRead
     #[\Override]
     public function askNeighbors(string $recordId, ListQuery $query): PendingCall
     {
-        return $this->pool->readToolNeighbors($recordId, areaId: $query->get('areaId'), inService: $query->bool('inService'));
+        return $this->pool->readToolNeighbors($recordId, areaId: $query->get('areaId'), inService: $query->bool('inService'), retired: $query->bool(ListFilter::RETIRED));
     }
 }

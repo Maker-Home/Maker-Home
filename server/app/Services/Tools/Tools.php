@@ -33,7 +33,7 @@ use Psr\Clock\ClockInterface;
  * A tool is a name an admin types, with the area it belongs to or none (D284). The area a change names
  * is the caller's to find and lock first, so it is not retired while the tool is given it. A tool is out
  * of service by its own mark or by a mark of its area or of an area above it, worked out when asked. A tool is retired and never deleted, and is not retired while hardware
- * that is not retired is located at it. A retired tool is still read and listed, and takes no change.
+ * that is not retired is located at it. A retired tool is still read, listed by the list's filter of the retired, and takes no change.
  * Each change takes the tool's row for update, so two changes of one tool take turns, and writes nothing
  * where nothing changes.
  */
@@ -241,7 +241,7 @@ final readonly class Tools
     }
 
     /**
-     * The query of every tool the list's filters keep, retired ones included, by name and then by row key,
+     * The query of every tool the list's filters keep, those not retired or the retired ones alone, by name and then by row key,
      * so the order is total. The list as a caller is given it is built on it ({@see ToolList}), and the
      * tools' report reads its rows through it (docs/design.md REP-3), so a view of the list keeps to what the
      * list does.
@@ -249,11 +249,12 @@ final readonly class Tools
      * @param  ?list<int>  $within  Only tools in these areas, by row key; null for every tool.
      * @param  ?list<int>  $inAreas  Only tools in these areas, by row key, an area and every area inside it; null for any.
      * @param  ?bool  $inService  Only tools in service, or only those out of it, each read up the tree; null for both.
+     * @param  bool  $retired  Only the tools retired; false for only those not retired.
      * @return Builder<Tool>
      */
-    public function listQuery(?array $within, ?array $inAreas, ?bool $inService): Builder
+    public function listQuery(?array $within, ?array $inAreas, ?bool $inService, bool $retired = false): Builder
     {
-        $query = Tool::query();
+        $query = $retired ? Tool::query()->whereNotNull('tools.retired_at') : Tool::query()->whereNull('tools.retired_at');
         foreach ([$within, $inAreas] as $keys) {
             if ($keys !== null) {
                 $keys === [] ? $query->whereRaw('false') : $query->whereIn('area_id', $keys);

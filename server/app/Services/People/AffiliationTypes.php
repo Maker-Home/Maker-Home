@@ -6,7 +6,6 @@ namespace App\Services\People;
 
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\People\AffiliationTypeState;
 use App\Models\People\AffiliationType;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -159,20 +158,16 @@ final readonly class AffiliationTypes
     }
 
     /**
-     * One page of the types, by name, of one state or of every one.
+     * One page of the types, by name: those offered, or the retired ones alone.
      *
-     * @param  ?AffiliationTypeState  $state  The state; null for every type.
+     * @param  bool  $retired  Only the retired types; false for those offered.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<AffiliationType>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(?AffiliationTypeState $state, PageRequest $page): Page|Refusal
+    public function page(bool $retired, PageRequest $page): Page|Refusal
     {
         $query = AffiliationType::query()->orderBy('name')->orderBy('id');
-        match ($state) {
-            AffiliationTypeState::Retired => $query->whereNotNull('retired_at'),
-            AffiliationTypeState::Offered => $query->whereNull('retired_at'),
-            null => $query,
-        };
+        $retired ? $query->whereNotNull('retired_at') : $query->whereNull('retired_at');
         /** @var Builder<Model> $query The pager takes any model's query. */
         $found = $this->pager->page($query, $page);
 

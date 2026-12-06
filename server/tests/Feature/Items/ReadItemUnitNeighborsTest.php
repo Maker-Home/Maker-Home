@@ -14,15 +14,15 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * readItemUnitNeighbors (docs/design.md ADM-1, SVC-12): a unit's place in the list of its item's units, the
- * oldest first, retired ones included, as listing them gives it. The units on either side are those beside it
+ * oldest first, those not retired unless the retired ones alone are asked, as listing them gives it. The units on either side are those beside it
  * on the list's own pages, each named by its number, with its place and the list's total; every caller the list
  * answers steps through it, a personal token and an integration key as a person; every caller the list refuses
  * is refused here in the same words and counted the same; a unit of another item is answered as an id that
- * names nothing; and the read takes no field, since the list takes no filter.
+ * names nothing; and the read takes the list's filters.
  */
 final class ReadItemUnitNeighborsTest extends ItemsTestCase
 {
-    public function test_the_units_on_either_side_are_those_beside_it_on_the_lists_own_pages_a_retired_one_among_them(): void
+    public function test_the_units_on_either_side_are_those_beside_it_on_the_lists_own_pages_a_retired_one_holding_its_place(): void
     {
         $item = $this->items->item();
         $units = [$this->items->unit($item, 'A1'), $this->items->unit($item, 'A2'), $this->items->unit($item, 'A3')];
@@ -31,11 +31,13 @@ final class ReadItemUnitNeighborsTest extends ItemsTestCase
         [$viewer, $asViewer] = $this->signedIn([Permission::MembersItemUnitView]);
         $ids = array_map(static fn (ItemUnit $unit): string => $unit->public_id, $units);
 
+        $live = [$ids[0], $ids[2]];
         foreach (['a role that gives the permission' => $asViewer, 'a personal token of that person' => $this->signedInWithPersonalToken(person: $viewer)[1], 'an integration key given it' => $this->keyWith([Permission::MembersItemUnitView])] as $who => $headers) {
-            $this->assertSame($ids, $this->assertStepsAsListed($item->public_id, $headers, $ids, $who), "{$who}: the item's units alone, the oldest first.");
+            $this->assertSame($live, $this->assertStepsAsListed($item->public_id, $headers, $live, $who), "{$who}: the item's units not retired alone, the oldest first.");
         }
         $middle = $this->neighborsOf($item->public_id, $ids[1], $asViewer)->assertStatus(200);
-        $this->assertSame(['A1', 'A3'], [$middle->json('previous.name'), $middle->json('next.name')], 'A neighbor is named by its number, as the list gives it.');
+        $this->assertSame(['A1', 'A3', false], [$middle->json('previous.name'), $middle->json('next.name'), $middle->json('inList')], 'A retired unit holds its place between the units the list gives, each named by its number.');
+        $this->assertTrue($this->neighborsOf($item->public_id, $ids[1], $asViewer, '?retired=true')->assertStatus(200)->json('inList'), 'It is in the list of the retired ones.');
         $this->assertSame(['etag', 'previous', 'next', 'place', 'totalSize', 'totalSizeIsMore', 'inList'], array_keys((array) $middle->json()));
     }
 
@@ -113,11 +115,12 @@ final class ReadItemUnitNeighborsTest extends ItemsTestCase
      * @param  string  $itemId  The item's id.
      * @param  string  $unitId  The unit's id.
      * @param  array<string, string>  $headers  The caller's headers.
+     * @param  string  $query  The list's filters, begun with `?`; empty for none.
      * @return TestResponse<Response>
      */
-    private function neighborsOf(string $itemId, string $unitId, array $headers): TestResponse
+    private function neighborsOf(string $itemId, string $unitId, array $headers, string $query = ''): TestResponse
     {
-        return $this->callOperation('GET', '/api/v1/items/'.$itemId.'/units/'.$unitId.'/neighbors', headers: $headers);
+        return $this->callOperation('GET', '/api/v1/items/'.$itemId.'/units/'.$unitId.'/neighbors'.$query, headers: $headers);
     }
 
     /**

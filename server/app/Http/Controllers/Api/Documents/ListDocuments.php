@@ -44,7 +44,7 @@ final readonly class ListDocuments
     public function __invoke(ListDocumentsRequest $request): Page|Refusal
     {
         $caller = Caller::of($request);
-        $list = $this->book->readable($caller, $request->page(), $request->inMenu(), $request->signing(), $request->courseId(), $request->certificationId());
+        $list = $this->book->readable($caller, $request->page(), $request->inMenu(), $request->signing(), $request->courseId(), $request->certificationId(), $request->retired());
         if ($list instanceof Refusal) {
             return $list;
         }

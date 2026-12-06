@@ -24,7 +24,9 @@
 
     <x-list-bar.results>
         <x-card title="Announcements" id="announcementsTitle" flush testid="announcements">
-            @if ($announcements->items === [])
+            @if ($announcements->items === [] && \App\Support\Admin\Lists\ListFilter::retiredAlone($kept))
+                <x-empty testid="noRetired">No deleted announcements.</x-empty>
+            @elseif ($announcements->items === [])
                 <x-empty testid="noAnnouncements">No announcements</x-empty>
             @else
                 <x-table label="Announcements" :headings="['Title', 'Starts', 'Ends', 'Status']">

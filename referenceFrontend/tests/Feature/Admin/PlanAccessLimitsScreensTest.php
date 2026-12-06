@@ -545,16 +545,19 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     }
 
     /**
-     * Script the areas the person may see: a building with two shops in it, and two retired shops.
+     * Script the areas the person may see: a building with two shops in it, as the list gives them, and two
+     * retired shops, as the list of the retired ones gives them where it is asked.
      */
     private function scriptAreas(): void
     {
+        $this->api->answerFor('GET', '/api/v1/areas', ['retired' => 'true', 'limit' => '200'], 200, self::page([
+            ['retiredAt' => PlaceScreensTest::moment()] + PlaceScreensTest::area('old', 'Old shop'),
+            ['retiredAt' => PlaceScreensTest::moment()] + PlaceScreensTest::area('gone', 'Gone shop'),
+        ]));
         $this->api->always('GET', '/api/v1/areas', 200, self::page([
             PlaceScreensTest::area('building', 'Building'),
             PlaceScreensTest::area('wood', 'Wood shop', 'building'),
             PlaceScreensTest::area('laser', 'Glass shop', 'building'),
-            ['retiredAt' => PlaceScreensTest::moment()] + PlaceScreensTest::area('old', 'Old shop'),
-            ['retiredAt' => PlaceScreensTest::moment()] + PlaceScreensTest::area('gone', 'Gone shop'),
         ]));
     }
 

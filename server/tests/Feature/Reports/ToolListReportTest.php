@@ -56,7 +56,7 @@ final class ToolListReportTest extends ReportsTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$retired['id'], null, $manager)->assertStatus(200);
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessToolView]);
 
-        foreach ([['areaId' => $top], ['areaId' => $top, 'inService' => 'false'], ['areaId' => $top, 'inService' => 'true'], ['areaId' => $inside]] as $filters) {
+        foreach ([['areaId' => $top], ['areaId' => $top, 'inService' => 'false'], ['areaId' => $top, 'inService' => 'true'], ['areaId' => $inside], ['areaId' => $top, 'retired' => 'true']] as $filters) {
             $listed = (array) $this->callOperation('GET', '/api/v1/tools?'.http_build_query([...$filters, 'limit' => 200]), null, $admin)->assertStatus(200)->json('items');
             $rows = $this->rows($this->runReport($filters, $admin));
             $this->assertSame(array_column($listed, 'name'), array_column($rows, 'name'), 'The report keeps to the list under '.json_encode($filters));
@@ -65,14 +65,16 @@ final class ToolListReportTest extends ReportsTestCase
         }
 
         $rows = $this->rows($this->runReport(['areaId' => $top], $admin));
-        $this->assertSame([$working['name'], $own['name'], $inherited['name'], $retired['name']], array_column($rows, 'name'), 'By name, an area inside included.');
+        $this->assertSame([$working['name'], $own['name'], $inherited['name']], array_column($rows, 'name'), 'By name, an area inside included, the retired left out.');
         $this->assertSame([true, null, null, null], [$rows[0]['inService'], $rows[0]['outOfServiceSince'], $rows[0]['outOfServiceReason'], $rows[0]['retiredAt']]);
         $this->assertSame([false, 'Blade being replaced'], [$rows[1]['inService'], $rows[1]['outOfServiceReason']]);
         $this->assertNotNull($rows[1]['outOfServiceSince']);
         $this->assertSame([false, 'Room being painted'], [$rows[2]['inService'], $rows[2]['outOfServiceReason']], 'A mark of its area is the tool\'s.');
-        $this->assertNotNull($rows[3]['retiredAt']);
+        $gone = $this->rows($this->runReport(['areaId' => $top, 'retired' => 'true'], $admin));
+        $this->assertSame([$retired['name']], array_column($gone, 'name'), 'The retired alone where asked.');
+        $this->assertNotNull($gone[0]['retiredAt']);
         $topName = $this->stored(AreaRecord::class)->where('public_id', $top)->value('name');
-        $this->assertSame([$topName, $topName], [$rows[0]['area'], $rows[3]['area']]);
+        $this->assertSame([$topName, $topName], [$rows[0]['area'], $gone[0]['area']]);
     }
 
     public function test_a_run_for_a_past_day_holds_the_tools_on_file_by_its_end(): void

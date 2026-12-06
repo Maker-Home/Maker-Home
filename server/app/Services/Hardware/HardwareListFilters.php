@@ -19,11 +19,13 @@ final readonly class HardwareListFilters
      * @param  list<HardwareState>  $states  Only hardware that stands in one of these now; none for every state.
      * @param  ?string  $areaId  Only hardware that belongs to this area or to an area inside it, by its id; null for any.
      * @param  ?string  $locationId  Only hardware located at this tool or area, by its id; null for any.
+     * @param  bool  $retired  Only the pieces retired; false for only those not retired.
      */
     public function __construct(
         public ?HardwareType $type = null,
         public array $states = [],
         public ?string $areaId = null,
         public ?string $locationId = null,
+        public bool $retired = false,
     ) {}
 }

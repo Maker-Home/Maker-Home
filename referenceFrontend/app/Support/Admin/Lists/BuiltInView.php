@@ -21,6 +21,15 @@ final readonly class BuiltInView
     ) {}
 
     /**
+     * The built-in view of the retired records alone, Deleted as the screens call them, which every list of a record that retires offers the
+     * same, beside its filter ({@see ListFilter::retired()}).
+     */
+    public static function retired(): self
+    {
+        return new self('Deleted', [ListFilter::RETIRED => 'yes']);
+    }
+
+    /**
      * The view's key in the address's field of the open view ({@see ListDeclaration::VIEW}), so a list
      * opened from it keeps its name after a change: `built-in-` and its name in lower case, words joined by
      * hyphens, which a saved view's id, of letters and digits alone, can never be.

@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  * The list of areas as a caller is given it (docs/design.md ACC-29, ACC-12, PRM-5, ADM-1): one page of it,
  * and an area's place in it, both read from one query ({@see query()}), which holds the list's sight and its
  * filters and nowhere else. A caller who holds `access.area.view` for every record is given every area,
- * retired ones included; a caller whose holding is limited to areas is given their areas and every area
+ * those not retired unless the retired ones alone are asked; a caller whose holding is limited to areas is given their areas and every area
  * inside them alone, and nothing where their roles' powers are not live. Asked for the areas the caller may
  * manage, it keeps those alone, by the same reading of `access.area.edit`. Each filter narrows that reach and
  * never widens it, and a filter that names an area that does not exist keeps nothing.
@@ -95,7 +95,7 @@ final readonly class AreaList
             }
         }
         $parent = $filters->parentId === null ? null : $this->areas->record($filters->parentId);
-        $query = $this->areas->listQuery($keys, $parent, $filters->inService);
+        $query = $this->areas->listQuery($keys, $parent, $filters->inService, $filters->retired);
         if ($filters->parentId !== null && $parent === null) {
             $query->whereRaw('false');
         }

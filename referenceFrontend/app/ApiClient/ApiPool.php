@@ -378,17 +378,17 @@ final class ApiPool
      *
      * `GET /api/v1/affiliationTypes`, permission members.affiliationType.view.
      *
-     * @param  AffiliationTypeState|null  $state  Only the types in this state: offered, or retired. Every type where it is left out.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AffiliationTypeList>
      */
-    public function listAffiliationTypes(?AffiliationTypeState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listAffiliationTypes(?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
-        if ($state !== null) {
-            $query['state'] = $state->value;
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -866,14 +866,15 @@ final class ApiPool
      * `GET /api/v1/items/{itemId}/units`, permission members.itemUnit.view.
      *
      * @param  string  $itemId  The item's id.
-     * @param  string|null  $state  Only units that stand in one of these ways today, by their values with a comma between, as `overdue,toClear`. Left out for every unit.
+     * @param  string|null  $state  Only units that stand in one of these ways today, by their values with a comma between, as `overdue,toClear`. Left out for every unit. A retired unit is asked by `retired`.
      * @param  string|null  $location  Only units at exactly this place, as a unit's location reads. Left out for every place.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ItemUnitList>
      */
-    public function listItemUnits(string $itemId, ?string $state = null, ?string $location = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listItemUnits(string $itemId, ?string $state = null, ?string $location = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -881,6 +882,9 @@ final class ApiPool
         }
         if ($location !== null) {
             $query['location'] = $location;
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -903,11 +907,12 @@ final class ApiPool
      *
      * @param  string  $itemId  The item's id.
      * @param  string  $itemUnitId  The item unit's id.
-     * @param  string|null  $state  Only units that stand in one of these ways today, by their values with a comma between, as `overdue,toClear`. Left out for every unit.
+     * @param  string|null  $state  Only units that stand in one of these ways today, by their values with a comma between, as `overdue,toClear`. Left out for every unit. A retired unit is asked by `retired`.
      * @param  string|null  $location  Only units at exactly this place, as a unit's location reads. Left out for every place.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @return PendingCall<ListNeighbors>
      */
-    public function readItemUnitNeighbors(string $itemId, string $itemUnitId, ?string $state = null, ?string $location = null): PendingCall
+    public function readItemUnitNeighbors(string $itemId, string $itemUnitId, ?string $state = null, ?string $location = null, ?bool $retired = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -915,6 +920,9 @@ final class ApiPool
         }
         if ($location !== null) {
             $query['location'] = $location;
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('readItemUnitNeighbors', strtr('/api/v1/items/{itemId}/units/{itemUnitId}/neighbors', ['{itemId}' => rawurlencode((string) $itemId), '{itemUnitId}' => rawurlencode((string) $itemUnitId)]), $query, [],
@@ -2870,12 +2878,13 @@ final class ApiPool
      * @param  bool|null  $needsMoreInstructors  `true` for only the courses that need more instructors, `false` for only those that do not. Left out for both.
      * @param  string|null  $instructorId  Only the courses this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every course.
      * @param  CourseSort|null  $sort  The field to sort on: `name`, or `lastClass`, when its last class started. A leading minus sorts from last to first. A course never offered stands as the oldest. By name where left out.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CourseList>
      */
-    public function listCourses(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?CourseSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listCourses(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?CourseSort $sort = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -2898,6 +2907,9 @@ final class ApiPool
         }
         if ($sort !== null) {
             $query['sort'] = $sort->value;
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -2974,9 +2986,10 @@ final class ApiPool
      * @param  bool|null  $needsMoreInstructors  `true` for only the courses that need more instructors, `false` for only those that do not. Left out for both.
      * @param  string|null  $instructorId  Only the courses this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every course.
      * @param  CourseSort|null  $sort  The field to sort on: `name`, or `lastClass`, when its last class started. A leading minus sorts from last to first. A course never offered stands as the oldest. By name where left out.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @return PendingCall<ListNeighbors>
      */
-    public function readCourseNeighbors(string $courseId, ?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?CourseSort $sort = null): PendingCall
+    public function readCourseNeighbors(string $courseId, ?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?CourseSort $sort = null, ?bool $retired = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -2999,6 +3012,9 @@ final class ApiPool
         }
         if ($sort !== null) {
             $query['sort'] = $sort->value;
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('readCourseNeighbors', strtr('/api/v1/courses/{courseId}/neighbors', ['{courseId}' => rawurlencode((string) $courseId)]), $query, [],
@@ -4479,12 +4495,13 @@ final class ApiPool
      * @param  string|null  $search  Words to find in the name, case ignored. A certification is listed where every word is found.
      * @param  bool|null  $requiredToEnter  Only certifications that are, or are not, required to enter: marked as required by an area with no area above it.
      * @param  bool|null  $carriesPermissions  `true` for only the certifications that carry any permission, `false` for only those that carry none. Left out for both.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<CertificationList>
      */
-    public function listCertifications(?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listCertifications(?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -4495,6 +4512,9 @@ final class ApiPool
         }
         if ($carriesPermissions !== null) {
             $query['carriesPermissions'] = $carriesPermissions ? 'true' : 'false';
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -4533,9 +4553,10 @@ final class ApiPool
      * @param  string|null  $search  Words to find in the name, case ignored. A certification is listed where every word is found.
      * @param  bool|null  $requiredToEnter  Only certifications that are, or are not, required to enter: marked as required by an area with no area above it.
      * @param  bool|null  $carriesPermissions  `true` for only the certifications that carry any permission, `false` for only those that carry none. Left out for both.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @return PendingCall<ListNeighbors>
      */
-    public function readCertificationNeighbors(string $certificationId, ?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null): PendingCall
+    public function readCertificationNeighbors(string $certificationId, ?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?bool $retired = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -4546,6 +4567,9 @@ final class ApiPool
         }
         if ($carriesPermissions !== null) {
             $query['carriesPermissions'] = $carriesPermissions ? 'true' : 'false';
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('readCertificationNeighbors', strtr('/api/v1/certifications/{certificationId}/neighbors', ['{certificationId}' => rawurlencode((string) $certificationId)]), $query, [],
@@ -4809,15 +4833,16 @@ final class ApiPool
      * `GET /api/v1/hardware`, permission access.hardware.view.
      *
      * @param  HardwareType|null  $type  Only hardware of this type.
-     * @param  string|null  $state  Only hardware that stands in one of these states now, by their values with a comma between, as `online,offline`. Left out for every state.
+     * @param  string|null  $state  Only hardware that stands in one of these states now, by their values with a comma between, as `online,offline`. Left out for every state. A retired piece is asked by `retired`.
      * @param  string|null  $areaId  Only hardware that belongs to this area or to an area inside it, by its id: the area it is located at, or its tool's area.
      * @param  string|null  $locationId  Only hardware located at this tool or area, by its id.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<HardwareList>
      */
-    public function listHardware(?HardwareType $type = null, ?string $state = null, ?string $areaId = null, ?string $locationId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listHardware(?HardwareType $type = null, ?string $state = null, ?string $areaId = null, ?string $locationId = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($type !== null) {
@@ -4831,6 +4856,9 @@ final class ApiPool
         }
         if ($locationId !== null) {
             $query['locationId'] = $locationId;
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -4895,12 +4923,13 @@ final class ApiPool
      *
      * @param  string  $hardwareId  The hardware's id.
      * @param  HardwareType|null  $type  Only hardware of this type.
-     * @param  string|null  $state  Only hardware that stands in one of these states now, by their values with a comma between, as `online,offline`. Left out for every state.
+     * @param  string|null  $state  Only hardware that stands in one of these states now, by their values with a comma between, as `online,offline`. Left out for every state. A retired piece is asked by `retired`.
      * @param  string|null  $areaId  Only hardware that belongs to this area or to an area inside it, by its id: the area it is located at, or its tool's area.
      * @param  string|null  $locationId  Only hardware located at this tool or area, by its id.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @return PendingCall<ListNeighbors>
      */
-    public function readHardwareNeighbors(string $hardwareId, ?HardwareType $type = null, ?string $state = null, ?string $areaId = null, ?string $locationId = null): PendingCall
+    public function readHardwareNeighbors(string $hardwareId, ?HardwareType $type = null, ?string $state = null, ?string $areaId = null, ?string $locationId = null, ?bool $retired = null): PendingCall
     {
         $query = [];
         if ($type !== null) {
@@ -4914,6 +4943,9 @@ final class ApiPool
         }
         if ($locationId !== null) {
             $query['locationId'] = $locationId;
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('readHardwareNeighbors', strtr('/api/v1/hardware/{hardwareId}/neighbors', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), $query, [],
@@ -4958,12 +4990,13 @@ final class ApiPool
      *
      * @param  string|null  $areaId  Only the tools in this area and in every area inside it, by its id.
      * @param  bool|null  $inService  `true` for only the tools in service, `false` for only those out of service, by their own mark or a mark of their area or an area above it. Left out for both.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ToolList>
      */
-    public function listTools(?string $areaId = null, ?bool $inService = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listTools(?string $areaId = null, ?bool $inService = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($areaId !== null) {
@@ -4971,6 +5004,9 @@ final class ApiPool
         }
         if ($inService !== null) {
             $query['inService'] = $inService ? 'true' : 'false';
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -5008,9 +5044,10 @@ final class ApiPool
      * @param  string  $toolId  The tool's id.
      * @param  string|null  $areaId  Only the tools in this area and in every area inside it, by its id.
      * @param  bool|null  $inService  `true` for only the tools in service, `false` for only those out of service, by their own mark or a mark of their area or an area above it. Left out for both.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @return PendingCall<ListNeighbors>
      */
-    public function readToolNeighbors(string $toolId, ?string $areaId = null, ?bool $inService = null): PendingCall
+    public function readToolNeighbors(string $toolId, ?string $areaId = null, ?bool $inService = null, ?bool $retired = null): PendingCall
     {
         $query = [];
         if ($areaId !== null) {
@@ -5018,6 +5055,9 @@ final class ApiPool
         }
         if ($inService !== null) {
             $query['inService'] = $inService ? 'true' : 'false';
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('readToolNeighbors', strtr('/api/v1/tools/{toolId}/neighbors', ['{toolId}' => rawurlencode((string) $toolId)]), $query, [],
@@ -5032,12 +5072,13 @@ final class ApiPool
      * @param  string|null  $parentId  Only the areas directly inside this one, by its id.
      * @param  bool|null  $inService  `true` for only the areas in service, `false` for only those out of service, by their own mark or a mark of an area above them. Left out for both.
      * @param  bool|null  $manageable  `true` for only the areas the caller may manage, where they may move tools, hardware and other areas to. Left out for every area the caller may see.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AccessAreaList>
      */
-    public function listAreas(?string $parentId = null, ?bool $inService = null, ?bool $manageable = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listAreas(?string $parentId = null, ?bool $inService = null, ?bool $manageable = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($parentId !== null) {
@@ -5048,6 +5089,9 @@ final class ApiPool
         }
         if ($manageable !== null) {
             $query['manageable'] = $manageable ? 'true' : 'false';
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -5086,9 +5130,10 @@ final class ApiPool
      * @param  string|null  $parentId  Only the areas directly inside this one, by its id.
      * @param  bool|null  $inService  `true` for only the areas in service, `false` for only those out of service, by their own mark or a mark of an area above them. Left out for both.
      * @param  bool|null  $manageable  `true` for only the areas the caller may manage, where they may move tools, hardware and other areas to. Left out for every area the caller may see.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @return PendingCall<ListNeighbors>
      */
-    public function readAreaNeighbors(string $areaId, ?string $parentId = null, ?bool $inService = null, ?bool $manageable = null): PendingCall
+    public function readAreaNeighbors(string $areaId, ?string $parentId = null, ?bool $inService = null, ?bool $manageable = null, ?bool $retired = null): PendingCall
     {
         $query = [];
         if ($parentId !== null) {
@@ -5099,6 +5144,9 @@ final class ApiPool
         }
         if ($manageable !== null) {
             $query['manageable'] = $manageable ? 'true' : 'false';
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('readAreaNeighbors', strtr('/api/v1/areas/{areaId}/neighbors', ['{areaId}' => rawurlencode((string) $areaId)]), $query, [],
@@ -5442,16 +5490,20 @@ final class ApiPool
      * `GET /api/v1/mailingLists`, public.
      *
      * @param  bool|null  $takesSignUps  `true` for only the lists that take a sign-up from the public, `false` for only those that do not, which only a caller who reads every list is given. Left out for every list the caller may read.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<MailingListViewList>
      */
-    public function listMailingLists(?bool $takesSignUps = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listMailingLists(?bool $takesSignUps = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($takesSignUps !== null) {
             $query['takesSignUps'] = $takesSignUps ? 'true' : 'false';
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -5516,13 +5568,17 @@ final class ApiPool
      *
      * @param  string  $mailingListId  The mailing list's id.
      * @param  bool|null  $takesSignUps  `true` for only the lists that take a sign-up from the public, `false` for only those that do not, which only a caller who reads every list is given. Left out for every list the caller may read.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @return PendingCall<ListNeighbors>
      */
-    public function readMailingListNeighbors(string $mailingListId, ?bool $takesSignUps = null): PendingCall
+    public function readMailingListNeighbors(string $mailingListId, ?bool $takesSignUps = null, ?bool $retired = null): PendingCall
     {
         $query = [];
         if ($takesSignUps !== null) {
             $query['takesSignUps'] = $takesSignUps ? 'true' : 'false';
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('readMailingListNeighbors', strtr('/api/v1/mailingLists/{mailingListId}/neighbors', ['{mailingListId}' => rawurlencode((string) $mailingListId)]), $query, [],
@@ -5575,16 +5631,17 @@ final class ApiPool
      *
      * `GET /api/v1/documents`, public.
      *
-     * @param  bool|null  $inMenu  `true` for only the documents listed on the portal's Documents list, `false` for only those that are not, a retired document among them. Left out for both.
+     * @param  bool|null  $inMenu  `true` for only the documents listed on the portal's Documents list, `false` for only those that are not. Left out for both.
      * @param  bool|null  $signing  `true` for only the documents that must be signed, the agreements, `false` for only those that need not be. Left out for both.
      * @param  string|null  $courseId  The id of a course: only the documents it carries, in the order the course shows them. An id that names no course lists none.
      * @param  string|null  $certificationId  The id of a certification: only the documents it carries, in the order the certification shows them. An id that names no certification lists none.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<DocumentList>
      */
-    public function listDocuments(?bool $inMenu = null, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listDocuments(?bool $inMenu = null, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($inMenu !== null) {
@@ -5598,6 +5655,9 @@ final class ApiPool
         }
         if ($certificationId !== null) {
             $query['certificationId'] = $certificationId;
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -5654,13 +5714,14 @@ final class ApiPool
      * `GET /api/v1/documents/{documentId}/neighbors`, public.
      *
      * @param  string  $documentId  The document's id.
-     * @param  bool|null  $inMenu  `true` for only the documents listed on the portal's Documents list, `false` for only those that are not, a retired document among them. Left out for both.
+     * @param  bool|null  $inMenu  `true` for only the documents listed on the portal's Documents list, `false` for only those that are not. Left out for both.
      * @param  bool|null  $signing  `true` for only the documents that must be signed, the agreements, `false` for only those that need not be. Left out for both.
      * @param  string|null  $courseId  The id of a course: only the documents it carries, in the order the course shows them. An id that names no course lists none.
      * @param  string|null  $certificationId  The id of a certification: only the documents it carries, in the order the certification shows them. An id that names no certification lists none.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @return PendingCall<ListNeighbors>
      */
-    public function readDocumentNeighbors(string $documentId, ?bool $inMenu = null, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null): PendingCall
+    public function readDocumentNeighbors(string $documentId, ?bool $inMenu = null, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null, ?bool $retired = null): PendingCall
     {
         $query = [];
         if ($inMenu !== null) {
@@ -5674,6 +5735,9 @@ final class ApiPool
         }
         if ($certificationId !== null) {
             $query['certificationId'] = $certificationId;
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('readDocumentNeighbors', strtr('/api/v1/documents/{documentId}/neighbors', ['{documentId}' => rawurlencode((string) $documentId)]), $query, [],
@@ -5824,17 +5888,21 @@ final class ApiPool
      *
      * `GET /api/v1/announcements`, public.
      *
-     * @param  AnnouncementStatus|null  $status  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end or once retired. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website. Each list is ordered by its start, the newest first.
+     * @param  AnnouncementStatus|null  $status  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end. A retired one is asked by `retired`, which only a caller who reads every broadcast may send. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website. Each list is ordered by its start, the newest first.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AnnouncementList>
      */
-    public function listAnnouncements(?AnnouncementStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listAnnouncements(?AnnouncementStatus $status = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($status !== null) {
             $query['status'] = $status->value;
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -5870,14 +5938,18 @@ final class ApiPool
      * `GET /api/v1/announcements/{announcementId}/neighbors`, public.
      *
      * @param  string  $announcementId  The announcement's id.
-     * @param  AnnouncementStatus|null  $status  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end or once retired. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website.
+     * @param  AnnouncementStatus|null  $status  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end. A retired one is asked by `retired`, which only a caller who reads every broadcast may send. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website.
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @return PendingCall<ListNeighbors>
      */
-    public function readAnnouncementNeighbors(string $announcementId, ?AnnouncementStatus $status = null): PendingCall
+    public function readAnnouncementNeighbors(string $announcementId, ?AnnouncementStatus $status = null, ?bool $retired = null): PendingCall
     {
         $query = [];
         if ($status !== null) {
             $query['status'] = $status->value;
+        }
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
         }
 
         return $this->waiting[] = new PendingCall('readAnnouncementNeighbors', strtr('/api/v1/announcements/{announcementId}/neighbors', ['{announcementId}' => rawurlencode((string) $announcementId)]), $query, [],

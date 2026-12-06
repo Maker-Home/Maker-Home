@@ -108,13 +108,16 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $this->assertSame('no-store', $page->headers->get('Cache-Control'));
         $this->assertSame(['items', 'nextCursor', 'previousCursor'], array_keys((array) $page->json()));
         $items = collect((array) $page->json('items'));
-        $this->assertSame([$two->public_id, $ten->public_id, $first->public_id, $byNumber->public_id, $last->public_id, $second->public_id], $items->pluck('id')->all(), 'By place, then by number, a run of digits by its value.');
+        $this->assertSame([$two->public_id, $ten->public_id, $first->public_id, $byNumber->public_id, $second->public_id], $items->pluck('id')->all(), 'By place, then by number, a run of digits by its value, the retired left out.');
         $this->assertNotContains($other->public_id, $items->pluck('id')->all());
-        $this->assertSame(['free', 'free', 'free', 'free', 'outOfUse', 'free'], $items->pluck('state')->all());
+        $this->assertSame(['free', 'free', 'free', 'free', 'free'], $items->pluck('state')->all());
         $this->assertArrayNotHasKey('held', $items[0]);
-        $this->assertNotNull($items[4]['retiredAt']);
-        $this->assertSame([$byNumber->public_id, $last->public_id], collect((array) $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?location='.rawurlencode('Rack two'), headers: $as)->assertStatus(200)->json('items'))->pluck('id')->all());
-        $this->assertSame([$last->public_id], collect((array) $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?state=outOfUse,overdue', headers: $as)->assertStatus(200)->json('items'))->pluck('id')->all());
+        $retired = collect((array) $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?retired=true', headers: $as)->assertStatus(200)->json('items'));
+        $this->assertSame([[$last->public_id, 'outOfUse']], $retired->map(static fn (array $unit): array => [$unit['id'], $unit['state']])->all(), 'The retired ones alone where asked.');
+        $this->assertNotNull($retired[0]['retiredAt']);
+        $this->assertSame([$byNumber->public_id], collect((array) $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?location='.rawurlencode('Rack two'), headers: $as)->assertStatus(200)->json('items'))->pluck('id')->all());
+        $this->assertSame([$last->public_id], collect((array) $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?retired=true&location='.rawurlencode('Rack two'), headers: $as)->assertStatus(200)->json('items'))->pluck('id')->all());
+        $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?state=outOfUse', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
         $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?state=held', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
         $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?held=true', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['held']]]);
     }

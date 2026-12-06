@@ -529,7 +529,7 @@ final class OperationPermissions
         'changeAddressSubscriptions' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own, Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => []],
         'confirmListSubscription' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own, Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => []],
         'unsubscribeOneClick' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
-        'listMailingLists' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'listMailingLists' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MessagesMailingListView, PermissionKey::MessagesMailingListEdit]],
         'createMailingList' => ['permission' => PermissionKey::MessagesMailingListCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readMailingList' => ['permission' => PermissionKey::MessagesMailingListView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'changeMailingList' => ['permission' => PermissionKey::MessagesMailingListEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

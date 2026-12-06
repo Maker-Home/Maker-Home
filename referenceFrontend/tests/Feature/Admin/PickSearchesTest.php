@@ -23,6 +23,7 @@ final class PickSearchesTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/picks/certifications?q=laser')->assertOk()->getContent();
 
         $this->assertSame('laser', $this->api->callsTo('GET', '/api/v1/certifications')[0]['query']['search'] ?? null);
+        $this->assertArrayNotHasKey('retired', $this->api->callsTo('GET', '/api/v1/certifications')[0]['query'], 'The picker asks the list as the API gives it by default, the retired ones left out.');
         $this->assertStringContainsString('data-mh-pick data-id="'.A::id('laser').'" data-name="Laser cutter" data-type=""', $html);
         $this->assertStringNotContainsString('Old laser', $html);
         $this->assertStringContainsString('href="http://localhost/admin/picks/add?id='.A::id('laser').'&amp;name=Laser%20cutter"', $html);

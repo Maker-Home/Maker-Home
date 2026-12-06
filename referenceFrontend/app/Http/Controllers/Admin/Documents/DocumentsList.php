@@ -9,6 +9,7 @@ use App\ApiClient\DocumentList;
 use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
+use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
@@ -57,7 +58,9 @@ final readonly class DocumentsList implements NeighborsRead
             neighbors: self::class,
             filters: [
                 ListFilter::choice(self::SIGNING, 'Signing', [self::SIGNED => 'Must be signed', self::NOT_SIGNED => 'Need not be signed'])->shownFromStart(),
+                ListFilter::retired(),
             ],
+            views: [BuiltInView::retired()],
         );
     }
 
@@ -70,6 +73,7 @@ final readonly class DocumentsList implements NeighborsRead
     {
         return $this->pool->listDocuments(
             signing: $this->signing($query),
+            retired: $query->bool(ListFilter::RETIRED),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
         )->answer();
@@ -85,7 +89,7 @@ final readonly class DocumentsList implements NeighborsRead
     #[\Override]
     public function askNeighbors(string $recordId, ListQuery $query): PendingCall
     {
-        return $this->pool->readDocumentNeighbors($recordId, signing: $this->signing($query));
+        return $this->pool->readDocumentNeighbors($recordId, signing: $this->signing($query), retired: $query->bool(ListFilter::RETIRED));
     }
 
     /**

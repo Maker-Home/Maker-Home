@@ -344,17 +344,18 @@ final readonly class Areas
     }
 
     /**
-     * The query of every area the list's filters keep, retired ones included, by name and then by row key, so
-     * the order is total. The list as a caller is given it is built on it ({@see AreaList}).
+     * The query of every area the list's filters keep, those not retired or the retired ones alone, by name and
+     * then by row key, so the order is total. The list as a caller is given it is built on it ({@see AreaList}).
      *
      * @param  ?list<int>  $within  Only these areas, by row key; null for every area.
      * @param  ?Area  $parent  Only the areas directly inside this one; null for any.
      * @param  ?bool  $inService  Only areas in service, or only those out of it, each read up the tree; null for both.
+     * @param  bool  $retired  Only the areas retired; false for only those not retired.
      * @return Builder<Area>
      */
-    public function listQuery(?array $within, ?Area $parent, ?bool $inService): Builder
+    public function listQuery(?array $within, ?Area $parent, ?bool $inService, bool $retired = false): Builder
     {
-        $query = Area::query();
+        $query = $retired ? Area::query()->whereNotNull('areas.retired_at') : Area::query()->whereNull('areas.retired_at');
         if ($within !== null) {
             $within === [] ? $query->whereRaw('false') : $query->whereIn('id', $within);
         }

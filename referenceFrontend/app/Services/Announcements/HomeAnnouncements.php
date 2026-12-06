@@ -66,7 +66,7 @@ final class HomeAnnouncements implements PooledReader
      */
     private function listed(): PendingCall
     {
-        return $this->listed ??= $this->pool->listAnnouncements(AnnouncementStatus::Current, null, self::SHOWN);
+        return $this->listed ??= $this->pool->listAnnouncements(AnnouncementStatus::Current, limit: self::SHOWN);
     }
 
     /**

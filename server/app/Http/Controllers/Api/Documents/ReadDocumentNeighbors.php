@@ -58,7 +58,7 @@ final readonly class ReadDocumentNeighbors
         if ($refused !== null) {
             return $refused->code === RefusalCode::PermissionMissing ? RecordPermissions::notPermitted($request, Permission::MessagesDocumentView) : $refused;
         }
-        $neighbors = $this->book->neighbors($caller, $document, $request->inMenu(), $request->signing(), $request->courseId(), $request->certificationId());
+        $neighbors = $this->book->neighbors($caller, $document, $request->inMenu(), $request->signing(), $request->courseId(), $request->certificationId(), $request->retired());
 
         return ListNeighbors::of($neighbors->map(static fn (Document $neighbor): ListNeighbor => new ListNeighbor($neighbor->publicId(), (string) $neighbor->getAttribute('current_title'))));
     }

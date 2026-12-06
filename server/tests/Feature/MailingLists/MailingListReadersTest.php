@@ -78,7 +78,8 @@ final class MailingListReadersTest extends MailingListsTestCase
         $lists = $this->world();
         foreach ($this->callers() as $who => $as) {
             $every = self::TABLE[$who] === 'every';
-            $given = $this->given($as);
+            // The retired lists are given alone where asked, and to a caller who reads every list alone.
+            $given = $every ? [...$this->given($as), ...$this->given($as, 'limit=200&retired=true')] : $this->given($as);
 
             $this->assertSame($every ? array_keys($lists) : ['open'], array_keys(array_intersect(array_map(static fn (MailingList $list): string => $list->public_id, $lists), array_keys($given))), "The lists {$who} is given.");
             foreach ($lists as $what => $list) {
@@ -107,7 +108,9 @@ final class MailingListReadersTest extends MailingListsTestCase
         $mine = static fn (array $given): array => array_keys(array_intersect($ids, array_keys($given)));
 
         $this->assertSame(['open'], $mine($this->given($holder, 'takesSignUps=true')));
-        $this->assertSame(['closed', 'computed', 'retired', 'imported'], $mine($this->given($holder, 'takesSignUps=false')));
+        $this->assertSame(['closed', 'computed', 'imported'], $mine($this->given($holder, 'takesSignUps=false')));
+        $this->assertSame(['retired'], $mine($this->given($holder, 'takesSignUps=false&retired=true')), 'The retired lists alone where asked.');
+        $this->callOperation('GET', '/api/v1/mailingLists?retired=true', headers: $this->signedIn()[1])->assertStatus(403)->assertJsonPath('error.permission', Permission::MessagesMailingListView->value);
         $this->assertSame(['open'], $mine($this->given([], 'takesSignUps=true')));
         $this->assertSame([], $mine($this->given([], 'takesSignUps=false')), 'A visitor is given no list that takes no sign-up.');
     }

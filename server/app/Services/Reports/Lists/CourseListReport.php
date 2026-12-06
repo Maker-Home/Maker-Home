@@ -14,6 +14,7 @@ use App\Enums\Courses\CourseSort;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Http\Requests\Courses\ListCoursesRequest;
+use App\Http\Requests\RetiredFilter;
 use App\Models\Courses\Course;
 use App\Services\ClassDemand\ClassDemand;
 use App\Services\ClassRequests\LastClasses;
@@ -32,7 +33,7 @@ use App\Support\Reports\ReportSort;
 
 /**
  * The list of courses, declared as a report (docs/design.md REP-3, ADM-1, EVT-17), so it can be saved as
- * a view, exported and sent on a schedule: every course not retired that is on file by the end of a day,
+ * a view, exported and sent on a schedule: every course that is on file by the end of a day, those not retired or the retired ones alone,
  * by name, or in another of the list's orders, under the filters of the list `listCourses` by the same names. It reads its rows through the
  * list's own query ({@see Courses::listQuery()}), each value checked by the list's own rules, and each
  * value from what the list's answer reads it from ({@see CourseAnswers::courses()}): the prices, the
@@ -129,6 +130,7 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
             new ReportParameter('needsTeacher', 'Only the courses that need a teacher, with true; only those that do not, with false.', ['true', 'false'], asks: Permission::EventsDemandView),
             new ReportParameter('notMeetingDemand', 'Only the courses not meeting demand, with true; only those that are, with false.', ['true', 'false'], asks: Permission::EventsDemandView),
             new ReportParameter('needsMoreInstructors', 'Only the courses that need more instructors, with true; only those that do not, with false.', ['true', 'false']),
+            new ReportParameter(RetiredFilter::FIELD, 'Only the courses retired, with true; only those not retired, with false or left out.', ['true', 'false']),
             new ReportParameter('instructorId', 'Only the courses this person is on the list of instructors of, by their id.', asks: Permission::EventsCourseInstructorView),
         ];
     }
@@ -287,6 +289,7 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
             $instructor?->id,
             $words === false ? [] : $words,
             $query->sort === null ? CourseSort::Name : CourseSort::from($query->sort),
+            $query->parameter(RetiredFilter::FIELD) === 'true',
         )->where('courses.created_at', '<=', $query->atText());
         $rows = [];
         foreach ($courses->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {

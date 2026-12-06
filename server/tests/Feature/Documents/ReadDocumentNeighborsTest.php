@@ -99,7 +99,11 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
         foreach ($callers as $who => [$headers, $given]) {
             $walked = $this->assertStepsAsListed('', $headers, $prefix, array_values($documents), $who);
             $ours = array_keys(array_filter($documents, static fn (Document $document): bool => in_array($document->public_id, $walked, true)));
-            $this->assertEqualsCanonicalizing($given, $ours, "{$who} steps through the documents the list gives them.");
+            $this->assertEqualsCanonicalizing(array_values(array_diff($given, ['retired'])), $ours, "{$who} steps through the documents the list gives them, the retired left out.");
+            if (in_array('retired', $given, true)) {
+                $retired = $this->assertStepsAsListed('retired=true', $headers, $prefix, array_values($documents), $who.' asking the retired ones');
+                $this->assertSame([$documents['retired']->public_id], array_values(array_intersect($retired, array_map(static fn (Document $document): string => $document->public_id, $documents))));
+            }
         }
     }
 
@@ -172,7 +176,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
         $this->assertSame($made[3]->public_id, $this->neighborsOf($made[1], '', $member)->json('next.id'));
     }
 
-    public function test_a_caller_who_reads_every_document_steps_through_retired_ones_and_every_set(): void
+    public function test_a_caller_who_reads_every_document_steps_through_every_set_and_the_retired_ones_alone_where_asked(): void
     {
         [, $viewer] = $this->signedIn([Permission::MessagesDocumentView]);
         $prefix = $this->prefix();
@@ -182,7 +186,8 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
         $this->assertStepsAsListed('', $viewer, $prefix, $made);
 
         $retired = $this->neighborsOf($made[2], '', $viewer);
-        $this->assertSame([$made[1]->public_id, $made[3]->public_id, true], [$retired->json('previous.id'), $retired->json('next.id'), $retired->json('inList')]);
+        $this->assertSame([$made[1]->public_id, $made[3]->public_id, false], [$retired->json('previous.id'), $retired->json('next.id'), $retired->json('inList')], 'A retired one holds its place in the list that leaves it out.');
+        $this->assertTrue($this->neighborsOf($made[2], 'retired=true', $viewer)->json('inList'), 'It is in the list of the retired ones.');
     }
 
     public function test_the_documents_path_is_refused_as_reading_it_is_and_counted_the_same(): void
@@ -237,7 +242,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
         $key = $this->key([Permission::MessagesDocumentView]);
 
         $this->assertSame([$made[0]->public_id, $made[1]->public_id], array_values(array_intersect($this->assertStepsAsListed('', $token, $prefix, $made), $this->idsOf($made))));
-        $this->assertSame($this->idsOf($made), array_values(array_intersect($this->assertStepsAsListed('', $key, $prefix, $made), $this->idsOf($made))));
+        $this->assertSame([$made[0]->public_id, $made[1]->public_id], array_values(array_intersect($this->assertStepsAsListed('', $key, $prefix, $made), $this->idsOf($made))));
     }
 
     public function test_a_caller_whose_powers_are_not_live_is_given_what_the_list_gives_them_then(): void

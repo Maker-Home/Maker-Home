@@ -6,6 +6,7 @@ namespace App\Http\Requests\Courses;
 
 use App\Enums\Courses\CourseSort;
 use App\Http\Requests\Events\EventFields;
+use App\Http\Requests\RetiredFilter;
 use App\Support\Contract\QueryBoolean;
 use Illuminate\Validation\Rule;
 
@@ -33,6 +34,7 @@ trait CourseListFields
             'needsMoreInstructors' => ['sometimes', new QueryBoolean],
             'instructorId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'sort' => ['sometimes', Rule::enum(CourseSort::class)],
+            ...RetiredFilter::rules(),
         ];
     }
 
@@ -99,6 +101,14 @@ trait CourseListFields
         $sort = $this->validated('sort');
 
         return is_string($sort) ? CourseSort::from($sort) : CourseSort::Name;
+    }
+
+    /**
+     * Whether the retired courses alone are asked for; false for those not retired.
+     */
+    public function retired(): bool
+    {
+        return RetiredFilter::of($this);
     }
 
     /**

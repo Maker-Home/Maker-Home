@@ -65,7 +65,7 @@ final readonly class ReadCourseNeighbors
             return ListNeighbors::of(Neighbors::none());
         }
         $neighbors = $this->courses->neighbors(CourseForAudience::courseOf($courseId), $this->sight->audiencesOf($caller), $request->scheduled(), $needsTeacher, $notMeetingDemand,
-            $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort());
+            $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort(), $request->retired());
 
         return ListNeighbors::of($neighbors->map(static fn (Course $course): ListNeighbor => new ListNeighbor($course->publicId(), $course->name)));
     }

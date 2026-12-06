@@ -38,9 +38,9 @@ final readonly class HardwareReads
      *
      * @return PendingCall<HardwareList>
      */
-    public function askHardware(): PendingCall
+    public function askHardware(bool $retired = false): PendingCall
     {
-        return $this->pool->listHardware(limit: self::PAGE_SIZE);
+        return $this->pool->listHardware(retired: $retired ?: null, limit: self::PAGE_SIZE);
     }
 
     /**
@@ -58,15 +58,16 @@ final readonly class HardwareReads
      * The pieces the caller may see.
      *
      * @param  ?PendingCall<HardwareList>  $first  Their first page, asked ({@see askHardware()}); null to read it here.
+     * @param  bool  $retired  The retired pieces alone, as the first page was asked; false for those not retired.
      * @return array{items: list<Hardware>, more: bool}|Refusal The pieces, and whether more were left unread; the refusal of a page.
      */
-    public function hardware(?PendingCall $first = null): array|Refusal
+    public function hardware(?PendingCall $first = null, bool $retired = false): array|Refusal
     {
         $items = [];
         $cursor = null;
         $pages = 0;
         do {
-            $page = $pages === 0 && $first !== null ? $first->answer() : $this->pool->listHardware(cursor: $cursor, limit: self::PAGE_SIZE)->answer();
+            $page = $pages === 0 && $first !== null ? $first->answer() : $this->pool->listHardware(retired: $retired ?: null, cursor: $cursor, limit: self::PAGE_SIZE)->answer();
             if ($page instanceof Refusal) {
                 return $page;
             }

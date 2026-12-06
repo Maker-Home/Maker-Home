@@ -11,6 +11,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\HardwareWords;
 use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
@@ -237,7 +238,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $page = $this->get('/admin/hardware')->assertOk();
 
         $list = app(ListRegistry::class)->named(HardwareList::ROUTE, HardwareList::OPERATION);
-        $this->assertSame(['listHardware', HardwareList::class, [], null], [$list->operation, $list->neighbors, $list->filters, $list->search]);
+        $this->assertSame(['listHardware', HardwareList::class, [ListFilter::RETIRED], null], [$list->operation, $list->neighbors, $list->filterFields(), $list->search]);
         $page->assertSee('<a href="'.self::page().'?'.ListAddress::FIELD.'='.rawurlencode('/admin/hardware').'" data-testid="hardwareName">Front door</a>', false);
         foreach (['editHardware', 'setUpHardware', 'retireHardware', 'moveHardware', 'setCredentialTypes', 'editScreen'] as $gone) {
             $page->assertDontSee('data-testid="'.$gone.'"', false);

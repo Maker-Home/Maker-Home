@@ -283,6 +283,7 @@ final readonly class ItemUnits
     private function listQuery(Item $item, ItemUnitFilter $filter, array $states): Builder
     {
         $query = ItemUnit::query()->where('item_id', $item->id);
+        $filter->retired ? $query->whereNotNull('retired_at') : $query->whereNull('retired_at');
         if ($filter->location !== null) {
             $query->where('location', $filter->location);
         }

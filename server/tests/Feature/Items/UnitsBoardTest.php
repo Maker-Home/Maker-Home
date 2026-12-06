@@ -39,9 +39,12 @@ final class UnitsBoardTest extends RecurringItemsTestCase
         [, $as] = $this->signedIn([Permission::MembersItemUnitView, Permission::MembersRecurringItemView]);
         [, $member] = $this->signedIn();
 
-        $rows = collect((array) $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units', headers: $as)->assertStatus(200)->json('items'));
+        $rows = collect([
+            ...(array) $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units', headers: $as)->assertStatus(200)->json('items'),
+            ...(array) $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/units?retired=true', headers: $as)->assertStatus(200)->json('items'),
+        ]);
 
-        $this->assertSame(['P-1', 'P-2', 'P-3', 'P-4', 'P-5', 'P-6'], $rows->pluck('number')->all());
+        $this->assertSame(['P-1', 'P-2', 'P-3', 'P-4', 'P-5', 'P-6'], $rows->pluck('number')->all(), 'The list gives the units not retired, and the retired ones alone where asked.');
         $this->assertSame(['paid', 'overdue', 'toClear', 'offered', 'free', 'outOfUse'], $rows->pluck('state')->all());
         $today = $this->app->make(MembershipDays::class)->today();
         $this->assertSame([null, null, MembershipFacts::addDays($today, -20 + 14 + 1 + 30), null, null, null], $rows->pluck('clearBy')->all(), 'To be cleared its days to clear after the first day it stood expired.');

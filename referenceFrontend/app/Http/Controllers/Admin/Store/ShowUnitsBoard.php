@@ -15,6 +15,7 @@ use App\ApiClient\UnitState;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\ItemWords;
 use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\View\Factory;
@@ -89,14 +90,15 @@ final readonly class ShowUnitsBoard
         $items = array_values(array_filter($numbered, static fn (Item $item): bool => $chosen === null || $item->id === $chosen));
         $state = $query->get(UnitsBoardList::STATE);
         $location = $query->get(UnitsBoardList::LOCATION);
+        $retired = $query->bool(ListFilter::RETIRED);
         /** @var array<string, PendingCall<ItemUnitList>> $first */
         $first = [];
         foreach ($items as $item) {
-            $first[$item->id] = $this->pool->listItemUnits($item->id, $state, $location, limit: self::PAGE, returnTotalSize: true);
+            $first[$item->id] = $this->pool->listItemUnits($item->id, $state, $location, $retired, limit: self::PAGE, returnTotalSize: true);
         }
         $cards = [];
         foreach ($items as $item) {
-            $cards[] = $this->card($item, $first[$item->id]->answer(), $state, $location);
+            $cards[] = $this->card($item, $first[$item->id]->answer(), $state, $location, $retired);
         }
 
         return new Response($this->views->make('admin.store.units', [
@@ -104,6 +106,7 @@ final readonly class ShowUnitsBoard
             'cards' => $cards,
             'from' => $bar->from,
             'filtered' => $query->withoutPage() !== [],
+            'kept' => $query->withoutPage(),
         ])->render());
     }
 
@@ -115,9 +118,10 @@ final readonly class ShowUnitsBoard
      * @param  ItemUnitList|Refusal  $page  The first page of its units.
      * @param  ?string  $state  The state the bar keeps to.
      * @param  ?string  $location  The place the bar keeps to.
+     * @param  ?bool  $retired  Whether the bar keeps to the retired units alone.
      * @return array{item: Item, units: list<ItemUnit>, more: int, refusal: ?Refusal}
      */
-    private function card(Item $item, ItemUnitList|Refusal $page, ?string $state, ?string $location): array
+    private function card(Item $item, ItemUnitList|Refusal $page, ?string $state, ?string $location, ?bool $retired): array
     {
         if ($page instanceof Refusal) {
             return ['item' => $item, 'units' => [], 'more' => 0, 'refusal' => $page];
@@ -125,7 +129,7 @@ final readonly class ShowUnitsBoard
         $total = $page->totalSize;
         $units = $page->items;
         while ($page instanceof ItemUnitList && $page->nextCursor !== null && count($units) < self::MOST) {
-            $page = $this->pool->listItemUnits($item->id, $state, $location, $page->nextCursor, self::PAGE)->answer();
+            $page = $this->pool->listItemUnits($item->id, $state, $location, $retired, $page->nextCursor, self::PAGE)->answer();
             if ($page instanceof ItemUnitList) {
                 array_push($units, ...$page->items);
             }

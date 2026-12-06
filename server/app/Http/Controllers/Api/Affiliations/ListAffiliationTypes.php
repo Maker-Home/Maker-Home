@@ -11,9 +11,9 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the affiliation types for a lower price (docs/design.md MEM-23): by name, retired ones included
- * unless the state filter says otherwise. The admins who name types read it, and so do those who record affiliations,
- * and the forms that offer a type, which offer only those not retired.
+ * List the affiliation types for a lower price (docs/design.md MEM-23): by name, those offered, or the retired
+ * ones alone where asked. The admins who name types read it, and so do those who record affiliations, and
+ * the forms that offer a type, which offer only those offered.
  */
 final readonly class ListAffiliationTypes
 {
@@ -30,7 +30,7 @@ final readonly class ListAffiliationTypes
      */
     public function __invoke(ListAffiliationTypesRequest $request): Page|Refusal
     {
-        $page = $this->types->page($request->state(), $request->page());
+        $page = $this->types->page($request->retired(), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

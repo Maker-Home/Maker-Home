@@ -14,9 +14,11 @@ final readonly class ToolListFilters
     /**
      * @param  ?string  $areaId  Only the tools in this area and in every area inside it, by its id; null for any.
      * @param  ?bool  $inService  Only the tools in service, or only those out of it; null for both.
+     * @param  bool  $retired  Only the tools retired; false for only those not retired.
      */
     public function __construct(
         public ?string $areaId = null,
         public ?bool $inService = null,
+        public bool $retired = false,
     ) {}
 }

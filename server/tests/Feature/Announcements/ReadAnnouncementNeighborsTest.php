@@ -38,7 +38,8 @@ final class ReadAnnouncementNeighborsTest extends AnnouncementsTestCase
         $made = $this->fourAnnouncements();
         [, $reader] = $this->signedIn([Permission::MessagesBroadcastView]);
 
-        $this->assertStepsAsListed($reader, '', array_values($made), 'a reader');
+        $this->assertStepsAsListed($reader, '', array_values(array_diff_key($made, ['endedByRetire' => true])), 'a reader');
+        $this->assertStepsAsListed($reader, '&retired=true', [$made['endedByRetire']], 'a reader of the retired ones');
         $this->assertStepsAsListed($reader, '&status=current', [$made['currentEveryone'], $made['currentSignedIn']], 'a reader of the current ones');
 
         $kept = $this->neighborsOf($made['scheduled'], $reader, '?status=current')->assertStatus(200);
@@ -55,15 +56,19 @@ final class ReadAnnouncementNeighborsTest extends AnnouncementsTestCase
         [$readerPerson] = $this->signedIn([Permission::MessagesBroadcastView]);
         [, $member] = $this->signedIn();
         $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MessagesMailingListView]));
+        // Each caller: the announcements its list gives, and those it gives alone where the retired ones are asked.
         $callers = [
-            'a visitor' => [[], ['currentEveryone']],
-            'a member' => [$member, ['currentEveryone', 'currentSignedIn']],
-            'an integration key' => [$key, ['currentEveryone', 'currentSignedIn']],
-            'a reader\'s personal token' => [$this->signedInWithPersonalToken([], $readerPerson)[1], array_keys($made)],
+            'a visitor' => [[], ['currentEveryone'], []],
+            'a member' => [$member, ['currentEveryone', 'currentSignedIn'], []],
+            'an integration key' => [$key, ['currentEveryone', 'currentSignedIn'], []],
+            'a reader\'s personal token' => [$this->signedInWithPersonalToken([], $readerPerson)[1], array_keys(array_diff_key($made, ['endedByRetire' => true])), ['endedByRetire']],
         ];
-        foreach ($callers as $who => [$headers, $readable]) {
+        foreach ($callers as $who => [$headers, $readable, $retired]) {
             $this->assertStepsAsListed($headers, '', array_map(static fn (string $name): string => $made[$name], $readable), $who);
-            foreach (array_diff(array_keys($made), $readable) as $name) {
+            if ($retired !== []) {
+                $this->assertStepsAsListed($headers, '&retired=true', array_map(static fn (string $name): string => $made[$name], $retired), $who.' asking the retired ones');
+            }
+            foreach (array_diff(array_keys($made), $readable, $retired) as $name) {
                 $counted = count($this->refused->counted);
                 $read = $this->callOperation('GET', '/api/v1/announcements/'.$made[$name], headers: $headers)->assertStatus(403);
                 $countedByRead = count($this->refused->counted) - $counted;

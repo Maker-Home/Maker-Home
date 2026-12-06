@@ -34,6 +34,9 @@ final readonly class ListFilter
     /** The longest text a text filter keeps, as the operations take it. */
     public const int TEXT_LENGTH = 100;
 
+    /** The query field of the one filter of the retired, which every list of a record that retires takes. */
+    public const string RETIRED = 'retired';
+
     /**
      * @param  string  $field  The operation's query field; for a range of days, the field of its first day.
      * @param  string  $label  What the pill says, in the usual words.
@@ -90,6 +93,28 @@ final readonly class ListFilter
     public static function yesOrNo(string $field, string $label, PermissionKey|string ...$shownWith): self
     {
         return new self($field, $label, ListFilterType::YesOrNo, self::YES_OR_NO, null, null, false, array_values($shownWith));
+    }
+
+    /**
+     * The one filter of the retired (docs/design.md ADM-1), a yes or no shown from the start, which every list
+     * of a record that retires declares the same: left out, the list holds those not retired, and Yes holds
+     * the retired ones alone, as the operation's `retired` gives them. Its pill says Deleted, the screens' word,
+     * since Delete is the act that retires a record there.
+     */
+    public static function retired(): self
+    {
+        return self::yesOrNo(self::RETIRED, 'Deleted')->shownFromStart();
+    }
+
+    /**
+     * Whether a list's query asks the retired records alone and nothing else, the order aside, so that its
+     * page, empty, says there are no retired ones.
+     *
+     * @param  array<string, string>  $kept  The list's query without its page ({@see ListQuery::withoutPage()}).
+     */
+    public static function retiredAlone(array $kept): bool
+    {
+        return array_diff_key($kept, [ListDeclaration::SORT => true, ListDeclaration::CURSOR => true]) === [self::RETIRED => 'yes'];
     }
 
     /**

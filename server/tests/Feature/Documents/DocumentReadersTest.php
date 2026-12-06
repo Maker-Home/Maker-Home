@@ -140,7 +140,10 @@ final class DocumentReadersTest extends DocumentsTestCase
             }
             $listed = $this->listed('/api/v1/documents', $callers[$who], array_map(static fn (Document $document): string => $document->public_id, $documents));
             $expected = array_keys(array_filter($row, static fn (string $cell): bool => $cell === 'read'));
-            $this->assertEqualsCanonicalizing($expected, array_keys($listed), "{$who} is listed what they may read.");
+            $this->assertEqualsCanonicalizing(array_values(array_diff($expected, ['retired'])), array_keys($listed), "{$who} is listed what they may read, the retired left out.");
+            $retired = $this->listed('/api/v1/documents?retired=true', $callers[$who], array_map(static fn (Document $document): string => $document->public_id, $documents));
+            $this->assertSame(in_array('retired', $expected, true) ? ['retired'] : [], array_keys($retired), "{$who} is listed the retired ones alone where asked, where they may read them.");
+            $listed = [...$listed, ...$retired];
             foreach ($listed as $what => $item) {
                 $this->assertArrayNotHasKey('body', $item, 'A row leaves the body out.');
                 $this->assertArrayNotHasKey('files', $item, 'A row leaves the files out.');
@@ -161,11 +164,13 @@ final class DocumentReadersTest extends DocumentsTestCase
         $ours = ['listed' => $listed->public_id, 'unlisted' => $unlisted->public_id, 'retired' => $retired->public_id];
 
         $this->assertSame(['listed'], array_keys($this->listed('/api/v1/documents?inMenu=true', $viewer, $ours)));
-        $this->assertEqualsCanonicalizing(['unlisted', 'retired'], array_keys($this->listed('/api/v1/documents?inMenu=false', $viewer, $ours)));
-        $this->assertEqualsCanonicalizing(['listed', 'unlisted', 'retired'], array_keys($this->listed('/api/v1/documents', $viewer, $ours)));
+        $this->assertEqualsCanonicalizing(['unlisted'], array_keys($this->listed('/api/v1/documents?inMenu=false', $viewer, $ours)));
+        $this->assertEqualsCanonicalizing(['listed', 'unlisted'], array_keys($this->listed('/api/v1/documents', $viewer, $ours)), 'The retired ones are left out where they are not asked.');
+        $this->assertSame(['retired'], array_keys($this->listed('/api/v1/documents?retired=true', $viewer, $ours)), 'And given alone where they are.');
         $this->assertSame(['listed'], array_keys($this->listed('/api/v1/documents?inMenu=true', $member, $ours)));
         $this->assertSame(['unlisted'], array_keys($this->listed('/api/v1/documents?inMenu=false', $member, $ours)));
-        $this->assertFalse($this->listed('/api/v1/documents?inMenu=false', $viewer, $ours)['retired']['inMenu']);
+        $this->assertSame([], array_keys($this->listed('/api/v1/documents?retired=true', $member, $ours)), 'A retired document is given to nobody else.');
+        $this->assertFalse($this->listed('/api/v1/documents?inMenu=false&retired=true', $viewer, $ours)['retired']['inMenu']);
         $this->callOperation('GET', '/api/v1/documents?inMenu=sometimes', headers: $viewer)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['inMenu']]]);
     }
 

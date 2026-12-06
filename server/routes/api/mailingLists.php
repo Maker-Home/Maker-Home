@@ -63,11 +63,14 @@ $manage = [
 ];
 
 // Anyone may call it: a caller who reads every list is given every list whole, and anyone else the lists that take a sign-up.
+// The retired lists alone are refused to anyone else, naming the permission that views the lists.
 Route::get('/mailingLists', [ListMailingLists::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
+    AlsoAsks::using('messages.mailingList.view', 'messages.mailingList.edit'),
+    DeclareRefusals::using(RefusalCode::PermissionMissing),
 ]);
 // Counted by the address typed too, under the one count every email to a typed address shares (SEC-14).
 Route::post('/mailingLists/{mailingListId}/subscribe', [RequestListSubscription::class, '__invoke'])->middleware([

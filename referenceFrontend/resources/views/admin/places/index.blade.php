@@ -1,10 +1,11 @@
 {{--
     The Tools page and the Areas page (App\Http\Controllers\Admin\Places\ListPlaces, ACC-29, ACC-12, D284,
-    D285): $type says which. For tools, $places is a page of the API's list, by name, $cursor the page's
+    D285): $type says which. Over either stands the list's bar (<x-list-bar>, $bar); the Areas page's holds
+    Deleted alone, and $tree is then the retired areas alone where it is set. For tools, $places is a page of the API's list, by name, $cursor the page's
     cursor, $nextCursor the next, $previousCursor the one before and $toolPage the API's answer, whose total the pager says, and each row names its area and its status. Over the tools stands the
     list's bar (<x-list-bar>, $bar), drawn from what the list declares
     (App\Http\Controllers\Admin\Places\ToolList): Views, with the saved views of the list's report; then
-    one form with Area and In service, sent by its one Apply; then Clear all. $kept is the address's
+    one form with Area, In service and Deleted, sent by its one Apply; then Clear all. $kept is the address's
     filters, for the pager. A refusal of a saved view's form is shown above the bar. The list's results hold the part #placesList. For areas, $tree is every
     area drawn as its tree, each under the area it is inside, by name at each level, and each row names its
     address, its stewards where $stewards is given (the person may see who holds roles), and its status.
@@ -30,11 +31,9 @@
     $headings = $tools ? ['Name', 'Area', 'Status'] : ($stewards !== null ? ['Name', 'Address', 'Stewards', 'Status'] : ['Name', 'Address', 'Status']);
 @endphp
 <x-layouts.admin :title="$plural">
-    @if ($tools)
-        <x-slot:scripts>
-            <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
-        </x-slot:scripts>
-    @endif
+    <x-slot:scripts>
+        <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header :title="$plural">
         @if ($tools)
             A tool is a machine that access is controlled to, such as a laser cutter. Readers are located at tools.
@@ -49,15 +48,9 @@
             @endif
         </x-slot:actions>
     </x-page-header>
-    @if ($bar !== null)
-        @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
-        <x-list-bar :bar="$bar" :label="$plural" class="mb-3" />
-    @endif
-    @if ($tools)
-        <x-list-bar.results>
-            @include('admin.places.list')
-        </x-list-bar.results>
-    @else
+    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
+    <x-list-bar :bar="$bar" :label="$plural" class="mb-3" />
+    <x-list-bar.results>
         @include('admin.places.list')
-    @endif
+    </x-list-bar.results>
 </x-layouts.admin>

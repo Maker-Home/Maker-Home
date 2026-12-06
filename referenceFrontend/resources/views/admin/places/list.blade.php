@@ -14,7 +14,9 @@
     @if ($faults->refusalFor(\App\Http\Controllers\Admin\Places\PlaceAct::FORM) !== null)
         <div class="card-body pb-0" data-testid="placeActRefused"><x-refusal :refusal="$faults->refusalFor(\App\Http\Controllers\Admin\Places\PlaceAct::FORM)" /></div>
     @endif
-    @if ($rows === [] && $kept !== [])
+    @if ($rows === [] && \App\Support\Admin\Lists\ListFilter::retiredAlone($kept))
+        <x-empty testid="noRetired">No deleted {{ strtolower($plural) }}.</x-empty>
+    @elseif ($rows === [] && $kept !== [])
         <x-empty testid="noPlacesMatch">
             No results.
             <x-slot:action><x-button :href="route($routes.'index')" :target="\App\Support\Admin\Lists\ListBar::TARGET">Show every {{ strtolower(PlaceWords::noun($type)) }}</x-button></x-slot:action>

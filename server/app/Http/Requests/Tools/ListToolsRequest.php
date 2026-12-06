@@ -6,8 +6,10 @@ namespace App\Http\Requests\Tools;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Http\Requests\RetiredFilter;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
+use App\Support\Contract\InputDefault;
 
 /**
  * The input of listing the tools (docs/design.md ACC-29, ACC-12, D285): only the tools in one area and
@@ -18,6 +20,9 @@ use App\Support\Contract\Filter;
 #[Describes('`true` for only the tools in service, `false` for only those out of service, by their own mark or a mark of their area or an area above it. Left out for both.', field: 'inService')]
 #[Filter('areaId', reads: 'area')]
 #[Filter('inService')]
+#[Describes(RetiredFilter::WORDS, field: RetiredFilter::FIELD)]
+#[InputDefault(RetiredFilter::FIELD, false)]
+#[Filter(RetiredFilter::FIELD, reads: 'retiredAt')]
 final class ListToolsRequest extends ApiRequest
 {
     use PagedRequest;

@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\Places\AreaList;
 use App\Http\Controllers\Admin\Places\ShowPlace;
 use App\Http\Controllers\Admin\Places\ToolList;
 use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListRegistry;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -108,7 +109,7 @@ final class PlacePageTest extends AdminScreenTestCase
         $this->assertStringContainsString('/requirements/new?'.$kept, $html, 'So does the certifications\' Add.');
     }
 
-    public function test_the_areas_rows_lead_to_the_page_which_steps_through_the_list_with_no_filter(): void
+    public function test_the_areas_rows_lead_to_the_page_which_steps_through_the_list_with_its_filter_of_the_retired_alone(): void
     {
         $this->signInHolding(self::MANAGER);
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building'), PlaceScreensTest::area('wood', 'Wood shop', parent: 'main')]));
@@ -117,7 +118,7 @@ final class PlacePageTest extends AdminScreenTestCase
 
         $rows = $this->get('/admin/areas')->assertOk();
 
-        $this->assertSame(['listAreas', AreaList::class, []], [app(ListRegistry::class)->named(AreaList::ROUTE, AreaList::OPERATION)->operation, app(ListRegistry::class)->named(AreaList::ROUTE, AreaList::OPERATION)->neighbors, app(ListRegistry::class)->named(AreaList::ROUTE, AreaList::OPERATION)->filters]);
+        $this->assertSame(['listAreas', AreaList::class, [ListFilter::RETIRED]], [app(ListRegistry::class)->named(AreaList::ROUTE, AreaList::OPERATION)->operation, app(ListRegistry::class)->named(AreaList::ROUTE, AreaList::OPERATION)->neighbors, app(ListRegistry::class)->named(AreaList::ROUTE, AreaList::OPERATION)->filterFields()]);
         $rows->assertSee('<a href="http://localhost/admin/areas/'.A::id('wood').'?'.$kept.'" data-testid="placeName">Wood shop</a>', false);
 
         $this->api->answer('GET', '/api/v1/areas/'.A::id('wood'), 200, ['hardware' => [], 'certifications' => []] + PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'));

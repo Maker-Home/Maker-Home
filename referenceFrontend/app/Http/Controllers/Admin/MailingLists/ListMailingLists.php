@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Admin\MailingLists;
 
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\View\Factory;
@@ -34,7 +36,7 @@ final readonly class ListMailingLists
     /**
      * @param  MailingListList  $mailingLists  The list's call to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
-     * @param  ListBars  $bars  The list's address, which each row carries.
+     * @param  ListBars  $bars  The list's bar, and its address, which each row carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
@@ -58,10 +60,17 @@ final readonly class ListMailingLists
             return $unopened;
         }
         $list = $this->lists->named(MailingListList::ROUTE, MailingListList::OPERATION);
-        $query = ListReader::read($list, $request->query->all());
-        $mended = $this->bars->mended($list, $request->query->all(), $query, null);
+        $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
+        $asked = FormInput::query($request, ListDeclaration::VIEW);
+        $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
+        $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
         if ($mended !== null) {
             return new RedirectResponse($mended, 303);
+        }
+        $this->bars->ask($list, $query);
+        $bar = $this->bars->bar($list, $query, $view);
+        if ($bar->openView !== $view) {
+            return new RedirectResponse($this->bars->address($list, $query, null), 303);
         }
         $lists = $this->mailingLists->page($query);
         if ($lists instanceof Refusal) {
@@ -70,7 +79,9 @@ final readonly class ListMailingLists
 
         return new Response($this->views->make('admin.mailingLists.index', [
             'lists' => $lists,
-            'from' => $this->bars->from($list, $query),
+            'bar' => $bar,
+            'kept' => $query->withoutPage(),
+            'from' => $bar->from,
         ])->render());
     }
 }

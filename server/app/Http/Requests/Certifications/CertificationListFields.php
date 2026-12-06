@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Certifications;
 
+use App\Http\Requests\RetiredFilter;
 use App\Services\Certifications\CertificationListFilters;
 use App\Support\Contract\QueryBoolean;
 
@@ -26,6 +27,7 @@ trait CertificationListFields
             'search' => ['sometimes', 'string', 'min:2', 'max:100'],
             'requiredToEnter' => ['sometimes', new QueryBoolean],
             'carriesPermissions' => ['sometimes', new QueryBoolean],
+            ...RetiredFilter::rules(),
         ];
     }
 
@@ -41,6 +43,7 @@ trait CertificationListFields
             $words === false ? [] : $words,
             $this->has('requiredToEnter') ? $this->boolean('requiredToEnter') : null,
             $this->has('carriesPermissions') ? $this->boolean('carriesPermissions') : null,
+            RetiredFilter::of($this),
         );
     }
 }

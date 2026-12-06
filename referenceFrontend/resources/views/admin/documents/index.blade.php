@@ -35,7 +35,9 @@
 
     <x-list-bar.results>
         <x-card title="Every document" id="pagesTitle" flush testid="pages">
-            @if ($list->items === [])
+            @if ($list->items === [] && \App\Support\Admin\Lists\ListFilter::retiredAlone($kept))
+                <x-empty testid="noRetired">No deleted documents.</x-empty>
+            @elseif ($list->items === [])
                 <x-empty testid="noPages">
                     No document yet.
                     <x-slot:action>

@@ -2,7 +2,7 @@
     The Certifications page (App\Http\Controllers\Admin\Certifications\ListCertifications, CERT-1, ADM-1):
     $certifications is a page of the API's list, by name. Over it stands the list's bar (<x-list-bar>, $bar),
     drawn from what the list declares (App\Http\Controllers\Admin\Certifications\CertificationList): the
-    search, then one form with Required to enter and Carries permissions, the rest under Add filter, sent by
+    search, then one form with Required to enter, Carries permissions and Deleted, the rest under Add filter, sent by
     its one Apply, which redraws the bar and the results in place; then Clear all. Views holds the saved
     views of the list's report; a refusal of a saved view's form is shown above the bar. $filtered says whether anything is set, and $kept and $cursor are
     the address's filters and page, for the pager. Each row names the
@@ -34,7 +34,9 @@
     <x-list-bar.results>
         <x-card title="Certifications" id="certificationsTitle" flush testid="certifications">
             @if ($certifications->items === [])
-                @if ($filtered)
+                @if (\App\Support\Admin\Lists\ListFilter::retiredAlone($kept))
+                    <x-empty testid="noRetired">No deleted certifications.</x-empty>
+                @elseif ($filtered)
                     <x-empty testid="noCertificationsMatch">
                         No results.
                         <x-slot:action><x-button :href="route('admin.certifications.index')" :target="\App\Support\Admin\Lists\ListBar::TARGET">Show every certification</x-button></x-slot:action>

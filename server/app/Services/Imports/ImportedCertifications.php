@@ -239,7 +239,7 @@ final readonly class ImportedCertifications
             $description = mb_substr((string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $description), 0, self::DESCRIPTION_MAX);
             if ($areas === null) {
                 $areas = [];
-                foreach ($this->areas->listQuery(null, null, null)->whereNull('retired_at')->get(['id', 'public_id', 'name']) as $area) {
+                foreach ($this->areas->listQuery(null, null, null)->get(['id', 'public_id', 'name']) as $area) {
                     $areas[$area->id] = $area;
                 }
             }

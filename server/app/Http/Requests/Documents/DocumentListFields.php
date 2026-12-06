@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Documents;
 
+use App\Http\Requests\RetiredFilter;
 use App\Support\Contract\QueryBoolean;
 
 /**
@@ -29,6 +30,7 @@ trait DocumentListFields
             'signing' => ['sometimes', new QueryBoolean],
             'courseId' => ['sometimes', 'string', self::ID_PATTERN],
             'certificationId' => ['sometimes', 'string', self::ID_PATTERN],
+            ...RetiredFilter::rules(),
         ];
     }
 
@@ -66,6 +68,14 @@ trait DocumentListFields
         $id = $this->validated('certificationId');
 
         return is_string($id) ? $id : null;
+    }
+
+    /**
+     * Whether the retired documents alone are asked for; false for those not retired.
+     */
+    public function retired(): bool
+    {
+        return RetiredFilter::of($this);
     }
 
     /**

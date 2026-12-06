@@ -468,12 +468,13 @@ final readonly class HardwareService
      * @param  ?list<int>  $within  Only hardware that belongs to one of these areas, by row key; null for all.
      * @param  ?list<int>  $inAreas  Only hardware that belongs to one of these areas, by row key, an area and every area inside it; null for any.
      * @param  Tool|Area|null  $location  Only hardware located here; null for any.
+     * @param  bool  $retired  Only the pieces retired; false for only those not retired.
      * @return Builder<Hardware>
      */
-    public function listQuery(?HardwareType $type, array $states, ?array $within = null, ?array $inAreas = null, Tool|Area|null $location = null): Builder
+    public function listQuery(?HardwareType $type, array $states, ?array $within = null, ?array $inAreas = null, Tool|Area|null $location = null, bool $retired = false): Builder
     {
         $now = $this->now()->format(IntegrationKey::MOMENT_FORMAT);
-        $query = Hardware::query();
+        $query = $retired ? Hardware::query()->whereNotNull('hardware.retired_at') : Hardware::query()->whereNull('hardware.retired_at');
         foreach ([$within, $inAreas] as $keys) {
             if ($keys !== null) {
                 $keys === [] ? $query->whereRaw('false') : $query->whereRaw(self::AREA_SQL.' IN ('.implode(', ', array_fill(0, count($keys), '?')).')', $keys);

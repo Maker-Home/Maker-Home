@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Model;
  * The list of hardware as a caller is given it (docs/design.md HW-5, PRM-5, ADM-1): one page of it, and a
  * piece's place in it, both read from one query ({@see query()}), which holds the list's sight and its
  * filters and nowhere else. A caller who holds `access.hardware.view` for every record is given every piece,
- * retired ones and those located nowhere included; a caller whose holding is limited to areas is given the
+ * those located nowhere included, those not retired unless the retired ones alone are asked; a caller whose holding is limited to areas is given the
  * hardware of their areas and of every area inside them alone, and nothing where their roles' powers are not
  * live. Each filter narrows that reach and never widens it, and a filter that names an area, a tool or an
  * area that does not exist keeps nothing.
@@ -94,7 +94,7 @@ final readonly class HardwareList
         $within = $this->limits->limitedTo($caller, Permission::AccessHardwareView, HoldingLimitType::Area);
         $area = $filters->areaId === null ? null : $this->areas->record($filters->areaId);
         $location = $filters->locationId === null ? null : ($this->tools->record($filters->locationId) ?? $this->areas->record($filters->locationId));
-        $query = $this->hardware->listQuery($filters->type, $filters->states, $within === null ? null : $this->areas->keysWithin($within), $area === null ? null : $this->areas->keysWithin([$area->public_id]), $location);
+        $query = $this->hardware->listQuery($filters->type, $filters->states, $within === null ? null : $this->areas->keysWithin($within), $area === null ? null : $this->areas->keysWithin([$area->public_id]), $location, $filters->retired);
         if (($filters->areaId !== null && $area === null) || ($filters->locationId !== null && $location === null)) {
             $query->whereRaw('false');
         }

@@ -603,7 +603,7 @@ final readonly class CertificationSamples implements SampleChapter
         $names = array_column(self::CERTIFICATIONS, 0);
 
         return array_values(array_filter(
-            array_values($this->certifications->listQuery(null)->get()->all()),
+            array_values($this->certifications->reached(null)->get()->all()),
             static fn (Certification $certification): bool => in_array($certification->name, $names, true),
         ));
     }

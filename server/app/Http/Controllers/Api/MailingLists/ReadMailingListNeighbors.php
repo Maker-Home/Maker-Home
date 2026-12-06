@@ -24,7 +24,7 @@ use App\Support\Refusal;
  * it. The list is worked out afresh and nothing is kept.
  *
  * It is read as the list is, from the one query both call, under the one sight: a caller who views or manages
- * every list steps through every list, retired ones included; anyone else through the lists that take a
+ * every list steps through every list, those not retired or the retired ones alone as asked; anyone else through the lists that take a
  * sign-up from the public. A list outside the caller's sight is refused as reading it refuses it, before
  * anything of the list is read: a caller with no credential is asked to sign in, and anyone else is refused
  * the permission to view the lists in the permission function's words, counted as a refused permission is.
@@ -60,7 +60,11 @@ final readonly class ReadMailingListNeighbors
     public function __invoke(ReadMailingListNeighborsRequest $request, MailingList $mailingListId): ListNeighbors|Refusal
     {
         $caller = Caller::of($request);
-        $neighbors = $this->lists->neighbors($mailingListId, $this->lists->readsEvery($caller), $request->takesSignUps());
+        $readsEvery = $this->lists->readsEvery($caller);
+        if ($request->retired() && ! $readsEvery) {
+            return $this->refused($caller);
+        }
+        $neighbors = $this->lists->neighbors($mailingListId, $readsEvery, $request->takesSignUps(), $request->retired());
         if ($neighbors === false) {
             return $this->refused($caller);
         }

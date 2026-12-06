@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Affiliations;
 
-use App\ApiClient\AffiliationTypeState;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -51,7 +50,7 @@ final readonly class ShowRecordAffiliation
     {
         $this->access->token();
         $person = $this->pool->readPerson($personId);
-        $types = $this->pool->listAffiliationTypes(state: AffiliationTypeState::Offered, limit: self::TYPES);
+        $types = $this->pool->listAffiliationTypes(limit: self::TYPES);
         $this->pool->send();
         $read = $person->answer();
         if ($read instanceof Refusal) {

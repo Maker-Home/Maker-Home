@@ -4,19 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\People;
 
-use App\Enums\People\AffiliationTypeState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Http\Requests\RetiredFilter;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
-use Illuminate\Validation\Rule;
+use App\Support\Contract\InputDefault;
 
 /**
- * The input of listing the affiliation types for a lower price (docs/design.md MEM-23, ADM-1): their
- * state, optional, and the page.
+ * The input of listing the affiliation types for a lower price (docs/design.md MEM-23, ADM-1): the
+ * offered ones, or the retired ones alone, and the page.
  */
-#[Filter('state', reads: 'retiredAt')]
-#[Describes('Only the types in this state: offered, or retired. Every type where it is left out.', field: 'state')]
+#[Describes(RetiredFilter::WORDS, field: RetiredFilter::FIELD)]
+#[InputDefault(RetiredFilter::FIELD, false)]
+#[Filter(RetiredFilter::FIELD, reads: 'retiredAt')]
 final class ListAffiliationTypesRequest extends ApiRequest
 {
     use PagedRequest;
@@ -29,19 +30,14 @@ final class ListAffiliationTypesRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return [
-            'state' => ['sometimes', Rule::enum(AffiliationTypeState::class)],
-            ...$this->pageRules(),
-        ];
+        return [...RetiredFilter::rules(), ...$this->pageRules()];
     }
 
     /**
-     * The state of the types asked for; null for every type.
+     * Whether the retired types alone are asked for; false for the offered ones.
      */
-    public function state(): ?AffiliationTypeState
+    public function retired(): bool
     {
-        $state = $this->validated('state');
-
-        return is_string($state) ? AffiliationTypeState::from($state) : null;
+        return RetiredFilter::of($this);
     }
 }

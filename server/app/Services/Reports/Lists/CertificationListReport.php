@@ -11,6 +11,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Http\Requests\Certifications\ListCertificationsRequest;
+use App\Http\Requests\RetiredFilter;
 use App\Http\Resources\Requirements\Requirement;
 use App\Models\Certifications\Certification;
 use App\Services\Certifications\CertificationAnswers;
@@ -27,7 +28,7 @@ use App\Support\Requirements\RequirementWords;
 /**
  * The list of certifications, declared as a report (docs/design.md REP-3, ADM-1, CERT-1), so it can be
  * saved as a view, exported and sent on a schedule: every certification on file by the end of a day,
- * deleted ones included, by name, under the filters of the list `listCertifications` by the same names. It
+ * those not deleted or the deleted ones alone, by name, under the filters of the list `listCertifications` by the same names. It
  * reads its rows through the list's own query ({@see Certifications::listQuery()}), each value checked by
  * the list's own rules, and each row as the list answers it ({@see CertificationAnswers::rows()}). Whether
  * one is required to enter, and whether it carries any permission, are read by the same conditions the
@@ -80,7 +81,7 @@ final readonly class CertificationListReport implements ListReport, WholeReport
     #[\Override]
     public function description(): string
     {
-        return 'Every certification on file by the end of a day, deleted ones included, with the area it is managed from and how long it is valid for.';
+        return 'Every certification on file by the end of a day, with the area it is managed from and how long it is valid for. The deleted ones are shown only where asked.';
     }
 
     /**
@@ -110,6 +111,7 @@ final readonly class CertificationListReport implements ListReport, WholeReport
         return [
             new ReportParameter('search', 'Only the certifications whose name holds every word, case ignored.'),
             new ReportParameter('requiredToEnter', 'Only the certifications required to enter, with true; only those that are not, with false.', ['true', 'false'], asks: Permission::CertificationsCertificationView),
+            new ReportParameter(RetiredFilter::FIELD, 'Only the certifications deleted, with true; only those not deleted, with false or left out.', ['true', 'false']),
             new ReportParameter('carriesPermissions', 'Only the certifications that carry any permission, with true; only those that carry none, with false.', ['true', 'false']),
         ];
     }
@@ -247,6 +249,7 @@ final readonly class CertificationListReport implements ListReport, WholeReport
             self::flag($query->parameter('requiredToEnter')),
             $words === false ? [] : $words,
             $carries,
+            $query->parameter(RetiredFilter::FIELD) === 'true',
         )->where('certifications.created_at', '<=', $query->atText());
         $rows = [];
         foreach ($certifications->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {

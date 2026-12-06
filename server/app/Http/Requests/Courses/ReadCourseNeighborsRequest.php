@@ -6,8 +6,10 @@ namespace App\Http\Requests\Courses;
 
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\RetiredFilter;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
+use App\Support\Contract\InputDefault;
 use App\Support\Contract\ShownWith;
 
 /**
@@ -29,6 +31,9 @@ use App\Support\Contract\ShownWith;
 #[Filter('notMeetingDemand', reads: 'demand')]
 #[Filter('needsMoreInstructors')]
 #[Filter('instructorId', shownWith: new ShownWith(Permission::EventsCourseInstructorView))]
+#[Describes(RetiredFilter::WORDS, field: RetiredFilter::FIELD)]
+#[InputDefault(RetiredFilter::FIELD, false)]
+#[Filter(RetiredFilter::FIELD, reads: 'retiredAt')]
 final class ReadCourseNeighborsRequest extends ApiRequest
 {
     use CourseListFields;

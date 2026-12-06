@@ -49,6 +49,7 @@ final readonly class AnnouncementList
      * reads it.
      *
      * @param  ?AnnouncementStatus  $status  Only those that stand so; null for all the caller may read.
+     * @param  bool  $retired  Only the retired ones; false for those not retired.
      * @param  Caller  $caller  Who is asking.
      * @param  AddressFacts  $facts  Where the call came from, which tells a visitor from somebody signed in.
      * @param  PageRequest  $page  The page.
@@ -56,14 +57,14 @@ final readonly class AnnouncementList
      *                                          ended ones from a caller who does not read every broadcast;
      *                                          `malformed` for a cursor this list did not give.
      */
-    public function page(?AnnouncementStatus $status, Caller $caller, AddressFacts $facts, PageRequest $page): Page|Refusal
+    public function page(?AnnouncementStatus $status, bool $retired, Caller $caller, AddressFacts $facts, PageRequest $page): Page|Refusal
     {
         $readsAll = $this->answers->readsAll($caller);
-        $sight = $this->sight($status, $caller, $facts, $readsAll);
+        $sight = $this->sight($status, $retired, $caller, $facts, $readsAll);
         if ($sight instanceof Refusal) {
             return $sight;
         }
-        $listed = $this->announcements->page($page, $sight[0], $sight[1]);
+        $listed = $this->announcements->page($page, $sight[0], $retired, $sight[1]);
         if ($listed instanceof Refusal) {
             return $listed;
         }
@@ -78,6 +79,7 @@ final readonly class AnnouncementList
      *
      * @param  Announcement  $announcement  The announcement.
      * @param  ?AnnouncementStatus  $status  Only those that stand so; null for all the caller may read.
+     * @param  bool  $retired  Only the retired ones; false for those not retired.
      * @param  Caller  $caller  Who is asking.
      * @param  AddressFacts  $facts  Where the call came from.
      * @return Neighbors<Announcement>|false|Refusal False for an announcement the caller may not read, which the
@@ -85,18 +87,18 @@ final readonly class AnnouncementList
      *                                               `permissionMissing` for the scheduled or the ended ones
      *                                               from a caller who does not read every broadcast.
      */
-    public function neighbors(Announcement $announcement, ?AnnouncementStatus $status, Caller $caller, AddressFacts $facts): Neighbors|false|Refusal
+    public function neighbors(Announcement $announcement, ?AnnouncementStatus $status, bool $retired, Caller $caller, AddressFacts $facts): Neighbors|false|Refusal
     {
         $readsAll = $this->answers->readsAll($caller);
         if (! $this->answers->reads($announcement, $caller->isSomebody($facts), $readsAll)) {
             return false;
         }
-        $sight = $this->sight($status, $caller, $facts, $readsAll);
+        $sight = $this->sight($status, $retired, $caller, $facts, $readsAll);
         if ($sight instanceof Refusal) {
             return $sight;
         }
 
-        return $this->announcements->neighbors($announcement, $sight[0], $sight[1]);
+        return $this->announcements->neighbors($announcement, $sight[0], $retired, $sight[1]);
     }
 
     /**
@@ -104,17 +106,18 @@ final readonly class AnnouncementList
      * the website are; or the refusal of a status the caller may not ask for, counted.
      *
      * @param  ?AnnouncementStatus  $status  The status asked; null for none.
+     * @param  bool  $retired  Whether the retired ones alone are asked, which only a caller who reads every broadcast may ask.
      * @param  Caller  $caller  Who is asking.
      * @param  AddressFacts  $facts  Where the call came from.
      * @param  bool  $readsAll  Whether the caller reads every broadcast.
      * @return array{0: ?AnnouncementStatus, 1: bool}|Refusal
      */
-    private function sight(?AnnouncementStatus $status, Caller $caller, AddressFacts $facts, bool $readsAll): array|Refusal
+    private function sight(?AnnouncementStatus $status, bool $retired, Caller $caller, AddressFacts $facts, bool $readsAll): array|Refusal
     {
         if ($readsAll) {
             return [$status, false];
         }
-        if ($status !== null && $status !== AnnouncementStatus::Current) {
+        if ($retired || ($status !== null && $status !== AnnouncementStatus::Current)) {
             $this->after->run(function () use ($caller): void {
                 $this->refusals->refusedPermission($caller->logName());
             });

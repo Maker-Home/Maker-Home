@@ -6,9 +6,9 @@
     address, "Never" and "None scheduled" muted where it has none; how many instructors it has, in the
     warning tone at one or none, a column drawn only where the API gives the count ($countsInstructors,
     CERT-11); and the defaults it gives its classes, a default it does not give told apart from zero. Over the list stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
-    (App\Http\Controllers\Admin\Courses\CourseList): the search, then one form with Scheduled and Needs a
-    teacher, the rest under Add filter, sent by its one Apply, which redraws the bar and the results in
-    place; then Clear all. Views holds the saved views of the list's report; a refusal of a saved
+    (App\Http\Controllers\Admin\Courses\CourseList): the search, then one form with Scheduled, Needs a
+    teacher and Deleted, the rest under Add filter, sent by its one Apply, which redraws the bar and the results in
+    place; then Clear all. Views holds the built-in view Deleted and the saved views of the list's report; a refusal of a saved
     view's form, such as one that holds a filter the person may not use, is shown above the bar. $filtered says
     whether anything is set, and $kept and $cursor are the address's filters and page, for the pager.
     New course leads to a new course's page, the course's page empty, and is drawn disabled for a person
@@ -37,7 +37,11 @@
     <x-list-bar.results>
         <section class="card" aria-labelledby="coursesTitle">
             <div class="card-header"><h2 class="card-title" id="coursesTitle">Every course</h2></div>
-            @if ($courses->items === [] && $filtered)
+            @if ($courses->items === [] && \App\Support\Admin\Lists\ListFilter::retiredAlone($kept))
+                <div class="card-body">
+                    <x-empty icon="calendar-event" testid="noRetired">No deleted courses.</x-empty>
+                </div>
+            @elseif ($courses->items === [] && $filtered)
                 <div class="card-body">
                     <x-empty icon="calendar-event" testid="noCoursesMatch">
                         No results.
