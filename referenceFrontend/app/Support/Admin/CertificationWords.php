@@ -12,11 +12,12 @@ use App\ApiClient\GrantMethod;
 use App\ApiClient\RenewalMethod;
 use App\Enums\CertificationGrantMethod;
 use App\Enums\CertificationState;
+use App\Enums\Tone;
 
 /**
  * A certification and a holding of one in the words the admin screens show (docs/design.md CERT-1,
  * CERT-4, CERT-6, CERT-9): how long a period lasts, where it is managed from, how it renews, and a
- * holding's state and last grant as the kit's card (`<x-certification>`) takes them. Every figure and
+ * holding's state, last grant and note as a row of holdings shows them. Every figure and
  * every state is the server's (P6): these only say it. A value a newer server sends that this frontend's
  * client does not know reads as its own words ({@see Words}).
  */
@@ -24,6 +25,9 @@ final class CertificationWords
 {
     /** What a certification managed from no area is shown as. */
     public const string WHOLE_ORGANIZATION = 'The whole organization';
+
+    /** How many characters of a grant's note a row shows before it is cut short. */
+    private const int NOTE_SHOWN = 60;
 
     /**
      * How long a period lasts: `365 days`, or `Does not expire`.
@@ -92,8 +96,8 @@ final class CertificationWords
     }
 
     /**
-     * A holding's state as the kit's card draws it. A state this frontend's client does not know is drawn
-     * as lapsed: it is not one that counts.
+     * A holding's state as a page draws it. A state this frontend's client does not know is drawn as
+     * lapsed: it is not one that counts.
      *
      * @param  ApiState|string  $state  The state, as the API gives it.
      */
@@ -103,7 +107,7 @@ final class CertificationWords
     }
 
     /**
-     * A holding's state as a word, as the card says it: `Current`, `Due for renewal`.
+     * A holding's state as a word: `Current`, `Due for renewal`.
      *
      * @param  ApiState|string  $state  The state, as the API gives it.
      */
@@ -113,7 +117,17 @@ final class CertificationWords
     }
 
     /**
-     * How a grant was made, as the kit's card takes it; null for a way this frontend's client does not know.
+     * The tone of a holding's state, beside its word ({@see stateWord()}).
+     *
+     * @param  ApiState|string  $state  The state, as the API gives it.
+     */
+    public static function stateTone(ApiState|string $state): Tone
+    {
+        return self::state($state)->tone();
+    }
+
+    /**
+     * How a grant was made; null for a way this frontend's client does not know.
      *
      * @param  CertificationGrant  $grant  The grant.
      */
@@ -133,8 +147,7 @@ final class CertificationWords
     }
 
     /**
-     * The day a grant was made, in the organization's time zone, as the API writes a day (2030-01-31), for
-     * the kit's card.
+     * The day a grant was made, in the organization's time zone, as the API writes a day (2030-01-31).
      *
      * @param  CertificationGrant  $grant  The grant.
      * @param  \DateTimeZone  $zone  The organization's time zone.
@@ -142,6 +155,37 @@ final class CertificationWords
     public static function grantedOn(CertificationGrant $grant, \DateTimeZone $zone): string
     {
         return $grant->grantedAt->setTimezone($zone)->format('Y-m-d');
+    }
+
+    /**
+     * What a row says of a grant beyond its way and day, on one line: its note, then what it was granted
+     * without (`Granted without: Shop rules signed`), where it was granted past requirements; null where it
+     * has neither. A view gives the whole of it as the title of the line cut short ({@see noteShown()}).
+     *
+     * @param  CertificationGrant  $grant  The grant.
+     */
+    public static function note(CertificationGrant $grant): ?string
+    {
+        $note = trim((string) preg_replace('/\s+/u', ' ', (string) $grant->note));
+        $without = RequirementWords::grantedWithout($grant->unmetRequirements);
+        if ($note !== '' && $without !== null && preg_match('/[.!?]$/u', $note) !== 1) {
+            $note .= '.';
+        }
+        $line = trim($note.' '.($without ?? ''));
+
+        return $line === '' ? null : $line;
+    }
+
+    /**
+     * A grant's note as a row shows it ({@see note()}), cut short where it is long; null where it has none.
+     *
+     * @param  CertificationGrant  $grant  The grant.
+     */
+    public static function noteShown(CertificationGrant $grant): ?string
+    {
+        $note = self::note($grant);
+
+        return $note === null ? null : mb_strimwidth($note, 0, self::NOTE_SHOWN, '…');
     }
 
     /**

@@ -6,8 +6,7 @@ namespace App\Enums;
 
 /**
  * How the last grant of a holding was made, with the API's values: for completing a class, by hand by an
- * admin, or by the import of member records. A certification's card (<x-certification>) says it in
- * words of its own.
+ * admin, or by the import of member records, each said in words of its own.
  */
 enum CertificationGrantMethod: string
 {
@@ -21,7 +20,7 @@ enum CertificationGrantMethod: string
     case Import = 'import';
 
     /**
-     * The words the card shows before the day of the grant.
+     * The words a page shows before the day of the grant.
      */
     public function words(): string
     {

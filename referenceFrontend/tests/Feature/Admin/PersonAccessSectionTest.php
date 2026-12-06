@@ -312,42 +312,35 @@ final class PersonAccessSectionTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/accessCards'));
     }
 
-    public function test_the_certifications_card_draws_each_holding_as_the_kits_card_with_grant_and_revoke(): void
+    public function test_the_certifications_card_is_a_table_of_a_row_a_holding_each_name_leading_to_its_certification(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::CertificationsCertificationHoldingCreate, PermissionKey::CertificationsCertificationHoldingRevoke);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $past = self::certificationHolding('HoldingHoldingHolding3', 'Wood lathe', 'expired', refresher: ['course' => ['id' => 'CourseCourseCourseCou2', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d06"', 'name' => 'Lathe refresher'], 'nextClass' => ['id' => 'EventEventEventEvent01', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d07"', 'title' => 'Lathe refresher', 'startsAt' => self::at('+9 days')]]);
+        $past['lastGrant']['unmetRequirements'] = [
+            ['type' => 'agreement', 'document' => ['id' => 'DocumentDocumentDocum1', 'etag' => '"r2c4e6a8b0d1f3e5a7c9b1d3f5e7a9c0b"', 'title' => 'Shop rules'], 'accepts' => null],
+        ];
+        $past['lastGrant']['note'] = 'Checked <the> fence and the push stick.';
         $this->api->answer('GET', self::PERSON.'/certificationHoldings', 200, self::page([
             self::certificationHolding('HoldingHoldingHolding1', 'Laser cutter', 'dueForRenewal', refresher: ['course' => ['id' => 'CourseCourseCourseCou1', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d06"', 'name' => 'Laser refresher'], 'nextClass' => null]),
             self::certificationHolding('HoldingHoldingHolding2', 'Table saw', 'revoked', revocation: ['revokedAt' => self::at('-1 day'), 'revokedBy' => null, 'reason' => 'Ran it <i>without</i> the guard.']),
+            $past,
         ]));
 
         $page = $this->get(self::PAGE)->assertOk();
+        $html = (string) $page->getContent();
 
-        $page->assertSeeInOrder(['Certifications', 'Grant', 'Laser cutter', 'Valid until', 'Granted by hand', 'Laser refresher: no class scheduled', 'Due for renewal', 'Revoke',
-            'Table saw', 'Revoked', 'Reason: Ran it &lt;i&gt;without&lt;/i&gt; the guard.'], false);
-        $page->assertSee('data-testid="personCertification0"', false)->assertSee('class="mh-cert"', false);
+        $page->assertSeeInOrder(['data-testid="certifications"', 'Grant', '<table', 'Certification', 'Status', 'Valid until', 'Granted', 'Note',
+            'Laser cutter', 'Due for renewal', 'Refresher due: Laser refresher, no class scheduled', 'Granted by hand', 'Revoke',
+            'Table saw', 'Revoked', 'Reason: Ran it &lt;i&gt;without&lt;/i&gt; the guard.', 'data-testid="personCertificationUntil"', '<time datetime=',
+            'Wood lathe', 'Expired', 'Refresher due: Lathe refresher, next class <time', 'title="Checked <the> fence and the push stick. Granted without: Shop rules signed">Checked &lt;the&gt; fence and the push stick. Granted without: Sh…</span>'], false);
+        $this->assertSame(3, substr_count($html, 'data-testid="personCertification"'), 'One row a holding.');
+        foreach (['1', '2', '3'] as $n) {
+            $page->assertSee('href="http://localhost/admin/certifications/CertingHoldingHolding'.$n.'" data-testid="personCertificationName"', false);
+        }
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/certifications/new" data-mh-modal data-mh-target="personCertifications personSummary personGettingStarted" data-testid="grantCertification"', false);
         $page->assertSee('href="http://localhost/admin/certificationHoldings/HoldingHoldingHolding1/revoke" data-mh-modal', false);
-        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="revokeCertification"'), 'A holding revoked already is offered no Revoke.');
-    }
-
-    public function test_a_holding_granted_past_requirements_says_what_without_and_its_note_and_one_with_neither_says_nothing(): void
-    {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::CertificationsCertificationHoldingCreate);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $past = self::certificationHolding('HoldingHoldingHolding1', 'Laser cutter', 'current');
-        $past['lastGrant']['unmetRequirements'] = [
-            ['type' => 'agreement', 'document' => ['id' => 'DocumentDocumentDocum1', 'etag' => '"r2c4e6a8b0d1f3e5a7c9b1d3f5e7a9c0b"', 'title' => 'Shop rules'], 'accepts' => null],
-            ['type' => 'credential', 'document' => null, 'accepts' => 'badge'],
-        ];
-        $past['lastGrant']['note'] = 'Checked <the> fence and the push stick.';
-        $this->api->answer('GET', self::PERSON.'/certificationHoldings', 200, self::page([$past, self::certificationHolding('HoldingHoldingHolding2', 'Table saw', 'current')]));
-
-        $page = $this->get(self::PAGE)->assertOk();
-
-        $page->assertSeeInOrder(['Laser cutter', 'Granted by hand', 'data-testid="personCertification0GrantedWithout">Granted without: Shop rules signed, a QR badge scanned once</p>', 'data-testid="personCertification0Note">Note: Checked &lt;the&gt; fence and the push stick.</p>', 'Table saw'], false);
-        $page->assertDontSee('data-testid="personCertification1GrantedWithout"', false);
-        $page->assertDontSee('data-testid="personCertification1Note"', false);
+        $this->assertSame(2, substr_count($html, 'data-testid="revokeCertification"'), 'A holding revoked already is offered no Revoke.');
     }
 
     /**

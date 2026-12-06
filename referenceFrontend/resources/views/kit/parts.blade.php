@@ -427,12 +427,6 @@
     <x-button :href="route('kit.roster')">Roster parts</x-button>
 </section>
 
-<section class="mh-kit-part" aria-labelledby="certificationLinkTitle" data-testid="certificationPartsLink">
-    <h2 class="mh-kit-part__title" id="certificationLinkTitle">The certification card</h2>
-    <p class="mh-kit-part__line">A certification's card in each state a person can stand in with one, drawn on a page of its own in the member's layout.</p>
-    <x-button :href="route('kit.certifications')">Certification parts</x-button>
-</section>
-
 <section class="mh-kit-part" aria-labelledby="recordLinkTitle" data-testid="recordPartsLink">
     <h2 class="mh-kit-part__title" id="recordLinkTitle">A record's page in sections</h2>
     <p class="mh-kit-part__line">The head of a record's page that is no form, with its status, its tabs with a word beside one, the page's one main act in Save's place and More, over two sections of cards shown one at a time and beside them the record's aside, drawn on a page of its own in the admin's layout.</p>

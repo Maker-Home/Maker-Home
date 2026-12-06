@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * Where a person stands with one certification, as its card shows it (<x-certification>). The first five
- * are the states the server works out for a holding from its dates and its revocation, with the API's
- * values; the last is the card's own, for a certification the person holds no holding of, as a tool's
- * list of what it requires shows one. Each is drawn with its word beside a coloured dot, so the colour
- * is never the only sign.
+ * Where a person stands with one certification: the states the server works out for a holding from its
+ * dates and its revocation, with the API's values. Each is drawn as the kit's status (<x-status>) with its
+ * word, so the colour is never the only sign.
  */
 enum CertificationState: string
 {
@@ -28,11 +26,8 @@ enum CertificationState: string
     /** Withdrawn by an admin, with a reason. */
     case Revoked = 'revoked';
 
-    /** Never held: the person has no holding of it. */
-    case NotHeld = 'notHeld';
-
     /**
-     * The word the card shows beside its dot.
+     * The word its status shows.
      */
     public function word(): string
     {
@@ -42,22 +37,21 @@ enum CertificationState: string
             self::Expired => 'Expired',
             self::Lapsed => 'Lapsed',
             self::Revoked => 'Revoked',
-            self::NotHeld => 'Not held',
         };
     }
 
     /**
-     * The class of the word and its dot: green while it counts, amber while it counts and renewal is
-     * open, red where it stopped counting and can be put right or was withdrawn, and grey where it must
+     * The tone of its status: success while it counts, warning while it counts and renewal is open,
+     * danger where it stopped counting and can be put right or was withdrawn, and neutral where it must
      * be earned from the start.
      */
-    public function classes(): string
+    public function tone(): Tone
     {
         return match ($this) {
-            self::Current => 'mh-cert__state',
-            self::DueForRenewal => 'mh-cert__state mh-cert__state--due',
-            self::Expired, self::Revoked => 'mh-cert__state mh-cert__state--stopped',
-            self::Lapsed, self::NotHeld => 'mh-cert__state mh-cert__state--none',
+            self::Current => Tone::Success,
+            self::DueForRenewal => Tone::Warning,
+            self::Expired, self::Revoked => Tone::Danger,
+            self::Lapsed => Tone::Neutral,
         };
     }
 }
