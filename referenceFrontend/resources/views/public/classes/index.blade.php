@@ -2,14 +2,14 @@
     The visitor's Classes page (App\Http\Controllers\Public\Classes\ShowClasses), in the public layout, with
     a sign-in that comes back to the person's own Classes page. The kit's head, its title and under it how
     many classes there are ($count, each course once). Then one part (ShowClasses::LIST), which a view, the
-    search and a chip each redraw in place, and which a course's page opened over it redraws when it closes:
+    search and a chip each redraw in place:
 
     - the bar: Views, All classes or Coming up (<x-dropdown>), and the search by name, a GET form that keeps
       the view and the group. It is drawn with the list bar's classes and not by <x-list-bar>, which reads a
       person's saved views, since a visitor has none;
     - the chips (<x-chips>): All, then one for each group;
     - each group, A to Z and "Other classes" last, its heading with how many it holds and its courses as
-      tiles in the kit's grid (<x-course-tile>); a group with nothing coming says so under its heading;
+      tiles in the kit's grid (<x-course-tile>), each a link to the course's own page; a group with nothing coming says so under its heading;
     - the fold at the end, "Courses looking for an instructor", a <details> that opens with script off, with
       its line, the one button Interested in teaching, which signs the visitor in and comes back to the
       member's form (EVT-41), and each course as a compact row: its picture small, its name and its groups.
@@ -74,7 +74,7 @@
                     @else
                         <x-grid class="mh-classes__grid">
                             @foreach ($group['cards'] as $card)
-                                <x-course-tile :card="$card" :target="ShowClasses::LIST" :lazy="$loop->parent->index > 0 || $loop->index > 3" />
+                                <x-course-tile :card="$card" :lazy="$loop->parent->index > 0 || $loop->index > 3" />
                             @endforeach
                         </x-grid>
                     @endif
@@ -100,7 +100,7 @@
                                     @endif
                                 </span>
                                 <span class="mh-classes__fold-words">
-                                    <a href="{{ $card->href }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Public\Classes\ShowClasses::LIST }}">{{ $card->name }}</a>
+                                    <a href="{{ $card->href }}" data-mh-page>{{ $card->name }}</a>
                                     <span class="text-secondary">{{ $card->categories === [] ? ShowClasses::OTHER_NAME : implode(', ', array_column($card->categories, 'name')) }}</span>
                                 </span>
                             </li>

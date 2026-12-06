@@ -5190,10 +5190,6 @@ dialog.mh-badge-dialog::backdrop {
 }
 
 /* A course's page for a visitor: its coming classes, each its moment, its seats and Register. */
-.mh-course-classes {
-    margin-top: 1rem;
-}
-
 .mh-course-classes__row {
     display: flex;
     flex-wrap: wrap;
@@ -5206,6 +5202,38 @@ dialog.mh-badge-dialog::backdrop {
 .mh-course-classes__when {
     flex: 1;
     min-width: 10rem;
+}
+
+/* A course's page for a visitor: the marks in the head's line, the main column stacked, the picture or the
+   plain tile at the column's width at sixteen to nine, and the description at reading width. */
+.mh-course-page__marks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.mh-course-page .mh-split__main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mh-gutter);
+}
+
+.mh-course-page .mh-course-page__picture {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--mh-radius);
+    overflow: hidden;
+}
+
+.mh-course-page__text {
+    max-width: 62ch;
+}
+
+.mh-course-page__text > :last-child {
+    margin-bottom: 0;
 }
 
 /* The admin's page of an item: a part that a press redraws (public/assets/parts.js) and that wraps a card

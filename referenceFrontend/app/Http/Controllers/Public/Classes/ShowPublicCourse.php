@@ -11,6 +11,7 @@ use App\ApiClient\EventAudience;
 use App\ApiClient\EventType;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\Enums\ButtonVariant;
 use App\Http\Controllers\Admin\Courses\CourseWords;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
@@ -32,16 +33,18 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /courses/{courseId}`: a course's page for a visitor (docs/design.md POR-8, EVT-17), from readCourse
- * and listEvents read in one round, with no token, drawn as one <x-event-panel> that public/assets/modal.js
- * shows over the Classes page when a card is pressed, and that stands as a page of its own when opened by
- * its address, with script off too.
+ * and listEvents read in one round, with no token, drawn as a page of its own, which a card of the Classes
+ * page leads to.
  *
- * The top: its first category as the mark, or "Class"; its name; its picture where it has one; its
- * description as text; and the facts Length, Price, Member price and Who can come, a fact with nothing to
- * say not drawn. Then its coming classes for everyone, the soonest first, each its day and time, with the
- * seats as the calendar's line says them and Register, which opens the class's own page. Then the ask for a
- * date, "Ask for a date" with Sign in to ask, which signs the visitor in and comes back to the member's page
- * of the course, where they ask (EVT-17).
+ * The head: "All classes", the way back; the course's name; and as marks its first category, or "Class",
+ * and who can come. The main column: its picture where it has one, or the plain tile; the facts Length,
+ * Who can come, Price and Member price, a fact with nothing to say not drawn; and its description as text.
+ * The side: "Coming classes", with the price a visitor pays large and the member's small under it, or
+ * "From" the least where several levels are offered, then each class for everyone still to come, the
+ * soonest first, its day and time, with the seats as the calendar's line says them and Register, which
+ * opens the class's own page. Under it "Request a date" with Sign in to ask, which signs the visitor in and
+ * comes back to the member's page of the course, where they ask (EVT-17): secondary while a class is
+ * coming, and primary where none is, since then it is the page's one act.
  *
  * A person signed in is sent on to the member's page of the course. A course the server does not have is
  * the not-found page; any other refusal, a course for members among them, is drawn in the server's words,
@@ -49,8 +52,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final readonly class ShowPublicCourse
 {
-    /** The title of the ask for a date. */
-    public const string ASK = 'Ask for a date';
+    /** The title of the card that asks for a date. */
+    public const string ASK = 'Request a date';
+
+    /** The line under the title of the coming classes. */
+    public const string PICK = 'Pick a day and register';
 
     /** What the ask's one button says. */
     public const string SIGN_IN = 'Sign in to ask';
@@ -102,16 +108,22 @@ final readonly class ShowPublicCourse
         }
         $classes = $listed->answer();
         $first = $course->categories[0]->name ?? null;
+        $lines = $classes instanceof CalendarEventList ? $this->lines($classes) : [];
+        $prices = PublicCourseCard::prices($course->pricingLevels ?? []);
 
         return new Response($this->views->make('public.classes.course', [
             ...$page,
             'course' => $course,
             'mark' => $first ?? CourseCard::CLASS_MARK,
+            'who' => ClassRequestWords::whoCanCome($course->whoCanCome),
             'picture' => $course->picture === null ? null : ['path' => ShowCoursePicture::path($course->id, $course->picture->id), 'width' => $course->picture->width, 'height' => $course->picture->height],
             'text' => array_values(array_filter(array_map(trim(...), preg_split('/\R/', $course->description ?? '') ?: []), static fn (string $line): bool => $line !== '')),
             'facts' => self::facts($course),
-            'classes' => $classes instanceof CalendarEventList ? $this->lines($classes) : [],
+            'price' => $prices['price'],
+            'otherPrice' => $prices['otherPrice'],
+            'classes' => $lines,
             'classesUnavailable' => ! $classes instanceof CalendarEventList,
+            'askVariant' => $lines === [] ? ButtonVariant::Primary : ButtonVariant::Secondary,
             'signIn' => $this->urls->route('signIn.start'),
         ])->render(), 200, ['Cache-Control' => 'max-age=60, private']);
     }
@@ -139,7 +151,7 @@ final readonly class ShowPublicCourse
     }
 
     /**
-     * The facts across the top, each with something to say: Length, Price, Member price and Who can come.
+     * The facts under the picture, each with something to say: Length, Who can come, Price and Member price.
      *
      * @param  Course  $course  The course, answered whole.
      * @return list<array{label: string, value: string|list<string>}>
@@ -151,9 +163,9 @@ final readonly class ShowPublicCourse
 
         return array_values(array_filter([
             $course->lengthSeconds === null ? null : ['label' => 'Length', 'value' => CourseWords::length($course->lengthSeconds)],
+            $who === [] ? null : ['label' => 'Who can come', 'value' => $who],
             ($levels[0] ?? null)?->nonmemberPrice === null ? null : ['label' => 'Price', 'value' => CourseWords::across($levels, 'nonmemberPrice')],
             ($levels[0] ?? null)?->memberPrice === null ? null : ['label' => 'Member price', 'value' => CourseWords::across($levels, 'memberPrice')],
-            $who === [] ? null : ['label' => 'Who can come', 'value' => $who],
         ]));
     }
 }

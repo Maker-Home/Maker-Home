@@ -22,7 +22,7 @@ use App\Support\Portal\ClassRequestWords;
  *
  * - **Whole:** one link to the course's own page; its picture where it has one; who can come as small
  *   marks; its name; the first line of its description; when its next class starts, with the seats as the
- *   calendar's dot and words where few are left or it is full, or "No dates scheduled" with "Ask for one";
+ *   calendar's dot and words where few are left or it is full, or "No dates scheduled" with "Request one";
  *   and the price a visitor pays, with the member's small under it.
  * - **Short**, a course for members answered in its short form: one link to signing in, which comes back to
  *   the member's page of the course; its picture; "Members" and who can come; its name; "For members"; and
@@ -37,7 +37,7 @@ final readonly class PublicCourseCard
     public const string NO_DATES = 'No dates scheduled';
 
     /** What a course with no class coming offers. */
-    public const string ASK = 'Ask for one';
+    public const string ASK = 'Request one';
 
     /** The line of a course for members, in place of its next class. */
     public const string FOR_MEMBERS = 'For members';
@@ -91,8 +91,7 @@ final readonly class PublicCourseCard
         if ($course->whoCanCome->audience === EventAudience::Members) {
             $who = [self::MEMBERS, ...array_values(array_filter($who, static fn (string $words): bool => $words !== ClassRequestWords::FOR_MEMBERS))];
         }
-        $offered = CourseWords::offered($course->pricingLevels ?? []);
-        $several = count($offered) > 1;
+        $prices = self::prices($course->pricingLevels ?? []);
         $shownSeats = $nextLine !== null && in_array($nextLine->seats, [CalendarSeats::Few, CalendarSeats::Full], true);
 
         return new self(
@@ -107,10 +106,28 @@ final readonly class PublicCourseCard
             $course->nextClass?->startsAt,
             $shownSeats ? $nextLine->seatsWords : null,
             $shownSeats ? $nextLine->seats : CalendarSeats::Plenty,
-            $several ? CourseWords::across($offered, 'nonmemberPrice') : self::amount($offered[0]->nonmemberPrice ?? null),
-            $several ? null : self::members($offered[0] ?? null),
+            $prices['price'],
+            $prices['otherPrice'],
             $course->needsMoreInstructors === true,
         );
+    }
+
+    /**
+     * The price a visitor pays and the member's under it, as a card and the course's page say them: one
+     * level's amounts, or, where several are offered, the least visitor's price as "From" that amount and
+     * no member's price.
+     *
+     * @param  list<PricingLevel>  $levels  The course's pricing levels, as the API answered them.
+     * @return array{price: ?string, otherPrice: ?string}
+     */
+    public static function prices(array $levels): array
+    {
+        $offered = CourseWords::offered($levels);
+        if (count($offered) > 1) {
+            return ['price' => CourseWords::across($offered, 'nonmemberPrice'), 'otherPrice' => null];
+        }
+
+        return ['price' => self::amount($offered[0]->nonmemberPrice ?? null), 'otherPrice' => self::members($offered[0] ?? null)];
     }
 
     /**

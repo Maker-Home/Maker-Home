@@ -1,31 +1,85 @@
 {{--
-    A course's page for a visitor (App\Http\Controllers\Public\Classes\ShowPublicCourse, POR-8, EVT-17), one
-    <x-event-panel> with one side, in the public layout, whose sign-in comes back to the member's page of the
-    course. Its close link leads to the Classes page ($back), which it is opened over. Opened by its own
-    address, the kit's head stands above it, "Classes" with the way back; the modal takes the panel alone.
+    A course's page for a visitor (App\Http\Controllers\Public\Classes\ShowPublicCourse, POR-8, EVT-17), a
+    page of its own in the public layout, whose sign-in comes back to the member's page of the course.
 
-    The top: its first category as the mark, or "Class"; its name; its picture where it has one; its
-    description as text ($text); and the facts ($facts), drawn with <x-facts>. Under them "Coming classes":
-    each class for everyone still to come ($classes, App\Support\Calendar\CalendarEvent), the soonest first,
-    as a row of its moment (<x-moment>), its seats as the calendar's dot and words where the line says them,
-    and Register, which opens the class's own page in the same dialog; with none, "No dates scheduled", and
-    where they cannot be read, that they cannot be shown now. The side, "Ask for a date", says that a
-    person signed in asks for a date and is told first when one is set, with Sign in to ask, a form that
-    opens signing in ($signIn) and comes back to the member's page of the course ($signInReturnTo).
+    The head (<x-page-header>): "All classes", the way back to the Classes page ($back); the course's name as
+    the page's title; and in its line the marks, its first category, or "Class" ($mark), in the teaching
+    colour, and who can come ($who) in the plain colour. Under it the kit's two columns (<x-split>).
+
+    The main column: its picture at sixteen to nine, the column's width, or the kit's plain tile with its icon
+    where it has none; the facts ($facts) with <x-facts>; and its description as text ($text), at reading
+    width.
+
+    The side, two cards, each with the head of a registration side (<x-register.side>). "Coming classes":
+    the line "Pick a day and register" and the price a visitor pays ($price) large, with the member's
+    ($otherPrice) small under it; then each class for everyone still to come ($classes,
+    App\Support\Calendar\CalendarEvent), the soonest first, as a row of its moment (<x-moment>), its seats as
+    the calendar's dot and words where the line says them, and Register, which opens the class's own page;
+    with none, "No dates scheduled", and where they cannot be read, that they cannot be shown now. Then
+    "Request a date", which says that a person signed in asks for a date and is told first when one is set,
+    with Sign in to ask, a form that opens signing in ($signIn) and comes back to the member's page of the
+    course ($signInReturnTo), in the look $askVariant gives.
 --}}
+@use('App\Enums\CalendarTone')
 @use('App\Enums\ButtonVariant')
 @use('App\Http\Controllers\Public\Classes\PublicCourseCard')
 @use('App\Http\Controllers\Public\Classes\ShowPublicCourse')
 <x-layouts.public :title="$course->name" :site-name="$organizationName" :sign-in-return-to="$signInReturnTo">
-    <x-page-header :title="\App\Http\Controllers\Public\Classes\ShowClasses::TITLE" :back="$back" back-label="All classes" />
-    <x-event-panel id="publicCoursePanel" testid="publicCoursePanel" :title="$course->name" :back="$back" :mark="$mark" level="2">
-        @if ($picture !== null)
-            <img class="mh-event-picture mb-3" src="{{ $picture['path'] }}" width="{{ $picture['width'] }}" height="{{ $picture['height'] }}" alt="" data-testid="publicCoursePicture">
-        @endif
-        @foreach ($text as $paragraph)
-            <p>{{ $paragraph }}</p>
-        @endforeach
-        <x-slot:facts>
+    <div class="mh-course-page" data-testid="publicCoursePage">
+        <x-page-header :title="$course->name" :back="$back" back-label="All classes" data-testid="publicCourseHead">
+            <span class="mh-course-page__marks">
+                <span class="{{ CalendarTone::Teaching->classes() }}">{{ $mark }}</span>
+                @foreach ($who as $words)
+                    <span class="{{ CalendarTone::Plain->classes() }}">{{ $words }}</span>
+                @endforeach
+            </span>
+        </x-page-header>
+        <x-split>
+            <x-slot:side>
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <x-register.side id="publicCourseClassesTitle" title="Coming classes" :line="ShowPublicCourse::PICK" :price="$price" :price-note="$otherPrice" level="2" data-testid="publicCourseClasses">
+                            @if ($classesUnavailable)
+                                <p class="text-secondary mb-0" data-testid="publicCourseClassesUnavailable">The coming classes cannot be shown now. Try again in a minute.</p>
+                            @elseif ($classes === [])
+                                <p class="text-secondary mb-0" data-testid="publicCourseNoClasses">{{ PublicCourseCard::NO_DATES }}</p>
+                            @else
+                                <ul class="list-unstyled mb-0">
+                                    @foreach ($classes as $class)
+                                        <li class="mh-course-classes__row" data-testid="publicCourseClass">
+                                            <span class="mh-course-classes__when">
+                                                <x-moment :at="$class->starts" />
+                                                @if ($class->seatsWords !== null)
+                                                    <span class="d-flex {{ $class->seats->classes() }}">{{ $class->seatsWords }}</span>
+                                                @endif
+                                            </span>
+                                            <x-button :variant="ButtonVariant::Primary" small :href="$class->href" testid="publicCourseRegister" data-mh-page>Register</x-button>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </x-register.side>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-body">
+                        <x-register.side id="publicCourseAskTitle" :title="ShowPublicCourse::ASK" level="2" data-testid="publicCourseAsk">
+                            <p class="text-secondary">Want a date that suits you? Sign in to say when, and you will be told first when one is set.</p>
+                            <form method="get" action="{{ $signIn }}" data-testid="publicCourseSignInForm" data-mh-page>
+                                <input type="hidden" name="returnTo" value="{{ $signInReturnTo }}">
+                                <x-button :variant="$askVariant" class="w-100" testid="publicCourseSignIn">{{ ShowPublicCourse::SIGN_IN }}</x-button>
+                            </form>
+                        </x-register.side>
+                    </div>
+                </div>
+            </x-slot:side>
+            @if ($picture !== null)
+                <img class="mh-event-picture mh-course-page__picture" src="{{ $picture['path'] }}" width="{{ $picture['width'] }}" height="{{ $picture['height'] }}" alt="" data-testid="publicCoursePicture">
+            @else
+                <span class="mh-course-tile__picture mh-course-page__picture" data-testid="publicCourseNoPicture">
+                    <span class="mh-course-tile__placeholder"><x-icon name="calendar-event" /></span>
+                </span>
+            @endif
             @if ($facts !== [])
                 <x-facts testid="publicCourseFacts">
                     @foreach ($facts as $fact)
@@ -33,39 +87,13 @@
                     @endforeach
                 </x-facts>
             @endif
-            <section class="mh-course-classes" aria-labelledby="publicCourseClassesTitle" data-testid="publicCourseClasses">
-                <h3 class="h4" id="publicCourseClassesTitle">Coming classes</h3>
-                @if ($classesUnavailable)
-                    <p class="text-secondary mb-0" data-testid="publicCourseClassesUnavailable">The coming classes cannot be shown now. Try again in a minute.</p>
-                @elseif ($classes === [])
-                    <p class="text-secondary mb-0" data-testid="publicCourseNoClasses">{{ PublicCourseCard::NO_DATES }}</p>
-                @else
-                    <ul class="list-unstyled mb-0">
-                        @foreach ($classes as $class)
-                            <li class="mh-course-classes__row" data-testid="publicCourseClass">
-                                <span class="mh-course-classes__when"><x-moment :at="$class->starts" /></span>
-                                @if ($class->seatsWords !== null)
-                                    <span class="{{ $class->seats->classes() }}">{{ $class->seatsWords }}</span>
-                                @endif
-                                <x-button :variant="ButtonVariant::Primary" small :href="$class->href" modal testid="publicCourseRegister" data-mh-page>Register</x-button>
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
-            </section>
-        </x-slot:facts>
-        <x-slot:sides>
-            <x-register id="publicCourseAsk" label="{{ ShowPublicCourse::ASK }}" testid="publicCourseAsk" :signed-in="true">
-                <x-slot:member>
-                    <x-register.side id="publicCourseAskTitle" :title="ShowPublicCourse::ASK" level="3">
-                        <p class="text-secondary">Want a date that suits you? Sign in to say when, and you will be told first when one is set.</p>
-                        <form method="get" action="{{ $signIn }}" data-testid="publicCourseSignInForm" data-mh-page>
-                            <input type="hidden" name="returnTo" value="{{ $signInReturnTo }}">
-                            <x-button :variant="ButtonVariant::Primary" class="w-100" testid="publicCourseSignIn">{{ ShowPublicCourse::SIGN_IN }}</x-button>
-                        </form>
-                    </x-register.side>
-                </x-slot:member>
-            </x-register>
-        </x-slot:sides>
-    </x-event-panel>
+            @if ($text !== [])
+                <div class="mh-course-page__text" data-testid="publicCourseText">
+                    @foreach ($text as $paragraph)
+                        <p>{{ $paragraph }}</p>
+                    @endforeach
+                </div>
+            @endif
+        </x-split>
+    </div>
 </x-layouts.public>

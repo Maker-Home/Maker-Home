@@ -17,8 +17,9 @@ use Tests\Support\PricingLevelAnswers;
  * by category A to Z, a course under every category it names and "Other classes" last, each a card with its
  * picture, its next class with the seats where few are left, and both prices, and a course for members by its
  * name alone with the way to sign in; the courses that need instructors and have no class coming stand in
- * the fold at the end with Interested in teaching. A course's page draws its picture, its facts, its coming
- * classes each with Register, and Sign in to ask. A person signed in is sent on to their own pages; the
+ * the fold at the end with Interested in teaching, each card a link to the course's own page. A course's
+ * page is a page of its own: its head, its coming classes each with Register beside the prices, Request a
+ * date with Sign in to ask, its picture, its facts and its description. A person signed in is sent on to their own pages; the
  * public menu offers Classes after Home.
  */
 final class ClassesTest extends PortalTestCase
@@ -81,12 +82,12 @@ final class ClassesTest extends PortalTestCase
 
         $page->assertOk();
         $page->assertSeeInOrder(['5 classes', 'Laser', '1 class', 'Engraving', 'Woodshop', '3 classes', 'Wood lathe', 'Turning between centers.', 'Next:', '2 seats left', '$40', 'Members $25',
-            'Engraving', 'No dates scheduled', 'Ask for one', 'Members', 'Router sign-off', 'For members', 'Sign in or join to see dates and prices',
+            'Engraving', 'No dates scheduled', 'Request one', 'Members', 'Router sign-off', 'For members', 'Sign in or join to see dates and prices',
             'Other classes', 'Soldering', 'Courses looking for an instructor (1)', 'Interested in teaching', 'TIG welding']);
         $html = (string) $page->getContent();
         $this->assertSame(5, substr_count($html, 'data-testid="courseTile"'), 'A course stands under every category it names, and the fold\'s in none.');
         $this->assertStringContainsString('src="'.ShowCoursePicture::path(A::id('lathe'), A::id('lathePic')).'"', $html);
-        $this->assertStringContainsString('href="'.url('/courses/'.A::id('lathe')).'" data-testid="courseTile" data-mh-modal data-mh-target="publicClasses"', $html);
+        $this->assertStringContainsString('href="'.url('/courses/'.A::id('lathe')).'" data-testid="courseTile" data-mh-page>', $html);
         $this->assertStringContainsString('href="http://localhost/signIn?returnTo=%2Fportal%2Fclasses%2F'.A::id('cnc').'"', $html);
         $this->assertStringContainsString('href="http://localhost/signIn?returnTo=%2Fportal%2Fteaching%2Fapplications%2Fnew"', $html);
         $this->assertStringContainsString('<details class="card mh-classes__fold" data-testid="classesFold">', $html, 'The fold opens with script off.');
@@ -125,8 +126,11 @@ final class ClassesTest extends PortalTestCase
         $page = $this->get('/courses/'.A::id('lathe'));
 
         $page->assertOk();
-        $page->assertSeeInOrder(['Woodshop', 'Wood lathe', 'Turning between centers.', 'Bring glasses.', 'Price', '$40', 'Member price', '$25', 'Coming classes', 'Full', 'Register', 'Ask for a date', 'Sign in to ask']);
+        $page->assertSeeInOrder(['All classes', 'Wood lathe', 'Woodshop', 'Coming classes', 'Pick a day and register', '$40', 'Members $25', 'Full', 'Register', 'Request a date', 'Sign in to ask',
+            'Price', '$40', 'Member price', '$25', 'Turning between centers.', 'Bring glasses.']);
         $html = (string) $page->getContent();
+        $this->assertStringNotContainsString('data-mh-modal-body', $html, 'The course\'s page is a page of its own.');
+        $this->assertStringContainsString('class="btn btn-outline-primary w-100" data-testid="publicCourseSignIn"', $html, 'While a class is coming, Register is the page\'s act.');
         $this->assertStringContainsString('src="'.ShowCoursePicture::path(A::id('lathe'), A::id('lathePic')).'"', $html);
         $this->assertStringContainsString('href="http://localhost/events/'.A::id('latheClass').'"', $html);
         $this->assertStringContainsString('<input type="hidden" name="returnTo" value="/portal/classes/'.A::id('lathe').'">', $html);

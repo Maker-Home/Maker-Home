@@ -17,7 +17,6 @@ use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Calendar\CalendarFeed;
-use App\Services\Checkout\ChallengePages;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Calendar\CalendarEvent;
 use App\Support\Calendar\CalendarLines;
@@ -52,17 +51,15 @@ use Psr\Log\LoggerInterface;
  * search, so a chip stays while its group has nothing coming, and says so under its heading.
  *
  * A person signed in is sent on to their own Classes page. Where the courses cannot be read the page says
- * so, never that there are none; where the classes alone cannot, the cards say nothing of seats. While
- * public checkout asks a check of the visitor, the page reads it and its policy allows the check's host,
- * as the home does, since an event's page it opens in the dialog draws it ({@see ChallengePages::allowFor()}).
- * Like the home, it may be kept for a minute.
+ * so, never that there are none; where the classes alone cannot, the cards say nothing of seats. Like the
+ * home, it may be kept for a minute.
  */
 final readonly class ShowClasses
 {
     /** The page's title, and the menu's entry. */
     public const string TITLE = 'Classes';
 
-    /** The part a chip, a view, the search and a course's page opened over it redraw. */
+    /** The part a chip, a view and the search redraw. */
     public const string LIST = 'publicClasses';
 
     /** The word of the address that names the view. */
@@ -91,7 +88,7 @@ final readonly class ShowClasses
      * @param  Factory  $views  Blade.
      * @param  SignedInSession  $session  Whether a person is signed in here.
      * @param  UrlGenerator  $urls  The frontend's addresses.
-     * @param  OrganizationTime  $organization  The organization's name, time zone and whether a check is asked.
+     * @param  OrganizationTime  $organization  The organization's name and time zone.
      * @param  ClockInterface  $clock  Today.
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      * @param  LoggerInterface  $log  Where an answer that cannot be read is told.
@@ -116,9 +113,6 @@ final readonly class ShowClasses
     {
         if ($this->session->isSignedIn()) {
             return new RedirectResponse($this->urls->route('portal.classes'), 303);
-        }
-        if (ChallengePages::asked($this->organization->organization())) {
-            ChallengePages::allowFor($request, $this->pool->readCheckoutState()->answer());
         }
         $coming = $request->query(self::VIEW) === self::COMING;
         $typed = $request->query(self::SEARCH);
