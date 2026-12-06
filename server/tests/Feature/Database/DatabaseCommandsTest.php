@@ -172,7 +172,8 @@ final class DatabaseCommandsTest extends TestCase
     public function test_the_samples_say_in_one_line_when_the_site_is_reached_by_an_address_and_load_all_the_same(): void
     {
         $this->inDatabaseOfItsOwn('a', true, function (): void {
-            config(['app.url' => 'https://server.localhost:8192']);
+            // The machine's own second address, where its environment gives one, is not this test's.
+            config(['app.url' => 'https://server.localhost:8192', 'app.development.second_address' => null]);
             [$localExitCode, $localOutput] = $this->runCommand('mh:db:load-samples');
             // The development client is one for the whole database, so the address it gains here is rolled back.
             DB::beginTransaction();

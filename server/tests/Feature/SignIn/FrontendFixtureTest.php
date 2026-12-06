@@ -235,7 +235,8 @@ final class FrontendFixtureTest extends SignInTestCase
 
     public function test_a_loopback_address_is_never_registered(): void
     {
-        config(['app.url' => 'https://127.0.0.1:8192']);
+        // The machine's own second address, where its environment gives one, is not this test's.
+        config(['app.url' => 'https://127.0.0.1:8192', 'app.development.second_address' => null]);
 
         $made = $this->app->make(FrontendFixture::class)->development();
         $this->assertNotInstanceOf(Refusal::class, $made);
