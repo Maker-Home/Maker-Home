@@ -148,12 +148,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/carl689/feedback.git",
-                "reference": "1c3ea94b5a7fe6dd81e7f67932e6b9339aed8600"
+                "reference": "3560bcf1faa25fb4d83c47ccdd29bd3b23205dfe"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/carl689/feedback/zipball/1c3ea94b5a7fe6dd81e7f67932e6b9339aed8600",
-                "reference": "1c3ea94b5a7fe6dd81e7f67932e6b9339aed8600",
+                "url": "https://api.github.com/repos/carl689/feedback/zipball/3560bcf1faa25fb4d83c47ccdd29bd3b23205dfe",
+                "reference": "3560bcf1faa25fb4d83c47ccdd29bd3b23205dfe",
                 "shasum": ""
             },
             "default-branch": true,
@@ -174,7 +174,7 @@
                 "source": "https://github.com/carl689/feedback/tree/main",
                 "issues": "https://github.com/carl689/feedback/issues"
             },
-            "time": "2026-11-24T14:14:49+00:00"
+            "time": "2026-12-06T01:27:45+00:00"
         },
         {
             "name": "dflydev/dot-access-data",
