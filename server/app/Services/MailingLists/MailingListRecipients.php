@@ -96,7 +96,37 @@ final readonly class MailingListRecipients
      */
     public function size(MailingList $list): int
     {
-        return count($this->of([$list]));
+        return $this->sizes([$list])[$list->id];
+    }
+
+    /**
+     * How many addresses a message to each of some lists goes to now, each list counted alone as
+     * {@see of()} answers it, for a whole page in a fixed number of statements: the subscribed lists in one
+     * grouped count ({@see ListSubscriptions::sentCounts()}); the computed lists by one read of each set's
+     * people, which is the set's own, then their known addresses, their unsubscribes and the do-not-send
+     * list asked once for them all.
+     *
+     * @param  list<MailingList>  $lists  The lists.
+     * @return array<int, int> By each list's row key; every list asked is there.
+     */
+    public function sizes(array $lists): array
+    {
+        $subscribed = array_values(array_filter($lists, static fn (MailingList $list): bool => $list->type === MailingListType::Subscribed));
+        $sizes = $this->subscriptions->sentCounts($subscribed);
+        $computed = array_values(array_filter($lists, static fn (MailingList $list): bool => $list->type !== MailingListType::Subscribed));
+        $byList = $this->onComputedLists($computed);
+        $everyAddress = [];
+        foreach ($byList as $recipients) {
+            foreach ($recipients as $recipient) {
+                $everyAddress[$recipient->address] = true;
+            }
+        }
+        $listed = array_flip($this->doNotSend->listedAmong(array_keys($everyAddress)));
+        foreach ($byList as $listKey => $recipients) {
+            $sizes[$listKey] = count(array_filter($recipients, static fn (ListRecipient $recipient): bool => ! isset($listed[$recipient->address])));
+        }
+
+        return $sizes;
     }
 
     /**
@@ -200,36 +230,63 @@ final readonly class MailingListRecipients
      */
     private function onList(MailingList $list): array
     {
-        if ($list->retired_at !== null) {
-            return [];
-        }
         if ($list->type === MailingListType::Subscribed) {
+            if ($list->retired_at !== null) {
+                return [];
+            }
+
             return array_map(static fn (MessageAddress $address): ListRecipient => new ListRecipient($address->address, null), $this->subscriptions->subscribedTo($list));
         }
-        $set = $list->peopleSet();
-        $people = $set === null ? [] : $this->sets->people($set);
-        $byAddress = [];
-        foreach ($this->addressesOf($people) as $personKey => $address) {
-            $byAddress[$address] ??= $personKey;
+
+        return $this->onComputedLists([$list])[$list->id];
+    }
+
+    /**
+     * The addresses each of some computed lists is sent to now, the do-not-send list not yet asked: each
+     * set's people read by the set, then the addresses known to be theirs and the unsubscribes asked once
+     * for every list. A retired list is sent to nobody.
+     *
+     * @param  list<MailingList>  $lists  Computed lists.
+     * @return array<int, list<ListRecipient>> By each list's row key; every list asked is there.
+     */
+    private function onComputedLists(array $lists): array
+    {
+        $peopleByList = [];
+        $everyone = [];
+        foreach ($lists as $list) {
+            $set = $list->retired_at === null ? $list->peopleSet() : null;
+            $peopleByList[$list->id] = $set === null ? [] : $this->sets->people($set);
+            foreach ($peopleByList[$list->id] as $person) {
+                $everyone[$person->id] = $person;
+            }
         }
-        $records = $this->subscriptions->findAddresses(array_keys($byAddress));
-        $off = [];
-        if ($records !== []) {
-            $on = $this->subscriptions->notUnsubscribedAmong($list, array_values($records));
-            foreach ($records as $address => $record) {
-                if (! in_array($record->id, $on, true)) {
-                    $off[$address] = true;
+        $known = $this->addressesOf(array_values($everyone));
+        $byAddressByList = [];
+        $everyAddress = [];
+        foreach ($peopleByList as $listKey => $people) {
+            $byAddressByList[$listKey] = [];
+            foreach ($people as $person) {
+                if (isset($known[$person->id])) {
+                    $byAddressByList[$listKey][$known[$person->id]] ??= $person->id;
+                    $everyAddress[$known[$person->id]] = true;
                 }
             }
         }
-        $byKey = [];
-        foreach ($people as $person) {
-            $byKey[$person->id] = $person;
+        $records = $this->subscriptions->findAddresses(array_map(strval(...), array_keys($everyAddress)));
+        $askedByList = [];
+        foreach ($byAddressByList as $listKey => $byAddress) {
+            $askedByList[$listKey] = array_values(array_intersect_key($records, $byAddress));
         }
+        $onByList = $this->subscriptions->notUnsubscribedAmongEach($askedByList);
         $recipients = [];
-        foreach ($byAddress as $address => $personKey) {
-            if (! isset($off[$address])) {
-                $recipients[] = new ListRecipient($address, $byKey[$personKey]);
+        foreach ($byAddressByList as $listKey => $byAddress) {
+            $on = array_flip($onByList[$listKey]);
+            $recipients[$listKey] = [];
+            foreach ($byAddress as $address => $personKey) {
+                $record = $records[$address] ?? null;
+                if ($record === null || isset($on[$record->id])) {
+                    $recipients[$listKey][] = new ListRecipient((string) $address, $everyone[$personKey]);
+                }
             }
         }
 

@@ -153,9 +153,6 @@ final class EveryListTest extends ApiTestCase
     private const array NOT_LEVEL = [
         // Each queue is counted by its own reader; the faults queue's reads two backup runs and the plugins twice. The queues are a fixed catalogue.
         'listQueues' => 2,
-        // Each list's size is worked out for that list, its subscriptions or its set's people and the do-not-send list
-        // asked for it alone (MailingListRecipients::size()); a page of lists that are not retired asks them for each.
-        'listMailingLists' => 3,
     ];
 
     /**

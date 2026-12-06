@@ -83,15 +83,28 @@ final readonly class ListSubscriptions
     private const string AMONG = 'AND message_address_id = ANY(CAST(? AS bigint[]))';
 
     /**
-     * The universe of {@see STANDING_AT} for a computed list: each of some addresses, with its last
-     * subscription to the list made by then, or none. Its bindings, in order: the list's row key twice, the
-     * moment, then the addresses' row keys as one array.
+     * The universe of {@see STANDING_AT} for computed lists: each of some pairs of a list and an address,
+     * with the address's last subscription to that list made by then, or none. Its bindings, in order: the
+     * moment, then the lists' row keys and the addresses' row keys, each as one array, paired in order.
      */
     private const string IN_SET = <<<'SQL'
-        SELECT CAST(? AS bigint) AS mailing_list_id, asked.id AS message_address_id,
+        SELECT asked.list_id AS mailing_list_id, asked.id AS message_address_id,
             (SELECT max(made.created_at) FROM list_subscriptions made
-                WHERE made.mailing_list_id = ? AND made.message_address_id = asked.id AND made.created_at <= ?) AS subscribed_at
-        FROM unnest(CAST(? AS bigint[])) AS asked(id)
+                WHERE made.mailing_list_id = asked.list_id AND made.message_address_id = asked.id AND made.created_at <= ?) AS subscribed_at
+        FROM unnest(CAST(? AS bigint[]), CAST(? AS bigint[])) AS asked(list_id, id)
+        SQL;
+
+    /**
+     * How many addresses each of some subscribed lists is sent to now by {@see STANDING_AT}, an address on
+     * the do-not-send list (MSG-6) left out, grouped by list. Its bindings are those of the rule over
+     * {@see SUBSCRIBERS} of every address.
+     */
+    private const string SENT_COUNTS = <<<'SQL'
+        SELECT sent.mailing_list_id, count(*) AS size
+        FROM (:standing) sent
+        JOIN message_addresses addresses ON addresses.id = sent.message_address_id
+        WHERE NOT EXISTS (SELECT 1 FROM do_not_send_addresses listed WHERE lower(listed.address) = lower(addresses.address))
+        GROUP BY sent.mailing_list_id
         SQL;
 
     /**
@@ -490,17 +503,77 @@ final readonly class ListSubscriptions
      */
     public function notUnsubscribedAmong(MailingList $list, array $addresses): array
     {
-        if ($addresses === []) {
-            return [];
+        return $this->notUnsubscribedAmongEach([$list->id => $addresses])[$list->id];
+    }
+
+    /**
+     * Of the addresses of people in each of some computed lists' sets, the row keys of those each list is
+     * sent to now, by the rule {@see notUnsubscribedAmong()} asks, in one statement however many lists
+     * and addresses are asked.
+     *
+     * @param  array<int, list<MessageAddress>>  $addressesByList  By each computed list's row key, the addresses.
+     * @return array<int, list<int>> By each list's row key, in the order its addresses were given; every list asked is there.
+     */
+    public function notUnsubscribedAmongEach(array $addressesByList): array
+    {
+        $listKeys = [];
+        $addressKeys = [];
+        foreach ($addressesByList as $listKey => $addresses) {
+            foreach (self::keysOf($addresses) as $key) {
+                $listKeys[] = $listKey;
+                $addressKeys[] = $key;
+            }
         }
-        $keys = self::keysOf($addresses);
-        $moment = self::stamp($this->now());
         $on = [];
-        foreach ($this->standing(self::IN_SET, [$list->id, $list->id, $moment, self::keyArray($keys)], $moment) as $row) {
-            $on[(int) $row->message_address_id] = true;
+        if ($addressKeys !== []) {
+            $moment = self::stamp($this->now());
+            foreach ($this->standing(self::IN_SET, [$moment, self::keyArray($listKeys), self::keyArray($addressKeys)], $moment) as $row) {
+                $on[(int) $row->mailing_list_id][(int) $row->message_address_id] = true;
+            }
+        }
+        $kept = [];
+        foreach ($addressesByList as $listKey => $addresses) {
+            $kept[$listKey] = array_values(array_filter(self::keysOf($addresses), static fn (int $key): bool => isset($on[$listKey][$key])));
         }
 
-        return array_values(array_filter($keys, static fn (int $key): bool => isset($on[$key])));
+        return $kept;
+    }
+
+    /**
+     * How many addresses each of some subscribed lists is sent to now, by the rule {@see subscribedAt()}
+     * asks, an address on the do-not-send list left out, as {@see MailingListRecipients::of()} leaves it
+     * out: one grouped count, in one statement however many lists are asked. A retired list is sent to
+     * nobody.
+     *
+     * @param  list<MailingList>  $lists  Subscribed lists.
+     * @return array<int, int> By each list's row key; every list asked is there.
+     */
+    public function sentCounts(array $lists): array
+    {
+        $counts = [];
+        $asked = [];
+        foreach ($lists as $list) {
+            $counts[$list->id] = 0;
+            if ($list->retired_at === null) {
+                $asked[] = $list->id;
+            }
+        }
+        if ($asked === []) {
+            return $counts;
+        }
+        $moment = self::stamp($this->now());
+        $standing = str_replace(
+            ':universe',
+            str_replace([':lists', ':among'], [implode(', ', array_fill(0, count($asked), '?')), ''], self::SUBSCRIBERS),
+            self::STANDING_AT,
+        );
+        $sql = str_replace(':standing', $standing, self::SENT_COUNTS);
+        foreach ($this->connections->connection()->select($sql, [...$asked, $moment, $moment]) as $row) {
+            /** @var object{mailing_list_id: int|string, size: int|string} $row */
+            $counts[(int) $row->mailing_list_id] = (int) $row->size;
+        }
+
+        return $counts;
     }
 
     /**

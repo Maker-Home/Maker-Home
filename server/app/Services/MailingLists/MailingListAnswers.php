@@ -56,8 +56,9 @@ final readonly class MailingListAnswers
         }
         $sets = array_values(array_filter(array_map(static fn (MailingList $list): ?PeopleSetChoice => $list->peopleSet(), $lists)));
         $names = $this->sets->recordNames($sets);
+        $sizes = $this->recipients->sizes($lists);
 
-        return array_map(function (MailingList $list) use ($names): MailingListView {
+        return array_map(static function (MailingList $list) use ($names, $sizes): MailingListView {
             $set = $list->peopleSet();
 
             return new MailingListView(
@@ -69,7 +70,7 @@ final readonly class MailingListAnswers
                 $set === null ? null : new MailingListSet($set->key, PeopleSetRecord::of($set, $names)),
                 $list->open_to_public,
                 $list->in_charge,
-                $this->recipients->size($list),
+                $sizes[$list->id],
                 $list->created_at,
                 $list->retired_at,
             );

@@ -37,14 +37,18 @@ use Symfony\Component\HttpFoundation\Response;
  * counted the same; a steward who writes a document the list does not give them reads its place outside the list.
  * An unknown document is not found, and a field the list does not take as a filter is refused.
  *
- * Each test's documents are titled to come first in the list, so a walk from its start reaches them at once,
- * whatever else the shared database holds. The walk of the list for every type of caller takes seconds, so it is
+ * Each test's documents are titled to come first in the list, before every document on record, those this class's
+ * other tests left among them, so a walk from its start reaches them at once and passes nothing else, whatever
+ * the shared database holds. The walk of the list for every type of caller takes seconds, so it is
  * in the group slow, which the default run leaves out and a landing runs.
  */
 final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
 {
-    /** The start of the titles of this test's own documents: it sorts before any title the other tests leave. */
+    /** The start of the titles of this test's own documents: it sorts before any title the other classes leave. */
     private const string FIRST = '00000000000000000000000000000000';
+
+    /** A number past every moment in microseconds, which a prefix counts down from, so a later prefix sorts first. */
+    private const int COUNTDOWN = 9_000_000_000_000_000_000;
 
     public function test_the_documents_on_either_side_are_those_beside_it_on_the_lists_own_pages(): void
     {
@@ -389,11 +393,12 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
     }
 
     /**
-     * The start of this test's titles: it sorts first, and is the test's own.
+     * The start of this test's titles, its own: it sorts first, before every prefix made before it, since its
+     * number of a fixed width counts down with the real time, which travel in a test does not move.
      */
     private function prefix(): string
     {
-        return self::FIRST.' '.bin2hex(random_bytes(4));
+        return self::FIRST.' '.sprintf('%019d', self::COUNTDOWN - (int) (microtime(true) * 1_000_000)).bin2hex(random_bytes(2));
     }
 
     /**

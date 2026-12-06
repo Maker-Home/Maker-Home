@@ -108,8 +108,10 @@ final class RecipientsTest extends MailingListsTestCase
         $this->assertNull($recipients->addressOf($unknown), 'An address the person typed and never confirmed is nobody\'s known address.');
         $this->assertSame([$subscribed->address], $this->addressesOf($recipients->of([$newsletter])));
         $this->assertSame(1, $recipients->size($newsletter));
+        $this->assertSame([$newsletter->id => 1, $good->id => count($sent)], $recipients->sizes([$good, $newsletter]), 'A page\'s sizes count each list as its recipients are, the do-not-send list left out.');
 
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(MailingListBook::class)->change($newsletter, new MailingListChange(retire: true)));
         $this->assertSame([], $recipients->of([$newsletter]));
+        $this->assertSame(0, $recipients->size($newsletter->refresh()));
     }
 }

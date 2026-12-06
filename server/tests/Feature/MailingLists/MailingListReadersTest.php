@@ -27,7 +27,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * in charge of included, each whole; a token its owner narrowed is, only where its choice gives the messages area. Anyone else, a caller with no credential, a member, an admin whose role's
  * powers are not live, a link's token and a key without either permission, is given the lists that take a
  * sign-up and of each only its name, what it is for and that it takes one. The filter keeps what it says, the
- * order holds across a cursor, the list costs the same however many lists it holds but for each list's size,
+ * order holds across a cursor, the list costs the same however many lists it holds, each list's size with it,
  * which a caller who reads every list alone is given, and the sign-up is asked under the one list, with the old
  * paths found nowhere.
  *
@@ -39,11 +39,8 @@ final class MailingListReadersTest extends MailingListsTestCase
     /** The statements one call of the list costs a caller who does not read every list, whatever the lists number. */
     private const int LIST_STATEMENTS = 2;
 
-    /** The statements one call of the list costs a caller who reads every list, besides each list's size. */
-    private const int LIST_STATEMENTS_FOR_EVERY = 17;
-
-    /** The statements each list's size costs a caller who reads every list. */
-    private const int SIZE_STATEMENTS = 3;
+    /** The statements one call of the list costs a caller who reads every list, the subscribed lists' sizes in one of them. */
+    private const int LIST_STATEMENTS_FOR_EVERY = 18;
 
     /** The fields every caller is given of a list. */
     private const array FOR_EVERYONE = ['id', 'name', 'description', 'takesSignUps'];
@@ -153,11 +150,7 @@ final class MailingListReadersTest extends MailingListsTestCase
         $manyForEvery = $this->statementsOf(fn (): TestResponse => $call($holder, 30));
 
         $this->assertSame([self::LIST_STATEMENTS, self::LIST_STATEMENTS], [$fewForVisitor, $manyForVisitor], 'A visitor\'s list.');
-        $this->assertSame(
-            [self::LIST_STATEMENTS_FOR_EVERY + 3 * self::SIZE_STATEMENTS, self::LIST_STATEMENTS_FOR_EVERY + 30 * self::SIZE_STATEMENTS],
-            [$fewForEvery, $manyForEvery],
-            'The list of every list costs the same but for each list\'s size.',
-        );
+        $this->assertSame([self::LIST_STATEMENTS_FOR_EVERY, self::LIST_STATEMENTS_FOR_EVERY], [$fewForEvery, $manyForEvery], 'The list of every list costs the same, the sizes with it.');
     }
 
     public function test_the_sign_up_is_asked_under_the_one_list_and_the_old_paths_are_found_nowhere(): void
