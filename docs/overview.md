@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 317 of 369. Partly built: 16. Not started: 36.
+In the whole section, built: 328 of 378. Partly built: 13. Not started: 37.
 
 ### Members and plans
 Built: 30 of 33.
@@ -327,7 +327,7 @@ Built: 24 of 28.
 | What an instructor teaches is part of the Classes page, and there is no Teaching page or menu entry: the classes and courses they teach, what needs a teacher, their applications and their pay. An instructor sees what they teach first, and a member who teaches nothing the courses to come to | Launch | Asked | POR-8, POR-12 | ✓ |
 | A visitor reads Classes too, a public page beside the calendar: every course the hackerspace teaches, grouped by category A to Z, each with its picture, who can come, its next class or that none is scheduled, and both prices. A course for members shows its name and picture alone, marked Members. A view keeps the courses with a class coming, a search finds one by name, and a chip keeps one group. A course opens a page of its own, with its coming classes and a way to request a date. The courses looking for an instructor stand in a fold at the end, with Interested in teaching. Anyone signed in, a member or not, sees their own Classes page with everything on it | Launch | Asked | POR-8, EVT-17, EVT-41 | ✓ |
 | Profile, agreements, notification choices. One email, with an optional separate address for messages. A profile photo is chosen from a file or taken with the device's camera, a phone's or a webcam. A person opens and reads each agreement they signed, from their profile: the text of the version they signed, and when. The profile shows the certifications the member holds and when each ends | Launch | Asked | POR-9, MEM-13 | ✓ |
-| A person who gave no photo is shown by their Gravatar, which the server looks up by a hash of their email address and serves itself. On by default: a person switches it off for themselves, and the organization for everyone | Launch | Asked | MEM-13 |✓ |
+| A person who gave no photo is shown by their Gravatar, which the server looks up by a hash of their email address and serves itself. On by default: a person switches it off for themselves, and the organization for everyone | Launch | Asked | MEM-13 | ✓ |
 | Two photos of a person: the private photo, which the organization takes in person, which the person cannot delete and which only the person, admins and the instructors who see the person through a course see, and one the person gives and may remove, which members see. On the admin pages a person's photo stands beside their name wherever the name stands as the person, in a row, a fact or a card head | Launch | Asked | MEM-13 | ✓ |
 | The roster shows each person's photo to the instructor, and a class's page shows its instructors' photos to a person signing up | Launch | Asked | POR-12, EVT-11 | ✓ |
 | An instructor schedules a class of a course they teach, from the member's side of the site | Launch | Asked | EVT-11, POR-12 | ✓ |
@@ -337,7 +337,7 @@ Built: 24 of 28.
 | Documents: a page, an agreement, a procedure and a handout are one thing, kept in versions, each saying who may read it, where it is shown and whether it must be accepted. A course and a certification carry documents: some a person keeps and finds again with their certifications, and some they must agree to before taking the course. A document can be just a link. An instructor adds links to a class they teach, for the people registered; a course's documents are the admins' alone. A document's text is Markdown, written in an editor that shows it as it will read, with a switch to the source | Launch | Asked | CNT-7 | ✓ |
 | Accessible, to the WCAG 2.1 AA standard | Launch | Safe | POR-11 | Part: an automated check in the browser tests; no review by a person |
 | A signed-in person chooses the website's theme: Light, Dark, or Auto, which follows their device. Dark by default. The choice follows them wherever they sign in. Pages for nobody signed in, the server's own included, are light and offer no theme control | Launch | Asked | `design.md` section 5.4 | ✓ |
-| The organization's logo, uploaded on the Settings page and shown beside the organization's name in every page's header, and on the sign-in pages | Launch | Asked | OPS-9 |✓ |
+| The organization's logo, uploaded on the Settings page and shown beside the organization's name in every page's header, and on the sign-in pages | Launch | Asked | OPS-9 | ✓ |
 | A link to the source code on every page of the website, the public pages and the admin screens included. The address it leads to is a setting | Launch | Asked | POR-17, D181 | ✓ |
 | Tool board: free, in use, out of service | Next | Useful | POR-10 | |
 | Notification list and push notifications | Next | Useful | POR-13 | |
