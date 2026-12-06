@@ -42,9 +42,9 @@
       orientation is still to do (admin.people.gettingStartedCard), then the memberships, the agreements and
       the recurring items, one under another.
     - Billing: the account refused is drawn in the section in the server's words; otherwise its cards
-      (admin.money.billing.payer), with the saved card in the side column (admin.money.billing.payerSummary).
+      (admin.money.billing.payer), with the saved card under it (admin.money.billing.payerSummary).
     - Access: the Certifications and Access cards cards, with the Badge card and the Scans card, the way to
-      the person's scans at doors and machines, in the side column.
+      the person's scans at doors and machines, under them, since the At a glance column already stands beside the tabs.
     - Events (the id registrations): the Registrations card, with the No-shows card in the side column.
     - Messages: the Messages card, with the Channels card in the side column.
     - Details: the form (admin.people.detailsSection), with the Photo and Private photo cards beside it.
@@ -197,9 +197,7 @@
                 <div id="billedList" data-mh-part hidden></div>
             @else
                 @include('admin.money.billing.payer')
-                <x-slot:side>
-                    @include('admin.money.billing.payerSummary')
-                </x-slot:side>
+                @include('admin.money.billing.payerSummary')
             @endif
         </x-record-section>
 
@@ -212,12 +210,10 @@
             @else
                 @include('admin.certifications.personCard', ['holdings' => $certifications, 'personId' => $person->id, 'mayGrant' => $mayGrant, 'mayRevoke' => $mayRevoke, 'zone' => $zone])
                 @include('admin.people.accessCardsCard')
-                <x-slot:side>
-                    @include('admin.people.badgeCard')
-                    <x-card title="Scans" id="personScansTitle" testid="scans">
-                        <x-button :href="route('admin.accessRecords', ['personId' => $person->id, 'action' => \App\ApiClient\AccessAction::Start->value])" testid="scansLink" operation="listAccessRecords">Scans at doors and machines</x-button>
-                    </x-card>
-                </x-slot:side>
+                @include('admin.people.badgeCard')
+                <x-card title="Scans" id="personScansTitle" testid="scans">
+                    <x-button :href="route('admin.accessRecords', ['personId' => $person->id, 'action' => \App\ApiClient\AccessAction::Start->value])" testid="scansLink" operation="listAccessRecords">Scans at doors and machines</x-button>
+                </x-card>
             @endif
         </x-record-section>
 
