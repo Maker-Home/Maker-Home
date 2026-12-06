@@ -102,6 +102,18 @@ final class TestDealerTest extends TestCase
         $this->assertSame(0, preg_match($mixed, 'Tests\Feature\WalkTest::test_one'));
     }
 
+    public function test_a_class_with_one_slow_method_is_not_slow_and_is_dealt_as_one_unit(): void
+    {
+        $source = "<?php\n\nfinal class MarkedTest\n{\n    #[Group('slow')]\n    public function test_one(): void {}\n\n    public function test_two(): void {}\n}\n";
+        $tests = ['tests/Feature/MarkedTest.php' => ['Tests\Feature\MarkedTest::test_one', 'Tests\Feature\MarkedTest::test_two']];
+
+        $runs = TestDealer::deal($tests, TestTimings::none(), 4, array_filter(['tests/Feature/MarkedTest.php' => TestDealer::testsRunAlone($source)]));
+
+        $this->assertFalse(TestDealer::isSlow($source));
+        $this->assertTrue(TestDealer::isSlow("<?php\n\n#[Group('slow')]\nfinal class WalkTest\n{\n}\n"));
+        $this->assertSame([['tests/Feature/MarkedTest.php']], $runs);
+    }
+
     public function test_a_later_runs_times_are_laid_over_the_record_and_it_is_written_as_a_junit_log(): void
     {
         $record = TestTimings::fromJunit($this->junit(['Tests\Feature\ATest' => ['test_one' => 1.0, 'test_two' => 2.0]]))

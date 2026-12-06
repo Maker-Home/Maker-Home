@@ -16,8 +16,11 @@ namespace App\Console\Front;
  */
 final readonly class TestDealer
 {
-    /** The mark of a class in the group `slow`, as its file carries it. */
+    /** The mark of a class in the group `slow`, as its file carries it above the class. */
     private const string SLOW = "#[Group('slow')]";
+
+    /** The line that declares a test class. */
+    private const string DECLARATION = '/^\s*(?:(?:final|abstract|readonly)\s+)*class\s+\w+/m';
 
     /**
      * Deal the classes out.
@@ -72,13 +75,18 @@ final readonly class TestDealer
     }
 
     /**
-     * Whether a test class is in the group `slow`.
+     * Whether a test class is in the group `slow`: its own mark, above its declaration. A test method marked
+     * slow leaves its class out of the group, and the class is run, and dealt, whole.
      *
      * @param  string  $source  The class's file, as written.
      */
     public static function isSlow(string $source): bool
     {
-        return str_contains($source, self::SLOW);
+        if (preg_match(self::DECLARATION, $source, $declaration, PREG_OFFSET_CAPTURE) !== 1) {
+            return false;
+        }
+
+        return str_contains(substr($source, 0, $declaration[0][1]), self::SLOW);
     }
 
     /**

@@ -34,6 +34,7 @@ use App\Services\Integrations\PluginStores;
 use App\Services\Payments\PaymentMethods;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\Settings\SettingsStore;
+use App\Services\Settings\StoredSettings;
 use App\Support\AccessCards\AccessCardNumber;
 use App\Support\ActedBy;
 use App\Support\Api\IdempotencyClaim;
@@ -147,9 +148,13 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
                 $files = $this->app->make(SettingDeclarations::class)->find(FilesSettings::PLUGIN);
                 $this->assertInstanceOf(SettingDeclaration::class, $files);
                 $this->assertInstanceOf(SettingView::class, $this->app->make(SettingsStore::class)->set($files, $storage->id->value));
+                // The process read its settings once, before this one was set, as a request does; the file is kept as the next request would keep it, so the
+                // storage plugin named is the one chosen whatever other storage plugins earlier classes of the run left in use.
+                $this->app->make(StoredSettings::class)->refresh();
                 // The saved method first: its lock comes before the file's hold of its owner, the ledger's one order.
                 $this->assertInstanceOf(PaymentMethod::class, $this->app->make(PaymentMethods::class)->save($owner, $payments, new PaymentSavedMethod('fake-pm-succeeded-census', PaymentMethodType::Card)));
-                $this->assertInstanceOf(StoredFile::class, $this->app->make(StoredFiles::class)->keep($purpose->key, $owner, $this->text('census')));
+                $kept = $this->app->make(StoredFiles::class)->keep($purpose->key, $owner, $this->text('census'));
+                $this->assertInstanceOf(StoredFile::class, $kept, $kept instanceof StoredFile ? '' : $kept->message);
                 $this->app->make(PaymentMethods::class)->orderRemovalOfToken($payments, new PaymentSavedMethod('fake-pm-succeeded-census-refused', PaymentMethodType::Card));
                 $checkouts = $this->app->make(CheckoutFixture::class);
                 $saving = $checkouts->methodCheckout($owner, $payments, CheckoutMethodSaving::Replace);
