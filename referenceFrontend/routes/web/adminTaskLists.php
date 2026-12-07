@@ -29,7 +29,7 @@ Route::prefix('admin/taskLists')->middleware(RequireSignIn::ALIAS)->name('admin.
     Route::get('/{taskListKey}', ShowTaskList::class)->name('show');
     Route::get('/{taskListKey}/settings', ShowTaskListSettings::class)->name('settings');
     Route::post('/{taskListKey}/settings', ChangeTaskList::class)->name('change');
-    Route::get('/{taskListKey}/tasks/{taskId}/assignee', FindTaskAssignee::class)->name('findAssignee');
+    Route::match(['GET', 'POST'], '/{taskListKey}/tasks/{taskId}/assignee/find', FindTaskAssignee::class)->name('findAssignee');
     Route::post('/{taskListKey}/tasks/{taskId}/assignee', SetTaskAssignee::class)->name('assign');
     Route::post('/{taskListKey}/tasks/{taskId}/unassign', ClearTaskAssignee::class)->name('unassign');
     Route::post('/{taskListKey}/tasks/{taskId}/resolve', ResolveTask::class)->name('resolve');

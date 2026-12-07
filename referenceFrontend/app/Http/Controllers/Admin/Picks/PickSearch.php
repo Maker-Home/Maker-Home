@@ -12,6 +12,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Kit\NoPermission;
 use App\Support\Kit\Pills;
+use App\Support\Search\TypedWords;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -19,8 +20,9 @@ use Illuminate\Http\Response;
 /**
  * The one page of a search a line of pills adds from (<x-pills-field>, docs/codingStandards.md, Pages;
  * resources/views/admin/picks/search.blade.php): up to {@see MOST} things of a set whose name holds the
- * words searched for ({@see Pills::FIND}), each with its type's words where the set has several. With
- * script public/assets/pillsField.js reads its results into the panel under the line. With script off it
+ * words searched for (the field `search`, of the address or of a POST's body), each with its type's
+ * words where the set has several. With script the line's combobox (<x-combobox picks="many">) asks it
+ * by POST and reads its rows into the list under the line. With script off it
  * is a page of its own, opened by the line's add control with the form's typing kept
  * (App\Services\Admin\FormOutcome::rowsChanged()): it keeps that typing for one more page while the
  * person searches, and each result leads back to the form with the thing added ({@see AddPick}), Cancel
@@ -48,7 +50,7 @@ final readonly class PickSearch
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the words searched for in its query.
+     * @param  Request  $request  The request, with the words searched for in its query or its body.
      * @param  string  $title  The page's title ("Add a certification").
      * @param  list<string>  $operations  The list calls the search makes, each of which the person must be allowed.
      * @param  \Closure(string): (list<array{id: string, name: string, type: ?string}>|Refusal)  $find  The things whose name holds the words, empty words for any, at most {@see MOST}.
@@ -57,15 +59,16 @@ final readonly class PickSearch
     public function page(Request $request, string $title, array $operations, \Closure $find, string $operation): Response
     {
         $this->access->token();
-        $words = FormInput::query($request, Pills::FIND) ?? '';
+        $words = TypedWords::sent($request)->text;
         $line = FormInput::query($request, Pills::FOR);
         $back = $this->outcome->pillSearchBack($request, $line);
         $allowed = array_filter($operations, fn (string $one): bool => ! $this->access->mayCall($one)) === [];
-        $found = $allowed ? $find(trim($words)) : [];
+        $found = $allowed ? $find($words) : [];
         $refusal = $found instanceof Refusal ? $this->refusals->forPerson($found, $operation) : null;
 
         return new Response($this->views->make('admin.picks.search', [
             'title' => $title,
+            'source' => $request->route()?->getName(),
             'words' => $words,
             'line' => $back === null ? null : $line,
             'back' => $back,

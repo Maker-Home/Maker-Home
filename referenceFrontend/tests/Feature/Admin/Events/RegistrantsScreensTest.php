@@ -176,7 +176,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowEvent::REGISTRATIONS))->assertOk()->getContent();
 
-        $search->assertSee('data-mh-modal-body data-mh-modal-stays', false)->assertSee('data-mh-modal data-mh-page data-testid="personFound"', false);
+        $search->assertSee('data-mh-modal-body data-mh-modal-stays', false)->assertSee('data-mh-modal data-mh-page data-mh-combobox-act data-testid="registerPerson"', false);
         $this->assertStringContainsString('Found Person', InPlace::part($html, 'registrantsList'));
         $this->assertStringNotContainsString('data-testid="done"', $html);
     }

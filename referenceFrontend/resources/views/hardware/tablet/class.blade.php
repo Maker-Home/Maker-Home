@@ -14,12 +14,15 @@
     "Scan your badge or pass" (#tabletScan): the scan panel with the camera's view, drawn hidden for
     public/assets/portal/scan.js to show where the browser can open a camera, and the scan's form
     (#scanForm), whose one field a desk scanner types into, and which the camera's code is put into too.
-    The field is always drawn empty: the code is kept nowhere. "Or type your name" (#tabletSearch): one
-    field, whose form public/assets/hardware/tablet.js sends as the person types, asking parts.js to
-    redraw the matches and the answer from it, and the matches under it ($matches, #tabletMatches):
-    nothing where fewer than three letters were typed, each match a large button with the name alone, or
-    that no one registered has that name, or the server's refusal. The matches are drawn empty by
-    parts.js MATCHES_SECONDS after their last drawing (data-mh-good-for and its empty template).
+    The field is always drawn empty: the code is kept nowhere. "Or type your name" (#tabletSearch): the
+    kit's combobox (<x-combobox>) in its large size, which asks this page by POST from the third letter as
+    the person types and shows the matches in its list, and with script off sends the name by POST, so it
+    is in no address either way; public/assets/hardware/tablet.js empties it 30 seconds after the last key
+    and clears the answer at the first. The matches ($matches, #tabletMatches), the rows the combobox
+    reads and, with script off, the matches under the box: nothing where fewer than three letters were
+    typed, each match a large button with the name alone, or that no one registered has that name, or the
+    server's refusal. The matches are drawn empty by parts.js MATCHES_SECONDS after their last drawing
+    (data-mh-good-for and its empty template).
 
     A check-in, by a scan or by a name, redraws the answer, the scan panel, and the name's field and its
     matches, emptied (ShowTabletClass::ANSWERED).
@@ -78,25 +81,24 @@
         </div>
 
         <div id="tabletSearch" data-mh-part>
-            <form method="post" action="{{ $searchAction }}" id="tabletSearchForm" role="search" data-mh-target="tabletMatches" data-mh-tablet-search data-testid="tabletSearchForm">
-                @csrf
-                <h2 class="h3 mb-2"><label for="tabletName">{{ TabletWords::TYPE }}</label></h2>
-                <input class="form-control form-control-lg" type="text" id="tabletName" name="{{ ShowTabletClass::NAME_FIELD }}" value="" maxlength="{{ ShowTabletClass::LONGEST_NAME }}" autocomplete="off" spellcheck="false">
-            </form>
+            <h2 class="h3 mb-2" aria-hidden="true">{{ TabletWords::TYPE }}</h2>
+            <x-combobox :source="route('hardware.tablet.search', ['eventId' => $eventId])" :label="TabletWords::TYPE" hide-label method="post" :fewest="ShowTabletClass::FEWEST_LETTERS" large id="tablet" data-mh-target="tabletMatches" data-testid="tabletSearchForm" />
         </div>
         <div id="tabletMatches" class="mt-3" data-mh-part data-mh-good-for="{{ ShowTabletClass::MATCHES_SECONDS }}" aria-live="polite" data-testid="tabletMatches">
             @if ($matches instanceof ShownRefusal)
-                <x-refusal :refusal="$matches" />
-            @elseif ($matches === [])
-                <p class="h3" data-testid="tabletNoMatch">{{ TabletWords::NO_MATCH }}</p>
+                <x-combobox.rows :refusal="$matches" />
             @elseif (is_array($matches))
-                @foreach ($matches as $match)
-                    <form method="post" action="{{ $match['action'] }}" class="mb-2" data-mh-target="{{ \App\Http\Controllers\Hardware\Tablet\ShowTabletClass::ANSWERED }}" data-testid="tabletMatch">
-                        @csrf
-                        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $match['key'] }}">
-                        <x-button class="btn-lg w-100" id="tabletMatch-{{ $match['id'] }}">{{ $match['name'] }}</x-button>
-                    </form>
-                @endforeach
+                <x-combobox.rows :none="TabletWords::NO_MATCH">
+                    @foreach ($matches as $match)
+                        <x-combobox.row :id="$match['id']" :name="$match['name']" :named="false" testid="tabletMatch">
+                            <form method="post" action="{{ $match['action'] }}" data-mh-target="{{ \App\Http\Controllers\Hardware\Tablet\ShowTabletClass::ANSWERED }}">
+                                @csrf
+                                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $match['key'] }}">
+                                <x-button class="btn-lg w-100" id="tabletMatch-{{ $match['id'] }}">{{ $match['name'] }}</x-button>
+                            </form>
+                        </x-combobox.row>
+                    @endforeach
+                </x-combobox.rows>
             @endif
         </div>
         <template data-mh-stale-for="tabletMatches"></template>

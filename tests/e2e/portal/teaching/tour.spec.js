@@ -36,7 +36,7 @@ async function signInTeaching(page, request) {
     const night = await runFixture(request, 'adminEventsScreens', 'openNight');
     const nightPath = `/admin/events/${night.event.publicId}`;
     const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: nightPath });
-    await openPage(page, `${nightPath}/instructors/new?find=${encodeURIComponent(admin.address)}`);
+    await openPage(page, `${nightPath}/instructors/new?search=${encodeURIComponent(admin.address)}`);
     await page.getByTestId('addThisInstructor').first().click();
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Instructor added.');
     return `/portal/teaching/${night.event.publicId}`;

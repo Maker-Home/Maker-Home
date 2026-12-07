@@ -20,11 +20,11 @@ final class PickSearchesTest extends AdminScreenTestCase
         $this->signInHolding([PermissionKey::CertificationsCertificationView->value]);
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter'), self::certification('old', 'Old laser', A::MOMENT)]));
 
-        $html = (string) $this->get('/admin/picks/certifications?q=laser')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/picks/certifications?search=laser')->assertOk()->getContent();
 
         $this->assertSame('laser', $this->api->callsTo('GET', '/api/v1/certifications')[0]['query']['search'] ?? null);
         $this->assertArrayNotHasKey('retired', $this->api->callsTo('GET', '/api/v1/certifications')[0]['query'], 'The picker asks the list as the API gives it by default, the retired ones left out.');
-        $this->assertStringContainsString('data-mh-pick data-id="'.A::id('laser').'" data-name="Laser cutter" data-type=""', $html);
+        $this->assertMatchesRegularExpression('#data-mh-combobox-option data-id="'.A::id('laser').'" data-name="Laser cutter"\s+data-testid="pickResult"#', $html);
         $this->assertStringNotContainsString('Old laser', $html);
         $this->assertStringContainsString('href="http://localhost/admin/picks/add?id='.A::id('laser').'&amp;name=Laser%20cutter"', $html);
     }
@@ -33,7 +33,7 @@ final class PickSearchesTest extends AdminScreenTestCase
     {
         $this->signInHolding([PermissionKey::EventsCourseView->value]);
 
-        $this->get('/admin/picks/certifications?q=laser')->assertOk()->assertSee('data-testid="pickNoPermission">'.NoPermission::WORDS, false);
+        $this->get('/admin/picks/certifications?search=laser')->assertOk()->assertSee('<div class="form-hint" id="pickFind-hint">'.NoPermission::WORDS.'</div>', false);
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/certifications'));
     }
@@ -43,7 +43,7 @@ final class PickSearchesTest extends AdminScreenTestCase
         $this->signInHolding([PermissionKey::EventsCourseView->value]);
         $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([['id' => A::id('wood'), 'etag' => '"r29e41192719c6c5380eaa09518bf1645"', 'name' => 'Woodworking'], ['id' => A::id('sewing'), 'etag' => '"rdffc9dc176fdf5ebf3ff9ecbefcc112b"', 'name' => 'Sewing']]));
 
-        $html = (string) $this->get('/admin/picks/categories?q=WOOD')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/picks/categories?search=WOOD')->assertOk()->getContent();
 
         $this->assertStringContainsString('data-name="Woodworking"', $html);
         $this->assertStringNotContainsString('Sewing', $html);
@@ -55,7 +55,7 @@ final class PickSearchesTest extends AdminScreenTestCase
         $signing = ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false];
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::document('rules', 'Shop rules', $signing), self::document('consent', 'Laser consent', $signing), self::document('gone', 'Old rules', $signing, A::MOMENT)]));
 
-        $html = (string) $this->get('/admin/picks/agreements?q=rules')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/picks/agreements?search=rules')->assertOk()->getContent();
 
         $this->assertSame('true', $this->api->callsTo('GET', '/api/v1/documents')[0]['query']['signing'] ?? null, 'Only the documents that sign are asked for.');
         $this->assertStringContainsString('data-name="Shop rules"', $html);
@@ -69,9 +69,9 @@ final class PickSearchesTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('shop', 'Wood shop'), PlaceScreensTest::area('office', 'Office')]));
         $this->api->answer('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('saw', 'Shop saw')]));
 
-        $html = (string) $this->get('/admin/picks/places?q=shop')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/picks/places?search=shop')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-name="Shop saw" data-type="Tool".*data-name="Wood shop" data-type="Area"#s', $html, 'By name, each saying what it is.');
+        $this->assertMatchesRegularExpression('#data-name="Shop saw"\s+data-type="Tool".*data-name="Wood shop"\s+data-type="Area"#s', $html, 'By name, each saying what it is.');
         $this->assertStringNotContainsString('Office', $html);
     }
 
@@ -79,7 +79,7 @@ final class PickSearchesTest extends AdminScreenTestCase
     {
         $this->signInHolding([PermissionKey::AccessAreaView->value]);
 
-        $this->get('/admin/picks/places?q=shop')->assertOk()->assertSee(NoPermission::WORDS);
+        $this->get('/admin/picks/places?search=shop')->assertOk()->assertSee(NoPermission::WORDS);
 
         $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/areas'), ...$this->api->callsTo('GET', '/api/v1/tools')]);
     }

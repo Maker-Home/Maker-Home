@@ -174,7 +174,7 @@ test('at 360 pixels an admin names an instructor of an open night, found by thei
     await expect(card).toContainText('No instructors yet');
     await card.getByRole('link', { name: 'Add an instructor' }).click();
     await expect(page).toHaveURL(new RegExp(`${nightPath}/instructors/new$`));
-    await openPage(page, `${nightPath}/instructors/new?find=${encodeURIComponent(admin.address)}`);
+    await openPage(page, `${nightPath}/instructors/new?search=${encodeURIComponent(admin.address)}`);
     await page.getByTestId('addThisInstructor').first().click();
 
     await expect(page).toHaveURL(new RegExp(`${nightPath}$`));

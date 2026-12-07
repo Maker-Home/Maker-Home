@@ -95,7 +95,7 @@ final class CheckInTabletTest extends TestCase
         $this->assertSame(ShowTabletClass::ANSWERED, $document->getElementById('scanForm')?->getAttribute('data-mh-target'));
         $this->assertSame('', $document->querySelector('#scanForm input[name="credential"]')?->getAttribute('value'));
         $this->assertTrue((bool) $document->getElementById('scanPanel')?->hasAttribute('hidden'), 'The camera is drawn hidden, for the script to show.');
-        $this->assertSame(self::screen(), $document->getElementById('tabletSearchForm')?->getAttribute('action'));
+        $this->assertSame(self::screen(), $document->querySelector('#tabletSearch form[method="post"]')?->getAttribute('action'));
         $this->assertSame('', trim((string) $document->getElementById(ShowTabletClass::MATCHES)?->textContent));
         self::assertKiosk($page, [self::screen().'/agreements']);
         $page->assertHeader('Cache-Control', 'no-store, private');
@@ -138,7 +138,7 @@ final class CheckInTabletTest extends TestCase
         foreach (['A', 'Am', 'a - m', ' -- '] as $typed) {
             $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
 
-            $matches = InPlace::part((string) $this->post(self::screen(), ['name' => $typed])->assertOk()->getContent(), ShowTabletClass::MATCHES);
+            $matches = InPlace::part((string) $this->post(self::screen(), ['search' => $typed])->assertOk()->getContent(), ShowTabletClass::MATCHES);
 
             $this->assertSame('', trim(strip_tags($matches)), "{$typed} draws nothing.");
         }
@@ -150,7 +150,7 @@ final class CheckInTabletTest extends TestCase
         $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
         $this->api->answer('GET', self::path('registrationSearch'), 200, ['items' => [['etag' => '"r53569698c1ac2aa87b7b3e69d6aee7f7"', 'registrationId' => A::id('amy'), 'name' => 'Amy Arrived'], ['etag' => '"rb0bb8c44d0873ea0f7bb10a4eafbdc6f"', 'registrationId' => A::id('arlo'), 'name' => 'Arlo Arrives']]]);
 
-        $page = $this->post(self::screen(), ['name' => ' '.self::TYPED.' '])->assertOk();
+        $page = $this->post(self::screen(), ['search' => ' '.self::TYPED.' '])->assertOk();
 
         $this->assertSame(['name' => self::TYPED], $this->api->callsTo('GET', self::path('registrationSearch'))[0]['query'], 'What was typed is sent trimmed, in the call alone.');
         $document = self::document($page);
@@ -162,7 +162,7 @@ final class CheckInTabletTest extends TestCase
         $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', (string) $forms[0]->querySelector('input[name="idempotencyKey"]')?->getAttribute('value'));
         $this->assertNotSame($forms[0]->querySelector('input[name="idempotencyKey"]')?->getAttribute('value'), $forms[1]->querySelector('input[name="idempotencyKey"]')?->getAttribute('value'), 'Each press carries its own key.');
         $this->assertStringContainsString('btn-lg', (string) $forms[0]->querySelector('button')?->getAttribute('class'));
-        $this->assertSame('', $document->querySelector('#tabletSearchForm input[name="name"]')?->getAttribute('value'), 'The field is not drawn back with what was typed.');
+        $this->assertSame('', $document->querySelector('#tabletSearch input[name="search"]')?->getAttribute('value'), 'The field is not drawn back with what was typed.');
         $this->assertStringNotContainsString(self::TYPED, (string) $page->getContent());
     }
 
@@ -171,7 +171,7 @@ final class CheckInTabletTest extends TestCase
         $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
         $this->api->answer('GET', self::path('registrationSearch'), 200, ['items' => []]);
 
-        $matches = InPlace::part((string) $this->post(self::screen(), ['name' => self::TYPED])->assertOk()->getContent(), ShowTabletClass::MATCHES);
+        $matches = InPlace::part((string) $this->post(self::screen(), ['search' => self::TYPED])->assertOk()->getContent(), ShowTabletClass::MATCHES);
 
         $this->assertStringContainsString(TabletWords::NO_MATCH, $matches);
     }
@@ -277,7 +277,7 @@ final class CheckInTabletTest extends TestCase
         $this->post(self::screen().'/scan', ['credential' => self::CODE])->assertRedirect(self::screen());
         $this->assertSame('15', self::document($this->get(self::screen())->assertOk())->getElementById(ShowTabletClass::ANSWER)?->getAttribute('data-mh-good-for'));
         $this->post(self::screen().'/scan', ['credential' => self::CODE])->assertRedirect(self::screen());
-        $answer = InPlace::part((string) $this->post(self::screen(), ['name' => 'A'])->assertOk()->getContent(), ShowTabletClass::ANSWER);
+        $answer = InPlace::part((string) $this->post(self::screen(), ['search' => 'A'])->assertOk()->getContent(), ShowTabletClass::ANSWER);
 
         $this->assertSame('', trim(strip_tags($answer)), 'A search draws the line empty.');
     }
@@ -365,8 +365,8 @@ final class CheckInTabletTest extends TestCase
             $pages[] = $this->post(self::screen().'/scan', ['credential' => self::CODE]);
             $pages[] = $this->get(self::screen());
         }
-        $pages[] = $this->post(self::screen(), ['name' => self::TYPED]);
-        $pages[] = $this->post(self::screen(), ['name' => self::TYPED]);
+        $pages[] = $this->post(self::screen(), ['search' => self::TYPED]);
+        $pages[] = $this->post(self::screen(), ['search' => self::TYPED]);
 
         $this->assertNotSame([], $this->log->entries(), 'The refusals were logged, so the log is searched.');
         $stored = $this->storedEntry();

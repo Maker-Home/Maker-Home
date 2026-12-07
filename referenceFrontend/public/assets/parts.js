@@ -129,13 +129,13 @@
 //
 // It meets public/assets/modal.js by events on the document: a modal whose opener names targets asks
 // for them to be redrawn (mh:redraw), and a confirm box sent from the dialog closes it (mh:modal-close)
-// or hands the dialog's place to a page (mh:modal-go). A page's own script that shows part of another
-// page as a person types (assets/search.js) asks here for it (mh:read), and is handed the element
-// cleaned as a part is. A page's own script that redraws parts of this page as a person types
-// (assets/hardware/tablet.js) asks here too, naming the parts (mh:read with ids): they are drawn as a
-// part reading itself again is, saying nothing and moving no focus, and each starts its life again
-// (data-mh-good-for); a newer ask for the same parts drops the answer to an older one, and so does a
-// press that redrew one of them while the ask was out.
+// or hands the dialog's place to a page (mh:modal-go). The kit's combobox, which shows part of another
+// page as a person types (assets/combobox.js), asks here for it (mh:read), and is handed the element
+// cleaned as a part is. A combobox in the live mode, which redraws parts of this page as a person
+// types, asks here too, naming the parts (mh:read with ids): they are drawn as a part reading itself
+// again is, saying nothing and moving no focus, and each starts its life again (data-mh-good-for); a
+// newer ask for the same parts drops the answer to an older one, and so does a press that redrew one of
+// them while the ask was out.
 //
 // A form marked data-mh-idle-send, in seconds, is sent by itself, as a press on its button would send
 // it, once the page has had nothing typed, pressed, touched or changed for that long, by the browser's
@@ -1625,8 +1625,8 @@
         browse(window.location.href, ids, null, false, null, tab);
     });
 
-    // A page's own script that shows part of another page of the frontend as a person types
-    // (assets/search.js) asks for it here, so this script stays the one that reads an answer as a
+    // The kit's combobox, which shows part of another page of the frontend as a person types
+    // (assets/combobox.js), asks for it here, so this script stays the one that reads an answer as a
     // document: the element is taken from the answer cleaned as a part is, and handed back to be moved in.
     document.addEventListener('mh:read', (event) => {
         const detail = event instanceof CustomEvent && event.detail ? event.detail : null;

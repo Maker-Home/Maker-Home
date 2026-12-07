@@ -40,7 +40,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="access[endsAfterMinutes]" value="15"', $html);
         $this->assertMatchesRegularExpression('#name="access\[instructorFirstAtOutsideDoors\]" value="1" checked#', $html);
         $this->assertMatchesRegularExpression('#data-testid="eventAccessPlaces"\s*>\s*<legend class="form-label">'.EventAccessWords::LINE.'</legend>.*?data-mh-pills-none\s*>None</p>#s', $html, 'No place is set: the line reads None.');
-        $this->assertStringContainsString('data-mh-pills-search="http://localhost/admin/picks/places"', $html);
+        $this->assertStringContainsString('data-mh-combobox-source="http://localhost/admin/picks/places"', $html);
         $this->assertStringContainsString('data-mh-pills-shown="accessPlaces" data-testid="eventAccessWindow"', $html, 'The minutes follow the line.');
         $this->assertStringNotContainsString('name="access[drawn]"', $html, 'A new course carries nothing drawn.');
 

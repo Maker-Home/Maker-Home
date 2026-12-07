@@ -7,8 +7,8 @@ namespace App\Support\Search;
 use App\ApiClient\SearchGroup;
 
 /**
- * The words a person reads for each group of a search: its heading, and the word a line of it carries
- * when the server marks it past. A line says only whether its record is past, so the word is the one
+ * The words a person reads for each group of a search: its heading, the word a line of it carries when
+ * the server marks it past, and the keys line under the header box's list. A line says only whether its record is past, so the word is the one
  * that fits every past record of the group: an event that is over or canceled is "Past", and the server
  * draws "Canceled" in the event's own detail.
  */
@@ -16,6 +16,9 @@ final class SearchGroupWords
 {
     /** The heading of the group the frontend makes from its own menu. */
     public const string GO_TO = 'Go to';
+
+    /** The line under the header box's list that says which keys move and open (<x-search-box>). */
+    public const string KEYS = '↑ ↓ to move · Enter to open · Esc to close';
 
     /**
      * The group's heading.

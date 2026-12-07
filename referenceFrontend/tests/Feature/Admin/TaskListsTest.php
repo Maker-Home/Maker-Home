@@ -149,10 +149,14 @@ final class TaskListsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('third', 'Third Person')]));
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
+        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('third', 'Third Person')]));
         $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/assignee', 422, self::refusal('personDoesNotWorkTaskList', 'That person does not work this list. Choose someone who holds one of its roles.'));
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
 
-        $find = $this->get('/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/assignee?find=Third')->assertOk();
+        $find = $this->get('/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/assignee/find?search=Third')->assertOk();
+        $this->post('/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/assignee/find', ['search' => 'Third'])->assertOk()->assertSee('data-testid="assignThisPerson"', false);
+        $this->assertCount(0, $this->api->callsTo('PUT', self::ITEMS.'/'.self::ITEM.'/assignee'), 'The combobox\'s typing reaches the picker, never the assignment.');
         $this->post('/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/assignee', ['etag' => self::TAG, 'personId' => self::THIRD])->assertStatus(303)->assertRedirect('http://localhost/admin/taskLists/guardianMissing');
         $page = $this->get('/admin/taskLists/guardianMissing')->assertOk();
 

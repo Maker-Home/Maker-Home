@@ -3,10 +3,10 @@
 // answered by a page of three groups that carries the results template's marks; every other request
 // reaches the stage. Groups show under the box after the pause, and nothing from one character. The
 // focus stays in the box: Down and Up move the choice, wrap, and pass from one group to the next; Enter
-// opens the chosen line, or the results page with none chosen; Escape closes the list and empties the
-// box; "/" puts the focus in it. With script off the box is a plain form that opens the results page.
-// At 360 pixels the header holds the magnifier in place of the box, and typing on the results page
-// draws its results in place.
+// opens the chosen line, or the results page with none chosen; Escape closes the list, and a second
+// empties the box; "/" puts the focus in it. With script off the box is a plain form that opens the
+// results page. At 360 pixels the header holds the magnifier in place of the box, and typing on the
+// results page draws its results in place.
 
 import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
 import { checkAccessibility } from '../../helpers/accessibility.js';
@@ -15,23 +15,23 @@ import { signInAsAdmin } from '../adminSession.js';
 
 /** The results page as the template draws it, with three groups: two lines, one line and See all, one line. */
 const THREE_GROUPS = `<!doctype html><html lang="en"><head><title>Search</title></head><body>
-<div id="searchResults" class="d-flex flex-column gap-3" data-mh-search-results data-testid="searchResults">
-<section class="card mh-card" aria-labelledby="searchGroup-people" data-testid="searchGroup" data-mh-search-group>
+<div id="searchResults" class="d-flex flex-column gap-3" data-mh-combobox-rows="" data-testid="searchResults">
+<section class="card mh-card" aria-labelledby="searchGroup-people" data-testid="searchGroup" data-mh-combobox-group>
 <div class="card-header"><h2 class="card-title" id="searchGroup-people">People</h2></div>
 <div class="list-group list-group-flush">
-<a class="list-group-item list-group-item-action mh-search__line" href="/admin" data-mh-search-result data-testid="searchResult"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple Person</span></span><span class="mh-search__detail">Sample plan · In good standing</span></a>
-<a class="list-group-item list-group-item-action mh-search__line" href="/admin/eventCategories" data-mh-search-result data-testid="searchResult"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple Other</span></span><span class="mh-search__detail">No plan</span></a>
+<a class="list-group-item list-group-item-action mh-search__line" href="/admin" data-mh-combobox-option data-testid="searchResult"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple Person</span></span><span class="mh-search__detail">Sample plan · In good standing</span></a>
+<a class="list-group-item list-group-item-action mh-search__line" href="/admin/eventCategories" data-mh-combobox-option data-testid="searchResult"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple Other</span></span><span class="mh-search__detail">No plan</span></a>
 </div></section>
-<section class="card mh-card" aria-labelledby="searchGroup-plans" data-testid="searchGroup" data-mh-search-group>
+<section class="card mh-card" aria-labelledby="searchGroup-plans" data-testid="searchGroup" data-mh-combobox-group>
 <div class="card-header"><h2 class="card-title" id="searchGroup-plans">Plans</h2></div>
 <div class="list-group list-group-flush">
-<a class="list-group-item list-group-item-action mh-search__line" href="/admin/plans" data-mh-search-result data-testid="searchResult"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple plan</span></span></a>
-<a class="list-group-item list-group-item-action mh-search__line mh-search__see-all" href="/admin/search/plans?search=sample" data-mh-search-result data-testid="searchSeeAll"><span class="mh-search__title">See all plans</span></a>
+<a class="list-group-item list-group-item-action mh-search__line" href="/admin/plans" data-mh-combobox-option data-testid="searchResult"><span class="mh-search__head"><span class="mh-search__title"><mark>Sam</mark>ple plan</span></span></a>
+<a class="list-group-item list-group-item-action mh-search__line mh-search__see-all" href="/admin/search/plans?search=sample" data-mh-combobox-option data-testid="searchSeeAll"><span class="mh-search__title">See all plans</span></a>
 </div></section>
-<section class="card mh-card" aria-labelledby="searchGroup-goTo" data-testid="searchGoTo" data-mh-search-group>
+<section class="card mh-card" aria-labelledby="searchGroup-goTo" data-testid="searchGoTo" data-mh-combobox-group>
 <div class="card-header"><h2 class="card-title" id="searchGroup-goTo">Go to</h2></div>
 <div class="list-group list-group-flush">
-<a class="list-group-item list-group-item-action mh-search__line" href="/admin/eventCategories" data-mh-search-result data-testid="goToLine"><span class="mh-search__title">Events › Event categories</span></a>
+<a class="list-group-item list-group-item-action mh-search__line" href="/admin/eventCategories" data-mh-combobox-option data-testid="goToLine"><span class="mh-search__title">Events › Event categories</span></a>
 </div></section>
 </div></body></html>`;
 
@@ -98,7 +98,7 @@ test('Down and Up keep the focus in the box, pass between groups and wrap, and E
     await openPage(page, '/admin');
     const box = page.getByTestId('searchBox');
     const field = box.getByRole('combobox', { name: 'Search' });
-    const lines = box.getByRole('listbox').locator('[data-mh-search-result]');
+    const lines = box.getByRole('listbox').locator('[data-mh-combobox-option]');
 
     await field.fill('sample');
     await expect(lines).toHaveCount(5);
@@ -125,7 +125,7 @@ test('Down and Up keep the focus in the box, pass between groups and wrap, and E
     await expect(page).toHaveURL(/\/admin\/search\/plans\?search=sample$/);
 });
 
-test('Enter with no line chosen opens the results page, Escape closes the list and empties the box, and / puts the focus in it', async ({ page, request }) => {
+test('Enter with no line chosen opens the results page, Escape closes the list and then empties the box, and / puts the focus in it', async ({ page, request }) => {
     await answerThreeGroups(page);
     await signInAsAdmin(page, request, { path: '/admin' });
     await openPage(page, '/admin');
@@ -138,9 +138,12 @@ test('Enter with no line chosen opens the results page, Escape closes the list a
     await field.fill('sample');
     await expect(box.getByTestId('searchGroup')).toHaveCount(2);
     await field.press('Escape');
+    await expect(box.getByRole('listbox')).toBeHidden();
+    await expect(field).toHaveAttribute('aria-expanded', 'false');
+    await expect(field).toHaveValue('sample');
+    await field.press('Escape');
     await expect(box.getByTestId('searchGroup')).toHaveCount(0);
     await expect(field).toHaveValue('');
-    await expect(field).toHaveAttribute('aria-expanded', 'false');
     await expect(field).toBeFocused();
 
     await field.fill('home');
@@ -180,7 +183,7 @@ test.describe('with script off', () => {
 
     test('the box is a plain form whose Enter opens the results page', async ({ page, request }) => {
         await signInAsAdmin(page, request, { path: '/admin/search' });
-        const field = page.getByTestId('searchBox').getByRole('searchbox', { name: 'Search' });
+        const field = page.getByTestId('searchBox').getByRole('combobox', { name: 'Search' });
 
         await field.fill('home');
         await field.press('Enter');

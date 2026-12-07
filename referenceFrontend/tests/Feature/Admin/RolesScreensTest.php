@@ -333,7 +333,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Sample Holder', 'first@example.org', 'Sample Holder', 'second@example.org']);
-        $page->assertSee('minlength="2" maxlength="100"', false);
+        $page->assertSee('role="combobox"', false)->assertSee('maxlength="100"', false);
     }
 
     public function test_a_search_the_api_refuses_is_answered_with_the_status_of_its_refusal(): void

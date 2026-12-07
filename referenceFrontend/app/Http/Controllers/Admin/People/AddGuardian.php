@@ -9,6 +9,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\Lists\OpenedFrom;
+use App\Support\Search\TypedWords;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -43,7 +44,7 @@ final readonly class AddGuardian
         $input = new PersonInput($request);
         $added = $this->api->addGuardian($personId, new AddGuardianRequest($input->text('guardianPersonId')));
         if ($added instanceof Refusal) {
-            $find = $input->textOrNone(PersonSearch::FIND);
+            $find = $input->textOrNone(TypedWords::FIELD);
 
             return $this->outcome->refused($request, $added, 'addGuardian', 'guardians', $this->pages->findGuardian($personId, $find, OpenedFrom::keptOrSent($request)));
         }

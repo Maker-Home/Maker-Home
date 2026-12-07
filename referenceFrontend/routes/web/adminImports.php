@@ -26,7 +26,7 @@ Route::prefix('admin/plugins/{pluginId}/runs')->middleware(RequireSignIn::ALIAS)
     Route::post('/', StartImportRun::class)->name('.start');
     Route::post('/real', [StartImportRun::class, 'real'])->name('.startReal');
     Route::get('/{importRunId}', ShowImportRun::class)->name('.show');
-    Route::get('/{importRunId}/links', FindPersonToLink::class)->name('.findPerson');
+    Route::match(['GET', 'POST'], '/{importRunId}/links', FindPersonToLink::class)->name('.findPerson');
     Route::get('/{importRunId}/links/{personId}', ConfirmImportLink::class)->name('.confirmLink');
     Route::post('/{importRunId}/links/{personId}', LinkImportedRecord::class)->name('.link');
     Route::delete('/{importRunId}/links/{personId}', UnlinkImportedRecord::class)->name('.unlink');

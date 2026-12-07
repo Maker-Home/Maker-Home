@@ -36,7 +36,7 @@ test.describe('at 390 pixels', () => {
         const coursePath = `/admin/courses/${course.publicId}`;
         const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: coursePath });
         const name = (await page.getByRole('heading', { level: 1 }).textContent()).trim();
-        await openPage(page, `${coursePath}/instructors/new?find=${encodeURIComponent(admin.address)}`);
+        await openPage(page, `${coursePath}/instructors/new?search=${encodeURIComponent(admin.address)}`);
         await page.getByTestId('addThisInstructor').first().click();
         await expect(page.getByTestId('notices').getByTestId('notice')).toBeVisible();
 

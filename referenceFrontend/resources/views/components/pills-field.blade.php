@@ -15,9 +15,11 @@
 
     `search` is the address of the set's search page (App\Http\Controllers\Admin\Picks), which lists up to
     20 things by name, and `addLabel` the add control's words ("+ Add a category"). With script,
-    public/assets/pillsField.js, which the page loads, opens the search in a panel under the line, a box
-    and its results, which the arrow keys move through, Enter picks and Escape closes; a pick adds a pill
-    from the line's template for its type, and a remove mark takes its pill out, each with no page load.
+    public/assets/pillsField.js, which the page loads, opens a panel under the line holding the kit's
+    combobox (<x-combobox picks="many">), which shows the set's first things as it takes the focus and
+    those whose name holds what is typed, which the arrow keys move through, Enter picks and Escape
+    closes; a pick adds a pill from the line's template for its type, and a remove mark takes its pill
+    out, each with no page load. The box has no name, so it sends nothing with the form.
     With script off the remove mark and the add control are buttons of the form
     (App\Support\Kit\Pills::FIELD): the mark draws the form again without its pill, and the add control
     keeps what was typed and opens the search page, which comes back to the form with the thing added.
@@ -72,7 +74,7 @@
     $addLabelText = $addLabel;
     unset($name, $shapes, $chosen, $label, $addLabel);
 @endphp
-<fieldset @class(['mb-3', 'mh-chosen']) id="{{ $lineId }}" data-mh-pills="{{ $pills['name'] }}" data-mh-pills-search="{{ $search }}" @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif @if ($testid !== null) data-testid="{{ $testid }}" @endif>
+<fieldset @class(['mb-3', 'mh-chosen']) id="{{ $lineId }}" data-mh-pills="{{ $pills['name'] }}" @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif @if ($testid !== null) data-testid="{{ $testid }}" @endif>
     <legend class="form-label">{{ $pillsLabel }}</legend>
     <input type="hidden" name="{{ Pills::SHAPES }}[{{ $pills['name'] }}]" value="{{ json_encode($pills['shapes'], JSON_UNESCAPED_SLASHES) }}" @disabled($off)>
     @unless ($unseen)
@@ -95,9 +97,7 @@
             <x-button small :name="Pills::FIELD" :value="'add '.$pills['name'].' '.($searchWord === false ? '' : $searchWord)" formnovalidate data-mh-pills-add aria-expanded="false" :aria-controls="$lineId.'-panel'" :disabled="$noPermission || $addWhyOff !== null" :aria-describedby="$noPermission ? $lineId.'-hint' : ($addWhyOff !== null ? $lineId.'-addWhyOff' : null)" :testid="$testid !== null ? $testid.'Add' : null">{{ $addLabelText }}</x-button>
             @unless ($noPermission)
                 <div class="mh-chosen__panel" id="{{ $lineId }}-panel" data-mh-pills-panel hidden>
-                    <x-field :field="$pills['name'].'Find'" name="" :id="$lineId.'-find'" label="Search by name" hide-label type="search" class="form-control-sm mb-0" placeholder="Search by name" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" :aria-controls="$lineId.'-results'" data-mh-pills-find />
-                    <div class="mh-chosen__results" id="{{ $lineId }}-results" role="listbox" aria-label="{{ $pillsLabel }}" data-mh-pills-results></div>
-                    <p class="form-hint mb-0" data-mh-pills-keys>Up and Down move, Enter adds, Escape closes.</p>
+                    <x-combobox :source="$search" label="Search by name" hide-label placeholder="Search by name" name="" picks="many" before="rows" :fewest="1" :id="$lineId.'-find'" />
                 </div>
             @endunless
         </div>

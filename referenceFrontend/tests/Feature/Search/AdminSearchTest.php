@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Search;
 
 use App\Enums\EnvironmentName;
+use App\Support\Search\SearchGroupWords;
 use Dom\HTMLDocument;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -103,9 +104,11 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page = $this->get('/admin/eventCategories');
 
         self::assertAdminPage($page);
-        $page->assertSee('<form class="mh-search d-none d-md-block position-relative" role="search" aria-label="Search" method="get" action="http://localhost/admin/search" data-mh-search data-testid="searchBox">', false);
-        $page->assertSee('name="search" placeholder="Search"', false);
-        $page->assertSee('data-mh-search-under hidden', false);
+        $page->assertSee('<div class="mh-search d-none d-md-block position-relative" data-testid="searchBox">', false);
+        $this->assertMatchesRegularExpression('#<div class="mh-combobox mh-combobox--float" id="headerSearch" data-mh-combobox data-mh-combobox-source="http://localhost/admin/search" data-mh-combobox-fewest="2"#', (string) $page->getContent(), 'The box is the kit\'s combobox, its list laid over the page.');
+        $page->assertSee('<form method="get" action="http://localhost/admin/search" role="search" aria-label="Search" data-mh-search', false);
+        $this->assertMatchesRegularExpression('#name="search" value=""\s+role="combobox"[^>]*placeholder="Search"#', (string) $page->getContent());
+        $page->assertSee(SearchGroupWords::KEYS);
         $page->assertSee('<a class="btn btn-outline-primary btn-icon d-md-none" href="http://localhost/admin/search" aria-label="Search" data-testid="searchLink">', false);
         $this->assertMatchesRegularExpression('#<script src="/assets/search\.js\?v=\d+" defer></script>#', (string) $page->getContent());
     }
@@ -124,8 +127,8 @@ final class AdminSearchTest extends AdminScreenTestCase
         $this->assertLessThan($at('class="mh-header__space"'), $at('data-testid="searchBox"'));
         $this->assertLessThan($at('data-testid="searchLink"'), $at('class="mh-header__space"'));
         $this->assertLessThan($at('class="mh-header__actions"'), $at('data-testid="searchLink"'));
-        $this->assertMatchesRegularExpression('#<div class="input-icon">\s*<span class="input-icon-addon"><svg[^>]*>.*?</svg>\s*</span>\s*<input class="form-control" type="search" id="headerSearch"#s', $content, 'The magnifier stands inside the field at its start.');
-        $this->assertStringContainsString('<div class="dropdown-menu show mh-search__under" id="headerSearchUnder" data-mh-search-under hidden></div>', $content);
+        $this->assertMatchesRegularExpression('#<div class="input-icon mh-combobox__box">\s*<span class="input-icon-addon"><svg[^>]*>.*?</svg>\s*</span>\s*<input type="search" class="form-control" id="headerSearch-field"#s', $content, 'The magnifier stands inside the field at its start.');
+        $this->assertStringContainsString('<div class="mh-combobox__list" id="headerSearch-list" role="listbox" aria-label="Search" data-mh-combobox-list></div>', $content);
     }
 
     public function test_each_group_draws_its_own_number_of_lines_and_see_all_as_its_last_line_where_it_has_more(): void
@@ -162,7 +165,7 @@ final class AdminSearchTest extends AdminScreenTestCase
             'Plans' => [3, 'See all plans'],
             'Payments' => [3, null],
         ], $drawn, 'More lines than are drawn, or a further page, is shown as See all, the group\'s last line.');
-        $page->assertSee('href="http://localhost/admin/search/people?search=sample" data-mh-search-result data-testid="searchSeeAll"', false);
+        $page->assertSee('href="http://localhost/admin/search/people?search=sample" data-mh-combobox-option data-testid="searchSeeAll"', false);
         $page->assertDontSee('Sample person 9')->assertDontSee('Sample plan 4');
     }
 
@@ -191,7 +194,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page = $this->get('/admin/search?search=anything');
 
         self::assertAdminPage($page);
-        $page->assertSee('data-mh-search-page data-mh-target="searchResults" data-testid="searchPageBox"', false)->assertSee('value="anything"', false)->assertDontSee('autofocus', false);
+        $page->assertSee('data-mh-search-page="data-mh-search-page" data-mh-target="searchResults" data-testid="searchPageBox"', false)->assertSee('value="anything"', false)->assertDontSee('autofocus', false);
     }
 
     public function test_a_match_is_marked_inside_a_search_line_whose_stylesheet_leaves_the_word_whole(): void
@@ -222,11 +225,11 @@ final class AdminSearchTest extends AdminScreenTestCase
         $this->assertSame(['People', 'Events', 'Plans'], self::texts($page, '[data-testid="searchGroup"] .card-title'));
         $page->assertSee('href="http://localhost/admin/people/'.A::id('alex').'?from=', false);
         $page->assertSee('href="http://localhost/admin/events/'.A::id('open').'?from=', false);
-        $page->assertSee('href="http://localhost/admin/plans/'.A::id('plan').'" data-mh-search-result data-testid="searchResult"', false);
+        $page->assertSee('href="http://localhost/admin/plans/'.A::id('plan').'" data-mh-combobox-option data-testid="searchResult"', false);
         $page->assertSee('<mark>Alex</mark> Sample', false);
         $page->assertSee('Sample plan · In good standing');
         $this->assertSame(['See all events'], self::texts($page, '[data-testid="searchSeeAll"]'), 'Only the group the server offers a further page of has See all.');
-        $page->assertSee('href="http://localhost/admin/search/events?search=alex" data-mh-search-result data-testid="searchSeeAll"', false);
+        $page->assertSee('href="http://localhost/admin/search/events?search=alex" data-mh-combobox-option data-testid="searchSeeAll"', false);
         $page->assertDontSee('mh-card__more', false);
         $page->assertSee('value="alex"', false)->assertDontSee(self::NOTHING);
         $calls = $this->api->callsTo('GET', self::GROUPS);
@@ -277,8 +280,9 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page = $this->get('/admin/search');
 
         self::assertAdminPage($page);
-        $page->assertSee('data-mh-search-page data-mh-target="searchResults" data-testid="searchPageBox"', false)->assertSee('<label class="form-label visually-hidden" for="searchWords">Search</label>', false);
-        $page->assertSee('autocomplete="off" autofocus', false)->assertDontSee('Words to find');
+        $page->assertSee('data-mh-search-page="data-mh-search-page" data-mh-target="searchResults" data-testid="searchPageBox"', false)->assertSee('<label class="form-label visually-hidden" for="searchWords-field">Search</label>', false);
+        $this->assertMatchesRegularExpression('#id="searchWords-field" name="search" value=""\s+autocomplete="off" maxlength="100"\s+autofocus#', (string) $page->getContent(), 'A box in the live mode is no combobox of a list, and takes the focus with nothing typed.');
+        $page->assertDontSee('Words to find');
         $this->assertSame([], $this->api->callsTo('GET', self::GROUPS));
         $page->assertDontSee('data-testid="searchTooShort"', false)->assertDontSee(self::NOTHING);
     }
@@ -305,7 +309,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('data-testid="searchUnavailable"', false)->assertSee(self::NOT_SET_UP);
         $this->assertSame(['Ops Settings › Plans'], self::texts($page, '[data-testid="goToLine"]'));
-        $page->assertSee('href="http://localhost/admin/plans" data-mh-search-result data-testid="goToLine"', false);
+        $page->assertSee('href="http://localhost/admin/plans" data-mh-combobox-option data-testid="goToLine"', false);
         $page->assertDontSee(self::NOTHING)->assertDontSee('A developer\'s message the page never shows.');
     }
 
@@ -355,8 +359,8 @@ final class AdminSearchTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $this->assertSame(['Past', 'Deleted'], self::texts($page, '[data-testid="searchLinePast"]'));
-        $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line text-secondary" href="http://localhost/admin/courses/'.A::id('gone').'" data-mh-search-result data-testid="searchResult"  data-past >', false);
-        $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line" href="http://localhost/admin/courses/'.A::id('kept').'" data-mh-search-result data-testid="searchResult" >', false);
+        $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line text-secondary" href="http://localhost/admin/courses/'.A::id('gone').'" data-mh-combobox-option data-testid="searchResult"  data-past >', false);
+        $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line" href="http://localhost/admin/courses/'.A::id('kept').'" data-mh-combobox-option data-testid="searchResult" >', false);
     }
 
     public function test_a_group_with_no_page_of_its_own_draws_its_lines_without_a_link(): void
@@ -370,7 +374,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page = $this->get('/admin/search?search=sample');
 
         self::assertAdminPage($page);
-        $page->assertSee('<div class="list-group-item mh-search__line" data-testid="searchResult" >', false);
+        $page->assertSee('<div class="list-group-item mh-search__line" data-mh-combobox-line data-testid="searchResult" >', false);
         $page->assertDontSee(A::id('bill'))->assertDontSee(A::id('page'));
     }
 

@@ -9,10 +9,10 @@
  * and a sample guided tour over the sample form
  * (/components/tour), and a strip of tabs that switch in place (/components/tabs, /components/tabs/reading), and a record's page in
  * sections that is no form (/components/record), and one that is its form and is saved in several ways (/components/record/saves), and the parts that act in place with the addresses their presses send to, the
- * note's form and the guests' sheet (/components/inPlace), and the permissions with the address their sample form sends to (/components/permissions), served in the local and testing environments only: in
+ * note's form and the guests' sheet (/components/inPlace), and the permissions with the address their sample form sends to (/components/permissions), and the combobox in each of its states, which answers its live sample's rows by POST (/components/combobox), served in the local and testing environments only: in
  * production none of these routes exists (App\Http\Controllers\Kit\ShowComponents, ShowComponentShell,
  * ShowSampleForm, SaveSampleForm, ShowSketch, ShowRosterParts, SendRosterSample, SendScanSample,
- * ShowOnboardingParts, ShowTourParts, ShowTabParts, ShowRecordParts, ShowRecordSavesParts, ShowInPlaceParts, ShowInPlaceNote, ShowInPlaceGuests, ShowInPlaceMark, SendInPlaceSample, ShowPermissionParts, SendPermissionsSample).
+ * ShowOnboardingParts, ShowTourParts, ShowTabParts, ShowRecordParts, ShowRecordSavesParts, ShowInPlaceParts, ShowInPlaceNote, ShowInPlaceGuests, ShowInPlaceMark, SendInPlaceSample, ShowPermissionParts, SendPermissionsSample, ShowComboboxParts).
  */
 
 declare(strict_types=1);
@@ -26,6 +26,7 @@ use App\Http\Controllers\Kit\SendInPlaceSample;
 use App\Http\Controllers\Kit\SendPermissionsSample;
 use App\Http\Controllers\Kit\SendRosterSample;
 use App\Http\Controllers\Kit\SendScanSample;
+use App\Http\Controllers\Kit\ShowComboboxParts;
 use App\Http\Controllers\Kit\ShowComponents;
 use App\Http\Controllers\Kit\ShowComponentShell;
 use App\Http\Controllers\Kit\ShowInPlaceGuests;
@@ -71,5 +72,6 @@ if (EnvironmentName::fromVariable(is_string($environment) ? $environment : null)
         ->name('kit.inPlace.send');
     Route::get('/components/permissions', ShowPermissionParts::class)->name('kit.permissions');
     Route::post('/components/permissions', SendPermissionsSample::class)->name('kit.permissions.send');
+    Route::match(['GET', 'POST'], '/components/combobox', ShowComboboxParts::class)->name('kit.combobox');
     Route::get('/components/{face?}', ShowComponents::class)->whereIn('face', ShowComponents::FACES)->name('kit.components');
 }

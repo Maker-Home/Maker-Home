@@ -8,24 +8,29 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ImportRun;
 use App\ApiClient\Plugin;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
+use App\Support\Kit\Combobox;
+use App\Support\Search\TypedWords;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/plugins/{pluginId}/runs/{importRunId}/links`: find the person here that a record a run could not place is
- * (docs/design.md MIG-25), by the words of their name or email address (`listPeople`), a page at a time.
+ * `GET /admin/plugins/{pluginId}/runs/{importRunId}/links`, and the same by POST, which its box, the kit's combobox, asks as a person types: find the person here that a record a run could not place is
+ * (docs/design.md MIG-25), by the words of their name or email address (`listPeople`), ten at a time.
  * The record is the one the run's page names by its reference in the query, beside the run's source, read
  * with `readImportRun` and named by `readPlugin` where the person may read plugins. Each person found
  * leads to the confirm that names them before anything is sent ({@see ConfirmImportLink}). A search the
  * API refuses is shown under the box, which stays, under the status that fits the refusal.
  */
+#[AnswersWith(PageReason::ScriptCall)]
 final readonly class FindPersonToLink
 {
     /**
@@ -46,7 +51,7 @@ final readonly class FindPersonToLink
     /**
      * The search, and what it found.
      *
-     * @param  Request  $request  The request, with `sourceReference`, `search` and `cursor` in its query.
+     * @param  Request  $request  The request, with `sourceReference`, `search` and `cursor` in its query, or `search` in its body for a POST.
      * @param  string  $pluginId  The import source's id, which the address names.
      * @param  string  $importRunId  The run whose record is linked.
      */
@@ -60,15 +65,15 @@ final readonly class FindPersonToLink
         if (! $run instanceof ImportRun) {
             return $this->answers->unreadable($run, 'readImportRun', 'Link a record');
         }
-        $search = FormInput::query($request, 'search');
-        $people = $search === null ? null : $this->api->listPeople(search: $search, cursor: FormInput::query($request, 'cursor'), returnTotalSize: true);
+        $words = TypedWords::sent($request);
+        $people = $words->askable() ? $this->api->listPeople(search: $words->text, cursor: FormInput::query($request, 'cursor'), limit: Combobox::ROWS, returnTotalSize: true) : null;
         $refusal = $people instanceof Refusal ? $this->refusals->forPerson($people, 'listPeople') : null;
 
         return new Response($this->views->make('admin.imports.findPerson', [
             'run' => $run,
             'sourceName' => self::sourceName($this->api, $run),
             'sourceReference' => $sourceReference,
-            'search' => $search,
+            'words' => $words->text,
             'people' => $people instanceof Refusal ? null : $people,
             'refusal' => $refusal,
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));

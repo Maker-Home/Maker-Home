@@ -41,7 +41,7 @@ Route::prefix('admin/certifications')->middleware(RequireSignIn::ALIAS)->name('a
     Route::get('/{certificationId}', ShowCertification::class)->where('certificationId', $id)->name('show');
     Route::patch('/{certificationId}', ChangeCertification::class)->where('certificationId', $id)->name('change');
     Route::delete('/{certificationId}', DeleteCertification::class)->where('certificationId', $id)->name('delete');
-    Route::get('/{certificationId}/holders/new', FindCertificationHolder::class)->where('certificationId', $id)->name('holders.find');
+    Route::match(['GET', 'POST'], '/{certificationId}/holders/new', FindCertificationHolder::class)->where('certificationId', $id)->name('holders.find');
     Route::get('/{certificationId}/documents/new', ShowCreateCertificationDocument::class)->where('certificationId', $id)->name('documents.create');
     Route::post('/{certificationId}/documents', CreateCertificationDocument::class)->where('certificationId', $id)->name('documents.store');
 });

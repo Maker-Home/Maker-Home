@@ -17,6 +17,7 @@ use App\Support\Api\ShownRefusal;
 use App\Support\Hardware\TabletAnswers;
 use App\Support\Hardware\TabletSigning;
 use App\Support\Hardware\TabletState;
+use App\Support\Search\TypedWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -31,10 +32,10 @@ use Illuminate\Http\Response;
  * scanner types into, which the camera's code is put into too), then "Or type your name", one field.
  *
  * `POST` to the same address is that field's search ({@see self::search()}), answered with this page,
- * so a name typed is never in an address and never kept: public/assets/hardware/tablet.js asks
- * public/assets/parts.js to redraw the matches and the answer from it as the person types, and with
- * script off Enter draws the page with them. A search draws no answer, so any key typed clears the line
- * of the last press at once. The matches stay good for {@see MATCHES_SECONDS} from their last drawing,
+ * so a name typed is never in an address and never kept: the kit's combobox (<x-combobox>) reads the
+ * matches from it as the person types, and with script off Enter draws the page with them. A search
+ * draws no answer, and public/assets/hardware/tablet.js clears the line of the last press at the first
+ * key. The matches stay good for {@see MATCHES_SECONDS} from their last drawing,
  * and the kit then draws them empty (data-mh-good-for). From the
  * third letter, spaces and hyphens not counted, the matches are `searchEventRegistrations`' answer, each
  * a large button with the name alone that checks the person in; fewer letters draw nothing, and no match
@@ -74,9 +75,6 @@ final readonly class ShowTabletClass
 
     /** How long the matches stay drawn without being drawn again, in seconds. */
     public const int MATCHES_SECONDS = 30;
-
-    /** The name's field, as the form sends it. */
-    public const string NAME_FIELD = 'name';
 
     /** The fewest letters of a name searched for, spaces and hyphens not counted, as the server counts them. */
     public const int FEWEST_LETTERS = 3;
@@ -163,7 +161,7 @@ final readonly class ShowTabletClass
                 ? $this->urls->route('hardware.tablet.signatureRequests', ['eventId' => $eventId, 'eventCheckInId' => $answer['checkInId']]) : null,
             'signKey' => $answer !== null && $answer['checkInId'] !== null ? $this->keys->forForm($request, 'tabletSign') : null,
             'scanAction' => $this->urls->route('hardware.tablet.scan', ['eventId' => $eventId]),
-            'searchAction' => $this->urls->route('hardware.tablet.class', ['eventId' => $eventId]),
+            'eventId' => $eventId,
             'matches' => $matches,
             'agreements' => $this->urls->route('hardware.tablet.agreements', ['eventId' => $eventId]),
             'siteName' => (new OrganizationTime($api))->name(),
@@ -181,7 +179,7 @@ final readonly class ShowTabletClass
      */
     private function search(Request $request, string $eventId): array|ShownRefusal|null
     {
-        $typed = trim(mb_substr(FormInput::text($request, self::NAME_FIELD), 0, self::LONGEST_NAME));
+        $typed = trim(mb_substr(FormInput::text($request, TypedWords::FIELD), 0, self::LONGEST_NAME));
         $api = $this->state->client();
         if ($api === null || self::letters($typed) < self::FEWEST_LETTERS) {
             return null;

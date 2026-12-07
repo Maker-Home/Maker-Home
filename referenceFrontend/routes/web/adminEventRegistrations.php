@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Route;
 $id = '[A-Za-z0-9]{22,64}';
 
 Route::prefix('admin/events/{eventId}/registrations')->middleware(RequireSignIn::ALIAS)->name('admin.events.registrations.')->group(function () use ($id): void {
-    Route::get('/people', FindRegistrant::class)->where('eventId', $id)->name('people');
+    Route::match(['GET', 'POST'], '/people', FindRegistrant::class)->where('eventId', $id)->name('people');
     Route::get('/new/{personId}', ShowAddRegistration::class)->where(['eventId' => $id, 'personId' => $id])->name('new');
     Route::post('/{personId}', AddRegistration::class)->where(['eventId' => $id, 'personId' => $id])->name('add');
     Route::post('/{eventRegistrationId}/cancellation', CancelRegistrant::class)->where(['eventId' => $id, 'eventRegistrationId' => $id])->name('cancel');

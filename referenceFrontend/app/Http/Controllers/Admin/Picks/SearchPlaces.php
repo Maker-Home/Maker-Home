@@ -6,18 +6,21 @@ namespace App\Http\Controllers\Admin\Picks;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\EventAccessWords;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/picks/places`: the areas and the tools whose name holds the words searched for, in one list,
+ * `GET|POST /admin/picks/places`: the areas and the tools whose name holds the words searched for, in one list,
  * each saying which it is, for the line of pills of what a class's registrations also unlock (a course's
  * and an event's Access, docs/design.md EVT-34): one page of listAreas and one of listTools, the largest
  * the API gives, without the retired ones, searched by name here, since the lists take no words. The tools
  * are listed only to a person who may also see the areas, whose permission the server checks every place
  * named against, as the event's form always held ({@see PickSearch}).
  */
+#[AnswersWith(PageReason::ScriptCall)]
 final readonly class SearchPlaces
 {
     /** The most of each read: the largest page the API gives. */

@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Route;
 $id = '[A-Za-z0-9]{22,64}';
 
 Route::prefix('admin/events/{eventId}/instructors')->middleware(RequireSignIn::ALIAS)->name('admin.events.instructors.')->group(function () use ($id): void {
-    Route::get('/new', FindEventInstructor::class)->where('eventId', $id)->name('find');
+    Route::match(['GET', 'POST'], '/new', FindEventInstructor::class)->where('eventId', $id)->name('find');
     Route::get('/choose', ShowChooseEventInstructor::class)->where('eventId', $id)->name('choose');
     Route::post('/', AddEventInstructor::class)->where('eventId', $id)->name('add');
     Route::delete('/{personId}', RemoveEventInstructor::class)->where(['eventId' => $id, 'personId' => $id])->name('remove');

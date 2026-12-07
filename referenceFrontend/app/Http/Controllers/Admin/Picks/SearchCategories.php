@@ -7,14 +7,17 @@ namespace App\Http\Controllers\Admin\Picks;
 use App\ApiClient\ApiPool;
 use App\ApiClient\EventCategoryHeading;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
+use App\Support\Admin\AnswersWith;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/picks/categories`: the event categories whose name holds the words searched for, for a line
+ * `GET|POST /admin/picks/categories`: the event categories whose name holds the words searched for, for a line
  * of pills that adds one (a course's Categories, docs/design.md EVT-1): one page of listEventCategories,
  * the largest the API gives, searched by name here, since the list takes no words ({@see PickSearch}).
  */
+#[AnswersWith(PageReason::ScriptCall)]
 final readonly class SearchCategories
 {
     /** The most categories read: the largest page the API gives. */

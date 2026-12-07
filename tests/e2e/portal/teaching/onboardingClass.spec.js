@@ -26,7 +26,7 @@ test('an instructor checks a person in, opens Onboard, comes back, and the row i
     const cardPath = `/portal/teaching/${tour.event.publicId}`;
     await page.addInitScript(({ key, version }) => window.localStorage.setItem(key, version), CARD_TOUR);
     const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: classPath });
-    await openPage(page, `${classPath}/instructors/new?find=${encodeURIComponent(admin.address)}`);
+    await openPage(page, `${classPath}/instructors/new?search=${encodeURIComponent(admin.address)}`);
     await page.getByTestId('addThisInstructor').first().click();
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Instructor added.');
 

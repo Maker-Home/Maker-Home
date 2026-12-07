@@ -53,9 +53,8 @@ test('a sample card assigned from onboarding turns the step done, and its line n
     const name = `Fob ${number.slice(-5)}`;
 
     await openPage(page, '/portal/onboarding');
-    await page.getByLabel('Type a name').fill(MEMBER);
-    await page.getByTestId('onboardingSearch').click();
-    await page.getByTestId('onboardingPerson').filter({ has: page.getByTestId('personName').getByText(MEMBER, { exact: true }) }).first().getByTestId('personOpen').click();
+    await page.getByRole('combobox', { name: 'Type a name' }).fill(MEMBER);
+    await page.locator(`[data-testid="onboardingPerson"][data-name="${MEMBER}"]`).first().getByTestId('personOpen').click();
     await expect(page).toHaveURL(/\/portal\/onboarding\/[A-Za-z0-9]{22}$/);
     const address = page.url();
     const step = page.getByTestId('stepCredential');

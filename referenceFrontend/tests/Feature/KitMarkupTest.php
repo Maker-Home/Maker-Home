@@ -126,7 +126,6 @@ final class KitMarkupTest extends TestCase
             'components/photo-field.blade.php',
             'events/completion.blade.php',
             'events/linkRow.blade.php',
-            'hardware/tablet/class.blade.php',
             'portal/classes/times.blade.php',
             'portal/notifications/edit.blade.php',
             'portal/referrals/show.blade.php',
@@ -229,7 +228,7 @@ final class KitMarkupTest extends TestCase
     private const array KIT = [
         'notice' => ['components/notices.blade.php'],
         'button' => ['components/button.blade.php', 'components/dropdown.blade.php', 'components/dropdown/item.blade.php'],
-        'field' => ['components/choices.blade.php', 'components/choose-file.blade.php', 'components/field.blade.php', 'components/list-bar.blade.php', 'components/list-bar/choices.blade.php', 'components/search-box.blade.php'],
+        'field' => ['components/choices.blade.php', 'components/choose-file.blade.php', 'components/field.blade.php', 'components/list-bar.blade.php', 'components/list-bar/choices.blade.php', 'components/search-box.blade.php', 'components/combobox.blade.php'],
         'badge' => ['components/status.blade.php'],
         'alert' => ['components/alert.blade.php', 'components/refusal.blade.php', 'components/notices.blade.php'],
         'format' => [],
@@ -252,11 +251,11 @@ final class KitMarkupTest extends TestCase
     private const string NOTICE_DRAWERS = '/@include\(\s*[\'"]admin\.shared\.done[\'"]|<x-admin\.flash\b|<x-admin\.feedback\b|<x-admin-notices\b/';
 
     /**
-     * The tags that hold a button where it may stand: a head, a card, a row, a tab and a form.
+     * The tags that hold a button where it may stand: a head, a card, a row (a combobox's among them), a tab and a form.
      *
      * @var list<string>
      */
-    private const array PLACES = ['x-page-header', 'x-record-head', 'x-list-bar', 'x-card', 'tr', 'li', 'x-tabs', 'x-tab-panel', 'form', 'x-modal-page', 'x-confirm-action', 'x-repeater', 'x-table'];
+    private const array PLACES = ['x-page-header', 'x-record-head', 'x-list-bar', 'x-card', 'tr', 'li', 'x-tabs', 'x-tab-panel', 'form', 'x-modal-page', 'x-confirm-action', 'x-repeater', 'x-table', 'x-combobox.row'];
 
     /**
      * The classes that make an element a place a button may stand.

@@ -1,58 +1,41 @@
 {{--
     Grant, from a certification's page (App\Http\Controllers\Admin\Certifications\FindCertificationHolder,
     CERT-4): a search of the roll for the person to grant $certification to. Where $maySearch says the
-    caller may search the roll, the box is Name or email with Search, sent to this page; each person found
-    ($found, a page of listPeople, null before a search) is a link to their page, with their email address
-    where the API answers it, and Grant, which opens the form on their page that grants it, with this
-    certification chosen; its save goes on to the certification's page, so it names no part of this one.
-    A refused search is shown under the box, in the server's words. Where the caller may not search the
-    roll, the box and Search are drawn disabled, and the box's hint is the kit's sentence and one that
-    says to grant it from the person's page.
+    caller may search the roll, the box is the kit's combobox, Name or email, whose source is this page: as
+    a person types it asks the page by POST and shows the rows it draws under the box. Each person found
+    ($found, a page of listPeople, null before a search) is a row with their name, a link to their page,
+    their email address where the API answers it, and Grant, which opens the form on their page that grants
+    it, with this certification chosen; its save goes on to the certification's page, so it names no part
+    of this one. A refused search is drawn in place of the rows, in the server's words. Where the caller may
+    not search the roll, the box and Search are drawn disabled, and the box's hint is the kit's sentence and
+    one that says to grant it from the person's page.
 
     The certification's page opens it in a modal that stays open while a search, a page of the people
     found, or the form that grants it is drawn in it (data-mh-modal-stays); that form's save closes it and
-    redraws the holders on the page under it. With script off it is a page of its own, and Cancel leads
-    back to the certification.
+    redraws the holders on the page under it. With script off it is a page of its own, Search draws the rows
+    under the box with their pages, and Cancel leads back to the certification.
 --}}
 @use('App\Http\Controllers\Admin\Certifications\FindCertificationHolder')
 @use('App\Http\Controllers\Admin\Certifications\ShowGrantCertification')
 @use('App\Support\Kit\NoPermission')
-@php($elsewhere = $maySearch ? null : "Open the person's page and grant it from their Certifications card.")
+@use('App\Support\Search\TypedWords')
+@php($elsewhere = $maySearch ? null : NoPermission::WORDS." Open the person's page and grant it from their Certifications card.")
 <x-layouts.admin :title="'Grant '.$certification->name" width="reading">
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-stays data-mh-modal-title="{{ 'Grant '.$certification->name }}" data-mh-modal-title-id="findHolderTitle" aria-labelledby="findHolderTitle" data-testid="findHolderBody">
         <x-modal-header :title="'Grant '.$certification->name" id="findHolderTitle" />
-        <x-card title="Find a person" id="findTitle">
-            <form method="get" action="{{ route('admin.certifications.holders.find', ['certificationId' => $certification->id]) }}" role="search" aria-label="Find a person" data-mh-target="findResults">
-                <x-field field="find" :name="FindCertificationHolder::FIND" id="find" label="Name or email" type="search" width="long" :value="$find ?? ''" :disabled="! $maySearch" :hint="$elsewhere !== null ? NoPermission::WORDS.' '.$elsewhere : null" autocomplete="off" testid="findPerson">
-                    <x-slot:suffix><x-button variant="primary" testid="searchPeople" operation="listPeople">Search</x-button></x-slot:suffix>
-                </x-field>
-            </form>
-        </x-card>
+        <x-combobox :source="route('admin.certifications.holders.find', ['certificationId' => $certification->id])" label="Name or email" :words="$words" operation="listPeople" :why-off="$elsewhere" id="find" testid="findPerson" />
         <div id="findResults" data-mh-part>
-            @if ($refusal !== null)
-                <x-refusal :refusal="$refusal" />
-            @endif
-            @if ($found !== null)
-                <x-card title="Results" id="foundTitle" part="foundList" testid="found" flush>
-                    @if ($found->items === [])
-                        <x-empty icon="user">No results.</x-empty>
-                    @else
-                        <ul class="list-group list-group-flush">
-                            @foreach ($found->items as $person)
-                                <li class="list-group-item d-flex flex-wrap align-items-center gap-2" data-testid="foundPerson">
-                                    <span class="me-auto">
-                                        <x-person-link :id="$person->id" :name="$person->displayName" :photo-url="$person->photoUrl" size="md" />
-                                        @if (is_string($person->email))
-                                            <span class="text-secondary d-block">{{ $person->email }}</span>
-                                        @endif
-                                    </span>
-                                    <x-button small :href="route('admin.people.certifications.create', ['personId' => $person->id, ShowGrantCertification::CHOSEN => $certification->id])" :of="'to '.($person->displayName)" modal testid="grantTo" data-mh-page>Grant</x-button>
-                                </li>
-                            @endforeach
-                        </ul>
+            @if ($found !== null || $refusal !== null)
+                <x-combobox.rows :words="$words" :refusal="$refusal" :more="$found?->nextCursor !== null" testid="found">
+                    @foreach ($found->items ?? [] as $person)
+                        <x-combobox.row :id="$person->id" :name="$person->displayName" :detail="$person->email" person :photo-url="$person->photoUrl" testid="foundPerson">
+                            <x-button small :href="route('admin.people.certifications.create', ['personId' => $person->id, ShowGrantCertification::CHOSEN => $certification->id])" :of="'to '.($person->displayName)" modal data-mh-combobox-act testid="grantTo" data-mh-page>Grant</x-button>
+                        </x-combobox.row>
+                    @endforeach
+                    @if ($found !== null)
+                        <x-slot:pager><x-admin.pager target="findResults" :list="$found" :cursor="$found->nextCursor" :name="FindCertificationHolder::CURSOR" :filters="[TypedWords::FIELD]" label="Pages of the people found" /></x-slot:pager>
                     @endif
-                    <x-admin.pager target="foundList" :list="$found" :cursor="$found->nextCursor" :name="FindCertificationHolder::CURSOR" :filters="[FindCertificationHolder::FIND]" label="Pages of the people found" :footer="true" />
-                </x-card>
+                </x-combobox.rows>
             @endif
         </div>
         <footer class="mh-modal__actions">

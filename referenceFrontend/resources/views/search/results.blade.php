@@ -1,6 +1,7 @@
 {{--
-    What a search found, as the results page draws it and as the search box's script moves it under the
-    box (App\Http\Controllers\Search\ShowSearchResults): the element marked data-mh-search-results.
+    What a search found, as the results page draws it and as the header's box (<x-search-box>, the kit's
+    combobox) shows it in its list (App\Http\Controllers\Search\ShowSearchResults): the element marked
+    data-mh-combobox-rows.
 
     A refusal comes first, in the server's words: "not set up" and "not working" (`unavailable`) as a
     plain notice, any other refusal as a refusal. Then each group of $found (App\Support\Search\ResultsGroup),
@@ -11,11 +12,12 @@
     App\Support\Search\TypedWords. Where a group steps, each of its lines' links carries the group's page
     of lines, with the words and no cursor, and the line's place under its heading.
 
-    Each group is marked data-mh-search-group and each link that opens something data-mh-search-result,
-    which the box's script reads to make the list under the box one a person moves through with the keys.
+    Each group is marked data-mh-combobox-group and each link that opens something data-mh-combobox-option,
+    which public/assets/combobox.js reads to make the list under the box one a person moves through with
+    the keys; what stands beside the groups, as a refusal, it shows above the list.
     The element is a part of the results page (#searchResults), which Search on that page redraws in place.
 --}}
-<div id="searchResults" class="d-flex flex-column gap-3" data-mh-part data-mh-search-results data-testid="searchResults">
+<div id="searchResults" class="d-flex flex-column gap-3" data-mh-part data-mh-combobox-rows="" data-testid="searchResults">
     @if ($refusal !== null)
         @if ($unavailable)
             <x-alert tone="warning" class="mb-0" data-testid="searchUnavailable">{{ $refusal->message }}</x-alert>
@@ -32,13 +34,13 @@
         @php
             $stepFrom = $area->steps($shown->group) ? route($area->groupRoute(), ['searchGroupKey' => \App\Support\Search\SearchGroupAddress::of($shown->group), \App\Support\Search\TypedWords::FIELD => $words->text], false) : null;
         @endphp
-        <x-card :title="\App\Support\Search\SearchGroupWords::heading($shown->group)" :id="'searchGroup-'.$shown->group->value" flush testid="searchGroup" data-mh-search-group>
+        <x-card :title="\App\Support\Search\SearchGroupWords::heading($shown->group)" :id="'searchGroup-'.$shown->group->value" flush testid="searchGroup" data-mh-combobox-group>
             <div class="list-group list-group-flush">
                 @foreach ($shown->lines as $line)
                     <x-search.line :line="$line" :group="$shown->group" :area="$area" :from="$stepFrom" :at="$loop->iteration" />
                 @endforeach
                 @if ($shown->more)
-                    <a class="list-group-item list-group-item-action mh-search__line mh-search__see-all" href="{{ route($area->groupRoute(), ['searchGroupKey' => \App\Support\Search\SearchGroupAddress::of($shown->group), \App\Support\Search\TypedWords::FIELD => $words->text]) }}" data-mh-search-result data-testid="searchSeeAll">
+                    <a class="list-group-item list-group-item-action mh-search__line mh-search__see-all" href="{{ route($area->groupRoute(), ['searchGroupKey' => \App\Support\Search\SearchGroupAddress::of($shown->group), \App\Support\Search\TypedWords::FIELD => $words->text]) }}" data-mh-combobox-option data-testid="searchSeeAll">
                         <span class="mh-search__title">{{ $shown->seeAll() }}</span>
                     </a>
                 @endif
@@ -46,10 +48,10 @@
         </x-card>
     @endforeach
     @if ($goTo !== [])
-        <x-card :title="\App\Support\Search\SearchGroupWords::GO_TO" id="searchGroup-goTo" flush testid="searchGoTo" data-mh-search-group>
+        <x-card :title="\App\Support\Search\SearchGroupWords::GO_TO" id="searchGroup-goTo" flush testid="searchGoTo" data-mh-combobox-group>
             <div class="list-group list-group-flush">
                 @foreach ($goTo as $entry)
-                    <a class="list-group-item list-group-item-action mh-search__line" href="{{ $entry->address }}" data-mh-search-result data-testid="goToLine">
+                    <a class="list-group-item list-group-item-action mh-search__line" href="{{ $entry->address }}" data-mh-combobox-option data-testid="goToLine">
                         <span class="mh-search__title">{{ $entry->heading !== null ? $entry->heading.' › '.$entry->label : $entry->label }}</span>
                     </a>
                 @endforeach

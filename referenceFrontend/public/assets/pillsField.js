@@ -1,20 +1,18 @@
 // A set chosen from many, as one line of pills (resources/views/components/pills-field.blade.php,
 // docs/codingStandards.md, Pages), on the pages that draw one, which load this file. A line is marked
-// data-mh-pills with its key and data-mh-pills-search with the address of its search page; it holds its
+// data-mh-pills with its key; it holds its
 // pills (data-mh-pill, each with its remove mark, data-mh-pill-remove), "None" (data-mh-pills-none), a
 // <template> of a pill for each type of thing (data-mh-pill-template), the add control
-// (data-mh-pills-add) and the panel under it (data-mh-pills-panel) with its box (data-mh-pills-find) and
-// its results (data-mh-pills-results).
+// (data-mh-pills-add) and the panel under it (data-mh-pills-panel) with its combobox.
 //
-// A remove mark takes its pill out. The add control opens the panel and puts the focus in its box; as the
-// person types, after a pause, it asks assets/parts.js, the one script that reads an answer as a document,
-// for the results of the search page for the words (the event mh:read, the element marked
-// data-mh-pick-results), cleaned of what would run, and moves them into the panel, leaving out what the
-// line holds already. The results are a listbox: the focus stays in the box, Down and Up move the choice
-// and the box names it, Enter adds the one chosen, a press on one adds it, and Escape or a press outside
-// closes the panel and puts the focus back on the add control. A thing added is a pill copied from the
-// template of its type, its id written in for the template's mark in each field's name and value, its
-// name and type set as text. Nothing is built from text and nothing in an answer runs.
+// A remove mark takes its pill out. The add control opens the panel and puts the focus in its box, the
+// kit's combobox (<x-combobox picks="many">, public/assets/combobox.js), which asks the search page for
+// its first things as it takes the focus, and for the words as the person types, and hands each thing
+// picked to the line (the event mh:combobox-pick); what the line holds already is hidden from its rows
+// (the event mh:combobox-rows). Escape, or a press outside, closes the panel and puts the focus back on
+// the add control. A thing added is a pill copied from the template of its type, its id written in for
+// the template's mark in each field's name and value, its name and type set as text. Nothing is built
+// from text.
 //
 // After each add and remove the line sends the event mh:rows-changed, which bubbles, so the record's head
 // counts the form changed (public/assets/recordHead.js). An element marked data-mh-pills-shown with a
@@ -22,8 +20,7 @@
 // "<key>:<id>" (what one chosen thing does beyond being chosen) only while that thing is on its line, its
 // fields disabled while it is hidden; a thing added again that has such an element leaves to it the
 // fields it holds. With script off the remove mark and the add control are buttons of the form, and the
-// server draws the form again or opens the search page. It keeps nothing and talks to no address but the
-// frontend's own.
+// server draws the form again or opens the search page. It keeps nothing and talks to no address.
 'use strict';
 
 (() => {
@@ -31,9 +28,6 @@
         return;
     }
     window.mhPillsField = true;
-
-    /** How long typing pauses before the search page is asked, in milliseconds. */
-    const PAUSE = 250;
 
     /** The mark a template carries where the thing's id goes (App\Support\Kit\Pills::ID). */
     const ID = '{id}';
@@ -111,103 +105,20 @@
      * The parts of a line's panel.
      *
      * @param {HTMLElement} line
-     * @returns {{add: HTMLButtonElement, panel: HTMLElement, find: HTMLInputElement, results: HTMLElement}|null}
+     * @returns {{add: HTMLButtonElement, panel: HTMLElement, find: HTMLInputElement}|null}
      */
     const panelOf = (line) => {
         const add = line.querySelector('[data-mh-pills-add]');
         const panel = line.querySelector('[data-mh-pills-panel]');
-        const find = line.querySelector('[data-mh-pills-find]');
-        const results = line.querySelector('[data-mh-pills-results]');
-        if (!(add instanceof HTMLButtonElement) || !(panel instanceof HTMLElement) || !(find instanceof HTMLInputElement) || !(results instanceof HTMLElement)) {
+        const find = panel?.querySelector('[data-mh-combobox-field]');
+        if (!(add instanceof HTMLButtonElement) || !(panel instanceof HTMLElement) || !(find instanceof HTMLInputElement)) {
             return null;
         }
-        return { add, panel, find, results };
+        return { add, panel, find };
     };
 
     /**
-     * The options shown in a panel.
-     *
-     * @param {HTMLElement} results
-     * @returns {HTMLElement[]}
-     */
-    const optionsOf = (results) => Array.from(results.querySelectorAll('[data-mh-pick]')).filter((option) => option instanceof HTMLElement && !option.hidden);
-
-    /**
-     * Choose one option, or none.
-     *
-     * @param {HTMLElement} line
-     * @param {HTMLElement|null} option
-     */
-    const choose = (line, option) => {
-        const parts = panelOf(line);
-        if (parts === null) {
-            return;
-        }
-        for (const one of optionsOf(parts.results)) {
-            one.setAttribute('aria-selected', one === option ? 'true' : 'false');
-        }
-        if (option === null) {
-            parts.find.removeAttribute('aria-activedescendant');
-            return;
-        }
-        parts.find.setAttribute('aria-activedescendant', option.id);
-        option.scrollIntoView({ block: 'nearest' });
-    };
-
-    /** The search asked last, by line, so an older answer is dropped. */
-    const asked = new WeakMap();
-
-    /**
-     * Ask the search page for the words, and put its results in the panel.
-     *
-     * @param {HTMLElement} line
-     */
-    const search = (line) => {
-        const parts = panelOf(line);
-        const base = line.getAttribute('data-mh-pills-search') || '';
-        if (parts === null || base === '') {
-            return;
-        }
-        const address = new URL(base, window.location.href);
-        address.searchParams.set('q', parts.find.value.trim());
-        const mine = (asked.get(line) || 0) + 1;
-        asked.set(line, mine);
-        const read = new CustomEvent('mh:read', {
-            detail: {
-                address: address.href,
-                select: '[data-mh-pick-results]',
-                taken: false,
-                answer: (found) => {
-                    if (asked.get(line) !== mine || !(found instanceof HTMLElement)) {
-                        return;
-                    }
-                    const held = idsOf(line);
-                    parts.results.replaceChildren(...Array.from(found.childNodes));
-                    let at = 0;
-                    for (const element of parts.results.querySelectorAll('[id]')) {
-                        element.removeAttribute('id');
-                    }
-                    for (const option of parts.results.querySelectorAll('[data-mh-pick]')) {
-                        if (!(option instanceof HTMLElement)) {
-                            continue;
-                        }
-                        option.id = `${line.id}-option-${at}`;
-                        at += 1;
-                        option.hidden = held.includes(option.getAttribute('data-id') || '');
-                        for (const link of option.querySelectorAll('a')) {
-                            link.tabIndex = -1;
-                        }
-                    }
-                    parts.find.setAttribute('aria-expanded', 'true');
-                    choose(line, null);
-                },
-            },
-        });
-        document.dispatchEvent(read);
-    };
-
-    /**
-     * Open a line's panel, or close it.
+     * Open a line's panel, putting the focus in its box, or close it.
      *
      * @param {HTMLElement} line
      * @param {boolean} open
@@ -219,13 +130,9 @@
         }
         parts.panel.hidden = !open;
         parts.add.setAttribute('aria-expanded', open ? 'true' : 'false');
+        parts.find.value = '';
         if (open) {
-            parts.find.value = '';
             parts.find.focus();
-            search(line);
-        } else {
-            parts.find.setAttribute('aria-expanded', 'false');
-            parts.results.replaceChildren();
         }
     };
 
@@ -233,12 +140,10 @@
      * Add a thing to its line, from the template of its type.
      *
      * @param {HTMLElement} line
-     * @param {HTMLElement} option The result picked.
+     * @param {{id: string, name: string, type: string}} thing The thing picked.
      */
-    const pick = (line, option) => {
-        const id = option.getAttribute('data-id') || '';
-        const name = option.getAttribute('data-name') || '';
-        const type = option.getAttribute('data-type') || '';
+    const pick = (line, thing) => {
+        const { id, name, type } = thing;
         const list = line.querySelector('[data-mh-pills-list]');
         if (id === '' || !(list instanceof HTMLElement) || idsOf(line).includes(id)) {
             return;
@@ -282,7 +187,6 @@
             }
         }
         list.append(copy);
-        option.hidden = true;
         changed(line);
     };
 
@@ -307,13 +211,6 @@
             openPanel(line, add.getAttribute('aria-expanded') !== 'true');
             return;
         }
-        const option = target?.closest('[data-mh-pick]');
-        if (option instanceof HTMLElement && line !== null && option.closest('[data-mh-pills-results]') !== null) {
-            event.preventDefault();
-            pick(line, option);
-            panelOf(line)?.find.focus();
-            return;
-        }
         for (const open of document.querySelectorAll('[data-mh-pills-panel]:not([hidden])')) {
             const openLine = lineOf(open);
             if (openLine !== null && openLine !== line) {
@@ -322,43 +219,31 @@
         }
     });
 
-    /** The pause before each line's search, by line. */
-    const pauses = new WeakMap();
+    document.addEventListener('mh:combobox-pick', (event) => {
+        const line = lineOf(event.target instanceof Element ? event.target : null);
+        const thing = event instanceof CustomEvent ? event.detail : null;
+        if (line !== null && thing !== null && typeof thing.id === 'string') {
+            pick(line, { id: thing.id, name: String(thing.name || ''), type: String(thing.type || '') });
+        }
+    });
 
-    document.addEventListener('input', (event) => {
-        const find = event.target instanceof Element ? event.target.closest('[data-mh-pills-find]') : null;
-        const line = lineOf(find);
-        if (line === null) {
+    document.addEventListener('mh:combobox-rows', (event) => {
+        const line = lineOf(event.target instanceof Element ? event.target : null);
+        if (line === null || !(event.target instanceof Element)) {
             return;
         }
-        window.clearTimeout(pauses.get(line));
-        pauses.set(line, window.setTimeout(() => search(line), PAUSE));
+        const held = idsOf(line);
+        for (const row of event.target.querySelectorAll('[data-mh-combobox-list] [data-mh-combobox-option]')) {
+            if (row instanceof HTMLElement) {
+                row.hidden = held.includes(row.getAttribute('data-id') || '');
+            }
+        }
     });
 
     document.addEventListener('keydown', (event) => {
-        const find = event.target instanceof Element ? event.target.closest('[data-mh-pills-find]') : null;
-        const line = lineOf(find);
+        const line = lineOf(event.target instanceof Element ? event.target : null);
         const parts = line === null ? null : panelOf(line);
-        if (line === null || parts === null) {
-            return;
-        }
-        const options = optionsOf(parts.results);
-        const at = options.findIndex((option) => option.getAttribute('aria-selected') === 'true');
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            event.preventDefault();
-            if (options.length > 0) {
-                const step = event.key === 'ArrowDown' ? 1 : -1;
-                choose(line, options[at < 0 ? (step > 0 ? 0 : options.length - 1) : (at + step + options.length) % options.length]);
-            }
-        } else if (event.key === 'Enter') {
-            // Enter in the box adds the one chosen, and never sends the form.
-            event.preventDefault();
-            event.stopPropagation();
-            if (at >= 0) {
-                pick(line, options[at]);
-                choose(line, null);
-            }
-        } else if (event.key === 'Escape') {
+        if (line !== null && parts !== null && event.target === parts.find && event.key === 'Escape') {
             event.preventDefault();
             openPanel(line, false);
             parts.add.focus();

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Support\Admin\Home\HomeShortcuts;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use PHPUnit\Framework\Attributes\Group;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\ViewParts;
 use Tests\TestCase;
 
@@ -43,6 +45,12 @@ use Tests\TestCase;
  * - No form that is a page by its secret names a target, so the script never sends it. A password field is a
  *   sign-in secret unless it is marked data-mh-device-secret: a secret a piece of hardware holds, such as a
  *   camera's password, which its own form sends in place as any field is.
+ * - Every combobox (<x-combobox>) names its source as a route of the frontend, `:source="route('…')"`,
+ *   whose address a POST reaches in the same controller, which its script sends as a person types
+ *   (public/assets/combobox.js), so a write at the same address never takes its typing.
+ *   A kit part that draws one from its property (SOURCE_BY_PROPERTY: a line of pills, the header's box)
+ *   is read where it is drawn, by `:search` or `:action`; a view several routes draw names route() of
+ *   the route that drew it, and every one of them (SOURCES_BY_NAME) is held so.
  * - No script but parts.js and modal.js reads an answer as a document or writes markup as text
  *   (DOMParser, innerHTML, outerHTML, insertAdjacentHTML, createContextualFragment).
  * - A tab switches in place: every tab link <x-tabs> draws names the parts its page redraws (the strip
@@ -81,6 +89,15 @@ final class InPlaceDeclaredTest extends TestCase
 
     /** @var list<string> The views whose form or link is declared by the properties of the kit part each draws, read where the part is drawn. */
     private const array DRAWN_BY_PROPERTIES = ['resources/views/components/calendar/event.blade.php', 'resources/views/components/calendar/month.blade.php', 'resources/views/components/button.blade.php', 'resources/views/components/confirm-action.blade.php', 'resources/views/components/onboarding/step.blade.php'];
+
+    /** @var list<string> The kit parts whose combobox takes its source from a property, read where the part is drawn: a line of pills by its `search`, the header's box by its `action`. */
+    private const array SOURCE_BY_PROPERTY = ['resources/views/components/pills-field.blade.php', 'resources/views/components/search-box.blade.php'];
+
+    /** @var array<string, list<string>> The views shared by several routes whose combobox names its source as route() of the route that drew it, with every route that draws each. */
+    private const array SOURCES_BY_NAME = [
+        'resources/views/search/page.blade.php' => ['admin.search', 'portal.search'],
+        'resources/views/admin/picks/search.blade.php' => ['admin.picks.certifications', 'admin.picks.categories', 'admin.picks.agreements', 'admin.picks.places'],
+    ];
 
     /** @var list<string> The kit parts whose presses take the target the page gives the part, which is then read where the part is drawn. */
     private const array PRESS_PARTS = ['x-recurring', 'x-discount-code', 'x-donation-line'];
@@ -281,6 +298,50 @@ final class InPlaceDeclaredTest extends TestCase
 
         $this->assertContains('public/assets/parts.js', $this->parsingScripts(), 'The scripts are read.');
         $this->assertSame([], $found, 'Only public/assets/parts.js and public/assets/modal.js take parts from an answer, and no script writes markup as text.');
+    }
+
+    public function test_every_combobox_asks_a_route_of_the_frontend_that_answers_post(): void
+    {
+        $routes = app('router')->getRoutes();
+        $postsTo = static function (string $name) use ($routes): bool {
+            $named = $routes->getByName($name);
+            if ($named === null) {
+                return false;
+            }
+            try {
+                $matched = $routes->match(Request::create('/'.preg_replace('/\{[^}]+\}/', str_repeat('a', 22), $named->uri()), 'POST'));
+            } catch (HttpException) {
+                return false;
+            }
+
+            return $matched->getActionName() === $named->getActionName();
+        };
+        $found = [];
+        $looked = 0;
+        foreach ($this->views() as $path => $source) {
+            $markup = self::markup($source);
+            $named = self::SOURCES_BY_NAME[$path] ?? null;
+            foreach ([...self::tags($markup, 'x-combobox'), ...self::tags($markup, 'x-pills-field'), ...self::tags($markup, 'x-search-box')] as $tag) {
+                if (str_starts_with($tag, '<x-pills-field') || str_starts_with($tag, '<x-search-box')) {
+                    $property = str_starts_with($tag, '<x-pills-field') ? 'search' : 'action';
+                } elseif (in_array($path, self::SOURCE_BY_PROPERTY, true)) {
+                    continue;
+                } else {
+                    $property = 'source';
+                }
+                $looked++;
+                $names = $named !== null && $property === 'source' && preg_match('/\s:source="route\(\s*\$/', $tag) === 1
+                    ? $named
+                    : (preg_match('/\s:'.$property.'="route\(\s*\'([\w.]+)\'/', $tag, $one) === 1 ? [$one[1]] : []);
+                $answers = array_filter($names, $postsTo);
+                if ($names === [] || count($answers) !== count($names)) {
+                    $found[] = $path.': '.self::shown($tag);
+                }
+            }
+        }
+
+        $this->assertGreaterThan(0, $looked, 'The comboboxes are read.');
+        $this->assertSame([], $found, 'Each of these names no source its script can ask. Name it as route(\'…\'), a route of the frontend whose address answers POST with the same controller as GET, shadowed by no other route.');
     }
 
     public function test_every_tab_link_names_the_strip_and_its_region_or_is_a_page(): void

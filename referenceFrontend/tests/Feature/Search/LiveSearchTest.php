@@ -7,7 +7,7 @@ namespace Tests\Feature\Search;
 use Tests\Feature\Admin\AdminScreenTestCase;
 
 /**
- * The words typed travel in a body (docs/design.md D212, SEC-18): the box's script asks for the results
+ * The words typed travel in a body (docs/design.md D212, SEC-18): the kit's combobox asks for the results
  * page by POST, with the words in the body and the forgery secret beside them, so no address holds them;
  * the page answers the POST as it answers its address; a POST from another origin without the secret is
  * refused before the API is asked; and the page that draws the box carries the secret the script sends.
@@ -25,7 +25,7 @@ final class LiveSearchTest extends AdminScreenTestCase
         $page = $this->post('/admin/search', ['search' => '  sample  ']);
 
         self::assertAdminPage($page);
-        $page->assertSee('data-mh-search-results', false)->assertSee('Sample plan');
+        $page->assertSee('data-mh-combobox-rows=""', false)->assertSee('Sample plan');
         $asked = $this->api->callsTo('GET', self::GROUPS);
         $this->assertCount(1, $asked);
         $this->assertSame('sample', $asked[0]['query']['search'] ?? null, 'The words of the body, trimmed, are the ones searched.');
@@ -68,20 +68,20 @@ final class LiveSearchTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/search');
 
-        $page->assertSee('data-mh-search data-testid="searchBox"', false)->assertSee('name="_token"', false);
+        $page->assertSee('data-mh-combobox-source="http://localhost/admin/search"', false)->assertSee('name="_token"', false);
     }
 
     public function test_the_script_asks_by_post_with_the_words_in_the_body_and_keeps_an_address_for_the_page_alone(): void
     {
-        $script = (string) file_get_contents(public_path('assets/search.js'));
+        $script = (string) file_get_contents(public_path('assets/combobox.js'));
 
         $parts = (string) file_get_contents(public_path('assets/parts.js'));
 
         $this->assertSame(0, preg_match_all('/\bfetch\(/', $script), 'The script asks public/assets/parts.js, which makes the call and reads the answer.');
-        $this->assertStringContainsString("{ address: action.href, method: 'POST', body,", $script, 'It posts to the page\'s own address, the words in the body.');
+        $this->assertStringContainsString("method: 'POST',\n                body,", $script, 'It posts to the source\'s own address, the words in the body.');
         $this->assertStringContainsString("{ method: detail.method === 'POST' ? 'POST' : 'GET', body: detail.body,", $parts, 'The call is made as it is asked.');
         $this->assertStringContainsString("body.set('_token', secret.value);", $script, 'It sends the forgery secret beside them.');
-        $this->assertStringContainsString('const body = new URLSearchParams({ search: words });', $script);
-        $this->assertStringContainsString('window.history.replaceState(null, \'\', found.address);', $script, 'The results page alone takes an address for the words, once the person stops.');
+        $this->assertStringContainsString('body.set(FIELD, words);', $script);
+        $this->assertSame(1, substr_count($script, 'window.history.replaceState(null, \'\', shown.href);'), 'The results page alone takes an address for the words, once drawn.');
     }
 }

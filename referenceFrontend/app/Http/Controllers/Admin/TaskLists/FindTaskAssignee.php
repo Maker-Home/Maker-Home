@@ -6,36 +6,40 @@ namespace App\Http\Controllers\Admin\TaskLists;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Api\ShownRefusal;
+use App\Support\Kit\Combobox;
+use App\Support\Search\TypedWords;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/taskLists/{taskListKey}/tasks/{taskId}/assignee`: Assign to…, from a row's More (docs/design.md
- * QUE-2): the kit's search of the roll by the words of a name or an email address (listPeople), ten at a time
- * by its own cursor, only once something is typed. Each person found has Assign, a form that assigns the task
- * to them with the task's version tag ({@see SetTaskAssignee}) and goes back to the task list's page; a person
- * who does not work the task list is refused there, in the API's words, in the task's row. The task is read from
- * the page of the list it was shown on ({@see TaskOfPage}). Each search is a page of its own: its box is a
- * GET form, which works with script off.
+ * `GET /admin/taskLists/{taskListKey}/tasks/{taskId}/assignee/find`, and the same by POST: Assign to…, from a
+ * row's More (docs/design.md QUE-2): the kit's search of the roll by the words of a name or an email
+ * address (listPeople), ten at a time by its own cursor, only once enough is typed. Each person found has
+ * Assign, a form that assigns the task to them with the task's version tag ({@see SetTaskAssignee}) and
+ * goes back to the task list's page; a person who does not work the task list is refused there, in the
+ * API's words, in the task's row. The task is read from the page of the list it was shown on
+ * ({@see TaskOfPage}); one that page no longer holds is answered as not found. Its box is the kit's
+ * combobox, which asks this page by POST as a person types and reads its rows; with script off it is a GET
+ * form, and each search is a page of its own.
  */
+#[AnswersWith(PageReason::ScriptCall)]
 final readonly class FindTaskAssignee
 {
     /** The page's title. */
     public const string TITLE = 'Assign to';
 
-    /** The query's name of the words searched for. */
-    public const string FIND = 'find';
+    /** What the page says of a task the page of the list no longer holds. */
+    public const string GONE = 'That task is no longer on this page of the list. Go back to the task list and find it again.';
 
     /** The query's name of the search's cursor. */
     public const string FOUND_CURSOR = 'foundCursor';
-
-    /** How many people a page of the search shows. */
-    private const int FEW = 10;
 
     /**
      * @param  TaskForm  $forms  The task list the path names.
@@ -57,11 +61,9 @@ final readonly class FindTaskAssignee
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the list's assignee, order and cursor, the words and the search's cursor in its query.
+     * @param  Request  $request  The request, with the list's assignee, order and cursor, the words and the search's cursor in its query, or the words in its body for a POST.
      * @param  string  $taskListKey  The task list's key, from the path.
      * @param  string  $taskId  The task's id, from the path.
-     *
-     * @throws NotFoundHttpException For a task the page of the list no longer holds.
      */
     public function __invoke(Request $request, string $taskListKey, string $taskId): Response
     {
@@ -72,17 +74,17 @@ final readonly class FindTaskAssignee
             return $this->pages->refusedPage($item, 'listTasks', self::TITLE);
         }
         if ($item === null) {
-            throw new NotFoundHttpException;
+            return $this->pages->shownRefusedPage(new ShownRefusal('notFound', self::GONE), self::TITLE);
         }
-        $find = FormInput::query($request, self::FIND);
-        $found = $find === null ? null : $this->pool->listPeople($find, cursor: FormInput::query($request, self::FOUND_CURSOR), limit: self::FEW, returnTotalSize: true)->answer();
+        $words = TypedWords::sent($request);
+        $found = $words->askable() ? $this->pool->listPeople($words->text, cursor: FormInput::query($request, self::FOUND_CURSOR), limit: Combobox::ROWS, returnTotalSize: true)->answer() : null;
         $refusal = $found instanceof Refusal ? $this->refusals->forPerson($found, 'listPeople') : null;
 
         return new Response($this->views->make('admin.taskLists.findAssignee', [
             'taskList' => $taskList,
             'item' => $item,
             'kept' => $kept,
-            'find' => $find,
+            'words' => $words->text,
             'found' => $found instanceof Refusal ? null : $found,
             'refusal' => $refusal,
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));

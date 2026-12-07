@@ -46,7 +46,7 @@ test('an admin sets a sample class\'s doors and a tool, then sees a scan of its 
     await expect(places.getByTestId('pill').filter({ hasText: READER_AREA })).toBeVisible();
     // A tool is added through the line's search, a pill with no page load.
     await places.getByTestId('eventAccessPlacesAdd').click();
-    const option = places.locator('[data-mh-pick][data-type="Tool"]').first();
+    const option = places.getByRole('listbox').locator('[data-mh-combobox-option][data-type="Tool"]').first();
     await expect(option).toBeVisible();
     const toolName = (await option.getAttribute('data-name')) || '';
     await option.click();

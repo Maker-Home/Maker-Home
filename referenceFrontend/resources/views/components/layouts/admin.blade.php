@@ -18,7 +18,7 @@
     dialog that confirms it is you is drawn by the page shell.
 
     The header holds the search box (<x-search-box>) and its magnifier for a phone (<x-search-link>), which sends its words to the admin area's results
-    page, with its script, assets/search.js, ahead of the page's own `scripts`. On a phone it holds the
+    page, with assets/search.js, its key "/", ahead of the page's own `scripts`. On a phone it holds the
     badge button (<x-badge-button>), first on the right, which opens the badge's dialog
     (<x-badge-dialog>) over the page, drawn by the badge's script (public/assets/portal/badge.js) with the
     QR code encoder; with script off it leads to the badge page.

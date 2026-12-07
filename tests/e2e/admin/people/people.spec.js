@@ -147,8 +147,7 @@ test('an adult found on Add guardian is added as a young person\'s guardian, and
     await openPage(page, `/admin/people/${minor.publicId}`);
     await page.getByTestId('addGuardian').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add guardian');
-    await page.getByLabel('Name or email').fill(adult);
-    await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByRole('combobox', { name: 'Name or email' }).fill(adult);
     await page.getByTestId('foundPerson').filter({ hasText: adult }).getByRole('button', { name: 'Add' }).click();
 
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The guardian was added.');
@@ -163,7 +162,7 @@ test('two lookalikes are merged from Merge records', async ({ page, request }) =
     const name = ownWord('Twin');
     const pair = await runFixture(request, 'adminScreens', 'lookalikes', { name });
 
-    await openPage(page, `/admin/people/${pair.kept.publicId}/merges?find=${name}`);
+    await openPage(page, `/admin/people/${pair.kept.publicId}/merges/find?search=${name}`);
     await page.getByTestId('foundPerson').getByRole('link', { name: 'Review' }).click();
     await expect(page.getByTestId('merged')).toContainText(name);
     await openPage(page, new URL(page.url()).pathname);
@@ -171,6 +170,6 @@ test('two lookalikes are merged from Merge records', async ({ page, request }) =
 
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Records merged');
     await expect(page).toHaveURL(new RegExp(`/admin/people/${pair.kept.publicId}$`));
-    await openPage(page, `/admin/people/${pair.kept.publicId}/merges?find=${name}`);
+    await openPage(page, `/admin/people/${pair.kept.publicId}/merges/find?search=${name}`);
     await expect(page.getByTestId('foundPerson')).toHaveCount(0);
 });

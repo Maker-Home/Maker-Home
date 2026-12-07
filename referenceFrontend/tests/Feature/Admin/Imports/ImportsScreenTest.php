@@ -394,7 +394,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $response->assertSee('href="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links/'.self::LINKED_ID.'?sourceReference=source-4711"', false);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links/OtherPersonId000000001?sourceReference=source-4711"', false);
         $response->assertDontSee('data-testid="linkRecordForm"', false);
-        $this->assertSame(['search' => 'Sample', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', '/api/v1/people')['query']);
+        $this->assertSame(['search' => 'Sample', 'limit' => '10', 'returnTotalSize' => 'true'], $this->onlyCallTo('GET', '/api/v1/people')['query']);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.self::LINKED_ID.'/importLinks'));
     }
 

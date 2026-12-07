@@ -57,7 +57,6 @@ test('a system admin sets what the instructor certification carries, a role hold
     await signIn(holderPage, holder, `/admin/courses/${made.course.publicId}`);
     await holderPage.getByTestId('findCourseInstructor').click();
     await holderPage.getByLabel('Name').fill(guide.name);
-    await holderPage.getByRole('button', { name: 'Find' }).click();
     await holderPage.getByRole('button', { name: 'Add' }).first().click();
     await expect(holderPage.getByTestId('notices').getByTestId('notice')).toContainText('is an instructor of this course.');
 
@@ -67,8 +66,7 @@ test('a system admin sets what the instructor certification carries, a role hold
     await signIn(guidePage, guide, '/portal');
     await guidePage.getByTestId('utilitiesOrientation').click();
     await expect(guidePage).toHaveURL(/\/portal\/onboarding$/);
-    await guidePage.getByLabel('Type a name').fill(waiting.name);
-    await guidePage.getByTestId('onboardingSearch').click();
+    await guidePage.getByRole('combobox', { name: 'Type a name' }).fill(waiting.name);
     await guidePage.getByTestId('onboardingPerson').first().getByTestId('personOpen').click();
     await expect(guidePage.getByTestId('stepPhotoAction')).toBeEnabled();
     await checkAccessibility(guidePage);
@@ -78,7 +76,7 @@ test('a system admin sets what the instructor certification carries, a role hold
     await modal.getByLabel('Reason').fill('No longer teaching the orientation.');
     await modal.getByRole('button', { name: 'Revoke it' }).click();
     await guidePage.goto('/portal/onboarding');
-    const onboarding = guidePage.getByTestId('onboardingSearch');
+    const onboarding = guidePage.getByTestId('onboardingNameSend');
     await expect(onboarding).toBeDisabled();
     await expect(onboarding).toHaveAttribute('title', /permission/);
 

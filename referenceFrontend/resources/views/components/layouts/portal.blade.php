@@ -34,7 +34,7 @@
     API nothing.
 
     The header holds the search box (<x-search-box>) and its magnifier for a phone (<x-search-link>), which sends its words to the member's results page,
-    with its script, assets/search.js; the offline page draws neither, since a search needs the network.
+    with assets/search.js, its key "/"; the offline page draws neither, since a search needs the network.
 
     On a phone the header holds the badge button (<x-badge-button>), first on the right, on every page
     and on the offline page too, since the badge page works with no network. Every page but the offline

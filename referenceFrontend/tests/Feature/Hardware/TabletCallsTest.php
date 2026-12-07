@@ -64,7 +64,7 @@ final class TabletCallsTest extends TestCase
         $screen = '/hardware/tablet/'.A::id(self::CLASS_WORD);
 
         $this->get($screen)->assertOk();
-        $this->post($screen, ['name' => 'amy arr'])->assertOk();
+        $this->post($screen, ['search' => 'amy arr'])->assertOk();
         $this->post($screen.'/scan', ['credential' => 'MHB1.aBadgesCodeAsScanned'])->assertRedirect($screen);
         $this->post($screen.'/registrations/'.A::id('amy').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect($screen);
         $this->post($screen.'/checkIns/'.A::id('amyC').'/signatureRequests', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect('/hardware/sign/'.A::id('request'));

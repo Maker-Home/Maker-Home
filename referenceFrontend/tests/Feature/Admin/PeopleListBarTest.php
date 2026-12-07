@@ -176,7 +176,7 @@ final class PeopleListBarTest extends AdminTestCase
 
         $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Lapsed<', self::views($page));
         $this->assertSame(1, substr_count(self::views($page), 'aria-current="true"'));
-        $this->assertStringContainsString('<input type="hidden" name="view" value="built-in-lapsed">', self::between($page, '<form method="get"', '</form>'), 'The form carries the built-in view on.');
+        $this->assertStringContainsString('<input type="hidden" name="view" value="built-in-lapsed">', self::between((string) strstr($page, 'data-testid="listBar"'), '<form method="get"', '</form>'), 'The form carries the built-in view on.');
         $this->assertSame(['standing' => 'lapsed', 'sort' => 'displayName', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
         $this->get('/admin/people?standing=lapsed&view=built-in-nothing')->assertStatus(303)->assertRedirect(self::LIST.'?standing=lapsed');
     }

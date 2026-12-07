@@ -25,7 +25,7 @@ final class MemberSearchTest extends PortalTestCase
         $page = $this->get('/portal/search');
 
         $page->assertOk();
-        $page->assertSee('action="http://localhost/portal/search" data-mh-search data-testid="searchBox"', false);
+        $page->assertSee('action="http://localhost/portal/search" role="search" aria-label="Search" data-mh-search', false);
         $page->assertSee('href="http://localhost/portal/search" aria-label="Search" data-testid="searchLink"', false);
         $this->assertMatchesRegularExpression('#<script src="/assets/search\.js\?v=\d+" defer></script>#', (string) $page->getContent());
         $page->assertSee('data-testid="portalNavigation"', false);
@@ -46,10 +46,10 @@ final class MemberSearchTest extends PortalTestCase
         $this->assertCount(1, $calls);
         $this->assertSame(['search' => 'open', 'groups' => 'events,documents', 'resultLimit' => '8'], $calls[0]['query']);
         $page->assertSeeInOrder(['>Events<', '>Documents<'], false);
-        $page->assertSee('href="http://localhost/events/'.A::id('open').'" data-mh-search-result data-testid="searchResult"', false);
+        $page->assertSee('href="http://localhost/events/'.A::id('open').'" data-mh-combobox-option data-testid="searchResult"', false);
         $page->assertSee('<mark>Open</mark> night', false);
-        $page->assertSee('<div class="list-group-item mh-search__line" data-testid="searchResult" >', false)->assertDontSee(A::id('rules'));
-        $page->assertSee('href="http://localhost/portal/search/events?search=open" data-mh-search-result data-testid="searchSeeAll"', false)->assertSee('See all events');
+        $page->assertSee('<div class="list-group-item mh-search__line" data-mh-combobox-line data-testid="searchResult" >', false)->assertDontSee(A::id('rules'));
+        $page->assertSee('href="http://localhost/portal/search/events?search=open" data-mh-combobox-option data-testid="searchSeeAll"', false)->assertSee('See all events');
         $page->assertDontSee('/admin/', false)->assertDontSee('?from=', false);
     }
 
@@ -73,7 +73,7 @@ final class MemberSearchTest extends PortalTestCase
 
         $page->assertOk();
         $page->assertSee('Search is not set up yet.');
-        $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line" href="http://localhost/portal/profile" data-mh-search-result data-testid="goToLine">', false);
+        $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line" href="http://localhost/portal/profile" data-mh-combobox-option data-testid="goToLine">', false);
         $page->assertDontSee('href="http://localhost/admin', false);
     }
 
@@ -86,7 +86,7 @@ final class MemberSearchTest extends PortalTestCase
         $this->assertCount(1, $this->api->callsTo('GET', self::GROUPS.'/documents/results'));
         $this->get('/portal/search/pages?search=rules')->assertStatus(301)->assertRedirect('http://localhost/portal/search/documents?search=rules');
         $this->api->answer('GET', self::GROUPS, 200, AdminSearchTest::found([AdminSearchTest::group('documents', [AdminSearchTest::line('rules', 'Shop rules')], 'more')]));
-        $this->get('/portal/search?search=rules')->assertSee('href="http://localhost/portal/search/documents?search=rules" data-mh-search-result data-testid="searchSeeAll"', false);
+        $this->get('/portal/search?search=rules')->assertSee('href="http://localhost/portal/search/documents?search=rules" data-mh-combobox-option data-testid="searchSeeAll"', false);
     }
 
     public function test_see_all_is_offered_for_the_members_groups_alone(): void

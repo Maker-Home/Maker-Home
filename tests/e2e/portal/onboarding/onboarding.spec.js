@@ -26,9 +26,7 @@ test('a person found by name has their ID checked with the legal name corrected 
 
     await openPage(page, '/portal/onboarding');
     await page.getByLabel('Type a name').fill(name);
-    await page.getByTestId('onboardingSearch').click();
-    await expect(page).toHaveURL(/\/portal\/onboarding\?q=/);
-    const row = page.getByTestId('onboardingPerson').filter({ has: page.getByTestId('personName').getByText(name, { exact: true }) });
+    const row = page.locator(`[data-testid="onboardingPerson"][data-name="${name}"]`);
     await expect(row).toHaveCount(1);
     await checkNoSidewaysScroll(page);
     await row.getByTestId('personOpen').click();

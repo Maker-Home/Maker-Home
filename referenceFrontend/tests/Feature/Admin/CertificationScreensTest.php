@@ -271,7 +271,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->assertControlsDisabledNotLeftOut('/admin/certifications', [PermissionKey::CertificationsCertificationView], $script);
         // The catalogue of permissions is read with its own permission, so the group of what it carries is drawn, disabled, to a viewer who may read it.
         $this->assertControlsDisabledNotLeftOut('/admin/certifications/'.$id, [PermissionKey::CertificationsCertificationView, PermissionKey::SystemRoleView], $script, ['grantCertification', 'revokeHolding', 'saveAsNewView', 'listForm', 'apply', 'tourStart', 'discard', 'discardItem']);
-        $this->assertControlsDisabledNotLeftOut('/admin/certifications/'.$id.'/holders/new?find=ada', [PermissionKey::CertificationsCertificationHoldingCreate], $script);
+        $this->assertControlsDisabledNotLeftOut('/admin/certifications/'.$id.'/holders/new?search=ada', [PermissionKey::CertificationsCertificationHoldingCreate], $script);
     }
 
     public function test_deleting_a_certification_goes_to_the_list_and_one_still_required_is_refused_in_the_apis_words(): void
@@ -299,10 +299,10 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'), 'The roll is searched only once something is typed.');
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('ada', 'Ada Member')]));
 
-        $found = $this->get('/admin/certifications/'.$id.'/holders/new?find=ada');
+        $found = $this->get('/admin/certifications/'.$id.'/holders/new?search=ada');
 
         self::assertAdminPage($found);
-        $found->assertSeeInOrder(['Grant Laser cutter', 'Results', 'Ada Member', 'Grant']);
+        $found->assertSeeInOrder(['Grant Laser cutter', 'Name or email', 'Ada Member', 'Grant']);
         $found->assertSee('href="http://localhost/admin/people/'.A::id('ada').'/certifications/new?certificationId='.$id.'" data-mh-modal', false);
         $this->assertSame('ada', $this->api->callsTo('GET', '/api/v1/people')[0]['query']['search']);
     }
@@ -313,11 +313,11 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $id = A::id('laser');
         $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
 
-        $page = $this->get('/admin/certifications/'.$id.'/holders/new?find=ada');
+        $page = $this->get('/admin/certifications/'.$id.'/holders/new?search=ada');
 
         $page->assertOk()->assertSee(NoPermission::WORDS.' Open the person&#039;s page and grant it from their Certifications card.', false);
-        $page->assertSee('value="" autocomplete="off" data-testid="findPerson" disabled', false);
-        PlaceScreensTest::assertDrawnDisabled($page, 'searchPeople');
+        $this->assertMatchesRegularExpression('#<input [^>]*\bdisabled\b[^>]*data-testid="findPerson"#', (string) $page->getContent());
+        PlaceScreensTest::assertDrawnDisabled($page, 'findPersonSend');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'));
     }
 
@@ -808,12 +808,12 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/people/'.A::id('ada').'/certificationHoldings', 200, $holding);
         $this->api->answer('GET', '/api/v1/certificationHoldings', 200, A::list([$holding]));
 
-        $search = $this->get('/admin/certifications/'.$id.'/holders/new?find=ada', InPlace::fromModal($page))->assertOk();
+        $search = $this->get('/admin/certifications/'.$id.'/holders/new?search=ada', InPlace::fromModal($page))->assertOk();
         $this->call('POST', '/admin/people/'.A::id('ada').'/certifications', ['certificationId' => $id, 'note' => 'Checked.', 'fromCertification' => '1', 'idempotencyKey' => str_repeat('g', 32)], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $after = $this->get($page, InPlace::read(ShowCertification::HOLDERS))->assertOk();
 
-        $search->assertSee('data-mh-modal-body data-mh-modal-stays', false)->assertSee('data-mh-modal data-mh-page data-testid="grantTo"', false);
+        $search->assertSee('data-mh-modal-body data-mh-modal-stays', false)->assertSee('data-mh-modal data-mh-combobox-act data-mh-page data-testid="grantTo"', false);
         $this->assertStringContainsString('Ada Member', InPlace::part((string) $after->getContent(), ShowCertification::HOLDERS));
         $after->assertDontSee('data-testid="done"', false);
     }

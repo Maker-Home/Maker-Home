@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\Support\Admin\PersonSections;
+use App\Support\Search\TypedWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
@@ -49,7 +50,7 @@ final readonly class PersonPages
      */
     public function findGuardian(string $personId, ?string $find, array $query = []): string
     {
-        return $this->urls->route('admin.people.guardians.find', ['personId' => $personId, ...($find === null ? [] : [PersonSearch::FIND => $find]), ...$query]);
+        return $this->urls->route('admin.people.guardians.find', ['personId' => $personId, ...($find === null ? [] : [TypedWords::FIELD => $find]), ...$query]);
     }
 
     /**

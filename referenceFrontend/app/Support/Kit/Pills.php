@@ -55,9 +55,6 @@ final readonly class Pills
     /** The search page's field that names the line it was opened for, with script off. */
     public const string FOR = 'for';
 
-    /** The search page's field of the words searched for. */
-    public const string FIND = 'q';
-
     /** A line's key: a field name of letters and digits. */
     private const string LINE = '[A-Za-z][A-Za-z0-9]{0,63}';
 

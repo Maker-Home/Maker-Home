@@ -82,12 +82,12 @@ final class OnboardingTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'certifications.certificationHolding.view']);
 
-        $page = $this->get(self::PAGE.'?q=Sample');
+        $page = $this->get(self::PAGE.'?search=Sample');
         self::assertPortalPage($page);
 
         $page->assertSee('data-testid="onboardingNoPermission">'.NoPermission::WORDS.'</p>', false);
-        $page->assertSee('data-testid="onboardingName" disabled>', false);
-        self::assertControlDisabled($page, 'onboardingSearch');
+        $this->assertMatchesRegularExpression('#<input [^>]*\bdisabled\b[^>]*data-testid="onboardingName"#', (string) $page->getContent());
+        self::assertControlDisabled($page, 'onboardingNameSend');
         $this->assertStringContainsString('id="scanForm"', (string) $page->getContent(), 'Scan a code is offered: identifying a person by a code is a permission of its own, and this person holds it.');
         $page->assertDontSee('data-testid="onboardingWaitingCard"', false);
         $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE), 'The page calls nothing.');
@@ -100,17 +100,17 @@ final class OnboardingTest extends PortalTestCase
         $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('oldMember', 'Sample Done')]));
         $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
 
-        $page = $this->get(self::PAGE.'?q=Sam');
+        $page = $this->get(self::PAGE.'?search=Sam');
         self::assertPortalPage($page);
 
         $calls = $this->api->callsTo('GET', self::PEOPLE);
-        $this->assertSame(['search' => 'Sam', 'holdsCertificationsToEnter' => 'false', 'limit' => '25'], $calls[0]['query']);
-        $this->assertSame(['search' => 'Sam', 'holdsCertificationsToEnter' => 'true', 'limit' => '25'], $calls[1]['query']);
+        $this->assertSame(['search' => 'Sam', 'holdsCertificationsToEnter' => 'false', 'limit' => '10'], $calls[0]['query']);
+        $this->assertSame(['search' => 'Sam', 'holdsCertificationsToEnter' => 'true', 'limit' => '10'], $calls[1]['query']);
         $results = InPlace::part((string) $page->getContent(), ShowOnboarding::RESULTS);
-        $this->assertMatchesRegularExpression('#data-testid="personName">Sam</span>\s*<span[^>]*data-testid="personLegalName">Samuel Sample</span>\s*<span[^>]*data-testid="personJoined">Joined January 15, 2030</span>\s*</span>\s*<a class="btn btn-outline-primary" href="http://localhost/portal/onboarding/'.A::id('newMember').'" data-testid="personOpen">Open#', $results);
-        $this->assertMatchesRegularExpression('#Sample Done</span>\s*<span[^>]*data-testid="personJoined">[^<]+</span>\s*</span>\s*<span class="badge bg-success-lt" data-testid="personOnboarded">Onboarded</span>#', $results);
+        $this->assertMatchesRegularExpression('#data-name="Sam" data-detail="Samuel Sample · Joined January 15, 2030" data-testid="onboardingPerson".*?<a class="btn btn-outline-primary btn-sm" href="http://localhost/portal/onboarding/'.A::id('newMember').'" data-mh-combobox-act="" data-testid="personOpen">Open#s', $results);
+        $this->assertMatchesRegularExpression('#data-name="Sample Done" data-detail="Joined [^"]+" data-testid="onboardingPerson".*?<span class="badge bg-success-lt" data-testid="personOnboarded">Onboarded</span>#s', $results);
         $this->assertSame(1, substr_count($results, 'data-testid="personOnboarded"'));
-        $this->assertSame(1, substr_count($results, 'data-testid="personLegalName"'), 'A legal name the same as the display name is not drawn again.');
+        $this->assertSame(1, substr_count($results, 'Samuel Sample · '), 'A legal name the same as the display name is not drawn again.');
     }
 
     public function test_where_no_certification_is_required_to_enter_nobody_is_marked_onboarded_and_waiting_says_why_it_is_empty(): void
@@ -119,12 +119,12 @@ final class OnboardingTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
         $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('newMember', 'Sam'), self::row('oldMember', 'Sample Done')]));
 
-        $page = $this->get(self::PAGE.'?q=Sam')->assertOk();
+        $page = $this->get(self::PAGE.'?search=Sam')->assertOk();
 
         $this->assertSame(['requiredToEnter' => 'true', 'limit' => '1'], $this->api->callsTo('GET', '/api/v1/certifications')[0]['query']);
         $calls = $this->api->callsTo('GET', self::PEOPLE);
         $this->assertCount(1, $calls, 'One read of the names, and Waiting is not read.');
-        $this->assertSame(['search' => 'Sam', 'limit' => '25'], $calls[0]['query']);
+        $this->assertSame(['search' => 'Sam', 'limit' => '10'], $calls[0]['query']);
         $page->assertDontSee('data-testid="personOnboarded"', false)
             ->assertSee('data-testid="nobodyWaiting">', false)
             ->assertSee(ShowOnboarding::NONE_REQUIRED)->assertDontSee(ShowOnboarding::NOBODY_WAITING);
@@ -135,7 +135,7 @@ final class OnboardingTest extends PortalTestCase
         $this->signInAsMember(permissions: self::ONBOARDS);
         $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
 
-        $this->get(self::PAGE.'?q=Nobody')->assertOk()->assertSee('Nobody found.')->assertSee('Nobody is waiting.');
+        $this->get(self::PAGE.'?search=Nobody')->assertOk()->assertSee('No results.')->assertSee('Nobody is waiting.');
     }
 
     public function test_without_the_permission_to_view_holdings_a_name_is_read_once_and_waiting_says_why_it_is_not_drawn(): void
@@ -143,12 +143,12 @@ final class OnboardingTest extends PortalTestCase
         $this->signInAsMember(permissions: ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.identityCheck.create']);
         $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('newMember', 'Sam')]));
 
-        $page = $this->get(self::PAGE.'?q=Sam')->assertOk();
+        $page = $this->get(self::PAGE.'?search=Sam')->assertOk();
 
         $calls = $this->api->callsTo('GET', self::PEOPLE);
         $this->assertCount(1, $calls);
-        $this->assertSame(['search' => 'Sam', 'limit' => '25'], $calls[0]['query']);
-        $page->assertSee('data-testid="personName">Sam</span>', false)->assertDontSee('data-testid="personOnboarded"', false);
+        $this->assertSame(['search' => 'Sam', 'limit' => '10'], $calls[0]['query']);
+        $page->assertSee('data-name="Sam"', false)->assertDontSee('data-testid="personOnboarded"', false);
         $page->assertSee('data-testid="waitingWithheld">'.NoPermission::WORDS.'</p>', false);
     }
 
@@ -180,10 +180,10 @@ final class OnboardingTest extends PortalTestCase
         $this->signInAsMember(permissions: self::ONBOARDS);
         $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('newMember', 'Sam')]));
 
-        $html = (string) $this->get(self::PAGE.'?q=Sam', InPlace::read(ShowOnboarding::RESULTS))->assertOk()->getContent();
+        $html = (string) $this->get(self::PAGE.'?search=Sam', InPlace::read(ShowOnboarding::RESULTS))->assertOk()->getContent();
 
-        $this->assertStringContainsString('<form method="get" action="http://localhost/portal/onboarding" role="search" aria-label="Find a person" data-mh-target="'.ShowOnboarding::RESULTS.'">', $html);
-        $this->assertStringContainsString('data-testid="personName">Sam</span>', InPlace::part($html, ShowOnboarding::RESULTS));
+        $this->assertStringContainsString('<form method="get" action="http://localhost/portal/onboarding" role="search" aria-label="Type a name" data-mh-target="'.ShowOnboarding::RESULTS.'">', $html);
+        $this->assertStringContainsString('data-name="Sam"', InPlace::part($html, ShowOnboarding::RESULTS));
     }
 
     public function test_a_scan_that_finds_a_person_goes_to_their_page_and_keeps_no_code(): void

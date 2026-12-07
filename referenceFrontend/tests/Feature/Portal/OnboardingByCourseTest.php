@@ -86,7 +86,7 @@ final class OnboardingByCourseTest extends PortalTestCase
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#<button type="button"[^>]*\sdisabled[^>]*data-testid="scanPanelButton"#', $html);
-        $this->assertStringContainsString('<button type="submit" class="btn btn-primary" data-testid="onboardingSearch">Search</button>', $html);
+        $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary mh-combobox__send" data-mh-combobox-send data-testid="onboardingNameSend">Search</button>#', $html);
     }
 
     public function test_an_instructors_search_is_by_name_among_their_students_who_have_not_completed_each_course(): void
@@ -96,15 +96,15 @@ final class OnboardingByCourseTest extends PortalTestCase
         $this->api->answer('GET', self::PEOPLE, 200, A::list([self::student('newMember', 'Sam')]));
         $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
 
-        $page = $this->get(self::PAGE.'?q=Sam')->assertOk();
+        $page = $this->get(self::PAGE.'?search=Sam')->assertOk();
 
-        $this->assertSame(['search' => 'Sam', 'notCompletedCourseId' => A::id('orientation'), 'limit' => '25'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
+        $this->assertSame(['search' => 'Sam', 'notCompletedCourseId' => A::id('orientation'), 'limit' => '10'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
         $results = InPlace::part((string) $page->getContent(), ShowOnboarding::RESULTS);
         $this->assertStringContainsString('>Results</h2>', $results);
         $this->assertStringContainsString('href="http://localhost/portal/onboarding/'.A::id('newMember').'?course='.A::id('orientation').'"', $results);
     }
 
-    public function test_two_such_courses_are_two_sections_each_card_titled_by_the_course_and_what_it_lists(): void
+    public function test_two_such_courses_are_two_waiting_cards_titled_by_the_course_and_each_person_found_names_its_course(): void
     {
         $this->signInAsMember(permissions: self::GUIDE);
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), self::onboardingCourse('woodshop', 'Woodshop orientation')]));
@@ -113,10 +113,10 @@ final class OnboardingByCourseTest extends PortalTestCase
         $this->api->answer('GET', self::PEOPLE, 200, A::list([self::student('other', 'Riley')]));
         $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
 
-        $html = (string) $this->get(self::PAGE.'?q=Sam')->assertOk()->getContent();
+        $html = (string) $this->get(self::PAGE.'?search=Sam')->assertOk()->getContent();
 
         $this->assertSame([A::id('orientation'), A::id('orientation'), A::id('woodshop'), A::id('woodshop')], array_map(static fn (array $call): string => $call['query']['notCompletedCourseId'], $this->api->callsTo('GET', self::PEOPLE)));
-        $this->assertMatchesRegularExpression('#>New member orientation · Results</h2>.*>Woodshop orientation · Results</h2>#s', InPlace::part($html, ShowOnboarding::RESULTS));
+        $this->assertMatchesRegularExpression('#data-name="Sam" data-detail="New member orientation".*data-name="Riley" data-detail="Woodshop orientation"#s', InPlace::part($html, ShowOnboarding::RESULTS));
         $this->assertMatchesRegularExpression('#>New member orientation · Waiting</h2>.*>Woodshop orientation · Waiting</h2>#s', InPlace::part($html, ShowOnboarding::WAITING));
     }
 
@@ -154,7 +154,7 @@ final class OnboardingByCourseTest extends PortalTestCase
         $this->signInAsMember(permissions: self::GUIDE);
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([CourseAnswers::course('lathe')]));
 
-        $page = $this->get(self::PAGE.'?q=Sam')->assertOk();
+        $page = $this->get(self::PAGE.'?search=Sam')->assertOk();
 
         $page->assertSee('data-testid="onboardingNoCourse">'.ShowOnboarding::NO_COURSE.'</p>', false);
         $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE));

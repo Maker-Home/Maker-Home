@@ -33,7 +33,7 @@ Route::prefix('admin/courses')->middleware(RequireSignIn::ALIAS)->name('admin.co
     Route::get('/{courseId}', ShowCourse::class)->where('courseId', $id)->name('show');
     Route::patch('/{courseId}', ChangeCourse::class)->where('courseId', $id)->name('change');
     Route::delete('/{courseId}', RetireCourse::class)->where('courseId', $id)->name('retire');
-    Route::get('/{courseId}/instructors/new', FindCourseInstructor::class)->where('courseId', $id)->name('instructors.find');
+    Route::match(['GET', 'POST'], '/{courseId}/instructors/new', FindCourseInstructor::class)->where('courseId', $id)->name('instructors.find');
     Route::put('/{courseId}/instructors/{personId}', AddCourseInstructor::class)->where(['courseId' => $id, 'personId' => $id])->name('instructors.add');
     Route::patch('/{courseId}/instructors/{personId}', ChangeCourseInstructor::class)->where(['courseId' => $id, 'personId' => $id])->name('instructors.change');
     Route::delete('/{courseId}/instructors/{personId}', RemoveCourseInstructor::class)->where(['courseId' => $id, 'personId' => $id])->name('instructors.remove');

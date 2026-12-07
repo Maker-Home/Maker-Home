@@ -7,14 +7,17 @@ namespace App\Http\Controllers\Admin\Picks;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Certification;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
+use App\Support\Admin\AnswersWith;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/picks/certifications`: the certifications whose name holds the words searched for, for a line
+ * `GET|POST /admin/picks/certifications`: the certifications whose name holds the words searched for, for a line
  * of pills that adds one (a course's Prerequisites and Grants certifications, docs/design.md EVT-1): the
  * server's own search of listCertifications, without the retired ones ({@see PickSearch}).
  */
+#[AnswersWith(PageReason::ScriptCall)]
 final readonly class SearchCertifications
 {
     /**

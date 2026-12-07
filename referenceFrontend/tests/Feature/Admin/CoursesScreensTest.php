@@ -434,7 +434,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('avery', 'Avery Example')]));
 
-        $found = $this->get('/admin/courses/'.A::id('members').'/instructors/new?find=avery')->assertOk();
+        $found = $this->get('/admin/courses/'.A::id('members').'/instructors/new?search=avery')->assertOk();
         $found->assertSee('Avery Example')->assertSee('action="http://localhost/admin/courses/'.A::id('members').'/instructors/'.A::id('avery').'"', false);
 
         $this->api->answer('POST', $this->coursePath('members').'/instructors', 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => true]);
@@ -442,11 +442,11 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->put('/admin/courses/'.A::id('members').'/instructors/'.A::id('avery'))->assertRedirect('/admin/courses/'.A::id('members'));
         $this->assertSame([['personId' => A::id('avery')]], array_column($this->api->callsTo('POST', $this->coursePath('members').'/instructors'), 'body'));
 
-        $found->assertSee('name="find" value="avery"', false);
-        $this->from('/admin/courses/'.A::id('members').'/instructors/new?find=avery')->put('/admin/courses/'.A::id('members').'/instructors/'.A::id('blake'), ['find' => 'avery'])->assertRedirect('/admin/courses/'.A::id('members').'/instructors/new?find=avery');
+        $found->assertSee('name="search" value="avery"', false);
+        $this->from('/admin/courses/'.A::id('members').'/instructors/new?search=avery')->put('/admin/courses/'.A::id('members').'/instructors/'.A::id('blake'), ['search' => 'avery'])->assertRedirect('/admin/courses/'.A::id('members').'/instructors/new?search=avery');
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('avery', 'Avery Example')]));
-        $this->get('/admin/courses/'.A::id('members').'/instructors/new?find=avery')->assertSee('This certification is not granted by hand.')->assertSee('Avery Example');
+        $this->get('/admin/courses/'.A::id('members').'/instructors/new?search=avery')->assertSee('This certification is not granted by hand.')->assertSee('Avery Example');
     }
 
     public function test_the_guards_refusal_of_adding_an_instructor_is_drawn_beside_the_search_in_the_servers_words(): void
@@ -826,7 +826,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             $line = self::line($html, $testid);
             $this->assertStringContainsString('<legend class="form-label">'.$label.'</legend>', $line);
             $this->assertMatchesRegularExpression('#data-mh-pills-none\s*>None</p>#', $line, 'An empty line reads None.');
-            $this->assertStringContainsString('data-mh-pills-search="http://localhost'.$search.'"', $line);
+            $this->assertStringContainsString('data-mh-combobox-source="http://localhost'.$search.'"', $line);
             $this->assertStringContainsString('formnovalidate data-mh-pills-add aria-expanded="false"', $line);
             $this->assertStringContainsString('>'.$add.'</button>', $line);
         }

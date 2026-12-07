@@ -122,11 +122,11 @@ final class PeopleListViewsTest extends AdminTestCase
 
         $page = (string) $this->get('/admin/people?standing=good&view='.self::MINE)->assertOk()->getContent();
 
-        $this->assertStringContainsString('<input type="hidden" name="view" value="'.self::MINE.'">', self::between($page, '<form method="get"', '</form>'));
+        $this->assertStringContainsString('<input type="hidden" name="view" value="'.self::MINE.'">', self::between((string) strstr($page, 'data-testid="listBar"'), '<form method="get"', '</form>'));
         $this->assertSame(['standing' => 'good', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query'], 'The view\'s id filters nothing.');
         $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Mine<', self::views($page));
         $this->get('/admin/people?standing=good&view='.self::THEIRS)->assertStatus(303)->assertRedirect(self::LIST.'?standing=good');
-        $this->assertStringNotContainsString('name="view"', self::between((string) $this->get('/admin/people?standing=good')->getContent(), '<form method="get"', '</form>'));
+        $this->assertStringNotContainsString('name="view"', self::between((string) strstr((string) $this->get('/admin/people?standing=good')->getContent(), 'data-testid="listBar"'), '<form method="get"', '</form>'));
     }
 
     public function test_save_view_saves_the_addresss_filters_and_order_into_the_open_own_view_behind_no_confirm_box(): void

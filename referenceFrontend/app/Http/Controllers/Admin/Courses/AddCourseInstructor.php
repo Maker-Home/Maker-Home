@@ -9,6 +9,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\FormInput;
+use App\Support\Search\TypedWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,8 +44,8 @@ final readonly class AddCourseInstructor
      */
     public function __invoke(Request $request, string $courseId, string $personId): RedirectResponse
     {
-        $find = FormInput::filled($request, FindCourseInstructor::FIND);
-        $backTo = $this->urls->route('admin.courses.instructors.find', ['courseId' => $courseId, ...($find === null ? [] : [FindCourseInstructor::FIND => $find])]);
+        $find = FormInput::filled($request, TypedWords::FIELD);
+        $backTo = $this->urls->route('admin.courses.instructors.find', ['courseId' => $courseId, ...($find === null ? [] : [TypedWords::FIELD => $find])]);
         $added = $this->api->addCourseInstructor($courseId, new AddCourseInstructorRequest($personId));
         if ($added instanceof Refusal) {
             return $this->answers->actionRefused($added, 'addCourseInstructor', ['courseId' => $courseId, 'personId' => $personId], $request, $backTo);

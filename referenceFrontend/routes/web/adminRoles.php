@@ -45,7 +45,7 @@ Route::prefix('admin/roles')->middleware(RequireSignIn::ALIAS)->name('admin.role
     Route::get('/ageBands', ShowAgeBands::class)->name('ageBands');
     Route::get('/holdings', ListGivenRoles::class)->name('holdings');
     Route::put('/shellAccess', SaveShellAccess::class)->name('shellAccess');
-    Route::get('/people', FindPerson::class)->name('people');
+    Route::match(['GET', 'POST'], '/people', FindPerson::class)->name('people');
     Route::get('/people/{personId}', ShowPersonRoles::class)->where('personId', $id)->name('person');
     Route::get('/people/{personId}/give', ShowGiveRole::class)->where('personId', $id)->name('giveForm');
     Route::post('/people/{personId}', GiveRole::class)->where('personId', $id)->name('give');

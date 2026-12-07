@@ -587,11 +587,11 @@ final class PeopleTest extends AdminTestCase
 
         $card = $this->get('/admin/people/'.self::OTHER)->assertOk();
         $empty = $this->get($find)->assertOk();
-        $found = $this->get($find.'?find=found')->assertOk();
-        $this->post('/admin/people/'.self::OTHER.'/guardians', ['guardianPersonId' => self::ME, 'find' => 'found'])
+        $found = $this->get($find.'?search=found')->assertOk();
+        $this->post('/admin/people/'.self::OTHER.'/guardians', ['guardianPersonId' => self::ME, 'search' => 'found'])
             ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionMissing('admin.done');
-        $this->post('/admin/people/'.self::OTHER.'/guardians', ['guardianPersonId' => self::ME, 'find' => 'found'])->assertRedirect('http://localhost'.$find.'?find=found');
-        $this->get($find.'?find=found&cursor=moreFound')->assertOk()->assertSee('A guardian is an adult on record.')->assertSee('data-code="guardianNotAdult"', false);
+        $this->post('/admin/people/'.self::OTHER.'/guardians', ['guardianPersonId' => self::ME, 'search' => 'found'])->assertRedirect('http://localhost'.$find.'?search=found');
+        $this->get($find.'?search=found&cursor=moreFound')->assertOk()->assertSee('A guardian is an adult on record.')->assertSee('data-code="guardianNotAdult"', false);
         $this->post('/admin/people/'.self::OTHER.'/guardians/'.self::THIRD.'/removal')->assertSessionMissing('admin.done');
 
         $card->assertSee('href="http://localhost'.$find.'" data-mh-modal data-mh-target="'.ShowPerson::GUARDIANS.'" data-testid="addGuardian">Add guardian</a>', false);
@@ -601,9 +601,9 @@ final class PeopleTest extends AdminTestCase
         $this->assertSame(['search' => 'found', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
         $this->assertSame(['search' => 'found', 'cursor' => 'moreFound', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[1]['query']);
         $empty->assertSee('data-mh-modal-body data-mh-modal-stays', false)->assertSee('<h1 class="mh-modal__title" id="personSearchTitle">Add guardian</h1>', false)->assertSee('Name or email')->assertSee('>Search</button>', false)->assertDontSee('data-testid="found"', false);
-        $found->assertSee('Found Adult')->assertSee('found@example.org')->assertSee('name="guardianPersonId" value="'.self::ME.'"', false)->assertSee('>Add</button>', false);
+        $found->assertSee('Found Adult')->assertSee('found@example.org')->assertSee('name="guardianPersonId" value="'.self::ME.'"', false)->assertSee('>Add<span class="visually-hidden"> Found Adult</span></button>', false);
         $found->assertDontSee('name="guardianPersonId" value="'.self::OTHER.'"', false);
-        $found->assertSee('href="http://localhost'.$find.'?find=found&amp;cursor=moreFound"', false);
+        $found->assertSee('href="http://localhost'.$find.'?search=found&amp;cursor=moreFound"', false);
         $this->assertCount(2, $this->api->callsTo('POST', $path.'/guardians'));
         $this->assertSame(['guardianPersonId' => self::ME], $this->api->callsTo('POST', $path.'/guardians')[0]['body']);
         $this->assertCount(1, $this->api->callsTo('DELETE', $path.'/guardians/'.self::THIRD));
@@ -622,7 +622,7 @@ final class PeopleTest extends AdminTestCase
         $this->api->answer('GET', $path, 200, self::person(self::OTHER, ['displayName' => 'Young Sample', 'guardians' => [['id' => self::ME, 'etag' => '"r3d272cd999f2a4b7e108d67ca07e6228"', 'name' => 'Found Adult']]]));
 
         $opener = $this->get('/admin/people/'.self::OTHER)->assertOk();
-        $this->post('/admin/people/'.self::OTHER.'/guardians', ['guardianPersonId' => self::ME, 'find' => 'found'], InPlace::fromModal($page))
+        $this->post('/admin/people/'.self::OTHER.'/guardians', ['guardianPersonId' => self::ME, 'search' => 'found'], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get('/admin/people/'.self::OTHER, InPlace::read(ShowPerson::GUARDIANS))->assertOk()->getContent();
 
@@ -637,10 +637,15 @@ final class PeopleTest extends AdminTestCase
         $this->api->always('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'Kept One']));
         $this->api->answer('GET', self::PEOPLE, 200, self::page([self::person(self::THIRD, ['displayName' => 'Merged One']), self::person(self::OTHER, ['displayName' => 'Kept One'])]));
 
-        $page = $this->get('/admin/people/'.self::OTHER.'/merges?find=one')->assertOk();
+        $this->api->answer('GET', self::PEOPLE, 200, self::page([self::person(self::THIRD, ['displayName' => 'Merged One'])]));
 
+        $page = $this->get('/admin/people/'.self::OTHER.'/merges/find?search=one')->assertOk();
+        $typed = $this->post('/admin/people/'.self::OTHER.'/merges/find', ['search' => 'one'])->assertOk();
+
+        $typed->assertSee('data-testid="foundPerson"', false)->assertSee('Merged One');
+        $this->assertSame([], $this->api->callsTo('POST', self::PEOPLE.'/'.self::OTHER.'/merges'), 'The combobox\'s typing reaches the picker, never the merge.');
         $page->assertSee('<h1 class="mh-modal__title" id="personSearchTitle">Merge records</h1>', false)->assertSee('Merged One');
-        $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/merges/'.self::THIRD.'">Review</a>', false);
+        $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/merges/'.self::THIRD.'" data-mh-combobox-act data-testid="reviewMerge">Review', false);
         $page->assertDontSee('/merges/'.self::OTHER.'"', false);
         $this->assertSame(['search' => 'one', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
     }
@@ -651,7 +656,7 @@ final class PeopleTest extends AdminTestCase
         $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::PEOPLE, 403, self::refusal('permissionMissing', 'You may not list people.'));
 
-        $this->get('/admin/people/'.self::OTHER.'/guardians/new?find=adult')->assertForbidden()->assertSee('You may not list people.')->assertSee('Name or email');
+        $this->get('/admin/people/'.self::OTHER.'/guardians/new?search=adult')->assertForbidden()->assertSee('You may not list people.')->assertSee('Name or email');
     }
 
     public function test_the_merge_page_shows_both_records_and_asks_whose_sign_in_is_kept(): void
@@ -759,16 +764,16 @@ final class PeopleTest extends AdminTestCase
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.$page);
         $html = (string) $this->get($page, InPlace::read(ShowPerson::GUARDIANS))->assertOk()->getContent();
         $guardians = InPlace::part($html, 'personGuardians');
-        $this->call('POST', $page.'/guardians', ['guardianPersonId' => self::ME, 'find' => 'found'], [], [], InPlace::pressed('foundList', 'http://localhost'.$find.'?find=found'))
-            ->assertRedirect('http://localhost'.$find.'?find=found');
-        $found = InPlace::part((string) $this->get($find.'?find=found', InPlace::read('foundList'))->assertOk()->getContent(), 'foundList');
-        $this->call('POST', $page.'/guardians', ['guardianPersonId' => self::ME, 'find' => 'found'], [], [], InPlace::pressed('foundList', 'http://localhost'.$find.'?find=found'))
+        $this->call('POST', $page.'/guardians', ['guardianPersonId' => self::ME, 'search' => 'found'], [], [], InPlace::pressed('findResults', 'http://localhost'.$find.'?search=found'))
+            ->assertRedirect('http://localhost'.$find.'?search=found');
+        $found = InPlace::part((string) $this->get($find.'?search=found', InPlace::read('findResults'))->assertOk()->getContent(), 'findResults');
+        $this->call('POST', $page.'/guardians', ['guardianPersonId' => self::ME, 'search' => 'found'], [], [], InPlace::pressed('findResults', 'http://localhost'.$find.'?search=found'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.$page);
 
         $this->assertStringContainsString('data-testid="noGuardians"', $guardians);
         $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertStringContainsString('A guardian is an adult on record.', $found, 'A refused Add is drawn in the results, beside the press.');
-        $this->assertStringContainsString('data-mh-target="foundList"', $found);
+        $this->assertStringContainsString('data-mh-target="findResults"', $found);
         $this->assertCount(1, $this->api->callsTo('DELETE', $path.'/guardians/'.self::THIRD), 'The guardian is removed once.');
     }
 

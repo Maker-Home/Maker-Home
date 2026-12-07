@@ -12,7 +12,7 @@ use Tests\TestCase;
  * The kit's line of pills (resources/views/components/pills-field.blade.php, docs/codingStandards.md,
  * Pages): a set chosen from many, each chosen thing a pill that sends it, None while empty, a remove mark
  * and an add control that are buttons of the form with script off, a template of a pill for the script, and
- * the panel its search opens in.
+ * the panel its combobox opens in.
  */
 final class KitPillsFieldTest extends TestCase
 {
@@ -23,7 +23,7 @@ final class KitPillsFieldTest extends TestCase
         ]);
 
         $this->assertStringContainsString('<legend class="form-label">Categories</legend>', $html);
-        $this->assertMatchesRegularExpression('#data-mh-pills="categoryIds" data-mh-pills-search="http://localhost/admin/picks/categories"\s+aria-describedby="sample-categoryIds-hint"\s+data-testid="samplePills"#', $html);
+        $this->assertMatchesRegularExpression('#data-mh-pills="categoryIds"\s+aria-describedby="sample-categoryIds-hint"\s+data-testid="samplePills"#', $html);
         $this->assertMatchesRegularExpression('#data-mh-pills-none\s+hidden\s*>None</p>#', $html, 'None is hidden while there is a pill.');
         $list = substr($html, (int) strpos($html, 'data-mh-pills-list'), (int) strpos($html, '<template') - (int) strpos($html, 'data-mh-pills-list'));
         $this->assertSame(2, substr_count($list, 'data-testid="pill"'));
@@ -32,7 +32,8 @@ final class KitPillsFieldTest extends TestCase
         $this->assertStringContainsString('<template data-mh-pill-template="">', $html, 'The script copies a pill from the template.');
         $this->assertStringContainsString('name="categoryIds[]" value="'.Pills::ID.'"', $html);
         $this->assertStringContainsString('name="mhPills" value="add categoryIds categories" formnovalidate data-mh-pills-add aria-expanded="false" aria-controls="sample-categoryIds-panel" data-testid="samplePillsAdd">+ Add a category</button>', $html, 'With script off the add control opens the search page.');
-        $this->assertMatchesRegularExpression('#<div class="mh-chosen__panel" id="sample-categoryIds-panel" data-mh-pills-panel hidden>.*role="combobox".*role="listbox"#s', $html, 'The panel is drawn hidden, a box and a list of results.');
+        $this->assertMatchesRegularExpression('#<div class="mh-chosen__panel" id="sample-categoryIds-panel" data-mh-pills-panel hidden>\s*<div class="mh-combobox mh-combobox--many" id="sample-categoryIds-find" data-mh-combobox data-mh-combobox-source="http://localhost/admin/picks/categories" data-mh-combobox-fewest="1" data-mh-combobox-before="rows" data-mh-combobox-picks="many"\s*>.*role="combobox".*role="listbox"#s', $html, 'The panel is drawn hidden, the kit\'s combobox over the set\'s search, which shows the first things as it takes the focus.');
+        $this->assertStringNotContainsString('<form method="get"', $html, 'The combobox holds no form, standing in the record\'s.');
         $this->assertMatchesRegularExpression('#<input type="search"[^>]* name=""#', $html, 'The box has no name, so it sends nothing.');
         $this->assertStringContainsString('name="'.Pills::SHAPES.'[categoryIds]"', $html);
         $this->assertStringContainsString('<div class="form-hint" id="sample-categoryIds-hint">Up to eight.</div>', $html);

@@ -89,11 +89,11 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
         $from = '/admin/courses?scheduled=yes&cursor=pageTwo&view='.$view;
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('alex', 'Alex Rivera'), A::person('signedIn', self::ACCOUNT_NAME)], 'peopleNext'));
 
-        $html = (string) $this->get('/admin/listViews/people?'.http_build_query([ListAddress::FIELD => $from, 'field' => 'instructorId', 'find' => 'a']))->assertOk()->getContent();
+        $html = (string) $this->get('/admin/listViews/people?'.http_build_query([ListAddress::FIELD => $from, 'field' => 'instructorId', 'search' => 'al']))->assertOk()->getContent();
 
-        $this->assertSame([['search' => 'a', 'limit' => '10', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/people'), 'query'));
+        $this->assertSame([['search' => 'al', 'limit' => '10', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/people'), 'query'));
         $set = 'http://localhost/admin/courses?scheduled=yes&amp;instructorId=';
-        $this->assertStringContainsString('href="'.$set.A::id('alex').'&amp;view='.$view.'" data-mh-person-pick="data-mh-person-pick" data-field="instructorId" data-id="'.A::id('alex').'" data-name="Alex Rivera" data-testid="pickPerson">Alex Rivera</a>', $html);
+        $this->assertStringContainsString('href="'.$set.A::id('alex').'&amp;view='.$view.'" data-mh-person-pick data-mh-combobox-act data-field="instructorId" data-id="'.A::id('alex').'" data-name="Alex Rivera" data-testid="pickPerson">Pick<span class="visually-hidden"> Alex Rivera</span></a>', $html);
         $this->assertStringContainsString('href="'.$set.$this->personId.'&amp;view='.$view.'"', $html, 'The person themselves is among the people found.');
         $this->assertStringContainsString('data-mh-modal-stays', $html);
         $this->assertStringContainsString('cursor=peopleNext', $html);
@@ -116,7 +116,7 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
     {
         $this->signInHolding(['events.course.view', 'members.person.identify', 'members.personList.view']);
 
-        $this->get('/admin/listViews/people?'.http_build_query([ListAddress::FIELD => '/admin/courses', 'field' => 'instructorId', 'find' => 'a']))->assertNotFound();
+        $this->get('/admin/listViews/people?'.http_build_query([ListAddress::FIELD => '/admin/courses', 'field' => 'instructorId', 'search' => 'al']))->assertNotFound();
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'));
     }
 

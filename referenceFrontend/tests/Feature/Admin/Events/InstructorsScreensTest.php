@@ -100,7 +100,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/instructors/new" data-mh-modal data-mh-target="'.ShowEvent::INSTRUCTORS.'" data-testid="addInstructor">Add instructor</a>', false);
         $this->assertSame([], $this->api->callsTo('GET', self::COURSE_LIST));
 
-        $found = $this->get('/admin/events/'.self::EVENT.'/instructors/new?find=casey')->assertOk();
+        $found = $this->get('/admin/events/'.self::EVENT.'/instructors/new?search=casey')->assertOk();
         $found->assertSee('Casey Example')->assertSee('name="'.AddEventInstructor::PERSON.'" value="'.A::id('casey').'"', false);
         $this->assertSame('casey', $this->api->callsTo('GET', '/api/v1/people')[0]['query']['search']);
 
@@ -118,7 +118,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $this->api->answer('PUT', self::SET, 200, self::managed([], ['type' => 'generalEvent', 'course' => null, 'instructors' => [self::named('casey', 'Casey Example')]]));
         $this->scriptEvent([self::named('casey', 'Casey Example')], ['type' => 'generalEvent', 'course' => null]);
 
-        $search = $this->get('/admin/events/'.self::EVENT.'/instructors/new?find=casey', InPlace::fromModal($page))->assertOk();
+        $search = $this->get('/admin/events/'.self::EVENT.'/instructors/new?search=casey', InPlace::fromModal($page))->assertOk();
         $this->call('POST', $page.'/instructors', ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('casey')], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowEvent::INSTRUCTORS))->assertOk()->getContent();

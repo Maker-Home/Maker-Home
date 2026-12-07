@@ -39,7 +39,7 @@ use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('portal/onboarding')->middleware(RequireSignIn::ALIAS)->name('portal.onboarding')->group(function (): void {
-    Route::get('/', ShowOnboarding::class);
+    Route::match(['GET', 'POST'], '/', ShowOnboarding::class);
     Route::post('/scan', IdentifyByScan::class)->name('.scan');
     Route::prefix('{personId}')->where(['personId' => '[A-Za-z0-9]{22}'])->group(function (): void {
         Route::get('/', ShowOnboardingPerson::class)->name('.person');

@@ -6,18 +6,23 @@ namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Kit\Combobox;
+use App\Support\Search\TypedWords;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/roles/people`: find the person to give a role to, by the words of their name or email
- * address (`listPeople`, docs/design.md PRM-7), a page at a time. A search the API refuses is shown under
+ * `GET /admin/roles/people`, and the same by POST, which its box, the kit's combobox, asks as a person types: find the person to give a role to, by the words of their name or email
+ * address (`listPeople`, docs/design.md PRM-7), ten at a time. A search the API refuses is shown under
  * the search box, which stays, under the status that fits the refusal.
  */
+#[AnswersWith(PageReason::ScriptCall)]
 final readonly class FindPerson
 {
     /**
@@ -34,16 +39,16 @@ final readonly class FindPerson
     /**
      * The search, and what it found.
      *
-     * @param  Request  $request  The request, with the search and the cursor in its query.
+     * @param  Request  $request  The request, with the search and the cursor in its query, or the search in its body for a POST.
      */
     public function __invoke(Request $request): Response
     {
-        $search = FormInput::query($request, 'search');
-        $people = $search === null ? null : $this->api->listPeople(search: $search, cursor: FormInput::query($request, 'cursor'), returnTotalSize: true);
+        $words = TypedWords::sent($request);
+        $people = $words->askable() ? $this->api->listPeople(search: $words->text, cursor: FormInput::query($request, 'cursor'), limit: Combobox::ROWS, returnTotalSize: true) : null;
         $refusal = $people instanceof Refusal ? $this->refusals->forPerson($people, 'listPeople') : null;
 
         return new Response($this->views->make('admin.roles.people', [
-            'search' => $search,
+            'words' => $words->text,
             'people' => $people instanceof Refusal ? null : $people,
             'refusal' => $refusal,
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));

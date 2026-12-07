@@ -328,7 +328,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->always('GET', self::PERSON, 404, self::refusal('notFound', 'That was not found.'));
 
         $this->get(self::PAGE)->assertNotFound()->assertSee('That was not found.');
-        foreach (['/signInAddress/new', '/chatAccounts/new', '/guardians/new?find=adult', '/merges?find=adult'] as $path) {
+        foreach (['/signInAddress/new', '/chatAccounts/new', '/guardians/new?search=adult', '/merges/find?search=adult'] as $path) {
             $this->get(self::PAGE.$path)->assertNotFound()->assertSee('That was not found.');
         }
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'), 'The roll is not searched for a person not found.');

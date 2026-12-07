@@ -142,7 +142,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $edit = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
         $card = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
         $choose = (string) $this->get('/admin/events/'.self::EVENT.'/instructors/choose')->assertOk()->getContent();
-        $found = (string) $this->get('/admin/events/'.self::EVENT.'/instructors/new?find=ex')->assertOk()->getContent();
+        $found = (string) $this->get('/admin/events/'.self::EVENT.'/instructors/new?search=ex')->assertOk()->getContent();
         $this->patch('/admin/events/'.self::EVENT, [...self::DRAWN, 'type' => 'class', 'drawn' => self::DRAWN, 'etag' => self::EVENT_TAG, 'note' => 'Bring gloves.', 'range' => 'thisAndFollowing']);
         $this->post('/admin/events/'.self::EVENT.'/instructors', ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('blake'), 'range' => 'allEvents']);
 
@@ -173,14 +173,14 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example'), A::person('dana', 'Dana Example')]));
         $this->api->answer('PUT', self::SET, 200, $event);
 
-        $found = $this->get('/admin/events/'.self::EVENT.'/instructors/new?find=ex')->assertOk();
+        $found = $this->get('/admin/events/'.self::EVENT.'/instructors/new?search=ex')->assertOk();
         $this->post('/admin/events/'.self::EVENT.'/instructors', ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('dana'), 'range' => 'allEvents'])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
         $html = (string) $found->getContent();
         $this->assertSame(1, substr_count($html, 'data-testid="rangeChoice"'), 'The choice is asked once, for every person found.');
         $this->assertSame(1, substr_count($html, 'data-testid="foundForm"'));
-        $found->assertSee('<button type="submit" class="btn btn-outline-primary btn-sm" name="'.AddEventInstructor::PERSON.'" value="'.A::id('dana').'" data-mh-shown-when="range:allEvents" data-testid="addThisInstructor-allEvents">Add to 5 events<span class="visually-hidden"> Dana Example</span></button>', false);
-        $found->assertSee('value="'.A::id('casey').'" data-mh-shown-when="range:thisEvent" data-testid="addThisInstructor">Add<span class="visually-hidden"> Casey Example</span></button>', false);
+        $found->assertSee('<button type="submit" class="btn btn-outline-primary btn-sm" name="'.AddEventInstructor::PERSON.'" value="'.A::id('dana').'" form="instructorAdd" data-mh-shown-when="range:allEvents" data-testid="addThisInstructor-allEvents">Add to 5 events<span class="visually-hidden"> Dana Example</span></button>', false);
+        $found->assertSee('value="'.A::id('casey').'" form="instructorAdd" data-mh-shown-when="range:thisEvent" data-testid="addThisInstructor">Add<span class="visually-hidden"> Casey Example</span></button>', false);
         $this->assertSame(['personIds' => [A::id('dana')], 'range' => 'allEvents'], $this->api->callsTo('PUT', self::SET)[0]['body']);
     }
 

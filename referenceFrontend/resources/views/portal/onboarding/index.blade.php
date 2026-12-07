@@ -1,32 +1,36 @@
 {{--
     The first page of onboarding (App\Http\Controllers\Portal\Onboarding\ShowOnboarding, MEM-22, POR-12),
     made for a phone, opened by Orientation in the home's Utilities card (POR-22), with a way back to Home.
-    At the top, Type a name ($name), a search sent to this page ($search), and under it
-    Scan a code, the kit's scan panel (<x-scan-panel>) with the camera's view, the one form a code read is
-    sent by ($scan['action']) and the answer to the last scan ($scan['answer'], $scan['tone']). The panel
-    is drawn hidden: public/assets/portal/scan.js shows it where the browser can open a camera, so with
-    script off the scan is not offered and the name is typed.
+    At the top, Type a name, the kit's combobox, whose source is this page: as a person types it asks the
+    page by POST and shows the rows it draws under the box ($words, what was typed), and under it Scan a
+    code, the kit's scan panel (<x-scan-panel>) with the camera's view, the one form a code read is sent by
+    ($scan['action']) and the answer to the last scan ($scan['answer'], $scan['tone']). The panel is drawn
+    hidden: public/assets/portal/scan.js shows it where the browser can open a camera, so with script off
+    the scan is not offered and the name is typed.
 
-    $results are the people found by the name (null where none was typed): their rows
-    (portal.onboarding.row), those who hold what entering requires marked Onboarded, "Nobody found." for
-    none, and the server's refusal in its words. $waiting is Waiting: its rows, the newest joined first,
-    and More ($waiting['more']), a link that adds the next page; for none, $waiting['empty'], "Nobody is
-    waiting." or, where no certification is required to enter, that the list is empty for that; or, as a
-    sentence, why it is not drawn for this person.
+    $results are the people found by the name (null where too little was typed), each a row of the
+    combobox with their display name, their legal name where the two differ, the day they joined and, for
+    an instructor who teaches several courses that onboard, the course they were found through; those who
+    hold what entering requires are marked Onboarded, and Open is the link to their page. "No results." is
+    drawn for none, the server's refusal in its words in place of the rows, and a last line where there are
+    more. $waiting is Waiting: its rows (portal.onboarding.row), the newest joined first, and More
+    ($waiting['more']), a link that adds the next page; for none, $waiting['empty'], "Nobody is waiting."
+    or, where no certification is required to enter, that the list is empty for that; or, as a sentence,
+    why it is not drawn for this person. Asked by the box's script, the page reads no Waiting.
 
-    For an instructor ($sections, null for a caller who lists every person), the results and Waiting are
-    drawn for each course they teach that onboards members who have not completed it; where there is more
-    than one, each card's title names its course, "{course} · Results" and "{course} · Waiting"; where there is none, the sentence that says so
+    For an instructor ($sections, null for a caller who lists every person), Waiting is drawn for each
+    course they teach that onboards members who have not completed it; where there is more than one, each
+    card's title names its course, "{course} · Waiting"; where there is none, the sentence that says so
     ($sections['empty']), or the refusal of the courses, in place of Waiting.
 
     Where the person holds none of the permissions the steps act with ($permitted false), the page draws its title, the kit's
-    sentence ($noPermission), and the field, Search and Scan a code disabled, and nothing else. Scan a code
+    sentence ($noPermission), and the box, Search and Scan a code disabled, and nothing else. Scan a code
     is drawn disabled too for a person who may not identify a person by a code (identifyPerson), such as
     an instructor who holds only a step's permission.
 
-    Each press acts in place (public/assets/parts.js): the name's form redraws the results, and the
-    address follows; More redraws Waiting; a scan redraws the panel, whose answer line holds a refusal,
-    and a scan that finds a person goes to their page.
+    Each press acts in place (public/assets/parts.js): Search, with the list of rows closed, redraws the
+    results, and the address follows; More redraws Waiting; a scan redraws the panel, whose answer line
+    holds a refusal, and a scan that finds a person goes to their page.
 --}}
 @use('App\Enums\ScanTone')
 @use('App\Services\Events\RosterActions')
@@ -40,15 +44,7 @@
         <p class="text-secondary" data-testid="onboardingNoPermission">{{ $noPermission }}</p>
     @endif
     <x-card title="Find a person" id="findTitle" testid="onboardingFind">
-        <form method="get" action="{{ $search }}" role="search" aria-label="Find a person" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboarding::RESULTS }}">
-            <x-field :field="ShowOnboarding::NAME" id="onboardingName" label="Type a name" type="search" width="long" :value="$name" autocomplete="off" testid="onboardingName" :disabled="! $permitted">
-                <x-slot:suffix>
-                    <x-permitted-action :when="$permitted" label="Search" testid="onboardingSearch">
-                        <x-button variant="primary" testid="onboardingSearch">Search</x-button>
-                    </x-permitted-action>
-                </x-slot:suffix>
-            </x-field>
-        </form>
+        <x-combobox :source="route('portal.onboarding')" label="Type a name" :words="$words" :disabled="! $permitted" id="onboardingName" testid="onboardingName" data-mh-target="{{ ShowOnboarding::RESULTS }}" />
         <div id="onboardingScan" data-mh-part>
             <x-permitted-action operation="identifyPerson" label="Scan a code" testid="scanPanelButton" class="w-100">
                 <div id="scanPanel" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR.js?v={{ (int) filemtime(public_path('assets/vendor/jsqr/jsQR.js')) }}" hidden>
@@ -66,13 +62,19 @@
     </x-card>
     <div id="onboardingResults" data-mh-part>
         @if ($results !== null)
-            @include('portal.onboarding.results', ['found' => $results, 'heading' => 'Results', 'testid' => 'onboardingResultsCard', 'cardId' => 'resultsTitle'])
+            <x-card title="Results" id="resultsTitle" testid="onboardingResultsCard">
+                <x-combobox.rows :words="$words" :refusal="$results['refusal']" :more="$results['more']">
+                    @foreach ($results['rows'] as $row)
+                        <x-combobox.row :id="$row['id']" :name="$row['name']" :detail="implode(' · ', array_filter([$row['legalName'], $row['joined'], $row['course']]))" testid="onboardingPerson" :data-person-id="$row['id']">
+                            @if ($row['onboarded'])
+                                <x-status tone="success" data-testid="personOnboarded">Onboarded</x-status>
+                            @endif
+                            <x-button small :href="$row['open']" :of="$row['name']" data-mh-combobox-act testid="personOpen">Open</x-button>
+                        </x-combobox.row>
+                    @endforeach
+                </x-combobox.rows>
+            </x-card>
         @endif
-        @foreach ($sections['courses'] ?? [] as $section)
-            @if ($section['results'] !== null)
-                @include('portal.onboarding.results', ['found' => $section['results'], 'heading' => $section['title'] === null ? 'Results' : $section['title'].' · Results', 'testid' => 'onboardingResultsCard', 'cardId' => 'resultsTitle-'.$section['id']])
-            @endif
-        @endforeach
     </div>
     <div id="onboardingWaiting" data-mh-part>
         @if ($waiting !== null)
@@ -89,7 +91,9 @@
                 </x-card>
             @endif
             @foreach ($sections['courses'] as $section)
-                @include('portal.onboarding.waiting', ['list' => $section['waiting'], 'heading' => $section['title'] === null ? 'Waiting' : $section['title'].' · Waiting', 'cardId' => 'waitingTitle-'.$section['id']])
+                @if ($section['waiting'] !== null)
+                    @include('portal.onboarding.waiting', ['list' => $section['waiting'], 'heading' => $section['title'] === null ? 'Waiting' : $section['title'].' · Waiting', 'cardId' => 'waitingTitle-'.$section['id']])
+                @endif
             @endforeach
         @endif
     </div>

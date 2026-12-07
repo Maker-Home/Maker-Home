@@ -21,9 +21,11 @@
     link marked data-mh-modal, or an "are you sure" box, is shown in the one modal the shell draws, an
     empty <dialog data-mh-modal> at the end of the page (assets/modal.js, <x-modal-page>,
     <x-confirm-action>), a list of rows adds and removes its rows in place (assets/repeater.js,
-    <x-repeater>), and a press whose form names parts of the page acts in place (assets/parts.js),
+    <x-repeater>), a press whose form names parts of the page acts in place (assets/parts.js),
     saying what was done in the one place for notices the shell draws beside the dialog, an empty
-    <div data-mh-notices>, the live region (role="status") a screen reader hears as it changes. At the right
+    <div data-mh-notices>, the live region (role="status") a screen reader hears as it changes, and a
+    search that offers rows to pick from offers them as a person types (assets/combobox.js,
+    <x-combobox>). At the right
     edge of every page, above the Feedback button and the development bar, stands a small Back to the top
     button, drawn hidden and shown once the page is scrolled down about a screen (assets/upButton.js).
 
@@ -108,7 +110,7 @@
     $pageArea = \App\Enums\PageArea::from($area);
     $pageWidth = \App\Enums\PageWidth::from($width);
     $theme = app(\App\Services\Theme\ThemeChoice::class)->shown();
-    $assets = ['assets/theme.js', 'assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/parts.js', 'assets/repeater.js', 'assets/upButton.js', 'assets/portal/icon.svg'];
+    $assets = ['assets/theme.js', 'assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/parts.js', 'assets/combobox.js', 'assets/repeater.js', 'assets/upButton.js', 'assets/portal/icon.svg'];
     $versioned = [];
     foreach ($assets as $asset) {
         $versioned[$asset] = '/'.$asset.'?v='.(int) filemtime(public_path($asset));
@@ -159,6 +161,7 @@
     <script src="{{ $versioned['assets/menu.js'] }}" defer></script>
     <script src="{{ $versioned['assets/modal.js'] }}" defer></script>
     <script src="{{ $versioned['assets/parts.js'] }}" defer></script>
+    <script src="{{ $versioned['assets/combobox.js'] }}" defer></script>
     <script src="{{ $versioned['assets/repeater.js'] }}" defer></script>
     <script src="{{ $versioned['assets/upButton.js'] }}" defer></script>
     @if ($devBar)

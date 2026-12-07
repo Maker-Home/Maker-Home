@@ -44,7 +44,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('admin/people')->middleware(RequireSignIn::ALIAS)->name('admin.people.')->group(function (): void {
     Route::get('/', ListPeople::class)->name('index');
     Route::get('/new', ShowCreatePerson::class)->name('create');
-    Route::get('/new/guardian', FindNewGuardian::class)->name('create.guardian');
+    Route::match(['GET', 'POST'], '/new/guardian', FindNewGuardian::class)->name('create.guardian');
     Route::post('/', CreatePerson::class)->name('store');
     Route::get('/{personId}', ShowPerson::class)->name('show');
     Route::patch('/{personId}', ChangePerson::class)->name('change');
@@ -57,7 +57,7 @@ Route::prefix('admin/people')->middleware(RequireSignIn::ALIAS)->name('admin.peo
     Route::post('/{personId}/emailConfirmationLinks', SendEmailConfirmationLink::class)->name('emailLink');
     Route::post('/{personId}/suspension', SuspendPerson::class)->name('suspend');
     Route::post('/{personId}/reinstatement', ReinstatePerson::class)->name('reinstate');
-    Route::get('/{personId}/guardians/new', FindGuardian::class)->name('guardians.find');
+    Route::match(['GET', 'POST'], '/{personId}/guardians/new', FindGuardian::class)->name('guardians.find');
     Route::post('/{personId}/guardians', AddGuardian::class)->name('guardians.add');
     Route::post('/{personId}/guardians/{guardianPersonId}/removal', RemoveGuardian::class)->name('guardians.remove');
     Route::get('/{personId}/signInAddress/new', ShowChangeSignInAddress::class)->name('signInAddress.new');
@@ -68,7 +68,7 @@ Route::prefix('admin/people')->middleware(RequireSignIn::ALIAS)->name('admin.peo
     Route::get('/{personId}/adminMessages/new', ShowSendAdminMessage::class)->name('adminMessages.create');
     Route::post('/{personId}/adminMessages', SendAdminMessage::class)->name('adminMessages.send');
     Route::post('/{personId}/importRefresh', RefreshFromImport::class)->name('importRefresh');
-    Route::get('/{personId}/merges', FindMerge::class)->name('merges.find');
+    Route::match(['GET', 'POST'], '/{personId}/merges/find', FindMerge::class)->name('merges.find');
     Route::get('/{personId}/merges/{mergedPersonId}', ShowMerge::class)->name('merge');
     Route::post('/{personId}/merges', MergePeople::class)->name('merges');
 });

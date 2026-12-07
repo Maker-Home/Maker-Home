@@ -420,6 +420,12 @@
     <x-button :href="route('kit.permissions')">Permission parts</x-button>
 </section>
 
+<section class="mh-kit-part" aria-labelledby="comboboxLinkTitle" data-testid="comboboxPartsLink">
+    <h2 class="mh-kit-part__title" id="comboboxLinkTitle">The combobox</h2>
+    <p class="mh-kit-part__line">A search that offers rows to pick from as a person types, live over a sample roll and in each of its states, drawn on a page of its own in the admin's layout.</p>
+    <x-button :href="route('kit.combobox')">Combobox parts</x-button>
+</section>
+
 <section class="mh-kit-part" aria-labelledby="inPlaceLinkTitle" data-testid="inPlacePartsLink">
     <h2 class="mh-kit-part__title" id="inPlaceLinkTitle">Acting in place</h2>
     <p class="mh-kit-part__line">Each pattern of a press that acts in place, drawn on a page of its own in the member's layout: a long list, a modal that redraws a card, a sheet with steps, a confirm, a list with its bar and pages, a refusal beside its press and an answer that does not arrive.</p>

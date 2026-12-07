@@ -3781,30 +3781,31 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     font-weight: 700;
 }
 
-/* What the box finds, shown under it by assets/search.js: a list that opens from the box's left edge,
-   36rem wide and never wider than the screen, that scrolls by itself when it is long. A group stands on
-   no card: a line above each but the first, its heading in small capitals. A line is one row, the title
-   unwrapped and the detail cut short; the chosen or hovered line takes the kit's active background. The
-   foot says which keys move and open. The results page keeps its cards. */
-.mh-search__under {
-    top: 100%;
-    left: 0;
-    width: 36rem;
-    max-width: calc(100vw - 2rem);
-    max-height: 70vh;
-    overflow-y: auto;
-    padding: 0.25rem 0 0;
+/* What the header's box finds, in the list of its combobox (<x-search-box>, <x-combobox float>): a list
+   that opens from the box's left edge, 36rem wide and never wider than the screen, that scrolls by itself
+   when it is long. A group stands on no card: a line above each but the first, its heading in small
+   capitals. A line is one row, the title unwrapped and the detail cut short; the highlighted or hovered
+   line takes the kit's active background. The keys line under it says which keys move and open. The
+   results page keeps its cards. */
+.mh-search .mh-combobox {
+    margin-bottom: 0;
 }
 
-.mh-search__under .mh-search__notes {
+.mh-search .mh-combobox__popup {
+    width: 36rem;
+    max-width: calc(100vw - 2rem);
+}
+
+.mh-search .mh-combobox__list {
+    max-height: 70vh;
+    padding-top: 0.25rem;
+}
+
+.mh-search .mh-combobox__notes {
     padding: 0.5rem 0.75rem;
 }
 
-.mh-search__under .mh-search__notes:empty {
-    display: none;
-}
-
-.mh-search__under .card {
+.mh-search .card {
     margin: 0;
     background: none;
     border: 0;
@@ -3812,18 +3813,18 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     box-shadow: none;
 }
 
-.mh-search__under .card + .card {
+.mh-search .card + .card {
     border-top: 1px solid var(--mh-line);
 }
 
-.mh-search__under .card-header {
+.mh-search .card-header {
     min-height: 0;
     padding: 0.5rem 0.75rem 0.25rem;
     background: none;
     border: 0;
 }
 
-.mh-search__under .card-title {
+.mh-search .card-title {
     margin: 0;
     color: var(--tblr-secondary);
     font-size: 0.6875rem;
@@ -3832,7 +3833,7 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     text-transform: uppercase;
 }
 
-.mh-search__under .list-group-item {
+.mh-search .list-group-item {
     display: flex;
     align-items: baseline;
     gap: 0.75rem;
@@ -3842,18 +3843,18 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     border: 0;
 }
 
-.mh-search__under .mh-search__head {
+.mh-search .mh-search__head {
     flex: 0 1 auto;
     white-space: nowrap;
 }
 
-.mh-search__under .mh-search__title {
+.mh-search .mh-search__title {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.mh-search__under .mh-search__detail {
+.mh-search .mh-search__detail {
     flex: 1 1 0;
     min-width: 0;
     overflow: hidden;
@@ -3861,17 +3862,9 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     white-space: nowrap;
 }
 
-.mh-search__under .list-group-item-action:hover,
-.mh-search__under .list-group-item.is-chosen {
+.mh-search .list-group-item-action:hover,
+.mh-search .list-group-item[aria-selected="true"] {
     background: var(--tblr-active-bg);
-}
-
-.mh-search__under .mh-search__foot {
-    margin-top: 0.25rem;
-    padding: 0.375rem 0.75rem;
-    border-top: 1px solid var(--mh-line);
-    color: var(--tblr-secondary);
-    font-size: 0.75rem;
 }
 
 /*
@@ -6625,35 +6618,16 @@ body.mh-devbar-on .mh-up {
     background: var(--tblr-bg-surface);
 }
 
-.mh-chosen__results {
+.mh-chosen__panel .mh-combobox {
+    margin-bottom: 0;
+}
+
+.mh-chosen__panel .mh-combobox__popup {
+    box-shadow: none;
+}
+
+.mh-chosen__panel .mh-combobox__list {
     max-height: 16rem;
-    margin: 0.4rem 0;
-    overflow-y: auto;
-}
-
-.mh-chosen__results ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.mh-chosen__results [role="option"] {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.35rem 0.5rem;
-    border-radius: var(--tblr-border-radius);
-    cursor: pointer;
-}
-
-.mh-chosen__results [role="option"][aria-selected="true"],
-.mh-chosen__results [role="option"]:hover {
-    background: var(--tblr-active-bg);
-}
-
-.mh-chosen__results [role="option"] a {
-    color: inherit;
-    text-decoration: none;
 }
 
 /* A person beside their name (<x-person-link>): their picture, or their initials, in the kit's round avatar. */
@@ -6675,4 +6649,275 @@ img.avatar {
     object-fit: cover;
     /* White in both themes: a picture with a clear background is made to be seen on white. */
     background: #fff;
+}
+
+/*
+ * ---------- The kit's combobox (<x-combobox>, public/assets/combobox.js) ----------
+ * The box is the kit's search field with the magnifier at its start, and Search beside it, which is drawn
+ * for a page read with script off and hidden while the script runs. The list stands in the flow under
+ * the box, so a modal grows with it and nothing floats over its buttons, and scrolls by itself when it is
+ * long. A row is one line at a wide width: the picture, the name with the typed letters in bold link color,
+ * the detail in the secondary color cut short, and the row's own control at its right end; below the kit's
+ * small breakpoint the detail wraps under the name and the control stays at the right. The highlighted row
+ * takes the kit's active background and a bar in the primary color at its start. The keys line stands under
+ * the list while it is open. `large` draws the box and the rows in the kit's large size. A box in the live
+ * mode keeps its Search, which redraws the results in place.
+ */
+.mh-combobox {
+    margin-bottom: 1rem;
+}
+
+.mh-combobox__line {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.mh-combobox__box {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.mh-combobox.mh-field--short .mh-combobox__line {
+    max-width: var(--mh-field-short);
+}
+
+.mh-combobox.mh-field--medium .mh-combobox__line {
+    max-width: var(--mh-field-medium);
+}
+
+.mh-combobox.mh-field--long .mh-combobox__line {
+    max-width: var(--mh-field-long);
+}
+
+.mh-combobox--value .mh-combobox__box .form-control {
+    padding-inline-end: 2.25rem;
+}
+
+.btn.mh-combobox__clear {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0.25rem;
+    margin-block: auto;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border-radius: 999px;
+    color: var(--tblr-secondary);
+}
+
+.btn.mh-combobox__clear[hidden] {
+    display: none;
+}
+
+.btn.mh-combobox__clear:hover,
+.btn.mh-combobox__clear:focus-visible {
+    background: var(--tblr-active-bg);
+    color: var(--tblr-body-color);
+}
+
+[data-mh-combobox-ready] .mh-combobox:not([data-mh-combobox-off], .mh-combobox--live) .mh-combobox__send {
+    display: none;
+}
+
+/* While a combobox's list is open, the source's own rows beside it on its page (drawn there by a press that
+   redrew its part, as a refused Add) are left to the list, so they never stand twice; a refusal among them
+   stays. Rows a page was opened with, the list closed, stay. */
+[data-mh-combobox-ready] :has(> .mh-combobox [data-mh-combobox-popup]:not([hidden])) .mh-combobox__rows[data-mh-combobox-rows=""] > :not([role="alert"]) {
+    display: none;
+}
+
+.mh-combobox__popup {
+    max-width: 36rem;
+    margin-top: 0.375rem;
+    overflow: hidden;
+    border: 1px solid var(--mh-line);
+    border-radius: var(--tblr-border-radius);
+    background: var(--tblr-bg-surface);
+    box-shadow: var(--tblr-box-shadow-dropdown);
+}
+
+.mh-combobox__popup[hidden] {
+    display: none;
+}
+
+.mh-combobox__notes:empty,
+.mh-combobox__notes:not(:has(> :not(input[type="hidden"]))) {
+    display: none;
+}
+
+.mh-combobox__notes .alert {
+    margin: 0;
+    border: 0;
+    border-bottom: 1px solid var(--mh-line);
+    border-radius: 0;
+}
+
+.mh-combobox__list {
+    max-height: 24rem;
+    overflow-y: auto;
+}
+
+.mh-combobox__rows > .alert {
+    margin-bottom: 0.5rem;
+}
+
+.mh-combobox__row {
+    display: grid;
+    grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr) auto;
+    grid-template-areas: "picture name detail act";
+    column-gap: 0.625rem;
+    align-items: center;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    border-top: 1px solid var(--mh-line);
+}
+
+.mh-combobox__row:first-child {
+    border-top: 0;
+}
+
+.mh-combobox__rows > .mh-combobox__row:first-child {
+    border-top: 1px solid var(--mh-line);
+}
+
+.mh-combobox__row .mh-person {
+    display: contents;
+}
+
+.mh-combobox__row .mh-person > .avatar {
+    grid-area: picture;
+}
+
+.mh-combobox__row .mh-person > :not(.avatar),
+.mh-combobox__name {
+    grid-area: name;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mh-combobox__type {
+    grid-area: picture;
+    color: var(--tblr-secondary);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+}
+
+.mh-combobox__detail {
+    grid-area: detail;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--tblr-secondary);
+    font-size: 0.875em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mh-combobox__act {
+    grid-area: act;
+}
+
+.mh-combobox__row mark {
+    padding: 0;
+    background: none;
+    color: var(--tblr-link-color);
+    font-weight: 700;
+}
+
+.mh-combobox__row--line {
+    display: block;
+    color: var(--tblr-secondary);
+}
+
+.mh-combobox__list [role="option"][data-mh-combobox-option] {
+    cursor: default;
+}
+
+.mh-combobox--value .mh-combobox__list [role="option"][data-mh-combobox-option] {
+    cursor: pointer;
+}
+
+.mh-combobox__list [role="option"][aria-selected="true"],
+.mh-combobox--value .mh-combobox__list [role="option"][data-mh-combobox-option]:hover {
+    background: var(--tblr-active-bg);
+    box-shadow: inset 3px 0 0 var(--tblr-primary);
+}
+
+.mh-combobox__busy,
+.mh-combobox__keys {
+    margin: 0;
+    padding: 0.375rem 0.75rem;
+    border-top: 1px solid var(--mh-line);
+    color: var(--tblr-secondary);
+    font-size: 0.75rem;
+}
+
+.mh-combobox__busy[hidden] {
+    display: none;
+}
+
+.mh-combobox__pager {
+    margin-top: 0.5rem;
+}
+
+.mh-combobox--large .mh-combobox__row {
+    padding: 0.75rem 1rem;
+    font-size: 1.25rem;
+}
+
+.mh-combobox__row--bare {
+    display: block;
+}
+
+.mh-combobox--large .mh-combobox__row--bare {
+    padding: 0.375rem 0.5rem;
+}
+
+.mh-combobox--large .mh-combobox__popup {
+    max-width: none;
+}
+
+.mh-combobox--many .mh-combobox__list [role="option"][data-mh-combobox-option] {
+    cursor: pointer;
+}
+
+.mh-combobox--many .mh-combobox__list [role="option"][data-mh-combobox-option]:hover {
+    background: var(--tblr-active-bg);
+}
+
+.mh-combobox--many .mh-combobox__row a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* A picker in the modal (<x-combobox> straight in a .mh-modal-page, or in the dialog's frame it is moved
+   into): the box, the rows and what stands beside them keep the modal's own margins, as its fields do. */
+:is(.mh-modal-page, .mh-modal__frame):has(> .mh-combobox) > :not(.mh-modal__header, .mh-modal__actions) {
+    padding-inline: 1.5rem;
+}
+
+/* The header's box lays its list over the page under the box, in place of in the flow. */
+.mh-combobox--float {
+    position: relative;
+}
+
+.mh-combobox--float .mh-combobox__popup {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 1050;
+}
+
+@media (width < 36rem) {
+    .mh-combobox__row {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "picture name act"
+            "picture detail act";
+    }
+
+    .mh-combobox__detail {
+        white-space: normal;
+    }
 }

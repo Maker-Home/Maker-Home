@@ -25,7 +25,7 @@ $id = '[A-Za-z0-9]{22,64}';
 
 Route::prefix('admin/listViews')->middleware(RequireSignIn::ALIAS)->name('admin.listViews.')->group(function () use ($id): void {
     Route::get('/new', ShowSaveListView::class)->name('create');
-    Route::get('/people', FindListPerson::class)->name('people');
+    Route::match(['GET', 'POST'], '/people', FindListPerson::class)->name('people');
     Route::get('/choices', ShowListChoices::class)->name('choices');
     Route::post('/', SaveListView::class)->name('store');
     Route::patch('/{savedViewId}/sharing', ShareListView::class)->where('savedViewId', $id)->name('share');

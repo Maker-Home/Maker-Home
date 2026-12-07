@@ -34,7 +34,7 @@ async function signInTeaching(page, request) {
     const nightPath = `/admin/events/${night.event.publicId}`;
     await page.addInitScript(({ key, version }) => window.localStorage.setItem(key, version), CARD_TOUR);
     const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: nightPath });
-    await openPage(page, `${nightPath}/instructors/new?find=${encodeURIComponent(admin.address)}`);
+    await openPage(page, `${nightPath}/instructors/new?search=${encodeURIComponent(admin.address)}`);
     await page.getByTestId('addThisInstructor').first().click();
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Instructor added.');
     return night;

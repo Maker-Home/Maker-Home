@@ -25,14 +25,13 @@ test('a tablet set up in a second browser is pointed from the teaching card, che
     const nightPath = `/admin/events/${night.event.publicId}`;
     const admin = await signInAsAdmin(page, request, { fixture: 'adminScreens', method: 'admin', path: nightPath });
 
-    await openPage(page, `${nightPath}/instructors/new?find=${encodeURIComponent(admin.address)}`);
+    await openPage(page, `${nightPath}/instructors/new?search=${encodeURIComponent(admin.address)}`);
     await page.getByTestId('addThisInstructor').first().click();
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Instructor added.');
     await openAdminPage(page, nightPath);
     await page.getByTestId('addRegistrant').click();
     await page.getByLabel('Name or email address').fill(admin.address);
-    await page.getByRole('button', { name: 'Find' }).click();
-    await page.getByTestId('personFound').first().click();
+    await page.getByTestId('registerPerson').first().click();
     await page.getByRole('button', { name: 'Register them' }).click();
     const registered = (await page.getByTestId('registrant').first().getByRole('link').first().textContent() || '').trim();
     expect(registered.length, 'The person registered has a name').toBeGreaterThan(2);
@@ -69,12 +68,12 @@ test('a tablet set up in a second browser is pointed from the teaching card, che
     await expect(tablet).toHaveURL(/\/hardware\/tablet\/[A-Za-z0-9]+$/, { timeout: 60_000 });
     await expect(tablet.getByTestId('tabletTitle')).toBeVisible();
     await expect(tablet.getByText('Scan your badge or pass')).toBeVisible();
-    await tablet.getByLabel('Or type your name').pressSequentially(registered.slice(0, 3), { delay: 50 });
+    await tablet.getByRole('combobox', { name: 'Or type your name' }).pressSequentially(registered.slice(0, 3), { delay: 50 });
     const match = tablet.getByTestId('tabletMatch').filter({ hasText: registered });
     await expect(match).toHaveCount(1);
     await match.getByRole('button').click();
     await expect(tablet.getByTestId('tabletAnswer')).toContainText(`Welcome, ${registered}.`);
-    await expect(tablet.getByLabel('Or type your name')).toHaveValue('');
+    await expect(tablet.getByRole('combobox', { name: 'Or type your name' })).toHaveValue('');
     await expect(tablet.getByTestId('tabletMatch')).toHaveCount(0);
     await expect(tablet.getByTestId('tabletAnswer')).toHaveText('', { timeout: 10_000 });
     const held = await tablet.evaluate(() => [document.location.href, document.cookie, JSON.stringify(window.localStorage), JSON.stringify(window.sessionStorage)].join('\n'));

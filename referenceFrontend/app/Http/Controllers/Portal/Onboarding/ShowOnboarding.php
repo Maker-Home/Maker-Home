@@ -15,29 +15,34 @@ use App\ApiClient\PersonSort;
 use App\ApiClient\Refusal;
 use App\ApiClient\RosterScope;
 use App\ApiClient\Standing;
+use App\Enums\PageReason;
 use App\Enums\ScanTone;
 use App\Providers\PortalOnboardingServiceProvider;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\FormInput;
+use App\Support\Admin\AnswersWith;
 use App\Support\Api\ShownRefusal;
+use App\Support\Kit\Combobox;
 use App\Support\Kit\NoPermission;
 use App\Support\Portal\OnboardingFrom;
 use App\Support\Portal\OnboardingPermissions;
 use App\Support\Portal\OnboardingWords;
+use App\Support\Search\TypedWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/onboarding`: the first page of onboarding (docs/design.md MEM-22, POR-12), for the people
- * who onboard a new member, made for a phone. At the top, Type a name, a search sent to this page (`q`),
- * and Scan a code beside it, which reads the member's badge ({@see IdentifyByScan}). Under it, the people
- * found by the name, those still to onboard first and then those who hold every certification required to
- * enter, marked Onboarded. Under them, Waiting: the people in good standing who do not hold what entering
+ * `GET /portal/onboarding`, and the same by POST: the first page of onboarding (docs/design.md MEM-22,
+ * POR-12), for the people who onboard a new member, made for a phone. At the top, Type a name, the kit's
+ * combobox (<x-combobox>), whose source is this page, with the words in `search`, and Scan a code beside
+ * it, which reads the member's badge ({@see IdentifyByScan}). Under it, the people found by the name, from
+ * the fewest letters the API takes, those still to onboard first and then those who hold every
+ * certification required to enter, marked Onboarded, ten of each at most. The box's script asks this page
+ * by POST as a person types and reads those rows alone, so a POST reads no Waiting. Under them, Waiting: the people in good standing who do not hold what entering
  * requires, the newest joined first, a page at a time, and More, a link that adds the next page under them.
  *
  * The tool is for a person who holds any of the permissions its steps act with ({@see OnboardingPermissions}),
@@ -48,8 +53,8 @@ use Illuminate\Http\Response;
  * courses they are on the list of instructors of (`listCourses` with their id) and keeps those whose roster
  * type is Onboarding and whose roster scope shows members who have not completed them. For each, Waiting is
  * the list of their students who have not completed that course, newest first, and the name typed is
- * searched among those same students; with more than one such course, each has a section of its own, whose
- * cards are titled "{course} · Results" and "{course} · Waiting". Each row opens the person's page with the course in its address
+ * searched among those same students; with more than one such course, each has a Waiting of its own,
+ * titled "{course} · Waiting", and each person found names the course they were found through. Each row opens the person's page with the course in its address
  * ({@see OnboardingFrom}). Where no course they teach is so set, the page says so in place of Waiting.
  *
  * For a caller who lists every person, whether a person holds what entering requires is a filter of the list of people
@@ -60,16 +65,15 @@ use Illuminate\Http\Response;
  * it marks nobody Onboarded and says why Waiting is empty in place of reading it.
  *
  * Each part a press redraws is a part of the page ({@see self::RESULTS}, {@see self::WAITING},
- * {@see self::SCAN}): the name's form redraws the results and the address follows, More redraws Waiting
- * with the next rows added, and a scan redraws the panel, whose answer line says why a code was refused.
+ * {@see self::SCAN}): Search, with the list of rows closed, redraws the results and the address follows,
+ * More redraws Waiting with the next rows added, and a scan redraws the panel, whose answer line says why
+ * a code was refused.
  */
+#[AnswersWith(PageReason::ScriptCall)]
 final readonly class ShowOnboarding
 {
     /** The page's title. */
     public const string TITLE = 'Onboarding';
-
-    /** The query field of the name typed. */
-    public const string NAME = 'q';
 
     /** The query field of the cursors of the pages of Waiting already shown after the first, in order. */
     public const string AFTER = 'after';
@@ -86,7 +90,7 @@ final readonly class ShowOnboarding
     /** The name a scan's answer is kept under for the next page, and its refusal is named by. */
     public const string SCANNED = 'onboardingScan';
 
-    /** How many people a page of results or of Waiting holds. */
+    /** How many people a page of Waiting holds. */
     public const int PAGE = 25;
 
     /** What Waiting says where nobody waits. */
@@ -128,30 +132,33 @@ final readonly class ShowOnboarding
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the name typed and the pages of Waiting shown.
+     * @param  Request  $request  The request, with the name typed and the pages of Waiting shown, or the name in its body for a POST.
      */
     public function __invoke(Request $request): Response
     {
         $permitted = OnboardingPermissions::anyHeld($this->caller);
-        $name = trim(FormInput::query($request, self::NAME) ?? '');
+        $words = TypedWords::sent($request);
+        $name = $words->askable() ? $words->text : '';
+        $rowsAlone = $request->isMethod('POST');
         $byCourse = $permitted && ! $this->caller->mayCall('listPeople');
         $sections = null;
         $results = null;
         $waiting = null;
         if ($byCourse) {
-            $sections = $this->sections($request, $name);
+            $sections = $this->sections($request, $name, $rowsAlone);
+            $results = $name === '' ? null : self::joined($sections['courses']);
         } elseif ($permitted) {
             $seesHoldings = $this->caller->mayCall('listCertificationHoldings');
             $noneRequired = $this->noneRequired();
             $results = $name !== '' ? $this->results($name, $seesHoldings && ! $noneRequired) : null;
-            $waiting = $seesHoldings ? ($noneRequired ? ['rows' => [], 'more' => null, 'refusal' => null, 'empty' => self::NONE_REQUIRED] : $this->waiting($name, self::after($request))) : NoPermission::WORDS;
+            $waiting = $rowsAlone ? null : ($seesHoldings ? ($noneRequired ? ['rows' => [], 'more' => null, 'refusal' => null, 'empty' => self::NONE_REQUIRED] : $this->waiting($name, self::after($request))) : NoPermission::WORDS);
         }
 
         return new Response($this->views->make('portal.onboarding.index', [
             'title' => self::TITLE,
             'permitted' => $permitted,
             'noPermission' => $permitted ? null : NoPermission::WORDS,
-            'name' => $name,
+            'words' => $words->text,
             'results' => $results,
             'waiting' => $waiting,
             'sections' => $sections,
@@ -159,7 +166,6 @@ final readonly class ShowOnboarding
                 'action' => $this->urls->route('portal.onboarding.scan'),
                 ...($this->scanned() ?? ['answer' => null, 'tone' => null]),
             ],
-            'search' => $this->urls->route('portal.onboarding'),
         ])->render());
     }
 
@@ -170,9 +176,10 @@ final readonly class ShowOnboarding
      *
      * @param  Request  $request  The request, with the pages of each Waiting shown.
      * @param  string  $name  The name typed.
-     * @return array{courses: list<array{id: string, title: ?string, results: ?array{rows: list<array<string, mixed>>, refusal: ?ShownRefusal}, waiting: array{rows: list<array<string, mixed>>, more: ?string, refusal: ?ShownRefusal, empty: string}}>, refusal: ?ShownRefusal, empty: ?string}
+     * @param  bool  $rowsAlone  Whether only the results are read, as the box's script asks, and no Waiting.
+     * @return array{courses: list<array{id: string, title: ?string, results: ?array{rows: list<array<string, mixed>>, refusal: ?ShownRefusal, more: bool}, waiting: ?array{rows: list<array<string, mixed>>, more: ?string, refusal: ?ShownRefusal, empty: string}}>, refusal: ?ShownRefusal, empty: ?string}
      */
-    private function sections(Request $request, string $name): array
+    private function sections(Request $request, string $name, bool $rowsAlone): array
     {
         $courses = self::coursesTaught($this->api, $this->caller->id());
         if ($courses instanceof Refusal) {
@@ -185,8 +192,8 @@ final readonly class ShowOnboarding
             $sections[] = [
                 'id' => $course->id,
                 'title' => count($courses) > 1 ? $course->name : null,
-                'results' => $name === '' ? null : $this->courseResults($course->id, $name),
-                'waiting' => $this->courseWaiting($course->id, $name, $after, is_array($given) ? $given : []),
+                'results' => $name === '' ? null : $this->courseResults($course->id, count($courses) > 1 ? $course->name : null, $name),
+                'waiting' => $rowsAlone ? null : $this->courseWaiting($course->id, $name, $after, is_array($given) ? $given : []),
             ];
         }
 
@@ -214,19 +221,40 @@ final readonly class ShowOnboarding
     }
 
     /**
+     * The people found in every course's section, in one list of rows: each course's rows in turn, the first
+     * refusal, and whether any course has more than it drew.
+     *
+     * @param  list<array{results: ?array{rows: list<array<string, mixed>>, refusal: ?ShownRefusal, more: bool}}>  $courses  The sections.
+     * @return array{rows: list<array<string, mixed>>, refusal: ?ShownRefusal, more: bool}
+     */
+    private static function joined(array $courses): array
+    {
+        $joined = ['rows' => [], 'refusal' => null, 'more' => false];
+        foreach ($courses as $course) {
+            $results = $course['results'] ?? null;
+            if ($results !== null) {
+                $joined = ['rows' => [...$joined['rows'], ...$results['rows']], 'refusal' => $joined['refusal'] ?? $results['refusal'], 'more' => $joined['more'] || $results['more']];
+            }
+        }
+
+        return $joined;
+    }
+
+    /**
      * The instructor's students who have not completed a course, found by the name, as the list answers an instructor.
      *
      * @param  string  $courseId  The course.
+     * @param  ?string  $courseName  The course's name, which each row names where the instructor teaches several; null for none.
      * @param  string  $name  The name typed.
-     * @return array{rows: list<array<string, mixed>>, refusal: ?ShownRefusal}
+     * @return array{rows: list<array<string, mixed>>, refusal: ?ShownRefusal, more: bool}
      */
-    private function courseResults(string $courseId, string $name): array
+    private function courseResults(string $courseId, ?string $courseName, string $name): array
     {
-        $found = $this->pool->listPeople(search: $name, notCompletedCourseId: $courseId, limit: self::PAGE)->answer();
+        $found = $this->pool->listPeople(search: $name, notCompletedCourseId: $courseId, limit: Combobox::ROWS)->answer();
 
         return $found instanceof PersonList
-            ? ['rows' => $this->rows($found->items, false, $courseId), 'refusal' => null]
-            : ['rows' => [], 'refusal' => $this->refusals->forPerson($found, 'listPeople')];
+            ? ['rows' => $this->rows($found->items, false, $courseId, $courseName), 'refusal' => null, 'more' => $found->nextCursor !== null]
+            : ['rows' => [], 'refusal' => $this->refusals->forPerson($found, 'listPeople'), 'more' => false];
     }
 
     /**
@@ -258,7 +286,7 @@ final readonly class ShowOnboarding
                 break;
             }
         }
-        $query = $name === '' ? [] : [self::NAME => $name];
+        $query = $name === '' ? [] : [TypedWords::FIELD => $name];
         $others = array_filter($given, static fn (mixed $cursors, int|string $id): bool => $id !== $courseId && is_array($cursors), ARRAY_FILTER_USE_BOTH);
         $more = $next !== null && count($read) < self::MOST_MORE
             ? $this->urls->route('portal.onboarding', [...$query, self::AFTER => [...$others, $courseId => [...$read, $next]]])
@@ -270,31 +298,33 @@ final readonly class ShowOnboarding
     /**
      * The people found by the name: those who do not hold what entering requires, then those who do,
      * marked Onboarded; or, for a caller who may not view holdings or where entering requires nothing,
-     * everyone found, none marked.
+     * everyone found, none marked; and whether either list has more than it drew.
      *
      * @param  string  $name  The name typed.
      * @param  bool  $seesHoldings  Whether the rows are read by holdings.
-     * @return array{rows: list<array<string, mixed>>, refusal: ?ShownRefusal}
+     * @return array{rows: list<array<string, mixed>>, refusal: ?ShownRefusal, more: bool}
      */
     private function results(string $name, bool $seesHoldings): array
     {
         if (! $seesHoldings) {
-            $found = $this->pool->listPeople(search: $name, limit: self::PAGE)->answer();
+            $found = $this->pool->listPeople(search: $name, limit: Combobox::ROWS)->answer();
 
             return $found instanceof PersonList
-                ? ['rows' => $this->rows($found->items, false), 'refusal' => null]
-                : ['rows' => [], 'refusal' => $this->refusals->forPerson($found, 'listPeople')];
+                ? ['rows' => $this->rows($found->items, false), 'refusal' => null, 'more' => $found->nextCursor !== null]
+                : ['rows' => [], 'refusal' => $this->refusals->forPerson($found, 'listPeople'), 'more' => false];
         }
         $rows = [];
+        $more = false;
         foreach ([false, true] as $holds) {
-            $found = $this->pool->listPeople(search: $name, holdsCertificationsToEnter: $holds, limit: self::PAGE)->answer();
+            $found = $this->pool->listPeople(search: $name, holdsCertificationsToEnter: $holds, limit: Combobox::ROWS)->answer();
             if ($found instanceof Refusal) {
-                return ['rows' => $rows, 'refusal' => $this->refusals->forPerson($found, 'listPeople')];
+                return ['rows' => $rows, 'refusal' => $this->refusals->forPerson($found, 'listPeople'), 'more' => false];
             }
             $rows = [...$rows, ...$this->rows($found->items, $holds)];
+            $more = $more || $found->nextCursor !== null;
         }
 
-        return ['rows' => $rows, 'refusal' => null];
+        return ['rows' => $rows, 'refusal' => null, 'more' => $more];
     }
 
     /**
@@ -324,7 +354,7 @@ final readonly class ShowOnboarding
                 break;
             }
         }
-        $query = $name === '' ? [] : [self::NAME => $name];
+        $query = $name === '' ? [] : [TypedWords::FIELD => $name];
         $more = $next !== null && count($read) < self::MOST_MORE
             ? $this->urls->route('portal.onboarding', [...$query, self::AFTER => [...$read, $next]])
             : null;
@@ -348,15 +378,16 @@ final readonly class ShowOnboarding
     }
 
     /**
-     * Each person as a row: the display name, the legal name where it differs, the day they joined, and
-     * the address of their page.
+     * Each person as a row: the display name, the legal name where it differs, the day they joined, the
+     * course they were found through where it is named, and the address of their page.
      *
      * @param  list<Person>  $people  The people, as the list answers them.
      * @param  bool  $onboarded  Whether each holds what entering requires.
      * @param  ?string  $courseId  The course each was found through, which their page's address carries; null for none.
-     * @return list<array{id: string, name: string, legalName: ?string, joined: ?string, open: string, onboarded: bool}>
+     * @param  ?string  $courseName  The course's name, where the row names it; null for none.
+     * @return list<array{id: string, name: string, legalName: ?string, joined: ?string, course: ?string, open: string, onboarded: bool}>
      */
-    private function rows(array $people, bool $onboarded, ?string $courseId = null): array
+    private function rows(array $people, bool $onboarded, ?string $courseId = null, ?string $courseName = null): array
     {
         $zone = $this->organization->zone();
 
@@ -365,6 +396,7 @@ final readonly class ShowOnboarding
             'name' => $person->displayName,
             'legalName' => is_string($person->legalName) && $person->legalName !== '' && $person->legalName !== $person->displayName ? $person->legalName : null,
             'joined' => $person->createdAt === null ? null : 'Joined '.OnboardingWords::day($person->createdAt, $zone),
+            'course' => $courseName,
             'open' => $this->urls->route('portal.onboarding.person', ['personId' => $person->id, ...($courseId === null ? [] : [OnboardingFrom::COURSE => $courseId])]),
             'onboarded' => $onboarded,
         ], $people);

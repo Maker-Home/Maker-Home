@@ -6,23 +6,29 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Enums\PageReason;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\AnswersWith;
 use App\Support\Admin\FormInput;
+use App\Support\Kit\Combobox;
+use App\Support\Search\TypedWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/new/guardian`: Find a person, for the Guardian group of a new person's page
+ * `GET /admin/people/new/guardian`, and the same by POST: Find a person, for the Guardian group of a new person's page
  * (docs/design.md ADM-2, AGE-8), which its Find a person opens in a modal: a search of the roll
  * (listPeople, the view the other searches of a person draw, admin/people/find.blade.php), each person found a link back to New person with them as the guardian
  * ({@see CreatePerson::GUARDIAN_FIELD}). With script public/assets/newPerson.js takes the press and puts the
  * person in the group, sending nothing; with script off the link opens New person with them in it. Nothing
- * is tied here: the guardian is added once the person is made ({@see CreatePerson}).
+ * is tied here: the guardian is added once the person is made ({@see CreatePerson}). The box's script asks
+ * this page by POST as a person types, and reads its rows.
  */
+#[AnswersWith(PageReason::ScriptCall)]
 final readonly class FindNewGuardian
 {
     /** The page's title. */
@@ -30,9 +36,6 @@ final readonly class FindNewGuardian
 
     /** What each person found offers: to be picked as the guardian. */
     public const string ACT = 'pick';
-
-    /** How many people a page of the search shows. */
-    private const int FEW = 10;
 
     /**
      * @param  ApiClient  $api  The API.
@@ -52,13 +55,13 @@ final readonly class FindNewGuardian
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the words and the cursor in its query.
+     * @param  Request  $request  The request, with the words and the cursor in its query, or the words in its body for a POST.
      */
     public function __invoke(Request $request): Response
     {
         $this->access->token();
-        $find = FormInput::query($request, PersonSearch::FIND);
-        $found = $find === null ? null : $this->api->listPeople($find, cursor: FormInput::query($request, PersonSearch::CURSOR), limit: self::FEW, returnTotalSize: true);
+        $words = TypedWords::sent($request);
+        $found = $words->askable() ? $this->api->listPeople($words->text, cursor: FormInput::query($request, PersonSearch::CURSOR), limit: Combobox::ROWS, returnTotalSize: true) : null;
         $refusal = $found instanceof Refusal ? $this->refusals->forPerson($found, 'listPeople') : null;
         $links = [];
         foreach ($found instanceof Refusal || $found === null ? [] : $found->items as $person) {
@@ -70,8 +73,9 @@ final readonly class FindNewGuardian
             'title' => self::TITLE,
             'route' => 'admin.people.create.guardian',
             'act' => self::ACT,
-            'find' => $find,
+            'words' => $words->text,
             'found' => $found instanceof Refusal ? null : $found,
+            'others' => $found instanceof Refusal || $found === null ? [] : $found->items,
             'links' => $links,
             'refusal' => $refusal,
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));

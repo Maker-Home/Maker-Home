@@ -129,8 +129,8 @@ final class PersonHeadTest extends AdminTestCase
 
         $head = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personHead');
 
-        $this->assertMatchesRegularExpression('#data-testid="more".*href="http://localhost'.self::PAGE.'/merges"[^>]*data-testid="merge"[^>]*>.*Merge.*data-testid="resetSecondFactor".*data-testid="emailLink".*class="dropdown-divider.*data-testid="suspend"#s', $head);
-        $this->assertMatchesRegularExpression('#<a [^>]*href="http://localhost'.self::PAGE.'/merges"[^>]*data-mh-modal#', $head, 'Merge opens Merge records in the modal.');
+        $this->assertMatchesRegularExpression('#data-testid="more".*href="http://localhost'.self::PAGE.'/merges/find"[^>]*data-testid="merge"[^>]*>.*Merge.*data-testid="resetSecondFactor".*data-testid="emailLink".*class="dropdown-divider.*data-testid="suspend"#s', $head);
+        $this->assertMatchesRegularExpression('#<a [^>]*href="http://localhost'.self::PAGE.'/merges/find"[^>]*data-mh-modal#', $head, 'Merge opens Merge records in the modal.');
         $this->assertStringContainsString('data-testid="save"', $head, 'The page is the person\'s form, saved by Save.');
         $this->assertStringNotContainsString('>Edit<', $head, 'It has no Edit.');
     }
