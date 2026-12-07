@@ -60,6 +60,20 @@ final class BillerSwitchWords
     }
 
     /**
+     * Whether the automatic switch is on, as the page's line says it.
+     *
+     * @param  ?bool  $on  Whether it is on; null where the person may not read settings, or the read was refused.
+     */
+    public static function automaticSwitch(?bool $on): string
+    {
+        return match ($on) {
+            true => 'The automatic switch is on: each hour, every membership that is ready is switched to billing here.',
+            false => 'The automatic switch is off: each membership is switched by an admin.',
+            null => 'You can\'t see whether the automatic switch is on.',
+        };
+    }
+
+    /**
      * A row's status, before the server's reasons where it is not ready: "Switched on {day}" while this
      * system bills it, "Ready" where it can be switched now, and "Not ready:" otherwise.
      *

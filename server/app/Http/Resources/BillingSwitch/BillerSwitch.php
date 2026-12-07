@@ -31,7 +31,7 @@ final readonly class BillerSwitch
      * @param  bool  $ready  Whether it can be switched to this system now; false once it is billed here.
      * @param  list<BillerSwitchRefusal>  $notReadyReasons  Why it cannot be switched now, as a switch with no reason would be refused, in order; empty where it is ready or billed here already.
      * @param  ?string  $switchedOn  The day this system took charge of it, `Y-m-d`, while it bills it; null while the source bills it.
-     * @param  ?string  $billerReason  Why an admin last changed its biller, as they wrote it; null where none was given.
+     * @param  ?string  $billerReason  Why its biller last changed: as the admin wrote it, or Switched automatically where the automatic switch changed it; null where none was given.
      * @param  ?BillerSwitchFirstCharge  $firstCharge  The first renewal invoice raised here after the switch; null before one, or while the source bills it.
      * @param  ?BillerSwitchFirstTerm  $firstTerm  While the source bills it, when its first term billed here would fall due, from what billing day, and how it would be paid; null once it is billed here, or where the source gives no last day it is paid through.
      * @param  list<BillerSwitchSourcePayment>  $sourcePaymentsSinceSwitch  The payments of its payer an import brought, received on or after the switch day, in the order received; empty while the source bills it.

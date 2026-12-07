@@ -85,8 +85,37 @@ final readonly class BillerSwitches
     public function set(Membership $membership, MembershipBiller $to, ?string $reason): Membership|Refusal
     {
         $reason = $reason === null || trim($reason) === '' ? null : trim($reason);
+
+        return $this->change($membership, $to, $reason, $reason);
+    }
+
+    /**
+     * Switch a membership the source bills to this system as the automatic switch does (docs/design.md
+     * MIG-16): the same step, transaction and locks as {@see set()}, with the decider asked as for a switch
+     * with no reason given, so a payer with no card is refused `noSavedMethod`; the words are only recorded
+     * as why its biller changed.
+     *
+     * @param  Membership  $membership  The membership; it is given the stored values after the change.
+     * @param  string  $recordedAs  The words recorded as why its biller changed.
+     * @return Membership|Refusal As {@see set()} answers a switch to this system with no reason.
+     */
+    public function setAutomatically(Membership $membership, string $recordedAs): Membership|Refusal
+    {
+        return $this->change($membership, MembershipBiller::Here, null, $recordedAs);
+    }
+
+    /**
+     * The one step, in one transaction under the payer's billing lock.
+     *
+     * @param  Membership  $membership  The membership; it is given the stored values after the change.
+     * @param  MembershipBiller  $to  Who bills it from today.
+     * @param  ?string  $reason  The reason an admin gave, which the decider is asked with; null for none.
+     * @param  ?string  $recordedAs  The words recorded as why its biller changed; null for none.
+     */
+    private function change(Membership $membership, MembershipBiller $to, ?string $reason, ?string $recordedAs): Membership|Refusal
+    {
         try {
-            return $this->connections->connection()->transaction(function () use ($membership, $to, $reason): Membership|Refusal {
+            return $this->connections->connection()->transaction(function () use ($membership, $to, $reason, $recordedAs): Membership|Refusal {
                 $doing = $to === MembershipBiller::Here ? 'switch this membership' : 'hand this membership back';
                 $payer = $this->dueItems->payerOf($membership);
                 if (! $this->locks->takeForTransaction(BillingSchedule::LOCK.$payer->id, self::LOCK_WAIT_SECONDS)) {
@@ -101,7 +130,7 @@ final readonly class BillerSwitches
                     return new Refusal(RefusalCode::Unavailable, "You can't {$doing} because who pays for it just changed. Open it again and try again.", 'The payer changed between reading it and taking their billing lock.');
                 }
                 if ($stored->billed_by !== $to) {
-                    $refused = $to === MembershipBiller::Here ? $this->toHere($stored, $reason) : $this->handBack($stored, $reason);
+                    $refused = $to === MembershipBiller::Here ? $this->toHere($stored, $reason, $recordedAs) : $this->handBack($stored, $reason);
                     if ($refused !== null) {
                         return $refused;
                     }
@@ -143,10 +172,11 @@ final readonly class BillerSwitches
      * Switch a membership the source bills to this system, inside the switch's transaction and locks.
      *
      * @param  Membership  $stored  The membership, locked.
-     * @param  ?string  $reason  Why; null for none.
+     * @param  ?string  $reason  The reason an admin gave, which the decider is asked with; null for none.
+     * @param  ?string  $recordedAs  The words recorded as why its biller changed; null for none.
      * @return ?Refusal Null once switched.
      */
-    private function toHere(Membership $stored, ?string $reason): ?Refusal
+    private function toHere(Membership $stored, ?string $reason, ?string $recordedAs): ?Refusal
     {
         $refusals = $this->readiness->refusals($this->readiness->facts([$stored])[$stored->id], $reason);
         if ($refusals !== []) {
@@ -156,7 +186,7 @@ final readonly class BillerSwitches
         if ($day instanceof Refusal) {
             return $day;
         }
-        $this->memberships->changeBiller($stored, MembershipBiller::Here, $reason);
+        $this->memberships->changeBiller($stored, MembershipBiller::Here, $recordedAs);
 
         return null;
     }

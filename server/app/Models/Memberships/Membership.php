@@ -45,7 +45,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?int $household_id The household it covers; null for a membership of one person.
  * @property MembershipBiller $billed_by
  * @property string $biller_since The day its present biller took charge of it, `Y-m-d`.
- * @property ?string $biller_reason Why an admin last changed its biller, as they wrote it; null where none was given.
+ * @property ?string $biller_reason Why its biller last changed: as the admin wrote it, or Switched automatically where the automatic switch changed it; null where none was given.
  * @property ?string $ends_on The last day it runs, `Y-m-d`, where one is set.
  * @property ?CarbonImmutable $canceled_at When it was canceled, where it was and the cancellation stands.
  * @property ?int $canceled_by_person_id Who canceled it: its payer, or an admin acting for them.

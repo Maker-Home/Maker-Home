@@ -7,11 +7,14 @@
     (App\Http\Controllers\Admin\BillingSwitch\BillerSwitchList): one form with Biller, Ready and Renews at
     the source, sent by its one Apply, then Sort by Paid through and Clear all. $filtered says whether a
     filter is set. $links holds the address of each membership, invoice and payment the person may open,
-    by its id; anything else is plain words.
+    by its id; anything else is plain words. Under the head a line says whether the automatic switch is on
+    ($automaticSwitch, null where the person may not read settings), and the head links to its setting,
+    drawn disabled for a person who may not change settings.
 
     Each row is one membership: its member, its plan, how the source renews it, the day it is paid
     through, whether a card is saved, when it was last refreshed, its status in the server's own words
-    (Ready, Switched on a day, or Not ready: and each of the server's sentences), with a warning and the
+    (Ready, Switched on a day with the reason it was switched, or Not ready: and each of the server's
+    sentences), with a warning and the
     payments where the source charged after the switch, and its first charge here. Its actions:
     - Refresh starts a refresh of the member from the source; the row then says so and offers Reload
       ($refreshing names the membership whose row it is), which reads the list again. Drawn disabled
@@ -40,7 +43,11 @@
     </x-slot:scripts>
     <x-page-header :title="ListBillerSwitches::TITLE">
         Each membership the source bills or once billed, whether it can be switched to billing here, and what happened after it was.
+        <x-slot:actions>
+            <x-button :href="route('admin.settings.show', ['settingKey' => ListBillerSwitches::AUTOMATIC_SWITCH_SETTING])" operation="setSetting" testid="automaticSwitchSetting">Automatic switch setting</x-button>
+        </x-slot:actions>
     </x-page-header>
+    <p data-testid="automaticSwitch">{{ BillerSwitchWords::automaticSwitch($automaticSwitch) }}</p>
     @include('admin.billingSwitch.tabs')
 
     <x-tab-panel>
@@ -80,6 +87,9 @@
                                 <td data-testid="switchRefreshed">@if ($row->lastBroughtAt !== null)<x-moment :at="$row->lastBroughtAt" />@else Never @endif</td>
                                 <td data-testid="switchStatus">
                                     <x-status :tone="$row->ready || $here ? Tone::Success : Tone::Neutral">{{ BillerSwitchWords::status($row) }}</x-status>
+                                    @if ($here && $row->billerReason !== null)
+                                        <p class="small mb-0" data-testid="switchReason">{{ $row->billerReason }}</p>
+                                    @endif
                                     @if (! $here && ! $row->ready && $row->notReadyReasons !== [])
                                         <ul class="small mb-0 ps-3" data-testid="switchReasons">
                                             @foreach ($row->notReadyReasons as $reason)

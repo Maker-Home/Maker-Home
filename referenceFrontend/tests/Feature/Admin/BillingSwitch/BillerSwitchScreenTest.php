@@ -30,6 +30,8 @@ use Tests\Support\InPlace;
  * you, and each control drawn disabled with its words for a person who may not use it. The Switch box
  * says only what the row answers (a day to come, a day passed, and to stop renewal invoices for a row
  * renewed by hand), each way has its own form and key, and the sentence after a press follows the answer.
+ * The line under the head says whether the automatic switch is on, with a link to its setting drawn disabled
+ * for a person who may not change settings, and a switched row gives the reason it was switched.
  */
 final class BillerSwitchScreenTest extends AdminScreenTestCase
 {
@@ -132,6 +134,59 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $this->api->answer('GET', self::LIST, 200, A::list([]));
 
         $this->get(self::PAGE)->assertOk()->assertSee('No membership is billed at the source.');
+    }
+
+    /**
+     * @param  list<string>  $settings  The settings permissions the person holds.
+     * @param  ?bool  $on  What the setting answers; null where it is not asked.
+     */
+    #[DataProvider('automaticSwitchLines')]
+    public function test_the_line_under_the_head_says_whether_the_automatic_switch_is_on_with_a_link_to_its_setting(array $settings, ?bool $on, string $line, bool $linked): void
+    {
+        $this->signInHolding(['money.billerSwitch.view', ...$settings]);
+        $setting = '/api/v1/settings/'.ListBillerSwitches::AUTOMATIC_SWITCH_SETTING;
+        if ($on !== null) {
+            $this->api->answer('GET', $setting, 200, self::automaticSetting($on));
+        }
+        $this->api->answer('GET', self::LIST, 200, A::list([self::row('kai', 'Kai Example', 'here', ['switchedOn' => '2030-01-10', 'ready' => false, 'billerReason' => 'Switched automatically'])]));
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertCount($on === null ? 0 : 1, $this->api->callsTo('GET', $setting), 'The setting is asked only of a person who may read settings.');
+        $this->assertMatchesRegularExpression('#<p data-testid="automaticSwitch">'.preg_quote($line, '#').'</p>#', $html);
+        $link = '<a class="btn btn-outline-primary" href="http://localhost/admin/settings/'.ListBillerSwitches::AUTOMATIC_SWITCH_SETTING.'" data-testid="automaticSwitchSetting">';
+        if ($linked) {
+            $this->assertStringContainsString($link, $html);
+        } else {
+            $this->assertStringNotContainsString($link, $html);
+            $this->assertMatchesRegularExpression('#<button type="button" class="btn btn-outline-secondary" disabled title="You do not have permission for this." data-testid="automaticSwitchSetting">Automatic switch setting#', $html);
+        }
+        $this->assertMatchesRegularExpression('#Switched on 10 Jan 2030</span>\s*<p class="small mb-0" data-testid="switchReason">Switched automatically</p>#', self::rowOf($html, 'kai'));
+    }
+
+    /**
+     * The setting of the automatic switch, as the API answers it.
+     *
+     * @param  bool  $on  Whether it is on.
+     * @return array<string, mixed>
+     */
+    private static function automaticSetting(bool $on): array
+    {
+        return ['key' => ListBillerSwitches::AUTOMATIC_SWITCH_SETTING, 'etag' => '"r1c0ffee0000000000000000000000000"', 'secret' => false, 'isSet' => $on, 'type' => 'boolean', 'keyed' => false, 'value' => $on, 'updatedAt' => A::MOMENT, 'default' => false];
+    }
+
+    /**
+     * The line for a person who may change settings, one who may only read them, and one who may not.
+     *
+     * @return array<string, array{list<string>, ?bool, string, bool}>
+     */
+    public static function automaticSwitchLines(): array
+    {
+        return [
+            'on' => [['system.setting.view', 'system.setting.edit'], true, 'The automatic switch is on: each hour, every membership that is ready is switched to billing here.', true],
+            'off' => [['system.setting.view'], false, 'The automatic switch is off: each membership is switched by an admin.', false],
+            'not shown' => [[], null, 'You can&#039;t see whether the automatic switch is on.', false],
+        ];
     }
 
     public function test_refresh_starts_a_refresh_of_the_member_in_place_and_the_row_offers_reload(): void
@@ -429,6 +484,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         InPlace::assertDisabledIn($rows, 'switchRefresh');
         $this->assertStringNotContainsString('<form', $rows);
         $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MoneyBillerSwitchView], function (): void {
+            $this->api->answer('GET', '/api/v1/settings/'.ListBillerSwitches::AUTOMATIC_SWITCH_SETTING, 200, self::automaticSetting(true));
             $this->api->answer('GET', self::LIST, 200, A::list([self::row('sam', 'Sample Member'), self::row('kai', 'Kai Example', 'here', ['switchedOn' => '2030-01-10', 'ready' => false])]));
         });
     }

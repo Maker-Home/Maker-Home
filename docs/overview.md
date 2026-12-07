@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 328 of 378. Partly built: 13. Not started: 37.
+In the whole section, built: 328 of 378. Partly built: 14. Not started: 36.
 
 ### Members and plans
 Built: 30 of 33.
@@ -524,7 +524,7 @@ Built: 20 of 29.
 | A payment that Wild Apricot took is refunded from MakerHome, through AffiniPay, once one such refund is proven | Launch | Asked | PAY-10, MIG-11, D276 | Part: built; no such refund has been proven at AffiniPay yet |
 | One biller per membership, so nobody is charged twice | Launch | Safe | MIG-14 | ✓ |
 | Shadow billing compared with Wild Apricot before any switch | Launch | Safe | MIG-15 | ✓ |
-| Members asked in person for a card, then switched in groups, each watched | Launch | Safe | MIG-16, MIG-17 | |
+| Members asked in person for a card, then switched in groups, each watched. Once the hackerspace turns it on, every membership that is ready is also switched on its own, each hour | Launch | Safe | MIG-16, MIG-17 | Part: the list of the move, the switch, the automatic switch and the hand-back are built on the Billing switch page; left is giving back a payment Wild Apricot took after a switch (MIG-17) |
 | A person brought over from Wild Apricot signs in with the email address on their record there. They set a password by the ordinary "forgot password" link, which is sent to that address. A person whose address is dead or shared is given a sign-in at the door, after a photo ID check | Launch | Asked | MIG-4, MEM-21, D283 | ✓ |
 | Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is named and confirmed, and is checked against the live subscriptions at PayPal, and the small program that keeps them current in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 | Part: the import brings each subscriber as a legacy subscription, and the server takes PayPal's notices for it, lists, makes, ends and relinks one, assigns a held payment, and compares the subscriptions on record with the payments PayPal took, and the listener's shadow rows with them; left is a step of the move, not code: the comparison run against the live account and each difference explained, then the switch of the small program |
 | Wild Apricot's member roll kept in step while it is still used: active at no charge, ended the day a member lapses, new members added. In production MakerHome writes these three changes to Wild Apricot itself, every hour, with a key used for nothing else, once an admin turns writing on, and what it could not write is a task list for the membership role. A development site never writes there | Launch | Asked | MIG-26, MIG-42 | ✓ |

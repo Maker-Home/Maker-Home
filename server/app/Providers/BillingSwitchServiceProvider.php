@@ -10,6 +10,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
+use App\Jobs\BillingSwitch\SwitchReadyMemberships;
 use App\Jobs\BillingSwitch\WriteSourceRoll;
 use App\Services\BillingSwitch\BillerSwitches;
 use App\Services\BillingSwitch\BillerSwitchList;
@@ -41,7 +42,8 @@ use Illuminate\Support\ServiceProvider;
  * switches one or hands it back. It asks the import part for what the source says, and names no source.
  * While the source's roll is still read, it decides what the source should show of each membership this
  * system bills, declares the task list of those the source shows otherwise, and writes the source's roll to
- * match each hour, in production alone (MIG-42).
+ * match each hour, in production alone (MIG-42). Once an admin turns it on, it switches each ready membership
+ * to this system each hour, in production alone (MIG-16).
  */
 final class BillingSwitchServiceProvider extends ServiceProvider
 {
@@ -68,8 +70,8 @@ final class BillingSwitchServiceProvider extends ServiceProvider
     /**
      * Declare the task list of memberships out of step with the source, the holder of what the write of the
      * roll did for each person, the answer of a membership's switch row that a switch's `If-Match` is
-     * compared with, the setting that turns writing on, and the job that writes the source's roll, with its
-     * hourly schedule.
+     * compared with, the settings that turn writing and the automatic switch on, and the jobs that write the
+     * source's roll and switch the ready memberships, each hourly, the second at half past.
      */
     public function boot(): void
     {
@@ -80,8 +82,11 @@ final class BillingSwitchServiceProvider extends ServiceProvider
             $this->app->make(SettingDeclarations::class)->declare($declaration);
         }
         $this->app->make(SchedulableJobs::class)->register(WriteSourceRoll::class);
+        $this->app->make(SchedulableJobs::class)->register(SwitchReadyMemberships::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(WriteSourceRoll::class)->name(WriteSourceRoll::key())->hourly();
+            // At minute 30, apart from the roll's write at minute 00; a write still running then ends that hour's run.
+            $schedule->job(SwitchReadyMemberships::class)->name(SwitchReadyMemberships::key())->hourlyAt(30);
         });
     }
 }

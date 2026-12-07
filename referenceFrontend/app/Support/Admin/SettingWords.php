@@ -15,6 +15,7 @@ final class SettingWords
 {
     /** @var array<string, string> The settings named in words of their own, by key. */
     private const array NAMES = [
+        'automaticSwitchEnabled' => 'Switch ready memberships automatically',
         'classDemandCountsExpiring' => 'Count expiring certifications as class demand',
         'classReviewInstructorMinimum' => 'Reviews a class needs before its instructors read them',
         'classReviewOpenDays' => 'Days a class review stays open',
@@ -33,6 +34,7 @@ final class SettingWords
     /** @var array<string, string> The line under a setting's name, by key. */
     private const array HINTS = [
         'adminMessageSentAs' => 'admin, to start an admin\'s message under their own name, or organization, to start it as the general sender.',
+        'automaticSwitchEnabled' => 'Each hour, every membership the old system bills that is ready is switched to billing here. Read on the production site alone.',
         'classDemandCountsExpiring' => 'Turn this on when more certifications expire.',
         'classReviewInstructorMinimum' => 'At least 1. A class with fewer answered reviews shows its instructors no figures and no comments.',
         'classReviewOpenDays' => '1 to 90. A review closes this many days after it is asked, and its link stops working.',

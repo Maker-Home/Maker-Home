@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\BillingSwitch;
 
+use App\ApiClient\ApiPool;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
+use App\ApiClient\Setting;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -37,7 +40,12 @@ use Illuminate\Http\Response;
  * drawn open, with the server's words and what was typed. Switch and Hand back are drawn disabled for a
  * person who may not switch billing, and Refresh for one who may not refresh people. A row's member links
  * to the membership's page, its first charge to the invoice and each payment the source took to the
- * payment, each for a person who may open that page, and is plain words for anyone else. It makes one call.
+ * payment, each for a person who may open that page, and is plain words for anyone else. A switched row
+ * gives the reason its biller changed, an admin's or the automatic switch's.
+ *
+ * A line under the head says whether the automatic switch is on (MIG-16), read from its setting for a person
+ * who may read settings, sent with the list's call; for anyone else it says they can't see it. The head
+ * links to the setting's page, drawn disabled for a person who may not change settings.
  */
 final readonly class ListBillerSwitches
 {
@@ -50,11 +58,15 @@ final readonly class ListBillerSwitches
     /** The flashed key that names the membership whose member a refresh was just started for. */
     public const string REFRESHING = 'billingSwitchRefreshing';
 
+    /** The setting that turns the automatic switch on (MIG-16). */
+    public const string AUTOMATIC_SWITCH_SETTING = 'automaticSwitchEnabled';
+
     /** The words of Switch and Hand back for a person who may not switch billing. */
     public const string NO_PERMISSION = 'Needs permission to switch billing';
 
     /**
      * @param  BillerSwitchList  $switches  The list's calls to the API.
+     * @param  ApiPool  $pool  The setting of the automatic switch, sent with the list's call.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
      * @param  CurrentPerson  $person  Who is calling, for what they may do and follow.
@@ -64,6 +76,7 @@ final readonly class ListBillerSwitches
      */
     public function __construct(
         private BillerSwitchList $switches,
+        private ApiPool $pool,
         private ListRegistry $lists,
         private ListBars $bars,
         private CurrentPerson $person,
@@ -94,6 +107,7 @@ final readonly class ListBillerSwitches
         if ($bar->openView !== $view) {
             return new RedirectResponse($this->bars->address($list, $query, null), 303);
         }
+        $askedAutomatic = $this->person->mayCall('readSetting') ? $this->pool->readSetting(self::AUTOMATIC_SWITCH_SETTING) : null;
         $rows = $this->switches->page($query);
         $refusal = $rows instanceof Refusal ? $this->refusals->forPerson($rows, 'listBillerSwitches') : null;
         $refreshing = $request->session()->get(AdminFeedback::KEPT.'.'.self::REFRESHING)['membershipId'] ?? null;
@@ -128,6 +142,20 @@ final readonly class ListBillerSwitches
             'address' => $query->with([ListDeclaration::CURSOR => $query->get(ListDeclaration::CURSOR)]),
             'refreshing' => is_string($refreshing) ? $refreshing : null,
             'links' => $links,
+            'automaticSwitch' => self::automaticSwitchOn($askedAutomatic),
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
+    }
+
+    /**
+     * Whether the automatic switch is on, asked only of a person who may read settings.
+     *
+     * @param  ?PendingCall<Setting>  $asked  The setting, asked; null where it was not.
+     * @return ?bool Null where it is not read, or its read is refused.
+     */
+    private static function automaticSwitchOn(?PendingCall $asked): ?bool
+    {
+        $setting = $asked?->answer();
+
+        return $setting === null || $setting instanceof Refusal ? null : $setting->value === true;
     }
 }
