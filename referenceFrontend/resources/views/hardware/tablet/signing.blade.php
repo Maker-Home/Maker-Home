@@ -16,7 +16,7 @@
     closes.
 --}}
 @use('App\Support\Hardware\TabletWords')
-<x-layouts.page :title="$heading['title']" :site-name="$siteName" width="reading" kiosk>
+<x-layouts.page :title="$heading['title']" :site-name="$siteName" :organization-logo="$organizationLogo" width="reading" kiosk>
     @include('public.signing.body')
     <form method="post" action="{{ $cancel }}" class="mt-3" data-mh-page data-mh-idle-send="{{ $idleSeconds }}" data-mh-idle-hidden="{{ $hiddenSeconds }}" data-mh-idle-hidden-mark="{{ $hiddenMark }}" data-testid="tabletSigningCancel">
         @csrf

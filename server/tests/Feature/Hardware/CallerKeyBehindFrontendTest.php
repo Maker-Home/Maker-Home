@@ -11,6 +11,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Services\IntegrationKeys\KeyHealth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,7 +20,8 @@ use Tests\Support\Hardware\BuildingNetwork;
 /**
  * A key a frontend carries for a browser (docs/design.md HW-13, HW-2, HW-7, SEC-60, SEC-67, API-17): a
  * frontend sends a wall display's key, its screen showing who's here, in `MH-Caller-Key` beside its own.
- * With an address it states inside the building's network the call is the screen's, stamped as seen; with
+ * With an address it states inside the building's network the call is the screen's, stamped as seen, with
+ * the software its own program stated left as it was (INT-14, HW-15); with
  * one outside, or none, it is refused and counted against the key; the frontend's own key, where its
  * networks are set, is held to its own connection, and the screen's to the address stated for it. Any
  * working key may be carried: a general key is taken as the caller, held to its own networks against the
@@ -53,6 +55,22 @@ final class CallerKeyBehindFrontendTest extends HardwareTestCase
 
         $this->assertSame([$screen['id'], 'wallDisplay', ['access.presence.view']], [$current->json('hardware.id'), $current->json('hardware.type'), $current->json('permissionsHeld')]);
         $this->callOperation('GET', '/api/v1/hardware/'.$screen['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('state', 'online');
+    }
+
+    public function test_the_frontends_calls_for_the_screen_leave_the_software_its_own_program_stated(): void
+    {
+        $admin = $this->manager();
+        $screen = $this->screen($admin['headers']);
+        $frontend = $this->frontendKey();
+        BuildingNetwork::set([self::RANGE, $this->address.'/128']);
+        $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: [...$this->withKey($screen['key']), 'User-Agent' => 'makerhome-wall-display/0.1.0'])->assertStatus(200);
+        $this->travel(KeyHealth::STAMP_EVERY_SECONDS + 1)->seconds();
+
+        $this->callOperationFromRead('GET', '/api/v1/presences', headers: ['MH-Integration-Key' => $frontend['key'], 'MH-Caller-Key' => $screen['key'], 'MH-Caller-Address' => self::INSIDE, 'User-Agent' => 'GuzzleHttp/7'])->assertStatus(200);
+
+        $read = $this->callOperation('GET', '/api/v1/hardware/'.$screen['id'], headers: $admin['headers'])->assertStatus(200);
+        $this->assertSame(['makerhome-wall-display', '0.1.0'], [$read->json('software.name'), $read->json('software.version')]);
+        $this->assertSame('online', $read->json('state'));
     }
 
     public function test_an_address_outside_or_none_stated_is_refused_and_counted_against_the_screens_key(): void

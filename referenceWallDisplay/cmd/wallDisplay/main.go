@@ -22,6 +22,8 @@ import (
 	"sync/atomic"
 	"syscall"
 	"time"
+	// The time zone database, so the organization's time zone is known on a device that has none.
+	_ "time/tzdata"
 
 	"makerhome/referenceWallDisplay/internal/hooks"
 	"makerhome/referenceWallDisplay/internal/kiosk"

@@ -324,6 +324,8 @@ func TestTheScreenResolvesToTheProgramsPageTheSitesHardwarePageOrTheWebPage(t *t
 
 func TestAPageThatDoesNotAnswerTwiceSendsTheBrowserBackAndItsFirstAnswerSendsItThereAgain(t *testing.T) {
 	b, k, refused := kioskBench(t)
+	var logged strings.Builder
+	b.loop.Log = slog.New(slog.NewTextHandler(&logged, nil))
 	b.api.WebPage = "https://example.org/news"
 	b.step(t)
 	*refused = errors.New("no answer")
@@ -344,10 +346,37 @@ func TestAPageThatDoesNotAnswerTwiceSendsTheBrowserBackAndItsFirstAnswerSendsItT
 	if len(report.Faults) != 1 || report.Faults[0].Code != "pageNotAnswering" || !strings.Contains(report.Faults[0].Text, "https://example.org/news") {
 		t.Fatalf("the report's faults are %+v", report.Faults)
 	}
+	b.clock.Move(30 * time.Second)
+	b.step(t)
 	*refused = nil
 	b.step(t)
 	if shown := k.Showing(); shown.URL != "https://example.org/news" {
 		t.Fatalf("the first answer left the browser on %s", shown.URL)
+	}
+	b.step(t)
+	for _, line := range []string{"so the browser goes back to the program's page", "the page answers again, so the browser goes to it again"} {
+		if n := strings.Count(logged.String(), line); n != 1 {
+			t.Errorf("%q was logged %d times:\n%s", line, n, logged.String())
+		}
+	}
+}
+
+func TestAFaultsTimeIsSaidInTheOrganizationsTimeZone(t *testing.T) {
+	b, k, refused := kioskBench(t)
+	k.Zone = time.UTC
+	b.clock.now = time.Date(2030, 1, 7, 14, 0, 0, 0, time.UTC)
+	b.api.TimeZone, b.api.WebPage = "Asia/Tokyo", "https://example.org/news"
+	b.step(t)
+	*refused = errors.New("no answer")
+	b.clock.Move(30 * time.Second)
+	b.step(t)
+	b.clock.Move(31 * time.Second)
+	b.step(t)
+	b.api.Lock()
+	report := b.api.Health
+	b.api.Unlock()
+	if len(report.Faults) != 1 || report.Faults[0].Text != "Not answering since 11:00 PM: https://example.org/news" {
+		t.Fatalf("the report's faults are %+v", report.Faults)
 	}
 }
 

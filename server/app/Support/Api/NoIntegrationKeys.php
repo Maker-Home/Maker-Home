@@ -23,4 +23,16 @@ final readonly class NoIntegrationKeys implements IntegrationKeyVerifier
     {
         return null;
     }
+
+    /**
+     * No key is live.
+     *
+     * @param  string  $presentedKey  The header's value.
+     * @param  string  $calledFrom  The address the frontend states for the browser.
+     */
+    #[\Override]
+    public function verifyCarried(#[\SensitiveParameter] string $presentedKey, string $calledFrom): ?VerifiedIntegrationKey
+    {
+        return null;
+    }
 }

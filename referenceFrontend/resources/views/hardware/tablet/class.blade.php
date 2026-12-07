@@ -36,7 +36,7 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Api\ShownRefusal')
 @use('App\Support\Hardware\TabletWords')
-<x-layouts.page :title="TabletWords::TITLE" :site-name="$siteName" width="reading" kiosk>
+<x-layouts.page :title="TabletWords::TITLE" :site-name="$siteName" :organization-logo="$organizationLogo" width="reading" kiosk>
     <x-slot:scripts>
         <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>
         <script src="/assets/hardware/tablet.js?v={{ (int) filemtime(public_path('assets/hardware/tablet.js')) }}" defer></script>

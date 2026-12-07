@@ -96,6 +96,8 @@ final readonly class ShowTablet
      */
     public function signScreen(ApiClient $api, CurrentIntegrationKey|Refusal $current, ?string $eventId, ?string $title): Response
     {
+        $time = new OrganizationTime($api);
+
         return new Response($this->views->make('hardware.tablet.sign', [
             'refusal' => $current instanceof Refusal ? $this->refusals->forPerson($current, 'readCurrentIntegrationKey') : null,
             'readAgain' => ShowTabletClass::readAgain($current instanceof Refusal ? $this->state->pace() : $current->heartbeatIntervalSeconds),
@@ -105,7 +107,8 @@ final readonly class ShowTablet
                 ? $this->urls->route('hardware.tablet.signScan')
                 : $this->urls->route('hardware.tablet.agreements.scan', ['eventId' => $eventId]),
             'back' => $eventId === null ? null : ['action' => $this->urls->route('hardware.tablet.class', ['eventId' => $eventId]), 'title' => $title],
-            'siteName' => (new OrganizationTime($api))->name(),
+            'siteName' => $time->name(),
+            'organizationLogo' => $time->logo($time->name()),
         ])->render(), 200, ['Cache-Control' => self::NOT_KEPT]);
     }
 }

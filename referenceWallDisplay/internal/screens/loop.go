@@ -68,8 +68,11 @@ type Loop struct {
 	Kiosk *kiosk.Kiosk
 
 	// target is the address the record resolves to other than the program's own page, empty for it.
-	target    string
-	pointErr  string
+	target   string
+	pointErr string
+	// sentBack is the target the browser was sent back to the program's page from, since it did not
+	// answer, and empty for none, so each way is logged once.
+	sentBack  string
 	every     time.Duration
 	misses    int
 	holdUntil time.Time
@@ -167,6 +170,9 @@ func (l *Loop) step(ctx context.Context) (time.Duration, Caller, string) {
 		l.every = hardware.Every
 	}
 	l.target = ""
+	// The organization is read for every screen, its time zone among the rest, which the faults of a
+	// page the browser shows say their times in.
+	l.readOrganization(ctx, caller)
 	switch entry, known := layouts[hardware.Layout]; {
 	case hardware.URL != "":
 		if _, err := server.WebPage(hardware.URL); err != nil {
@@ -184,9 +190,8 @@ func (l *Loop) step(ctx context.Context) (time.Duration, Caller, string) {
 		l.target = l.Site + "/hardware"
 		l.Board.ShowOwn(Opening(l.target), hardware.Name)
 	default:
-		l.readOrganization(ctx, caller)
 		l.readAnnouncements(ctx, caller)
-		data, err := entry.layout.Read(ctx, caller, l.Board.now().In(l.Board.zone()), &l.Board.Photos)
+		data, err := entry.layout.Read(ctx, caller, l.Board.now().In(l.Board.timeZone()), &l.Board.Photos)
 		if err != nil {
 			return l.failed(err, hardware.Name), caller, hardware.Name
 		}
@@ -208,11 +213,21 @@ func (l *Loop) point(ctx context.Context, name string, answered bool) {
 	case target == "":
 		// A screen of the program's own: no address is checked, and none is said not to answer.
 		l.Kiosk.Answers(ctx, "")
+		l.sentBack = ""
 	case !l.Kiosk.Answers(ctx, target):
 		if answered {
 			l.Board.ShowOwn(CannotReachPage(target), name)
 		}
+		if l.sentBack != target {
+			l.log().Warn("the page did not answer twice in a row, so the browser goes back to the program's page", "page", server.Shown(target))
+			l.sentBack = target
+		}
 		target = ""
+	case l.sentBack == target:
+		l.log().Info("the page answers again, so the browser goes to it again", "page", server.Shown(target))
+		l.sentBack = ""
+	default:
+		l.sentBack = ""
 	}
 	err := l.Kiosk.Show(target)
 	text := ""
@@ -230,9 +245,9 @@ func (l *Loop) point(ctx context.Context, name string, answered bool) {
 	}
 }
 
-// readOrganization reads the organization's name and logo at the first step that shows a screen, and
-// again once OrgEvery has passed. The logo is read again only where its id changed. A failure leaves the
-// heading as it was, and the read is tried at the next step.
+// readOrganization reads the organization's name, logo and time zone at the first step the server
+// answers, and again once OrgEvery has passed. The logo is read again only where its id changed. A
+// failure leaves the heading as it was, and the read is tried at the next step.
 func (l *Loop) readOrganization(ctx context.Context, caller Caller) {
 	if !l.orgReadAt.IsZero() && time.Since(l.orgReadAt) < OrgEvery {
 		return
@@ -243,6 +258,9 @@ func (l *Loop) readOrganization(ctx context.Context, caller Caller) {
 		return
 	}
 	l.orgReadAt = time.Now()
+	if l.Kiosk != nil && org.Zone != nil {
+		l.Kiosk.SetZone(org.Zone)
+	}
 	if org.LogoID == "" {
 		l.Board.SetOrganization(org, nil)
 		return

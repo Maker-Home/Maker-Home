@@ -137,9 +137,10 @@ final class HardwarePagesTest extends TestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/presences'));
     }
 
-    public function test_a_wall_display_whose_screen_is_sign_an_agreement_goes_to_the_stations_page_and_is_drawn_it(): void
+    public function test_a_wall_display_whose_screen_is_sign_an_agreement_goes_to_the_stations_page_and_is_drawn_it_under_the_organizations_logo(): void
     {
         $this->withSession([HardwareKeys::SESSION => self::kept()]);
+        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
         $signing = ['etag' => '"rf46075452070f55d19a5ef4a4621c9cc"', 'name' => 'Key of Front screen', 'permissionsHeld' => ['events.signatureRequest.create'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null,
             'hardware' => self::hardware(['screen' => ['layout' => 'signAgreement', 'values' => new \stdClass, 'url' => null]])];
         $this->api->fallback('GET', '/api/v1/integrationKeys/current', 200, $signing);
@@ -149,6 +150,7 @@ final class HardwarePagesTest extends TestCase
 
         $page->assertSeeInOrder([TabletWords::SIGN_AN_AGREEMENT, TabletWords::SCAN, TabletWords::SCAN_FIELD]);
         $page->assertSee('action="http://localhost/hardware/tablet/scan"', false)->assertDontSee(self::KEY);
+        $page->assertSee('<span class="mh-header__brand" data-testid="organizationName"><img class="mh-header__logo" src="http://localhost/organization/logos/'.A::id('logo').'"', false);
     }
 
     public function test_a_wall_display_whose_screen_is_a_web_page_says_there_is_nothing_to_show_and_its_stations_page_leads_back(): void

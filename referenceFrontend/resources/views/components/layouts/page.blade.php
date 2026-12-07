@@ -86,8 +86,9 @@
     as it always is, so with script off the dialog is a box above it.
 
     `kiosk` marks a page shown on a screen that people walk past and may touch, such as the hardware's
-    own page (docs/design.md HW-13): it draws nothing a touch could follow, so the brand is its name with no
-    link and the footer with the link to the source is left out.
+    own page (docs/design.md HW-13): it draws nothing a touch could follow, so the brand is the logo and the
+    name, as on any page, with no link, and the footer with the link to the source is left out. A page
+    that read the organization with the hardware's own client passes its logo as `organizationLogo`.
 
     For a signed-in person who has it on, the foot of the page is the development bar (<x-dev-bar>, D236,
     R571), with its own stylesheet and script: a choice of Preferences, on from the start on a development
@@ -97,7 +98,7 @@
     place: turned on, it is drawn as its plain list until the next page loads its stylesheet and script.
     For nobody signed in, and on a kiosk page, there is no such part.
 --}}
-@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => null, 'area' => 'public', 'width' => 'full', 'home' => null, 'menu' => null, 'actions' => null, 'lead' => null, 'search' => null, 'searchLink' => null, 'kiosk' => false, 'kept' => false])
+@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => null, 'area' => 'public', 'width' => 'full', 'home' => null, 'menu' => null, 'actions' => null, 'lead' => null, 'search' => null, 'searchLink' => null, 'kiosk' => false, 'kept' => false, 'organizationLogo' => null])
 @php
     if ($siteName === null) {
         try {
@@ -132,8 +133,8 @@
             $devAssets[$asset] = '/'.$asset.'?v='.(int) filemtime(public_path($asset));
         }
     }
-    $logo = null;
-    if (! $kiosk && $siteName !== \App\Services\Admin\OrganizationTime::NO_NAME) {
+    $logo = $organizationLogo;
+    if ($logo === null && $siteName !== \App\Services\Admin\OrganizationTime::NO_NAME) {
         $logo = app(\App\Services\Admin\OrganizationTime::class)->logo($siteName);
     }
     $hasMenu = $menu !== null && trim((string) $menu) !== '';
@@ -211,7 +212,7 @@
                     <a class="mh-menu-button mh-menu-button--close" href="#" aria-label="Hide the menu"><x-icon name="x" /></a>
                 @endif
                 @if ($kiosk)
-                    <span class="mh-header__brand" data-testid="organizationName"><span class="mh-header__mark" aria-hidden="true"></span><span class="mh-header__name">{{ $siteName }}</span></span>
+                    <span class="mh-header__brand" data-testid="organizationName">@if ($logo !== null)<img class="mh-header__logo" src="{{ route('organization.logo', ['organizationLogoId' => $logo->id]) }}" alt="" width="{{ $logo->width }}" height="{{ $logo->height }}" data-testid="organizationLogo">@else<span class="mh-header__mark" aria-hidden="true"></span>@endif<span class="mh-header__name">{{ $siteName }}</span></span>
                 @else
                     <a class="mh-header__brand" href="{{ $home ?? '/' }}" id="siteBrand" data-mh-part data-testid="organizationName">@if ($logo !== null)<img class="mh-header__logo" src="{{ route('organization.logo', ['organizationLogoId' => $logo->id]) }}" alt="" width="{{ $logo->width }}" height="{{ $logo->height }}" data-testid="organizationLogo">@else<span class="mh-header__mark" aria-hidden="true"></span>@endif<span class="mh-header__name">{{ $siteName }}</span></a>
                 @endif

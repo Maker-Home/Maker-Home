@@ -99,6 +99,37 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
             return null;
         }
         $this->health->stamp($key, StatedClient::of($userAgent));
+
+        return $this->counted($key, $calledFrom);
+    }
+
+    /**
+     * The key a frontend carries for a browser, when it is a live key, stamped with what its own program
+     * last said of itself left as it was.
+     *
+     * @param  string  $presentedKey  The header's value, exactly as sent.
+     * @param  string  $calledFrom  The address the frontend states for the browser.
+     */
+    #[\Override]
+    public function verifyCarried(#[\SensitiveParameter] string $presentedKey, string $calledFrom): ?VerifiedIntegrationKey
+    {
+        $key = $this->keys->liveKeyOf($presentedKey);
+        if ($key === null) {
+            return null;
+        }
+        $this->health->stampKeepingClient($key);
+
+        return $this->counted($key, $calledFrom);
+    }
+
+    /**
+     * A live key's call counted against its address, and watched where it is a first-party frontend's.
+     *
+     * @param  IntegrationKey  $key  The live key that called.
+     * @param  string  $calledFrom  The address the call came from.
+     */
+    private function counted(IntegrationKey $key, string $calledFrom): VerifiedIntegrationKey
+    {
         $seen = $this->addresses->count($key, $calledFrom);
         if (IntegrationKeyType::marked($key->givenPermissions())) {
             $this->watchMarked($key, $seen, KeyAddresses::countedAs($calledFrom));

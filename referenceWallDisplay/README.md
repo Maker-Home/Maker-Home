@@ -87,6 +87,8 @@ With no screen chosen, it says so. It also has its own screens for not set up (w
 
 The program writes the address to `/run/makerhome-wall-display/page` and the browser's allow-list, its own page plus that address's site, to the policy file it owns. `makerhome-kiosk-page.path` sees the change and restarts the browser, so the screen goes dark for a few seconds. The browser keeps its profile in `/var/lib/makerhome-kiosk`, so Sign an agreement stays set up across restarts.
 
+Chromium only writes new cookies to its profile every 30 seconds or so, and not when it's stopped. So leaving Sign an agreement, by a screen change or a reboot, waits until Chromium has written them, up to half a minute, and a browser set up just before is still set up after. Leaving any other screen is immediate. A power cut in that half minute still means scanning the QR code again.
+
 For Sign an agreement, set the screen first, then set the display up as usual. The browser restarts on the site's set-up page; scan the QR code still on the Hardware page into it, or paste the same key. Replace key works the same way.
 
 Each health report says what the browser shows and since when, a page not answering for longer than the key's pace, and the browser not running or restarted on its own. The Hardware page shows them.
@@ -95,7 +97,7 @@ Each health report says what the browser shows and since when, a page not answer
 
 Open `http://127.0.0.1:8480/` on the Pi itself, or forward it over SSH with `ssh -L 8480:127.0.0.1:8480 pi`, and open the same address on your laptop. Any other address is refused. To check by hand:
 
-- Change the screen on the Hardware page, and the TV follows within a couple of seconds, or within half a minute with `hookPort` set to 0.
+- Change the screen on the Hardware page, and the TV follows within a couple of seconds, or within half a minute with `hookPort` set to 0 or when it leaves Sign an agreement.
 - Revoke the display, and it shows "Not set up" at its next read.
 - Pull the network, and it says it can't reach the server within about twenty seconds.
 - Stop the program with `sudo systemctl stop makerhome-wall-display`, and after five minutes the page empties the names on its own.
@@ -114,6 +116,7 @@ The browser's setup follows the vendors' pages below. Each point is to confirm o
 - The browser's managed policy blocks every address but the page's and its screen's site, gives that site the camera, and turns off the developer tools and file dialogs: [Chromium's policy list](https://chromeenterprise.google/policies/) and [Linux quick start](https://www.chromium.org/administrators/linux-quick-start/).
   To confirm: the folder each package reads, `/etc/chromium/policies/managed/` or `/etc/chromium-browser/policies/managed/`; that both files are read at the browser's restart; that `https://.host` holds the list to that one host; that a web page's own pictures and scripts from other sites still load; and that `VideoCaptureAllowedUrls` opens the camera without asking.
 - The path unit restarts the browser on the program's write, from [`systemd.path`](https://www.freedesktop.org/software/systemd/man/latest/systemd.path.html). To confirm: that `PathChanged=` fires on the rename the program writes with; `PathModified=` is the fallback.
+- `makerhome-kiosk-stop` finds the browser and the address it was started on from `cage`'s command line, `MAINPID` in [`systemd.service`](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html). Proved on the bench with Xvfb in place of `cage`. To confirm under `cage` on the Pi.
 - The browser's faults come from `systemctl show -p ActiveState,NRestarts makerhome-kiosk`. To confirm: that the program's user may ask it under its hardening, and that a restart the path unit asks for does not count in `NRestarts`.
 - Touch under `cage`, and an on-screen keyboard for typing a name. To confirm.
 - The kiosk service has no `ProtectHome` or `PrivateTmp`. Hardening it further is to confirm against Chromium's own sandbox.

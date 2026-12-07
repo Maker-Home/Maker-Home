@@ -127,7 +127,8 @@ type Board struct {
 	Photos Pictures
 	// Now is the clock, time.Now where it is nil. Its readings carry the monotonic clock.
 	Now func() time.Time
-	// Zone is the device's time zone, the organization's, and time.Local where it is nil.
+	// Zone is the time zone the board says a time in until the organization's is read, and time.Local
+	// where it is nil.
 	Zone *time.Location
 
 	mu      sync.Mutex
@@ -307,12 +308,24 @@ func (b *Board) now() time.Time {
 	return b.Now()
 }
 
-// zone is the device's time zone.
+// zone is the time zone the board says a time in: the organization's once it is read. The caller holds
+// mu.
 func (b *Board) zone() *time.Location {
-	if b.Zone == nil {
+	switch {
+	case b.org.Zone != nil:
+		return b.org.Zone
+	case b.Zone != nil:
+		return b.Zone
+	default:
 		return time.Local
 	}
-	return b.Zone
+}
+
+// timeZone is the time zone the board says a time in, for a layout's read.
+func (b *Board) timeZone() *time.Location {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.zone()
 }
 
 // clock is a moment as the wall reads it: its time, with its day before it where it is not today.

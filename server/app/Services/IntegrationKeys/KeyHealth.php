@@ -22,7 +22,8 @@ use Psr\Clock\ClockInterface;
  * every {@see STAMP_EVERY_SECONDS} seconds for a key, so a busy key writes one small row a few times a
  * minute and a call writes no audit entry. What the program that made the call said of itself
  * ({@see StatedClient}) is written by the same statement, so it is as fresh as the stamp and costs no
- * write of its own. A key has gone quiet when it is expected to call at least every so often, is live,
+ * write of its own. A call a frontend makes for the browser that carries a key is stamped and leaves what
+ * the key's own program said as it was. A key has gone quiet when it is expected to call at least every so often, is live,
  * and has not called (or, never having called, was made) longer ago than that and the ten seconds a
  * stamp may lag the call it records. Quiet is derived when asked, from the stamp, and
  * {@see quietCondition()} is the one statement of it: the list's filter, each answer and the daily
@@ -69,11 +70,28 @@ final readonly class KeyHealth
             [$at, $client?->name, $client?->version, $key->id, $now->subSeconds(self::STAMP_EVERY_SECONDS)->format(IntegrationKey::MOMENT_FORMAT)],
         );
         if ($stamped === 0) {
-            $this->store->statement(
-                WorkingTable::KeyActivity,
-                'INSERT INTO key_activity (integration_key_id, last_used_at, quiet_announced_at, client_name, client_version) VALUES (?, ?, NULL, ?, ?) ON CONFLICT (integration_key_id) DO NOTHING',
-                [$key->id, $at, $client?->name, $client?->version],
-            );
+            $this->firstStamp($key, $at, $client);
+        }
+    }
+
+    /**
+     * Stamp a call of a key now that its own program did not make, as a frontend's call for the browser
+     * that carries the key (docs/design.md HW-13), leaving what the key's program last said of itself as
+     * it was, unless it was stamped in the last ten seconds.
+     *
+     * @param  IntegrationKey  $key  The key that called.
+     */
+    public function stampKeepingClient(IntegrationKey $key): void
+    {
+        $now = $this->now();
+        $at = $now->format(IntegrationKey::MOMENT_FORMAT);
+        $stamped = $this->store->statement(
+            WorkingTable::KeyActivity,
+            'UPDATE key_activity SET last_used_at = ? WHERE integration_key_id = ? AND (last_used_at IS NULL OR last_used_at <= ?)',
+            [$at, $key->id, $now->subSeconds(self::STAMP_EVERY_SECONDS)->format(IntegrationKey::MOMENT_FORMAT)],
+        );
+        if ($stamped === 0) {
+            $this->firstStamp($key, $at, null);
         }
     }
 
@@ -225,5 +243,21 @@ final readonly class KeyHealth
     private function now(): CarbonImmutable
     {
         return CarbonImmutable::instance($this->clock->now())->utc();
+    }
+
+    /**
+     * Make a key's row at its first call; a row that is there is left as it is.
+     *
+     * @param  IntegrationKey  $key  The key that called.
+     * @param  string  $at  The moment of the call, as the table keeps it.
+     * @param  ?StatedClient  $client  What the call said of itself; null where it said nothing that fits.
+     */
+    private function firstStamp(IntegrationKey $key, string $at, ?StatedClient $client): void
+    {
+        $this->store->statement(
+            WorkingTable::KeyActivity,
+            'INSERT INTO key_activity (integration_key_id, last_used_at, quiet_announced_at, client_name, client_version) VALUES (?, ?, NULL, ?, ?) ON CONFLICT (integration_key_id) DO NOTHING',
+            [$key->id, $at, $client?->name, $client?->version],
+        );
     }
 }

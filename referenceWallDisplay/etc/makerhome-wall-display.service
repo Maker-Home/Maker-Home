@@ -35,8 +35,10 @@ RuntimeDirectoryPreserve=yes
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 ProtectSystem=strict
-# The three places it writes: its own folder, its run folder and the browser's policy file it owns.
-ReadWritePaths=/var/lib/makerhome-wall-display /run/makerhome-wall-display @POLICY@
+# The three places it writes: its own folder, its run folder and the browser's policy file it owns. The
+# policy file is marked with "-", so a missing one does not stop the program from starting: it logs that
+# the file is missing and still points the browser, and the install script puts the file back.
+ReadWritePaths=/var/lib/makerhome-wall-display /run/makerhome-wall-display -@POLICY@
 ReadOnlyPaths=/etc/makerhome-wall-display
 ProtectHome=yes
 PrivateTmp=yes

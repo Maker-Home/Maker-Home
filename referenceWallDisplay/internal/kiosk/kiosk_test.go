@@ -82,6 +82,38 @@ func TestTheAddressFileAndThePolicyHoldTheAddressAndItsOrigin(t *testing.T) {
 	}
 }
 
+func TestAMissingPolicyFileIsLoggedOnceAndTheAddressIsWrittenAllTheSame(t *testing.T) {
+	k, _, _ := newKiosk(t)
+	var logged strings.Builder
+	k.Log = slog.New(slog.NewTextHandler(&logged, nil))
+	if err := os.Remove(k.PolicyFile); err != nil {
+		t.Fatal(err)
+	}
+	for _, address := range []string{"https://members.example.org/hardware", "https://example.org/news"} {
+		if err := k.Show(address); err != nil {
+			t.Fatalf("%s: %v", address, err)
+		}
+		if got := read(t, k.PageFile); got != address+"\n" {
+			t.Fatalf("the address file holds %q", got)
+		}
+	}
+	if n := strings.Count(logged.String(), "the browser's policy file is missing"); n != 1 {
+		t.Fatalf("the missing file was logged %d times:\n%s", n, logged.String())
+	}
+	if _, err := os.Stat(k.PolicyFile); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("the program made the policy file in root's folder: %v", err)
+	}
+	if err := os.WriteFile(k.PolicyFile, []byte("{}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := k.Show(""); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(logged.String(), "the browser's policy file is there again") || !strings.Contains(read(t, k.PolicyFile), own[:len(own)-1]) {
+		t.Fatalf("the policy file put back was not written:\n%s", logged.String())
+	}
+}
+
 func TestAnIPAddressIsAllowedAsItIsAndAPortIsKept(t *testing.T) {
 	text, err := kiosk.Policy(own, "https://192.0.2.1:8443/board")
 	if err != nil {

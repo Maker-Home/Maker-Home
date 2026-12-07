@@ -100,6 +100,7 @@ final readonly class TabletSigningPlace
                 'hiddenSeconds' => self::HIDDEN_SECONDS,
                 'hiddenMark' => $this->urls->route('hardware.sign.hidden', ['signatureRequestId' => $signatureRequestId], false),
                 'siteName' => $time->name(),
+                'organizationLogo' => $time->logo($time->name()),
                 'textLinks' => false,
                 ShowSignatureRequest::NAME_AUTOCOMPLETE => 'off',
                 'goesBack' => $checkInId === null ? TabletWords::CLOSES : TabletWords::GOES_BACK,

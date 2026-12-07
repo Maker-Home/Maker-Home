@@ -60,6 +60,9 @@ final readonly class HardwareWords
     /** The code of a wall display's fault that the page it shows is not answering (HW-14). */
     private const string PAGE_NOT_ANSWERING = 'pageNotAnswering';
 
+    /** The code of a piece's fault that its browser is not running. */
+    private const string BROWSER_NOT_RUNNING = 'browserNotRunning';
+
     /**
      * A type in words.
      *
@@ -252,9 +255,10 @@ final readonly class HardwareWords
 
     /**
      * What a piece said it shows, from its last report, in words (docs/design.md HW-14, HW-15): "Showing Who's
-     * here since 2:14 PM", naming the screen its record names where the address is the piece's own page, and
-     * the address shortened to fit otherwise; for a piece that is not online, "Last reported showing … at …".
-     * Null where it said nothing.
+     * here since 2:14 PM", naming the screen its record names where the address is the piece's own page, or
+     * the site's hardware page while the screen is Sign an agreement, and the address shortened to fit
+     * otherwise; for a piece that is not online, "Last reported showing … at …". Null where it said nothing,
+     * or where it reports that its browser is not running, which its fault says.
      *
      * @param  Hardware  $hardware  The piece.
      * @param  \DateTimeZone  $zone  The organization's time zone.
@@ -263,12 +267,15 @@ final readonly class HardwareWords
     public static function showing(Hardware $hardware, \DateTimeZone $zone, \DateTimeInterface $now): ?string
     {
         $showing = $hardware->showing;
-        if ($showing === null) {
+        if ($showing === null || self::hasFault($hardware, self::BROWSER_NOT_RUNNING)) {
             return null;
         }
-        $what = self::isOwnPage($showing->url)
-            ? ($hardware->screen->layout !== '' && HardwareLayout::tryFrom($hardware->screen->layout) !== HardwareLayout::SignAgreement ? self::layout($hardware->screen->layout) : 'its own screen')
-            : self::address($showing->url);
+        $layout = HardwareLayout::tryFrom($hardware->screen->layout);
+        $what = match (true) {
+            self::isOwnPage($showing->url) => $layout !== null && $layout !== HardwareLayout::SignAgreement ? self::layout($hardware->screen->layout) : 'its own screen',
+            $layout === HardwareLayout::SignAgreement && self::isHardwarePage($showing->url) => self::layout($hardware->screen->layout),
+            default => self::address($showing->url),
+        };
         $since = $showing->since->setTimezone($zone);
         $when = $since->format('Y-m-d') === \DateTimeImmutable::createFromInterface($now)->setTimezone($zone)->format('Y-m-d') ? $since->format(self::TIME) : $since->format('M j, '.self::TIME);
 
@@ -293,6 +300,23 @@ final readonly class HardwareWords
     }
 
     /**
+     * Whether a piece reports a fault of a code.
+     *
+     * @param  Hardware  $hardware  The piece.
+     * @param  string  $code  The fault's code.
+     */
+    private static function hasFault(Hardware $hardware, string $code): bool
+    {
+        foreach ($hardware->faults as $fault) {
+            if ($fault->code === $code) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * An address a piece shows, on one line and shortened to fit; the whole is its title.
      *
      * @param  string  $url  The address.
@@ -310,6 +334,17 @@ final readonly class HardwareWords
     private static function isOwnPage(string $url): bool
     {
         return preg_match('#\Ahttp://(127\.0\.0\.1|localhost)(:\d+)?(/|\z)#', $url) === 1;
+    }
+
+    /**
+     * Whether an address is a site's hardware page, which a wall display's browser is started on for a
+     * screen the site draws.
+     *
+     * @param  string  $url  The address.
+     */
+    private static function isHardwarePage(string $url): bool
+    {
+        return parse_url($url, PHP_URL_PATH) === '/hardware';
     }
 
     /**

@@ -150,6 +150,23 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('Not answering', $offline);
     }
 
+    public function test_the_head_names_sign_an_agreement_by_its_screen_and_says_nothing_shown_while_the_browser_is_not_running(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $since = CarbonImmutable::now('UTC')->subMinutes(20)->format('Y-m-d\TH:i:s\Z');
+        $station = ['etag' => '"r5828c38a31b939a804882f105d8a0836"', 'type' => 'wallDisplay', 'credentialTypes' => [], 'screen' => ['layout' => 'signAgreement', 'values' => new \stdClass, 'url' => null],
+            'showing' => ['url' => 'https://members.example.org/hardware', 'since' => $since], 'faults' => []] + self::piece();
+        $this->scriptForm($station);
+        $this->scriptForm(['etag' => '"rd8c13b9c8a8d5e2fef551a60f0b15670"', 'faults' => [['code' => 'browserNotRunning', 'part' => 'browser', 'text' => 'The kiosk browser is not running: its service is inactive']]] + $station);
+
+        $head = InPlace::part((string) $this->get(self::page())->assertOk()->getContent(), ShowHardware::HEAD);
+        $stopped = (string) $this->get(self::page())->assertOk()->getContent();
+
+        $this->assertStringContainsString('Showing Sign an agreement since', $head);
+        $this->assertStringContainsString('The kiosk browser is not running', $stopped);
+        $this->assertStringNotContainsString('Showing', InPlace::part($stopped, ShowHardware::HEAD));
+    }
+
     public function test_settings_are_drawn_from_the_types_list_and_a_save_sends_them_whole(): void
     {
         $this->signInHolding(self::MANAGER);

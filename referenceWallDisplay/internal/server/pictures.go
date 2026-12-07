@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 )
 
 // PictureLimit is the most of a picture that is read: a photo the server takes is at most 10 MB.
@@ -21,18 +22,21 @@ type Picture struct {
 // The types of picture the page shows, by the type the bytes are sniffed as.
 var pictureTypes = map[string]bool{"image/png": true, "image/jpeg": true, "image/webp": true, "image/gif": true}
 
-// Organization is the part of the organization the heading bar draws: its name, and the id of its logo,
-// empty where it has none.
+// Organization is the part of the organization the display reads: its name and the id of its logo, empty
+// where it has none, which the heading bar draws, and its time zone, nil where it names none the device
+// knows, which every time the display says is said in.
 type Organization struct {
 	Name   string
 	LogoID string
+	Zone   *time.Location
 }
 
 // Organization reads the organization, readOrganization (GET /api/v1/organization), which is public.
 func (c *Client) Organization(ctx context.Context) (Organization, error) {
 	var answer struct {
-		Name string `json:"name"`
-		Logo *struct {
+		Name     string `json:"name"`
+		TimeZone string `json:"timeZone"`
+		Logo     *struct {
 			ID string `json:"id"`
 		} `json:"logo"`
 	}
@@ -42,6 +46,11 @@ func (c *Client) Organization(ctx context.Context) (Organization, error) {
 	org := Organization{Name: Clean(answer.Name)}
 	if answer.Logo != nil && isID(answer.Logo.ID) {
 		org.LogoID = answer.Logo.ID
+	}
+	if answer.TimeZone != "" {
+		if zone, err := time.LoadLocation(answer.TimeZone); err == nil {
+			org.Zone = zone
+		}
 	}
 	return org, nil
 }

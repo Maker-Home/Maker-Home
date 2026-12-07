@@ -121,6 +121,8 @@ final readonly class ShowHardware
      */
     private function nothingToShow(ApiClient $api, string $name): Response
     {
-        return new Response($this->views->make('hardware.nothingToShow', ['name' => $name, 'siteName' => (new OrganizationTime($api))->name()])->render());
+        $time = new OrganizationTime($api);
+
+        return new Response($this->views->make('hardware.nothingToShow', ['name' => $name, 'siteName' => $time->name(), 'organizationLogo' => $time->logo($time->name())])->render());
     }
 }

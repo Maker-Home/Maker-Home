@@ -74,9 +74,11 @@ type API struct {
 	// Photos is the photo the roster shows of a person, by their name, which the stand-in gives at the
 	// address of readPresencePhoto with the id PhotoID makes.
 	Photos map[string][]byte
-	// OrgName is the organization's name, and Logo its logo, none where it is nil.
-	OrgName string
-	Logo    []byte
+	// OrgName is the organization's name, and Logo its logo, none where it is nil. TimeZone is its
+	// time zone's name, none where it is empty.
+	OrgName  string
+	Logo     []byte
+	TimeZone string
 	// Announcements are the current announcements shown to everyone, each a title and a body.
 	Announcements [][2]string
 	Events        []Event
@@ -198,6 +200,9 @@ func PhotoID(name string) string {
 // organization answers readOrganization, with the logo where one is set.
 func (a *API) organization(w http.ResponseWriter) {
 	body := map[string]any{"name": a.OrgName}
+	if a.TimeZone != "" {
+		body["timeZone"] = a.TimeZone
+	}
 	if a.Logo != nil {
 		body["logo"] = map[string]any{"id": LogoID, "type": "png", "sizeBytes": len(a.Logo), "width": 1, "height": 1}
 	}

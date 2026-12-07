@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -69,10 +70,11 @@ type Kiosk struct {
 	Service func(ctx context.Context) (Service, error)
 	// Now is the clock, time.Now where it is nil.
 	Now func() time.Time
-	// Zone is the time zone a fault's line says a time in, time.Local where it is nil.
+	// Zone is the time zone a fault's line says a time in, time.Local where it is nil. SetZone sets it
+	// once the organization's is read.
 	Zone *time.Location
-	// Log is where a failed read of the kiosk service is logged, once until it works again; nil logs
-	// nothing.
+	// Log is where a failed read of the kiosk service and a missing policy file are logged, each once
+	// until it is well again; nil logs nothing.
 	Log *slog.Logger
 
 	mu       sync.Mutex
@@ -84,11 +86,18 @@ type Kiosk struct {
 	misses   int
 	// serviceErr is the last failed read of the kiosk service, empty while it works.
 	serviceErr string
+	// policyMissing is whether the policy file was missing at the last write.
+	policyMissing bool
 }
+
+// errPolicyMissing is a policy file that is not there to be written.
+var errPolicyMissing = errors.New("the browser's policy file is missing")
 
 // Show points the browser at address, or at the program's own page where address is empty. The files
 // are written only where the address changes: the policy first and then the address, in one step, since a
-// change of the address restarts the browser.
+// change of the address restarts the browser. A policy file that is missing is logged, once until it is
+// there again, and the address is written all the same: the program cannot make the file in root's
+// folder, and the install script puts it back.
 func (k *Kiosk) Show(address string) error {
 	if address == "" {
 		address = k.Own
@@ -99,7 +108,9 @@ func (k *Kiosk) Show(address string) error {
 	if address == k.shown {
 		return nil
 	}
-	if err := k.writePolicy(address); err != nil {
+	err := k.writePolicy(address)
+	k.notePolicy(errors.Is(err, errPolicyMissing))
+	if err != nil && !errors.Is(err, errPolicyMissing) {
 		return err
 	}
 	if err := k.writePage(address); err != nil {
@@ -107,6 +118,14 @@ func (k *Kiosk) Show(address string) error {
 	}
 	k.shown, k.since = address, k.now()
 	return nil
+}
+
+// SetZone sets the time zone a fault's line says a time in, the organization's, so the line reads as the
+// Hardware page beside it does.
+func (k *Kiosk) SetZone(zone *time.Location) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.Zone = zone
 }
 
 // Answers checks address now, and answers whether the browser may show it: false once Misses checks in a
@@ -178,6 +197,20 @@ func (k *Kiosk) Faults(ctx context.Context, pace time.Duration) []server.Fault {
 		faults = append(faults, server.Fault{Code: CodeBrowserRestarted, Part: PartBrowser, Text: "The kiosk browser restarted on its own " + times + " since it was last started"})
 	}
 	return faults
+}
+
+// notePolicy logs a policy file that is missing once, and that it is there again. The caller holds mu.
+func (k *Kiosk) notePolicy(missing bool) {
+	changed := missing != k.policyMissing
+	k.policyMissing = missing
+	if !changed || k.Log == nil {
+		return
+	}
+	if missing {
+		k.Log.Error("the browser's policy file is missing, so the browser opens no page until the install script puts it back", "file", k.PolicyFile)
+	} else {
+		k.Log.Info("the browser's policy file is there again", "file", k.PolicyFile)
+	}
 }
 
 // noteService logs a failed read of the kiosk service once, and that it works again, so the browser's
@@ -271,6 +304,9 @@ func (k *Kiosk) writePolicy(address string) error {
 		return err
 	}
 	file, err := os.OpenFile(k.PolicyFile, os.O_WRONLY|os.O_TRUNC, 0)
+	if errors.Is(err, fs.ErrNotExist) {
+		return errPolicyMissing
+	}
 	if err != nil {
 		return fmt.Errorf("opening the browser's policy: %w", err)
 	}
@@ -385,6 +421,7 @@ func (k *Kiosk) now() time.Time {
 }
 
 // clock is a moment as a fault's line says it: its time, with its day before it where it is not today.
+// The caller holds mu.
 func (k *Kiosk) clock(at time.Time) string {
 	zone := k.Zone
 	if zone == nil {

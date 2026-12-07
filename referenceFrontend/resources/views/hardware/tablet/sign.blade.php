@@ -29,7 +29,7 @@
 @use('App\Http\Controllers\Hardware\Tablet\ShowTabletClass')
 @use('App\Services\Events\RosterActions')
 @use('App\Support\Hardware\TabletWords')
-<x-layouts.page :title="TabletWords::SIGN_AN_AGREEMENT" :site-name="$siteName" width="reading" kiosk>
+<x-layouts.page :title="TabletWords::SIGN_AN_AGREEMENT" :site-name="$siteName" :organization-logo="$organizationLogo" width="reading" kiosk>
     @if ($takesSignatures)
         <x-slot:scripts>
             <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>

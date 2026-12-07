@@ -3,6 +3,8 @@
 # which can read none of the program's files. makerhome-kiosk-start starts it on the address the program
 # wrote, and makerhome-kiosk-page.path restarts it when that changes. Chromium's profile is kept across
 # restarts in the kiosk user's own folder, so a page of the site the browser was set up on stays set up.
+# makerhome-kiosk-stop stops Chromium first at every stop, on the site's hardware page once it has written
+# its cookies, so a session the site set in the last half minute is not lost at a restart.
 # etc/install.sh puts it in place.
 [Unit]
 Description=MakerHome wall display's kiosk browser
@@ -33,6 +35,9 @@ StateDirectory=makerhome-kiosk
 StateDirectoryMode=0700
 Environment=HOME=/var/lib/makerhome-kiosk
 ExecStart=/usr/local/libexec/makerhome-kiosk-start
+ExecStop=/usr/local/libexec/makerhome-kiosk-stop
+# Time for the stop script, 41 seconds at most, before what is left is stopped.
+TimeoutStopSec=50
 Restart=always
 RestartSec=5
 

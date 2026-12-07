@@ -26,7 +26,8 @@ use Illuminate\Http\Request;
  * working key, with what it holds, and the frontend's key is kept on the request only as what vouches for
  * the address it states ({@see VerifiedIntegrationKey::keepAsVouchingForCallerKey()}), so the carried
  * key is held to its allowed networks against that address. Both keys are checked by the key verifier,
- * so each is stamped as having called, the carried key as its own call would be (HW-7). Sent any other
+ * so each is stamped as having called, the carried key as its own call would be (HW-7), but with what its
+ * own program last said of itself left as it was, since the `User-Agent` is the frontend's (INT-14, HW-15). Sent any other
  * way, or holding anything but a working key, the call is refused as `noCredential`, which the
  * identifying step counts as a refused credential; where a good key came in `MH-Integration-Key`, it is
  * kept beside the refusal, so the refusal is counted at the address that key may state.
@@ -73,7 +74,7 @@ final readonly class CallerKeyBehindFrontend
 
             return StandardRefusals::noCredential();
         }
-        $carried = $this->verifier->verify((string) $request->headers->get(KeyOnlyCallerIdentifier::CALLER_KEY_HEADER), $calledFrom, $userAgent);
+        $carried = $this->verifier->verifyCarried((string) $request->headers->get(KeyOnlyCallerIdentifier::CALLER_KEY_HEADER), $calledFrom);
         if ($carried === null) {
             $frontend->keepBesideRefusedToken($request);
 

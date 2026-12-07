@@ -1,0 +1,75 @@
+#!/bin/sh
+# Stops the MakerHome wall display's kiosk browser, as the kiosk service's ExecStop, run as the kiosk
+# user, before the service manager stops what is left of the service. etc/install.sh puts it in place.
+#
+# Chromium keeps a change to its cookies in memory and writes it to its profile within 30 seconds, and it
+# writes none at a stop: neither at the service manager's stop nor at SIGTERM, which it takes as the
+# session ending. So a session the site set in the last half minute, Sign an agreement's set-up among
+# them, would be lost at a restart. A browser started on the site's hardware page is therefore stopped
+# only once its cookie store was written after the stop began, which writes every change made before it,
+# or after 31 seconds, by when any change has been written. A browser started on any other address holds
+# no session of the site and is stopped at once. Each is sent SIGTERM, its own process alone, and the
+# script waits until its processes have gone, 10 seconds at most.
+set -u
+
+profile=/var/lib/makerhome-kiosk/profile
+store=$profile/Default/Cookies
+
+# browsers prints the process id of each of the kiosk user's Chromium processes; with "main", only the
+# browser's own process, the one that is not one of its helpers, each of which names its --type. cage,
+# which holds the same switches as its command, is not one: stopped first, it would take the screen away
+# from the browser.
+browsers() {
+	for folder in /proc/[0-9]*; do
+		[ -O "$folder" ] || continue
+		line=$(tr '\0' ' ' <"$folder/cmdline" 2>/dev/null) || continue
+		program=${line%% *}
+		case "${program##*/}" in
+		chromium | chromium-browser | chrome) ;;
+		*) continue ;;
+		esac
+		case "$line" in
+		*" --user-data-dir=$profile "*) ;;
+		*) continue ;;
+		esac
+		if [ "${1:-}" = main ]; then
+			case "$line" in
+			*" --type="*) continue ;;
+			esac
+		fi
+		echo "${folder#/proc/}"
+	done
+}
+
+# startedOn prints the address the browser was started on: the last argument of the service's main
+# process, cage, which the service manager names in MAINPID. Chromium leaves it out of its own.
+startedOn() {
+	[ -n "${MAINPID:-}" ] || return 0
+	line=$(tr '\0' '\n' <"/proc/$MAINPID/cmdline" 2>/dev/null) || return 0
+	printf '%s\n' "$line" | tail -n 1
+}
+
+# waitForStore waits until the cookie store is written, 31 seconds at most.
+waitForStore() {
+	[ -f "$store" ] || return 0
+	before=$(stat -c %y "$store")
+	waited=0
+	while [ "$(stat -c %y "$store")" = "$before" ] && [ "$waited" -lt 62 ]; do
+		sleep 0.5
+		waited=$((waited + 1))
+	done
+}
+
+main=$(browsers main)
+[ -n "$main" ] || exit 0
+case "$(startedOn)" in
+https://*/hardware) waitForStore ;;
+esac
+# shellcheck disable=SC2086 # one id or several, each a word.
+kill -TERM $main 2>/dev/null || exit 0
+waited=0
+while [ -n "$(browsers)" ] && [ "$waited" -lt 20 ]; do
+	sleep 0.5
+	waited=$((waited + 1))
+done
+exit 0

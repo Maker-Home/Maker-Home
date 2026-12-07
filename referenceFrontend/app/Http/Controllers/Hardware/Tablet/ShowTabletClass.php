@@ -151,6 +151,7 @@ final readonly class ShowTabletClass
         $searched = $request->isMethod('POST');
         $matches = $searched ? $this->search($request, $eventId) : null;
         $answer = $searched ? null : $this->answers->shown();
+        $time = new OrganizationTime($api);
 
         return new Response($this->views->make('hardware.tablet.class', [
             'title' => $current instanceof Refusal ? null : $current->hardware->pointedAt->title,
@@ -164,7 +165,8 @@ final readonly class ShowTabletClass
             'eventId' => $eventId,
             'matches' => $matches,
             'agreements' => $this->urls->route('hardware.tablet.agreements', ['eventId' => $eventId]),
-            'siteName' => (new OrganizationTime($api))->name(),
+            'siteName' => $time->name(),
+            'organizationLogo' => $time->logo($time->name()),
         ])->render(), 200, ['Cache-Control' => ShowTablet::NOT_KEPT]);
     }
 

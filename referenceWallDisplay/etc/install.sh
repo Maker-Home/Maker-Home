@@ -6,6 +6,7 @@
 #   makerhome-wall-display.service  the program's service
 #   makerhome-kiosk.service         the kiosk browser's service
 #   makerhome-kiosk-start           the script that starts the browser on the address the program wrote
+#   makerhome-kiosk-stop            the script that stops the browser once it has written its cookies
 #   makerhome-kiosk-page.path       restarts the browser when that address changes
 #   makerhome-kiosk-page.service    the restart it runs
 #   makerhome-wall-display-reset    the command that resets the display at the device
@@ -29,7 +30,7 @@ say() { echo "install: $*"; }
 fail() { echo "install: $*" >&2; exit 1; }
 
 [ "$(id -u)" = 0 ] || fail "run it as root, with sudo"
-for file in wallDisplay makerhome-wall-display.service makerhome-kiosk.service makerhome-kiosk-start makerhome-kiosk-page.path makerhome-kiosk-page.service makerhome-wall-display-reset; do
+for file in wallDisplay makerhome-wall-display.service makerhome-kiosk.service makerhome-kiosk-start makerhome-kiosk-stop makerhome-kiosk-page.path makerhome-kiosk-page.service makerhome-wall-display-reset; do
 	[ -f "$here/$file" ] || fail "$file is not beside this script"
 done
 
@@ -151,10 +152,11 @@ systemctl mask getty@tty1.service >/dev/null 2>&1
 systemctl stop getty@tty1.service >/dev/null 2>&1 || true
 say "masked the login prompt on the screen's console; SSH is the way in"
 
-# The script that starts the browser, root's.
+# The scripts that start and stop the browser, root's.
 install -d -m 0755 /usr/local/libexec
 sed -e "s|@CHROMIUM@|$chromium|" -e "s|@PORT@|$port|" "$here/makerhome-kiosk-start" >/usr/local/libexec/makerhome-kiosk-start
 chmod 0755 /usr/local/libexec/makerhome-kiosk-start
+install -m 0755 "$here/makerhome-kiosk-stop" /usr/local/libexec/makerhome-kiosk-stop
 
 # The services and the path unit, started again so that an update takes effect. The browser's profile in
 # /var/lib/makerhome-kiosk is kept.
