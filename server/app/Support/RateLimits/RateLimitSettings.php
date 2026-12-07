@@ -17,7 +17,7 @@ use App\Support\Settings\SettingChecks;
  * for the failures of its sources in a minute, and one more for a class that is also counted by target.
  * Each counts calls in its class's window, a minute but for a class that counts them a day. So are the numbers at
  * which a security event reaches a person: one setting a type, the count in one window, and how long it
- * stays in its queue.
+ * stays on its list.
  */
 final class RateLimitSettings
 {
@@ -67,7 +67,7 @@ final class RateLimitSettings
     /** The days a security event is kept until the setting is changed. */
     public const int DEFAULT_SECURITY_EVENT_KEEP_DAYS = 90;
 
-    /** How many hours a security event past its number stays in the security events queue (SEC-28). */
+    /** How many hours a security event past its number stays in the security events list (SEC-28). */
     public const string SECURITY_ALERT_HOURS = 'securityAlertHours';
 
     /** The hours it stays until the setting is changed: long enough to be seen after a weekend. */
@@ -75,7 +75,7 @@ final class RateLimitSettings
 
     /**
      * The name of a type's setting for the count of one window at which it reaches the security events
-     * queue (SEC-28).
+     * list (SEC-28).
      *
      * @param  SecurityEventType  $type  The type.
      */
@@ -85,7 +85,7 @@ final class RateLimitSettings
     }
 
     /**
-     * The count at which a type reaches the queue until its setting is changed: a key calling from a new
+     * The count at which a type reaches the list until its setting is changed: a key calling from a new
      * address or far above its own recent days at once, since each alerts and the second is counted once a
      * key a day; a frontend's key past one of its own numbers at once, since each number is set well above
      * honest use; a first-party frontend's key that outlived its maker at once, since it is counted once;
@@ -123,11 +123,11 @@ final class RateLimitSettings
             ? null : 'This is the name of the header the front states the scheme in, such as '.self::DEFAULT_FRONT_SCHEME_HEADER.': letters, digits and dashes, at most '.self::HEADER_NAME_MAX_LENGTH.'.';
     }
 
-    /** The highest count of one window a type may be set to reach the queue at: higher would silence it. */
+    /** The highest count of one window a type may be set to reach the list at: higher would silence it. */
     public const int MOST_ALERT_AT = 1000;
 
     /**
-     * The check of a type's setting for the count at which it reaches the queue: exactly 1 for a key's
+     * The check of a type's setting for the count at which it reaches the list: exactly 1 for a key's
      * types, for a first-party frontend's key that outlived its maker and for reaching a failure limit,
      * each counted once for what it marks, so any other number would end that alert; from 1 to {@see MOST_ALERT_AT} for the rest, which no window of a working limit fails to reach
      * when it is being abused.

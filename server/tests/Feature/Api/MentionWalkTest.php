@@ -51,7 +51,7 @@ final class MentionWalkTest extends HolderWorldTestCase
         'readDocumentVersion' => 'The world chooses no version of a document for everyone to read.',
         'readMembershipInvitation' => 'An invitation is read by the token of its emailed link alone, which the world does not keep.',
         'readClassScheduling' => 'A person\'s own scheduling of classes, read on their own record alone: the admin is refused it on the world\'s person.',
-        'listQueueItems' => 'A queue is read by the roles it is given to, which the walk\'s admin, made of permissions, does not stand in.',
+        'listTasks' => 'A task list is read by the roles it is given to, which the walk\'s admin, made of permissions, does not stand in.',
         'readEventWalkInCode' => 'A walk-in code is read by its secret, which the world does not keep.',
         'readCurrentIntegrationKey' => 'It reads the calling key, and the walk calls as a person and with no credential.',
         'readCourse' => 'The course the world chooses is for members, which a caller not signed in is refused; the list of courses, asked too, gives such a caller the courses for everyone.',

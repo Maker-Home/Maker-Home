@@ -16,9 +16,9 @@ use App\Models\People\Person;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Settings\StoredSettings;
-use App\Support\Queues\QueueDeclarations;
-use App\Support\Queues\QueueFact;
 use App\Support\System\SystemSettings;
+use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskListDeclarations;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\CallerFixture;
@@ -36,8 +36,8 @@ use Tests\Support\Badges\PhoneKey;
 
 /**
  * The sample set loaded again, as `mh db load-samples` loads the small set in a test run, and the tests of
- * the set that take seconds: a second load on the same day leaves every queue an admin opens as it was, and
- * a person the set did not make, with their membership, their invoice and their own queue items, is left as
+ * the set that take seconds: a second load on the same day leaves every task list an admin opens as it was, and
+ * a person the set did not make, with their membership, their invoice and their own tasks, is left as
  * they are by a load beside them; the set holds each certification and holdings of them in every state,
  * worked out by the server, and a second load grants nothing more; a load a week on adds only events and
  * paid days; the set names its agreement and a sample member registers for a free public class; the sample
@@ -55,16 +55,16 @@ final class SampleSetAgainTest extends SampleSetTestCase
     /** How many days on the set is loaded as of before its next Saturday or Wednesday: after every load of the other tests of this class. */
     private const int DAYS_ON = 14;
 
-    public function test_a_second_load_on_the_same_day_leaves_every_queue_as_it_was(): void
+    public function test_a_second_load_on_the_same_day_leaves_every_task_list_as_it_was(): void
     {
         // The clock stands still where it is, so a key expected to call every half minute, the sample
         // reader's, does not go quiet between the two reads by the time the load takes.
         $this->freezeTime();
-        $before = $this->everyQueue();
+        $before = $this->everyTaskList();
 
         $this->load();
 
-        $this->assertSame($before, $this->everyQueue());
+        $this->assertSame($before, $this->everyTaskList());
     }
 
     public function test_a_load_beside_a_person_the_set_did_not_make_leaves_them_as_they_are(): void
@@ -79,7 +79,7 @@ final class SampleSetAgainTest extends SampleSetTestCase
     }
 
     /**
-     * Make a person the set did not make, in a queue of their own, and load the set beside them.
+     * Make a person the set did not make, in a task list of their own, and load the set beside them.
      */
     private function besideAnOutsider(): void
     {
@@ -92,7 +92,7 @@ final class SampleSetAgainTest extends SampleSetTestCase
             DB::transaction(fn (): true => $this->app->make(DeliveryReports::class)->record(new DeliveryReport('outsider-'.$outsider->public_id, DeliveryReportType::Bounced, $address, true, new \DateTimeImmutable)));
         });
         $before = $this->outsider($outsider);
-        $this->assertNotEmpty($before['queues'], 'The person is in a queue of their own.');
+        $this->assertNotEmpty($before['taskLists'], 'The person is on a task list of their own.');
 
         $this->load();
 
@@ -236,39 +236,39 @@ final class SampleSetAgainTest extends SampleSetTestCase
     }
 
     /**
-     * Every declared queue's items, each as its record and the moment it holds since.
+     * Every declared task list's tasks, each as its record and the moment it holds since.
      *
      * @return array<string, list<string>>
      */
-    private function everyQueue(): array
+    private function everyTaskList(): array
     {
-        $queues = [];
-        foreach ($this->app->make(QueueDeclarations::class)->all() as $declaration) {
-            $queues[$declaration->key->value] = array_map(static fn (QueueFact $fact): string => $fact->recordId->value.'@'.$fact->since->format('U.u'), $declaration->reader()->items());
-            sort($queues[$declaration->key->value]);
+        $taskLists = [];
+        foreach ($this->app->make(TaskListDeclarations::class)->all() as $declaration) {
+            $taskLists[$declaration->key->value] = array_map(static fn (TaskFact $fact): string => $fact->recordId->value.'@'.$fact->since->format('U.u'), $declaration->reader()->items());
+            sort($taskLists[$declaration->key->value]);
         }
 
-        return $queues;
+        return $taskLists;
     }
 
     /**
      * What is on file of a person: their row, their memberships, their invoices, their phones and the
-     * queue items about them.
+     * tasks about them.
      *
      * @param  Person  $person  The person.
      * @return array<string, mixed>
      */
     private function outsider(Person $person): array
     {
-        $queues = [];
-        foreach ($this->app->make(QueueDeclarations::class)->all() as $declaration) {
+        $taskLists = [];
+        foreach ($this->app->make(TaskListDeclarations::class)->all() as $declaration) {
             foreach ($declaration->reader()->items() as $fact) {
                 if ($fact->person?->id === $person->id) {
-                    $queues[] = $declaration->key->value.':'.$fact->recordId->value.'@'.$fact->since->format('U.u');
+                    $taskLists[] = $declaration->key->value.':'.$fact->recordId->value.'@'.$fact->since->format('U.u');
                 }
             }
         }
-        sort($queues);
+        sort($taskLists);
 
         return [
             'person' => (array) DB::table('people')->where('id', $person->id)->first(),
@@ -276,7 +276,7 @@ final class SampleSetAgainTest extends SampleSetTestCase
             'memberships' => DB::table('memberships')->where('person_id', $person->id)->orderBy('id')->get()->map(static fn (object $row): array => (array) $row)->all(),
             'invoices' => DB::table('invoices')->where('payer_person_id', $person->id)->orderBy('id')->get()->map(static fn (object $row): array => (array) $row)->all(),
             'phones' => DB::table('badge_enrollments')->where('person_id', $person->id)->orderBy('id')->get()->map(static fn (object $row): array => (array) $row)->all(),
-            'queues' => $queues,
+            'taskLists' => $taskLists,
         ];
     }
 }

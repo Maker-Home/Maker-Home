@@ -6,12 +6,12 @@
     none is registered; under the heading Needs Attention a card for each thing that waits for a person
     ($cards, App\Support\Admin\Home\HomeCard), not drawn where nothing waits; and the numbers to watch
     ($tiles, App\Support\Admin\Home\HomeTile), a progress element under one that counts a part of a whole, with what each means ($definitions, the metrics listMetrics
-    gave), not drawn where there is none. $queuesRefusal and $numbersRefusal are the API's refusals,
+    gave), not drawn where there is none. $taskListsRefusal and $numbersRefusal are the API's refusals,
     shown in their band; a refusal for want of a permission is none, and draws no band.
 --}}
 @php
     $need = count($cards);
-    $needs = $queuesRefusal !== null && $need === 0 ? '' : ($need === 0 ? 'Nothing needs attention.' : ($need === 1 ? '1 thing needs attention.' : $need.' things need attention.'));
+    $needs = $taskListsRefusal !== null && $need === 0 ? '' : ($need === 0 ? 'Nothing needs attention.' : ($need === 1 ? '1 thing needs attention.' : $need.' things need attention.'));
 @endphp
 <x-layouts.admin title="Admin">
     <x-page-header title="Home"><span data-testid="homeLine">{{ trim($weekday.'. '.$needs) }}</span></x-page-header>
@@ -30,11 +30,11 @@
         </section>
     @endif
 
-    @if ($cards !== [] || $queuesRefusal !== null)
+    @if ($cards !== [] || $taskListsRefusal !== null)
         <section class="mb-4" aria-labelledby="needsTitle" data-testid="needsAttention">
             <h2 class="h3 mb-3" id="needsTitle">Needs Attention @if ($need > 0)<span class="badge bg-warning-lt ms-1" data-testid="needCount">{{ $need }}</span>@endif</h2>
-            @if ($queuesRefusal !== null)
-                <div class="mb-3"><x-refusal :refusal="$queuesRefusal" /></div>
+            @if ($taskListsRefusal !== null)
+                <div class="mb-3"><x-refusal :refusal="$taskListsRefusal" /></div>
             @endif
             @if ($cards !== [])
                 <x-tiles label="Needs Attention">

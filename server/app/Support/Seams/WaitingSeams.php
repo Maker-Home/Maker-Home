@@ -17,8 +17,8 @@ use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Seams\SeamDefault;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\SearchGroup;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Notifications\Channel;
@@ -30,16 +30,16 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Permissions\HoldingLimitRecords;
 use App\Support\Pricing\ClaimingOrders;
 use App\Support\Purchases\PurchaseTypes;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Search\SearchSources;
 use App\Support\SignIn\LinkSubjects;
+use App\Support\Tasks\TaskListDeclarations;
 
 /**
  * What still waits for the part that fulfils it: each seam still answered by its default
  * ({@see SeamDefault}), each default made that still answers behind a class that wraps it, each type of
  * line the schedule bills that no source answers, each reason a renewal is held that no hold is
  * registered for, each type of link nobody owns, each type of link whose records no part finds, each
- * type of order that claims discount codes no part answers for, each queue of the catalogue no part
+ * type of order that claims discount codes no part answers for, each task list of the catalogue no part
  * declares, each type of record a holding can be limited to that no part answers for, each group of
  * search no part offers a source for, and each notice
  * of the phase in hand that may go by text and that no notification declares with the text channel. It is
@@ -84,7 +84,7 @@ final readonly class WaitingSeams
      * @param  DueItemSources  $dueItems  The sources of things to bill.
      * @param  RenewalHolds  $holds  The reasons a renewal is held.
      * @param  SinglePurposeLinkTypes  $linkTypes  Who owns each type of link.
-     * @param  QueueDeclarations  $queues  The queues the parts declared.
+     * @param  TaskListDeclarations  $taskLists  The task lists the parts declared.
      * @param  ClaimingOrders  $claimingOrders  Who answers whether each type of order that claims codes is live.
      * @param  HoldingLimitRecords  $limitRecords  Who answers for each type of record a holding can be limited to.
      * @param  LinkSubjects  $linkSubjects  Who finds the records of each type of link.
@@ -110,7 +110,7 @@ final readonly class WaitingSeams
         private DueItemSources $dueItems,
         private RenewalHolds $holds,
         private SinglePurposeLinkTypes $linkTypes,
-        private QueueDeclarations $queues,
+        private TaskListDeclarations $taskLists,
         private ClaimingOrders $claimingOrders,
         private HoldingLimitRecords $limitRecords,
         private LinkSubjects $linkSubjects,
@@ -131,8 +131,8 @@ final readonly class WaitingSeams
 
     /**
      * Each thing still waiting, one line each, in a fixed order: the seams by their contract, the defaults
-     * behind a wrapper, then the registries and the queues. Empty when every seam is fulfilled and every
-     * registry and queue holds what it is for.
+     * behind a wrapper, then the registries and the task lists. Empty when every seam is fulfilled and every
+     * registry and task list holds what it is for.
      *
      * @return list<string>
      */
@@ -190,9 +190,9 @@ final readonly class WaitingSeams
                 $waiting[] = "No part answers whether an order of the type {$type->value} is live, so a claim of a discount code it holds counts until it is released.";
             }
         }
-        foreach (QueueKey::cases() as $key) {
-            if ($this->queues->find($key) === null) {
-                $waiting[] = "No part declares the queue {$key->value}, so what belongs in it reaches nobody.";
+        foreach (TaskListKey::cases() as $key) {
+            if ($this->taskLists->find($key) === null) {
+                $waiting[] = "No part declares the task list {$key->value}, so what belongs on it reaches nobody.";
             }
         }
         foreach (HoldingLimitType::cases() as $type) {

@@ -44,8 +44,8 @@ enum Relationship: string
      */
     case Registrar = 'registrar';
 
-    /** The caller holds a role the queue is given to (QUE-1). */
-    case QueueRole = 'queueRole';
+    /** The caller holds a role the task list is given to (QUE-1). */
+    case TaskListRole = 'taskListRole';
 
     // The permissions part.
 
@@ -118,7 +118,7 @@ enum Relationship: string
     {
         return match ($this) {
             self::HouseholdUnder18, self::Guardian, self::Child => true,
-            self::Own, self::Payer, self::HouseholdAdult, self::Registrar, self::QueueRole, self::Audience, self::ScopeSubject, self::AgreementManager, self::CertificationSteward, self::Instructor, self::CourseInstructor, self::Student => false,
+            self::Own, self::Payer, self::HouseholdAdult, self::Registrar, self::TaskListRole, self::Audience, self::ScopeSubject, self::AgreementManager, self::CertificationSteward, self::Instructor, self::CourseInstructor, self::Student => false,
         };
     }
 
@@ -135,7 +135,7 @@ enum Relationship: string
             self::Guardian => 'A guardian, for their child under 18',
             self::Child => 'A child under 18, for their guardian',
             self::Registrar => 'Whoever registered the person, for that registration',
-            self::QueueRole => 'A holder of a role the queue is given to',
+            self::TaskListRole => 'A holder of a role the task list is given to',
             self::Audience => 'A person in its audience',
             self::ScopeSubject => 'A person with a link sent for it',
             self::AgreementManager => "Whoever may set a document's signing, for a document that is signed",

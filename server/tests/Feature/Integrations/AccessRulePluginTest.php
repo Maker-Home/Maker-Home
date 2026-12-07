@@ -21,7 +21,7 @@ use App\Enums\Integrations\PluginState;
 use App\Services\Integrations\GuardedAccessRule;
 use App\Services\Integrations\PluginFaults;
 use App\Services\Integrations\PluginRegistry;
-use App\Services\Queues\Facts\SystemFaults;
+use App\Services\Tasks\Facts\SystemFaults;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Seams\RuleCalls;
@@ -128,7 +128,7 @@ final class AccessRulePluginTest extends IntegrationsTestCase
             $this->assertTrue($verdict->isFailed(), 'It has failed, which counts as a denial.');
             $lines = $this->failureLines($plugin);
             $this->assertCount(1, $lines);
-            $this->assertSame(SystemFaults::SHOWN_AS_UNFIT_PLUGIN, $lines[0]['context'][SystemFaults::SHOWN_AS] ?? null, 'The queue shows it as the plugin that does not fit, once.');
+            $this->assertSame(SystemFaults::SHOWN_AS_UNFIT_PLUGIN, $lines[0]['context'][SystemFaults::SHOWN_AS] ?? null, 'The list shows it as the plugin that does not fit, once.');
         }
         $this->assertStringStartsWith('It says it adds a check to access', (string) $this->plugin($unimplemented->name())->unfit);
         $this->assertNotContains($undeclared->name(), $handed, 'A plugin that declares no rule brings none.');
@@ -378,7 +378,7 @@ final class AccessRulePluginTest extends IntegrationsTestCase
         $this->assertSame(0, DB::table('plugin_store_entries')->where('plugin_id', $plugin->recordId)->count());
     }
 
-    public function test_a_failure_is_one_item_of_the_faults_queue(): void
+    public function test_a_failure_is_one_item_of_the_faults_task_list(): void
     {
         $plugin = $this->enable($this->placeRule());
         $this->script->misbehave($plugin->name(), 'check', 'throw');
@@ -389,7 +389,7 @@ final class AccessRulePluginTest extends IntegrationsTestCase
         $errors = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error' && ($entry['context']['plugin'] ?? null) === $plugin->name()));
         $this->assertCount(2, $errors, 'The fault, and the rule\'s failure.');
         foreach ($errors as $error) {
-            $this->assertSame($faultId, $error['context'][PluginFaults::LOGGED_FAULT_ID] ?? null, 'Each line names the one fault, so the queue shows it once.');
+            $this->assertSame($faultId, $error['context'][PluginFaults::LOGGED_FAULT_ID] ?? null, 'Each line names the one fault, so the list shows it once.');
         }
     }
 
@@ -445,7 +445,7 @@ final class AccessRulePluginTest extends IntegrationsTestCase
         $this->assertCount(1, $lines);
         $this->assertSame('error', $lines[0]['level']);
         $faultId = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->value('public_id');
-        $this->assertSame(['plugin' => $plugin->name(), 'fault' => $thrown, PluginFaults::LOGGED_FAULT_ID => $faultId], $lines[0]['context'], 'It names the fault it reports, so the queue shows the failure once.');
+        $this->assertSame(['plugin' => $plugin->name(), 'fault' => $thrown, PluginFaults::LOGGED_FAULT_ID => $faultId], $lines[0]['context'], 'It names the fault it reports, so the list shows the failure once.');
     }
 
     /**

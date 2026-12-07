@@ -171,7 +171,7 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
 
     /**
      * Write that a public checkout was refused because no answer to its challenge could be checked, as the
-     * security event of its own type, at most once a minute, so the security events queue alerts on it at
+     * security event of its own type, at most once a minute, so the security events list alerts on it at
      * once. A failure to write it is logged as a warning and changes nothing of the refusal.
      */
     private function notChecked(): void
@@ -399,7 +399,7 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
 
     /**
      * Post an alert to the admins' shared place; one that cannot be posted is logged, at error where it
-     * says that public checkout closed, so it reaches the system faults queue and the log's own alert.
+     * says that public checkout closed, so it reaches the system faults list and the log's own alert.
      *
      * @param  string  $text  The alert, which names no value.
      * @param  string  $idempotencyKey  What the transport is given, so a retry posts once.

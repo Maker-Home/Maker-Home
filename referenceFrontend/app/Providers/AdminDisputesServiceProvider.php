@@ -17,7 +17,7 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin's disputes (docs/design.md PAY-11, W-16, QUE-3), in
- * routes/web/adminDisputes.php: the list and one dispute with its notes. The queue of disputes leads to
+ * routes/web/adminDisputes.php: the list and one dispute with its notes. The list of disputes leads to
  * a dispute's page. The menu offers the disputes, in the Money group, after the payments,
  * to a person who may list them, and the list registers its declaration (ADM-1). Each page is given
  * what its last form left ({@see FormFaults}).

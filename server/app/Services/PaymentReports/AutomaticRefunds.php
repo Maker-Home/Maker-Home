@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
  * {@see RefundOrders}'s, made in a savepoint, and carried out by {@see RefundWorker} as any refund is. Where
  * no refund can be made (a payment recorded by hand, an import with no company id, a plugin that cannot be
  * asked, a dispute, a company that refunds only the whole), nothing is ordered, it is logged at warning, and
- * the credit waits in the treasurer's queue as before. While the order is under way it holds the credit, so a
+ * the credit waits in the treasurer's list as before. While the order is under way it holds the credit, so a
  * second call finds nothing left, a release is refused and another order is too large. Where it fails, the
  * credit awaits again and the payer is told so by `payment.unapplied`, which then reads that it is held.
  *

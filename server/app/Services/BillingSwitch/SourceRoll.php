@@ -26,7 +26,7 @@ use App\Support\BillingSwitch\SourceRollEntry;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\PersonStanding;
-use App\Support\Queues\SourceRollFacts;
+use App\Support\Tasks\SourceRollFacts;
 
 /**
  * The one decider of what the import source should show of each person a membership this system bills

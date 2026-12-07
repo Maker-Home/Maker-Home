@@ -17,7 +17,7 @@ final readonly class BillingSwitchSettings
      * Whether the old system's member roll is written. Turned on, each hour the system changes the old
      * system's record of each person it bills to match them here: it switches their membership on or off
      * there, and adds a person who joined here, with the key saved for writing. Off, it changes nothing
-     * there and only shows, on each item of the queue Out of step with the source, what it would write. It
+     * there and only shows, on each item of the list Out of step with the source, what it would write. It
      * is read on a production site alone; no other site ever writes.
      */
     public const string WRITES_ENABLED = 'sourceRollWritesEnabled';

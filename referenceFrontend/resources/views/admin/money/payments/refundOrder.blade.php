@@ -21,7 +21,7 @@
     Every press acts in place (public/assets/parts.js) and redraws every part, the part it is made in first:
     Confirm the refund by ShowRefundOrder::ACTS, Settle manually by ShowRefundOrder::HEAD. A press the API
     asks a reauthentication of loads the page with the dialog that confirms it is you, as before. Opened
-    from the treasurer's queue, Back alone goes back to the queue, and Confirm the refund goes back there too.
+    from the treasurer's list, Back alone goes back to the list, and Confirm the refund goes back there too.
 --}}
 @use('App\ApiClient\PaymentReportsRefundState')
 @use('App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder')

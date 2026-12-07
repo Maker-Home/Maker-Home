@@ -295,7 +295,7 @@ final class ReadSystemStatusTest extends SystemTestCase
         $this->assertEquals(['status' => 'failing'], self::withoutTags($health->json()));
     }
 
-    public function test_the_queue_is_stuck_once_a_job_has_waited_untaken_for_longer_than_the_health_address_allows(): void
+    public function test_the_job_queue_is_stuck_once_a_job_has_waited_untaken_for_longer_than_the_health_address_allows(): void
     {
         AuditTestTables::ensure();
         [, $as] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView]);
@@ -313,7 +313,7 @@ final class ReadSystemStatusTest extends SystemTestCase
 
         $this->assertFalse($waiting->json('jobQueue.stuck'));
         $this->assertTrue($stuck->json('jobQueue.stuck'));
-        $this->assertGreaterThan(0, $stuck->json('jobQueue.waitingCount'), 'A stuck queue is never shown with nothing waiting.');
+        $this->assertGreaterThan(0, $stuck->json('jobQueue.waitingCount'), 'A stuck job queue is never shown with nothing waiting.');
         $this->assertFalse($stuck->json('scheduler.stopped'));
         $this->assertSame($pushedAt->getTimestamp(), CarbonImmutable::parse((string) $stuck->json('jobQueue.oldestWaitingSince'))->getTimestamp());
         $this->assertEquals(['status' => 'failing'], self::withoutTags($health->json()));

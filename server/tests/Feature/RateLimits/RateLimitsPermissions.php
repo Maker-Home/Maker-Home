@@ -88,7 +88,7 @@ final class RateLimitsPermissions implements AnswersOneKey, PermissionAnswer
     }
 
     /**
-     * Whether the caller reaches the block or the item of the security events queue.
+     * Whether the caller reaches the block or the task of the security events list.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What is required.

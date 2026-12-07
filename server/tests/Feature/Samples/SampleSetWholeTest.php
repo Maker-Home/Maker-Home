@@ -8,14 +8,14 @@ use App\Contracts\ActorContext;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\CredentialType;
 use App\Enums\Memberships\Standing;
 use App\Enums\People\ContactPointType;
 use App\Models\People\Person;
 use App\Support\Audit\Actor;
-use App\Support\Queues\QueueDeclarations;
-use App\Support\Queues\QueueFact;
+use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskListDeclarations;
 use Database\Fixtures\Samples\ChapterCount;
 use Database\Fixtures\Samples\SamplePerson;
 use Database\Fixtures\Samples\SampleRoster;
@@ -65,7 +65,7 @@ final class SampleSetWholeTest extends TestCase
             $this->assertEqualsWithDelta(730, DB::table('payments')->count(), 60);
             $this->assertStands();
             $this->assertRegistrations();
-            $this->assertQueues();
+            $this->assertTaskLists();
         });
     }
 
@@ -87,29 +87,29 @@ final class SampleSetWholeTest extends TestCase
     }
 
     /**
-     * The work the whole set leaves in each queue an admin opens, counted of the set's own people, keys
+     * The work the whole set leaves in each task list an admin opens, counted of the set's own people, keys
      * and counts.
      */
-    private function assertQueues(): void
+    private function assertTaskLists(): void
     {
         $samples = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@'.SampleSetWords::EMAIL_DOMAIN)->pluck('person_id')->all();
         // The cases the admins follow, and the two of the month before still open.
         $expected = [
-            QueueKey::PaymentsToRecover->value => 5 + 2,
-            QueueKey::Disputes->value => 0,
-            QueueKey::PaymentsWithNoMember->value => 2,
-            QueueKey::ExpiredItems->value => 4,
-            QueueKey::GuardianMissing->value => 3,
-            QueueKey::Unreachable->value => 3,
+            TaskListKey::PaymentsToRecover->value => 5 + 2,
+            TaskListKey::Disputes->value => 0,
+            TaskListKey::PaymentsWithNoMember->value => 2,
+            TaskListKey::ExpiredItems->value => 4,
+            TaskListKey::GuardianMissing->value => 3,
+            TaskListKey::Unreachable->value => 3,
         ];
         foreach ($expected as $key => $count) {
-            $items = $this->app->make(QueueDeclarations::class)->find(QueueKey::from($key))?->reader()->items() ?? [];
-            $about = array_filter($items, static fn (QueueFact $fact): bool => in_array($fact->person?->id, $samples, false));
+            $items = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::from($key))?->reader()->items() ?? [];
+            $about = array_filter($items, static fn (TaskFact $fact): bool => in_array($fact->person?->id, $samples, false));
             $this->assertCount($count, $about, $key);
         }
-        $quiet = $this->app->make(QueueDeclarations::class)->find(QueueKey::GoneQuiet)?->reader()->items() ?? [];
+        $quiet = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::GoneQuiet)?->reader()->items() ?? [];
         $this->assertCount(2 + 1, $quiet, 'The two quiet keys, and the sample reader\'s, which expects a call every half minute and no reader makes in a load.');
-        $security = $this->app->make(QueueDeclarations::class)->find(QueueKey::SecurityEvents)?->reader()->items() ?? [];
+        $security = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SecurityEvents)?->reader()->items() ?? [];
         $this->assertCount(2, $security, 'The two runs of wrong passwords.');
     }
 

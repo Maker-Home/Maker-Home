@@ -23,7 +23,7 @@ final class KeyCensus
     /** @var list<array{string, string, string}> Each place: the operation, the file under server/, and `C2`, `D` or `fact`. */
     public const array ROWS = [
         ['acknowledgeNoShow', 'app/Http/Controllers/Api/Registrations/AcknowledgeNoShow.php', 'fact'],
-        ['addQueueItemNote', 'app/Services/People/CallingPerson.php', 'fact'],
+        ['addTaskNote', 'app/Services/People/CallingPerson.php', 'fact'],
         ['appealNoShow', 'app/Http/Controllers/Api/NoShows/AppealNoShow.php', 'fact'],
         ['createEventWalkInCode', 'app/Http/Controllers/Api/Registrations/CreateEventWalkInCode.php', 'fact'],
         ['readCurrentToken', 'app/Http/Controllers/Api/SignIn/ReadCurrentToken.php', 'fact'],

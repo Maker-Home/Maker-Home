@@ -7,7 +7,7 @@ namespace Tests\Feature\EventListings;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\EnvironmentName;
 use App\Enums\EventListings\EventListingDue;
 use App\Enums\EventListings\EventListingStatus;
@@ -30,9 +30,9 @@ use App\Support\EventListings\EventListingView;
 use App\Support\EventListings\ListingNotPostedYet;
 use App\Support\Events\EventInput;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Queues\QueueDeclarations;
-use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
+use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskListDeclarations;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
@@ -41,7 +41,7 @@ use Tests\Support\FakeActorContext;
  * INT-11, INT-15, P8): once to a publisher and once to a transport's shared places; nowhere for a draft or
  * a private event; to the places in use when it was published and no others; a run of repeats as one
  * listing; once though a job runs twice; changed only where what it says changed; canceled when it is; a
- * place that is down tried again, one that takes it only by hand waiting in the queue, and a throw holding
+ * place that is down tried again, one that takes it only by hand waiting in the task list, and a throw holding
  * nothing back; a plugin that is off asked nothing; an event for members in the short form, and nothing of a person in any listing; and a plugin
  * held on a developer's machine no place.
  *
@@ -211,22 +211,22 @@ final class EventListingRunTest extends EventListingsTestCase
         $this->assertNull($this->listing($event, $publisher)->failure);
     }
 
-    public function test_a_place_that_refuses_a_program_waits_in_the_queue_until_it_is_marked_posted(): void
+    public function test_a_place_that_refuses_a_program_waits_in_the_task_list_until_it_is_marked_posted(): void
     {
         $publisher = $this->publisher();
         $this->script->misbehave($publisher->name(), 'post', 'refuse');
         $event = $this->event();
-        $queue = $this->app->make(QueueDeclarations::class)->find(QueueKey::ListingsToPost)?->reader();
-        $this->assertNotNull($queue);
-        $before = $queue->count();
+        $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::ListingsToPost)?->reader();
+        $this->assertNotNull($taskList);
+        $before = $taskList->count();
 
         $this->announce(HookName::EventPublished, $event);
         $this->work([$event]);
         $listing = $this->listing($event, $publisher);
 
         $this->assertSame(EventListingStatus::Waiting, $this->viewAt($event, $publisher)->status);
-        $this->assertSame($before + 1, $queue->count());
-        $item = $queue->find($listing->publicId());
+        $this->assertSame($before + 1, $taskList->count());
+        $item = $taskList->find($listing->publicId());
         $this->assertNotNull($item);
         $this->assertSame([$event->public_id, $publisher->id->value, EventListingDue::Post], [$item->eventListing?->eventId->value, $item->eventListing?->placeId->value, $item->eventListing?->due]);
         $this->assertNull($item->person);
@@ -236,13 +236,13 @@ final class EventListingRunTest extends EventListingsTestCase
         [, $admin] = $this->admin();
         $this->assertSame('posted', $this->listingIn($this->markListing($event, $publisher, [], $admin)->assertStatus(200), $publisher)['status'] ?? null);
 
-        $this->assertNull($queue->find($listing->publicId()));
-        $this->assertSame($before, $queue->count());
+        $this->assertNull($taskList->find($listing->publicId()));
+        $this->assertSame($before, $taskList->count());
         $this->change($event, new EventInput(sent: ['title'], title: 'Intro to soldering, moved'));
         $this->announce(HookName::EventChanged, $event, ['title']);
         $this->work([$event]);
-        $again = array_values(array_filter($queue->items(), static fn (QueueFact $fact): bool => $fact->recordId->value === $listing->public_id));
-        $this->assertSame([EventListingDue::Change], array_map(static fn (QueueFact $fact): ?EventListingDue => $fact->eventListing?->due, $again), 'A change waits for a person again.');
+        $again = array_values(array_filter($taskList->items(), static fn (TaskFact $fact): bool => $fact->recordId->value === $listing->public_id));
+        $this->assertSame([EventListingDue::Change], array_map(static fn (TaskFact $fact): ?EventListingDue => $fact->eventListing?->due, $again), 'A change waits for a person again.');
         $this->assertSame(0, $this->callsOf($publisher, 'change'), 'A listing posted by hand has no id at the place to change.');
     }
 

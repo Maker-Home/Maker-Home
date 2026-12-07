@@ -88,7 +88,7 @@ final class BuiltInHoldersTest extends AdminTestCase
      */
     private function householdPage(array $age): string
     {
-        $this->holding(PermissionKey::SystemQueueView);
+        $this->holding(PermissionKey::SystemTaskListView);
         $this->answerOtherSections(self::OTHER);
         $this->api->answer('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['householdId' => self::HOUSEHOLD, 'household' => self::household()]));
         $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME, ['householdId' => self::HOUSEHOLD, 'household' => self::household(), ...$age]));

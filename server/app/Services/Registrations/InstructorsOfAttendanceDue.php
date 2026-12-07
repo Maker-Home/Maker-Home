@@ -25,8 +25,8 @@ use App\Support\System\SystemSettings;
  * of its roster on the member's side, where the attendance is submitted. The notice is sent after the
  * hook, so the event is read as it stands now: nobody is told of an event gone, canceled, or whose
  * attendance was submitted since. An instructor whose reach over the class has ended, the organization's
- * days after its last meeting (EVT-11), is told no more, since they can no longer submit it; the queue of
- * the events role keeps the item. An event nobody teaches tells nobody.
+ * days after its last meeting (EVT-11), is told no more, since they can no longer submit it; the list of
+ * the events role keeps the task. An event nobody teaches tells nobody.
  */
 final readonly class InstructorsOfAttendanceDue implements NotificationReceivers
 {

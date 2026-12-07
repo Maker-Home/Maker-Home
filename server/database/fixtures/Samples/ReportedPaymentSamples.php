@@ -44,7 +44,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * A chapter of the sample set: what the development payment plugin reports, so the treasurer's queues
+ * A chapter of the sample set: what the development payment plugin reports, so the treasurer's task lists
  * have items (docs/design.md PAY-11, PAY-55). Three members who hold a saved card paid through it at the
  * real now: two the next term of their membership, one a seat in a class; and each payment was disputed
  * with their bank, reported as the plugin's incoming call hands a dispute to the core, one of them today
@@ -79,7 +79,7 @@ final class ReportedPaymentSamples implements SampleChapterOutside
      * @param  Ledger  $ledger  Raises what each member pays.
      * @param  LedgerReader  $reader  Its lines, and the seat a class taker paid for.
      * @param  Charger  $charger  Orders each charge to the saved card.
-     * @param  ChargeWorker  $worker  Carries it out, as the queue's worker does.
+     * @param  ChargeWorker  $worker  Carries it out, as the job queue's worker does.
      * @param  PaymentMethods  $methods  Whether a member holds a saved card.
      * @param  PaymentReports  $payments  Takes the reports of the disputes.
      * @param  SubscriptionReports  $subscriptions  Takes the report of the payment that matched nobody.

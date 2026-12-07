@@ -7,7 +7,7 @@
     member's paid-through day moves back, with no chosen (D223). A payment waiting for a decision paid no
     line, so only the amount and why are asked. Nothing goes back on this step. It is a form's own page
     (<x-modal-page>), carrying $idempotencyKey and the currency the amounts are typed in. Opened from an
-    item of the treasurer's queue ($fromItem, App\Http\Controllers\Admin\Money\Payments\RefundOfItem), it
+    item of the treasurer's list ($fromItem, App\Http\Controllers\Admin\Money\Payments\RefundOfItem), it
     holds the amount owed and carries the item's lines, and asks neither what goes back of each line nor
     about the paid-through day. Where the address named the item's lines and the item no longer owes any
     of them ($itemGone), it is the plain form with a notice.

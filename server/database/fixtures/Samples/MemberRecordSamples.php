@@ -31,7 +31,7 @@ use App\Support\Registrations\MadeEventWalkInCode;
  * and has had their ID checked three times at the front desk by the sample admin, once with each type of
  * document a person shows (MEM-18), and has been written two messages by the sample admin from their page,
  * one sent as the organization's general sender and one under the admin's own name, which the Messages
- * section lists once the queue is worked (ADM-2, MSG-8); and the sample member who teaches the class after next
+ * section lists once the task list is worked (ADM-2, MSG-8); and the sample member who teaches the class after next
  * ({@see InstructorSamples}) has made three walk-in codes for the first class they teach that takes them,
  * one after another, as an instructor does at the door when a code runs out (EVT-40), and has been asked a
  * question by a student of a class of theirs, in its registration's thread (EVT-46). A person who has three

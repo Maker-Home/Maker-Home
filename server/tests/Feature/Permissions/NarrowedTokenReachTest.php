@@ -27,7 +27,7 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
  * - otherwise, where a token's choice decides the operation (it asks a permission, takes the scope everything,
  *   and neither is first-party nor changes a credential), a token that holds an entry the contract adds for it by
  *   its permission's area and method is let past, with the admin work where the operation asks it: unless it is
- *   built in for someone a role does not make (`x-builtIn`: anyone but `queueRole`, `agreementManager`,
+ *   built in for someone a role does not make (`x-builtIn`: anyone but `taskListRole`, `agreementManager`,
  *   `certificationSteward` and `student`);
  * - every other token is refused `scopeExcludes`.
  *
@@ -46,7 +46,7 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 final class NarrowedTokenReachTest extends HolderWorldTestCase
 {
     /** The relationships only a role, a certification or an instructor's work gives, which do not spare the admin work. */
-    private const array BY_ROLE = [Relationship::QueueRole, Relationship::AgreementManager, Relationship::CertificationSteward, Relationship::Student];
+    private const array BY_ROLE = [Relationship::TaskListRole, Relationship::AgreementManager, Relationship::CertificationSteward, Relationship::Student];
 
     public function test_a_narrowed_token_reaches_exactly_the_operations_whose_declared_scopes_it_holds(): void
     {

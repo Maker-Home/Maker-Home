@@ -1,17 +1,17 @@
 {{--
-    The background tasks (App\Http\Controllers\Admin\Jobs\ListJobQueueItems, ADM-1): $items is a page of
+    The background jobs (App\Http\Controllers\Admin\Jobs\ListJobQueueItems, ADM-1): $items is a page of
     listJobQueueItems and $cursor the page's cursor. Over it stands the list's bar (<x-list-bar>, $bar),
     drawn from what the list declares (App\Http\Controllers\Admin\Jobs\JobQueueList): Views, with a
-    built-in view for each status; then one form with Status and Task type, sent by its one Apply; then
-    Clear all. $items is null where the API refused, with $listRefusal then, shown above the tasks. $kept
-    is the address's filters, for the pager. Each task is shown by its type in words, and its status by
-    App\Support\Admin\JobWords, as the bar's choices are. A failed task can be tried again, drawn disabled,
+    built-in view for each status; then one form with Status and Job type, sent by its one Apply; then
+    Clear all. $items is null where the API refused, with $listRefusal then, shown above the jobs. $kept
+    is the address's filters, for the pager. Each job is shown by its type in words, and its status by
+    App\Support\Admin\JobWords, as the bar's choices are. A failed job can be tried again, drawn disabled,
     with the kit's sentence, where the person may not try it again, and See the log leads to
     its lines in the system log.
 
     Try again acts in place (public/assets/parts.js): it carries the list's filters, its page and its open
     view, and redraws the results. What it left is said by the page's notice (<x-notices>); its refusal is drawn
-    beside the task's Try again ($rowRefusal, for $refusedFor), or by the page's notice where the task is
+    beside the job's Try again ($rowRefusal, for $refusedFor), or by the page's notice where the job is
     not on this page.
 --}}
 @php
@@ -23,26 +23,26 @@
     $rows = $items !== null ? $items->items : [];
     $carried = [...$kept, ...($cursor === null ? [] : [ListDeclaration::CURSOR => $cursor]), ...($view === null ? [] : [ListDeclaration::VIEW => $view])];
 @endphp
-<x-layouts.admin title="Background tasks">
+<x-layouts.admin title="Background jobs">
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header part="tabHead" title="Background tasks">Work the system does in the background, such as sending an email or a webhook. A task that failed stays here until you try it again.</x-page-header>
+    <x-page-header part="tabHead" title="Background jobs">Work the system does in the background, such as sending an email or a webhook. A job that failed stays here until you try it again.</x-page-header>
     @include('admin.jobs.tabs')
 
     <x-tab-panel>
-        <x-list-bar :bar="$bar" label="Background tasks" class="mb-3" />
+        <x-list-bar :bar="$bar" label="Background jobs" class="mb-3" />
         <x-list-bar.results>
-            <x-card title="Tasks" id="queueTitle" testid="queue" flush>
+            <x-card title="Jobs" id="jobQueueTitle" testid="jobQueue" flush>
                 @if ($listRefusal !== null)
                     <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
                 @elseif ($rows === [])
-                    <x-empty testid="noQueueItems">No tasks found.</x-empty>
+                    <x-empty testid="noJobQueueItems">No jobs found.</x-empty>
                 @else
-                    <x-table label="The tasks" :headings="['Task', 'Status', 'Attempts', 'Next attempt', 'Error', 'Added', 'Log', 'Actions']" actions>
+                    <x-table label="The jobs" :headings="['Job', 'Status', 'Attempts', 'Next attempt', 'Error', 'Added', 'Log', 'Actions']" actions>
                         @foreach ($rows as $item)
                             @php($itemState = is_string($item->state) ? $item->state : $item->state->value)
-                            <tr data-testid="queueItem" data-id="{{ $item->id }}">
+                            <tr data-testid="jobQueueItem" data-id="{{ $item->id }}">
                                 <td>{{ Words::of($item->type) }}</td>
                                 <td><x-status :tone="match ($itemState) { 'done' => Tone::Success, 'failed' => Tone::Danger, 'running' => Tone::Info, default => Tone::Neutral }">{{ JobWords::queueState($item->state) }}</x-status></td>
                                 <td>{{ $item->attempts }}</td>
@@ -80,7 +80,7 @@
                 @endif
                 <x-admin.pager :list="$items" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.jobs.queue', $kept) : null"
                                :previous="$items !== null && $items->previousCursor !== null ? route('admin.jobs.queue', [...$kept, 'cursor' => $items->previousCursor]) : null"
-                               :next="$items !== null && $items->nextCursor !== null ? route('admin.jobs.queue', [...$kept, 'cursor' => $items->nextCursor]) : null" label="Pages of the background tasks" />
+                               :next="$items !== null && $items->nextCursor !== null ? route('admin.jobs.queue', [...$kept, 'cursor' => $items->nextCursor]) : null" label="Pages of the background jobs" />
             </x-card>
         </x-list-bar.results>
     </x-tab-panel>

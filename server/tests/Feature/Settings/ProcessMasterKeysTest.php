@@ -93,7 +93,7 @@ final class ProcessMasterKeysTest extends TestCase
         $this->assertSame(0, $this->app->make(WorkingStore::class)->table(WorkingTable::ProcessMasterKeys)->where('process', $machine.' scheduler')->count(), 'The next report removes the row of a process gone quiet.');
     }
 
-    public function test_the_bound_service_counts_a_process_past_the_hand_on_time_of_every_queue_connection(): void
+    public function test_the_bound_service_counts_a_process_past_the_hand_on_time_of_every_job_queue_connection(): void
     {
         $connections = config('queue.connections');
         $this->assertIsArray($connections);

@@ -22,7 +22,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Hooks\HookOutbox;
-use App\Services\Registrations\RefundsNotMadeQueue;
+use App\Services\Registrations\RefundsNotMadeTaskList;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\RegistrationReader;
 use App\Support\EventGround\AreaFacts;
@@ -36,7 +36,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * A cancel or a move of several events of a run, as the people registered on them meet it (docs/design.md
  * EVT-15, EVT-8, PAY-10): each event of the range is canceled or moved by the rules of one event, so each
  * registration of a canceled event is canceled and refunded in full to the method that paid, or waits in the
- * treasurer's queue with nothing owed, and each person is told once for each event; a moved event keeps each
+ * treasurer's list with nothing owed, and each person is told once for each event; a moved event keeps each
  * seat, tells each person, and gives everything back to one who cancels before it starts as moved. An event
  * that holds a check-in is left as it is, a move named from one is refused as its own move is, and one
  * refusal anywhere changes no event and announces nothing.
@@ -77,9 +77,9 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
             $this->assertCount(1, $orders, 'One refund for each registration.');
             $this->assertSame(self::PRICE, $orders[0]->amount);
         }
-        $item = $this->app->make(RefundsNotMadeQueue::class)->find($this->paymentOf($paid[4])->publicId());
-        $this->assertSame(RefundNotMadeCause::RefundFailed, $item?->refundNotMade?->cause, 'A refund refused waits in the treasurer\'s queue.');
-        $this->assertNull($this->app->make(RefundsNotMadeQueue::class)->find($this->paymentOf($paid[0])->publicId()));
+        $item = $this->app->make(RefundsNotMadeTaskList::class)->find($this->paymentOf($paid[4])->publicId());
+        $this->assertSame(RefundNotMadeCause::RefundFailed, $item?->refundNotMade?->cause, 'A refund refused waits in the treasurer\'s list.');
+        $this->assertNull($this->app->make(RefundsNotMadeTaskList::class)->find($this->paymentOf($paid[0])->publicId()));
         $this->assertNull($this->stored(Registration::class)->whereKey($kept->id)->sole()->canceled_at, 'An event that holds a check-in is left as it is.');
         $this->assertNull($this->stored(Event::class)->whereKey($run[3]->id)->sole()->canceled_at);
     }

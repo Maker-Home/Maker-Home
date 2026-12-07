@@ -27,9 +27,9 @@ use Psr\Clock\ClockInterface;
  * One row counts one subject's refusals of one type in one window, so a flood of refusals is one row
  * that grows and not a row each. For a limit, the window is the wait the limiter gave, and a row whose
  * window has not ended is a source or target that is over its limit now; for any other type it is the
- * hour. Each row has a random id of its own, made when the row is, which the queue names its item by.
+ * hour. Each row has a random id of its own, made when the row is, which the list names its task by.
  * Rows are purged by age. While the table's migration, or that of its id, is pending nothing is counted
- * or read, so a refusal still leaves as it should. The security events queue reads the rows whose count reached its type's
+ * or read, so a refusal still leaves as it should. The security events list reads the rows whose count reached its type's
  * number ({@see SecurityAlerts}).
  */
 final readonly class SecurityEvents implements RefusedPermissions
@@ -156,7 +156,7 @@ final readonly class SecurityEvents implements RefusedPermissions
     /**
      * The windows of counts that reached their type's number, of each type, class, what is counted and
      * subject that has such a window last counted since a moment (SEC-28): every such window of those, the
-     * older ones too, so that the security events queue folds them into one item a subject. Read in one
+     * older ones too, so that the security events list folds them into one item a subject. Read in one
      * statement, in the order the windows were written. While the table's migration is pending, none.
      *
      * @param  array<string, int>  $countAtLeast  The least count, by type.

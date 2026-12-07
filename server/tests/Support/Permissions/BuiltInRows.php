@@ -150,10 +150,9 @@ final class BuiltInRows
         'reports.savedView.mine.delete' => 'own',
         'reports.savedView.mine.edit' => 'own',
         'reports.savedView.mine.view' => 'own',
-        'system.queueItem.mine.edit' => 'queueRole',
-        'system.queueItem.mine.release' => 'queueRole',
-        'system.queueItem.mine.take' => 'queueRole',
-        'system.queueItem.mine.view' => 'queueRole',
+        'system.task.mine.edit' => 'taskListRole',
+        'system.task.mine.resolve' => 'taskListRole',
+        'system.task.mine.view' => 'taskListRole',
         'system.role.mine.view' => 'own',
         'system.search.mine.view' => 'own',
     ];

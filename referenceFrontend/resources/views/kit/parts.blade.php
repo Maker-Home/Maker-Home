@@ -194,7 +194,7 @@
     <h2 class="mh-kit-part__title" id="gridTitle">Cards in columns</h2>
     <p class="mh-kit-part__line">One column on a phone, two at 1024 pixels, three at 1440, four at 1920 in the admin area.</p>
     <x-grid>
-        <x-card title="Waiting for you" id="sampleCardQueues" :href="$here" more="All lists" level="3">
+        <x-card title="Waiting for you" id="sampleCardTaskLists" :href="$here" more="All lists" level="3">
             <x-tiles label="Sample lists">
                 <x-tile :href="$here" label="System faults" figure="18" attention />
                 <x-tile :href="$here" label="Security events" figure="3" attention />

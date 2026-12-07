@@ -19,7 +19,7 @@ use Tests\Support\InPlace;
  * a cancel, while it waits and once it is decided; Approve where Save would stand, Approve anyway after a
  * double booking, and Decline in More with its reason; a refusal shown in the server's words; the line on the
  * event's page, which carries the page's address as its list's; and the stepping through the class's
- * requests from there, Back alone to a queue, and Back alone to the class opened any other way, each kept by
+ * requests from there, Back alone to a task list, and Back alone to the class opened any other way, each kept by
  * Approve and Decline.
  */
 final class ChangeRequestScreensTest extends EventsScreenTestCase
@@ -298,16 +298,16 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
         $this->from(self::page('/decline'))->post(self::page('/decline').'?'.$kept, ['etag' => self::ROW_TAG, 'idempotencyKey' => str_repeat('c', 32), 'reason' => 'Booked.'])->assertRedirect(self::page().'?'.$kept);
     }
 
-    public function test_opened_from_a_queue_back_alone_leads_to_the_queue_by_its_name(): void
+    public function test_opened_from_a_task_list_back_alone_leads_to_the_task_list_by_its_name(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptPage(self::request());
 
-        $html = (string) $this->get(self::page().'?'.ListAddress::FIELD.'='.rawurlencode('/admin/queues/instructorRequests'))->assertOk()->getContent();
+        $html = (string) $this->get(self::page().'?'.ListAddress::FIELD.'='.rawurlencode('/admin/taskLists/instructorRequests'))->assertOk()->getContent();
 
         $head = InPlace::part($html, 'requestHead');
-        $this->assertStringContainsString('href="/admin/queues/instructorRequests" title="Back to Requests from instructors" data-testid="back"', $head);
+        $this->assertStringContainsString('href="/admin/taskLists/instructorRequests" title="Back to Requests from instructors" data-testid="back"', $head);
         $this->assertStringNotContainsString('data-testid="place"', $head);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/changeRequests/'.self::REQUEST.'/neighbors'), 'A page opened from a queue asks no neighbors.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/changeRequests/'.self::REQUEST.'/neighbors'), 'A page opened from a task list asks no neighbors.');
     }
 }

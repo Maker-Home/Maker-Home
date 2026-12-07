@@ -14,7 +14,7 @@ use Psr\Log\LoggerInterface;
  * Every hour, tells of each event whose attendance came due and was not submitted, once: the hook
  * `event.attendanceDue` is announced, and each instructor of the event is told by it (docs/design.md
  * EVT-24). It decides nothing derived: whether attendance is due is worked out whenever it is asked, and
- * the events role's queue holds such an event whether or not this has run. Safe to run twice, and a run
+ * the events role's list holds such an event whether or not this has run. Safe to run twice, and a run
  * after a gap tells of every event that came due meanwhile. The registrations part's service provider
  * schedules it hourly; it takes no parameters, so a person may also schedule it.
  */

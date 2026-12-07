@@ -7,7 +7,7 @@ namespace Tests\Feature\Permissions;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\AccessCards\AccessCard;
@@ -28,7 +28,7 @@ use Tests\Support\Api\ScriptedReauthentications;
 
 /**
  * The readers away from a route that ask a resource's every-record key and its mine twin together, one of each
- * class: a guard of the route, a field shown with a permission, an include, a report and a queue. Each was asked
+ * class: a guard of the route, a field shown with a permission, an include, a report and a task list. Each was asked
  * for a key that a role and a relationship both gave, and each must still answer the person a relationship gives
  * it, as it answered them before the key became two (docs/design.md PRM-15). A reader that asked the every-record
  * key alone would answer roles alone, and each test here would fail.
@@ -97,16 +97,16 @@ final class MineReadersTest extends RegistrationsTestCase
         $this->assertSame([], $rows, 'The list of people gives such a caller nobody, their own row included.');
     }
 
-    public function test_a_queue_is_listed_to_a_person_who_holds_a_role_it_is_given_and_to_nobody_else(): void
+    public function test_a_task_list_is_listed_to_a_person_who_holds_a_role_it_is_given_and_to_nobody_else(): void
     {
         [, $asManager] = $this->holding([Permission::SystemGlobalAdmin]);
         [, $asWorker, $role] = $this->holdingRole([Permission::MembersPersonView]);
         [, $asOther] = $this->holding([Permission::MembersPersonView]);
         $this->assertNotNull($role);
-        $this->callOperationFromRead('PATCH', '/api/v1/queues/'.QueueKey::GoneQuiet->value, ['roleIds' => [$role->public_id]], $asManager)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/taskLists/'.TaskListKey::GoneQuiet->value, ['roleIds' => [$role->public_id]], $asManager)->assertStatus(200);
 
-        $this->assertContains(QueueKey::GoneQuiet->value, array_column((array) $this->callOperation('GET', '/api/v1/queues', headers: $asWorker)->assertStatus(200)->json('items'), 'key'));
-        $this->assertNotContains(QueueKey::GoneQuiet->value, array_column((array) $this->callOperation('GET', '/api/v1/queues', headers: $asOther)->assertStatus(200)->json('items'), 'key'));
+        $this->assertContains(TaskListKey::GoneQuiet->value, array_column((array) $this->callOperation('GET', '/api/v1/taskLists', headers: $asWorker)->assertStatus(200)->json('items'), 'key'));
+        $this->assertNotContains(TaskListKey::GoneQuiet->value, array_column((array) $this->callOperation('GET', '/api/v1/taskLists', headers: $asOther)->assertStatus(200)->json('items'), 'key'));
     }
 
     public function test_a_narrowed_token_is_asked_the_admin_work_where_its_operation_is_built_in_for_nobody_whoever_its_resource_s_other_operations_are(): void

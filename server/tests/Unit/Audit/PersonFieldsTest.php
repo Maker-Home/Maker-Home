@@ -33,7 +33,7 @@ final class PersonFieldsTest extends TestCase
         'App\Models\SignIn\SinglePurposeLink' => ['address' => 'the address a link went to where it is no person\'s on record, which no answer gives'],
         'App\Models\SignIn\SignInSession' => ['address' => 'the address a link\'s session stands for where it names no person, which no answer gives', 'made_from_address' => 'the network address a session was made from, which no answer gives'],
         'App\Models\Badges\BadgeEnrollment' => ['name' => 'what a phone enrolled for a badge is listed by, which its answer gives with no visibility class'],
-        'App\Models\Queues\QueueItemNote' => ['text' => 'a note by the person who wrote it, about a queue item, not a field of a person'],
+        'App\Models\Tasks\TaskNote' => ['text' => 'a note by the person who wrote it, about a task, not a field of a person'],
         'App\Models\Checkouts\Checkout' => ['attempt_address' => 'the network address a checkout was started from, which the checkout guard counts it by and no answer gives'],
         'App\Models\Registrations\EventWaitlistEntry' => ['address' => 'the address of a place on a waitlist made without signing in, which is no person\'s on record and which only an admin who lists who is registered is given'],
         'App\Models\Memberships\GraceExtension' => ['reason' => 'an admin\'s words about a member\'s circumstances on a row that names the membership and the admin, never the member, which the membership\'s answer gives to admins'],

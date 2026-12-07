@@ -7,40 +7,40 @@ namespace Tests\Feature\RateLimits;
 use App\Contracts\ActorContext;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\CountedBy;
-use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\Queues\PostingMode;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\RateLimits\SecurityEventType;
-use App\Jobs\Queues\PostQueueItems;
-use App\Services\Queues\QueueSettings;
-use App\Services\Queues\QueueSummaries;
+use App\Enums\Tasks\PostingMode;
+use App\Jobs\Tasks\PostNewTasks;
 use App\Services\RateLimits\SecurityAlerts;
 use App\Services\RateLimits\SecurityEvents;
+use App\Services\Tasks\TaskListSettings;
+use App\Services\Tasks\TaskListSummaries;
 use App\Support\Notifications\SharedPlace;
-use App\Support\Queues\QueueDeclarations;
-use App\Support\Queues\QueuePosting;
-use App\Support\Queues\QueueSettingNames;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
+use App\Support\Tasks\TaskListDeclarations;
+use App\Support\Tasks\TaskListPosting;
+use App\Support\Tasks\TaskSettingNames;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
-use Tests\Feature\Queues\QueuesTestCase;
+use Tests\Feature\Tasks\TasksTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\MemoryLogger;
 use Tests\Support\StaticSettings;
 
 /**
- * Security events reach a person as posts (docs/design.md SEC-28, QUE-4): with the security events queue
+ * Security events reach a person as posts (docs/design.md SEC-28, QUE-4): with the security events task list
  * set to post each item, one count past its number is posted once however often the job runs; a key's
  * second new address is posted again; and one source over its limit window after window is posted once,
  * not once a window.
  */
-final class SecurityEventPostsTest extends QueuesTestCase
+final class SecurityEventPostsTest extends TasksTestCase
 {
     private string $place;
 
@@ -51,14 +51,14 @@ final class SecurityEventPostsTest extends QueuesTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // Far ahead, and a month past the class's last test, so no count another test left is new to the queue's setting.
+        // Far ahead, and a month past the class's last test, so no count another test left is new to the task list's setting.
         $this->travelTo(CarbonImmutable::now()->addYears(30)->addMonths(self::$started++)->startOfHour()->addMinutes(5));
         $transport = $this->transport();
         $this->place = 'placeholderSecurity'.$this->ids->next()->value;
-        $settings = $this->app->make(QueueSettings::class);
-        $declaration = $this->app->make(QueueDeclarations::class)->find(QueueKey::SecurityEvents);
+        $settings = $this->app->make(TaskListSettings::class);
+        $declaration = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SecurityEvents);
         $this->assertNotNull($declaration);
-        $posting = new QueuePosting(PostingMode::EachItem, [new SharedPlace($transport->id, $this->place)]);
+        $posting = new TaskListPosting(PostingMode::EachItem, [new SharedPlace($transport->id, $this->place)]);
         $this->assertNotInstanceOf(Refusal::class, DB::transaction(static fn (): mixed => $settings->change($settings->of($declaration), null, $posting)));
         $this->travel(1)->minutes();
     }
@@ -74,7 +74,7 @@ final class SecurityEventPostsTest extends QueuesTestCase
         $this->runItemsJob();
 
         $this->assertCount(1, $this->outbox->to($this->place));
-        $this->assertSame('Security events: a new item is waiting.', $this->outbox->to($this->place)[0]->text);
+        $this->assertSame('Security events: a new task is waiting.', $this->outbox->to($this->place)[0]->text);
     }
 
     public function test_a_keys_second_new_address_is_posted_again(): void
@@ -88,7 +88,7 @@ final class SecurityEventPostsTest extends QueuesTestCase
         $events->countRefusal(SecurityEventType::KeyNewAddress, $keyId.' 2001:db8:26::b');
         $this->runItemsJob();
 
-        $this->assertCount(2, $this->outbox->to($this->place), 'The second address is posted while the first is still in the queue.');
+        $this->assertCount(2, $this->outbox->to($this->place), 'The second address is posted while the first is still in the list.');
     }
 
     public function test_one_source_over_its_limit_for_several_windows_is_posted_once(): void
@@ -109,7 +109,7 @@ final class SecurityEventPostsTest extends QueuesTestCase
     public function test_a_sweep_from_many_sources_is_a_few_posts_and_one_that_counts_the_rest(): void
     {
         $events = $this->app->make(SecurityEvents::class);
-        for ($source = 0; $source < QueueSettingNames::DEFAULT_POSTS_PER_RUN + 7; $source++) {
+        for ($source = 0; $source < TaskSettingNames::DEFAULT_POSTS_PER_RUN + 7; $source++) {
             $subject = '2001:db8:27:'.dechex($source + 1).'::'.dechex(random_int(1, 65535));
             for ($count = 0; $count < RateLimitSettings::defaultAlertAt(SecurityEventType::BadCredential); $count++) {
                 $events->countRefusal(SecurityEventType::BadCredential, $subject);
@@ -121,14 +121,14 @@ final class SecurityEventPostsTest extends QueuesTestCase
         $this->runItemsJob();
         $texts = array_map(static fn (object $message): string => $message->text, $this->outbox->to($this->place));
 
-        $this->assertCount(QueueSettingNames::DEFAULT_POSTS_PER_RUN + 1, $texts, 'A run that comes again posts nothing more.');
-        $this->assertSame('Security events: 7 more new items are waiting.', $texts[QueueSettingNames::DEFAULT_POSTS_PER_RUN]);
+        $this->assertCount(TaskSettingNames::DEFAULT_POSTS_PER_RUN + 1, $texts, 'A run that comes again posts nothing more.');
+        $this->assertSame('Security events: 7 more new tasks are waiting.', $texts[TaskSettingNames::DEFAULT_POSTS_PER_RUN]);
         $events->countRefusal(SecurityEventType::KeyNewAddress, $this->ids->next()->value.' 2001:db8:27::1');
         $this->runItemsJob();
-        $this->assertCount(QueueSettingNames::DEFAULT_POSTS_PER_RUN + 2, $this->outbox->to($this->place), 'An item after them is posted as new.');
+        $this->assertCount(TaskSettingNames::DEFAULT_POSTS_PER_RUN + 2, $this->outbox->to($this->place), 'An item after them is posted as new.');
     }
 
-    public function test_set_to_the_alert_place_the_queue_posts_each_item_there_and_not_to_its_own_places(): void
+    public function test_set_to_the_alert_place_the_task_list_posts_each_item_there_and_not_to_its_own_places(): void
     {
         $alerts = $this->transport();
         $alertPlace = 'placeholderAlerts'.$this->ids->next()->value;
@@ -138,17 +138,17 @@ final class SecurityEventPostsTest extends QueuesTestCase
         }
         $this->app->instance(SettingsReader::class, new StaticSettings([...$values, SystemSettings::ALERT_TRANSPORT => $alerts->id->value, SystemSettings::ALERT_PLACE => $alertPlace]));
         $this->app->forgetInstance(SecurityAlerts::class);
-        $this->app->forgetInstance(QueueSettings::class);
-        $this->app->forgetInstance(QueueSummaries::class);
-        $queues = $this->app->make(QueueSettings::class);
-        $declaration = $this->app->make(QueueDeclarations::class)->find(QueueKey::SecurityEvents);
+        $this->app->forgetInstance(TaskListSettings::class);
+        $this->app->forgetInstance(TaskListSummaries::class);
+        $taskLists = $this->app->make(TaskListSettings::class);
+        $declaration = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SecurityEvents);
         $this->assertNotNull($declaration);
-        $this->assertNotInstanceOf(Refusal::class, DB::transaction(static fn (): mixed => $queues->change($queues->of($declaration), null, new QueuePosting(PostingMode::AlertPlace, []))));
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(static fn (): mixed => $taskLists->change($taskLists->of($declaration), null, new TaskListPosting(PostingMode::AlertPlace, []))));
         $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventType::KeyNewAddress, $this->ids->next()->value.' 2001:db8:28::1');
 
         $this->runItemsJob();
 
-        $this->assertSame(['Security events: a new item is waiting.'], array_map(static fn (object $message): string => $message->text, $this->outbox->to($alertPlace)));
+        $this->assertSame(['Security events: a new task is waiting.'], array_map(static fn (object $message): string => $message->text, $this->outbox->to($alertPlace)));
         $this->assertSame([], $this->outbox->to($this->place), 'The places it had are no longer its own.');
     }
 
@@ -167,7 +167,7 @@ final class SecurityEventPostsTest extends QueuesTestCase
         $errors = array_values(array_filter($log->entries(), static fn (array $line): bool => $line['level'] === 'error'));
         $this->assertCount(2, $errors, 'Each refused post is said, and the second item was still handed over.');
         $this->assertSame('A post to a shared place failed and is not sent again', $errors[0]['message']);
-        $this->assertSame(QueueSummaries::NEW_ITEM_KEY, $errors[0]['context']['notificationKey']);
+        $this->assertSame(TaskListSummaries::NEW_ITEM_KEY, $errors[0]['context']['notificationKey']);
     }
 
     /**
@@ -175,7 +175,7 @@ final class SecurityEventPostsTest extends QueuesTestCase
      */
     private function runItemsJob(): void
     {
-        $events = array_values(array_filter($this->app->make(Schedule::class)->events(), static fn (Event $event): bool => $event->description === PostQueueItems::key()));
+        $events = array_values(array_filter($this->app->make(Schedule::class)->events(), static fn (Event $event): bool => $event->description === PostNewTasks::key()));
         $this->assertCount(1, $events);
         $actors = $this->app->make(ActorContext::class);
         $actors->forget();

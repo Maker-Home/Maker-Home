@@ -20,7 +20,7 @@ use App\Support\Refusal;
 /**
  * Write a note on a case of a failed payment, or log a personal contact with the payer (docs/design.md
  * PAY-26): an admin presses it on the case's page or a row of the payments board. A note that records a
- * contact is the case's last contact, so the case leaves the queue of payments to recover and its next
+ * contact is the case's last contact, so the case leaves the list of payments to recover and its next
  * step moves on. A note may be written on a case at any time, open or over. The admin who writes it is
  * named on it, or the integration key given the permission that writes it (API-22). A repeat under the
  * same `Idempotency-Key` writes nothing more. Until the migration that keeps the key has run, a key is

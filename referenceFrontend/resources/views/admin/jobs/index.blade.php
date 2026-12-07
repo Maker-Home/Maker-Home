@@ -1,23 +1,23 @@
 {{--
-    The schedule of tasks (App\Http\Controllers\Admin\Jobs\ListScheduledJobs): every built-in task and
-    every task a person scheduled, each by its name in words, when it runs in words (a built-in task's as
-    it is declared, a scheduled task's by its schedule), its options where it has any, and its last run and last success. A task a person scheduled is deleted from the schedule
+    The schedule of jobs (App\Http\Controllers\Admin\Jobs\ListScheduledJobs): every built-in job and
+    every job a person scheduled, each by its name in words, when it runs in words (a built-in job's as
+    it is declared, a scheduled job's by its schedule), its options where it has any, and its last run and last success. A job a person scheduled is deleted from the schedule
     behind an "are you sure" that names it, drawn disabled, with the kit's sentence, where the person
     may not delete it. On a phone each row is a block.
 
     Delete acts in place (public/assets/parts.js): it carries the schedule's page and redraws the schedule
     (ListScheduledJobs::LIST). What it left is said by the page's notice (<x-notices>); its refusal is drawn beside the
-    task's Delete ($rowRefusal, for $refusedFor), or by the page's notice where the task is not on this
+    job's Delete ($rowRefusal, for $refusedFor), or by the page's notice where the job is not on this
     page.
 --}}
 @use('App\Http\Controllers\Admin\Jobs\ListScheduledJobs')
-<x-layouts.admin title="Scheduled tasks">
+<x-layouts.admin title="Scheduled jobs">
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header part="tabHead" title="Scheduled tasks">
+    <x-page-header part="tabHead" title="Scheduled jobs">
         <x-slot:actions>
-            <x-button variant="primary" :href="route('admin.jobs.schedulable')">Schedule a task</x-button>
+            <x-button variant="primary" :href="route('admin.jobs.schedulable')">Schedule a job</x-button>
         </x-slot:actions>
     </x-page-header>
     @include('admin.jobs.tabs')
@@ -29,7 +29,7 @@
             @elseif ($jobs === [])
                 <x-empty testid="emptySchedule">Nothing is scheduled.</x-empty>
             @else
-                <x-table label="The schedule" :headings="['Task', 'Schedule', 'Options', 'Last run', 'Last succeeded', 'Actions']" actions>
+                <x-table label="The schedule" :headings="['Job', 'Schedule', 'Options', 'Last run', 'Last succeeded', 'Actions']" actions>
                     @foreach ($jobs as $job)
                         @php($jobName = trim(view('admin.jobs.name', ['jobKey' => $job->job])->render()))
                         <tr data-testid="scheduledJob" data-job="{{ $job->job }}">

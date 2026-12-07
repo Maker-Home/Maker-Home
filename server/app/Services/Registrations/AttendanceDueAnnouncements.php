@@ -25,7 +25,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * the event and is written in the transaction that announces the hook, so a run tried again, two runs at
  * once and a run by hand announce each event once. A run reads the events due now that have no claim, so
  * one after days of not running announces every event that came due meanwhile, and none twice. Whether
- * attendance is due is never read from the claims: the queue works it out each time ({@see AttendanceDue}).
+ * attendance is due is never read from the claims: the task list works it out each time ({@see AttendanceDue}).
  */
 final readonly class AttendanceDueAnnouncements
 {
@@ -76,7 +76,7 @@ final readonly class AttendanceDueAnnouncements
     }
 
     /**
-     * Pass over an event, so its attendance is never due, told of or in the queue, as the events that had
+     * Pass over an event, so its attendance is never due, told of or on the list, as the events that had
      * ended when attendance was first chased were passed over: for an event an import brought that had ended
      * before the run that first brought it (MIG-23), whose attendance nobody here took. It is written in the
      * caller's transaction and announces nothing. An event with a claim already, passed over or told of,

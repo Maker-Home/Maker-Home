@@ -127,7 +127,7 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
         $this->send($this->refundReport('I-SUB-HELD', 'PAY-HELD', 'REFUND-HELD', 2500));
 
         $this->assertNotNull($this->stored(HeldPayment::class)->whereKey($held->id)->sole()->given_back_at);
-        $this->assertNull($this->unmatchedItem($held->public_id), 'It leaves the queue of unmatched payments.');
+        $this->assertNull($this->unmatchedItem($held->public_id), 'It leaves the list of unmatched payments.');
         $this->assertSame(0, $this->stored(Refund::class)->where('reference', 'like', 'subscriptionRefund:%:PAY-HELD:%')->count());
     }
 

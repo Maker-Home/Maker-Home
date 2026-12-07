@@ -12,8 +12,8 @@ use App\Contracts\People\Suspensions;
 use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Enums\BillingSwitch\SourceRollWriteOutcome;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Memberships\MembershipBiller;
@@ -34,9 +34,9 @@ use App\Support\ActedBy;
 use App\Support\Imports\ImportFields;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewPlan;
-use App\Support\Queues\QueueDeclarations;
-use App\Support\Queues\SourceRollWriteFacts;
 use App\Support\Refusal;
+use App\Support\Tasks\SourceRollWriteFacts;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
@@ -48,9 +48,9 @@ use Tests\Support\Settings\HeldByAnotherRunLock;
 
 /**
  * The hourly write of the import source's roll in production (docs/design.md MIG-42, MIG-29, QUE-2),
- * through the registry and the guard to the fake source, with the clock stopped: each item of the queue
+ * through the registry and the guard to the fake source, with the clock stopped: each item of the task list
  * Out of step with the source is written as the roll says, its person linked where they had no link and
- * refreshed at once, and it leaves the queue; what is left for the membership role is not written; a
+ * refreshed at once, and it leaves the task list; what is left for the membership role is not written; a
  * refused write is the plugin's fault and the next is written; a source that cannot be reached, or has no
  * key to write, stops the hour and says so once; a run of the source at work stops the job; while
  * writing is off nothing is sent and each item says what would be written; a person linked to two
@@ -69,7 +69,7 @@ final class WriteSourceRollTest extends SourceRollWritesTestCase
         $this->writing(true);
     }
 
-    public function test_an_item_of_each_wanted_is_written_linked_refreshed_and_gone_from_the_queue(): void
+    public function test_an_item_of_each_wanted_is_written_linked_refreshed_and_gone_from_the_task_list(): void
     {
         $today = $this->billingToday();
         [$lapsedThere, $inForce] = $this->switched(MembershipTermDays::after($today, 10));
@@ -107,7 +107,7 @@ final class WriteSourceRollTest extends SourceRollWritesTestCase
         $this->assertCount(3, $this->fake()->writes(), 'A second run finds nothing out of step and writes nothing.');
     }
 
-    public function test_a_household_member_who_does_not_pay_a_person_with_no_address_or_link_and_a_plan_with_no_one_level_are_left_in_the_queue(): void
+    public function test_a_household_member_who_does_not_pay_a_person_with_no_address_or_link_and_a_plan_with_no_one_level_are_left_in_the_task_list(): void
     {
         $today = $this->billingToday();
         ['household' => $household, 'payer' => $payer, 'adult' => $adult] = $this->people->household();
@@ -221,14 +221,14 @@ final class WriteSourceRollTest extends SourceRollWritesTestCase
         $this->assertSame([SourceRollWriteOutcome::WouldWrite, SourceRollWanted::InForce, MembershipTermDays::after($today, 10)], [$last->outcome, $last->wanted, $last->paidThrough]);
         $this->assertSame(1, $this->keptRowsOf($person), 'Kept once, not every hour.');
         [$worker, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
-        [, $manager] = $this->signedIn([Permission::SystemQueueEdit, Permission::SystemQueueView]);
+        [, $manager] = $this->signedIn([Permission::SystemTaskListEdit, Permission::SystemTaskListView]);
         $role = $this->stored(Role::class)->whereKey($this->stored(RoleGrant::class)->where('person_id', $worker->id)->sole()->role_id)->sole();
-        $this->callOperationFromRead('PATCH', '/api/v1/queues/'.QueueKey::SourceOutOfStep->value, ['roleIds' => [$role->public_id]], $manager)->assertStatus(200);
-        $listed = $this->callOperation('GET', '/api/v1/queues/'.QueueKey::SourceOutOfStep->value.'/items?limit=200', headers: $as);
+        $this->callOperationFromRead('PATCH', '/api/v1/taskLists/'.TaskListKey::SourceOutOfStep->value, ['roleIds' => [$role->public_id]], $manager)->assertStatus(200);
+        $listed = $this->callOperation('GET', '/api/v1/taskLists/'.TaskListKey::SourceOutOfStep->value.'/tasks?limit=200', headers: $as);
         $listed->assertStatus(200);
         $this->assertAnswersAsDeclared($listed);
         $mine = array_values(array_filter((array) $listed->json('items'), static fn (mixed $item): bool => is_array($item) && $item['id'] === $person->public_id));
-        $this->assertSame(['outcome' => 'wouldWrite', 'wanted' => 'inForce', 'paidThrough' => MembershipTermDays::after($today, 10), 'detail' => null], ApiTestCase::withoutTags(array_diff_key($mine[0]['sourceRoll']['lastWrite'] ?? [], ['at' => true])), 'The queue\'s page is given it.');
+        $this->assertSame(['outcome' => 'wouldWrite', 'wanted' => 'inForce', 'paidThrough' => MembershipTermDays::after($today, 10), 'detail' => null], ApiTestCase::withoutTags(array_diff_key($mine[0]['sourceRoll']['lastWrite'] ?? [], ['at' => true])), 'The task list\'s page is given it.');
     }
 
     public function test_a_person_linked_to_two_records_at_the_source_is_left_and_nothing_is_written(): void
@@ -293,11 +293,11 @@ final class WriteSourceRollTest extends SourceRollWritesTestCase
     /**
      * What the job last did for a person, as their item says it.
      *
-     * @param  Person  $person  The person, in the queue.
+     * @param  Person  $person  The person, in the task list.
      */
     private function lastWriteOf(Person $person): SourceRollWriteFacts
     {
-        $declared = $this->app->make(QueueDeclarations::class)->find(QueueKey::SourceOutOfStep);
+        $declared = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SourceOutOfStep);
         $this->assertNotNull($declared);
         $last = $declared->reader()->find($person->publicId())?->sourceRoll?->lastWrite;
         $this->assertNotNull($last, 'The item says what the job last did.');

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\TeachingOffers;
 
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Jobs\TeachingOffers\AnnounceTeacherNeeded;
 use App\Jobs\TeachingOffers\SendTeacherNeededWarning;
 use App\Models\Courses\Course;
@@ -20,8 +20,8 @@ use App\Services\TeachingOffers\TeachingOffers;
 use App\Services\TeachingOffers\TeachingOfferTables;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\People\PersonMerge;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Scheduling\SchedulableJobs;
+use App\Support\Tasks\TaskListDeclarations;
 use App\Support\TeachingOffers\TeachingOfferSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\Schema;
  * `course.teacherNeeded` or `event.teacherNeeded` once when it begins and not again while it lasts,
  * however often it runs, and again once it ends and begins anew; each of the course's instructors is told
  * by that hook, with the demand as a number and nobody's name. Inside the warning days before a class with
- * no instructor, the events role is told once. The events role's queue holds such a course or class while
+ * no instructor, the events role is told once. The events role's task list holds such a course or class while
  * it needs a teacher. The admin's list of events filters on it, in the statements the list already costs.
  * A class's claim is let go once it has an instructor, so it is announced again when it loses them. While
  * the offers' migration is pending, a course is read, the job announces nothing and a merge moves nothing.
@@ -96,19 +96,19 @@ final class TeacherNeededTest extends TeachingOffersTestCase
         $this->assertFalse($this->app->make(TeacherNeededWarning::class)->send($near->public_id), 'A class given an instructor since is no warning.');
     }
 
-    public function test_the_queue_holds_a_course_and_a_class_while_each_needs_a_teacher(): void
+    public function test_the_task_list_holds_a_course_and_a_class_while_each_needs_a_teacher(): void
     {
         $course = $this->neededCourse();
         $other = $this->demandCourse();
         [$teacher] = $this->teacherOf($other);
         $class = $this->classIn($other, 48);
-        $queue = $this->app->make(QueueDeclarations::class)->find(QueueKey::NeedsTeacher);
-        $this->assertNotNull($queue);
-        $reader = $queue->reader();
+        $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::NeedsTeacher);
+        $this->assertNotNull($taskList);
+        $reader = $taskList->reader();
 
         $this->assertNotNull($reader->find($course->publicId()));
         $this->assertNotNull($reader->find($class->publicId()));
-        $this->assertSame('Events', QueueKey::NeedsTeacher->startingRole());
+        $this->assertSame('Events', TaskListKey::NeedsTeacher->startingRole());
 
         $this->classIn($course, 72);
         $this->app->make(EventInstructors::class)->set($class, [$teacher]);

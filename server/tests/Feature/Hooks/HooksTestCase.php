@@ -196,7 +196,7 @@ abstract class HooksTestCase extends ApiTestCase
         while ($this->due() > 0) {
             $this->work();
             $taken++;
-            $this->assertLessThan(100, $taken, 'The queue drains.');
+            $this->assertLessThan(100, $taken, 'The job queue drains.');
         }
 
         return $taken;

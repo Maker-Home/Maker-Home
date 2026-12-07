@@ -16,7 +16,7 @@ use App\Models\Notifications\Message;
 use App\Models\Permissions\Role;
 use App\Services\Notifications\DoNotSendList;
 use App\Services\Notifications\Receivers\SharedPlacesOfEntry;
-use App\Services\Queues\QueueSummaries;
+use App\Services\Tasks\TaskListSummaries;
 use App\Support\Api\Caller;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -84,12 +84,12 @@ final class NotificationOperationsTest extends NotificationsTestCase
         [, $as] = $this->signedIn([Permission::MessagesNotificationView]);
 
         $emailOnly = $this->callOperation('GET', '/api/v1/notifications/'.SignInPagesNotices::SIGN_IN_LINK, headers: $as);
-        $posted = $this->callOperation('GET', '/api/v1/notifications/'.QueueSummaries::NEW_ITEM_KEY, headers: $as);
+        $posted = $this->callOperation('GET', '/api/v1/notifications/'.TaskListSummaries::NEW_ITEM_KEY, headers: $as);
 
         $emailOnly->assertStatus(200)->assertJsonPath('channels', ['email'])->assertJsonPath('longVersion.channels', ['email']);
         $this->assertArrayNotHasKey('shortVersion', (array) $emailOnly->json());
         $posted->assertStatus(200)->assertJsonPath('channels', ['chatChannel'])->assertJsonPath('shortVersion.channels', ['chatChannel'])
-            ->assertJsonPath('shortVersion.body', '{queueName}: a new item is waiting. {link}');
+            ->assertJsonPath('shortVersion.body', '{taskListName}: a new task is waiting. {link}');
         $this->assertArrayNotHasKey('longVersion', (array) $posted->json());
         $this->assertAnswersAsDeclared($emailOnly);
         $this->assertAnswersAsDeclared($posted);
@@ -201,9 +201,9 @@ final class NotificationOperationsTest extends NotificationsTestCase
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sharedPlaces']]]);
         $this->callOperation('PATCH', '/api/v1/notifications/'.SignInPagesNotices::SIGN_IN_LINK, ['shortVersion' => ['body' => 'Your link: {link}']], $this->withTagOf('/api/v1/notifications/'.SignInPagesNotices::SIGN_IN_LINK, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['shortVersion']]]);
-        $this->callOperation('PATCH', '/api/v1/notifications/'.QueueSummaries::NEW_ITEM_KEY, ['longVersion' => ['subject' => 'New', 'body' => '{queueName} {link}']], $this->withTagOf('/api/v1/notifications/'.QueueSummaries::NEW_ITEM_KEY, $as))
+        $this->callOperation('PATCH', '/api/v1/notifications/'.TaskListSummaries::NEW_ITEM_KEY, ['longVersion' => ['subject' => 'New', 'body' => '{taskListName} {link}']], $this->withTagOf('/api/v1/notifications/'.TaskListSummaries::NEW_ITEM_KEY, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion']]]);
-        $this->assertSame(0, DB::table('notification_wordings')->whereIn('notification_key', ['security.roleGiven', $secret->key, SignInPagesNotices::SIGN_IN_LINK, QueueSummaries::NEW_ITEM_KEY])->count());
+        $this->assertSame(0, DB::table('notification_wordings')->whereIn('notification_key', ['security.roleGiven', $secret->key, SignInPagesNotices::SIGN_IN_LINK, TaskListSummaries::NEW_ITEM_KEY])->count());
     }
 
     public function test_a_board_notice_reworded_without_a_value_its_default_names_is_refused_in_either_version_and_one_that_keeps_them_is_taken(): void
@@ -360,12 +360,12 @@ final class NotificationOperationsTest extends NotificationsTestCase
         [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $this->tieChat($admin, $chat);
 
-        $this->callOperation('POST', '/api/v1/notifications/'.QueueSummaries::NEW_ITEM_KEY.'/sendTest', ['version' => 'short'], [...$as, 'Idempotency-Key' => 'post-test-'.bin2hex(random_bytes(8))])->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/notifications/'.TaskListSummaries::NEW_ITEM_KEY.'/sendTest', ['version' => 'short'], [...$as, 'Idempotency-Key' => 'post-test-'.bin2hex(random_bytes(8))])->assertStatus(202);
 
         $this->assertCount(1, $this->outbox->carried, 'Nothing is posted to a shared place.');
         $this->assertFalse($this->outbox->carried[0]['message']->to->isPlace());
         $this->assertNull($this->outbox->carried[0]['message']->subject);
-        $this->assertStringStartsWith('Sample queue: a new item is waiting. ', $this->outbox->carried[0]['message']->text);
+        $this->assertStringStartsWith('Sample list: a new task is waiting. ', $this->outbox->carried[0]['message']->text);
         $this->assertSame([['chatDirectMessage', 'sent']], $this->channelStates($admin));
         $this->assertTrue($this->messagesOf($admin)[0]->test);
     }
@@ -410,7 +410,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $path = '/api/v1/notifications/security.roleGiven/sendTest';
 
         $this->callOperation('POST', $path, ['version' => 'short'], $as)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
-        $this->callOperation('POST', '/api/v1/notifications/'.QueueSummaries::NEW_ITEM_KEY.'/sendTest', ['version' => 'short'], $as)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+        $this->callOperation('POST', '/api/v1/notifications/'.TaskListSummaries::NEW_ITEM_KEY.'/sendTest', ['version' => 'short'], $as)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
         DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($this->emailOf($admin), NotWorkingReason::Bounced, null));
         $this->callOperation('POST', $path, ['version' => 'long'], $as)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
         $this->callOperation('POST', '/api/v1/notifications/'.SignInPagesNotices::SIGN_IN_LINK.'/sendTest', ['version' => 'short'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['version']]]);

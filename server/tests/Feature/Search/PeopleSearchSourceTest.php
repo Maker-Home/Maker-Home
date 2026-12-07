@@ -133,7 +133,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         $this->assertSame([$person->public_id], $this->foundIn($digits, $contacts, SearchGroup::People), 'With it, in digits alone.');
     }
 
-    public function test_a_merged_person_has_no_document_once_the_queue_is_drained_and_gives_no_line_whatever_the_engine_holds(): void
+    public function test_a_merged_person_has_no_document_once_the_job_queue_is_drained_and_gives_no_line_whatever_the_engine_holds(): void
     {
         [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $word = $this->word();
@@ -152,7 +152,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         $this->assertHeldAsRebuilt(SearchGroup::People, $kept->public_id);
     }
 
-    public function test_a_phone_number_a_person_removes_is_no_longer_held_once_the_queue_is_drained(): void
+    public function test_a_phone_number_a_person_removes_is_no_longer_held_once_the_job_queue_is_drained(): void
     {
         [$person, $own] = $this->signedIn();
         $phone = '+1813555'.random_int(1000, 9999);

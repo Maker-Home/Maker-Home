@@ -17,7 +17,7 @@ use Tests\Support\InPlace;
  * Where an event is posted, on the admins' screens (docs/design.md EVT-13, EVT-38, QUE-3), with the
  * client faked: the event's form's "Post to", ticked from each place's default for the type of event or
  * from the event's listings, and the choices it sends; the event's card "Posted to", with each status,
- * what to post by hand and the marks that redraw it; the posting defaults; and the queue "Listings to
+ * what to post by hand and the marks that redraw it; the posting defaults; and the task list "Listings to
  * post".
  */
 final class EventListingsScreensTest extends EventsScreenTestCase
@@ -433,15 +433,15 @@ final class EventListingsScreensTest extends EventsScreenTestCase
     public function test_an_item_of_the_listings_to_post_says_what_is_due_and_leads_to_the_events_card(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->api->answer('GET', '/api/v1/queues/listingsToPost/items', 200, A::list([[
+        $this->api->answer('GET', '/api/v1/taskLists/listingsToPost/tasks', 200, A::list([[
             'id' => A::id('item'),
-            'etag' => '"r61219596f2b5bcb25f3efdd03af49ada"', 'queueKey' => 'listingsToPost', 'record' => ['type' => 'eventListing', 'id' => A::id('listing'), 'etag' => '"r1400656f5fb39522ad62c3341c923894"'], 'person' => null,
+            'etag' => '"r61219596f2b5bcb25f3efdd03af49ada"', 'taskListKey' => 'listingsToPost', 'record' => ['type' => 'eventListing', 'id' => A::id('listing'), 'etag' => '"r1400656f5fb39522ad62c3341c923894"'], 'person' => null,
             'since' => self::at('-1 hour'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
             'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'sourceRoll' => null, 'unitToClear' => null,
             'eventListing' => ['event' => ['id' => self::EVENT, 'etag' => '"rf815f4ffa007087c2c1dc75c4c78de70"', 'name' => 'Safety class one'], 'publisher' => ['id' => self::CALENDAR, 'etag' => '"rc3b0c58020cc63a2887cb90a629eb4f0"', 'name' => 'Sample calendar'], 'due' => 'change'],
         ]]));
 
-        $page = $this->get('/admin/queues/listingsToPost')->assertOk();
+        $page = $this->get('/admin/taskLists/listingsToPost')->assertOk();
 
         $page->assertSee('Listings to post')->assertSee('data-testid="itemEventListing">Safety class one: change at Sample calendar</span>', false);
         $page->assertSee('href="'.self::PAGE.'#'.ShowEvent::LISTINGS.'" data-testid="itemLeadsTo">A listing to post</a>', false);

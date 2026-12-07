@@ -137,7 +137,7 @@ for (const width of [1024, 1280]) {
     });
 }
 
-test('an adult found on Add guardian is added as a young person\'s guardian, and the queue lets them go', async ({ page, request }) => {
+test('an adult found on Add guardian is added as a young person\'s guardian, and the task list lets them go', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     const young = ownWord('Young');
     const adult = ownWord('Guardian');
@@ -154,8 +154,8 @@ test('an adult found on Add guardian is added as a young person\'s guardian, and
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('The guardian was added.');
     await expect(page).toHaveURL(new RegExp(`/admin/people/${minor.publicId}$`));
     await expect(page.getByTestId('guardians')).toContainText(adult);
-    await openPage(page, '/admin/queues/guardianMissing');
-    await expect(page.getByTestId('queueItem').filter({ hasText: young })).toHaveCount(0);
+    await openPage(page, '/admin/taskLists/guardianMissing');
+    await expect(page.getByTestId('task').filter({ hasText: young })).toHaveCount(0);
 });
 
 test('two lookalikes are merged from Merge records', async ({ page, request }) => {

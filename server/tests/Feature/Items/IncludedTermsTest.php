@@ -13,7 +13,7 @@ use App\Enums\Memberships\PlanTerm;
 use App\Models\Items\RecurringItem;
 use App\Models\Memberships\MembershipPlanChange;
 use App\Models\Memberships\Plan;
-use App\Services\Items\ExpiredItemsQueue;
+use App\Services\Items\ExpiredItemsTaskList;
 use App\Services\Items\RecurringItemDues;
 use App\Services\Items\RecurringItemNotices;
 use App\Services\Items\RecurringItemReader;
@@ -108,7 +108,7 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
         $this->assertNotNull($this->periodsOf($coveredFirst)[1]->item_included_unit_id ?? null, 'Each member\'s own membership has its own room.');
     }
 
-    public function test_a_holding_moved_to_a_plan_without_the_row_is_not_covered_nor_billed_its_holder_is_told_once_and_it_expires_into_the_queue(): void
+    public function test_a_holding_moved_to_a_plan_without_the_row_is_not_covered_nor_billed_its_holder_is_told_once_and_it_expires_onto_the_list(): void
     {
         $plan = $this->fixture->plan();
         $smaller = $this->smallerPlan();
@@ -143,9 +143,9 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
         $this->assertSame([], $this->dueFor($member->public_id, $this->dayOf(35)));
         $this->assertFalse($notices->send(RecurringItemNotices::NO_LONGER_INCLUDED, $holding->public_id), 'Expired, the reason no longer holds.');
         $this->assertSame(RecurringItemState::Expired, $this->app->make(RecurringItemReader::class)->view($holding)->stateOn($this->dayOf(35)));
-        $this->assertNull($this->app->make(ExpiredItemsQueue::class)->find($holding->publicId()), 'Not yet past its clear-by day.');
+        $this->assertNull($this->app->make(ExpiredItemsTaskList::class)->find($holding->publicId()), 'Not yet past its clear-by day.');
         $this->onDay(66);
-        $this->assertNotNull($this->app->make(ExpiredItemsQueue::class)->find($holding->publicId()), 'Past its clear-by day, it stands in the Expired items queue.');
+        $this->assertNotNull($this->app->make(ExpiredItemsTaskList::class)->find($holding->publicId()), 'Past its clear-by day, it stands in the Expired items list.');
     }
 
     public function test_a_holder_on_the_plan_in_grace_is_told_nothing_and_is_covered_from_the_due_day_once_paid_again(): void

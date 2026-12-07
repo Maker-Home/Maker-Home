@@ -78,7 +78,7 @@ final class ReadHealthTest extends SystemTestCase
         $this->assertStringStartsWith('The scheduler has started no run since', $this->reasons()[0] ?? '');
     }
 
-    public function test_a_job_due_on_the_queue_that_no_worker_takes_for_longer_than_allowed_is_failing(): void
+    public function test_a_job_due_on_the_job_queue_that_no_worker_takes_for_longer_than_allowed_is_failing(): void
     {
         AuditTestTables::ensure();
         $this->beforeEverything();
@@ -117,7 +117,7 @@ final class ReadHealthTest extends SystemTestCase
         $this->assertStringContainsString('no worker has taken it', $this->reasons()[0] ?? '', 'A claim older than its job\'s limit is no live worker.');
     }
 
-    public function test_a_worker_killed_while_holding_a_job_stops_its_queue_once_the_queue_would_have_handed_the_job_on(): void
+    public function test_a_worker_killed_while_holding_a_job_stops_its_part_of_the_job_queue_once_the_job_queue_would_have_handed_the_job_on(): void
     {
         AuditTestTables::ensure();
         $this->beforeEverything();
@@ -131,10 +131,10 @@ final class ReadHealthTest extends SystemTestCase
         $this->tick();
 
         $this->assertEquals(['status' => 'failing'], self::withoutTags($this->callOperation('GET', '/api/v1/health')->assertStatus(200)->json()));
-        $this->assertStringContainsString('no worker has taken it', $this->reasons()[0] ?? '', 'Handed on and taken by nobody, its queue has no worker.');
+        $this->assertStringContainsString('no worker has taken it', $this->reasons()[0] ?? '', 'Handed on and taken by nobody, its part of the job queue has no worker.');
     }
 
-    public function test_a_worker_killed_while_holding_a_job_and_started_again_is_never_a_queue_with_no_worker(): void
+    public function test_a_worker_killed_while_holding_a_job_and_started_again_never_leaves_the_job_queue_with_no_worker(): void
     {
         AuditTestTables::ensure();
         $this->beforeEverything();
@@ -151,10 +151,10 @@ final class ReadHealthTest extends SystemTestCase
         $this->tick();
         $atWork = $this->callOperation('GET', '/api/v1/health')->json('status');
 
-        $this->assertSame('ok', $pastItsLimit, 'Its claim lapsed, and no worker could take the job yet: the stuck job watch\'s matter, not a queue with no worker.');
-        $this->assertNotNull($takenAgain, 'The started worker takes the job once the queue hands it on.');
+        $this->assertSame('ok', $pastItsLimit, 'Its claim lapsed, and no worker could take the job yet: the stuck job watch\'s matter, not a job queue with no worker.');
+        $this->assertNotNull($takenAgain, 'The started worker takes the job once the job queue hands it on.');
         $this->assertSame('ok', $atWork);
-        $this->assertLessThan(JobQueueItems::WORKER_TIMEOUT_SECONDS + SystemSettings::DEFAULT_HEALTH_WORKER_WAIT_SECONDS, $this->handOnSeconds(), 'The queue hands a job on before the health address would call its queue unworked.');
+        $this->assertLessThan(JobQueueItems::WORKER_TIMEOUT_SECONDS + SystemSettings::DEFAULT_HEALTH_WORKER_WAIT_SECONDS, $this->handOnSeconds(), 'The job queue hands a job on before the health address would call the job queue unworked.');
         $this->assertGreaterThan(WorkIncomingWebhooks::TIMEOUT_SECONDS + 30, $this->handOnSeconds(), 'And never while a job may still run.');
     }
 
@@ -182,7 +182,7 @@ final class ReadHealthTest extends SystemTestCase
         $this->assertSame('failing', $pastItsOwn, 'Past its own limit no worker holds it, and the run behind it waits for none.');
     }
 
-    public function test_a_killed_long_workers_claim_on_its_own_queue_is_judged_by_that_connections_hand_on_time(): void
+    public function test_a_killed_long_workers_claim_on_its_own_connection_is_judged_by_that_connections_hand_on_time(): void
     {
         AuditTestTables::ensure();
         // The other classes' runs left waiting on the long queue are not due before a day from now.
@@ -204,7 +204,7 @@ final class ReadHealthTest extends SystemTestCase
         $this->assertGreaterThan($limit + 30 + 60, $handOn);
     }
 
-    public function test_the_workers_leave_the_time_limit_of_a_job_as_queue_work_has_it(): void
+    public function test_the_workers_leave_the_time_limit_of_a_job_as_the_worker_command_has_it(): void
     {
         $commands = [
             (string) file_get_contents(base_path('../dev/workerEntrypoint.sh')),

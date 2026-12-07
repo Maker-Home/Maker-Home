@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\Queues\QueueReader;
+use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Events\EventRegistration;
-use App\Enums\Queues\QueueRecordType;
+use App\Enums\Tasks\TaskRecordType;
 use App\Jobs\Registrations\AnnounceAttendanceDue;
 use App\Models\Events\Event;
 use App\Models\People\Person;
@@ -26,12 +26,12 @@ use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
-use App\Support\Queues\QueueDeclarations;
-use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\System\SystemSettings;
+use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskListDeclarations;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +42,7 @@ use Illuminate\Support\Facades\DB;
  * however often it runs and however late, and each instructor is told by that hook, with the class's
  * title, its day and its roster's address; an event nobody teaches tells nobody. One submitted in time,
  * one canceled, a draft, one that takes no registrations here and one with no confirmed registration are
- * never due. The events role's queue holds such an event from its due moment until its attendance is
+ * never due. The events role's task list holds such an event from its due moment until its attendance is
  * submitted. The setting moves the day. The migration passes over every event already ended when it
  * runs, which is then never due, while one that ends afterwards is told of once; it is run again inside
  * a transaction the test rolls back.
@@ -128,7 +128,7 @@ final class AttendanceDueTest extends AttendanceTestCase
         }
     }
 
-    public function test_the_queue_holds_an_event_from_its_due_day_and_lets_it_go_when_its_attendance_is_submitted(): void
+    public function test_the_task_list_holds_an_event_from_its_due_day_and_lets_it_go_when_its_attendance_is_submitted(): void
     {
         $class = $this->aClass(meetings: 2);
         $this->registered($class);
@@ -140,10 +140,10 @@ final class AttendanceDueTest extends AttendanceTestCase
         $this->travelTo($due->modify('+1 minute'));
         $item = $this->item($class);
         $this->assertNotNull($item);
-        $this->assertSame(QueueRecordType::Event, $item->type);
+        $this->assertSame(TaskRecordType::Event, $item->type);
         $this->assertNull($item->person);
         $this->assertEquals($due, $item->since);
-        $this->assertSame(count($this->queue()->items()), $this->queue()->count());
+        $this->assertSame(count($this->taskList()->items()), $this->taskList()->count());
 
         $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($this->people->withSignIn())));
 
@@ -196,7 +196,7 @@ final class AttendanceDueTest extends AttendanceTestCase
         $this->assertSame([$ended->id => true], DB::table('attendance_due_announcements')->whereIn('event_id', [$ended->id, $coming->id])->pluck('passed_over', 'event_id')->all());
         $this->runAt($this->dueAt($ended)->modify('+1 minute'));
         $this->assertSame(0, $this->announcedAbout($ended), 'An event passed over is not told of.');
-        $this->assertNull($this->item($ended), 'Nor is it in the queue.');
+        $this->assertNull($this->item($ended), 'Nor is it in the list.');
         $this->runAt($this->dueAt($coming)->modify('+1 minute'));
         $this->runAt($this->dueAt($coming)->modify('+1 day'));
 
@@ -287,22 +287,22 @@ final class AttendanceDueTest extends AttendanceTestCase
     }
 
     /**
-     * The queue of attendance due, as it is declared.
+     * The task list of attendance due, as it is declared.
      */
-    private function queue(): QueueReader
+    private function taskList(): TaskListReader
     {
-        return $this->app->make(QueueDeclarations::class)->find(QueueKey::AttendanceDue)?->reader() ?? throw new \LogicException('The queue of attendance due is declared.');
+        return $this->app->make(TaskListDeclarations::class)->find(TaskListKey::AttendanceDue)?->reader() ?? throw new \LogicException('The list of attendance due is declared.');
     }
 
     /**
-     * An event's item in the queue of attendance due, as it stands now; null where it is none.
+     * An event's item in the task list of attendance due, as it stands now; null where it is none.
      *
      * @param  Event  $event  The event.
      *
      * @phpstan-impure
      */
-    private function item(Event $event): ?QueueFact
+    private function item(Event $event): ?TaskFact
     {
-        return $this->queue()->find($event->publicId());
+        return $this->taskList()->find($event->publicId());
     }
 }

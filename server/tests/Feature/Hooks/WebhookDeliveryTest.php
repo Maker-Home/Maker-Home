@@ -263,7 +263,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->announce(HookName::SecondFactorRemoved, ['personId' => $this->ids->next()->value]);
         $this->settle($subscriptionId);
 
-        $this->assertCount(QueuePayloads::TRIES, $this->calls->callsTo($this->listener), 'The queue tried it every time.');
+        $this->assertCount(QueuePayloads::TRIES, $this->calls->callsTo($this->listener), 'The job queue tried it every time.');
         $this->assertSame(1, DB::table('failed_jobs')->where('payload', 'like', '%'.(string) $this->deliveryRow($subscriptionId)?->public_id.'%')->count());
         $row = $this->deliveryRow($subscriptionId);
         $this->assertNotNull($row);
@@ -358,7 +358,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertSame('failed', $this->deliveryRow($subscriptionId)?->state);
     }
 
-    public function test_a_delivery_goes_on_the_queue_of_deliveries_and_the_fan_out_on_the_queue_of_internal_jobs(): void
+    public function test_a_delivery_goes_on_its_own_named_lane_of_the_job_queue_and_the_fan_out_on_the_internal_jobs_lane(): void
     {
         [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::RoleGranted]);
 
@@ -369,7 +369,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $row = $this->deliveryRow($subscriptionId);
         $this->assertNotNull($row);
         $job = $this->jobOfDelivery($row->public_id);
-        $this->assertNotNull($job, 'The delivery waits on the queue of deliveries.');
+        $this->assertNotNull($job, 'The delivery waits on the job queue, among the deliveries.');
         [$exit] = $this->runCommand('queue:work', ['--queue' => $this->queue, '--once' => true, '--sleep' => 0, '--tries' => 0]);
         $this->assertSame(0, $exit);
         $this->assertSame([], $this->calls->callsTo($this->listener), 'A worker of internal jobs never calls out.');

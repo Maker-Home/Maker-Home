@@ -10,7 +10,7 @@ use Psr\Clock\ClockInterface;
 /**
  * Loads the sample set of a development site, styled after the organization itself (docs/codingStandards.md,
  * Containers): the areas its events are held in, its courses and a calendar of events, its plans, its people with a year of money
- * behind them, the rest an admin keeps, and work left in every queue an admin opens, through the services as every fixture writes, as whoever the
+ * behind them, the rest an admin keeps, and work left on every task list an admin opens, through the services as every fixture writes, as whoever the
  * caller sets as acting.
  *
  * The past is built by moving the clock. It is set back to where the walk begins, and each chapter makes
@@ -62,7 +62,7 @@ final readonly class SampleSetLoader
      * @param  RecoverySamples  $recovery  The cases of the members behind on their dues.
      * @param  CertificationSamples  $certifications  The certifications and who holds them.
      * @param  DoorSamples  $doors  The doors that take the access card, and the machine shop's certification.
-     * @param  QueueSamples  $queues  The items left in the queues of work an admin opens.
+     * @param  TaskSamples  $tasks  The tasks left on the task lists an admin opens.
      * @param  ReportedPaymentSamples  $reportedPayments  The disputes and the payment held, as the development payment plugin reports them.
      * @param  MailingListSamples  $mailingLists  The mailing lists and the broadcasts, every one a draft.
      * @param  AnnouncementSamples  $announcements  The announcements on the homes, none sent anywhere else.
@@ -102,7 +102,7 @@ final readonly class SampleSetLoader
         RecoverySamples $recovery,
         CertificationSamples $certifications,
         DoorSamples $doors,
-        QueueSamples $queues,
+        TaskSamples $tasks,
         ReportedPaymentSamples $reportedPayments,
         MailingListSamples $mailingLists,
         AnnouncementSamples $announcements,
@@ -111,7 +111,7 @@ final readonly class SampleSetLoader
         MemberRecordSamples $memberRecords,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $toolSessions, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $doors, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $instructorPayments, $queues, $reportedPayments, $mailingLists, $announcements, $referrals, $closures, $memberRecords, $search];
+        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $toolSessions, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $doors, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $instructorPayments, $tasks, $reportedPayments, $mailingLists, $announcements, $referrals, $closures, $memberRecords, $search];
     }
 
     /**

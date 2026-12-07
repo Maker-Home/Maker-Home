@@ -21,7 +21,7 @@ use App\Support\Refusal;
  * channel, when it was sent and its delivery state, kept to the sources, channels, states, span of moments,
  * person and words in the recipient's name asked, each filter a condition of the list's query. It never gives
  * a message's address, and its text is given by the message's read. A post to a shared place belongs to
- * nobody, and is read on its broadcast or its queue.
+ * nobody, and is read on its broadcast or its task list.
  */
 final readonly class ListMessages
 {

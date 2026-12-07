@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Feedback\CloseFeedbackReportRequest;
 use App\Http\Requests\Feedback\ListFeedbackReportsRequest;
 use App\Http\Requests\Feedback\SendFeedbackReportRequest;
-use App\Http\Requests\Queues\ListQueueItemsRequest;
+use App\Http\Requests\Tasks\ListTasksRequest;
 use App\Models\Feedback\FeedbackReport;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,7 +28,7 @@ abstract class FeedbackTestCase extends MembershipsTestCase
     protected const array WORKING = [Permission::SystemFeedbackReportView, Permission::SystemFeedbackReportClose, Permission::SystemFeedbackReportReopen, Permission::SystemFeedbackReportDelete, Permission::MembersPersonView];
 
     /** The form requests the operations called here bind, forgotten after each call. */
-    private const array FORM_REQUESTS = [SendFeedbackReportRequest::class, ListFeedbackReportsRequest::class, CloseFeedbackReportRequest::class, ListQueueItemsRequest::class];
+    private const array FORM_REQUESTS = [SendFeedbackReportRequest::class, ListFeedbackReportsRequest::class, CloseFeedbackReportRequest::class, ListTasksRequest::class];
 
     #[\Override]
     protected function setUp(): void

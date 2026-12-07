@@ -44,7 +44,7 @@ use Psr\Log\LoggerInterface;
  * calls do not lengthen the count. Each call past a number is a security event of a type of its own,
  * counted against the key's public id. The first in a window writes one error line for the key, which
  * alerts, and the rest of that window a warning, so a stranger past the number cannot fill the faults
- * queue (SEC-28, R266). A call refused is answered `overLimit` with the seconds to wait. The numbers are
+ * list (SEC-28, R266). A call refused is answered `overLimit` with the seconds to wait. The numbers are
  * settings ({@see KeyAttemptSettings}). It keeps no state and is not a
  * singleton.
  */

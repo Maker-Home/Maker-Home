@@ -18,7 +18,7 @@ use App\Enums\Integrations\PluginFaultType;
 use App\Enums\Pricing\PriceDenialReason;
 use App\Services\Integrations\PluginFaults;
 use App\Services\Integrations\PluginGuard;
-use App\Services\Queues\Facts\SystemFaults;
+use App\Services\Tasks\Facts\SystemFaults;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\PluginManifest;
@@ -38,7 +38,7 @@ use Psr\Log\LoggerInterface;
  * charge whose price a rule could not work out is never made.
  *
  * A rule that throws is a fault that stops charges, so it is logged at error, which alerts and reaches the
- * system faults queue (INT-10, LOG-5), with the rule's name and the class of what it threw and never its
+ * system faults task list (INT-10, LOG-5), with the rule's name and the class of what it threw and never its
  * message: a query's message carries its statement with the values bound in, and an outside call's its
  * address and body (LOG-3).
  *
@@ -368,7 +368,7 @@ final readonly class RuleCalls
     /**
      * The failure of a plugin's access rule, logged at error by its plugin's name and the class of what it
      * threw, never its message. The line names the fault it reports where one is kept, and an unfit plugin's
-     * report where its plugin does not fit, so the system faults queue shows the failure once, as that.
+     * report where its plugin does not fit, so the system faults task list shows the failure once, as that.
      *
      * @param  InstalledPlugin  $plugin  The plugin whose rule failed.
      * @param  ?string  $thrown  The class of what it threw; null where it threw nothing.

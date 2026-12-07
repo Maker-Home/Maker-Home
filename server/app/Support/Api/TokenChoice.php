@@ -21,7 +21,7 @@ use App\Support\Refusal;
  * A token is narrowed when every scope it carries is an entry of the choice ({@see TokenScope::isChoice()}).
  * What it reaches follows from what an operation declares and nothing else: the area of its permission, and
  * whether it changes (any method but GET) or only reads. A changing entry includes its area's reading. A
- * permission that only a role or a certification gives (no relationship gives it but `queueRole`,
+ * permission that only a role or a certification gives (no relationship gives it but `taskListRole`,
  * `agreementManager` or `certificationSteward`, and it is not held in good standing) also asks for the entry of
  * the person's admin work. Every other credential is not narrowed: a
  * token of everything is its person whole, a link's token and a hand-over's are held to the scopes an
@@ -205,7 +205,7 @@ final readonly class TokenChoice
 
     /**
      * Whether only a person's roles or certifications give a permission to a person who has no students: no
-     * relationship gives it but `queueRole`, `agreementManager` and `certificationSteward`, which only a role or a
+     * relationship gives it but `taskListRole`, `agreementManager` and `certificationSteward`, which only a role or a
      * certification held gives, and `student`, which only an instructor holds, and nobody holds it by being in good
      * standing. A resource's keys are read together: an every-record key is read with the people its mine twin is
      * built in for, which are the people the operations of the resource name (one key, one set of holders).
@@ -217,13 +217,13 @@ final readonly class TokenChoice
         $mine = $permission->isMine() ? $permission : $permission->mine();
 
         return ! $permission->heldInGoodStanding() && ! ($mine?->builtInForHolder(BuiltInHolder::GoodStanding->value) ?? false)
-            && array_filter(self::builtInRelationshipsOf($permission), static fn (Relationship $relationship): bool => ! in_array($relationship, [Relationship::QueueRole, Relationship::AgreementManager, Relationship::CertificationSteward, Relationship::Student], true)) === [];
+            && array_filter(self::builtInRelationshipsOf($permission), static fn (Relationship $relationship): bool => ! in_array($relationship, [Relationship::TaskListRole, Relationship::AgreementManager, Relationship::CertificationSteward, Relationship::Student], true)) === [];
     }
 
     /**
      * Whether an operation asks the admin work of a narrowed token beside its area, read from what it declares: it does
      * unless it is built in for a member in good standing, for any person signed in, or for a relationship other than
-     * `queueRole`, `agreementManager`, `certificationSteward` and `student`, which only a role, a certification or an
+     * `taskListRole`, `agreementManager`, `certificationSteward` and `student`, which only a role, a certification or an
      * instructor's work gives (docs/design.md section 6). An operation that asks an every-record key alone asks it,
      * whoever another operation of its resource is built in for.
      *
@@ -234,7 +234,7 @@ final readonly class TokenChoice
         if ($declared->heldInGoodStanding) {
             return false;
         }
-        $byRole = [Relationship::QueueRole->value, Relationship::AgreementManager->value, Relationship::CertificationSteward->value, Relationship::Student->value];
+        $byRole = [Relationship::TaskListRole->value, Relationship::AgreementManager->value, Relationship::CertificationSteward->value, Relationship::Student->value];
 
         return array_diff([...$declared->builtInFor, ...array_values($declared->builtInForEach)], $byRole) === [];
     }

@@ -13,7 +13,7 @@ use App\Support\Admin\Words;
 /**
  * What the admins' screens say of where an event is posted (docs/design.md EVT-13, EVT-38, QUE-3): the
  * event's form's "Post to", the event's card "Posted to", the press that marks a listing posted by hand,
- * the posting defaults, and an item of the queue "Listings to post". Each says what the API answered and
+ * the posting defaults, and a task of the list "Listings to post". Each says what the API answered and
  * works nothing out. A value a newer server sends that this frontend's client does not know reads as its
  * text ({@see Words}).
  */

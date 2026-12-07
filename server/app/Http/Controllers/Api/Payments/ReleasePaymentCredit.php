@@ -17,9 +17,9 @@ use App\Support\Refusal;
 
 /**
  * Release a payment kept as credit awaiting a decision, so its payer may spend it (docs/design.md PAY-41,
- * QUE-3). The treasurer's screen calls it from the item of the queue of payments with no member, where a
+ * QUE-3). The treasurer's screen calls it from the item of the list of payments with no member, where a
  * payment could not be applied as it was ordered, when the money is to stay as credit rather than go back
- * to where it came from. The payment leaves the queue, and the credit is spent at once on what the payer
+ * to where it came from. The payment leaves the list, and the credit is spent at once on what the payer
  * already owes, the invoice due first first, and what is left of it on the next invoice. A payment with nothing awaiting is answered as it stands, and nothing is written. It takes an
  * `Idempotency-Key`, so a second press is answered with the first answer (API-4).
  * An integration key given the permission releases it too, and the release names the key (API-22); until

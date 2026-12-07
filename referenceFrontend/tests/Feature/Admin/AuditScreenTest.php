@@ -262,7 +262,7 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_the_menu_offers_the_audit_trail_to_a_person_who_may_read_it(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/taskLists', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/metrics', 200, A::list([]));
 
         self::assertMenuOffers($this->get('/admin')->assertOk(), 'Audit trail');
@@ -308,7 +308,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $response = $this->get('/admin/audit')->assertOk();
 
         $response->assertSee('>Security alert</span>', false)->assertSee('The system')->assertSee('For <code>'.A::id('actor').'</code>', false);
-        $response->assertSee('By a background task')->assertDontSee('queuedJob');
+        $response->assertSee('By a background job')->assertDontSee('queuedJob');
         $response->assertSee('With an emailed link, limited to a link to pay what is overdue')->assertDontSee('payLink');
         $response->assertSee('Role given to a person')->assertDontSee('>roleGrant<', false);
         $this->assertSame(['Active Yes → No'], self::changeItems((string) $response->getContent()));

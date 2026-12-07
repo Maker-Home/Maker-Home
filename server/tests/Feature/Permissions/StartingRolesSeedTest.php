@@ -9,7 +9,7 @@ use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Permissions\RoleNeededCertification;
 use App\Models\Permissions\RolePermission;
-use App\Models\Queues\QueueRole;
+use App\Models\Tasks\TaskListRole;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\WorkingStore;
 use App\Services\Permissions\RoleHoldings;
@@ -82,7 +82,7 @@ final class StartingRolesSeedTest extends PermissionsTestCase
                 foreach ($this->stored(RoleNeededCertification::class)->get() as $need) {
                     $need->delete();
                 }
-                foreach ($this->stored(QueueRole::class)->get() as $given) {
+                foreach ($this->stored(TaskListRole::class)->get() as $given) {
                     $given->delete();
                 }
                 foreach ($this->stored(Role::class)->get() as $role) {

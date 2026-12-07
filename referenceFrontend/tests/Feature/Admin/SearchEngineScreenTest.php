@@ -131,7 +131,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
     public function test_the_menu_offers_search_to_a_person_who_may_see_it(): void
     {
         $this->signInHolding(PermissionKey::SystemSearchStateView);
-        $this->homeWithNoQueues();
+        $this->homeWithNoTaskLists();
 
         $this->get('/admin')->assertOk()->assertSee('<span class="nav-link-title">Search</span>', false);
     }

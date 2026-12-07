@@ -109,7 +109,7 @@ final class SystemRecordsSearchTest extends SearchedRecordsTestCase
         $this->assertStringNotContainsString($key->key->public_id, (string) json_encode($items));
     }
 
-    public function test_a_write_through_the_api_then_a_drained_queue_leaves_each_document_a_rebuild_would(): void
+    public function test_a_write_through_the_api_then_a_drained_job_queue_leaves_each_document_a_rebuild_would(): void
     {
         [, $admin] = $this->signedIn([...self::VIEW, Permission::SystemGlobalAdmin, Permission::SystemClientCreate, Permission::SystemClientDelete, Permission::SystemClientEdit, Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
         $word = $this->word('Purlin');

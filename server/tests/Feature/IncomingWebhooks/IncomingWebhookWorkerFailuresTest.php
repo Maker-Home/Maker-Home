@@ -203,7 +203,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $this->assertCount(IncomingWebhookWorker::MAX_CALLS_PER_JOB + 1, $this->script->processed[$plugin->name()]);
     }
 
-    public function test_the_jobs_time_limit_is_above_the_work_it_starts_and_below_the_queues_retry(): void
+    public function test_the_jobs_time_limit_is_above_the_work_it_starts_and_below_the_job_queues_retry(): void
     {
         $attributes = (new \ReflectionClass(WorkIncomingWebhooks::class))->getAttributes(Timeout::class);
         $this->assertCount(1, $attributes);

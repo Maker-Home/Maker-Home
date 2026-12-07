@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * Withdraw a request to move or cancel a class (docs/design.md EVT-11): the instructor who asked takes it
- * back while it waits, and it leaves the events role's queue. A request another instructor of the class
+ * back while it waits, and it leaves the events role's list. A request another instructor of the class
  * asked is refused exactly as one that is not there is refused them (SEC-10). The answer is the request as its read gives it, withdrawn, with
  * its new tag.
  */

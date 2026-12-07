@@ -73,10 +73,11 @@ use PhpParser\PrettyPrinter\Standard;
  *   `App\Contracts\CatalogueEntryInPath`, and no PHP interface extends it: the step that asks about a path's
  *   records passes over whatever carries it, which is right for an entry of a fixed catalogue alone.
  * - `frontendReachesServer`: nothing under `referenceFrontend/` reaches into `server/`.
- * - `oldWord`: no line holds the old word for a plugin ({@see OldWordAllowlist::WORD}), in any case,
- *   where {@see OldWordAllowlist} does not allow it: the installable folder that connects an outside
- *   system is a plugin, and the word stands only as the framework's and the libraries' own. The
- *   migrations, lock files, the documents and the sweep's own record are not read for it.
+ * - `oldWord`: no line holds an old word ({@see OldWordAllowlist::WORDS}), in any case, where
+ *   {@see OldWordAllowlist} does not allow it: the installable folder that connects an outside system is a
+ *   plugin, and what needs a person is a task on a task list; each word stands only as the framework's,
+ *   the libraries' and the job queue's own. The migrations, lock files, the documents and the sweep's own
+ *   record are not read for them, and a comment line is not read for queue.
  * - `typeWord`: no line holds the old word for a type ({@see TypeWordAllowlist::WORD}), in any case,
  *   where {@see TypeWordAllowlist} does not allow it: the word is type. The migrations, lock files, the
  *   documents, the reader and what was written under the old word on purpose are not read for it.
@@ -540,8 +541,9 @@ final class StandardsChecker
                     }
                 }
             }
-            if ($readsOldWord && OldWordAllowlist::holdsTheOldWord($line, $relative)) {
-                $findings[] = new Finding($relative, 'line '.$lineNumber, 'oldWord', 'the old word for a plugin, which is no word of this project: a plugin, the payment company or the outside system');
+            $oldWord = $readsOldWord ? OldWordAllowlist::oldWordIn($line, $relative) : null;
+            if ($oldWord !== null) {
+                $findings[] = new Finding($relative, 'line '.$lineNumber, 'oldWord', OldWordAllowlist::WORDS[$oldWord]);
             }
             if ($readsTypeWord && TypeWordAllowlist::holdsTheOldWord($line)) {
                 $findings[] = new Finding($relative, 'line '.$lineNumber, 'typeWord', 'the old word for a type, which is no word of this project: type');

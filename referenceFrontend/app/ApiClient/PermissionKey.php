@@ -487,11 +487,6 @@ enum PermissionKey: string
     case SystemPluginFaultView = 'system.pluginFault.view';
     case SystemPluginSettingEdit = 'system.pluginSetting.edit';
     case SystemPluginSettingView = 'system.pluginSetting.view';
-    case SystemQueueEdit = 'system.queue.edit';
-    case SystemQueueView = 'system.queue.view';
-    case SystemQueueItemMineEdit = 'system.queueItem.mine.edit';
-    case SystemQueueItemMineResolve = 'system.queueItem.mine.resolve';
-    case SystemQueueItemMineView = 'system.queueItem.mine.view';
     case SystemRoleMineView = 'system.role.mine.view';
     case SystemRoleView = 'system.role.view';
     case SystemScheduledJobCreate = 'system.scheduledJob.create';
@@ -506,6 +501,11 @@ enum PermissionKey: string
     case SystemSettingEdit = 'system.setting.edit';
     case SystemSettingView = 'system.setting.view';
     case SystemSignInPass = 'system.signIn.pass';
+    case SystemTaskMineEdit = 'system.task.mine.edit';
+    case SystemTaskMineResolve = 'system.task.mine.resolve';
+    case SystemTaskMineView = 'system.task.mine.view';
+    case SystemTaskListEdit = 'system.taskList.edit';
+    case SystemTaskListView = 'system.taskList.view';
     case SystemWebhookDeliveryReplay = 'system.webhookDelivery.replay';
     case SystemWebhookDeliveryView = 'system.webhookDelivery.view';
     case SystemWebhookSubscriptionCreate = 'system.webhookSubscription.create';

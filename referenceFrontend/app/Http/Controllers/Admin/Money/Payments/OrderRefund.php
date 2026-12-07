@@ -25,10 +25,10 @@ use Illuminate\Http\Request;
  * asks for the confirmation. Nothing moves here. What goes back of each line is sent only where the
  * admin typed it, and the paid-through day is sent as moving back only for a yes. An amount that cannot
  * be read is marked on its field and nothing is sent; a refusal goes back to the form in the API's
- * words, with what was typed put back. A form opened from an item of the treasurer's queue sends the
+ * words, with what was typed put back. A form opened from a task of the treasurer's list sends the
  * amount as the item's lines alone ({@see RefundOfItem}), and goes back to the form from the item. Sent
- * from the queue, as the request's Referer says, it goes on to the order's page marked as from the queue,
- * so that page goes back to the queue ({@see RefundOfItem::orderPage()}).
+ * from the list, as the request's Referer says, it goes on to the order's page marked as from the list,
+ * so that page goes back to the list ({@see RefundOfItem::orderPage()}).
  */
 final readonly class OrderRefund
 {

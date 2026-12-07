@@ -66,7 +66,7 @@ final class CurrentPersonTest extends TestCase
     public function test_only_a_permission_beyond_what_standing_gives_counts_as_one_a_role_gives(): void
     {
         $member = $this->holding([PermissionKey::MembersReferralCodeMineEdit->value]);
-        $admin = $this->holding([PermissionKey::MembersReferralCodeMineEdit->value, PermissionKey::SystemQueueView->value]);
+        $admin = $this->holding([PermissionKey::MembersReferralCodeMineEdit->value, PermissionKey::SystemTaskListView->value]);
         $nobody = $this->holding([]);
 
         $this->assertFalse($member->holdsRolePermission(), 'Changing one\'s own referral code is held by standing alone.');

@@ -38,7 +38,7 @@ final class PathCensus
         '/lineTypes/*/taxClass' => ['PUT'],
         '/agreementSignatures/*/scan' => ['PUT'],
         '/purchases/*/discountCode' => ['PUT', 'DELETE'],
-        '/queues/*/items/*/assignee' => ['PUT', 'DELETE'],
+        '/taskLists/*/tasks/*/assignee' => ['PUT', 'DELETE'],
         '/purchases/*/donation' => ['PUT', 'DELETE'],
         '/addressSubscriptions' => ['PUT'],
         // Switched off with the website directory's routes (routes/api/personProfile.php).
@@ -89,7 +89,7 @@ final class PathCensus
      */
     public const array CREATES_READ_ELSEWHERE = [
         'startMembershipPurchase' => ['path' => '/plans/{planId}/purchases', 'reason' => 'It makes a purchase, read at /purchases.'],
-        'addQueueItemNote' => ['path' => '/queues/{queueKey}/items/{queueItemId}/notes', 'reason' => 'It makes a note of the queue item, read with the item.'],
+        'addTaskNote' => ['path' => '/taskLists/{taskListKey}/tasks/{taskId}/notes', 'reason' => 'It makes a note of the task, read with the task.'],
         'beginPhoneConfirmation' => ['path' => '/people/{personId}/phoneConfirmations', 'reason' => 'It makes a phone confirmation, answered at its /answer.'],
         'receiveIncomingWebhook' => ['path' => '/plugins/{pluginId}/incomingWebhooks', 'reason' => 'It makes a stored incoming webhook, read at /incomingWebhooks.'],
         'addTaxRate' => ['path' => '/taxClasses/{taxClassKey}/taxes', 'reason' => 'It makes a rate of its tax class, read with the tax table.'],
@@ -138,12 +138,12 @@ final class PathCensus
     public const array PART_OF = [
         'addDisputeNote' => PartType::Note,
         'addItemPicture' => PartType::Picture,
-        'addQueueItemNote' => PartType::Note,
+        'addTaskNote' => PartType::Note,
         'addRecoveryCaseNote' => PartType::Note,
         'addTaxRate' => PartType::Fact,
         'clearHardwareLocation' => PartType::Fact,
         'clearIntegrationKeyAllowedNetworks' => PartType::Fact,
-        'clearQueueItemAssignee' => PartType::Fact,
+        'clearTaskAssignee' => PartType::Fact,
         'clearRegistrationCompletion' => PartType::Fact,
         'clearRegistrationNoShow' => PartType::Fact,
         'removeCoursePicture' => PartType::Picture,
@@ -151,6 +151,6 @@ final class PathCensus
         'removeEventPicture' => PartType::Picture,
         'removeItemPicture' => PartType::Picture,
         'removePersonPhoto' => PartType::Picture,
-        'setQueueItemAssignee' => PartType::Fact,
+        'setTaskAssignee' => PartType::Fact,
     ];
 }

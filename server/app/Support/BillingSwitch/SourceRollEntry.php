@@ -6,7 +6,7 @@ namespace App\Support\BillingSwitch;
 
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
-use App\Support\Queues\SourceRollFacts;
+use App\Support\Tasks\SourceRollFacts;
 
 /**
  * Where one person a membership this system bills covers stands against the import source's roll now

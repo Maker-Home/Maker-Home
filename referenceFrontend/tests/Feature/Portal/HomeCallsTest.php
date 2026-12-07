@@ -15,7 +15,7 @@ use Tests\Support\CalendarAnswers as C;
  * of who is calling goes first, alone; then two rounds sent together, the first with the payment
  * problem's cases the shell asks for every page of the portal, the second asking what needs the first's
  * answers; then what is read in turn as the page is drawn. The card Yours takes the person's next
- * two from the calendar's own answer where that answer holds them, and the Admin card asks for no queue
+ * two from the calendar's own answer where that answer holds them, and the Admin card asks for no task list
  * where the server could only answer that the second factor is needed. The calendar's list draws the
  * times areas are taken by private events, as its month and week do (EVT-26), so the second round asks
  * listAreaBusyTimes beside the events it draws them among. A change that adds a call to the home, or

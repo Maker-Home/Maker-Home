@@ -175,17 +175,17 @@ final class KitTest extends TestCase
 
     public function test_a_tile_names_what_it_counts_before_the_figure_as_one_link(): void
     {
-        $view = $this->blade('<x-tiles label="Your queues"><x-tile href="/admin/queues/a" label="System faults" figure="18" attention testid="queue-systemFaults" /><x-tile href="/admin/queues/b" label="Gone quiet" figure="0" /></x-tiles>');
+        $view = $this->blade('<x-tiles label="Your lists"><x-tile href="/admin/taskLists/a" label="System faults" figure="18" attention testid="taskList-systemFaults" /><x-tile href="/admin/taskLists/b" label="Gone quiet" figure="0" /></x-tiles>');
 
         $html = (string) $view;
-        $this->assertStringContainsString('<ul class="mh-tiles" aria-label="Your queues">', $html);
-        $this->assertMatchesRegularExpression('#data-testid="queue-systemFaults"\s*>\s*<a class="mh-tile mh-tile--attention" href="/admin/queues/a">\s*<span class="mh-tile__label">System faults</span>\s*<span class="mh-tile__figure" data-testid="count">18</span>#', $html);
-        $this->assertMatchesRegularExpression('#<a class="mh-tile" href="/admin/queues/b">#', $html);
+        $this->assertStringContainsString('<ul class="mh-tiles" aria-label="Your lists">', $html);
+        $this->assertMatchesRegularExpression('#data-testid="taskList-systemFaults"\s*>\s*<a class="mh-tile mh-tile--attention" href="/admin/taskLists/a">\s*<span class="mh-tile__label">System faults</span>\s*<span class="mh-tile__figure" data-testid="count">18</span>#', $html);
+        $this->assertMatchesRegularExpression('#<a class="mh-tile" href="/admin/taskLists/b">#', $html);
     }
 
     public function test_a_tile_may_carry_a_second_line_and_one_with_nowhere_to_lead_is_no_link(): void
     {
-        $html = (string) $this->blade('<x-tiles label="Needs Attention"><x-tile href="/admin/queues/a" label="Payments failed" figure="3" note="The oldest is from 6 days ago" attention testid="need-a" /><x-tile label="Later queue" figure="1" testid="need-b" /></x-tiles>');
+        $html = (string) $this->blade('<x-tiles label="Needs Attention"><x-tile href="/admin/taskLists/a" label="Payments failed" figure="3" note="The oldest is from 6 days ago" attention testid="need-a" /><x-tile label="Later list" figure="1" testid="need-b" /></x-tiles>');
 
         $this->assertMatchesRegularExpression('#<span class="mh-tile__figure" data-testid="count">3</span>\s*<span class="small text-secondary" data-testid="note">The oldest is from 6 days ago</span>\s*</a>#', $html);
         $this->assertMatchesRegularExpression('#data-testid="need-b"\s*>\s*<div class="mh-tile">#', $html);

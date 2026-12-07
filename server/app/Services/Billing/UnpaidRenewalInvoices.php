@@ -37,7 +37,7 @@ use Psr\Log\LoggerInterface;
  * payer, and nothing is charged. Where its term's line still owes something on the day after the
  * invoice's due day, a case of a failed payment opens for it under the cause `invoiceNotPaid`, which names
  * no charge and is never retried, so that the member is followed up like any other: the sequence with the
- * case's link, the queue and the payments board, the final notice and what comes after a lapse.
+ * case's link, the task list and the payments board, the final notice and what comes after a lapse.
  *
  * A line is followed up once: one that a case has ever held, open or closed, opens none again, and a
  * thing has one open case, so a second term not paid joins the case already open. A line a renewal's
@@ -45,7 +45,7 @@ use Psr\Log\LoggerInterface;
  * charge that succeeded and whose payment paid nothing of the line, as where its handler threw (PAY-24),
  * once nothing of that payment's credit awaits a decision any more (the refund made at once took it, or
  * the treasurer refunded or released it): that term is followed up here the same way, whatever way its
- * membership renews. While the credit awaits, the refund under way or the treasurer's queue follows it. Nor is one a
+ * membership renews. While the credit awaits, the refund under way or the treasurer's list follows it. Nor is one a
  * charge on its way pays, one whose term has ended ({@see EndedTerms}), or one of an invoice an import
  * brought. The case is recovered when the invoice is paid by any means, and has ended when the term ends
  * unpaid, as any case is. Nothing here charges anything or asks anything of a payment company.

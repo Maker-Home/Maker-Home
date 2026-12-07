@@ -8,8 +8,8 @@ use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentReportType;
 use App\Enums\Integrations\PluginState;
@@ -17,8 +17,8 @@ use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsMethodEnd;
-use App\Enums\Queues\QueueRecordType;
 use App\Enums\Registrations\RefundNotMadeCause;
+use App\Enums\Tasks\TaskRecordType;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
@@ -42,7 +42,7 @@ use App\Services\PaymentReports\RefundOrders;
 use App\Services\PaymentReports\RefundWorker;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Registrations\RefundsNotMade;
-use App\Services\Registrations\RefundsNotMadeQueue;
+use App\Services\Registrations\RefundsNotMadeTaskList;
 use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\RegistrationReader;
@@ -55,9 +55,9 @@ use App\Support\Ledger\NewPayment;
 use App\Support\Memberships\Money;
 use App\Support\Payments\PaymentsSettings;
 use App\Support\PublicId;
-use App\Support\Queues\QueueDeclarations;
-use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
+use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskListDeclarations;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -72,14 +72,14 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
  * A refund the system cannot make waits for the treasurer (docs/design.md EVT-8, PAY-10, PAY-11, QUE-2,
  * QUE-3, P6): an event's cancel cancels each registration whatever becomes of its refund, and the money
  * stays on the paid line, worked out each time and never stored. A payment of such a line with something
- * left to give back is an item of the treasurer's queue of payments with no member, with what is owed back
+ * left to give back is an item of the treasurer's task list of payments with no member, with what is owed back
  * and why: a refund failed, a payment made outside this site, or a refund the payment company could not be
  * asked for. A dispute open keeps it out until the dispute closes: won brings it in, lost empties it. A
  * refund under way, a refund on the ledger, a refund recorded outside and a void each take it out. An
- * imported payment is never listed, and a payment the queue lists already as credit awaiting a decision is
+ * imported payment is never listed, and a payment the task list lists already as credit awaiting a decision is
  * listed once. The member reads what is owed back on the registration, and is told it in words. An admin's
  * own cancel still refuses where the refund is refused. Payments, so each protection has its test; the
- * clock stands still. What is owed back of many registrations, and a page of the queue with the home's
+ * clock stands still. What is owed back of many registrations, and a page of the task list with the home's
  * count, are read in the same statements however many there are; making thirty paid registrations takes
  * seconds, so those two tests are in the group `slow`.
  */
@@ -131,7 +131,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->assertSame(RefundNotMadeCause::RefundRefused, $item->refundNotMade?->cause);
         $this->assertSame(self::PRICE, $item->refundNotMade->owed->amount);
         $this->assertSame([$won->public_id], array_map(static fn (PublicId $id): string => $id->value, $item->refundNotMade->registrationIds));
-        $this->assertSame(QueueRecordType::Payment, $item->type);
+        $this->assertSame(TaskRecordType::Payment, $item->type);
         $this->assertNull($this->unmade($this->paymentOf($lost)), 'A dispute lost gave it back.');
     }
 
@@ -280,7 +280,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
             });
 
             $this->assertNull($this->unmade($awaitingPayment), 'This reader leaves it to the one of credit awaiting a decision.');
-            $listed = array_filter($this->queue(), static fn (QueueFact $fact): bool => $fact->recordId->value === $awaitingPayment->public_id);
+            $listed = array_filter($this->taskList(), static fn (TaskFact $fact): bool => $fact->recordId->value === $awaitingPayment->public_id);
             $this->assertCount(1, $listed, 'Listed once.');
         } finally {
             DB::rollBack();
@@ -327,7 +327,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
             });
 
             $this->assertNotNull($this->unmade($payment), 'Its credit held whole by a refund under way, it is no longer the other reader\'s, so this one lists it.');
-            $listed = array_filter($this->queue(), static fn (QueueFact $fact): bool => $fact->recordId->value === $payment->public_id);
+            $listed = array_filter($this->taskList(), static fn (TaskFact $fact): bool => $fact->recordId->value === $payment->public_id);
             $this->assertCount(1, $listed, 'Listed once.');
         } finally {
             DB::rollBack();
@@ -361,8 +361,8 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     {
         $treasurer = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         $noMoney = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        [, $manager] = $this->signedIn([Permission::SystemQueueEdit, Permission::SystemQueueView, Permission::SystemRoleView]);
-        $this->callOperationFromRead('PATCH', '/api/v1/queues/'.QueueKey::PaymentsWithNoMember->value, ['roleIds' => [$this->roleOf($treasurer[0])->public_id, $this->roleOf($noMoney[0])->public_id]], $manager)->assertStatus(200);
+        [, $manager] = $this->signedIn([Permission::SystemTaskListEdit, Permission::SystemTaskListView, Permission::SystemRoleView]);
+        $this->callOperationFromRead('PATCH', '/api/v1/taskLists/'.TaskListKey::PaymentsWithNoMember->value, ['roleIds' => [$this->roleOf($treasurer[0])->public_id, $this->roleOf($noMoney[0])->public_id]], $manager)->assertStatus(200);
         $counts = [$this->countFor($treasurer[1]), $this->countFor($noMoney[1])];
         $event = $this->membersClass(price: self::PRICE);
         [$registration, $person] = $this->paidMember($event);
@@ -578,11 +578,11 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     }
 
     #[Group('slow')]
-    public function test_a_page_of_the_queue_and_the_homes_count_cost_the_same_however_many_refunds_were_not_made(): void
+    public function test_a_page_of_the_task_list_and_the_homes_count_cost_the_same_however_many_refunds_were_not_made(): void
     {
         $treasurer = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
-        [, $manager] = $this->signedIn([Permission::SystemQueueEdit, Permission::SystemQueueView, Permission::SystemRoleView]);
-        $this->callOperationFromRead('PATCH', '/api/v1/queues/'.QueueKey::PaymentsWithNoMember->value, ['roleIds' => [$this->roleOf($treasurer[0])->public_id]], $manager)->assertStatus(200);
+        [, $manager] = $this->signedIn([Permission::SystemTaskListEdit, Permission::SystemTaskListView, Permission::SystemRoleView]);
+        $this->callOperationFromRead('PATCH', '/api/v1/taskLists/'.TaskListKey::PaymentsWithNoMember->value, ['roleIds' => [$this->roleOf($treasurer[0])->public_id]], $manager)->assertStatus(200);
         $first = $this->membersClass(seats: 10, price: self::PRICE);
         $second = $this->membersClass(seats: 10, price: self::PRICE);
         foreach (range(1, 2) as $each) {
@@ -594,8 +594,8 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->switchOff();
         $this->forgetCancels();
         $read = function () use ($treasurer): void {
-            $this->callOperation('GET', '/api/v1/queues/'.QueueKey::PaymentsWithNoMember->value.'/items?limit=1', headers: $treasurer[1])->assertStatus(200);
-            $this->callOperation('GET', '/api/v1/queues', headers: $treasurer[1])->assertStatus(200);
+            $this->callOperation('GET', '/api/v1/taskLists/'.TaskListKey::PaymentsWithNoMember->value.'/tasks?limit=1', headers: $treasurer[1])->assertStatus(200);
+            $this->callOperation('GET', '/api/v1/taskLists', headers: $treasurer[1])->assertStatus(200);
         };
         $this->cancelEvent($first);
         // The first read stamps the treasurer's role as used, at most once an hour; it is not what is measured.
@@ -606,7 +606,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->cancelEvent($second);
         $many = $this->queriesOf($read);
 
-        $this->assertSame($count + 6, $this->countFor($treasurer[1]), 'The queue holds the refunds not made.');
+        $this->assertSame($count + 6, $this->countFor($treasurer[1]), 'The task list holds the refunds not made.');
         $this->assertSame(count($few), count($many), 'A page of one item and the home read no more with more refunds not made.');
     }
 
@@ -739,26 +739,26 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     }
 
     /**
-     * The item of a payment whose refund was not made, as the queue's reader finds it; null for none.
+     * The item of a payment whose refund was not made, as the task list's reader finds it; null for none.
      *
      * @param  Payment  $payment  The payment.
      */
-    private function unmade(Payment $payment): ?QueueFact
+    private function unmade(Payment $payment): ?TaskFact
     {
-        return $this->app->make(RefundsNotMadeQueue::class)->find($payment->publicId());
+        return $this->app->make(RefundsNotMadeTaskList::class)->find($payment->publicId());
     }
 
     /**
-     * Every item of the treasurer's queue of payments with no member, from every reader.
+     * Every item of the treasurer's task list of payments with no member, from every reader.
      *
-     * @return list<QueueFact>
+     * @return list<TaskFact>
      */
-    private function queue(): array
+    private function taskList(): array
     {
-        $queue = $this->app->make(QueueDeclarations::class)->find(QueueKey::PaymentsWithNoMember);
-        $this->assertNotNull($queue);
+        $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::PaymentsWithNoMember);
+        $this->assertNotNull($taskList);
 
-        return $queue->reader()->items();
+        return $taskList->reader()->items();
     }
 
     /**
@@ -847,15 +847,15 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     }
 
     /**
-     * How many items of the treasurer's queue a caller is given, as the list of queues counts them.
+     * How many items of the treasurer's task list a caller is given, as the list of task lists counts them.
      *
      * @param  array<string, string>  $as  The caller's headers.
      */
     private function countFor(array $as): int
     {
-        foreach ((array) $this->callOperation('GET', '/api/v1/queues', headers: $as)->assertStatus(200)->json('items') as $queue) {
-            if (is_array($queue) && ($queue['key'] ?? null) === QueueKey::PaymentsWithNoMember->value) {
-                return (int) $queue['count'];
+        foreach ((array) $this->callOperation('GET', '/api/v1/taskLists', headers: $as)->assertStatus(200)->json('items') as $taskList) {
+            if (is_array($taskList) && ($taskList['key'] ?? null) === TaskListKey::PaymentsWithNoMember->value) {
+                return (int) $taskList['count'];
             }
         }
 
@@ -863,7 +863,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     }
 
     /**
-     * A payment's item of the treasurer's queue as a caller is given it; null where they are given none.
+     * A payment's item of the treasurer's task list as a caller is given it; null where they are given none.
      *
      * @param  array<string, string>  $as  The caller's headers.
      * @param  Payment  $payment  The payment.
@@ -871,7 +871,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
      */
     private function itemFor(array $as, Payment $payment): ?array
     {
-        $response = $this->callOperation('GET', '/api/v1/queues/'.QueueKey::PaymentsWithNoMember->value.'/items?limit=200', headers: $as)->assertStatus(200);
+        $response = $this->callOperation('GET', '/api/v1/taskLists/'.TaskListKey::PaymentsWithNoMember->value.'/tasks?limit=200', headers: $as)->assertStatus(200);
         $this->assertAnswersAsDeclared($response);
         foreach ((array) $response->json('items') as $item) {
             if (is_array($item) && ($item['id'] ?? null) === $payment->public_id) {

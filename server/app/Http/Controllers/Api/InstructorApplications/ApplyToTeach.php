@@ -16,7 +16,7 @@ use App\Support\Refusal;
 /**
  * Apply to teach a course (docs/design.md EVT-41): a member, or a person on the list of instructors of a
  * course in use, chooses a course on the Teaching page from "Interested in teaching a course", any course
- * not retired, and says in a few words what they know of it. The application waits in the queue of
+ * not retired, and says in a few words what they know of it. The application waits on the list of
  * instructor applications until an admin who manages events evaluates the person and answers it, and
  * those admins are told of it.
  */

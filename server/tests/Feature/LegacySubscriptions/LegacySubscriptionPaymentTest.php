@@ -6,7 +6,7 @@ namespace Tests\Feature\LegacySubscriptions;
 
 use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Memberships\Memberships;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
@@ -15,7 +15,7 @@ use App\Enums\LegacySubscriptions\LegacyShadowRowType;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
 use App\Enums\Memberships\MembershipBiller;
-use App\Enums\Queues\QueueRecordType;
+use App\Enums\Tasks\TaskRecordType;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -36,7 +36,7 @@ use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
 use App\Support\LegacySubscriptions\LegacySubscriptionSettings;
 use App\Support\Memberships\Money;
-use App\Support\Queues\QueueDeclarations;
+use App\Support\Tasks\TaskListDeclarations;
 use Psr\Clock\ClockInterface;
 use Tests\Feature\Billing\MembershipTermDays;
 
@@ -47,7 +47,7 @@ use Tests\Feature\Billing\MembershipTermDays;
  * linked by email; the membership's next term invoiced telling nobody and paid, so the paid-through day
  * moves, or the oldest line raised here and unpaid paid first; an old rate honored or left owed as the
  * setting says, and more than owed kept as credit; a receipt only where its setting says; a payment that
- * matches nobody, or no membership in force, held whole in the queue of unmatched payments; a payment of
+ * matches nobody, or no membership in force, held whole in the task list of unmatched payments; a payment of
  * a second subscription of one membership kept as credit awaiting a decision; a membership the import
  * source bills left with a shadow row alone; and a report of another type kept in the history and acted on
  * by nobody.
@@ -157,7 +157,7 @@ final class LegacySubscriptionPaymentTest extends LegacySubscriptionsTestCase
         $this->assertSame([LedgerNotices::PAYMENT_RECEIVED], $this->noticesQueued($payment->public_id));
     }
 
-    public function test_a_payment_that_matches_nobody_is_held_whole_in_the_queue_of_unmatched_payments(): void
+    public function test_a_payment_that_matches_nobody_is_held_whole_in_the_task_list_of_unmatched_payments(): void
     {
         $at = $this->app->make(ClockInterface::class)->now();
 
@@ -166,8 +166,8 @@ final class LegacySubscriptionPaymentTest extends LegacySubscriptionsTestCase
         $held = $this->stored(HeldPayment::class)->where('payment_reference', 'PAY-NOBODY')->sole();
         $this->assertSame([HeldPaymentReason::MatchesNobody, 2500, self::CURRENCY, 'I-SUB-NOBODY', $at->getTimestamp()], [$held->reason, $held->amount, $held->currency, $held->subscription_reference, $held->received_at->getTimestamp()]);
         $this->assertSame(0, $this->stored(Payment::class)->where('reference', LegacySubscriptionPayments::reference($this->plugin, 'PAY-NOBODY'))->count());
-        $this->assertSame(QueueRecordType::HeldPayment, $this->unmatchedItem($held->public_id)?->type, 'It is an item of the treasurer\'s queue of unmatched payments.');
-        $this->assertNotNull($this->app->make(QueueDeclarations::class)->find(QueueKey::PaymentsWithNoMember)?->reader()->find($held->publicId()));
+        $this->assertSame(TaskRecordType::HeldPayment, $this->unmatchedItem($held->public_id)?->type, 'It is an item of the treasurer\'s list of unmatched payments.');
+        $this->assertNotNull($this->app->make(TaskListDeclarations::class)->find(TaskListKey::PaymentsWithNoMember)?->reader()->find($held->publicId()));
     }
 
     public function test_a_person_with_no_membership_in_force_is_not_linked_and_the_payment_is_held(): void
@@ -196,7 +196,7 @@ final class LegacySubscriptionPaymentTest extends LegacySubscriptionsTestCase
         $this->assertTrue($this->app->make(LegacySubscriptions::class)->isSecond($second));
         $payment = $this->stored(Payment::class)->where('reference', LegacySubscriptionPayments::reference($this->plugin, 'PAY-SECOND'))->sole();
         $this->assertTrue((bool) $this->stored(Credit::class)->where('from_payment_id', $payment->id)->value('awaiting_decision'), 'A membership has one biller: the second payment waits for the treasurer.');
-        $this->assertSame(QueueRecordType::Payment, $this->unmatchedItem($payment->public_id)?->type);
+        $this->assertSame(TaskRecordType::Payment, $this->unmatchedItem($payment->public_id)?->type);
         $this->assertCount(1, $this->renewals($person), 'It pays no term.');
     }
 

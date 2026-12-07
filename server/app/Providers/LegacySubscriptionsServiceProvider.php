@@ -9,14 +9,14 @@ use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\Queues\QueueReader;
-use App\Enums\Catalogue\QueueKey;
+use App\Contracts\Tasks\TaskListReader;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Jobs\LegacySubscriptions\OpenLateLegacySubscriptionCases;
 use App\Services\LegacySubscriptions\HeldPaymentPathResolver;
 use App\Services\LegacySubscriptions\HeldPaymentRecordAnswer;
 use App\Services\LegacySubscriptions\HeldPayments;
-use App\Services\LegacySubscriptions\HeldPaymentsQueue;
+use App\Services\LegacySubscriptions\HeldPaymentsTaskList;
 use App\Services\LegacySubscriptions\LegacyShadowRows;
 use App\Services\LegacySubscriptions\LegacySubscriptionAnswers;
 use App\Services\LegacySubscriptions\LegacySubscriptionChanges;
@@ -35,11 +35,11 @@ use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
 use App\Support\LegacySubscriptions\LegacySubscriptionSettings;
 use App\Support\People\PersonReferenceHolders;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Seams\RenewalHolds;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
@@ -51,7 +51,7 @@ use Illuminate\Support\ServiceProvider;
  * It binds its taker of subscription reports in place of the stand-in that takes none
  * ({@see SubscriptionReports}); registers the hold that keeps a membership a subscription still pays for
  * from being renewed here ({@see RenewalHoldReason::LegacySubscription}); adds the held payments to the
- * treasurer's queue of unmatched payments; declares its three settings; resolves `legacySubscriptionId` and
+ * treasurer's task list of unmatched payments; declares its three settings; resolves `legacySubscriptionId` and
  * `heldPaymentId` in a path; moves a merged person's references; and schedules the daily run that follows up a payment that did not come (PAY-58).
  */
 final class LegacySubscriptionsServiceProvider extends ServiceProvider
@@ -77,7 +77,7 @@ final class LegacySubscriptionsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, register the hold, the queue's reader, the path's records and the holder of
+     * Declare the settings, register the hold, the task list's reader, the path's records and the holder of
      * references to people, and schedule the daily run.
      */
     public function boot(): void
@@ -88,7 +88,7 @@ final class LegacySubscriptionsServiceProvider extends ServiceProvider
         $this->app->make(SettingChecks::class)->add(LegacySubscriptionSettings::LATE_DAYS, SettingChecks::atLeast(1));
 
         $this->app->make(RenewalHolds::class)->add(RenewalHoldReason::LegacySubscription, fn (): RenewalHold => $this->app->make(LegacySubscriptionHold::class));
-        $this->app->make(QueueDeclarations::class)->addReader(QueueKey::PaymentsWithNoMember, fn (): QueueReader => $this->app->make(HeldPaymentsQueue::class));
+        $this->app->make(TaskListDeclarations::class)->addReader(TaskListKey::PaymentsWithNoMember, fn (): TaskListReader => $this->app->make(HeldPaymentsTaskList::class));
         $this->app->make(PathRecords::class)->register('legacySubscriptionId', fn (): PathRecordResolver => $this->app->make(LegacySubscriptionPathResolver::class));
         $this->app->make(PathRecords::class)->register('heldPaymentId', fn (): PathRecordResolver => $this->app->make(HeldPaymentPathResolver::class));
         $this->app->make(PathRecords::class)->registerAnswer(LegacySubscriptionRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(LegacySubscriptionRecordAnswer::class));

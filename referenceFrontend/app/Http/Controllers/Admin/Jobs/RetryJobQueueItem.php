@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
  * (retryJobQueueItem, docs/design.md section 5.5). An item that has not failed is refused by the API,
  * in its own words.
  *
- * It goes back to the background tasks as they were shown when it was pressed: the form carries the
+ * It goes back to the background jobs as they were shown when it was pressed: the form carries the
  * list's filters, its page and the open view, read again by the list's reader, so a press made in place
  * redraws the rows of that same list. A refusal keeps the item's id for that page, which draws the
  * refusal beside its Try again.
@@ -34,7 +34,7 @@ final readonly class RetryJobQueueItem implements ProvenAction
      * @param  ApiClient  $api  The API.
      * @param  SystemScreenAnswers  $answers  Sends the browser on.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
-     * @param  ListRegistry  $lists  The registered lists, the background tasks among them.
+     * @param  ListRegistry  $lists  The registered lists, the background jobs among them.
      * @param  ListBars  $bars  The list's address.
      */
     public function __construct(

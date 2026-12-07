@@ -7,8 +7,8 @@ namespace App\Providers;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\Queues\QueueReader;
-use App\Enums\Catalogue\QueueKey;
+use App\Contracts\Tasks\TaskListReader;
+use App\Enums\Catalogue\TaskListKey;
 use App\Listeners\EventListings\CancelListingsOfCanceledEvent;
 use App\Listeners\EventListings\ChangeListingsOfChangedEvent;
 use App\Listeners\EventListings\PostListingsOfPublishedEvent;
@@ -17,28 +17,28 @@ use App\Services\EventListings\EventListingNotices;
 use App\Services\EventListings\EventListingReferenceHolder;
 use App\Services\EventListings\EventPublisherDefaultsTable;
 use App\Services\EventListings\EventPublisherRecordAnswer;
-use App\Services\EventListings\ListingsToPostQueue;
+use App\Services\EventListings\ListingsToPostTaskList;
 use App\Services\Events\EventAnswers;
 use App\Services\Integrations\PluginPathResolver;
 use App\Support\Api\PathRecords;
 use App\Support\Hooks\HookListeners;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
  * Event listings (docs/design.md EVT-13, EVT-38, SLK-5, QUE-3): each published event posted to every place
- * it is posted to, by program where the place allows it, and waiting in a queue for an admin to post by
+ * it is posted to, by program where the place allows it, and waiting in a task list for an admin to post by
  * hand where it does not.
  *
  * It keeps one answer of whether the table of the places' defaults is there yet, and hands the events'
  * answers where each event is posted at its first use, since what a listing says is itself built from the
  * events' answers. It resolves the path parameter `publisherId`, a place by its plugin's id; registers its holder of
  * references to people for a merge; declares the three posts of an event to a shared place and the events
- * role's queue of listings to post; and listens for an event published, changed and canceled. Its
+ * role's task list of listings to post; and listens for an event published, changed and canceled. Its
  * operations are in `routes/api/eventListings.php`.
  */
 final class EventListingsServiceProvider extends ServiceProvider
@@ -55,7 +55,7 @@ final class EventListingsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's path parameter and the answer of the place it names, its holder, notices and queue,
+     * Declare the part's path parameter and the answer of the place it names, its holder, notices and task list,
      * and listen for the events' hooks.
      */
     public function boot(): void
@@ -67,7 +67,7 @@ final class EventListingsServiceProvider extends ServiceProvider
         foreach (EventListingNotices::entries() as $entry) {
             $catalogue->declare($entry);
         }
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::ListingsToPost, 'Listings to post', [QueueKey::ListingsToPost->startingRole()], fn (): QueueReader => $this->app->make(ListingsToPostQueue::class)));
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::ListingsToPost, 'Listings to post', [TaskListKey::ListingsToPost->startingRole()], fn (): TaskListReader => $this->app->make(ListingsToPostTaskList::class)));
         $listeners = $this->app->make(HookListeners::class);
         $listeners->listen(PostListingsOfPublishedEvent::HOOK, PostListingsOfPublishedEvent::class);
         $listeners->listen(ChangeListingsOfChangedEvent::HOOK, ChangeListingsOfChangedEvent::class);

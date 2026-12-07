@@ -21,7 +21,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/classDemand/offers`: the Offers tab of Class demand (docs/design.md EVT-18,
  * ADM-1, listTeachingOffers): the offers to teach, paged by the API's cursor, each row its own anchor, so a
- * queue's item leads to it. It is drawn from what its list declares ({@see OffersList}): its address is
+ * task leads to it. It is drawn from what its list declares ({@see OffersList}): its address is
  * read by the list's reader, and over the rows stands the list's bar ({@see ListBars}): Views, with Open,
  * which the tab, a course's page and a course's row open, then Course, Class and Status, sent by its Apply,
  * then Clear all. An address the reader had to mend is answered with a redirect to the address as mended.

@@ -51,11 +51,11 @@ final class AdminSupportTest extends TestCase
 
     public function test_access_reads_the_token_once_and_holds_the_keys_it_names(): void
     {
-        $api = $this->signedInApi(['members.person.identify', 'members.personList.view', 'system.queue.view']);
+        $api = $this->signedInApi(['members.person.identify', 'members.personList.view', 'system.taskList.view']);
         $access = new CurrentPerson(new ApiClient($api), self::signedIn(), new MemoryLogger);
 
         $this->assertTrue($access->mayCall('listPeople'));
-        $this->assertTrue($access->mayCall('readQueue'));
+        $this->assertTrue($access->mayCall('readTaskList'));
         $this->assertFalse($access->mayCall('createPerson'));
         $this->assertSame(self::ME, $access->id());
 
@@ -70,7 +70,7 @@ final class AdminSupportTest extends TestCase
         $access = new CurrentPerson(new ApiClient($api), self::signedIn(), $log);
 
         $this->assertFalse($access->mayCall('listPeople'));
-        $this->assertFalse($access->mayCall('readQueue'));
+        $this->assertFalse($access->mayCall('readTaskList'));
         $this->assertCount(1, $api->callsTo('GET', '/api/v1/tokens/current'));
         $this->assertTrue($log->has('info', 'The person\'s permissions could not be read, so no admin screen that needs one is offered'));
     }

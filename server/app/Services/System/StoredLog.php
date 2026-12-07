@@ -11,10 +11,10 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\PublicIdGenerator;
-use App\Support\Queues\FaultFingerprints;
 use App\Support\Refusal;
 use App\Support\System\LogFilter;
 use App\Support\System\LogLine;
+use App\Support\Tasks\FaultFingerprints;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
@@ -24,9 +24,9 @@ use Psr\Clock\ClockInterface;
  * working table.
  *
  * Each line has an id of its own, a random one made when it is stored (R107): the id an answer gives it,
- * a filter takes, and the system faults queue names it by. A line at error is stored with its fingerprint
+ * a filter takes, and the system faults task list names it by. A line at error is stored with its fingerprint
  * ({@see FaultFingerprints::ofLogLine()}), worked out once as it is written: the lines of one fingerprint are
- * one item of the system faults queue, and a filter takes it, so the item leads to its lines. The line never
+ * one item of the system faults task list, and a filter takes it, so the item leads to its lines. The line never
  * changes, so its fingerprint cannot go stale.
  *
  * Lines are written through a working store on a connection of their own, which autocommits each one,

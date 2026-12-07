@@ -10,7 +10,7 @@ namespace App\Enums\EventChangeRequests;
  */
 enum EventChangeRequestState: string
 {
-    /** It waits in the events role's queue for an admin to approve or decline it. */
+    /** It waits in the events role's list for an admin to approve or decline it. */
     case Pending = 'pending';
 
     /** An admin approved it, and the move or the cancel was made. */

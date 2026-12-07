@@ -16,7 +16,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
  * Send an outgoing webhook delivery again (docs/design.md INT-8, ADM-5): the same body, with the same
- * hook id, is put on the job queue for the same address, with the queue's tries again.
+ * hook id, is put on the job queue for the same address, with the job queue's tries again.
  *
  * A delivery that is waiting already is answered as it stands and its job is not pushed again, also when
  * two replays come at once, so a replay sends nothing twice. The answer leaves out what was sent, as a

@@ -5,20 +5,20 @@ declare(strict_types=1);
 namespace Tests\Feature\Integrations;
 
 use App\Contracts\Capabilities\MessageTransportInterface;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Integrations\UnfitPluginReports;
-use App\Services\Queues\Facts\SystemFaults;
 use App\Services\System\StoredLog;
+use App\Services\Tasks\Facts\SystemFaults;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\MissingPlugin;
-use App\Support\Queues\QueueDeclarations;
-use App\Support\Queues\QueueFact;
 use App\Support\System\AlertHandler;
 use App\Support\System\SystemSettings;
+use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Support\Facades\DB;
 use Monolog\Level;
@@ -32,12 +32,12 @@ use Tests\Support\System\RecordingAlerts;
 /**
  * A plugin in use that does not fit is one fault while it holds (docs/design.md INT-12, SEC-25, LOG-5,
  * QUE-3): however often the core looks for plugins, one line at error is reported, which the system
- * faults queue shows as one item while the plugin stays so, and not again as a line of its own; the
+ * faults task list shows as one item while the plugin stays so, and not again as a line of its own; the
  * item leaves once the plugin fits again. Two plugins that do not fit are two alerts, each naming
  * its plugin. The line is the episode's: past the claim it still stands, another reason, another
  * manifest or another change of the plugin by an admin is another line, and a purged line is reported
  * again. The fault is
- * reported by the queue's own read, and by the door, without other work looking. So is a plugin in use
+ * reported by the task list's own read, and by the door, without other work looking. So is a plugin in use
  * whose folder is gone or whose manifest no longer reads, which is known by its record alone.
  */
 final class UnfitPluginFaultTest extends IntegrationsTestCase
@@ -60,7 +60,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
         $fits = $this->faults();
 
         $this->assertCount(1, $lines, 'One line however often it is looked for.');
-        $this->assertSame(1, count(array_keys($whileUnfit, 'logEntry:'.$lines[0], true)), 'Its line is its item in the system faults queue, once.');
+        $this->assertSame(1, count(array_keys($whileUnfit, 'logEntry:'.$lines[0], true)), 'Its line is its item in the system faults list, once.');
         $this->assertNotContains('logEntry:'.$lines[0], $fits, 'It leaves once the plugin fits again.');
         $this->assertSame(1, DB::table('log_entries')->where('public_id', $lines[0])->where('context', 'like', '%"'.SystemFaults::SHOWN_AS.'":"'.SystemFaults::SHOWN_AS_UNFIT_PLUGIN.'"%')->count());
     }
@@ -145,7 +145,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
         $this->assertContains('logEntry:'.$lines[1], $faults, 'The episode now is.');
     }
 
-    public function test_an_unfit_plugin_nobody_has_looked_for_is_reported_by_the_faults_queue_and_by_its_door(): void
+    public function test_an_unfit_plugin_nobody_has_looked_for_is_reported_by_the_faults_task_list_and_by_its_door(): void
     {
         $plugin = $this->enable($this->placePlugin(), settings: ['signingSecret' => 'unfit-secret']);
         $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
@@ -198,7 +198,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
             $this->assertStringContainsString($plugin->name().' (inUse): '.MissingPlugin::REASON, $output);
             $lines = $this->lines($plugin->name());
             $this->assertCount(1, $lines, 'It is reported once, at error, however often it is looked for.');
-            $this->assertSame(1, count(array_keys($faults, 'logEntry:'.$lines[0], true)), 'Its line is its item in the system faults queue, once.');
+            $this->assertSame(1, count(array_keys($faults, 'logEntry:'.$lines[0], true)), 'Its line is its item in the system faults list, once.');
         }
     }
 
@@ -238,15 +238,15 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
     }
 
     /**
-     * The items of the system faults queue now, each as its type and record id.
+     * The items of the system faults task list now, each as its type and record id.
      *
      * @return list<string>
      */
     private function faults(): array
     {
-        $reader = $this->app->make(QueueDeclarations::class)->find(QueueKey::SystemFaults)?->reader();
+        $reader = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SystemFaults)?->reader();
         $this->assertNotNull($reader);
 
-        return array_map(static fn (QueueFact $fact): string => $fact->type->value.':'.$fact->recordId->value, $reader->items());
+        return array_map(static fn (TaskFact $fact): string => $fact->type->value.':'.$fact->recordId->value, $reader->items());
     }
 }

@@ -36,7 +36,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * excused or checked in since, or stopped counting when a setting or the class's seat limit changed, is
  * withdrawn and not approved. The approval is then refused, which rolls back the call and that withdrawal
  * with it, so the settling is pushed as a job that outlasts the rollback ({@see RollbackProofWrites}): the
- * withdrawal stands, the block leaves the queue, and the refusal is told once and truthfully. It writes the days the ladder gives the
+ * withdrawal stands, the block leaves the list, and the refusal is told once and truthfully. It writes the days the ladder gives the
  * no-show's step now, starts now and ends at the start of the organization's day that many days after
  * today; the person is told and `registrationBlock.approved` announced; and the ladder is settled again, so
  * the next no-show that calls for a block may wait. Declining writes the reason, tells nobody and settles

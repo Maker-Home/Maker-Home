@@ -15,7 +15,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Close a feedback report as done or declined (docs/design.md ADM-19): it leaves the Feedback queue, and its
+ * Close a feedback report as done or declined (docs/design.md ADM-19): it leaves the Feedback list, and its
  * screenshot and recording are deleted a set number of days later. One closed the same way already is
  * answered as it stands. An integration key given the permission closes one, and the report records the key.
  */

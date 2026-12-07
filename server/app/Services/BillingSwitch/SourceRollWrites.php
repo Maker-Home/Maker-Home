@@ -30,20 +30,20 @@ use App\Support\BillingSwitch\BillingSwitchSettings;
 use App\Support\BillingSwitch\SourceRollEntry;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
+use App\Support\Tasks\TaskFact;
 use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Writes the import source's roll to match what {@see SourceRoll} decides, while the roll is still read
  * (docs/design.md MIG-42, MIG-29, QUE-2): the work of the hourly job. It decides nothing of what the
- * source should show: each item of the queue Out of step with the source is asked of the roll again,
+ * source should show: each item of the task list Out of step with the source is asked of the roll again,
  * and what is written is what the roll says. Only a source that declares it writes the roll is written,
  * through its guard, which refuses every write outside production before the source is asked (OPS-6).
  *
  * For each such source it takes the source's run lock, as a starter of a run does, so it never writes
- * while a run of that source is at work, and stops for this hour where one is. It reads the queue's
+ * while a run of that source is at work, and stops for this hour where one is. It reads the task list's
  * items, oldest first, and asks the roll again for each, under the lock. It leaves for the membership
  * role, writing nothing: a person on a household's plan who is not its payer, whom the source keeps
  * apart and who is added by hand; a person with no email address and no link to the source; a person
@@ -52,7 +52,7 @@ use Psr\Log\LoggerInterface;
  *
  * Writing is off until an admin turns it on ({@see BillingSwitchSettings::WRITES_ENABLED}), and that setting
  * is read on a site named production alone. While it is off the work does everything but send: it keeps,
- * for the queue to show, what it would write for each person, and sends nothing. A person linked to two
+ * for the task list to show, what it would write for each person, and sends nothing. A person linked to two
  * records at the source is left too, since which is theirs is a person's to settle. What was written,
  * refused, or left, and why, is kept once for each state of a person ({@see SourceRollWriteLog}).
  *
@@ -72,7 +72,7 @@ final readonly class SourceRollWrites
      * @param  ImportRuns  $runs  The import sources.
      * @param  PluginRegistry  $registry  Hands each source out, guarded.
      * @param  NamedLock  $locks  The source's run lock.
-     * @param  SourceOutOfStepQueue  $queue  The items out of step.
+     * @param  SourceOutOfStepTaskList  $taskList  The items out of step.
      * @param  SourceRoll  $roll  What the source should show of each person, asked again for each item.
      * @param  ImportLinks  $links  The person's link to the source.
      * @param  ImportEngine  $engine  The refresh of a person, worked at once.
@@ -83,13 +83,13 @@ final readonly class SourceRollWrites
      * @param  LoggerInterface  $log  The log.
      * @param  RuntimeEnvironment  $environment  Whether this is production by name, the only site where the setting that turns writing on is read.
      * @param  SettingsReader  $settings  Whether writing is turned on.
-     * @param  SourceRollWriteLog  $kept  What was done for each person, for the queue to show.
+     * @param  SourceRollWriteLog  $kept  What was done for each person, for the task list to show.
      */
     public function __construct(
         private ImportRuns $runs,
         private PluginRegistry $registry,
         private NamedLock $locks,
-        private SourceOutOfStepQueue $queue,
+        private SourceOutOfStepTaskList $taskList,
         private SourceRoll $roll,
         private ImportLinks $links,
         private ImportEngine $engine,
@@ -149,7 +149,7 @@ final readonly class SourceRollWrites
             // Outside production by name the setting is not read, and the guard refuses the first write. The
             // guard reads the setting again on every write, so turning it off stops this run at its next.
             $sends = ! $this->environment->namedProduction() || $this->settings->boolean(BillingSwitchSettings::WRITES_ENABLED);
-            foreach (self::oldestFirst($this->queue->items()) as $item) {
+            foreach (self::oldestFirst($this->taskList->items()) as $item) {
                 if (! $this->writeItem($source, $writer, $item, $sends, $tally)) {
                     $tally['stopped']++;
 
@@ -167,12 +167,12 @@ final readonly class SourceRollWrites
      *
      * @param  InstalledPlugin  $source  The source.
      * @param  GuardedImportSourcePlugin  $writer  The source, guarded.
-     * @param  QueueFact  $item  The item.
+     * @param  TaskFact  $item  The item.
      * @param  bool  $sends  Whether the write is sent: false while writing is off, on a production site.
      * @param  array{written: int, unchanged: int, skipped: int, refused: int, wouldWrite: int, stopped: int}  $tally  What was done; added to.
      * @return bool Whether the work goes on: false where the source cannot be written this hour.
      */
-    private function writeItem(InstalledPlugin $source, GuardedImportSourcePlugin $writer, QueueFact $item, bool $sends, array &$tally): bool
+    private function writeItem(InstalledPlugin $source, GuardedImportSourcePlugin $writer, TaskFact $item, bool $sends, array &$tally): bool
     {
         $entry = $this->entryNow($item);
         if ($entry === null) {
@@ -255,7 +255,7 @@ final readonly class SourceRollWrites
     }
 
     /**
-     * Keep what was done for an item's person, for the queue to show.
+     * Keep what was done for an item's person, for the task list to show.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  SourceRollEntry  $entry  Where the person stands.
@@ -273,9 +273,9 @@ final readonly class SourceRollWrites
      * Where an item's person stands against the roll now, while still out of step; null where they no
      * longer are.
      *
-     * @param  QueueFact  $item  The item.
+     * @param  TaskFact  $item  The item.
      */
-    private function entryNow(QueueFact $item): ?SourceRollEntry
+    private function entryNow(TaskFact $item): ?SourceRollEntry
     {
         $membershipId = $item->sourceRoll?->membershipId->value;
         $membership = $membershipId === null ? null : Membership::query()->where('public_id', $membershipId)->first();
@@ -297,7 +297,7 @@ final readonly class SourceRollWrites
      * @param  InstalledPlugin  $source  The source.
      * @param  SourceRollEntry  $entry  Where the person stands.
      * @param  ?string  $reference  The source's id for the person's record, from their link; null for none.
-     * @return RollWrite|string The write; the reason, kept for the queue, where it is left.
+     * @return RollWrite|string The write; the reason, kept for the task list, where it is left.
      */
     private function writeOf(InstalledPlugin $source, SourceRollEntry $entry, ?string $reference): RollWrite|string
     {
@@ -328,7 +328,7 @@ final readonly class SourceRollWrites
      * @param  InstalledPlugin  $source  The source.
      * @param  SourceRollEntry  $entry  Where the person stands.
      * @param  ?string  $email  Their email address; null for none.
-     * @return RollWrite|string The write; the reason, kept for the queue, where it is left.
+     * @return RollWrite|string The write; the reason, kept for the task list, where it is left.
      */
     private function added(InstalledPlugin $source, SourceRollEntry $entry, ?string $email): RollWrite|string
     {
@@ -390,12 +390,12 @@ final readonly class SourceRollWrites
     /**
      * The items, the one out of step longest first.
      *
-     * @param  list<QueueFact>  $items  The items.
-     * @return list<QueueFact>
+     * @param  list<TaskFact>  $items  The items.
+     * @return list<TaskFact>
      */
     private static function oldestFirst(array $items): array
     {
-        usort($items, static fn (QueueFact $one, QueueFact $other): int => [$one->since, $one->recordId->value] <=> [$other->since, $other->recordId->value]);
+        usort($items, static fn (TaskFact $one, TaskFact $other): int => [$one->since, $one->recordId->value] <=> [$other->since, $other->recordId->value]);
 
         return $items;
     }

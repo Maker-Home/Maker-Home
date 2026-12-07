@@ -14,7 +14,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 /**
  * The admin's cases of a failed payment (docs/design.md PAY-21 to PAY-26, R647), with the client faked:
  * a person's cases on their account page, one case's page with its lines, its charges and its next
- * retry, closing it with a reason, and the queue of payments to recover leading to a case's page.
+ * retry, closing it with a reason, and the task list of payments to recover leading to a case's page.
  */
 final class RecoveryScreensTest extends AdminScreenTestCase
 {
@@ -128,16 +128,16 @@ final class RecoveryScreensTest extends AdminScreenTestCase
             '/admin/recoveryCases/'.A::id('case').'/close', 'This case is recovered, so it is not closed.');
     }
 
-    public function test_the_queue_of_payments_to_recover_leads_each_case_to_its_page(): void
+    public function test_the_task_list_of_payments_to_recover_leads_each_case_to_its_page(): void
     {
-        $this->signInHolding([...self::FOLLOWS, 'system.queueItem.mine.edit', 'system.queueItem.mine.release', 'system.queueItem.mine.take', 'system.queueItem.mine.view']);
-        $this->api->answer('GET', '/api/v1/queues/paymentsToRecover/items', 200, A::list([[
+        $this->signInHolding([...self::FOLLOWS, 'system.task.mine.edit', 'system.task.mine.release', 'system.task.mine.take', 'system.task.mine.view']);
+        $this->api->answer('GET', '/api/v1/taskLists/paymentsToRecover/tasks', 200, A::list([[
             'id' => A::id('item'),
-            'etag' => '"r8f2e07bbede710b45d3e02edac5b420e"', 'queueKey' => 'paymentsToRecover', 'record' => ['type' => 'recoveryCase', 'id' => A::id('case'), 'etag' => '"rfac824d1565a64f5f4b4c55f243b081a"'],
+            'etag' => '"r8f2e07bbede710b45d3e02edac5b420e"', 'taskListKey' => 'paymentsToRecover', 'record' => ['type' => 'recoveryCase', 'id' => A::id('case'), 'etag' => '"rfac824d1565a64f5f4b4c55f243b081a"'],
             'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ]]));
 
-        $this->get('/admin/queues/paymentsToRecover')->assertSee('href="http://localhost/admin/recoveryCases/'.A::id('case').'" data-testid="itemLeadsTo">The recovery case</a>', false);
+        $this->get('/admin/taskLists/paymentsToRecover')->assertSee('href="http://localhost/admin/recoveryCases/'.A::id('case').'" data-testid="itemLeadsTo">The recovery case</a>', false);
     }
 }

@@ -113,8 +113,8 @@ use Psr\Clock\ClockInterface;
  *   else the account holds is reached only through payer and another adult. A guardian of one of its
  *   people who is not on it does not reach it. A record of one person ({@see RecordOfPerson}) is
  *   reached through the relationship to that person; a record given to roles ({@see RoleReachedRecord})
- *   through holding one of them (`queueRole`). A record that tells something of a person
- *   ({@see TellsOfPerson}), such as a queue's item about them, is reached only by a caller who may see
+ *   through holding one of them (`taskListRole`). A record that tells something of a person
+ *   ({@see TellsOfPerson}), such as a task list's item about them, is reached only by a caller who may see
  *   all it tells on that person (R106), and is otherwise refused at the records naming what they do not see. A record its maker shares
  *   ({@see SharedRecord}), such as a saved view, is reached as one person's record all the same; a caller
  *   who does not reach it but holds the permission it is shared with for every record, as a list of
@@ -221,7 +221,7 @@ use Psr\Clock\ClockInterface;
  * works out from the keys asked and what the caller holds, never from the record, so a record not reached
  * and an id of none are refused alike. The refusals that stand beside it are the second factor where the
  * caller's roles would give the key, those asked of a caller for a record their own relationship or limit
- * reaches (teaching the class, a student, a shared queue role, a record inside the limit), an audience's
+ * reaches (teaching the class, a student, a shared task list role, a record inside the limit), an audience's
  * refusal, and the shared record's own words.
  *
  * Each yes that a role or a certification gives stamps when that holding was last used ({@see HoldingUses}, PRM-8), at most
@@ -419,10 +419,10 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return true;
         }
         $relationships = self::through($permission);
-        if (array_diff(array_map(static fn (Relationship $relationship): string => $relationship->value, $relationships), [Relationship::QueueRole->value, Relationship::AgreementManager->value, Relationship::CertificationSteward->value, Relationship::Student->value]) !== []) {
+        if (array_diff(array_map(static fn (Relationship $relationship): string => $relationship->value, $relationships), [Relationship::TaskListRole->value, Relationship::AgreementManager->value, Relationship::CertificationSteward->value, Relationship::Student->value]) !== []) {
             return true;
         }
-        if (in_array(Relationship::QueueRole, $relationships, true) && $held->rolesHeldWhole() !== []) {
+        if (in_array(Relationship::TaskListRole, $relationships, true) && $held->rolesHeldWhole() !== []) {
             return $this->powers->areLive($caller) ? true : self::secondFactorNeeded($permission);
         }
         // Only an instructor has students: anyone else is answered as for a permission no relationship gives.
@@ -641,14 +641,14 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         }
 
         $reached = $this->reachedThrough($caller, $permission, $record);
-        if ($use && in_array(Relationship::QueueRole, $reached, true) && $caller->personId !== null) {
+        if ($use && in_array(Relationship::TaskListRole, $reached, true) && $caller->personId !== null) {
             $this->uses->stamp($caller->personId, $this->held($caller)->holdingsOf($this->sharedRoles($caller, $record)));
         }
         if ($reached !== []) {
             return true;
         }
-        $byQueueRole = in_array(Relationship::QueueRole, $through, true) && $this->sharedRoles($caller, $record) !== [];
-        if ($lapsed || $byQueueRole) {
+        $byTaskListRole = in_array(Relationship::TaskListRole, $through, true) && $this->sharedRoles($caller, $record) !== [];
+        if ($lapsed || $byTaskListRole) {
             return self::secondFactorNeeded($permission);
         }
         if (in_array(Relationship::Instructor, $through, true) && ! $this->powers->areLive($caller) && $this->teaches($caller, $record, self::isMessaging([$permission]))) {
@@ -1948,7 +1948,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             }
         }
         if ($this->sharedRoles($caller, $record) !== [] && $this->powers->areLive($caller)) {
-            $found[] = Relationship::QueueRole;
+            $found[] = Relationship::TaskListRole;
         }
         if (in_array(Relationship::Instructor, $through, true) && $this->powers->areLive($caller) && $this->teaches($caller, $record, $messaging)) {
             $found[] = Relationship::Instructor;

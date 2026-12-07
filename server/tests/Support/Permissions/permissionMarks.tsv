@@ -478,12 +478,11 @@ system.plugin.view
 system.pluginFault.view		
 system.pluginSetting.edit		
 system.pluginSetting.view		
-system.queue.edit		
-system.queue.view		
-system.queueItem.mine.edit		
-system.queueItem.mine.release		
-system.queueItem.mine.take		
-system.queueItem.mine.view		
+system.taskList.edit		
+system.taskList.view		
+system.task.mine.edit		
+system.task.mine.resolve		
+system.task.mine.view		
 system.role.mine.view		
 system.role.view		
 system.scheduledJob.create		

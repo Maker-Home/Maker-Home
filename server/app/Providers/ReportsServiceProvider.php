@@ -30,7 +30,7 @@ use App\Services\Reports\Agreements\AgreementSignaturesReport;
 use App\Services\Reports\Agreements\AgreementStatusReport;
 use App\Services\Reports\Agreements\AgreementsUnsignedForEventsReport;
 use App\Services\Reports\Board\BoardSummaryReport;
-use App\Services\Reports\Board\QueuesWaitingReport;
+use App\Services\Reports\Board\TaskListsWaitingReport;
 use App\Services\Reports\Certifications\CertificationGrantsReport;
 use App\Services\Reports\Certifications\CertificationHoldersReport;
 use App\Services\Reports\Certifications\ToolCertifiedMembersReport;
@@ -188,7 +188,7 @@ final class ReportsServiceProvider extends ServiceProvider
         $definitions->add(fn (): ReportDefinition => $this->app->make(CertificationGrantsReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(ToolCertifiedMembersReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(BoardSummaryReport::class));
-        $definitions->add(fn (): ReportDefinition => $this->app->make(QueuesWaitingReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(TaskListsWaitingReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(AccessEntriesByHourReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(AccessRefusalsReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(ToolTimeOutOfServiceReport::class));

@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace Tests\Feature\NoShows;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Jobs\NoShows\AnnounceRegistrationBlocksEnded;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventDays;
-use App\Services\NoShows\NoShowsQueue;
+use App\Services\NoShows\NoShowsTaskList;
 use App\Services\NoShows\RegistrationBlockEndAnnouncements;
 use App\Services\NoShows\RegistrationBlockNotices;
 use App\Support\NoShows\NoShowSettings;
-use App\Support\Queues\QueueDeclarations;
+use App\Support\Tasks\TaskListDeclarations;
 use Carbon\CarbonImmutable;
 use Tests\ApiTestCase;
 
@@ -25,7 +25,7 @@ use Tests\ApiTestCase;
  * no-show was excused are refused; a decline tells nobody and lets the next no-show wait; only a block
  * that holds is ended, once; an excuse withdraws the waiting block, clearing it brings one back, and
  * neither ends one approved; an approval refused because its no-show stopped counting leaves the block
- * withdrawn and off the queue; a no-show older than the window gets no block; the queue holds a waiting block; and the daily job tells of a block that ran
+ * withdrawn and off the task list; a no-show older than the window gets no block; the task list holds a waiting block; and the daily job tells of a block that ran
  * out once.
  */
 final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
@@ -76,7 +76,7 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
         $this->assertNotSame('approved', $this->fresh($other)->state->value);
     }
 
-    public function test_an_approval_refused_because_the_no_show_stopped_counting_leaves_the_block_withdrawn_off_the_queue(): void
+    public function test_an_approval_refused_because_the_no_show_stopped_counting_leaves_the_block_withdrawn_off_the_task_list(): void
     {
         [, $block] = $this->waitingBlock();
         $this->settings->set(NoShowSettings::WINDOW_DAYS, 1);
@@ -86,7 +86,7 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
 
         $this->assertSame('withdrawn', $this->fresh($block)->state->value, 'The withdrawal the approval found stands.');
         $this->assertSame('withdrawn', $this->read($block, $this->reader())->assertStatus(200)->json('status'));
-        $this->assertNull($this->app->make(NoShowsQueue::class)->find($block->publicId()));
+        $this->assertNull($this->app->make(NoShowsTaskList::class)->find($block->publicId()));
         $before = $this->fresh($block)->updated_at;
 
         $this->approve($block, $this->decider())->assertStatus(409)->assertJsonPath('error.code', 'registrationBlockDecided');
@@ -179,18 +179,18 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
         $this->assertSame([[$missed[1]->id, 'withdrawn'], [$recent[1]->id, 'pending']], $this->blocksOf($person));
     }
 
-    public function test_the_boards_queue_holds_a_waiting_block_with_its_person_until_it_is_decided(): void
+    public function test_the_boards_task_list_holds_a_waiting_block_with_its_person_until_it_is_decided(): void
     {
         [$person, $block] = $this->waitingBlock();
-        $queue = $this->app->make(NoShowsQueue::class);
-        $declaration = $this->app->make(QueueDeclarations::class)->find(QueueKey::NoShows);
+        $taskList = $this->app->make(NoShowsTaskList::class);
+        $declaration = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::NoShows);
         $this->assertSame(['No-shows to confirm', ['Board member']], [$declaration?->name, $declaration?->startingRoles]);
 
-        $item = $queue->find($block->publicId());
+        $item = $taskList->find($block->publicId());
         $this->assertNotNull($item);
         $this->assertSame(['registrationBlock', $person->id], [$item->type->value, $item->person?->id]);
         $this->approve($block, $this->decider())->assertStatus(200);
-        $this->assertNull($queue->find($block->publicId()));
+        $this->assertNull($taskList->find($block->publicId()));
     }
 
     public function test_the_daily_job_tells_of_a_block_that_ran_out_once(): void

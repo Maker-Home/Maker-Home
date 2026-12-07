@@ -124,10 +124,10 @@ Built: 27 of 29.
 | A member moved from one payment company to another with the membership untouched | Launch | Asked | PAY-45 to PAY-47 | ✓ |
 | The whole hackerspace moved to a new payment company in the payment settings, with nothing staged in a plugin and a list of who has not moved. Each member saves a method at the new company themselves, asked in person | Launch | Asked | PAY-49, INT-15 | ✓ |
 | Refunds, outside payments, one-off charges. Money given back outside the system is recorded by hand | Launch | WA | PAY-10, PAY-12, PAY-19 | ✓ |
-| A payment received for something that cannot be given is refunded at once to the method that paid. Only where no refund can be made does it wait in the treasurer's queue until it is refunded, whole or in part, or released as credit that the payer can spend | Launch | Asked | PAY-24 | ✓ |
+| A payment received for something that cannot be given is refunded at once to the method that paid. Only where no refund can be made does it wait on the treasurer's list until it is refunded, whole or in part, or released as credit that the payer can spend | Launch | Asked | PAY-24 | ✓ |
 | A term of dues that was given back is not charged again: its renewal is held until an admin lets it go on | Launch | Safe | PAY-10, PAY-7 | ✓ |
 | Plan changes prorated to the day, with the figures shown before confirming. A move up is charged at once. For a move down the admin chooses: the member finishes the paid term, or it changes now with a prorated refund | Launch | Asked | PAY-38 to PAY-44 | ✓ |
-| Disputes recorded and queued. A lost dispute goes on the ledger as a refund that names it, and a disputed payment is not refunded here | Launch | Safe | PAY-11 | ✓ |
+| Disputes recorded and put on a task list. A lost dispute goes on the ledger as a refund that names it, and a disputed payment is not refunded here | Launch | Safe | PAY-11 | ✓ |
 | Reconciliation: the ledger's payments compared with each payment company's, and with its payouts, the lump it sends to the bank less its fees, where its API reports them | Launch | Hand | PAY-14 | ✓ |
 | Plain file export for accounting | Launch | WA | PAY-15 | ✓ |
 | Direct export to the accounting package, QuickBooks Online first | Next | Hand | PAY-15 | |
@@ -147,7 +147,7 @@ Built: 11 of 11.
 | A separate follow-up for each thing on a failed charge: dues and each service have their own case, messages and link | Launch | Asked | PAY-34 | ✓ |
 | A failed payment is told in steps through the grace period, each on every channel the member has: email, portal, Slack, text, and the door's display | Launch | Asked | PAY-23 | ✓ |
 | One-tap link to fix it: the card entered is charged at once and becomes the saved card | Launch | Asked | PAY-24 | ✓ |
-| Handed to a person after a set time, with a queue and notes | Launch | Asked | PAY-26 | ✓ |
+| Handed to a person after a set time, with a task list and notes | Launch | Asked | PAY-26 | ✓ |
 | Daily summary in the admin channel | Launch | Asked | PAY-27 | ✓ |
 | Come-back messages after lapse | Launch | Asked | PAY-29 | ✓ |
 | A member whose membership lapsed unpaid comes back by joining again, with a new term that starts that day. What is left of the old bill is dropped, and they are not asked for the term they were shut out of | Launch | Asked | PAY-29, MEM-4 | ✓ |
@@ -247,7 +247,7 @@ Built: 32 of 40.
 | A waitlist offer must be confirmed in time, or it passes to the next person | Launch | Asked | EVT-31 | ✓ |
 | First come, first served on a waiting list: when a person leaves a class that has one, everyone waiting is told at once and asked to sign up, and whoever signs up first has the seat, which is for those waiting alone for a set time, 30 minutes to start with, before anyone may take it. Each event says which way its list works, this one or the offer in turn, and the organization's default, a setting, is this one | Launch | Asked | EVT-31 | ✓ |
 | Cancellation deadline and refund policy per event. A person cancels their own registration until the event starts, and an admin at any time. Where the money cannot go back to the method that paid (cash, a check, a payment recorded by hand, or a company that refunds only whole charges), or its refund fails later, the person's own cancel still goes through and the money becomes credit on their Billing that they can spend at once | Launch | WA | EVT-7, PAY-32 | ✓ |
-| A canceled event cancels and refunds every registration in full. Every registration is canceled whatever becomes of its refund: money that cannot go back stays on the registration and waits in the treasurer's queue until it is refunded. A moved event tells everyone registered and keeps their seats, and whoever cannot make the new time cancels for a full refund until it starts | Launch | Asked | EVT-8, EVT-7 | ✓ |
+| A canceled event cancels and refunds every registration in full. Every registration is canceled whatever becomes of its refund: money that cannot go back stays on the registration and waits on the treasurer's list until it is refunded. A moved event tells everyone registered and keeps their seats, and whoever cannot make the new time cancels for a full refund until it starts | Launch | Asked | EVT-8, EVT-7 | ✓ |
 | Requirements checked at registration, with the way forward | Launch | Asked | EVT-12 | ✓ |
 | Series and repeating events, and an event started from an earlier one, which is how every event is made today | Launch | WA | EVT-15 | ✓ |
 | An event recurs as on a standard calendar: daily, weekly on chosen days, monthly or yearly, ending on a date, after a count or never. The day, the times and how it repeats are one form. An admin cancels, reschedules or changes this event, this and following events, or all events | Launch | Asked | EVT-15 | ✓ |
@@ -377,12 +377,12 @@ Built: 8 of 9.
 | The members' Slack channel is a directory sync, adding and removing people automatically; a settings screen adds, changes and stops directory syncs | Launch | Asked | SLK-4 | ✓ |
 | A Slack channel for everyone who completed a course, named in the course's settings | Launch | Asked | SLK-12 | ✓ |
 | Notifications addressed to a channel | Launch | Asked | SLK-5 | ✓ |
-| Admin alerts and queue summaries | Launch | Asked | SLK-6 | ✓ |
+| Admin alerts and task list summaries | Launch | Asked | SLK-6 | ✓ |
 | Personal notifications by direct message | Launch | Asked | SLK-7 | ✓ |
 | Links on posts that open the right page, where the person signs in and acts: offer to teach, mark contacted | Launch | Asked | SLK-8 | ✓ |
 | Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 | |
 
-### Admin screens, queues and reports
+### Admin screens, task lists and reports
 Built: 29 of 29.
 
 | Feature | When | Why | Requirement | Built |
@@ -407,14 +407,14 @@ Built: 29 of 29.
 | A permission held through a certification: a certification carries permissions as a role does, everywhere, within its area or within its course, and never the global admin permission. What it carries ends when it stops counting, and asks for the second factor as a role's permissions do. Only a system admin sets what it carries. It is granted only by a person who holds what it carries through a role, never to themselves, and its holders cannot pass it on. Within its course, what it carries about a person reaches the course's students, and the hackerspace's orientation course's carries the steps of onboarding this way | Launch | Asked | PRM-1, PRM-3, PRM-5, PRM-7, CERT-2, CERT-4 | ✓ |
 | A role that needs a certification counts only while the certification does. A role that carries the global admin permission keeps working past a lapse, and the board and the other system admins are told | Launch | Asked | PRM-7, CERT-8 | ✓ |
 | Age bands set on the same permission screen, as limits no role lifts. Who changes a date of birth, a legal name and a private photo is decided in code, and no permission reaches past it. One permission, viewing people, shows all of a person's private details, the date of birth and the private photo included. A person whose record holds no date of birth adds their own once, on their profile | Launch | Asked | PRM-9, PRM-10 | ✓ |
-| Queues per role that empty by fact, drawn as a table with an assignee; the two that cannot, system faults and security events, are resolved by a person or leave by age | Launch | Asked | QUE-1 to QUE-3 | ✓ |
+| Task lists per role that empty by fact, drawn as a table with an assignee; the two that cannot, system faults and security events, are resolved by a person or leave by age | Launch | Asked | QUE-1 to QUE-3 | ✓ |
 | A role's home in three bands: shortcuts, cards under "Needs Attention" only while something waits, then the numbers | Launch | Asked | QUE-1 | ✓ |
 | Reports with written definitions | Launch | Asked | REP-1 | ✓ |
 | Any report for any past date | Launch | Asked | REP-2 | ✓ |
 | The report catalogue, board summary first | Launch | Asked | REP-4 | ✓ |
 | Reports sent on a schedule, by email or to a Slack channel | Launch | Asked | REP-5, SLK-10 | ✓ |
 | Reports through the API | Launch | Asked | REP-6 | ✓ |
-| A very small blue Feedback button at the bottom right of every page for a signed-in person, which a setting turns off or on: a bug, a feature request or a message, with an optional screenshot or screen recording and the page's errors. Admins read, play and close the reports on a Feedback page, and new ones wait in a queue | Launch | Asked | ADM-19, QUE-3 | ✓ |
+| A very small blue Feedback button at the bottom right of every page for a signed-in person, which a setting turns off or on: a bug, a feature request or a message, with an optional screenshot or screen recording and the page's errors. Admins read, play and close the reports on a Feedback page, and new ones wait on a task list | Launch | Asked | ADM-19, QUE-3 | ✓ |
 | The entrance station: a check-in tablet at the entrance where a person scans a badge or a class pass and signs what the building requires | Launch | Asked | ADM-8, HW-12 | ✓ |
 
 ### Sign-in for other services
@@ -527,7 +527,7 @@ Built: 20 of 29.
 | Members asked in person for a card, then switched in groups, each watched | Launch | Safe | MIG-16, MIG-17 | |
 | A person brought over from Wild Apricot signs in with the email address on their record there. They set a password by the ordinary "forgot password" link, which is sent to that address. A person whose address is dead or shared is given a sign-in at the door, after a photo ID check | Launch | Asked | MIG-4, MEM-21, D283 | ✓ |
 | Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is named and confirmed, and is checked against the live subscriptions at PayPal, and the small program that keeps them current in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 | Part: the import brings each subscriber as a legacy subscription, and the server takes PayPal's notices for it, lists, makes, ends and relinks one, assigns a held payment, and compares the subscriptions on record with the payments PayPal took, and the listener's shadow rows with them; left is a step of the move, not code: the comparison run against the live account and each difference explained, then the switch of the small program |
-| Wild Apricot's member roll kept in step while it is still used: active at no charge, ended the day a member lapses, new members added. In production MakerHome writes these three changes to Wild Apricot itself, every hour, with a key used for nothing else, once an admin turns writing on, and what it could not write is a queue for the membership role. A development site never writes there | Launch | Asked | MIG-26, MIG-42 | ✓ |
+| Wild Apricot's member roll kept in step while it is still used: active at no charge, ended the day a member lapses, new members added. In production MakerHome writes these three changes to Wild Apricot itself, every hour, with a key used for nothing else, once an admin turns writing on, and what it could not write is a task list for the membership role. A development site never writes there | Launch | Asked | MIG-26, MIG-42 | ✓ |
 | Whatever Wild Apricot taxes today stays taxed, unless the treasurer decides it should stop | Launch | Safe | MIG-40 | Part: a report of what Wild Apricot taxes, by line type, tax and rate; nothing carries it into the tax table |
 | No other service is left depending on Wild Apricot to sign people in | Launch | Safe | MIG-41 | |
 

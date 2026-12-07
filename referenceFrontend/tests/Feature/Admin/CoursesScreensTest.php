@@ -594,7 +594,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->api->forgetAnswers();
         $this->app->forgetScopedInstances();
         $this->signInHolding(['system.setting.view']);
-        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/taskLists', 200, A::list([]));
         $other = $this->get('/admin')->assertOk();
         self::assertMenuDisables($other, 'Courses');
     }

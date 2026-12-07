@@ -1445,21 +1445,6 @@ enum Permission: string
     /** View a plugin's settings. */
     case SystemPluginSettingView = 'system.pluginSetting.view';
 
-    /** Edit a queue's settings. */
-    case SystemQueueEdit = 'system.queue.edit';
-
-    /** View queues. */
-    case SystemQueueView = 'system.queue.view';
-
-    /** Assign a queue item and add a note to it. */
-    case SystemQueueItemMineEdit = 'system.queueItem.mine.edit';
-
-    /** Resolve a system fault or a security event. */
-    case SystemQueueItemMineResolve = 'system.queueItem.mine.resolve';
-
-    /** View the queues and their items. */
-    case SystemQueueItemMineView = 'system.queueItem.mine.view';
-
     /** View what they may do, and which role gives it. */
     case SystemRoleMineView = 'system.role.mine.view';
 
@@ -1501,6 +1486,21 @@ enum Permission: string
 
     /** Pass on what a person typed to sign in. */
     case SystemSignInPass = 'system.signIn.pass';
+
+    /** Assign a task and add a note to it. */
+    case SystemTaskMineEdit = 'system.task.mine.edit';
+
+    /** Resolve a system fault or a security event. */
+    case SystemTaskMineResolve = 'system.task.mine.resolve';
+
+    /** View the task lists and their tasks. */
+    case SystemTaskMineView = 'system.task.mine.view';
+
+    /** Edit a task list's settings. */
+    case SystemTaskListEdit = 'system.taskList.edit';
+
+    /** View task lists. */
+    case SystemTaskListView = 'system.taskList.view';
 
     /** Replay a webhook delivery. */
     case SystemWebhookDeliveryReplay = 'system.webhookDelivery.replay';
@@ -1830,11 +1830,11 @@ enum Permission: string
             self::ReportsSavedViewMineEdit => ['own'],
             self::ReportsSavedViewMineView => ['own'],
             self::SystemFeedbackReportMineCreate => ['signedIn'],
-            self::SystemQueueItemMineEdit => ['queueRole'],
-            self::SystemQueueItemMineResolve => ['queueRole'],
-            self::SystemQueueItemMineView => ['queueRole'],
             self::SystemRoleMineView => ['own'],
             self::SystemSearchMineView => ['own'],
+            self::SystemTaskMineEdit => ['taskListRole'],
+            self::SystemTaskMineResolve => ['taskListRole'],
+            self::SystemTaskMineView => ['taskListRole'],
             default => [],
         };
     }

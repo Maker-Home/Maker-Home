@@ -64,7 +64,7 @@ final class RecurringDonorSignInTest extends ItemPurchasesTestCase
     /** The last job looked at by {@see setUpLinksRun()}. */
     private int $lastJob = 0;
 
-    /** The last job on the queue before the test began, so a test runs only its own notices. */
+    /** The last job on the list before the test began, so a test runs only its own notices. */
     private int $firstJob = 0;
 
     #[\Override]
@@ -93,7 +93,7 @@ final class RecurringDonorSignInTest extends ItemPurchasesTestCase
         $this->assertCount(1, $sent);
         $setUpLink = (string) ($sent[0]['target']->secrets['link'] ?? '');
         $this->assertNotSame('', $setUpLink);
-        $this->assertFalse(TableText::anyHolds(['jobs'], $setUpLink), 'The link is made in the worker, never on the queue.');
+        $this->assertFalse(TableText::anyHolds(['jobs'], $setUpLink), 'The link is made in the worker, never on the job queue.');
 
         $receipts = $this->runReceipts();
         $this->assertCount(1, $receipts);

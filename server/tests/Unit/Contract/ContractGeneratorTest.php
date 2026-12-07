@@ -129,7 +129,7 @@ final class ContractGeneratorTest extends TestCase
         $block = $this->app->make(CatalogueBlock::class)->block([]);
         $this->assertArrayHasKey('meaning', $block['relationships']['own']);
         $this->assertArrayNotHasKey('meaning', $block['hooks']['person.created']);
-        $this->assertNotSame('', $block['queues']['disputes']['item']);
+        $this->assertNotSame('', $block['taskLists']['disputes']['task']);
     }
 
     public function test_the_body_is_the_form_requests_rules_translated_one_by_one(): void

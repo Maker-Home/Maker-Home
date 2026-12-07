@@ -18,11 +18,11 @@ use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\ChatAccounts as PeopleChatAccounts;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\Queues\QueueReader;
 use App\Contracts\SettingsReader;
+use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Notifications\Channel;
 use App\Enums\People\PersonInclude;
 use App\Jobs\Notifications\MatchChatAccounts;
@@ -61,7 +61,7 @@ use App\Services\Notifications\TextConsentAnswer;
 use App\Services\Notifications\TextConsentBook;
 use App\Services\Notifications\TextReplyService;
 use App\Services\Notifications\WordingVersionColumn;
-use App\Services\Queues\Facts\Unreachable;
+use App\Services\Tasks\Facts\Unreachable;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
@@ -79,11 +79,11 @@ use App\Support\Notifications\SequenceStepChannels;
 use App\Support\Notifications\TextNoticeGuard;
 use App\Support\Notifications\TextSettings;
 use App\Support\People\PersonReferenceHolders;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobFailed;
@@ -225,7 +225,7 @@ final class NotificationsServiceProvider extends ServiceProvider
 
         $this->bootChoicesAndTexts();
 
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::Unreachable, 'Unreachable', [QueueKey::Unreachable->startingRole()], fn (): QueueReader => $this->app->make(Unreachable::class)));
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::Unreachable, 'Unreachable', [TaskListKey::Unreachable->startingRole()], fn (): TaskListReader => $this->app->make(Unreachable::class)));
     }
 
     /**

@@ -27,7 +27,7 @@ use Tests\Support\PricingLevelAnswers;
  * history of no-shows on a block's page, each row's count and what became of it, the block's own row
  * marked, its pager and a refusal of it; Excuse and Clear excuse offered by a row's own state, from a
  * block's page and a person's, each coming back where it was sent from; the No-shows card of a person's
- * page with and without the permission to read blocks, and with a warning alone; the queue's item and where it leads;
+ * page with and without the permission to read blocks, and with a warning alone; the task and where it leads;
  * an admin's registering of a blocked person refused in the server's words; and each control drawn
  * disabled for a person without its permission, the menu's entry among them.
  */
@@ -475,18 +475,18 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/registrationBlocks'));
     }
 
-    public function test_the_queues_item_names_a_block_to_approve_and_leads_to_its_page(): void
+    public function test_the_task_lists_item_names_a_block_to_approve_and_leads_to_its_page(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('GET', '/api/v1/queues/noShows/items', 200, A::list([
-            ['id' => self::OLDER, 'etag' => '"r0621a548e7befa3f25aefbfe3a5473fd"', 'queueKey' => 'noShows', 'record' => ['type' => 'registrationBlock', 'id' => self::OLDER, 'etag' => '"r0621a548e7befa3f25aefbfe3a5473fd"'], 'person' => null,
+        $this->api->answer('GET', '/api/v1/taskLists/noShows/tasks', 200, A::list([
+            ['id' => self::OLDER, 'etag' => '"r0621a548e7befa3f25aefbfe3a5473fd"', 'taskListKey' => 'noShows', 'record' => ['type' => 'registrationBlock', 'id' => self::OLDER, 'etag' => '"r0621a548e7befa3f25aefbfe3a5473fd"'], 'person' => null,
                 'since' => self::at('-2 days'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null],
-            ['id' => self::BLOCK, 'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"', 'queueKey' => 'noShows', 'record' => ['type' => 'registrationBlock', 'id' => self::BLOCK, 'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"'], 'person' => ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'name' => 'Sample Blocked'],
+            ['id' => self::BLOCK, 'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"', 'taskListKey' => 'noShows', 'record' => ['type' => 'registrationBlock', 'id' => self::BLOCK, 'etag' => '"r69b70e9f7f1b14f647b5510cc5fe7bcb"'], 'person' => ['id' => self::PERSON, 'etag' => '"ra2942302386a3451650e3b47cfea6922"', 'name' => 'Sample Blocked'],
                 'since' => self::at('-1 day'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null],
         ]));
-        $this->api->answer('GET', '/api/v1/queues', 200, A::list([['key' => 'noShows', 'etag' => '"r9e906e8f27ae31e1de4c7e1b02a16d5b"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false]]));
+        $this->api->answer('GET', '/api/v1/taskLists', 200, A::list([['key' => 'noShows', 'etag' => '"r9e906e8f27ae31e1de4c7e1b02a16d5b"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false]]));
 
-        $this->get('/admin/queues/noShows')->assertOk()->assertSeeInOrder(['No-shows to confirm',
+        $this->get('/admin/taskLists/noShows')->assertOk()->assertSeeInOrder(['No-shows to confirm',
             'href="http://localhost/admin/noShows/'.self::OLDER.'" data-testid="itemLeadsTo">A block to approve</a>', 'Sample Blocked',
             'href="http://localhost/admin/noShows/'.self::BLOCK.'" data-testid="itemLeadsTo">The block</a>'], false);
         $this->get('/admin')->assertOk()->assertSeeText('No-shows to confirm');
@@ -540,7 +540,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     public function test_the_menu_entry_is_drawn_disabled_without_the_permission_to_read_blocks(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/taskLists', 200, A::list([]));
 
         $page = $this->get('/admin')->assertOk();
 

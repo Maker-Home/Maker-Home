@@ -163,7 +163,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $queue = $this->app->make(SignInPagesQueue::class)->name;
         $payloads = DB::table('jobs')->where('queue', $queue)->pluck('payload')->all();
         $sent = array_filter($payloads, static fn (mixed $payload): bool => is_string($payload) && str_contains($payload, $check->public_id) && str_contains($payload, $address));
-        $this->assertCount(1, $sent, 'The link to the new address waits on the queue, naming the check.');
+        $this->assertCount(1, $sent, 'The link to the new address waits on the job queue, naming the check.');
     }
 
     public function test_the_contract_lists_the_conflicts_its_key_can_answer_and_the_unavailable_its_own_code_can(): void

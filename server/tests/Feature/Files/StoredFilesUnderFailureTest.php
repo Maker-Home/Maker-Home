@@ -187,7 +187,7 @@ final class StoredFilesUnderFailureTest extends FilesTestCase
             [$exitCode, $output] = $this->runCommand('queue:work', ['--queue' => $this->queue, '--once' => true, '--sleep' => 0, '--tries' => 0]);
             $this->assertSame(0, $exitCode, $output);
             $taken++;
-            $this->assertLessThan(20, $taken, 'The queue drains.');
+            $this->assertLessThan(20, $taken, 'The job queue drains.');
         }
         $this->actors->actAs(FakeActorContext::person());
     }

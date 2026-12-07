@@ -11,7 +11,7 @@ namespace App\Support\Contract;
  * declare. Any other parameter is declared by the part that owns it, in its service provider's `boot()`,
  * with an enum of its values or a pattern its text keeps:
  *
- *     $this->app->make(PathParameterSchemas::class)->declare('queueKey', 'The queue\'s key.', enum: QueueKey::class);
+ *     $this->app->make(PathParameterSchemas::class)->declare('taskListKey', 'The task list\'s key.', enum: TaskListKey::class);
  *
  * A parameter means one thing everywhere, so declaring a name twice throws, and the generator stops at a
  * parameter that is neither an id nor declared.
@@ -24,7 +24,7 @@ final class PathParameterSchemas
     /**
      * Declare one path parameter that is not an id.
      *
-     * @param  string  $parameter  The parameter's name, as the path writes it: `queueKey`.
+     * @param  string  $parameter  The parameter's name, as the path writes it: `taskListKey`.
      * @param  string  $description  What it names, for the contract.
      * @param  ?class-string<\BackedEnum>  $enum  The enum whose values it takes; null when a pattern says it.
      * @param  ?string  $pattern  The regular expression its text keeps, without delimiters.

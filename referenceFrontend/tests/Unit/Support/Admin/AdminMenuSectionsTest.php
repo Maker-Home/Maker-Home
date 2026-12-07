@@ -30,7 +30,7 @@ final class AdminMenuSectionsTest extends TestCase
     public function test_inside_a_group_entries_stand_by_position_whatever_order_they_were_added_in(): void
     {
         $menu = new AdminMenu;
-        foreach (['Settings' => 90, 'Plans' => 10, 'Roles' => 50, 'Queues' => 50] as $label => $position) {
+        foreach (['Settings' => 90, 'Plans' => 10, 'Roles' => 50, 'Task lists' => 50] as $label => $position) {
             $menu->add((new AdminMenuEntry($label, 'admin.'.strtolower($label), $position))->in(AdminMenuGroup::SetUp));
         }
         foreach (['Jobs', 'Log', 'Backups', 'Rate limits', 'Imports'] as $position => $label) {
@@ -38,7 +38,7 @@ final class AdminMenuSectionsTest extends TestCase
         }
 
         $this->assertSame([
-            ['Ops Settings', ['Plans', 'Queues', 'Roles', 'Settings']],
+            ['Ops Settings', ['Plans', 'Roles', 'Task lists', 'Settings']],
             ['Sys Settings', ['Jobs', 'Log', 'Backups', 'Rate limits', 'Imports']],
         ], self::shape($menu->sectionsFor(self::everything(), null)));
     }

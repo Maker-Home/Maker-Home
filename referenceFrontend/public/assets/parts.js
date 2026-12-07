@@ -234,7 +234,7 @@
     const notices = document.querySelector('[data-mh-notices]');
 
     /** The presses waiting or under way, one after another. */
-    let queue = Promise.resolve();
+    let presses = Promise.resolve();
 
     /** How many presses and reads of a list are waiting or under way. */
     let queued = 0;
@@ -1075,7 +1075,7 @@
      * @param {function(): Promise<void>} job The job.
      */
     const enqueue = (current, job) => {
-        queue = queue.then(async () => {
+        presses = presses.then(async () => {
             try {
                 await job();
             } catch {
@@ -1159,7 +1159,7 @@
         if (button !== null) {
             button.classList.add('btn-loading');
         }
-        queue = queue.then(async () => {
+        presses = presses.then(async () => {
             try {
                 const read = await fetchPage(address, { headers: { Accept: 'text/html', [TARGET_HEADER]: ids.join(' ') } });
                 const drawable = read !== null && read.page !== null && read.answer.ok && read.page.querySelector('dialog[data-mh-confirm]') === null

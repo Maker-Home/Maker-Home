@@ -4,29 +4,29 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Recovery;
 
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Queues\QueueRecordType;
+use App\Enums\Tasks\TaskRecordType;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Recovery\PaymentsToRecover;
 use App\Services\Recovery\RecoveryCaseNotes;
 use App\Services\Recovery\RecoveryHolds;
 use App\Support\ActedBy;
-use App\Support\Queues\QueueDeclarations;
-use App\Support\Queues\QueueFact;
+use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The queue Payments to recover (docs/design.md QUE-3, PAY-26, R173, P6): the recovery part declares
+ * The task list Payments to recover (docs/design.md QUE-3, PAY-26, R173, P6): the recovery part declares
  * it, and an open case comes to it on its day for a personal contact and leaves when a contact is logged
  * or it is held, coming back when a hold passes its day. Nothing is stored to say an item is there.
  */
 final class PaymentsToRecoverTest extends RecoveryTestCase
 {
-    public function test_the_recovery_part_declares_the_queue_for_the_membership_role(): void
+    public function test_the_recovery_part_declares_the_task_list_for_the_membership_role(): void
     {
-        $declared = $this->app->make(QueueDeclarations::class)->find(QueueKey::PaymentsToRecover);
+        $declared = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::PaymentsToRecover);
 
         $this->assertNotNull($declared);
         $this->assertSame('Payments to recover', $declared->name);
@@ -46,12 +46,12 @@ final class PaymentsToRecoverTest extends RecoveryTestCase
         $this->travel(1)->days();
         $item = $this->itemOf($case);
 
-        $this->assertNull($before, 'Before its day it is not in the queue.');
+        $this->assertNull($before, 'Before its day it is not in the list.');
         $this->assertNotNull($item, 'On its day it comes.');
-        $this->assertSame(QueueRecordType::RecoveryCase, $item->type);
+        $this->assertSame(TaskRecordType::RecoveryCase, $item->type);
         $this->assertSame($payer->id, $item->person?->id);
         $this->assertSame($this->app->make(MembershipDays::class)->momentOf($contactDay)->getTimestamp(), $item->since->getTimestamp(), 'Since the start of its day.');
-        $this->assertContains($case->public_id, $this->itemIds(), 'The whole queue holds it as find does.');
+        $this->assertContains($case->public_id, $this->itemIds(), 'the whole list holds it as find does.');
         DB::transaction(fn (): mixed => $this->app->make(RecoveryCaseNotes::class)->add($case, ActedBy::person($admin), 'A note, no contact.', false));
         $this->assertNotNull($this->itemOf($case), 'A note that records no contact leaves it there.');
         DB::transaction(fn (): mixed => $this->app->make(RecoveryCaseNotes::class)->add($case, ActedBy::person($admin), 'Called them.', true));
@@ -59,7 +59,7 @@ final class PaymentsToRecoverTest extends RecoveryTestCase
         $this->assertNotContains($case->public_id, $this->itemIds());
     }
 
-    public function test_a_contact_logged_before_its_day_does_not_keep_a_case_off_the_queue(): void
+    public function test_a_contact_logged_before_its_day_does_not_keep_a_case_off_the_task_list(): void
     {
         $admin = $this->people->person();
         $case = $this->openCase($this->ledgerRows->invoice($this->people->person(), [900], InvoiceLineType::Donation, forId: $this->unknownId()->value), null);
@@ -88,22 +88,22 @@ final class PaymentsToRecoverTest extends RecoveryTestCase
     }
 
     /**
-     * The item of a case, as the queue finds it now.
+     * The item of a case, as the task list finds it now.
      *
      * @param  RecoveryCase  $case  The case.
      */
-    private function itemOf(RecoveryCase $case): ?QueueFact
+    private function itemOf(RecoveryCase $case): ?TaskFact
     {
         return $this->app->make(PaymentsToRecover::class)->find($case->publicId());
     }
 
     /**
-     * The ids of every item of the queue now.
+     * The ids of every item of the task list now.
      *
      * @return list<string>
      */
     private function itemIds(): array
     {
-        return array_map(static fn (QueueFact $fact): string => $fact->recordId->value, $this->app->make(PaymentsToRecover::class)->items());
+        return array_map(static fn (TaskFact $fact): string => $fact->recordId->value, $this->app->make(PaymentsToRecover::class)->items());
     }
 }

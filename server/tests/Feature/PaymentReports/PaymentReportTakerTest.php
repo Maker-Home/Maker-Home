@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Integrations\PaymentOutcome;
@@ -43,8 +43,8 @@ use App\Support\Payments\PaymentsSettings;
 use App\Support\People\DetailsChange;
 use App\Support\Permissions\StartingRoles;
 use App\Support\PublicIdGenerator;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Refusal;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -190,17 +190,17 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
 
         $this->report($plugin, $opened, $opened);
         $dispute = $this->stored(Dispute::class)->where('company_reference', 'fake-dp-'.$charge->public_id)->sole();
-        $queue = $this->app->make(QueueDeclarations::class)->find(QueueKey::Disputes);
-        $this->assertNotNull($queue);
+        $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::Disputes);
+        $this->assertNotNull($taskList);
         $this->assertSame(1, $this->hooksAbout('payment.disputed', 'disputeId', $dispute->public_id));
         $this->assertSame(1, $this->stored(DisputeEvent::class)->where('dispute_id', $dispute->id)->count(), 'The same report twice records once.');
-        $this->assertNotNull($queue->reader()->find($dispute->publicId()));
-        $this->assertSame($paid['payer']->id, $queue->reader()->find($dispute->publicId())->person?->id);
+        $this->assertNotNull($taskList->reader()->find($dispute->publicId()));
+        $this->assertSame($paid['payer']->id, $taskList->reader()->find($dispute->publicId())->person?->id);
 
         $this->report($plugin, $this->disputeReport((string) $charge->company_reference, PaymentDisputeState::Won, '-1 hour'));
-        $this->assertNull($queue->reader()->find($dispute->publicId()), 'A decided dispute leaves the queue.');
+        $this->assertNull($taskList->reader()->find($dispute->publicId()), 'A decided dispute leaves the list.');
         $this->report($plugin, $this->disputeReport((string) $charge->company_reference, PaymentDisputeState::Opened, '-3 hours'));
-        $this->assertNull($queue->reader()->find($dispute->publicId()), 'An older report never undoes a newer.');
+        $this->assertNull($taskList->reader()->find($dispute->publicId()), 'An older report never undoes a newer.');
 
         $this->assertSame(1, $this->hooksAbout('payment.disputed', 'disputeId', $dispute->public_id));
         $this->assertSame(PaymentsChargeState::Succeeded, $this->charge($charge)->state);
@@ -253,13 +253,13 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $this->assertSame($targets[0]->parameters, $targets[1]->parameters);
     }
 
-    public function test_the_disputes_queue_is_the_treasurers(): void
+    public function test_the_disputes_task_list_is_the_treasurers(): void
     {
-        $queue = $this->app->make(QueueDeclarations::class)->find(QueueKey::Disputes);
+        $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::Disputes);
 
-        $this->assertNotNull($queue);
-        $this->assertSame(['Disputes', ['Treasurer']], [$queue->name, $queue->startingRoles]);
-        $this->assertSame(['treasurer'], array_map(static fn (string $name): ?string => StartingRoles::keyOf($name), $queue->startingRoles));
+        $this->assertNotNull($taskList);
+        $this->assertSame(['Disputes', ['Treasurer']], [$taskList->name, $taskList->startingRoles]);
+        $this->assertSame(['treasurer'], array_map(static fn (string $name): ?string => StartingRoles::keyOf($name), $taskList->startingRoles));
     }
 
     public function test_a_refund_made_at_the_company_is_on_the_ledger_once_and_waits_while_one_ordered_here_is_under_way(): void

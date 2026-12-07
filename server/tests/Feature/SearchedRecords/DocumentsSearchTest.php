@@ -71,7 +71,7 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
         $this->assertFindsNothing(SearchGroup::Documents, 'Retired '.$word, $holderHeaders, 'A retired page, though the copy says it is shown.');
     }
 
-    public function test_a_change_through_the_api_then_a_drained_queue_leaves_the_document_a_rebuild_would(): void
+    public function test_a_change_through_the_api_then_a_drained_job_queue_leaves_the_document_a_rebuild_would(): void
     {
         [, $admin] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
         $before = $this->word('Lintel');
@@ -89,7 +89,7 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
         $this->assertSame([$document->public_id], array_column($this->linesOf(SearchGroup::Documents, $after, $admin), 'id'));
     }
 
-    public function test_an_audience_changed_through_the_api_moves_the_search_line_to_its_new_readers_once_the_queue_is_drained(): void
+    public function test_an_audience_changed_through_the_api_moves_the_search_line_to_its_new_readers_once_the_job_queue_is_drained(): void
     {
         $before = $this->role();
         $role = $this->role();

@@ -22,7 +22,7 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
  * - for each holder of `for`, by a caller who stands in it to the path's records and holds no role and no
  *   certification that carries a permission: a person in the relationship to every record of the path it can
  *   reach ({@see HolderWorld::filterOf()}); the member in good standing for `goodStanding` and `audience`; the
- *   holder of a role every queue is given for `queueRole`; and a token of a link issued for a record on the path,
+ *   holder of a role every task list is given for `taskListRole`; and a token of a link issued for a record on the path,
  *   of each type whose scope the operation declares, for `scopeSubject`. That caller is permitted;
  * - on the same records, by a fresh person who holds nothing and stands in nothing to them, who is refused. An
  *   operation for the caller's own records (`x-ownRecords`) answers anyone about their own, and is not asked this;
@@ -57,9 +57,9 @@ final class BuiltInRuleTest extends HolderWorldTestCase
     /**
      * The holders a caller stands in by who they are, to every record of the type an operation names, by the
      * relationship whose callers the world names them among: good standing and a page's audience, the member in good
-     * standing; a queue's role, the holder of the role every queue is given.
+     * standing; a task list's role, the holder of the role every task list is given.
      */
-    private const array BY_WHO = ['goodStanding' => 'audience', 'audience' => 'audience', 'queueRole' => 'queueRole'];
+    private const array BY_WHO = ['goodStanding' => 'audience', 'audience' => 'audience', 'taskListRole' => 'taskListRole'];
 
     private ?HolderLinks $links = null;
 

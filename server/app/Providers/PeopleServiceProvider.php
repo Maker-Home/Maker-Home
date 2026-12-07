@@ -23,10 +23,10 @@ use App\Contracts\People\PossibleDuplicates;
 use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
-use App\Contracts\Queues\QueueReader;
 use App\Contracts\Search\SearchSource;
-use App\Enums\Catalogue\QueueKey;
+use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\SearchGroup;
+use App\Enums\Catalogue\TaskListKey;
 use App\Jobs\People\AnnounceAgeBandChanges;
 use App\Models\People\ContactPoint;
 use App\Models\People\Guardianship;
@@ -58,8 +58,8 @@ use App\Services\People\SignInAddressService;
 use App\Services\People\StatedAgeColumn;
 use App\Services\People\SuspensionService;
 use App\Services\People\UnavailableSignInAddressConfirmations;
-use App\Services\Queues\Facts\GuardianMissing;
 use App\Services\Scheduling\ScheduledJobEvents;
+use App\Services\Tasks\Facts\GuardianMissing;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
@@ -68,12 +68,12 @@ use App\Support\Events\RosterTypes;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PeopleSettings;
 use App\Support\People\PersonReferenceHolders;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
@@ -156,7 +156,7 @@ final class PeopleServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PeopleReferenceHolder::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::People, fn (): SearchSource => $this->app->make(PeopleSearchSource::class));
 
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::GuardianMissing, 'Guardian missing', [QueueKey::GuardianMissing->startingRole()], fn (): QueueReader => $this->app->make(GuardianMissing::class)));
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::GuardianMissing, 'Guardian missing', [TaskListKey::GuardianMissing->startingRole()], fn (): TaskListReader => $this->app->make(GuardianMissing::class)));
 
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach (AgeBandNotices::entries() as $entry) {

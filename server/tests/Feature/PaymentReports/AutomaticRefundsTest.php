@@ -6,7 +6,7 @@ namespace Tests\Feature\PaymentReports;
 
 use App\Contracts\Capabilities\PaymentReport;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
 use App\Enums\Integrations\PluginState;
@@ -43,9 +43,9 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Payments\PaymentsSettings;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Refusal;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
@@ -184,7 +184,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
 
         $this->assertSame(1, $this->stored(Refund::class)->where('payment_id', $payment->id)->count(), 'Given back once.');
         $this->assertSame(1300, (int) $this->stored(RefundCredit::class)->where('credit_id', $this->creditOf($payment)->id)->sum('amount'));
-        $this->assertNull($this->queue()->reader()->find($payment->publicId()));
+        $this->assertNull($this->taskList()->reader()->find($payment->publicId()));
         $this->assertSame(1, $this->stored(Refund::class)->where('payment_id', $payment->id)->whereNotNull('made_by_person_id')->count(), 'The treasurer made it.');
     }
 
@@ -210,7 +210,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
         foreach ($orders as $order) {
             $this->assertSame(PaymentReportsRefundState::Pending, $order->state);
         }
-        $this->assertNull($this->queue()->reader()->find($given->publicId()), 'While under way it holds the credit, so the queue leaves it out.');
+        $this->assertNull($this->taskList()->reader()->find($given->publicId()), 'While under way it holds the credit, so the task list leaves it out.');
         $this->assertInstanceOf(Refusal::class, $this->orders()->order($given, $this->ledgerRows->money(1), null, 'Again.', ActedBy::person($this->admin()[0])), 'Another order of it is too large.');
 
         $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
@@ -228,9 +228,9 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
         $this->assertNotSame($given->received_on, $later, 'The refund is on the day it went back, after the day the payment was received.');
         $this->assertSame(1300, (int) $this->stored(RefundCredit::class)->where('credit_id', $this->creditOf($given)->id)->sum('amount'));
         $this->assertSame([], $this->noticesQueued($this->stored(Refund::class)->where('payment_id', $given->id)->sole()->public_id), 'No refund.made.');
-        $this->assertNull($this->queue()->reader()->find($given->publicId()));
+        $this->assertNull($this->taskList()->reader()->find($given->publicId()));
         $this->assertSame(PaymentReportsRefundState::Failed, $this->fresh($orders[1])->state);
-        $this->assertNotNull($this->queue()->reader()->find($notGiven->publicId()), 'Not given back, it is back in the queue.');
+        $this->assertNotNull($this->taskList()->reader()->find($notGiven->publicId()), 'Not given back, it is back in the list.');
         $this->assertSame([LedgerNotices::PAYMENT_UNAPPLIED, LedgerNotices::PAYMENT_UNAPPLIED], $this->noticesQueued($notGiven->public_id));
         $this->runNotice(LedgerNotices::PAYMENT_UNAPPLIED, $notGiven->public_id);
         $this->assertSame(LedgerNotices::PAYMENT_UNAPPLIED.'.'.$notGiven->public_id.'.held', $this->told($notGiven)[0]['origin']);
@@ -268,7 +268,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
 
             $this->assertSame($orders, $this->stored(RefundOrder::class)->where('payment_id', $payment->id)->count(), 'Nothing is ordered.');
             $this->assertNotSame([], array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'warning' && ($entry['context']['paymentId'] ?? null) === $payment->public_id));
-            $this->assertNotNull($this->queue()->reader()->find($payment->publicId()));
+            $this->assertNotNull($this->taskList()->reader()->find($payment->publicId()));
         } finally {
             DB::rollBack();
         }
@@ -297,14 +297,14 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
         $this->assertSame([$payment->id, true], [$credit->from_payment_id, $credit->id < $refund->id || $refund->created_at >= $credit->created_at], 'The payment, its credit, then the refund taking it.');
         $this->assertSame($notices, $this->noticesQueued($payment->public_id));
         $this->assertSame([], $this->noticesQueued($refund->public_id), 'No refund.made.');
-        $this->assertNull($this->queue()->reader()->find($payment->publicId()), 'Nothing waits for the treasurer.');
+        $this->assertNull($this->taskList()->reader()->find($payment->publicId()), 'Nothing waits for the treasurer.');
         $this->assertSame(0, $this->orders()->creditLeftOf($payment));
 
         return $order;
     }
 
     /**
-     * Assert a payment's refund at once failed, its credit awaits again in the treasurer's queue, and its
+     * Assert a payment's refund at once failed, its credit awaits again in the treasurer's task list, and its
      * payer was told again, with the held words; answer the order.
      *
      * @param  Payment  $payment  The payment.
@@ -314,7 +314,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
         $order = $this->onlyOrder($payment);
         $this->assertSame(PaymentReportsRefundState::Failed, $order->state);
         $this->assertSame(1300, $this->orders()->creditLeftOf($payment), 'The credit awaits again.');
-        $this->assertNotNull($this->queue()->reader()->find($payment->publicId()));
+        $this->assertNotNull($this->taskList()->reader()->find($payment->publicId()));
         $this->assertSame([LedgerNotices::PAYMENT_UNAPPLIED, LedgerNotices::PAYMENT_UNAPPLIED], $this->noticesQueued($payment->public_id), 'The message is pushed again.');
         $this->runNotice(LedgerNotices::PAYMENT_UNAPPLIED, $payment->public_id);
         $told = $this->told($payment);
@@ -325,7 +325,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
 
     /**
      * Assert no refund was ordered of a payment, the refusal was logged at warning with its id and code, and
-     * the credit waits in the treasurer's queue with the held words.
+     * the credit waits in the treasurer's task list with the held words.
      *
      * @param  Payment  $payment  The payment.
      * @param  MemoryLogger  $log  The log.
@@ -335,7 +335,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
     {
         $this->assertSame(0, $this->stored(RefundOrder::class)->where('payment_id', $payment->id)->count(), 'No order.');
         $this->assertNotSame([], array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'warning' && ($entry['context']['paymentId'] ?? null) === $payment->public_id && ($entry['context']['code'] ?? null) === $code));
-        $this->assertNotNull($this->queue()->reader()->find($payment->publicId()));
+        $this->assertNotNull($this->taskList()->reader()->find($payment->publicId()));
         $this->runNotice(LedgerNotices::PAYMENT_UNAPPLIED, $payment->public_id);
         $this->assertSame(LedgerNotices::PAYMENT_UNAPPLIED.'.'.$payment->public_id.'.held', $this->told($payment)[0]['origin'] ?? null);
     }
@@ -471,13 +471,13 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
     }
 
     /**
-     * The treasurer's queue of payments with no member.
+     * The treasurer's task list of payments with no member.
      */
-    private function queue(): QueueDeclaration
+    private function taskList(): TaskListDeclaration
     {
-        $queue = $this->app->make(QueueDeclarations::class)->find(QueueKey::PaymentsWithNoMember);
-        $this->assertNotNull($queue);
+        $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::PaymentsWithNoMember);
+        $this->assertNotNull($taskList);
 
-        return $queue;
+        return $taskList;
     }
 }

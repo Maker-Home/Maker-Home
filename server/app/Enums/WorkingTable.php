@@ -99,8 +99,8 @@ enum WorkingTable: string
     // The payment reports part.
     case UnmatchedPaymentReports = 'unmatched_payment_reports';
 
-    // The queues part.
-    case QueueItemsCounted = 'queue_items_counted';
+    // The task lists part.
+    case TasksCounted = 'tasks_counted';
 
     // The settings part: what replacing the master key needs.
     case ProcessMasterKeys = 'process_master_keys';
@@ -213,8 +213,8 @@ enum WorkingTable: string
             self::ShadowCharges => 'What would have been charged on a day for what the import source bills, while nothing is charged (MIG-15).',
             // The payment reports part.
             self::UnmatchedPaymentReports => 'A payment company\'s report that matched no charge yet, in the system\'s terms and never the call\'s body (INT-16).',
-            // The queues part.
-            self::QueueItemsCounted => 'Which items of a queue a place was told of by a line that counted them, or that were waiting when it began to be posted each item, so none is posted twice or never (QUE-4).',
+            // The task lists part.
+            self::TasksCounted => 'Which tasks of a task list a place was told of by a line that counted them, or that were waiting when it began to be posted each task, so none is posted twice or never (QUE-4).',
             // The settings part.
             self::ProcessMasterKeys => 'Which master key each running worker and scheduler encrypts under, heard from as it runs, so a retired key is not said free to leave while one still writes under it (SEC-64).',
             // The badges part.
@@ -234,7 +234,7 @@ enum WorkingTable: string
             // The agreements part.
             self::AgreementAnnouncements => 'Which person was told to sign a new version of an agreement again by a day, and at which moment, so each is told once (AGR-3).',
             // The billing switch part.
-            self::SourceRollWrites => 'What the hourly write of the import source\'s roll did for each person, written once for each state, so the queue shows it (MIG-42).',
+            self::SourceRollWrites => 'What the hourly write of the import source\'s roll did for each person, written once for each state, so the task list shows it (MIG-42).',
             // The imports part.
             self::ImportedMemberNotices => 'Which notice asking a member brought by the import for the agreements or their ID check was sent, and its number, so each is sent once and the reminders are spaced (MIG-24).',
             // The access part.

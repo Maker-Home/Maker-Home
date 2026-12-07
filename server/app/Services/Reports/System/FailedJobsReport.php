@@ -64,7 +64,7 @@ final readonly class FailedJobsReport implements WholeReport
     #[\Override]
     public function description(): string
     {
-        return 'For each type of job, how many have failed and not been tried again, and when the first and the last of them failed, as the queue stands when the report is run.';
+        return 'For each type of job, how many have failed and not been tried again, and when the first and the last of them failed, as the job queue stands when the report is run.';
     }
 
     /**

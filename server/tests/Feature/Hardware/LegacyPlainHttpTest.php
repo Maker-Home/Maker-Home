@@ -15,8 +15,8 @@ use App\Services\RateLimits\SecurityAlerts;
 use App\Services\Settings\SettingsStore;
 use App\Support\Hardware\HardwareSettings;
 use App\Support\IntegrationKeys\MadeKey;
-use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
+use App\Support\Tasks\TaskFact;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCardFixture;
 use Database\Fixtures\PersonFixture;
@@ -125,7 +125,7 @@ final class LegacyPlainHttpTest extends AreasTestCase
         $this->assertSame([3, 1], [$this->counted($legacy['keyId'].' '.$this->address), $this->counted($frontend['id'].' '.$this->address)], 'A carried key and the frontend\'s are each counted.');
         $this->assertSame(5, (int) DB::table('security_events')->where('type', SecurityEventType::PlainHttpRefused->value)->where('subject', 'like', '% '.$this->address)->sum('count'), 'A call with no key and a person\'s token alone count nothing.');
         $this->assertSame($first->value, $alerts->itemId(SecurityEventType::PlainHttpRefused, null, null, $legacy['keyId'].' '.$this->address)?->value, 'Three counts are one alert.');
-        $this->assertCount(1, array_filter($alerts->items(), static fn (QueueFact $item): bool => $item->recordId->value === $first->value), 'It alerts once.');
+        $this->assertCount(1, array_filter($alerts->items(), static fn (TaskFact $item): bool => $item->recordId->value === $first->value), 'It alerts once.');
         $this->assertInstanceOf(IntegrationKey::class, $this->app->make(IntegrationKeyService::class)->liveKeyOf($legacy['key']), 'The key is kept.');
     }
 

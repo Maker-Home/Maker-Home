@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace App\Services\Ledger;
 
-use App\Contracts\Queues\QueueReader;
-use App\Enums\Queues\QueueRecordType;
+use App\Contracts\Tasks\TaskListReader;
+use App\Enums\Tasks\TaskRecordType;
 use App\Models\Ledger\Payment;
 use App\Models\People\Person;
 use App\Support\PublicId;
-use App\Support\Queues\QueueFact;
+use App\Support\Tasks\TaskFact;
 
 /**
- * The payments kept as credit awaiting a decision, in the treasurer's queue of payments with no member
+ * The payments kept as credit awaiting a decision, in the treasurer's task list of payments with no member
  * (docs/design.md PAY-24, PAY-41, QUE-2, QUE-3): each payment that could not be applied as it was ordered,
  * about its payer, since it was recorded, until it is refunded or its credit released, and never while
  * refunds under way hold all that awaits of it. Nothing is stored to say a payment is in it: {@see LedgerReader::paymentsAwaitingDecision()} works it out from the rows.
  */
-final readonly class PaymentsAwaitingDecision implements QueueReader
+final readonly class PaymentsAwaitingDecision implements TaskListReader
 {
     /**
      * @param  LedgerReader  $reader  Which payments await a decision.
@@ -27,7 +27,7 @@ final readonly class PaymentsAwaitingDecision implements QueueReader
     /**
      * Every payment awaiting a decision.
      *
-     * @return list<QueueFact>
+     * @return list<TaskFact>
      */
     #[\Override]
     public function items(): array
@@ -50,7 +50,7 @@ final readonly class PaymentsAwaitingDecision implements QueueReader
      * @param  PublicId  $recordId  The payment's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?QueueFact
+    public function find(PublicId $recordId): ?TaskFact
     {
         return $this->factsOf(array_values($this->reader->paymentsAwaitingDecision()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
     }
@@ -59,14 +59,14 @@ final readonly class PaymentsAwaitingDecision implements QueueReader
      * The items of some payments.
      *
      * @param  list<Payment>  $payments  The payments.
-     * @return list<QueueFact>
+     * @return list<TaskFact>
      */
     private function factsOf(array $payments): array
     {
         $payers = Person::query()->whereIn('id', array_map(static fn (Payment $payment): int => $payment->payer_person_id, $payments))->get()->keyBy('id');
         $items = [];
         foreach ($payments as $payment) {
-            $items[] = new QueueFact(QueueRecordType::Payment, $payment->publicId(), $payers->get($payment->payer_person_id), $payment->created_at);
+            $items[] = new TaskFact(TaskRecordType::Payment, $payment->publicId(), $payers->get($payment->payer_person_id), $payment->created_at);
         }
 
         return $items;

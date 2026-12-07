@@ -121,7 +121,7 @@ final readonly class Health
                 .$this->settings->integer(SystemSettings::HEALTH_SCHEDULER_QUIET_SECONDS).' seconds allowed.';
         }
         if ($watch->queueStuck && $watch->oldestWaitingSince !== null) {
-            $failures[] = 'A job has been due on the queue since '.$watch->oldestWaitingSince->utc()->toIso8601ZuluString().' and no worker has taken it, past the '
+            $failures[] = 'A job has been due on the job queue since '.$watch->oldestWaitingSince->utc()->toIso8601ZuluString().' and no worker has taken it, past the '
                 .$this->settings->integer(SystemSettings::HEALTH_WORKER_WAIT_SECONDS).' seconds allowed.';
         }
 

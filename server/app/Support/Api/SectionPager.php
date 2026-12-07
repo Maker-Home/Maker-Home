@@ -13,7 +13,7 @@ use Illuminate\Pagination\Cursor;
 /**
  * Pages one list made of sections in a fixed order, each a query or a list in memory, by one cursor
  * (docs/design.md API-5, SEC-48): the built-in jobs then the rows a person scheduled; the failed items
- * then those in the queue.
+ * then those waiting on the job queue.
  *
  * A cursor names a section, a place in it and its direction, and is sealed by {@see CursorPager} as every
  * cursor is, so it never carries a row key in the clear. Pointing forward, the page starts at the place:

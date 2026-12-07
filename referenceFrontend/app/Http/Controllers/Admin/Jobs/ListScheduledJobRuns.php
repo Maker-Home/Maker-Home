@@ -19,12 +19,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/jobs/runs`: every run of a scheduled task, with its state, start and end
+ * `GET /admin/jobs/runs`: every run of a scheduled job, with its state, start and end
  * (listScheduledJobRuns, docs/design.md OPS-12, ADM-1), drawn from what the list declares
  * ({@see ScheduledJobRunList}): its address is read by the list's reader, and the API is asked with that,
  * paged by its cursor. Over the runs stands the list's bar ({@see ListBars}): Views, with the built-in
- * views; then the bar's one form, with Status and Task, sent by its one Apply; then Clear all. The
- * scheduled task the schedule's Runs sets has no pill and is said in a line of its own, which clears it.
+ * views; then the bar's one form, with Status and Job, sent by its one Apply; then Clear all. The
+ * scheduled job the schedule's Runs sets has no pill and is said in a line of its own, which clears it.
  * An address the reader had to mend is answered with a redirect to the address as mended before anything
  * is read for the bar. A refusal of the list is shown above the runs in the API's words, on a page answered
  * with the status that refusal has on every screen ({@see AdminAnswers::statusOf()}). Runs older than a

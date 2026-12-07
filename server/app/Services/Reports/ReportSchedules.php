@@ -83,7 +83,7 @@ use Psr\Log\LoggerInterface;
  * role, the permission to export it; a key's sends only while the key stands (not revoked, not past its
  * end) and holds each of those permissions now, as {@see IntegrationKeyService::standingOf()} says. Where
  * one is gone it has outlived its maker, which is derived and not stored: nothing is sent, each day that
- * was due logs an error, which reaches the system faults queue, and the list shows it. Each send is the
+ * was due logs an error, which reaches the system faults list, and the list shows it. Each send is the
  * system's doing at its maker's request, so what it writes names the maker (AUD-4); a key's is the
  * system's for nobody, and its run for a place and its export name the key.
  *

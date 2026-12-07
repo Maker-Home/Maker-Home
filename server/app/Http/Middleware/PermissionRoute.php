@@ -77,10 +77,10 @@ final readonly class PermissionRoute
     /**
      * The relationships an operation on the caller's own records alone may build its permission in for, its path
      * naming no record: `own`; `scopeSubject` for what a link's token was issued for; `student` for the list of
-     * people, which gives an instructor their students; `queueRole` for the records given to the caller's roles;
+     * people, which gives an instructor their students; `taskListRole` for the records given to the caller's roles;
      * and `audience` for the pages written for the caller. Its own code asks each record it lists.
      */
-    public const array OWN_RECORD_RELATIONSHIPS = [Relationship::Own, Relationship::QueueRole, Relationship::Audience, Relationship::ScopeSubject, Relationship::Student];
+    public const array OWN_RECORD_RELATIONSHIPS = [Relationship::Own, Relationship::TaskListRole, Relationship::Audience, Relationship::ScopeSubject, Relationship::Student];
 
     /** That the operation's own code asks each record, as `byPath(eachRecord: true)` says. */
     public const string EACH_RECORD = 'eachRecord';

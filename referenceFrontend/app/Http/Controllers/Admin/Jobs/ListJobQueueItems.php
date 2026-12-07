@@ -21,21 +21,21 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/jobs/queue`: the background tasks, the work that follows from something that happened
+ * `GET /admin/jobs/queue`: the background jobs, the work that follows from something that happened
  * (listJobQueueItems, docs/design.md section 5.5, OPS-4, ADM-1), drawn from what the list declares
  * ({@see JobQueueList}): its address is read by the list's reader, and the API is asked with that, paged
- * by its cursor. Over the tasks stands the list's bar ({@see ListBars}): Views, with the built-in views;
- * then the bar's one form, with Status and Task type, sent by its one Apply; then Clear all. An address
+ * by its cursor. Over the jobs stands the list's bar ({@see ListBars}): Views, with the built-in views;
+ * then the bar's one form, with Status and Job type, sent by its one Apply; then Clear all. An address
  * the reader had to mend is answered with a redirect to the address as mended before anything is read for
- * the bar. A refusal of the list is shown above the tasks in the API's words, on a page answered with the
- * status that refusal has on every screen ({@see AdminAnswers::statusOf()}). A failed task stays visible
+ * the bar. A refusal of the list is shown above the jobs in the API's words, on a page answered with the
+ * status that refusal has on every screen ({@see AdminAnswers::statusOf()}). A failed job stays visible
  * and can be tried again, in place (public/assets/parts.js): Try again redraws the list's results. What
- * it left is said as the notice; a refusal of it is drawn beside the task's Try again, or, where the task
+ * it left is said as the notice; a refusal of it is drawn beside the job's Try again, or, where the job
  * is no longer on the page, as the notice.
  */
 final readonly class ListJobQueueItems
 {
-    /** The field of Try again's form that names the task, kept for the page a refusal comes back to. */
+    /** The field of Try again's form that names the job, kept for the page a refusal comes back to. */
     public const string ITEM = 'jobQueueItemId';
 
     /**

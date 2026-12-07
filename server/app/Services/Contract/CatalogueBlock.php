@@ -12,11 +12,11 @@ use App\Enums\Catalogue\HardwareLayout;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Hardware\HardwareLocationType;
@@ -54,7 +54,7 @@ final readonly class CatalogueBlock
         RefusalCode::class => 'refusalCodes',
     ];
 
-    /** The catalogues whose entries in the block say what each value means (a queue's as its `item`). */
+    /** The catalogues whose entries in the block say what each value means (a task list's as its `item`). */
     private const array EXPLAINED = [
         Relationship::class,
         BuiltInHolder::class,
@@ -63,7 +63,7 @@ final readonly class CatalogueBlock
         CredentialChange::class,
         TokenScope::class,
         VisibilityClass::class,
-        QueueKey::class,
+        TaskListKey::class,
         RefusalCode::class,
         HardwareType::class,
         HardwareLayout::class,
@@ -199,7 +199,7 @@ final readonly class CatalogueBlock
                 ],
             ]),
             'hooks' => fn (): array => $this->each(HookName::class, static fn (HookName $hook): array => ['area' => $hook->area()->value]),
-            'queues' => $this->queues(...),
+            'taskLists' => $this->taskLists(...),
             'refusalCodes' => fn (): array => $this->each(RefusalCode::class, static fn (RefusalCode $code): array => [
                 'status' => RefusalResponse::statusOf($code->type()),
             ]),
@@ -241,24 +241,24 @@ final readonly class CatalogueBlock
     }
 
     /**
-     * The queues, each with the role it starts with, the visibility classes its items tell of the person
-     * each is about (a caller who may not see all of them for that person is not given the item), and what
-     * its items are.
+     * The task lists, each with the role it starts with, the visibility classes its items tell of the person
+     * each is about (a caller who may not see all of them for that person is not given the task), and what
+     * its tasks are.
      *
      * @return array<string, array<string, mixed>>
      */
-    private function queues(): array
+    private function taskLists(): array
     {
-        $queues = [];
-        foreach (QueueKey::cases() as $queue) {
-            $queues[$queue->value] = [
-                'startingRole' => $queue->startingRole(),
-                'tells' => array_map(static fn (VisibilityClass $class): string => $class->value, $queue->tells()),
-                'item' => $this->meaning(QueueKey::class, $queue),
+        $taskLists = [];
+        foreach (TaskListKey::cases() as $taskList) {
+            $taskLists[$taskList->value] = [
+                'startingRole' => $taskList->startingRole(),
+                'tells' => array_map(static fn (VisibilityClass $class): string => $class->value, $taskList->tells()),
+                'task' => $this->meaning(TaskListKey::class, $taskList),
             ];
         }
 
-        return $queues;
+        return $taskLists;
     }
 
     /**

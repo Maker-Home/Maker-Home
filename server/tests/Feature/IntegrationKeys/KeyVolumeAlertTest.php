@@ -7,8 +7,8 @@ namespace Tests\Feature\IntegrationKeys;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Queues\QueueRecordType;
 use App\Enums\RateLimits\SecurityEventType;
+use App\Enums\Tasks\TaskRecordType;
 use App\Enums\WorkingTable;
 use App\Jobs\IntegrationKeys\PurgeKeyAddresses;
 use App\Jobs\IntegrationKeys\RaiseUnusualKeyVolumes;
@@ -23,8 +23,8 @@ use App\Services\RateLimits\SecurityEvents;
 use App\Support\Api\CursorPager;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\PublicIdGenerator;
-use App\Support\Queues\QueueFact;
 use App\Support\SettingDeclarations;
+use App\Support\Tasks\TaskFact;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -40,7 +40,7 @@ use Tests\Support\StaticSettings;
  * The daily counts of each key's calls, read and kept (docs/design.md SEC-28, PRM-12, D154): a key whose
  * calls on a day just ended pass the factor times its own recent days counts a security event of its own
  * type, once for that key and day however often the job runs, and a system admin is given it in the
- * security events queue as an item about the key, with the key named in the log; a day the job did not
+ * security events task list as an item about the key, with the key named in the log; a day the job did not
  * run is judged by the next run; the norm is the key's days that had a call, so a key that runs once a
  * fortnight is held to its own runs; a key with too few days of history, and a day within the factor,
  * raise nothing; an address the key has not called from within the keep days is new again, and named in
@@ -108,7 +108,7 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $this->assertSame([1], $this->volumeEvents($steady, $start->copy()->addDays(9)->format('Y-m-d')), 'Over the nine days before, the day of twenty among them, the norm is four a day.');
     }
 
-    public function test_an_unusual_volume_is_an_item_about_the_key_in_the_security_events_queue_and_named_in_the_log(): void
+    public function test_an_unusual_volume_is_an_item_about_the_key_in_the_security_events_task_list_and_named_in_the_log(): void
     {
         $start = now()->utc()->startOfDay()->subDays(30);
         $this->travelTo($start->copy()->addHours(9));
@@ -125,9 +125,9 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $this->travelTo($start->copy()->addDays(9)->addMinutes(5));
         $this->runVolumes();
 
-        $items = array_values(array_filter($this->app->make(SecurityAlerts::class)->items(), static fn (QueueFact $fact): bool => $fact->recordId->value === $key->public_id));
+        $items = array_values(array_filter($this->app->make(SecurityAlerts::class)->items(), static fn (TaskFact $fact): bool => $fact->recordId->value === $key->public_id));
         $this->assertCount(1, $items);
-        $this->assertSame(QueueRecordType::IntegrationKey, $items[0]->type);
+        $this->assertSame(TaskRecordType::IntegrationKey, $items[0]->type);
         $named = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'warning' && ($entry['context']['integrationKeyId'] ?? null) === $key->public_id));
         $this->assertCount(1, $named);
         $this->assertSame($start->copy()->addDays(8)->format('Y-m-d'), $named[0]['context']['day']);

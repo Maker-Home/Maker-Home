@@ -51,7 +51,7 @@ use Psr\Log\LoggerInterface;
  * repeats for as long as it takes; the calls behind it wait, as they do behind any call not yet worked. A
  * try is spent only when its delay has passed: a job that finds the record's first call not yet due ends
  * without asking, and the delayed job comes back for it. When a call of a plugin first passes
- * {@see ASK_BACK_TRIES} tries, one error is logged, which alerts and reaches the system faults queue, and
+ * {@see ASK_BACK_TRIES} tries, one error is logged, which alerts and reaches the system faults list, and
  * no second one while any call of that plugin still waits so. A call proven by asking back takes back
  * the failure the door counted of it against its address, within the minute it was counted in (SEC-20).
  *

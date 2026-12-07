@@ -174,13 +174,13 @@ final class HolderCallers
             $this->tokens['token:'.$scope] = $this->narrowedToken([TokenScope::from($scope)]);
         }
 
-        // The role of the queues' caller is given to every queue, so it stands in queueRole to whichever queue a
+        // The role of the task lists' caller is given to every task list, so it stands in taskListRole to whichever task list a
         // path names.
-        $queueRole = $this->role([]);
-        foreach ($this->db->table('queues')->orderBy('queue_key')->pluck('queue_key')->all() as $queue) {
-            $admin('changeQueue', ['queueKey' => (string) $queue], ['roleIds' => [...array_map(static fn (object $row): string => (string) $row->public_id, $this->db->table('roles')->join('queue_roles', 'queue_roles.role_id', '=', 'roles.id')->join('queues', 'queues.id', '=', 'queue_roles.queue_id')->where('queues.queue_key', (string) $queue)->get(['roles.public_id'])->all()), (string) $queueRole->public_id]]);
+        $taskListRole = $this->role([]);
+        foreach ($this->db->table('task_lists')->orderBy('task_list_key')->pluck('task_list_key')->all() as $taskList) {
+            $admin('changeTaskList', ['taskListKey' => (string) $taskList], ['roleIds' => [...array_map(static fn (object $row): string => (string) $row->public_id, $this->db->table('roles')->join('task_list_roles', 'task_list_roles.role_id', '=', 'roles.id')->join('task_lists', 'task_lists.id', '=', 'task_list_roles.task_list_id')->where('task_lists.task_list_key', (string) $taskList)->get(['roles.public_id'])->all()), (string) $taskListRole->public_id]]);
         }
-        $world->standIn('queueRole', [$this->holderOf($queueRole)]);
+        $world->standIn('taskListRole', [$this->holderOf($taskListRole)]);
         $world->standIn('agreementManager', [$this->holderOf($this->role(self::MEMBERS_MANAGE))]);
         $world->standIn('certificationSteward', [$this->holderOf($this->role(self::CERTIFICATIONS_MANAGE))]);
         $world->standIn('audience', [$goodStanding]);

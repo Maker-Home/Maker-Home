@@ -275,7 +275,7 @@ final class StoredFilesTest extends FilesTestCase
             [$exitCode, $output] = $this->runCommand('queue:work', ['--queue' => $this->queue, '--once' => true, '--sleep' => 0, '--tries' => 0]);
             $this->assertSame(0, $exitCode, $output);
             $taken++;
-            $this->assertLessThan(20, $taken, 'The queue drains.');
+            $this->assertLessThan(20, $taken, 'The job queue drains.');
         }
         // The worker forgets who was acting once its job is done; the test acts on.
         $this->actors->actAs(FakeActorContext::person());

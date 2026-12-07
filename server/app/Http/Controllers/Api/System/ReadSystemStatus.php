@@ -32,7 +32,7 @@ use Psr\Clock\ClockInterface;
  * when the scheduler last started a run, whether it has stopped and how many runs failed in the last 24
  * hours; how many items of the job queue wait and have failed, and whether it is stuck; and, to a caller
  * who may see the plugins, how many plugins in use and settings wait on an admin. Whether the scheduler
- * has stopped and the queue is stuck are decided as the health address decides them. It applies,
+ * has stopped and the job queue is stuck are decided as the health address decides them. It applies,
  * schedules and changes nothing, and answers no path, host, connection string or secret.
  */
 final readonly class ReadSystemStatus

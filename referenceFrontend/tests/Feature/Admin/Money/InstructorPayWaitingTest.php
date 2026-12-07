@@ -16,7 +16,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  * with each column's words for a pay line and a correction; Approve, which removes its row; Change
  * amount's form, its save, after which the instructor's rows of the class leave the tab, and a refusal
  * drawn in it; both buttons disabled with their words for a person who may not manage instructor pay;
- * the empty tab; and the queue's item leading to its row.
+ * the empty tab; and the task leading to its row.
  */
 final class InstructorPayWaitingTest extends AdminScreenTestCase
 {
@@ -288,17 +288,17 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->get('/admin/instructorPay')->assertSee('Nothing waits for approval.')->assertDontSee('data-testid="cursorPages"', false);
     }
 
-    public function test_the_queue_of_instructor_pay_leads_each_item_to_its_row(): void
+    public function test_the_task_list_of_instructor_pay_leads_each_item_to_its_row(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/queues/instructorPay/items', 200, A::list([[
+        $this->api->answer('GET', '/api/v1/taskLists/instructorPay/tasks', 200, A::list([[
             'id' => A::id('item'),
-            'etag' => '"rf7c51e80c5e5731876580a5db3b8924b"', 'queueKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id('pay'), 'etag' => '"ree8a92d68aad804e9ae46fd259ff2a93"'],
+            'etag' => '"rf7c51e80c5e5731876580a5db3b8924b"', 'taskListKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id('pay'), 'etag' => '"ree8a92d68aad804e9ae46fd259ff2a93"'],
             'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ]]));
 
-        $page = $this->get('/admin/queues/instructorPay');
+        $page = $this->get('/admin/taskLists/instructorPay');
 
         $page->assertSee('Instructor pay to review');
         $page->assertSee('href="http://localhost/admin/instructorPay#earning-'.A::id('pay').'" data-testid="itemLeadsTo">The instructor\'s pay</a>', false);

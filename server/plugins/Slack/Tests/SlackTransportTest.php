@@ -174,16 +174,16 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
      */
     public function test_a_whole_https_address_is_a_link_showing_the_address_and_other_forms_stay_text(): void
     {
-        $text = "3 waiting. https://frontend.example.org/admin/queues/7?view=all\nSee <https://example.org|here>, http://example.org and (https://example.org/x) or https:// alone.";
-        $this->harness->transport()->send(new OutgoingMessage('message-link', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), 'Queue', $text));
+        $text = "3 waiting. https://frontend.example.org/admin/taskLists/7?view=all\nSee <https://example.org|here>, http://example.org and (https://example.org/x) or https:// alone.";
+        $this->harness->transport()->send(new OutgoingMessage('message-link', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), 'Task list', $text));
 
         $posted = $this->harness->slack->requestsTo('chat.postMessage')[0]->data();
         $this->assertSame([['type' => 'rich_text', 'elements' => [['type' => 'rich_text_section', 'elements' => [
-            ['type' => 'text', 'text' => "Queue\n3 waiting. "],
-            ['type' => 'link', 'url' => 'https://frontend.example.org/admin/queues/7?view=all', 'text' => 'https://frontend.example.org/admin/queues/7?view=all'],
+            ['type' => 'text', 'text' => "Task list\n3 waiting. "],
+            ['type' => 'link', 'url' => 'https://frontend.example.org/admin/taskLists/7?view=all', 'text' => 'https://frontend.example.org/admin/taskLists/7?view=all'],
             ['type' => 'text', 'text' => "\nSee <https://example.org|here>, http://example.org and (https://example.org/x) or https:// alone."],
         ]]]]], $posted['blocks']);
-        $this->assertStringContainsString('https://frontend.example.org/admin/queues/7?view=all', $posted['text']);
+        $this->assertStringContainsString('https://frontend.example.org/admin/taskLists/7?view=all', $posted['text']);
     }
 
     /**

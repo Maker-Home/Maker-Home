@@ -218,7 +218,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
     public function test_the_menu_offers_the_settings_to_a_person_who_may_view_them(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingView);
-        $this->homeWithNoQueues();
+        $this->homeWithNoTaskLists();
         $response = $this->get('/admin')->assertOk();
 
         $response->assertSee('<span class="nav-link-title">Settings</span>', false);

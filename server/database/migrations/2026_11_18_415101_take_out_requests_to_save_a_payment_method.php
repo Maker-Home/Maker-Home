@@ -38,12 +38,12 @@ use App\Models\Notifications\NotificationPreference;
 use App\Models\Notifications\NotificationSharedPlace;
 use App\Models\Notifications\NotificationWording;
 use App\Models\People\Person;
-use App\Models\Queues\QueueItemAssignment;
-use App\Models\Queues\QueueItemNote;
 use App\Models\Settings\Setting;
 use App\Models\SignIn\LinkExchange;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignIn\SinglePurposeLink;
+use App\Models\Tasks\TaskAssignment;
+use App\Models\Tasks\TaskNote;
 use App\Services\Audit\WorkingStore;
 use App\Support\Audit\Actor;
 use App\Support\Audit\AuditReference;
@@ -111,8 +111,8 @@ return new class extends Migration
                 $link->delete();
             }
             $kept = [
-                [new QueueItemAssignment, ['queue_key' => self::QUEUE, 'record_type' => self::RECORD_TYPE]],
-                [new QueueItemNote, ['queue_key' => self::QUEUE, 'record_type' => self::RECORD_TYPE]],
+                [new TaskAssignment, ['queue_key' => self::QUEUE, 'record_type' => self::RECORD_TYPE]],
+                [new TaskNote, ['queue_key' => self::QUEUE, 'record_type' => self::RECORD_TYPE]],
                 [new Setting, ['name' => self::SETTING]],
             ];
             foreach ($kept as [$model, $where]) {

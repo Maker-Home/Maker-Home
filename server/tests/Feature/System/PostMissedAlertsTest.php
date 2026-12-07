@@ -51,6 +51,6 @@ final class PostMissedAlertsTest extends TestCase
 
         $this->app->call([new PostMissedAlerts, 'handle']);
 
-        $this->assertSame(['Sample Organization: 1 error was logged and not alerted; the system faults queue has every one.'], array_column($alerts->posted, 'text'));
+        $this->assertSame(['Sample Organization: 1 error was logged and not alerted; the system faults list has every one.'], array_column($alerts->posted, 'text'));
     }
 }

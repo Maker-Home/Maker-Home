@@ -40,7 +40,7 @@ use Illuminate\Database\ConnectionInterface;
 
 /**
  * The cases of failed payments of the sample set (docs/design.md PAY-22, PAY-23, PAY-26, PAY-35),
- * so the payments board has rows to show and the queue Payments to recover has items, each at a step of
+ * so the payments board has rows to show and the list Payments to recover has tasks, each at a step of
  * its own. The members in grace whose cases the admins follow pay without a saved card, and each case is
  * opened on the morning their unpaid term began, as the renewal that found nothing to charge opens it:
  * one came to the admins today; one holds three notes an admin logged, none a contact; one was held for

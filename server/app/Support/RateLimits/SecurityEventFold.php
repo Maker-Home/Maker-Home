@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * One fold of the security events (docs/design.md SEC-28, QUE-2): the counts of one type, class, what is
- * counted and subject since its last resolution, which the security events queue holds as one item while
+ * counted and subject since its last resolution, which the security events list holds as one item while
  * its newest count is recent, named by the item's id. It says what a person blocks or revokes: the subject,
  * and how often and over what time it was counted.
  */

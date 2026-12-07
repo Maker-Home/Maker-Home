@@ -44,7 +44,7 @@ final class UnlockClockTest extends AreasTestCase
         $this->travelTo(CarbonImmutable::now()->utc()->startOfMinute());
     }
 
-    public function test_the_job_of_each_minute_queues_each_moment_of_the_minute_after_next_at_its_second(): void
+    public function test_the_job_of_each_minute_sets_each_moment_of_the_minute_after_next_for_its_second(): void
     {
         $as = $this->manager()['headers'];
         $door = $this->area($as);

@@ -16,7 +16,7 @@ use App\Support\Contract\BreakingChange;
  * Breaking: an operation removed, or kept at its method and path under another id; a parameter, a body
  * field or an answer field removed; a type or format changed, a map's values among them; an input made
  * required; a field every answer carried made optional; a value removed from a list of allowed values,
- * or a key from one of the catalogues of `x-catalogues` (a refusal code, a permission, a scope, a queue
+ * or a key from one of the catalogues of `x-catalogues` (a refusal code, a permission, a scope, a task list
  * and the rest), which callers send and switch on; the permission, a scope, the reauthentication, the
  * credentials taken or a field's visibility made stricter, an operation that acted on the caller's
  * own records alone (`x-ownRecords`) no longer doing so, and one made to answer a person the caller may

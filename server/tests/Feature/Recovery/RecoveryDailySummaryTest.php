@@ -5,29 +5,29 @@ declare(strict_types=1);
 namespace Tests\Feature\Recovery;
 
 use App\Contracts\Notifications\Notifier;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Notifications\Channel;
-use App\Enums\Queues\PostingMode;
-use App\Enums\Queues\QueueRecordType;
-use App\Jobs\Queues\PostQueueSummaries;
+use App\Enums\Tasks\PostingMode;
+use App\Enums\Tasks\TaskRecordType;
+use App\Jobs\Tasks\PostTaskListSummaries;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\MessageDelivery;
 use App\Services\Notifications\MessageRecords;
-use App\Services\Queues\QueueSettings;
-use App\Services\Queues\QueueSummaries;
 use App\Services\Recovery\PaymentsToRecover;
 use App\Services\Recovery\RecoveryDailySummary;
+use App\Services\Tasks\TaskListSettings;
+use App\Services\Tasks\TaskListSummaries;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\SharedPlace;
-use App\Support\Queues\QueueDeclarations;
-use App\Support\Queues\QueueFact;
-use App\Support\Queues\QueuePosting;
 use App\Support\Refusal;
+use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskListDeclarations;
+use App\Support\Tasks\TaskListPosting;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
@@ -35,19 +35,19 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * The daily summary of the queue Payments to recover (docs/design.md PAY-27, QUE-4, SLK-9, P6): for the
+ * The daily summary of the task list Payments to recover (docs/design.md PAY-27, QUE-4, SLK-9, P6): for the
  * organization's day before, the cases opened, the cases that need a personal contact now, and the cases
- * recovered with their sum, each worked out when the post is made. It is posted in place of the queue's
- * plain line, once a day to each place the queue posts its summary to, and names nobody.
+ * recovered with their sum, each worked out when the post is made. It is posted in place of the task list's
+ * plain line, once a day to each place the task list posts its summary to, and names nobody.
  *
  * Each test moves to a day years ahead, a different one for each, so the cases opened and recovered on
- * the day before are the test's own; the cases that need a contact are counted by the queue, which other tests add to.
+ * the day before are the test's own; the cases that need a contact are counted by the task list, which other tests add to.
  */
 final class RecoveryDailySummaryTest extends RecoveryTestCase
 {
-    public function test_the_queue_names_its_own_summary(): void
+    public function test_the_task_list_names_its_own_summary(): void
     {
-        $declared = $this->app->make(QueueDeclarations::class)->find(QueueKey::PaymentsToRecover);
+        $declared = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::PaymentsToRecover);
 
         $this->assertNotNull($declared);
         $this->assertInstanceOf(RecoveryDailySummary::class, $declared->summary());
@@ -79,7 +79,7 @@ final class RecoveryDailySummaryTest extends RecoveryTestCase
         $this->assertSame('0', $paidToday['recovered'], 'A case recovered today is not of the day before.');
         $this->assertNotNull($secondDay);
         $this->assertSame(['0', '1', '$9.00'], [$secondDay['opened'], $secondDay['recovered'], $secondDay['recoveredSum']], 'The case paid the day before; the one paid in part then and the rest today is not.');
-        $this->assertSame((string) $this->casesNeedingContact(), $secondDay['needsContact'], 'The cases that need a contact now are the queue\'s cases.');
+        $this->assertSame((string) $this->casesNeedingContact(), $secondDay['needsContact'], 'The cases that need a contact now are the task list\'s cases.');
         $this->assertNotNull($thirdDay);
         $this->assertSame(['0', '1', '$10.00'], [$thirdDay['opened'], $thirdDay['recovered'], $thirdDay['recoveredSum']], 'The case paid off the day before, with all that was paid of it since it opened.');
     }
@@ -118,11 +118,11 @@ final class RecoveryDailySummaryTest extends RecoveryTestCase
         $posts = $outbox->to($place);
         $this->assertCount(1, $posts, 'One post for the place and the day, however often the job runs.');
         $text = $posts[0]->text;
-        $this->assertMatchesRegularExpression('#^Payments to recover, yesterday: 1 new, 0 recovered \(\$0\.00\)\. Need a personal contact now: \d+\. '.preg_quote(self::FRONTEND, '#').'/admin/queues/paymentsToRecover$#', $text);
-        $origin = 'queueSummary.'.QueueKey::PaymentsToRecover->value.'.'.$this->app->make(MembershipDays::class)->today();
+        $this->assertMatchesRegularExpression('#^Payments to recover, yesterday: 1 new, 0 recovered \(\$0\.00\)\. Need a personal contact now: \d+\. '.preg_quote(self::FRONTEND, '#').'/admin/taskLists/paymentsToRecover$#', $text);
+        $origin = 'taskListSummary.'.TaskListKey::PaymentsToRecover->value.'.'.$this->app->make(MembershipDays::class)->today();
         $recipient = Recipient::place(new SharedPlace($transport->id, $place));
         $own = MessageDelivery::dedupeKey($origin, RecoveryDailySummary::NOTIFICATION_KEY, $recipient, Channel::ChatChannel);
-        $plain = MessageDelivery::dedupeKey($origin, QueueSummaries::NOTIFICATION_KEY, $recipient, Channel::ChatChannel);
+        $plain = MessageDelivery::dedupeKey($origin, TaskListSummaries::NOTIFICATION_KEY, $recipient, Channel::ChatChannel);
         $recorded = $this->app->make(MessageRecords::class)->findManyByDedupe([$own, $plain]);
         $kept = $recorded[$own] ?? null;
         $this->assertNotNull($kept, 'The post is recorded with its values.');
@@ -136,7 +136,7 @@ final class RecoveryDailySummaryTest extends RecoveryTestCase
     }
 
     /**
-     * The values of the summary posted today, as the queues' summaries ask them.
+     * The values of the summary posted today, as the task lists' summaries ask them.
      *
      * @return ?array<string, string>
      */
@@ -146,22 +146,22 @@ final class RecoveryDailySummaryTest extends RecoveryTestCase
     }
 
     /**
-     * How many cases the queue Payments to recover holds now.
+     * How many cases the task list Payments to recover holds now.
      */
     private function casesNeedingContact(): int
     {
-        return count(array_filter($this->app->make(PaymentsToRecover::class)->items(), static fn (QueueFact $fact): bool => $fact->type === QueueRecordType::RecoveryCase));
+        return count(array_filter($this->app->make(PaymentsToRecover::class)->items(), static fn (TaskFact $fact): bool => $fact->type === TaskRecordType::RecoveryCase));
     }
 
     /**
-     * Send the queues' summaries through the real notifier, to transports that keep what they carry.
+     * Send the task lists' summaries through the real notifier, to transports that keep what they carry.
      */
     private function summariesThroughTheRealNotifier(): TransportOutbox
     {
         $outbox = new TransportOutbox;
         $this->app->instance(TransportOutbox::class, $outbox);
         $this->app->instance(Notifier::class, $this->app->make(CatalogueNotifier::class));
-        $this->app->forgetInstance(QueueSummaries::class);
+        $this->app->forgetInstance(TaskListSummaries::class);
 
         return $outbox;
     }
@@ -180,16 +180,16 @@ final class RecoveryDailySummaryTest extends RecoveryTestCase
     }
 
     /**
-     * Set Payments to recover to post its daily summary to one place, and every other queue to post
+     * Set Payments to recover to post its daily summary to one place, and every other task list to post
      * nothing.
      *
      * @param  SharedPlace  $place  The place.
      */
     private function postTo(SharedPlace $place): void
     {
-        $settings = $this->app->make(QueueSettings::class);
-        foreach ($this->app->make(QueueDeclarations::class)->all() as $declaration) {
-            $posting = $declaration->key === QueueKey::PaymentsToRecover ? new QueuePosting(PostingMode::DailySummary, [$place]) : QueuePosting::none();
+        $settings = $this->app->make(TaskListSettings::class);
+        foreach ($this->app->make(TaskListDeclarations::class)->all() as $declaration) {
+            $posting = $declaration->key === TaskListKey::PaymentsToRecover ? new TaskListPosting(PostingMode::DailySummary, [$place]) : TaskListPosting::none();
             $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $settings->change($settings->of($declaration), null, $posting)));
         }
     }
@@ -201,7 +201,7 @@ final class RecoveryDailySummaryTest extends RecoveryTestCase
     {
         $this->actors->forget();
         try {
-            $this->app->call([new PostQueueSummaries, 'handle']);
+            $this->app->call([new PostTaskListSummaries, 'handle']);
         } finally {
             $this->actors->actAs(FakeActorContext::person());
         }

@@ -187,7 +187,7 @@ final class GraceExtensionTest extends MembershipsTestCase
         $this->travel(15)->days();
         $standings = $this->app->make(MembershipStandings::class);
         $this->assertSame(Standing::Grace, $standings->personNow($holder)->standing, 'Past the plan\'s grace.');
-        $this->assertSame(Standing::Grace, $standings->peopleStandingsNow([$holder])[$holder->id]->standing, 'A queue reads it person by person as well.');
+        $this->assertSame(Standing::Grace, $standings->peopleStandingsNow([$holder])[$holder->id]->standing, 'A task list reads it person by person as well.');
         $this->assertSame(Standing::Grace, $standings->peopleNow([$holder])[$holder->id]);
         $announcements->announceChanges();
         $this->assertSame([], $this->announced(HookName::MembershipLapsed, $membership->public_id), 'No lapse on the plan\'s last day of grace.');

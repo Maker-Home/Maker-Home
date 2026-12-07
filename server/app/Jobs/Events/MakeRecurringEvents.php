@@ -28,7 +28,7 @@ use Psr\Log\LoggerInterface;
  * Where a repeat would be refused (a clash in the area, a published class nobody would teach, an area,
  * course or category retired, a picture that cannot be read or kept now, a run with every event canceled)
  * none of the run's events is made, and the job logs it at error with the run's first event, the day and
- * the refusal, so the alert and the system faults queue carry it (LOG-5, QUE-2), on every run until an
+ * the refusal, so the alert and the system faults list carry it (LOG-5, QUE-2), on every run until an
  * admin settles it or ends the rule. It decides nothing derived: run twice on one day, the second run makes
  * nothing. The events part's service provider schedules it daily; it takes no parameters, so a person may
  * also schedule it.

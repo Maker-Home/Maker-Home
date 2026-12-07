@@ -64,13 +64,13 @@ final class RosterScopeTest extends StudentsTestCase
             $migration = require base_path(self::MIGRATION);
             $this->app->make(MigrationWindow::class)->during(static function () use ($migration, $tag, $now): void {
                 DB::statement('ALTER TABLE courses DROP COLUMN roster_scope');
-                foreach (['createCourse', 'addQueueItemNote'] as $operation) {
+                foreach (['createCourse', 'addTaskNote'] as $operation) {
                     DB::table('idempotency_keys')->insert(['caller' => 'person:'.$tag, 'operation_id' => $operation, 'key' => "kept-{$operation}-{$tag}", 'request_fingerprint' => str_repeat('d', 64), 'status' => 201, 'body' => '{}', 'created_at' => $now]);
                 }
                 $migration->up();
             });
 
-            $this->assertSame(['addQueueItemNote'], DB::table('idempotency_keys')->where('caller', 'person:'.$tag)->pluck('operation_id')->all());
+            $this->assertSame(['addTaskNote'], DB::table('idempotency_keys')->where('caller', 'person:'.$tag)->pluck('operation_id')->all());
             $this->assertSame(0, DB::table('courses')->where('roster_scope', '<>', 'registered')->count(), 'Every course there takes registered.');
         } finally {
             DB::rollBack();

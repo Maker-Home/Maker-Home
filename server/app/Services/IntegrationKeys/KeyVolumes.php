@@ -32,7 +32,7 @@ use Psr\Clock\ClockInterface;
  * calls. Only a volume above the norm alerts: a key that falls silent is the quiet of INT-14.
  *
  * Such a day counts a security event of its own type, `keyUnusualVolume`, subject the key's public id
- * and the day, which the security events queue gives a system admin as an item about that key
+ * and the day, which the security events list gives a system admin as an item about that key
  * ({@see SecurityAlerts}). It is claimed in `key_activity` (`volume_alerted_on`) in the same transaction,
  * and a claim is taken only for a day later than the last one claimed, so two runs at once, or a run
  * repeated, or a day judged again, count it once for that key and day. Revoking the key is a person's

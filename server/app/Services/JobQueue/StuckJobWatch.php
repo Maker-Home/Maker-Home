@@ -7,7 +7,7 @@ namespace App\Services\JobQueue;
 use App\Contracts\SettingsReader;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
-use App\Services\Queues\Facts\SystemFaults;
+use App\Services\Tasks\Facts\SystemFaults;
 use App\Support\JobQueue\QueuedJobFacts;
 use App\Support\PublicId;
 use App\Support\System\AlertHandler;
@@ -26,7 +26,7 @@ use Psr\Log\LoggerInterface;
  * never runs the job, never restarts it and never takes it from its worker.
  *
  * The report is one log line at error, with the item's id, its type and how long it has been held. The
- * system faults queue reads the held jobs themselves ({@see stuck()}), so a job is there while it is
+ * system faults list reads the held jobs themselves ({@see stuck()}), so a job is there while it is
  * stuck and not for the hours a logged error stays, and the line says so, which keeps it out of that
  * queue as an error of its own (LOG-5). The watch keeps no table of its own. Each holding of a job is reported once: the watch remembers it in Laravel's
  * cache for as long as a holding can last, so a job still stuck at the next tick is not reported again,
@@ -60,7 +60,7 @@ final readonly class StuckJobWatch
 
     /**
      * The jobs a worker holds now longer than they may be held, each with the moment it became stuck:
-     * the fact itself, which the system faults queue reads, so a job is there while it is held and leaves
+     * the fact itself, which the system faults list reads, so a job is there while it is held and leaves
      * when its worker lets it go. A job whose payload carries no item's facts has no id and is left out.
      *
      * @return list<array{id: PublicId, since: CarbonImmutable}>

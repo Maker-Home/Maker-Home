@@ -6,7 +6,7 @@ namespace Tests\Feature\BillingSwitch;
 
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\People\PersonRecords;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\EnvironmentName;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
@@ -29,8 +29,8 @@ use App\Support\Database\RuntimeEnvironment;
 use App\Support\Imports\ImportedMembership;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportSettings;
-use App\Support\Queues\QueueDeclarations;
-use App\Support\Queues\QueueFact;
+use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Feature\Billing\MembershipTermDays;
@@ -198,16 +198,16 @@ abstract class SourceRollWritesTestCase extends BillingSwitchTestCase
     }
 
     /**
-     * The ids of the people in the queue Out of step with the source.
+     * The ids of the people in the task list Out of step with the source.
      *
      * @return list<string>
      */
     protected function itemIds(): array
     {
-        $declared = $this->app->make(QueueDeclarations::class)->find(QueueKey::SourceOutOfStep);
+        $declared = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SourceOutOfStep);
         $this->assertNotNull($declared);
 
-        return array_map(static fn (QueueFact $fact): string => $fact->recordId->value, $declared->reader()->items());
+        return array_map(static fn (TaskFact $fact): string => $fact->recordId->value, $declared->reader()->items());
     }
 
     /**

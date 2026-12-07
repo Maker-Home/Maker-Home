@@ -59,7 +59,7 @@ use Psr\Log\LoggerInterface;
  * taken is recorded as failed and makes nothing. Each run is three rows of `backup_runs`, one a file,
  * sharing the run's batch; a run whose first step fails is one row for the database, and whatever it had
  * stored that no succeeded row records is removed again from a destination that removes. A failure is logged at error before it is recorded,
- * which is how it reaches the system faults queue (LOG-4, QUE-3) even when the database is what failed.
+ * which is how it reaches the system faults list (LOG-4, QUE-3) even when the database is what failed.
  * The destination keeps the newest of each type as the setting says, when it declares that it lists and
  * removes; which to keep is the core's decision, never the destination's. When it refuses a file, the
  * older backups beyond one fewer than the setting keeps are removed first and the file is offered once
@@ -484,7 +484,7 @@ final readonly class BackupMaker
      * Report and record a run that failed, after removing what it had stored and no succeeded row
      * records: a file a row records as good is never removed, so the status never names a good backup the
      * destination no longer holds, and one whose row cannot be read is left. The report is logged first,
-     * so a fault of the database itself still reaches the system faults queue; a row that cannot then be
+     * so a fault of the database itself still reaches the system faults list; a row that cannot then be
      * written is logged too, and the record is still answered.
      *
      * @param  string  $batch  The run.

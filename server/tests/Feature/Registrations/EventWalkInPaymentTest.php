@@ -12,7 +12,7 @@ use App\Models\Events\EventMeeting;
 use App\Models\Payments\Charge;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventInstructors;
-use App\Services\Registrations\CertificationNotEarnedQueue;
+use App\Services\Registrations\CertificationNotEarnedTaskList;
 use App\Support\ActedBy;
 use App\Support\PublicId;
 use App\Support\Purchases\PurchasesSettings;
@@ -34,7 +34,7 @@ use Tests\Support\TableText;
  * registration, and the code open again for what is left of its time. A payment that arrives after the
  * code's time for a purchase opened within it confirms the seat. Nothing is charged for a purchase that
  * holds a code once its maker no longer teaches the class or is suspended. A person let in past
- * a required certification is no item of the queue of certifications not earned. Who let a person in is
+ * a required certification is no item of the list of certifications not earned. Who let a person in is
  * read on the roster by who sees every registration, and the code's read tells a signed-in person what it
  * is to them. The secret is in no table, log line, audit entry or hook. A purchase that holds a code is
  * counted in the bound on open purchases of one address, so five walk-ins behind one address pass.
@@ -184,7 +184,7 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
         $this->assertSame('used', $this->statusOf($second));
     }
 
-    public function test_a_person_let_in_past_a_required_certification_is_no_item_of_the_queue_of_certifications_not_earned(): void
+    public function test_a_person_let_in_past_a_required_certification_is_no_task_of_the_list_of_certifications_not_earned(): void
     {
         $event = $this->requiringClass(member: 0);
         $code = $this->code($event);
@@ -196,7 +196,7 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
 
         $bought = $this->paid($this->answered($this->buyWith($event, $this->code($event)), 201, 'a visitor who lacks it'));
         $this->assertFalse($bought->certification_on_its_way);
-        $queue = $this->app->make(CertificationNotEarnedQueue::class);
+        $queue = $this->app->make(CertificationNotEarnedTaskList::class);
         foreach ([$registration, $bought] as $taken) {
             $id = PublicId::fromText($taken->public_id);
             $this->assertInstanceOf(PublicId::class, $id);

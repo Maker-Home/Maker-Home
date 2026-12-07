@@ -15,10 +15,10 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The background tasks as they declare themselves (docs/design.md ADM-1, OPS-4, listJobQueueItems): where
- * a task stands, in the words its rows read ({@see JobWords}), and its type, as text, both shown from the
+ * The background jobs as they declare themselves (docs/design.md ADM-1, OPS-4, listJobQueueItems): where
+ * a job stands, in the words its rows read ({@see JobWords}), and its type, as text, both shown from the
  * start. It has no search, no orders, no report and no stepping, since the operation takes no search or
- * order and the server has no report of it and no read of a task's neighbors. The contract names no
+ * order and the server has no report of it and no read of a job's neighbors. The contract names no
  * permission on any of its filters. Its built-in views are each status: Waiting, Running, Done and Failed.
  * It asks the API for a page of the list with the query as the list's reader kept it.
  */
@@ -54,7 +54,7 @@ final readonly class JobQueueList
             operation: self::OPERATION,
             filters: [
                 ListFilter::choice('state', 'Status', $states)->shownFromStart(),
-                ListFilter::text('type', 'Task type')->shownFromStart(),
+                ListFilter::text('type', 'Job type')->shownFromStart(),
             ],
             views: $views,
         );

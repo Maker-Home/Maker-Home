@@ -141,7 +141,7 @@ final class SendEmailConfirmationLinkTest extends PeopleOperationsTestCase
             [$exitCode, $output] = $this->runCommand('queue:work', ['--queue' => $this->queue->name, '--once' => true, '--sleep' => 0, '--tries' => 1]);
             $this->assertSame(0, $exitCode, $output);
             $taken++;
-            $this->assertLessThan(50, $taken, 'The queue drains.');
+            $this->assertLessThan(50, $taken, 'The job queue drains.');
         }
     }
 }

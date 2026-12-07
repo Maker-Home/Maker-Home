@@ -244,9 +244,9 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->assertSame([], $held->whole);
         $this->assertSame([], $held->holdingsOf([$role]));
         $this->assertNotContains($certified->id, array_map(static fn (Person $person): int => $person->id, $this->app->make(PeopleSets::class)->people(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id))), 'Not in the set of a role\'s holders.');
-        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($certified), Permission::SystemQueueItemMineView), 'Not a worker of a queue given to a role.');
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($byRole), Permission::SystemQueueItemMineView), 'A role held is.');
-        $this->assertRefusedWith('permissionMissing', $this->answers()->forRecord($this->callerNow($certified), Permission::SystemQueueItemMineView, new GivenToRoles([$role->id])), 'A record given to a role is not reached.');
+        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($certified), Permission::SystemTaskMineView), 'Not a worker of a task list given to a role.');
+        $this->assertTrue($this->answers()->forOperation($this->callerNow($byRole), Permission::SystemTaskMineView), 'A role held is.');
+        $this->assertRefusedWith('permissionMissing', $this->answers()->forRecord($this->callerNow($certified), Permission::SystemTaskMineView, new GivenToRoles([$role->id])), 'A record given to a role is not reached.');
         $this->assertNotContains($certified->id, $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
     }
 

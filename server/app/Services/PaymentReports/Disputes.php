@@ -36,7 +36,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The disputes payment companies report (docs/design.md PAY-11, INT-16): each recorded once, the first
- * time any report of it arrives, announced as `payment.disputed`, and in the treasurer's queue while it is
+ * time any report of it arrives, announced as `payment.disputed`, and in the treasurer's list while it is
  * opened and not decided. Every report of where it stands is kept, once, and the newest by the payment
  * company's own time is where it stands, so a late report never undoes a newer one. A dispute lost is money
  * the payment company took back, so it is on the ledger as a refund of the payment that names it, written

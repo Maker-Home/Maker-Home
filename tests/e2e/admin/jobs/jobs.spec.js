@@ -2,7 +2,7 @@
 // a job put on it from the modal over the list through the reauthentication and taken off it after its "are
 // you sure", a job run once now from the form's own page, the runs and the job queue, each under the list's
 // bar: a built-in view opened from Views, a filter set and sent by the one Apply, and the system log
-// opened from a task's See the log. Remove acts in place: a mark set on the window survives it, so the
+// opened from a job's See the log. Remove acts in place: a mark set on the window survives it, so the
 // schedule was redrawn without a load of the page, with a notice (public/assets/parts.js).
 
 import { runFixture } from '../../helpers/fixtures.js';
@@ -55,7 +55,7 @@ test('a job is scheduled through the reauthentication, listed, and removed after
     const confirm = page.getByRole('dialog', { name: `Delete ${NAME} from the schedule?` });
     await confirm.getByRole('button', { name: 'Remove' }).click();
 
-    await expect(page.getByTestId('notice').filter({ hasText: 'Task deleted' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Job deleted' })).toBeVisible();
     await expect(page.locator(`[data-testid="scheduledJob"][data-job="${JOB}"]`)).toHaveCount(before);
     expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
 });
@@ -70,10 +70,10 @@ test('a job run once now is said to run in the background and its runs can be li
 
     await page.goto(`/admin/jobs/runs?job=${JOB}`);
     await expect(page.getByTestId('runs')).toBeVisible();
-    await expect(page.getByTestId('pill-job').locator('summary')).toHaveText(`Task: ${JOB}`);
+    await expect(page.getByTestId('pill-job').locator('summary')).toHaveText(`Job: ${JOB}`);
 });
 
-test('the background tasks open a built-in view, take a task type by Apply and lead to the log', async ({ page, request }) => {
+test('the background jobs open a built-in view, take a job type by Apply and lead to the log', async ({ page, request }) => {
     await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: '/admin/jobs/queue' });
     const views = page.getByTestId('views');
 
@@ -84,12 +84,12 @@ test('the background tasks open a built-in view, take a task type by Apply and l
 
     const bar = page.getByTestId('listBar');
     await bar.getByTestId('pill-type').locator('summary').click();
-    await bar.getByLabel('Task type', { exact: true }).fill('hook.deliver');
+    await bar.getByLabel('Job type', { exact: true }).fill('hook.deliver');
     await bar.getByTestId('apply').click();
     await expect(page).toHaveURL(/state=failed&type=hook\.deliver/);
-    await expect(page.getByTestId('pill-type').locator('summary')).toHaveText('Task type: hook.deliver');
+    await expect(page.getByTestId('pill-type').locator('summary')).toHaveText('Job type: hook.deliver');
 
-    // Every task of the sample set that ran from a request leads to its lines in the system log.
+    // Every job of the sample set that ran from a request leads to its lines in the system log.
     await openPage(page, '/admin/jobs/queue');
     const seeTheLog = page.getByRole('link', { name: 'See the log' }).first();
     if (await seeTheLog.count() > 0) {

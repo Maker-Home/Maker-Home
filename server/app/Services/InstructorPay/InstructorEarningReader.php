@@ -114,7 +114,7 @@ final readonly class InstructorEarningReader
     }
 
     /**
-     * The lines that wait for approval and the lines owed, each once, the oldest first: the queue of
+     * The lines that wait for approval and the lines owed, each once, the oldest first: the list of
      * instructor pay.
      *
      * @return Builder<InstructorEarning>

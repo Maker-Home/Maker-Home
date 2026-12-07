@@ -9,12 +9,12 @@ use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\Queues\QueueReader;
 use App\Contracts\Search\SearchSource;
+use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Billing\AccountInclude;
-use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\SearchGroup;
+use App\Enums\Catalogue\TaskListKey;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Services\Activity\ActivitySources;
@@ -46,11 +46,11 @@ use App\Support\Audit\PersonFieldRecords;
 use App\Support\Ledger\LedgerSettings;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
 
@@ -62,7 +62,7 @@ use Illuminate\Support\ServiceProvider;
  * It declares how long an order to pay credit out waits; binds the writer, the reader and the registry of
  * what follows a paid line; resolves the path
  * parameters `invoiceId`, `paymentId` and `creditPayoutOrderId`; registers its holder of references to
- * people for a merge; declares the treasurer's queue of payments kept as credit awaiting a decision
+ * people for a merge; declares the treasurer's task list of payments kept as credit awaiting a decision
  * ({@see PaymentsAwaitingDecision}); declares its three notices; and gives the reauthentication's page the words of a payout
  * order, its amount and its payer, so the person proving knows what they confirm (SEC-59), to a person
  * who may confirm it and be given its payer alone (SEC-10).
@@ -113,7 +113,7 @@ final class LedgerServiceProvider extends ServiceProvider
 
         $this->app->make(PersonFieldRecords::class)->add(Invoice::class, Payment::class);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(LedgerReferenceHolder::class));
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::PaymentsWithNoMember, 'Unmatched payments', [QueueKey::PaymentsWithNoMember->startingRole()], fn (): QueueReader => $this->app->make(PaymentsAwaitingDecision::class)));
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::PaymentsWithNoMember, 'Unmatched payments', [TaskListKey::PaymentsWithNoMember->startingRole()], fn (): TaskListReader => $this->app->make(PaymentsAwaitingDecision::class)));
 
         foreach (LedgerSettings::declarations() as $declaration) {
             $this->app->make(SettingDeclarations::class)->declare($declaration);

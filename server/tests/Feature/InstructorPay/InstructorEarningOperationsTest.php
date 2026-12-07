@@ -6,10 +6,10 @@ namespace Tests\Feature\InstructorPay;
 
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\SignIn\SignInFactor;
-use App\Http\Requests\Queues\ChangeQueueRequest;
-use App\Http\Requests\Queues\ListQueueItemsRequest;
+use App\Http\Requests\Tasks\ChangeTaskListRequest;
+use App\Http\Requests\Tasks\ListTasksRequest;
 use App\Models\Events\Event;
 use App\Models\InstructorPay\InstructorEarning;
 use App\Models\InstructorPay\InstructorEarningApproval;
@@ -17,7 +17,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\InstructorPay\InstructorEarningAnswers;
-use App\Services\InstructorPay\InstructorPayQueue;
+use App\Services\InstructorPay\InstructorPayTaskList;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
 use App\Support\Audit\AuditPathViolation;
@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
  * sees money everyone's, a key with that permission the list and nothing else, a personal token one's own;
  * the treasurer approves once and changes an amount with a reason, approved as it is made, their own lines as
  * anyone's, after a recent reauthentication; a treasurer's personal token reads their own lines alone; the
- * queue's item comes with a line and stays, approved, after its approval until the line is paid, and is given
+ * task list's item comes with a line and stays, approved, after its approval until the line is paid, and is given
  * only to a role that sees money; a line is never changed or removed; and a page of lines costs as many
  * statements however long.
  */
@@ -82,24 +82,24 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
         $this->approve($line, $key)->assertStatus(403);
     }
 
-    public function test_the_treasurer_approves_once_and_the_queue_item_stays_approved(): void
+    public function test_the_treasurer_approves_once_and_the_task_stays_approved(): void
     {
         [$event, [$first]] = $this->paidClass(1);
         [$treasurer, $as] = $this->treasurer();
         $line = $this->earningsOf($event)[$first->id][0];
-        $queue = $this->app->make(InstructorPayQueue::class);
-        $this->assertNotNull($queue->find($line->publicId()), 'A line that waits is in the queue.');
-        $this->assertSame($first->id, $queue->find($line->publicId())->person?->id);
-        $count = $queue->count();
+        $taskList = $this->app->make(InstructorPayTaskList::class);
+        $this->assertNotNull($taskList->find($line->publicId()), 'A line that waits is in the list.');
+        $this->assertSame($first->id, $taskList->find($line->publicId())->person?->id);
+        $count = $taskList->count();
 
         $this->approve($line, $as)->assertStatus(200)->assertJsonPath('status', 'approved')->assertJsonPath('id', $line->public_id);
         $this->approve($line, $as)->assertStatus(200)->assertJsonPath('status', 'approved');
 
         $this->assertSame(1, $this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $line->id)->count(), 'Approved once.');
         $this->assertSame($treasurer->id, $this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $line->id)->sole()->approved_by_person_id);
-        $stays = $queue->find($line->publicId());
-        $this->assertSame('approved', $stays->instructorEarning?->status->value, 'It stays in the queue, approved, until it is paid.');
-        $this->assertSame($count, $queue->count());
+        $stays = $taskList->find($line->publicId());
+        $this->assertSame('approved', $stays->instructorEarning?->status->value, 'It stays in the list, approved, until it is paid.');
+        $this->assertSame($count, $taskList->count());
         $this->approve($this->unknown(), $as)->assertStatus(404);
     }
 
@@ -178,26 +178,26 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
         $this->assertSame(1, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count());
     }
 
-    public function test_the_queues_item_of_a_line_is_given_only_to_a_role_that_sees_money(): void
+    public function test_the_task_lists_item_of_a_line_is_given_only_to_a_role_that_sees_money(): void
     {
         [$event, [$first]] = $this->paidClass(1);
         $line = $this->earningsOf($event)[$first->id][0];
         [$blind, $blindAs] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         [$seer, $seerAs] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
-        [, $manager] = $this->signedIn([Permission::SystemQueueEdit, Permission::SystemQueueView]);
-        $path = '/api/v1/queues/'.QueueKey::InstructorPay->value;
+        [, $manager] = $this->signedIn([Permission::SystemTaskListEdit, Permission::SystemTaskListView]);
+        $path = '/api/v1/taskLists/'.TaskListKey::InstructorPay->value;
         $before = (array) $this->callOperation('GET', $path, headers: $manager)->assertStatus(200)->json('roleIds');
         $ours = array_values(array_map(strval(...), $this->stored(Role::class)->whereIn('id', $this->stored(RoleGrant::class)->whereIn('person_id', [$blind->id, $seer->id])->select('role_id'))->pluck('public_id')->all()));
         $this->assertCount(2, $ours);
 
         $this->callOperationFromRead('PATCH', $path, ['roleIds' => [...$before, ...$ours]], $manager)->assertStatus(200);
-        $this->app->forgetInstance(ChangeQueueRequest::class);
+        $this->app->forgetInstance(ChangeTaskListRequest::class);
         try {
-            $this->assertTrue($this->queueNames($line, $seerAs), 'A role that sees money is given the item.');
-            $this->assertFalse($this->queueNames($line, $blindAs), 'A role that sees names and no money is not.');
+            $this->assertTrue($this->taskListNames($line, $seerAs), 'A role that sees money is given the item.');
+            $this->assertFalse($this->taskListNames($line, $blindAs), 'A role that sees names and no money is not.');
         } finally {
             $this->callOperationFromRead('PATCH', $path, ['roleIds' => $before], $manager)->assertStatus(200);
-            $this->app->forgetInstance(ChangeQueueRequest::class);
+            $this->app->forgetInstance(ChangeTaskListRequest::class);
         }
     }
 
@@ -280,17 +280,17 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
     }
 
     /**
-     * Whether a line is among the items of the instructor pay queue a caller is given, every page read.
+     * Whether a line is among the items of the instructor pay task list a caller is given, every page read.
      *
      * @param  InstructorEarning  $line  The line.
      * @param  array<string, string>  $as  The caller's headers.
      */
-    private function queueNames(InstructorEarning $line, array $as): bool
+    private function taskListNames(InstructorEarning $line, array $as): bool
     {
         $cursor = null;
         do {
-            $page = $this->callOperation('GET', '/api/v1/queues/'.QueueKey::InstructorPay->value.'/items?limit=200'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
-            $this->app->forgetInstance(ListQueueItemsRequest::class);
+            $page = $this->callOperation('GET', '/api/v1/taskLists/'.TaskListKey::InstructorPay->value.'/tasks?limit=200'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            $this->app->forgetInstance(ListTasksRequest::class);
             foreach ((array) $page->json('items') as $item) {
                 if ((((array) $item)['record']['id'] ?? null) === $line->public_id) {
                     return true;

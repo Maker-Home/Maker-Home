@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Events\EventAudience;
 use App\Enums\InstructorPay\FlatPayPer;
 use App\Enums\InstructorPay\PayArrangementType;
@@ -17,22 +17,22 @@ use App\Services\InstructorPay\PayArrangements;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
-use App\Services\Queues\QueueSettings;
 use App\Services\Registrations\AttendanceSubmissions;
+use App\Services\Tasks\TaskListSettings;
 use App\Support\ActedBy;
 use App\Support\InstructorPay\PayTerms;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicId;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Refusal;
+use App\Support\Tasks\TaskListDeclarations;
 use Database\Fixtures\Samples\SampleClock;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * What the browser specs of the admin screens' home, queues, people and memberships build with
+ * What the browser specs of the admin screens' home, task lists, people and memberships build with
  * (docs/codingStandards.md, Browser tests), through the production services as an operation would: an
  * admin who signs in with a password and an authenticator app and holds a role of their own at the top level of every
- * area with every permission that stands apart, given the guardian missing queue; people to find, merge, suspend
+ * area with every permission that stands apart, given the guardian missing task list; people to find, merge, suspend
  * and tie a guardian to; plans; and a class taught by two instructors whose attendance is submitted with
  * an arrangement set, so two lines of instructor pay wait. Names carry a random tail through the fixtures it stands on, so
  * what one spec makes never meets what another made.
@@ -48,9 +48,9 @@ final readonly class AdminScreensFixture
      * @param  MembershipFixture  $memberships  Makes the plans and memberships.
      * @param  RoleService  $roles  Makes the admin's role.
      * @param  RoleGrantService  $grants  Gives it.
-     * @param  QueueDeclarations  $queues  The queues there are.
-     * @param  QueueSettings  $queueSettings  Gives a queue to the role.
-     * @param  ConnectionInterface  $database  The transaction a queue is changed in.
+     * @param  TaskListDeclarations  $taskLists  The task lists there are.
+     * @param  TaskListSettings  $taskListSettings  Gives a task list to the role.
+     * @param  ConnectionInterface  $database  The transaction a task list is changed in.
      * @param  AreaFixture  $areas  The class's area.
      * @param  EventCategoryFixture  $categories  The class's category.
      * @param  CourseFixture  $courses  The class's course.
@@ -67,8 +67,8 @@ final readonly class AdminScreensFixture
         private MembershipFixture $memberships,
         private RoleService $roles,
         private RoleGrantService $grants,
-        private QueueDeclarations $queues,
-        private QueueSettings $queueSettings,
+        private TaskListDeclarations $taskLists,
+        private TaskListSettings $taskListSettings,
         private ConnectionInterface $database,
         private AreaFixture $areas,
         private EventCategoryFixture $categories,
@@ -82,13 +82,13 @@ final readonly class AdminScreensFixture
 
     /**
      * An admin who signs in with a password and an authenticator app, holding a role of their own that
-     * gives All permissions, with the guardian missing queue given to that role beside the roles it had.
+     * gives All permissions, with the guardian missing task list given to that role beside the roles it had.
      * The app's secret and the recovery codes are answered so a spec can give the second factor.
      *
      * @param  string  $password  Their password, long enough for any account.
      * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
      *
-     * @throws \LogicException When the role cannot be given or the queue changed, which only a broken install can cause.
+     * @throws \LogicException When the role cannot be given or the task list changed, which only a broken install can cause.
      */
     public function admin(string $password): array
     {
@@ -97,7 +97,7 @@ final readonly class AdminScreensFixture
         if ($this->grants->give($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
             throw new \LogicException('A new role is given to a new person.');
         }
-        $this->giveQueue(QueueKey::GuardianMissing, $role);
+        $this->giveTaskList(TaskListKey::GuardianMissing, $role);
         $app = $this->secondFactors->authenticatorFor($signIn['person']);
 
         return ['person' => $signIn['person'], 'address' => $signIn['address'], 'role' => $role, 'authenticatorSecret' => $app['secret'], 'recoveryCodes' => $app['recoveryCodes']];
@@ -127,7 +127,7 @@ final readonly class AdminScreensFixture
 
     /**
      * A person under 18 with no guardian, who holds a membership, and so is an item of the guardian
-     * missing queue.
+     * missing task list.
      *
      * @param  string  $name  Their name, which the spec makes its own.
      */
@@ -183,21 +183,21 @@ final readonly class AdminScreensFixture
     }
 
     /**
-     * Give a queue one more role, keeping those it had.
+     * Give a task list one more role, keeping those it had.
      *
-     * @param  QueueKey  $key  The queue.
+     * @param  TaskListKey  $key  The task list.
      * @param  Role  $role  The role.
      *
-     * @throws \LogicException When the queue is not declared or refuses the role.
+     * @throws \LogicException When the task list is not declared or refuses the role.
      */
-    private function giveQueue(QueueKey $key, Role $role): void
+    private function giveTaskList(TaskListKey $key, Role $role): void
     {
-        $declaration = $this->queues->find($key) ?? throw new \LogicException("The {$key->value} queue is declared by the queues part.");
+        $declaration = $this->taskLists->find($key) ?? throw new \LogicException("The task list {$key->value} is declared by the tasks part.");
         $this->database->transaction(function () use ($declaration, $role): void {
-            $queue = $this->queueSettings->of($declaration);
-            $changed = $this->queueSettings->change($queue, [...array_map(fn (PublicId $id): ?Role => $this->roles->find($id->value), $queue->roleIds), $role], null);
+            $taskList = $this->taskListSettings->of($declaration);
+            $changed = $this->taskListSettings->change($taskList, [...array_map(fn (PublicId $id): ?Role => $this->roles->find($id->value), $taskList->roleIds), $role], null);
             if ($changed instanceof Refusal) {
-                throw new \LogicException('A role in use can be given a queue.');
+                throw new \LogicException('A role in use can be given a task list.');
             }
         });
     }

@@ -10,14 +10,14 @@ use App\Support\Contract\Derived;
 use App\Support\RateLimits\SecurityEventFold;
 
 /**
- * One item of the security events queue as a person reads it to act (docs/design.md SEC-28, SEC-7): what
+ * One item of the security events list as a person reads it to act (docs/design.md SEC-28, SEC-7): what
  * was refused, against what, how often, and from when to when, so the address or the caller can be
  * blocked once the source has paused.
  */
 final readonly class SecurityEvent
 {
     /**
-     * @param  string  $id  The item's id, as the queue names it.
+     * @param  string  $id  The event's id, as the security events list names its task.
      * @param  SecurityEventType  $type  What was refused.
      * @param  ?string  $rateLimitClass  A key of the rate limit class catalogue, for a limit; null otherwise.
      * @param  ?CountedBy  $countedBy  What the limit counts, for a limit; null otherwise.

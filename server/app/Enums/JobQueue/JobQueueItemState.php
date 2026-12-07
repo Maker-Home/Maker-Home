@@ -6,17 +6,17 @@ namespace App\Enums\JobQueue;
 
 /**
  * Where an item of the job queue stands. No item is ever answered as `done`, since a job leaves the
- * queue when it is done, and a list filtered by it is empty.
+ * job queue when it is done, and a list filtered by it is empty.
  */
 enum JobQueueItemState: string
 {
-    /** In the queue, for its first attempt or after a failed one, until its next attempt is due. */
+    /** On the job queue, for its first attempt or after a failed one, until its next attempt is due. */
     case Waiting = 'waiting';
 
     /** Taken by a worker. */
     case Running = 'running';
 
-    /** Done, and so out of the queue. */
+    /** Done, and so off the job queue. */
     case Done = 'done';
 
     /** Failed for good, until it is tried again. */

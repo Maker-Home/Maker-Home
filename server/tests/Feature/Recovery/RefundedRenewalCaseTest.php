@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Recovery;
 
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\Standing;
@@ -28,7 +28,7 @@ use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
-use App\Support\Queues\QueueDeclarations;
+use App\Support\Tasks\TaskListDeclarations;
 use Carbon\CarbonImmutable;
 use Tests\Support\FakeActorContext;
 
@@ -82,9 +82,9 @@ final class RefundedRenewalCaseTest extends RecoveryTestCase
         $this->travel(1)->days();
         $this->runJob();
         $this->assertSame([], $this->casesOf($membership), 'The money is held, so nobody is asked to pay again.');
-        $queue = $this->app->make(QueueDeclarations::class)->find(QueueKey::PaymentsWithNoMember);
-        $this->assertNotNull($queue);
-        $this->assertNotNull($queue->reader()->find($payment->publicId()), 'It waits in the treasurer\'s queue.');
+        $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::PaymentsWithNoMember);
+        $this->assertNotNull($taskList);
+        $this->assertNotNull($taskList->reader()->find($payment->publicId()), 'It waits in the treasurer\'s list.');
 
         $this->company->refundsEnd[$charge->public_id] = 'succeeded';
         $treasurer = ActedBy::person($this->people->person());

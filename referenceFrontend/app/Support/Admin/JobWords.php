@@ -10,11 +10,11 @@ use App\ApiClient\ScheduledJobRunState;
 use App\ApiClient\ScheduledJobTiming;
 
 /**
- * The words of the jobs screens (docs/design.md OPS-4, OPS-12): where a background task and a run of a
- * scheduled task stand, which the lists' bars offer as their choices and their built-in views, and each
- * row's badge reads; and when a scheduled task runs. A task a person scheduled runs on one of the API's
+ * The words of the jobs screens (docs/design.md OPS-4, OPS-12): where a background job and a run of a
+ * scheduled job stand, which the lists' bars offer as their choices and their built-in views, and each
+ * row's badge reads; and when a scheduled job runs. A job a person scheduled runs on one of the API's
  * schedules, whose fixed times the scheduler keeps in UTC and the page shows as the organization's own
- * time, with no zone; a built-in task runs at the time it is declared at, in its own zone, which is named
+ * time, with no zone; a built-in job runs at the time it is declared at, in its own zone, which is named
  * where it is not the organization's. A state or a schedule a newer server sends that this frontend does
  * not know is read as its key in words ({@see Words::of()}).
  */
@@ -24,7 +24,7 @@ final class JobWords
     private const string TIME = 'g:i a';
 
     /**
-     * When a task a person scheduled runs: "Every day at 8:00 am".
+     * When a job a person scheduled runs: "Every day at 8:00 am".
      *
      * @param  Schedule|string  $schedule  The schedule, or the text of one this client does not know.
      * @param  \DateTimeZone  $zone  The organization's time zone.
@@ -48,10 +48,10 @@ final class JobWords
     }
 
     /**
-     * When a built-in task runs: "Every Sunday at 3:00 am (UTC)"; "On its own schedule" where the API
+     * When a built-in job runs: "Every Sunday at 3:00 am (UTC)"; "On its own schedule" where the API
      * gives no timing or one this client does not know.
      *
-     * @param  ?ScheduledJobTiming  $timing  The task's timing, or null where the API gives none.
+     * @param  ?ScheduledJobTiming  $timing  The job's timing, or null where the API gives none.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      */
     public static function timing(?ScheduledJobTiming $timing, \DateTimeZone $zone): string
@@ -79,7 +79,7 @@ final class JobWords
     }
 
     /**
-     * Where a background task stands.
+     * Where a background job stands.
      *
      * @param  JobQueueItemState|string  $state  The state, as the API answers it.
      */
@@ -95,7 +95,7 @@ final class JobWords
     }
 
     /**
-     * Where a run of a scheduled task stands.
+     * Where a run of a scheduled job stands.
      *
      * @param  ScheduledJobRunState|string  $state  The state, as the API answers it.
      */

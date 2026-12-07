@@ -9,10 +9,10 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\EventChangeRequest;
 use App\ApiClient\EventChangeRequestMeeting;
-use App\ApiClient\QueueKey;
 use App\ApiClient\Refusal;
+use App\ApiClient\TaskListKey;
 use App\Http\Controllers\Admin\Courses\ChangeCourse;
-use App\Http\Controllers\Admin\Queues\QueueItemsList;
+use App\Http\Controllers\Admin\TaskLists\TasksList;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Events\EventWords;
@@ -22,7 +22,7 @@ use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\Lists\Steps;
-use App\Support\Admin\QueueWords;
+use App\Support\Admin\TaskListWords;
 use App\Support\Events\MeetingChoice;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -44,8 +44,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *
  * Opened from the class's page, whose address its link carries as the list's ({@see EventChangeRequestList}),
  * it steps through the class's requests, read once the request is given (readEventChangeRequestNeighbors),
- * and Back leads to the class's page as it was, its own stepping kept. Opened from a queue, whose address its
- * link carries, Back alone leads to the queue by its name; opened any other way, Back alone leads to the
+ * and Back leads to the class's page as it was, its own stepping kept. Opened from a task list, whose address its
+ * link carries, Back alone leads to the task list by its name; opened any other way, Back alone leads to the
  * class by its title. Approve and Decline keep the address, so the page they come back to still steps.
  */
 final readonly class ShowChangeRequest
@@ -62,7 +62,7 @@ final readonly class ShowChangeRequest
      * @param  IdempotencyKeys  $keys  The key Approve carries.
      * @param  Factory  $views  Blade.
      * @param  Stepping  $stepping  The way to step through the class's requests.
-     * @param  ListRegistry  $lists  The queue an address names, for Back alone.
+     * @param  ListRegistry  $lists  The task list an address names, for Back alone.
      * @param  UrlGenerator  $urls  The class's page, for Back alone.
      * @param  OrganizationTime  $time  The organization's zone, which the areas' times are said in.
      */
@@ -123,7 +123,7 @@ final readonly class ShowChangeRequest
     }
 
     /**
-     * Back alone: to the queue the page was opened from, by its name, where its address names one; to the
+     * Back alone: to the task list the page was opened from, by its name, where its address names one; to the
      * class, by its title, otherwise.
      *
      * @param  Request  $request  The request, with the address it was opened from in `from`.
@@ -131,11 +131,11 @@ final readonly class ShowChangeRequest
      */
     private function backAlone(Request $request, CalendarEvent $event): Steps
     {
-        $from = $this->lists->at(FormInput::query($request, ListAddress::FIELD), QueueItemsList::ROUTE, QueueItemsList::OPERATION);
-        $queue = $from !== null ? QueueKey::tryFrom($from->routeParameters[QueueItemsList::QUEUE] ?? '') : null;
+        $from = $this->lists->at(FormInput::query($request, ListAddress::FIELD), TasksList::ROUTE, TasksList::OPERATION);
+        $taskList = $from !== null ? TaskListKey::tryFrom($from->routeParameters[TasksList::TASK_LIST] ?? '') : null;
 
-        return $queue !== null
-            ? Steps::backAlone($from->address, QueueWords::title($queue, 2))
+        return $taskList !== null
+            ? Steps::backAlone($from->address, TaskListWords::title($taskList, 2))
             : Steps::backAlone($this->urls->route('admin.events.show', ['eventId' => $event->id]), $event->title);
     }
 

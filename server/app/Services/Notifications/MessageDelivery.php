@@ -15,7 +15,7 @@ use App\Enums\Notifications\MessageState;
 use App\Models\Notifications\Message;
 use App\Notifications\Notifications\CatalogueNotification;
 use App\Services\JobQueue\QueuePayloads;
-use App\Services\Queues\Facts\SystemFaults;
+use App\Services\Tasks\Facts\SystemFaults;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\KeptContent;
 use App\Support\Notifications\MessageNotYetSent;
@@ -44,7 +44,7 @@ use Psr\Log\LoggerInterface;
  * but for a link a person asked for on the sign-in pages, which answers their own press and carries a
  * new link each time (SEC-20), a link that works for days among them, and for a message a person wrote,
  * which is sent each time it is written (NTF-7); a shared place is not an address a person reads, and is posted each cause once, as the parts that
- * post there send it (a queue's new items each have one).
+ * post there send it (a task list's new items each have one).
  * Every message carries its values whole, to an address known to be the person's and to one not known
  * alike; a test send carries only made-up values, and keeps them. The wording is filled in for the transport, and filled in a
  * second time for the record from the same values with each secret one written as its name, so what the
@@ -57,9 +57,9 @@ use Psr\Log\LoggerInterface;
  * the notification is handed to the next channel allowed. When the transport cannot take it now, the
  * message is left waiting and {@see MessageNotYetSent} is thrown, so the job it is sent in is tried again
  * and hands it over again under the same key (SLK-11). On the last try of the job it is sent in
- * ({@see QueuedJobTries}), or once the queue's retries would have run out, it is marked failed and falls
+ * ({@see QueuedJobTries}), or once the task list's retries would have run out, it is marked failed and falls
  * back instead, so a message first recorded on that try, as a fallback is, never waits for a try that
- * does not come. A message whose sender hands the same cause over again on a schedule, as a queue's
+ * does not come. A message whose sender hands the same cause over again on a schedule, as a task list's
  * posts are, is never given up by its age: it waits for that sender's next run. A test send, and a link
  * asked for on the sign-in pages, which is worth nothing by the time a retry comes, are marked failed at
  * once. A link that works for days (an undo, the confirming of an address for messages) is tried again
@@ -299,9 +299,9 @@ final readonly class MessageDelivery
 
     /**
      * Whether a message that cannot be handed over now is given up instead of left waiting for nobody: the
-     * job it is sent in is on its last try, or it has waited as long as the queue goes on retrying a job.
+     * job it is sent in is on its last try, or it has waited as long as the task list goes on retrying a job.
      * A message whose sender hands the same cause over again on a schedule is waited for by that
-     * schedule, not by the queue, so its age never gives it up.
+     * schedule, not by the task list, so its age never gives it up.
      *
      * @param  Message  $message  The message, waiting.
      * @param  NotificationEntry  $entry  Its notification.
@@ -377,8 +377,8 @@ final readonly class MessageDelivery
             }
             if ($recipient->place !== null) {
                 // An admin channel's post that is not sent is lost for good, and nothing else says so there.
-                // A post its sender hands over on a schedule, as a queue's are, is no item of the system
-                // faults queue: posting it there would be refused at the same place and log again.
+                // A post its sender hands over on a schedule, as a task list's are, is no item of the system
+                // faults task list: posting it there would be refused at the same place and log again.
                 $this->log->error('A post to a shared place failed and is not sent again', [
                     'notificationKey' => $notification->entry->key,
                     'channel' => $failed->value,

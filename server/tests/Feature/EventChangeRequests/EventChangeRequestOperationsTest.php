@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Feature\EventChangeRequests;
 
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\EventMeeting;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
  * The rest of what requests to move or cancel a class do (docs/design.md EVT-11, QUE-2, QUE-3, MEM-14): one
  * request of a class waits at a time, and a second is refused carrying the first; a move that changes nothing
- * is refused; a request is an item of the events role's queue while it waits and leaves when it is decided or
+ * is refused; a request is an item of the events role's task list while it waits and leaves when it is decided or
  * withdrawn; the class's answer names the request waiting to its instructor and to an admin who runs events,
  * and to nobody else; and the record passes the audit census with one request of a class pending at a time
  * held by the database. A move asked is bounded as an instructor's own scheduling is, a move of a meeting
@@ -106,20 +106,20 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
         $this->assertSame((int) $length, (int) $moved->starts_at->diffInSeconds($moved->ends_at), 'What is approved is what was asked.');
     }
 
-    public function test_a_request_is_an_item_of_the_events_queue_while_it_waits(): void
+    public function test_a_request_is_an_item_of_the_events_task_list_while_it_waits(): void
     {
-        $queue = $this->queue();
-        $this->assertSame(['Requests from instructors', ['Events']], [$queue->name, $queue->startingRoles]);
+        $taskList = $this->taskList();
+        $this->assertSame(['Requests from instructors', ['Events']], [$taskList->name, $taskList->startingRoles]);
         $made = [];
         foreach (['decline', 'withdraw', 'approve'] as $end) {
             [$event, $teacher] = $this->taughtClass();
             [, $as] = $this->signedIn(person: $teacher);
             $made[$end] = [(string) $this->ask($event, ['type' => 'cancel', 'reason' => 'I have to be away.'], $as)->json('id'), $as];
         }
-        $before = $queue->reader()->count();
+        $before = $taskList->reader()->count();
 
         foreach ($made as [$id]) {
-            $item = $queue->reader()->find($this->stored(EventChangeRequest::class)->where('public_id', $id)->sole()->publicId());
+            $item = $taskList->reader()->find($this->stored(EventChangeRequest::class)->where('public_id', $id)->sole()->publicId());
             $this->assertNotNull($item);
             $this->assertSame('eventChangeRequest', $item->type->value);
             $this->assertSame($this->stored(EventChangeRequest::class)->where('public_id', $id)->sole()->requested_by_person_id, $item->person?->id);
@@ -129,9 +129,9 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
         $this->approve($made['approve'][0], $this->eventsAdmin())->assertStatus(200);
 
         foreach ($made as [$id]) {
-            $this->assertNull($queue->reader()->find($this->stored(EventChangeRequest::class)->where('public_id', $id)->sole()->publicId()));
+            $this->assertNull($taskList->reader()->find($this->stored(EventChangeRequest::class)->where('public_id', $id)->sole()->publicId()));
         }
-        $this->assertSame($before - 3, $queue->reader()->count());
+        $this->assertSame($before - 3, $taskList->reader()->count());
     }
 
     public function test_the_classs_answer_names_the_request_waiting_to_its_instructor_and_an_events_admin_alone(): void
@@ -157,14 +157,14 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
     }
 
     /**
-     * The queue of requests from instructors, as declared.
+     * The task list of requests from instructors, as declared.
      */
-    private function queue(): QueueDeclaration
+    private function taskList(): TaskListDeclaration
     {
-        $queue = $this->app->make(QueueDeclarations::class)->find(QueueKey::InstructorRequests);
-        $this->assertNotNull($queue);
+        $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::InstructorRequests);
+        $this->assertNotNull($taskList);
 
-        return $queue;
+        return $taskList;
     }
 
     /**

@@ -1,6 +1,6 @@
 {{--
     The Server card of the System status page, the part systemServer: one fact each, with its label, its
-    line and a link to the page that shows more. Version, the scheduled jobs and the background tasks come
+    line and a link to the page that shows more. Version, the scheduled jobs and the background jobs come
     from readSystemStatus ($status, null where it was refused, with $statusRefusal in their place), the
     search engine from readSearchState ($search) and the backups from readBackupStatus ($backups), each
     read only for a person who may make that read, and the plugins from the status's
@@ -45,16 +45,16 @@
                 <a href="{{ route('admin.jobs.runs', $status->scheduler->failedRunCount > 0 ? ['state' => 'failed'] : []) }}" data-testid="jobsLink">Jobs</a>
             </dd>
 
-            <dt class="col-sm-4">Background tasks</dt>
+            <dt class="col-sm-4">Background jobs</dt>
             <dd class="col-sm-8">
                 <p class="mb-1" data-testid="jobQueue">
                     @if ($status->jobQueue->stuck)
-                        Stuck. A task has waited since <x-moment :at="$status->jobQueue->oldestWaitingSince" /> and no worker has taken it.
+                        Stuck. A job has waited since <x-moment :at="$status->jobQueue->oldestWaitingSince" /> and no worker has taken it.
                     @else
                         {{ SystemWords::number($status->jobQueue->waitingCount) }} waiting, {{ SystemWords::number($status->jobQueue->failedCount) }} failed.
                     @endif
                 </p>
-                <a href="{{ route('admin.jobs.queue', $status->jobQueue->failedCount > 0 ? ['state' => 'failed'] : []) }}" data-testid="queueLink">Background tasks</a>
+                <a href="{{ route('admin.jobs.queue', $status->jobQueue->failedCount > 0 ? ['state' => 'failed'] : []) }}" data-testid="jobQueueLink">Background jobs</a>
             </dd>
 
             <dt class="col-sm-4">Search</dt>

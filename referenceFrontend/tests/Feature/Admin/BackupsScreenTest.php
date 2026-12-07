@@ -90,7 +90,7 @@ final class BackupsScreenTest extends SystemScreenTestCase
     public function test_the_menu_offers_the_backups_to_a_person_who_may_see_them(): void
     {
         $this->signInHolding(PermissionKey::SystemBackupView);
-        $this->homeWithNoQueues();
+        $this->homeWithNoTaskLists();
         $this->get('/admin')->assertOk()->assertSee('<span class="nav-link-title">Backups</span>', false);
     }
 }

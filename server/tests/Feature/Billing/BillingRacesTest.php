@@ -31,7 +31,7 @@ final class BillingRacesTest extends BillingTestCase
         $this->assertCount(1, $this->renewals($payer));
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
         [, $chargeId] = explode(' ', $answers[0]);
-        $this->assertSame(1, DB::table('jobs')->where('payload', 'like', '%'.$chargeId.'%')->count(), 'The charge\'s job is pushed once, on the queue of calls to a payment company.');
+        $this->assertSame(1, DB::table('jobs')->where('payload', 'like', '%'.$chargeId.'%')->count(), 'The charge\'s job is pushed once, on the list of calls to a payment company.');
         DB::table('jobs')->where('payload', 'like', '%'.$chargeId.'%')->delete();
     }
 

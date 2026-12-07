@@ -151,8 +151,8 @@ final class EveryListTest extends ApiTestCase
      * @var array<string, int>
      */
     private const array NOT_LEVEL = [
-        // Each queue is counted by its own reader; the faults queue's reads two backup runs and the plugins twice. The queues are a fixed catalogue.
-        'listQueues' => 2,
+        // Each task list is counted by its own reader; the faults list's reads two backup runs and the plugins twice. The task lists are a fixed catalogue.
+        'listTaskLists' => 2,
     ];
 
     /**

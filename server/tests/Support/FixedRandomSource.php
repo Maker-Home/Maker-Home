@@ -49,9 +49,9 @@ final class FixedRandomSource implements RandomSource
         if ($length < 1) {
             throw new \ValueError('The length must be at least one.');
         }
-        $fromQueue = substr($this->queued, 0, $length);
-        $this->queued = substr($this->queued, strlen($fromQueue));
-        $needed = $length - strlen($fromQueue);
+        $fromTaskList = substr($this->queued, 0, $length);
+        $this->queued = substr($this->queued, strlen($fromTaskList));
+        $needed = $length - strlen($fromTaskList);
         while (strlen($this->buffer) < $needed) {
             $this->buffer .= hash('sha256', $this->seed.':'.$this->counter, true);
             $this->counter++;
@@ -59,7 +59,7 @@ final class FixedRandomSource implements RandomSource
         $fromStream = substr($this->buffer, 0, $needed);
         $this->buffer = substr($this->buffer, $needed);
 
-        return $fromQueue.$fromStream;
+        return $fromTaskList.$fromStream;
     }
 
     /**

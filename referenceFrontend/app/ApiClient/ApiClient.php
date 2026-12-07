@@ -15471,9 +15471,9 @@ final readonly class ApiClient
     }
 
     /**
-     * List the caller's queues, with a count on each and when its oldest item began.
+     * List the caller's task lists, with a count on each and when its oldest task began.
      *
-     * `GET /api/v1/queues`, built in for queueRole.
+     * `GET /api/v1/taskLists`, built in for taskListRole.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -15481,7 +15481,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listQueues(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): QueueList|Refusal
+    public function listTaskLists(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): TaskListList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -15493,71 +15493,71 @@ final readonly class ApiClient
         if ($returnTotalSize !== null) {
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
-        $response = $this->transport->send('GET', '/api/v1/queues', $query, null, []);
+        $response = $this->transport->send('GET', '/api/v1/taskLists', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return QueueList::fromArray(Decode::asObject($response->object()));
+        return TaskListList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Read one queue's settings.
+     * Read one task list's settings.
      *
-     * `GET /api/v1/queues/{queueKey}`, permission system.queue.view.
+     * `GET /api/v1/taskLists/{taskListKey}`, permission system.taskList.view.
      *
-     * @param  QueueKey  $queueKey  The queue's key.
+     * @param  TaskListKey  $taskListKey  The task list's key.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readQueue(QueueKey $queueKey): Queue|Refusal
+    public function readTaskList(TaskListKey $taskListKey): TaskList|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/queues/{queueKey}', ['{queueKey}' => rawurlencode((string) $queueKey->value)]), [], null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/taskLists/{taskListKey}', ['{taskListKey}' => rawurlencode((string) $taskListKey->value)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return Queue::fromArray(Decode::asObject($response->object()));
+        return TaskList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Change a queue's settings.
+     * Change a task list's settings.
      *
-     * `PATCH /api/v1/queues/{queueKey}`, permission system.queue.edit.
+     * `PATCH /api/v1/taskLists/{taskListKey}`, permission system.taskList.edit.
      *
-     * @param  QueueKey  $queueKey  The queue's key.
-     * @param  ChangeQueueRequest  $body  What the operation takes.
+     * @param  TaskListKey  $taskListKey  The task list's key.
+     * @param  ChangeTaskListRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeQueue(QueueKey $queueKey, ChangeQueueRequest $body, string $ifMatch): Queue|Refusal
+    public function changeTaskList(TaskListKey $taskListKey, ChangeTaskListRequest $body, string $ifMatch): TaskList|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PATCH', strtr('/api/v1/queues/{queueKey}', ['{queueKey}' => rawurlencode((string) $queueKey->value)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('PATCH', strtr('/api/v1/taskLists/{taskListKey}', ['{taskListKey}' => rawurlencode((string) $taskListKey->value)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return Queue::fromArray(Decode::asObject($response->object()));
+        return TaskList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * List the items of a queue.
+     * List the tasks of a task list.
      *
-     * `GET /api/v1/queues/{queueKey}/items`, built in for queueRole.
+     * `GET /api/v1/taskLists/{taskListKey}/tasks`, built in for taskListRole.
      *
-     * @param  QueueKey  $queueKey  The queue's key.
-     * @param  string|null  $assigneeId  Only the items assigned to the person of this id, or `none` for the items assigned to nobody.
-     * @param  QueueItemSort|null  $sort  The field to sort on. A leading minus sorts from last to first. By since when, the oldest first, where left out.
+     * @param  TaskListKey  $taskListKey  The task list's key.
+     * @param  string|null  $assigneeId  Only the tasks assigned to the person of this id, or `none` for the tasks assigned to nobody.
+     * @param  TaskSort|null  $sort  The field to sort on. A leading minus sorts from last to first. By since when, the oldest first, where left out.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listQueueItems(QueueKey $queueKey, ?string $assigneeId = null, ?QueueItemSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): QueueItemList|Refusal
+    public function listTasks(TaskListKey $taskListKey, ?string $assigneeId = null, ?TaskSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): Tasks|Refusal
     {
         $query = [];
         if ($assigneeId !== null) {
@@ -15575,103 +15575,103 @@ final readonly class ApiClient
         if ($returnTotalSize !== null) {
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
-        $response = $this->transport->send('GET', strtr('/api/v1/queues/{queueKey}/items', ['{queueKey}' => rawurlencode((string) $queueKey->value)]), $query, null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/taskLists/{taskListKey}/tasks', ['{taskListKey}' => rawurlencode((string) $taskListKey->value)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return QueueItemList::fromArray(Decode::asObject($response->object()));
+        return Tasks::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Assign a queue item, so that two people do not work the same one.
+     * Assign a task, so that two people do not work the same one.
      *
-     * `PUT /api/v1/queues/{queueKey}/items/{queueItemId}/assignee`, built in for queueRole.
+     * `PUT /api/v1/taskLists/{taskListKey}/tasks/{taskId}/assignee`, built in for taskListRole.
      *
-     * @param  QueueKey  $queueKey  The queue's key.
-     * @param  string  $queueItemId  The queue item's id.
-     * @param  SetQueueItemAssigneeRequest  $body  What the operation takes.
+     * @param  TaskListKey  $taskListKey  The task list's key.
+     * @param  string  $taskId  The task's id.
+     * @param  SetTaskAssigneeRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setQueueItemAssignee(QueueKey $queueKey, string $queueItemId, SetQueueItemAssigneeRequest $body, string $ifMatch): QueueItem|Refusal
+    public function setTaskAssignee(TaskListKey $taskListKey, string $taskId, SetTaskAssigneeRequest $body, string $ifMatch): Task|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/queues/{queueKey}/items/{queueItemId}/assignee', ['{queueKey}' => rawurlencode((string) $queueKey->value), '{queueItemId}' => rawurlencode((string) $queueItemId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('PUT', strtr('/api/v1/taskLists/{taskListKey}/tasks/{taskId}/assignee', ['{taskListKey}' => rawurlencode((string) $taskListKey->value), '{taskId}' => rawurlencode((string) $taskId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return QueueItem::fromArray(Decode::asObject($response->object()));
+        return Task::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Unassign a queue item.
+     * Unassign a task.
      *
-     * `DELETE /api/v1/queues/{queueKey}/items/{queueItemId}/assignee`, built in for queueRole.
+     * `DELETE /api/v1/taskLists/{taskListKey}/tasks/{taskId}/assignee`, built in for taskListRole.
      *
-     * @param  QueueKey  $queueKey  The queue's key.
-     * @param  string  $queueItemId  The queue item's id.
+     * @param  TaskListKey  $taskListKey  The task list's key.
+     * @param  string  $taskId  The task's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function clearQueueItemAssignee(QueueKey $queueKey, string $queueItemId, string $ifMatch): QueueItem|Refusal
+    public function clearTaskAssignee(TaskListKey $taskListKey, string $taskId, string $ifMatch): Task|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/queues/{queueKey}/items/{queueItemId}/assignee', ['{queueKey}' => rawurlencode((string) $queueKey->value), '{queueItemId}' => rawurlencode((string) $queueItemId)]), [], null, $headers);
+        $response = $this->transport->send('DELETE', strtr('/api/v1/taskLists/{taskListKey}/tasks/{taskId}/assignee', ['{taskListKey}' => rawurlencode((string) $taskListKey->value), '{taskId}' => rawurlencode((string) $taskId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return QueueItem::fromArray(Decode::asObject($response->object()));
+        return Task::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Add a note to a queue item.
+     * Add a note to a task.
      *
-     * `POST /api/v1/queues/{queueKey}/items/{queueItemId}/notes`, built in for queueRole.
+     * `POST /api/v1/taskLists/{taskListKey}/tasks/{taskId}/notes`, built in for taskListRole.
      *
-     * @param  QueueKey  $queueKey  The queue's key.
-     * @param  string  $queueItemId  The queue item's id.
-     * @param  AddQueueItemNoteRequest  $body  What the operation takes.
+     * @param  TaskListKey  $taskListKey  The task list's key.
+     * @param  string  $taskId  The task's id.
+     * @param  AddTaskNoteRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function addQueueItemNote(QueueKey $queueKey, string $queueItemId, AddQueueItemNoteRequest $body, ?string $idempotencyKey = null): QueueItem|Refusal
+    public function addTaskNote(TaskListKey $taskListKey, string $taskId, AddTaskNoteRequest $body, ?string $idempotencyKey = null): Task|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
-        $response = $this->transport->send('POST', strtr('/api/v1/queues/{queueKey}/items/{queueItemId}/notes', ['{queueKey}' => rawurlencode((string) $queueKey->value), '{queueItemId}' => rawurlencode((string) $queueItemId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/taskLists/{taskListKey}/tasks/{taskId}/notes', ['{taskListKey}' => rawurlencode((string) $taskListKey->value), '{taskId}' => rawurlencode((string) $taskId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return QueueItem::fromArray(Decode::asObject($response->object()));
+        return Task::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Resolve a queue item.
+     * Resolve a task.
      *
-     * `POST /api/v1/queues/{queueKey}/items/{queueItemId}/resolve`, built in for queueRole.
+     * `POST /api/v1/taskLists/{taskListKey}/tasks/{taskId}/resolve`, built in for taskListRole.
      *
-     * @param  QueueKey  $queueKey  The queue's key.
-     * @param  string  $queueItemId  The queue item's id.
+     * @param  TaskListKey  $taskListKey  The task list's key.
+     * @param  string  $taskId  The task's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function resolveQueueItem(QueueKey $queueKey, string $queueItemId, string $ifMatch): true|Refusal
+    public function resolveTask(TaskListKey $taskListKey, string $taskId, string $ifMatch): true|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/queues/{queueKey}/items/{queueItemId}/resolve', ['{queueKey}' => rawurlencode((string) $queueKey->value), '{queueItemId}' => rawurlencode((string) $queueItemId)]), [], null, $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/taskLists/{taskListKey}/tasks/{taskId}/resolve', ['{taskListKey}' => rawurlencode((string) $taskListKey->value), '{taskId}' => rawurlencode((string) $taskId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -16912,7 +16912,7 @@ final readonly class ApiClient
      * @param  string|null  $requestId  Only lines of this request.
      * @param  string|null  $personId  Only lines about what this person did.
      * @param  string|null  $id  Only the line of this id.
-     * @param  string|null  $fingerprint  Only the errors of this fingerprint, which are one item of the system faults queue.
+     * @param  string|null  $fingerprint  Only the errors of this fingerprint, which are one task of the system faults list.
      * @param  LogLevel|null  $level  Only lines at this level or above.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -17000,7 +17000,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read one item of the security events queue.
+     * Read one task of the security events list.
      *
      * `GET /api/v1/securityEvents/{securityEventId}`, permission system.securityEvent.view.
      *

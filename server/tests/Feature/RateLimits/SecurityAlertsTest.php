@@ -7,27 +7,27 @@ namespace Tests\Feature\RateLimits;
 use App\Contracts\RandomSource;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\Queues\QueueRecordType;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\RateLimits\SecurityEventType;
+use App\Enums\Tasks\TaskRecordType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
-use App\Services\Queues\CountedQueueItems;
-use App\Services\Queues\FaultGroups;
 use App\Services\RateLimits\SecurityAlerts;
 use App\Services\RateLimits\SecurityEvents;
-use App\Support\Queues\QueueDeclarations;
-use App\Support\Queues\QueueFact;
+use App\Services\Tasks\CountedTasks;
+use App\Services\Tasks\FaultGroups;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Secrets\Keyring;
 use App\Support\Secrets\MasterKey;
 use App\Support\Settings\SettingChecks;
+use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskListDeclarations;
 
 /**
  * The security events reach a person (docs/design.md SEC-28, QUE-3, QUE-4): an operation or a record the
  * permission function refuses is counted against the caller; a count that reached its type's number is an item of the
- * security events queue, given to the system admins, until it is older than the hours a setting gives;
+ * security events task list, given to the system admins, until it is older than the hours a setting gives;
  * the windows of one type and subject are one item with the sum of their counts; a key calling from a new
  * address is an item about that key for each address; what is left on an item is kept by its fingerprint,
  * so a replacement of the master key, which gives the item a new id, keeps it.
@@ -64,7 +64,7 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         $this->assertSame(2, (int) ($row->count ?? 0), 'Refused, and counted.');
     }
 
-    public function test_a_count_reaches_the_queue_at_its_types_number_and_leaves_after_the_hours_set(): void
+    public function test_a_count_reaches_the_task_list_at_its_types_number_and_leaves_after_the_hours_set(): void
     {
         $settings = $this->useStaticSettings();
         $settings->set(RateLimitSettings::alertAt(SecurityEventType::BadCredential), 3);
@@ -101,7 +101,7 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         }
         $id = $this->app->make(SecurityAlerts::class)->itemId(SecurityEventType::OverLimit, RateLimitClass::SignIn->value, CountedBy::Address->value, $subject)?->value;
 
-        $items = array_values(array_filter($this->items(), static fn (QueueFact $fact): bool => $fact->itemId()->value === $id));
+        $items = array_values(array_filter($this->items(), static fn (TaskFact $fact): bool => $fact->itemId()->value === $id));
 
         $this->assertCount(1, $items, 'Three windows of one source are one item.');
         $this->assertSame($start, $items[0]->since->getTimestamp());
@@ -125,7 +125,7 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         }
         $this->travel(-2)->hours();
 
-        $items = array_values(array_filter($this->items(), static fn (QueueFact $fact): bool => $fact->securityEvent?->subject === $subject));
+        $items = array_values(array_filter($this->items(), static fn (TaskFact $fact): bool => $fact->securityEvent?->subject === $subject));
 
         $this->assertSame(3, $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)->where('subject', $subject)->count(), 'Three windows.');
         $this->assertCount(1, $items, 'They are one item.');
@@ -182,7 +182,7 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         $this->assertNotNull($before);
         $this->assertNotNull($after);
         $this->assertNotSame($before->itemId()->value, $after->itemId()->value);
-        $this->assertSame(CountedQueueItems::itemOrigin(QueueKey::SecurityEvents, $before), CountedQueueItems::itemOrigin(QueueKey::SecurityEvents, $after), 'An item counted or posted is not counted again as new under its new id.');
+        $this->assertSame(CountedTasks::itemOrigin(TaskListKey::SecurityEvents, $before), CountedTasks::itemOrigin(TaskListKey::SecurityEvents, $after), 'An item counted or posted is not counted again as new under its new id.');
     }
 
     public function test_a_key_calling_from_two_new_addresses_is_an_item_about_the_key_for_each(): void
@@ -195,10 +195,10 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         $this->travel(1)->hours();
         $events->countRefusal(SecurityEventType::KeyNewAddress, $keyId->value.' '.$this->ownAddress());
 
-        $items = array_values(array_filter($this->items(), static fn (QueueFact $fact): bool => $fact->recordId->value === $keyId->value));
+        $items = array_values(array_filter($this->items(), static fn (TaskFact $fact): bool => $fact->recordId->value === $keyId->value));
 
         $this->assertCount(2, $items, 'Each new address is an item of its own, posted as it comes.');
-        $this->assertSame([QueueRecordType::IntegrationKey, QueueRecordType::IntegrationKey], [$items[0]->type, $items[1]->type]);
+        $this->assertSame([TaskRecordType::IntegrationKey, TaskRecordType::IntegrationKey], [$items[0]->type, $items[1]->type]);
         $this->assertNull($items[0]->person);
         $this->assertNotSame($items[0]->itemId()->value, $items[1]->itemId()->value);
     }
@@ -216,9 +216,9 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         $this->assertNotNull($checks->problem(RateLimitSettings::alertAt(SecurityEventType::OverLimit), 0));
     }
 
-    public function test_the_queue_is_declared_for_the_system_admins(): void
+    public function test_the_task_list_is_declared_for_the_system_admins(): void
     {
-        $declaration = $this->app->make(QueueDeclarations::class)->find(QueueKey::SecurityEvents);
+        $declaration = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SecurityEvents);
 
         $this->assertNotNull($declaration);
         $this->assertSame(['System admin'], $declaration->startingRoles);
@@ -226,7 +226,7 @@ final class SecurityAlertsTest extends RateLimitsTestCase
     }
 
     /**
-     * Whether the queue holds the item of a subject's counts of a type that is not a limit now.
+     * Whether the task list holds the item of a subject's counts of a type that is not a limit now.
      *
      * @param  SecurityEventType  $type  The type.
      * @param  string  $subject  The subject.
@@ -238,7 +238,7 @@ final class SecurityAlertsTest extends RateLimitsTestCase
             return false;
         }
         foreach ($this->items() as $fact) {
-            if ($fact->type === QueueRecordType::SecurityEvent && $fact->itemId()->value === $id) {
+            if ($fact->type === TaskRecordType::SecurityEvent && $fact->itemId()->value === $id) {
                 return true;
             }
         }
@@ -247,11 +247,11 @@ final class SecurityAlertsTest extends RateLimitsTestCase
     }
 
     /**
-     * The queue's item of a subject's counts now.
+     * The task list's item of a subject's counts now.
      *
      * @param  string  $subject  The subject.
      */
-    private function itemOf(string $subject): ?QueueFact
+    private function itemOf(string $subject): ?TaskFact
     {
         foreach ($this->items() as $fact) {
             if ($fact->securityEvent?->subject === $subject) {
@@ -263,9 +263,9 @@ final class SecurityAlertsTest extends RateLimitsTestCase
     }
 
     /**
-     * The queue's items now.
+     * The task list's tasks now.
      *
-     * @return list<QueueFact>
+     * @return list<TaskFact>
      */
     private function items(): array
     {

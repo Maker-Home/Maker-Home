@@ -8,10 +8,10 @@ use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\Queues\QueueReader;
-use App\Contracts\Queues\QueueSummary;
 use App\Contracts\Recovery\RecoveryCases;
-use App\Enums\Catalogue\QueueKey;
+use App\Contracts\Tasks\TaskListReader;
+use App\Contracts\Tasks\TaskListSummary;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Recovery\RecoveryCaseInclude;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
@@ -41,8 +41,6 @@ use App\Support\Payments\ChargeFollowUps;
 use App\Support\Payments\SavedMethodFollowUps;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Permissions\RecordsUnderSubjects;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Recovery\RecoverySettings;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Seams\SinglePurposeLinkTypes;
@@ -50,6 +48,8 @@ use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
@@ -119,8 +119,8 @@ final class RecoveryServiceProvider extends ServiceProvider
 
             return $case !== null && $reader->standing($case)->isOpen();
         });
-        // The queue of payments to recover (QUE-3, PAY-26) with its own daily summary (PAY-27), and the includes of a case's read (R577).
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::PaymentsToRecover, 'Payments to recover', [QueueKey::PaymentsToRecover->startingRole()], fn (): QueueReader => $this->app->make(PaymentsToRecover::class), fn (): QueueSummary => $this->app->make(RecoveryDailySummary::class)));
+        // The task list of payments to recover (QUE-3, PAY-26) with its own daily summary (PAY-27), and the includes of a case's read (R577).
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::PaymentsToRecover, 'Payments to recover', [TaskListKey::PaymentsToRecover->startingRole()], fn (): TaskListReader => $this->app->make(PaymentsToRecover::class), fn (): TaskListSummary => $this->app->make(RecoveryDailySummary::class)));
         $includes = $this->app->make(RecordIncludes::class);
         $includes->add(RecoveryCaseInclude::Messages, fn (): RecordInclude => $this->app->make(RecoveryCaseMessagesInclude::class));
         $includes->add(RecoveryCaseInclude::Notes, fn (): RecordInclude => $this->app->make(RecoveryCaseNotesInclude::class));

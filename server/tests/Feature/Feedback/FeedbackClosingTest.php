@@ -6,7 +6,7 @@ namespace Tests\Feature\Feedback;
 
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\SignIn\SignInFactor;
 use App\Jobs\Feedback\DeleteClosedFeedbackFiles;
 use App\Models\Permissions\Role;
@@ -15,14 +15,14 @@ use App\Services\Feedback\FeedbackFiles;
 use App\Services\Files\StoredFiles;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
-use App\Services\Queues\QueueSettings;
 use App\Services\Scheduling\BuiltInSchedule;
+use App\Services\Tasks\TaskListSettings;
 use App\Support\ActedBy;
 use App\Support\Feedback\FeedbackSettings;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicId;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Refusal;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
@@ -31,7 +31,7 @@ use Tests\Support\MemoryLogger;
 /**
  * Working feedback reports (docs/design.md ADM-19, QUE-2, QUE-3): an admin closes a new report as done or
  * declined and reopens a closed one, under the permissions to close and to reopen, and deletes one under the
- * permission to delete; a report is an item of the Feedback queue, worked by System admin, while it is new;
+ * permission to delete; a report is an item of the Feedback task list, worked by System admin, while it is new;
  * and a closed report's screenshot and recording are deleted the set number of days after it closed, by a
  * daily job, the report itself staying.
  */
@@ -69,11 +69,11 @@ final class FeedbackClosingTest extends FeedbackTestCase
         $this->assertSame('done', $this->record($id)->closed_as?->value);
     }
 
-    public function test_a_new_report_is_an_item_of_the_feedback_queue_about_its_sender_until_it_is_closed(): void
+    public function test_a_new_report_is_an_item_of_the_feedback_task_list_about_its_sender_until_it_is_closed(): void
     {
-        $queue = $this->app->make(QueueDeclarations::class)->find(QueueKey::Feedback);
-        $this->assertNotNull($queue);
-        $this->assertSame(['Feedback', ['System admin']], [$queue->name, $queue->startingRoles]);
+        $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::Feedback);
+        $this->assertNotNull($taskList);
+        $this->assertSame(['Feedback', ['System admin']], [$taskList->name, $taskList->startingRoles]);
         [$sender, $as] = $this->signedIn();
         $id = (string) $this->send($this->report(), $as)->assertStatus(201)->json('id');
         [, $admin] = $this->signedIn(self::WORKING);
@@ -87,7 +87,7 @@ final class FeedbackClosingTest extends FeedbackTestCase
         $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/close', ['status' => 'declined'], $admin)->assertStatus(200);
 
         $this->assertArrayNotHasKey($id, $this->items($holder));
-        $this->assertNull($queue->reader()->find($this->record($id)->publicId()));
+        $this->assertNull($taskList->reader()->find($this->record($id)->publicId()));
     }
 
     public function test_a_closed_reports_files_are_deleted_the_set_days_after_it_closed_and_the_report_stays(): void
@@ -136,14 +136,14 @@ final class FeedbackClosingTest extends FeedbackTestCase
     }
 
     /**
-     * Every item of the Feedback queue the caller lists, by its id.
+     * Every item of the Feedback task list the caller lists, by its id.
      *
      * @param  array<string, string>  $headers  The caller's headers.
      * @return array<string, array<string, mixed>>
      */
     private function items(array $headers): array
     {
-        $response = $this->callOperation('GET', '/api/v1/queues/feedback/items?limit=200', headers: $headers)->assertStatus(200);
+        $response = $this->callOperation('GET', '/api/v1/taskLists/feedback/tasks?limit=200', headers: $headers)->assertStatus(200);
         $this->assertAnswersAsDeclared($response);
         $items = [];
         foreach ((array) $response->json('items') as $item) {
@@ -156,7 +156,7 @@ final class FeedbackClosingTest extends FeedbackTestCase
 
     /**
      * The headers of a person signed in with a second factor just proven, holding a role of this test's own that
-     * sees people's names, the Feedback queue given to that role.
+     * sees people's names, the Feedback task list given to that role.
      *
      * @return array<string, string>
      */
@@ -167,11 +167,11 @@ final class FeedbackClosingTest extends FeedbackTestCase
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
-        $settings = $this->app->make(QueueSettings::class);
-        $declaration = $this->app->make(QueueDeclarations::class)->find(QueueKey::Feedback);
+        $settings = $this->app->make(TaskListSettings::class);
+        $declaration = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::Feedback);
         $this->assertNotNull($declaration);
-        $queue = $settings->of($declaration);
-        $this->assertNotInstanceOf(Refusal::class, $settings->change($queue, [...array_map(fn (PublicId $id): ?Role => $this->app->make(RoleService::class)->find($id->value), $queue->roleIds), $role], null));
+        $taskList = $settings->of($declaration);
+        $this->assertNotInstanceOf(Refusal::class, $settings->change($taskList, [...array_map(fn (PublicId $id): ?Role => $this->app->make(RoleService::class)->find($id->value), $taskList->roleIds), $role], null));
 
         return $made['headers'];
     }

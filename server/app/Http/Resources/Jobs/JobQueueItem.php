@@ -45,7 +45,7 @@ final readonly class JobQueueItem
     {
         $id = PublicId::fromText($item->facts->id);
         if (! $id instanceof PublicId) {
-            throw new \LogicException('A queue item carries a public id.');
+            throw new \LogicException('A task carries a public id.');
         }
         $requestId = $item->facts->requestId === null ? null : PublicId::fromText($item->facts->requestId);
 

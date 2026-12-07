@@ -105,8 +105,8 @@
   "child": {
    "title": "A child under 18, for their guardian"
   },
-  "queueRole": {
-   "title": "A holder of a role the queue is given to"
+  "taskListRole": {
+   "title": "A holder of a role the task list is given to"
   },
   "audience": {
    "title": "A person in its audience"

@@ -140,7 +140,7 @@ final readonly class CertificationsOnTheWay
      * current or due for renewal: asked once, as it is confirmed. A person's own registration that lacks
      * one is, whether or not a seat in an earlier class still has it on its way, so one confirmed after
      * the seat it was asked on went (a payment under way while the earlier one was canceled) is still
-     * one, and the queue judges it by its facts. An admin's registration is one only where a seat has
+     * one, and the task list judges it by its facts. An admin's registration is one only where a seat has
      * what it lacks on its way: one that lacks it with nothing on its way was made past the requirement.
      * A registration made with an event walk-in code, itself or through its purchase, is answered as an
      * admin's is, since the code lets its person in past the requirement (EVT-40).

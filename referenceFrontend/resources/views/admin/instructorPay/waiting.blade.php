@@ -3,7 +3,7 @@
     (App\Http\Controllers\Admin\InstructorPay\ShowWaitingEarnings, INS-4, INS-5): the lines that wait for
     approval ($listed, paged by the API's cursor), grouped under each class ($groups, the oldest line
     first), the class's title leading to its admin page. Each row is its own anchor (`earning-` and its
-    id), so a queue's item leads to it: the instructor, leading to their admin page; what the line was
+    id), so a task leads to it: the instructor, leading to their admin page; what the line was
     worked from; its amount with its sign; and its type, a correction naming the line it corrects where
     $read holds it (EarningWords). Approve sends the row's line at once; Edit amount opens its form in a
     modal (admin.instructorPay.changeAmount), carrying the page of the list shown ($cursor) so its Save

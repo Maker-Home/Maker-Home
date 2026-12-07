@@ -7,7 +7,7 @@ namespace Tests\Feature\Samples;
 use App\Contracts\ActorContext;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\CredentialType;
 use App\Enums\People\ContactPointType;
 use App\Models\People\Person;
@@ -16,8 +16,8 @@ use App\Services\Registrations\CertificationsOnTheWay;
 use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Audit\Actor;
-use App\Support\Queues\QueueDeclarations;
-use App\Support\Queues\QueueFact;
+use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskListDeclarations;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\Samples\SampleRoster;
@@ -119,14 +119,14 @@ abstract class SampleSetTestCase extends ApiTestCase
     }
 
     /**
-     * The items of one queue now.
+     * The items of one task list now.
      *
-     * @param  QueueKey  $key  The queue.
-     * @return list<QueueFact>
+     * @param  TaskListKey  $key  The task list.
+     * @return list<TaskFact>
      */
-    protected function items(QueueKey $key): array
+    protected function items(TaskListKey $key): array
     {
-        $declaration = $this->app->make(QueueDeclarations::class)->find($key);
+        $declaration = $this->app->make(TaskListDeclarations::class)->find($key);
         $this->assertNotNull($declaration, $key->value);
 
         return $declaration->reader()->items();

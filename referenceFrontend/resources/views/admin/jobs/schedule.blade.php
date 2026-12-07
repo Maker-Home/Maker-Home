@@ -1,9 +1,9 @@
 {{--
-    The form that schedules one task or runs it once now (App\Http\Controllers\Admin\Jobs\ShowScheduleForm),
-    a form's own page (<x-modal-page>): the list of tasks that can be scheduled opens it in a modal, and
-    it is a page of its own with script off. It asks first whether the task runs on a schedule or once
+    The form that schedules one job or runs it once now (App\Http\Controllers\Admin\Jobs\ShowScheduleForm),
+    a form's own page (<x-modal-page>): the list of jobs that can be scheduled opens it in a modal, and
+    it is a page of its own with script off. It asks first whether the job runs on a schedule or once
     now, then how often, as plain choices, each fixed time shown as the organization's own; a date and
-    time for a task that runs once at a time; and a field for each option the task takes, a yes or no as
+    time for a job that runs once at a time; and a field for each option the job takes, a yes or no as
     plain choices. One Save sends it; the API may ask the person to confirm it is them.
 --}}
 @php
@@ -18,7 +18,7 @@
 @endphp
 <x-layouts.admin :title="'Schedule '.$jobName" width="reading">
     @if ($job === null)
-        <x-page-header :title="'Schedule '.$jobName" :back="route('admin.jobs.schedulable')" back-label="Tasks you can schedule" />
+        <x-page-header :title="'Schedule '.$jobName" :back="route('admin.jobs.schedulable')" back-label="Jobs you can schedule" />
         <x-refusal :refusal="$findRefusal" />
     @else
         <x-modal-page operation="scheduleJob" :title="'Schedule '.$jobName" id="scheduleForm" testid="scheduleForm" save="Schedule it"
@@ -28,7 +28,7 @@
             <x-slot:line>{{ $job->description }}</x-slot:line>
             <x-choices name="runNow" id="runNow" label="When" class="mb-3" :choices="['0' => 'On a schedule', '1' => 'Once, now']" :value="old('runNow', '0') === '1' ? '1' : '0'" />
             <x-choices class="mb-3" name="schedule" id="schedule" label="How often, on a schedule" stacked :hide-label="false" :value="$chosen" :choices="$schedules" :error="$fieldError('schedule')" />
-            <x-field field="runAt" id="runAt" label="Date and time to run once" type="datetime-local" width="medium" :value="old('runAt', '')" :error="$fieldError('runAt')" hint="Times are local time. A task set to run once is removed from the schedule after it runs." />
+            <x-field field="runAt" id="runAt" label="Date and time to run once" type="datetime-local" width="medium" :value="old('runAt', '')" :error="$fieldError('runAt')" hint="Times are local time. A job set to run once is removed from the schedule after it runs." />
             @foreach ($job->parameters as $parameter)
                 @php
                     $parameterType = is_string($parameter->type) ? $parameter->type : $parameter->type->value;

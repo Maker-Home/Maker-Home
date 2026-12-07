@@ -12,7 +12,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 /**
  * The admin's disputes (docs/design.md PAY-11, W-16, QUE-3), with the client faked: the list, open ones
  * as it opens and every one on a chip; one dispute with its reports and notes, which says nothing is
- * done to the member and why its payment is not refunded; a note added; and the queue of disputes
+ * done to the member and why its payment is not refunded; a note added; and the task list of disputes
  * leading to a dispute's page. The dispute's page under the record head is held by DisputeAndRecoveryPagesTest.
  */
 final class DisputesScreensTest extends AdminScreenTestCase
@@ -113,16 +113,16 @@ final class DisputesScreensTest extends AdminScreenTestCase
             'You may not work disputes. Ask for a role that holds the permission.');
     }
 
-    public function test_the_queue_of_disputes_leads_each_to_its_page(): void
+    public function test_the_task_list_of_disputes_leads_each_to_its_page(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/queues/disputes/items', 200, A::list([[
+        $this->api->answer('GET', '/api/v1/taskLists/disputes/tasks', 200, A::list([[
             'id' => A::id('item'),
-            'etag' => '"r384d1267d8feff85097c3da79fedbac8"', 'queueKey' => 'disputes', 'record' => ['type' => 'dispute', 'id' => A::id('dispute'), 'etag' => '"r90a6ea6c6ad550140a1707e3e5f5930f"'],
+            'etag' => '"r384d1267d8feff85097c3da79fedbac8"', 'taskListKey' => 'disputes', 'record' => ['type' => 'dispute', 'id' => A::id('dispute'), 'etag' => '"r90a6ea6c6ad550140a1707e3e5f5930f"'],
             'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ]]));
 
-        $this->get('/admin/queues/disputes')->assertSee('href="http://localhost/admin/disputes/'.A::id('dispute').'" data-testid="itemLeadsTo">The dispute</a>', false);
+        $this->get('/admin/taskLists/disputes')->assertSee('href="http://localhost/admin/disputes/'.A::id('dispute').'" data-testid="itemLeadsTo">The dispute</a>', false);
     }
 }

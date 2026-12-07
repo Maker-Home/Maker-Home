@@ -63,7 +63,7 @@ final class OperationPermissionTest extends HolderWorldTestCase
      * The relationships a role's own permissions make its holder stand in, so a role given every other
      * permission of an area may stand in them and is answered as one who does.
      */
-    private const array MADE_BY_PERMISSIONS = ['agreementManager', 'certificationSteward', 'queueRole'];
+    private const array MADE_BY_PERMISSIONS = ['agreementManager', 'certificationSteward', 'taskListRole'];
 
     /**
      * The operations whose own decider answers more than the permission they declare, with why: a role given

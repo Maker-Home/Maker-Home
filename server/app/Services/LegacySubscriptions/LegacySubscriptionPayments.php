@@ -50,10 +50,10 @@ use Psr\Log\LoggerInterface;
  * otherwise it stays owed. More: the rest is credit. A receipt is sent where its setting says.
  *
  * A payment of a subscription that ended, or a second one of a membership another
- * still pays for, is recorded by {@see Ledger::recordAwaitingDecision()}: a credit in the treasurer's queue,
+ * still pays for, is recorded by {@see Ledger::recordAwaitingDecision()}: a credit in the treasurer's list,
  * since a membership has one biller. So is one whose membership has no term to invoice, since a payment
  * received is never dropped. A payment that matches nobody, several people, or no membership in force, or
- * that is in another currency than the organization's, is held whole, an item of the same queue.
+ * that is in another currency than the organization's, is held whole, a task of the same list.
  *
  * While the import source still bills the membership, nothing is recorded here: the report stays in the
  * subscription's history, and a shadow row says what it would have recorded (MIG-37). Every write happens

@@ -21,7 +21,7 @@ use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Events\EventInstructors;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\Queues\Facts\GuardianMissing;
+use App\Services\Tasks\Facts\GuardianMissing;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\IntegrationKeys\MadeKey;
@@ -229,10 +229,10 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
 
         $young = $this->noAge();
         $this->fixture->inGoodStanding(null, $young);
-        $queue = $this->app->make(GuardianMissing::class);
-        $this->assertNull($queue->find($young->publicId()));
+        $taskList = $this->app->make(GuardianMissing::class);
+        $this->assertNull($taskList->find($young->publicId()));
         $this->send($young, $this->day(15), $this->headersOf($young))->assertStatus(200);
-        $this->assertNotNull($queue->find($young->publicId()), 'A person now under 18 with no guardian is in the queue by itself.');
+        $this->assertNotNull($taskList->find($young->publicId()), 'A person now under 18 with no guardian is in the list by itself.');
     }
 
     public function test_a_holder_of_the_edit_permission_is_as_before(): void

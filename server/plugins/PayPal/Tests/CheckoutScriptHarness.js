@@ -47,13 +47,13 @@ function rulesOf(text) {
 /** A fresh page, with its own watchers and stylesheets, and the computed style a case gives its elements. */
 function page(constructed, computed) {
     const watchers = [];
-    const queue = [];
+    const records = [];
     const all = [];
 
     /** Tell each watcher of the changes made since, as a browser does once a task ends. */
     function flush() {
-        while (queue.length > 0) {
-            const changes = queue.splice(0, queue.length);
+        while (records.length > 0) {
+            const changes = records.splice(0, records.length);
             watchers.forEach((watcher) => {
                 const seen = changes.filter((change) => watcher.targets.some((target) => target.root === change.target || (target.options.subtree && target.root.contains(change.target))));
                 if (seen.length > 0) {
@@ -71,25 +71,25 @@ function page(constructed, computed) {
             set textContent(value) {
                 if (this.tagName === 'STYLE') {
                     this.ownText = value;
-                    queue.push({ type: 'characterData', target: this, addedNodes: [], removedNodes: [] });
+                    records.push({ type: 'characterData', target: this, addedNodes: [], removedNodes: [] });
                 } else {
                     this.ownText = value;
                     const removed = this.children.splice(0, this.children.length);
                     removed.forEach((child) => { child.parentNode = null; });
-                    queue.push({ type: 'childList', target: this, addedNodes: [], removedNodes: removed });
+                    records.push({ type: 'childList', target: this, addedNodes: [], removedNodes: removed });
                 }
             },
             get isConnected() { let at = this; while (at.parentNode) { at = at.parentNode; } return at === documentElement; },
             appendChild(child) {
                 child.parentNode = this;
                 this.children.push(child);
-                queue.push({ type: 'childList', target: this, addedNodes: [child], removedNodes: [] });
+                records.push({ type: 'childList', target: this, addedNodes: [child], removedNodes: [] });
                 return child;
             },
             removeChild(child) {
                 this.children = this.children.filter((one) => one !== child);
                 child.parentNode = null;
-                queue.push({ type: 'childList', target: this, addedNodes: [], removedNodes: [child] });
+                records.push({ type: 'childList', target: this, addedNodes: [], removedNodes: [child] });
                 return child;
             },
             setAttribute(name, value) {
@@ -97,7 +97,7 @@ function page(constructed, computed) {
                 if (name === 'id') {
                     this.id = String(value);
                 }
-                queue.push({ type: 'attributes', target: this, attributeName: name, addedNodes: [], removedNodes: [] });
+                records.push({ type: 'attributes', target: this, attributeName: name, addedNodes: [], removedNodes: [] });
             },
             getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null; },
             hasAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name); },
@@ -128,7 +128,7 @@ function page(constructed, computed) {
                     }
                 });
                 node.attributes.style = this.cssText;
-                queue.push({ type: 'attributes', target: node, attributeName: 'style', addedNodes: [], removedNodes: [] });
+                records.push({ type: 'attributes', target: node, attributeName: 'style', addedNodes: [], removedNodes: [] });
             },
             setProperty(name, value, priority) { declared[name] = value + (priority ? ' !' + priority : ''); },
         };
@@ -139,7 +139,7 @@ function page(constructed, computed) {
     const documentElement = element('html');
     const head = documentElement.appendChild(element('head'));
     const body = documentElement.appendChild(element('body'));
-    queue.splice(0, queue.length);
+    records.splice(0, records.length);
     const document = {
         head,
         body,

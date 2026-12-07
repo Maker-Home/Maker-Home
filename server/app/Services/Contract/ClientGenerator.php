@@ -59,7 +59,7 @@ final class ClientGenerator
         'scopes' => 'Scope',
         'visibilityClasses' => 'VisibilityClass',
         'hooks' => 'HookName',
-        'queues' => 'QueueKey',
+        'taskLists' => 'TaskListKey',
         'refusalCodes' => 'RefusalCode',
         'hardwareLayouts' => 'HardwareLayout',
         'hardwareTypes' => 'HardwareType',

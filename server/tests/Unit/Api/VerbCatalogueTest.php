@@ -15,10 +15,10 @@ use Tests\Support\Standards\StandardsChecker;
  */
 final class VerbCatalogueTest extends TestCase
 {
-    public function test_the_catalogue_holds_the_80_verbs_in_order_each_named_for_its_value(): void
+    public function test_the_catalogue_holds_the_81_verbs_in_order_each_named_for_its_value(): void
     {
         $this->assertSame(['sendEmailConfirmationLink', 'requestReauthentication', 'reset', 'changeSignInAddress', 'identify', 'merge', 'mergeWithSignIn', 'suspend', 'reinstate', 'accept',
-            'decline', 'cancel', 'changePricingLevel', 'reactivate', 'end', 'sendSetUpLink', 'preview', 'previewNeeds', 'take', 'release', 'sendTest', 'answer', 'replace', 'enable', 'disable', 'test', 'refuse',
+            'decline', 'cancel', 'changePricingLevel', 'reactivate', 'end', 'sendSetUpLink', 'preview', 'previewNeeds', 'take', 'release', 'resolve', 'sendTest', 'answer', 'replace', 'enable', 'disable', 'test', 'refuse',
             'replay', 'retry', 'settleGoneRecord', 'confirm', 'releaseCredit', 'settle', 'pay',
             'recordHandedOverMethods', 'switchBiller', 'complete', 'save', 'quotePrice', 'pause', 'resume', 'subscribe', 'unsubscribe', 'exportPersonalData', 'confirmEmpty', 'previewTake',
             'renew', 'chargeDue', 'close', 'hold', 'sendReminder', 'assign', 'send', 'cancelSend', 'installRelease', 'unlock', 'lock', 'takeOutOfService',

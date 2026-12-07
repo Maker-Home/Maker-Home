@@ -15,14 +15,14 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A payment that could not be applied says what it was for (docs/design.md PAY-2, PAY-41, QUE-2): it is in
- * the treasurer's queue from the transaction that recorded it, and its read names the purchase it paid,
+ * the treasurer's list from the transaction that recorded it, and its read names the purchase it paid,
  * by its type, what it buys from, where it stands and why it was not given. A payment of no purchase names
  * none. A page of payments names each one's purchase, charge and newest dispute, read once for the page,
  * exactly as each is named alone.
  */
 final class PaymentPurchaseTest extends PurchasesTestCase
 {
-    public function test_a_payment_whose_purchase_could_not_be_given_is_in_the_queue_and_its_read_names_the_purchase_and_the_reason(): void
+    public function test_a_payment_whose_purchase_could_not_be_given_is_on_the_list_and_its_read_names_the_purchase_and_the_reason(): void
     {
         $started = $this->purchases->made([1800]);
         $this->type->throws = true;
@@ -30,7 +30,7 @@ final class PaymentPurchaseTest extends PurchasesTestCase
         [$id] = $this->pay($started, refunds: 'neverWorks');
 
         $payment = $this->stored(Payment::class)->where('reference', $this->checkoutOf($id)->charge_reference)->sole();
-        $this->assertNotNull($this->app->make(PaymentsAwaitingDecision::class)->find($payment->publicId()), 'The refund made at once was declined, so the treasurer\'s queue holds it.');
+        $this->assertNotNull($this->app->make(PaymentsAwaitingDecision::class)->find($payment->publicId()), 'The refund made at once was declined, so the treasurer\'s list holds it.');
         [, $as] = $this->signedIn([Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $purchase = $this->stand($started);
 

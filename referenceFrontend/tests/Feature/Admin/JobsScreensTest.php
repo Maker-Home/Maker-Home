@@ -20,8 +20,8 @@ use Tests\Support\PageCells;
  * The jobs screens (docs/design.md OPS-12, section 5.5, SEC-59) through the whole frontend, the API
  * answering as the contract describes listScheduledJobs, listSchedulableJobs, scheduleJob,
  * removeScheduledJob, listScheduledJobRuns, listJobQueueItems and retryJobQueueItem. The runs and the
- * background tasks are drawn under the list's bar, from what each list declares: their filters shown
- * from the start, their built-in views, the scheduled task the schedule sets said in a line, a mended
+ * background jobs are drawn under the list's bar, from what each list declares: their filters shown
+ * from the start, their built-in views, the scheduled job the schedule sets said in a line, a mended
  * address and a refusal above the rows. Try again and Delete are sent in place too, and redraw the list
  * as it was shown, with the notice, or their refusal beside the row.
  */
@@ -32,7 +32,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     private const string SCHEDULED_ID = 'Scheduled000000000000001';
 
-    private const string ITEM_ID = 'QueueItem000000000000001';
+    private const string ITEM_ID = 'JobQueueItem000000000001';
 
     public function test_the_schedule_shows_built_in_and_scheduled_jobs_with_their_runs_and_a_confirmed_remove(): void
     {
@@ -81,14 +81,14 @@ final class JobsScreensTest extends SystemScreenTestCase
     public function test_the_menu_offers_the_jobs_only_to_a_person_who_may_view_them(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingView);
-        $this->homeWithNoQueues();
+        $this->homeWithNoTaskLists();
         $this->get('/admin')->assertOk()->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Jobs</span>', false);
     }
 
     public function test_the_menu_offers_the_jobs_to_a_person_who_may_view_them(): void
     {
         $this->signInHolding(PermissionKey::SystemJobView);
-        $this->homeWithNoQueues();
+        $this->homeWithNoTaskLists();
         $this->get('/admin')->assertOk()->assertSee('<span class="nav-link-title">Jobs</span>', false);
     }
 
@@ -108,7 +108,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
         $response = $this->get('/admin/jobs/schedulable')->assertOk();
 
-        $response->assertSee('Announces each quiet key once.')->assertSee('<td data-label="Task">Announce quiet keys</td>', false)->assertDontSee('Dry run');
+        $response->assertSee('Announces each quiet key once.')->assertSee('<td data-label="Job">Announce quiet keys</td>', false)->assertDontSee('Dry run');
         $response->assertSee('href="http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys" data-mh-modal="" data-mh-page="" data-testid="schedule-integrationKeys.announceQuietKeys">Schedule or run', false);
     }
 
@@ -118,15 +118,15 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'morning')], 'previousCursor' => null, 'nextCursor' => null]);
         $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed')], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::jobQueueItem('failed')], 'previousCursor' => null, 'nextCursor' => null]);
 
         $schedule = (string) $this->get('/admin/jobs')->assertOk()->assertDontSee('action="http://localhost/admin/jobs/'.self::SCHEDULED_ID.'/remove"', false)->getContent();
         $schedulable = (string) $this->get('/admin/jobs/schedulable')->assertOk()->assertDontSee('href="http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys"', false)->getContent();
-        $queue = (string) $this->get('/admin/jobs/queue')->assertOk()->assertDontSee('/retry"', false)->getContent();
+        $jobQueue = (string) $this->get('/admin/jobs/queue')->assertOk()->assertDontSee('/retry"', false)->getContent();
 
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="remove-'.self::SCHEDULED_ID.'">Delete/', $schedule);
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="schedule-integrationKeys.announceQuietKeys">Schedule or run/', $schedulable);
-        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="retry-'.self::ITEM_ID.'">Try again/', $queue);
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="retry-'.self::ITEM_ID.'">Try again/', $jobQueue);
     }
 
     public function test_the_pages_of_the_jobs_drawn_with_the_view_permission_alone_leave_out_no_control(): void
@@ -136,7 +136,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         });
         $this->assertControlsDisabledNotLeftOut('/admin/jobs/queue', [PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView], function (): void {
             $this->organizationIn();
-            $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed')], 'previousCursor' => null, 'nextCursor' => null]);
+            $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::jobQueueItem('failed')], 'previousCursor' => null, 'nextCursor' => null]);
         });
     }
 
@@ -165,7 +165,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
-        $this->get('/admin/jobs/schedulable/no.suchJob')->assertNotFound()->assertSee('There is no task of that name to schedule.');
+        $this->get('/admin/jobs/schedulable/no.suchJob')->assertNotFound()->assertSee('There is no job of that name to schedule.');
     }
 
     public function test_scheduling_once_goes_through_the_reauthentication_and_sends_the_time_in_utc_and_each_parameter_as_its_type(): void
@@ -287,7 +287,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->post('/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => self::TAG])->assertRedirect('http://localhost/admin/jobs');
 
         $this->assertCount(1, $this->sent('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID));
-        $this->assertSame('Task deleted', session('admin.done'));
+        $this->assertSame('Job deleted', session('admin.done'));
     }
 
     public function test_a_refused_remove_is_shown_in_the_apis_words(): void
@@ -308,18 +308,18 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->assertEquals(ScheduledJobRunList::declaration(), app(ListRegistry::class)->named(ScheduledJobRunList::ROUTE, ScheduledJobRunList::OPERATION));
     }
 
-    public function test_the_background_tasks_draw_status_and_task_type_from_the_start_and_their_built_in_views(): void
+    public function test_the_background_jobs_draw_status_and_job_type_from_the_start_and_their_built_in_views(): void
     {
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('done')], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::jobQueueItem('done')], 'previousCursor' => null, 'nextCursor' => null]);
 
         $plain = (string) $this->get('/admin/jobs/queue')->assertOk()->getContent();
         $failed = (string) $this->get('/admin/jobs/queue?state=failed')->assertOk()->getContent();
 
         $this->assertSame([['returnTotalSize' => 'true'], ['state' => 'failed', 'returnTotalSize' => 'true']], array_map(self::queryOf(...), $this->sent('GET', '/api/v1/jobQueueItems')), 'Nothing narrows the list that its address does not say.');
         $form = self::between($plain, '<form method="get" action="http://localhost/admin/jobs/queue"', '</form>');
-        foreach (['state' => 'Status', 'type' => 'Task type'] as $field => $label) {
+        foreach (['state' => 'Status', 'type' => 'Job type'] as $field => $label) {
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown, not set.');
         }
         $this->assertMatchesRegularExpression('#name="state" value="running"\s*>\s*<span>Running</span>#', $form, 'A status in the words the rows read.');
@@ -334,21 +334,21 @@ final class JobsScreensTest extends SystemScreenTestCase
             $at = $here;
         }
         $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Failed<', $failed);
-        foreach (['Find a task type', 'Which tasks', 'data-testid="saveAsNewView"', 'data-testid="addFilter"'] as $none) {
+        foreach (['Find a job type', 'Which jobs', 'data-testid="saveAsNewView"', 'data-testid="addFilter"'] as $none) {
             $this->assertStringNotContainsString($none, $plain, 'Nothing of the old filters, no saved views and nothing under Add filter.');
         }
     }
 
-    public function test_the_background_tasks_send_their_filters_by_apply_and_keep_them_on_the_next_page(): void
+    public function test_the_background_jobs_send_their_filters_by_apply_and_keep_them_on_the_next_page(): void
     {
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed')], 'previousCursor' => null, 'nextCursor' => 'nextItems']);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::jobQueueItem('failed')], 'previousCursor' => null, 'nextCursor' => 'nextItems']);
 
         $html = (string) $this->get('/admin/jobs/queue?state=failed&type=hook.deliver&view=built-in-failed')->assertOk()->getContent();
 
         $this->assertSame(['state' => 'failed', 'type' => 'hook.deliver', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/jobQueueItems')[0]));
-        $this->assertStringContainsString('>Task type: hook.deliver<', $html);
+        $this->assertStringContainsString('>Job type: hook.deliver<', $html);
         $this->assertStringContainsString('>Status: Failed<', $html);
         $this->assertStringContainsString('href="http://localhost/admin/jobs/queue?state=failed&amp;type=hook.deliver&amp;cursor=nextItems"', $html, 'The next page keeps the filters.');
         $this->assertStringContainsString('href="http://localhost/admin/jobs/queue" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html);
@@ -366,9 +366,9 @@ final class JobsScreensTest extends SystemScreenTestCase
         PageCells::assertNoneHolds($response, '4242');
         $response->assertDontSee('worker-one')->assertSee('bg-danger-lt', false)->assertSee('>Failed</span>', false);
         $html = (string) $response->getContent();
-        $this->assertMatchesRegularExpression('#data-label="Task">\s*Purge runs\s*</td>#', $html);
+        $this->assertMatchesRegularExpression('#data-label="Job">\s*Purge runs\s*</td>#', $html);
         $this->assertStringContainsString('>Status: Failed<', $html);
-        $this->assertStringContainsString('>Task: scheduling.purgeRuns<', $html);
+        $this->assertStringContainsString('>Job: scheduling.purgeRuns<', $html);
         $this->assertStringContainsString('<summary class="btn mh-btn--soft">Views<', $html, 'A filter beside the status is no built-in view.');
         $at = 0;
         $failed = (string) $this->get('/admin/jobs/runs?state=failed')->assertOk()->getContent();
@@ -383,7 +383,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         self::assertNothingInline($response);
     }
 
-    public function test_the_scheduled_task_the_schedule_sets_is_said_in_a_line_carried_by_apply_and_kept_by_clear_all(): void
+    public function test_the_scheduled_job_the_schedule_sets_is_said_in_a_line_carried_by_apply_and_kept_by_clear_all(): void
     {
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->organizationIn();
@@ -392,7 +392,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $html = (string) $this->get('/admin/jobs/runs?state=failed&scheduledJobId='.self::SCHEDULED_ID)->assertOk()->getContent();
 
         $this->assertSame(['scheduledJobId' => self::SCHEDULED_ID, 'state' => 'failed', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobRuns')[0]));
-        $this->assertStringContainsString('<p class="mb-3" data-testid="oneScheduledJob">The runs of one scheduled task. <a href="http://localhost/admin/jobs/runs?state=failed" data-mh-target="listElsewhere listBar listResults">Show all runs</a></p>', $html, 'Show all runs clears that filter alone.');
+        $this->assertStringContainsString('<p class="mb-3" data-testid="oneScheduledJob">The runs of one scheduled job. <a href="http://localhost/admin/jobs/runs?state=failed" data-mh-target="listElsewhere listBar listResults">Show all runs</a></p>', $html, 'Show all runs clears that filter alone.');
         $form = self::between($html, '<form method="get" action="http://localhost/admin/jobs/runs"', '</form>');
         $this->assertStringContainsString('<input type="hidden" name="scheduledJobId" value="'.self::SCHEDULED_ID.'">', $form, 'Apply carries it.');
         $this->assertStringNotContainsString('pill-scheduledJobId', $html, 'It has no pill.');
@@ -415,13 +415,13 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->organizationIn();
-        $this->refuse('GET', '/api/v1/scheduledJobRuns', 400, 'malformed', 'Check the task.', ['job' => 'There is no such task.']);
-        $this->refuse('GET', '/api/v1/jobQueueItems', 400, 'malformed', 'Check the task type.', ['type' => 'There is no such type.']);
+        $this->refuse('GET', '/api/v1/scheduledJobRuns', 400, 'malformed', 'Check the job.', ['job' => 'There is no such job.']);
+        $this->refuse('GET', '/api/v1/jobQueueItems', 400, 'malformed', 'Check the job type.', ['type' => 'There is no such type.']);
 
         $runs = (string) $this->get('/admin/jobs/runs?job=nothing')->assertStatus(400)->getContent();
-        $queue = (string) $this->get('/admin/jobs/queue?type=nothing')->assertStatus(400)->getContent();
+        $jobQueue = (string) $this->get('/admin/jobs/queue?type=nothing')->assertStatus(400)->getContent();
 
-        foreach ([[$runs, 'Check the task.', 'data-testid="runs"', 'noRuns'], [$queue, 'Check the task type.', 'data-testid="queue"', 'noQueueItems']] as [$html, $words, $card, $empty]) {
+        foreach ([[$runs, 'Check the job.', 'data-testid="runs"', 'noRuns'], [$jobQueue, 'Check the job type.', 'data-testid="jobQueue"', 'noJobQueueItems']] as [$html, $words, $card, $empty]) {
             $this->assertLessThan(strpos($html, $words), strpos($html, 'data-testid="listBar"'), 'The bar stays above, to change the filter.');
             $this->assertLessThan(strpos($html, $words), strpos($html, $card));
             $this->assertStringNotContainsString('data-testid="'.$empty.'"', $html);
@@ -429,12 +429,12 @@ final class JobsScreensTest extends SystemScreenTestCase
         }
     }
 
-    public function test_a_failed_queue_item_can_be_tried_again(): void
+    public function test_a_failed_job_queue_item_can_be_tried_again(): void
     {
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemJobQueueItemRetry);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed'), self::queueItem('done', 'QueueItem000000000000002')], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->answer('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retry', 202, self::queueItem('waiting'));
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::jobQueueItem('failed'), self::jobQueueItem('done', 'JobQueueItem000000000002')], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->answer('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retry', 202, self::jobQueueItem('waiting'));
 
         $response = $this->get('/admin/jobs/queue')->assertOk();
 
@@ -456,26 +456,26 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->assertSame(['code' => 'notFailed', 'message' => 'Only a failed item can be tried again.', 'fields' => []], session('admin.refusal'));
     }
 
-    public function test_try_again_in_place_redraws_the_tasks_as_they_were_filtered_with_the_notice(): void
+    public function test_try_again_in_place_redraws_the_jobs_as_they_were_filtered_with_the_notice(): void
     {
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemJobQueueItemRetry);
         $this->organizationIn();
-        $this->answer('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retry', 202, self::queueItem('waiting'));
+        $this->answer('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retry', 202, self::jobQueueItem('waiting'));
         $page = 'http://localhost/admin/jobs/queue?state=failed&type=hook.deliver';
 
         $this->call('POST', '/admin/jobs/queue/'.self::ITEM_ID.'/retry', ['state' => 'failed', 'type' => 'hook.deliver'], [], [], InPlace::pressed(ListBar::RESULTS, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed', 'QueueItem000000000000002')], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::jobQueueItem('failed', 'JobQueueItem000000000002')], 'previousCursor' => null, 'nextCursor' => null]);
         $html = (string) $this->get($page, InPlace::read(ListBar::RESULTS))->assertOk()->getContent();
 
         $results = InPlace::part($html, ListBar::RESULTS);
-        $this->assertStringNotContainsString('data-id="'.self::ITEM_ID.'"', $results, 'The task tried again has left the failed tasks.');
+        $this->assertStringNotContainsString('data-id="'.self::ITEM_ID.'"', $results, 'The job tried again has left the failed jobs.');
         $this->assertStringContainsString('name="state" value="failed"', $results, 'Each Try again carries the filters it was drawn with.');
         $this->assertStringContainsString('data-mh-notice data-testid="done">Retry ordered</div>', $html);
         $this->assertSame(['state' => 'failed', 'type' => 'hook.deliver', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/jobQueueItems')[0]));
     }
 
-    public function test_a_refused_try_again_is_drawn_beside_its_task(): void
+    public function test_a_refused_try_again_is_drawn_beside_its_job(): void
     {
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemJobQueueItemRetry);
         $this->organizationIn();
@@ -483,24 +483,24 @@ final class JobsScreensTest extends SystemScreenTestCase
         $page = 'http://localhost/admin/jobs/queue';
 
         $this->call('POST', '/admin/jobs/queue/'.self::ITEM_ID.'/retry', [], [], [], InPlace::pressed(ListBar::RESULTS, $page))->assertRedirect($page);
-        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed'), self::queueItem('failed', 'QueueItem000000000000002')], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::jobQueueItem('failed'), self::jobQueueItem('failed', 'JobQueueItem000000000002')], 'previousCursor' => null, 'nextCursor' => null]);
         $html = (string) $this->get($page)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-id="'.self::ITEM_ID.'">.*?</tr>\s*<tr data-testid="retryRefused">.*?Only a failed item can be tried again\.#s', InPlace::part($html, ListBar::RESULTS));
         $this->assertSame(1, substr_count($html, 'Only a failed item can be tried again.'), 'Said once, beside its control.');
     }
 
-    public function test_try_again_without_the_permission_is_drawn_disabled_in_the_tasks(): void
+    public function test_try_again_without_the_permission_is_drawn_disabled_in_the_jobs(): void
     {
         $this->signInHolding(PermissionKey::SystemJobView);
         $this->organizationIn();
         $page = 'http://localhost/admin/jobs/queue';
-        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed')], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::jobQueueItem('failed')], 'previousCursor' => null, 'nextCursor' => null]);
 
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="retry-'.self::ITEM_ID.'">Try again/', InPlace::part((string) $this->get($page)->getContent(), ListBar::RESULTS));
     }
 
-    public function test_each_tasks_remove_goes_with_its_own_tag_and_after_a_change_since_only_the_refused_row_keeps_the_tag_it_sent(): void
+    public function test_each_jobs_remove_goes_with_its_own_tag_and_after_a_change_since_only_the_refused_row_keeps_the_tag_it_sent(): void
     {
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->organizationIn();
@@ -527,12 +527,12 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->assertSame([$drawn, $other], [$rowTag($list, self::SCHEDULED_ID), $rowTag($list, $second)], 'The refused row keeps the tag it sent; the other carries its own.');
     }
 
-    public function test_remove_in_place_redraws_the_page_of_the_schedule_it_was_on_and_a_refusal_is_drawn_beside_the_task(): void
+    public function test_remove_in_place_redraws_the_page_of_the_schedule_it_was_on_and_a_refusal_is_drawn_beside_the_job(): void
     {
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->organizationIn();
         $this->answer('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 204);
-        $this->refuse('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 404, 'notFound', 'That task is no longer on the schedule.');
+        $this->refuse('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 404, 'notFound', 'That job is no longer on the schedule.');
         $page = 'http://localhost/admin/jobs?cursor=secondPage';
 
         $this->call('POST', '/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => self::TAG, 'cursor' => 'secondPage'], [], [], InPlace::pressed(ListScheduledJobs::LIST, $page))
@@ -542,13 +542,13 @@ final class JobsScreensTest extends SystemScreenTestCase
         $html = (string) $this->get($page, InPlace::read(ListScheduledJobs::LIST))->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-job="integrationKeys.announceQuietKeys"', InPlace::part($html, ListScheduledJobs::LIST));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Task deleted</div>', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Job deleted</div>', $html);
         $this->assertSame(['cursor' => 'secondPage', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobs')[0]));
 
         $this->call('POST', '/admin/jobs/'.self::SCHEDULED_ID.'/remove', ['etag' => self::TAG], [], [], InPlace::pressed(ListScheduledJobs::LIST, 'http://localhost/admin/jobs'))->assertRedirect('http://localhost/admin/jobs');
         $list = InPlace::part((string) $this->get('/admin/jobs')->assertOk()->getContent(), ListScheduledJobs::LIST);
 
-        $this->assertMatchesRegularExpression('#data-job="integrationKeys.announceQuietKeys">.*?</tr>\s*<tr data-testid="removeRefused">.*?That task is no longer on the schedule\.#s', $list);
+        $this->assertMatchesRegularExpression('#data-job="integrationKeys.announceQuietKeys">.*?</tr>\s*<tr data-testid="removeRefused">.*?That job is no longer on the schedule\.#s', $list);
         $this->assertStringContainsString('data-mh-target="'.ListScheduledJobs::LIST.'"', $list);
     }
 
@@ -637,7 +637,7 @@ final class JobsScreensTest extends SystemScreenTestCase
      * @param  string  $id  Its id.
      * @return array<string, mixed>
      */
-    private static function queueItem(string $state, string $id = self::ITEM_ID): array
+    private static function jobQueueItem(string $state, string $id = self::ITEM_ID): array
     {
         return [
             'id' => $id,

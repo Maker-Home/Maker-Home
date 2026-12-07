@@ -7,15 +7,15 @@ namespace Tests\Feature\AdminScreens;
 use App\Models\Memberships\Plan;
 use App\Services\SecondFactor\SecondFactorService;
 use Database\Fixtures\AdminScreensFixture;
-use Tests\Feature\Queues\QueuesTestCase;
+use Tests\Feature\Tasks\TasksTestCase;
 
 /**
  * The fixture the admin screens' browser specs build with: its admin has an authenticator app and may do what the screens offer
- * through the real API, sees the young person it makes in the guardian missing queue, and finds the two
+ * through the real API, sees the young person it makes in the guardian missing task list, and finds the two
  * lookalikes as each other's possible duplicates; and the class of instructor pay it makes leaves a line of
  * each of its two instructors waiting for approval.
  */
-final class AdminScreensFixtureTest extends QueuesTestCase
+final class AdminScreensFixtureTest extends TasksTestCase
 {
     public function test_its_admin_works_the_screens_people_through_the_api(): void
     {
@@ -32,14 +32,14 @@ final class AdminScreensFixtureTest extends QueuesTestCase
             $permissions = [...$permissions, ...(array) $page->json('items.*.permission')];
             $cursor = $page->json('nextCursor');
         } while (is_string($cursor));
-        $queue = $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?limit=200', null, $headers)->assertOk()->json('items.*.record.id');
+        $taskList = $this->callOperation('GET', '/api/v1/taskLists/guardianMissing/tasks?limit=200', null, $headers)->assertOk()->json('items.*.record.id');
         $duplicates = $this->callOperation('GET', '/api/v1/people/'.$pair['kept']->public_id.'/possibleDuplicates', null, $headers)->assertOk()->json('items.*.id');
 
         foreach (['members.person.identify', 'members.personList.view', 'members.person.suspend', 'members.person.reinstate', 'members.person.mergeWithSignIn', 'members.freeMonthGrant.create', 'members.freeMonthGrant.delete', 'members.membership.create', 'members.membership.end', 'members.plan.create', 'members.plan.edit', 'system.globalAdmin'] as $permission) {
             $this->assertContains($permission, $permissions);
         }
-        $this->assertIsArray($queue);
-        $this->assertContains($minor->public_id, $queue);
+        $this->assertIsArray($taskList);
+        $this->assertContains($minor->public_id, $taskList);
         $this->assertSame([$pair['merged']->public_id], $duplicates);
         $this->assertStringContainsString('@', $admin['address']);
         $this->assertTrue($this->app->make(SecondFactorService::class)->isSetUp($admin['person']));

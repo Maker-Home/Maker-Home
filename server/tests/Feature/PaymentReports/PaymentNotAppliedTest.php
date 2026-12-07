@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PaymentReports;
 
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceType;
@@ -35,10 +35,10 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Payments\PaymentsSettings;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
-use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
+use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
@@ -49,7 +49,7 @@ use Tests\Support\FakeActorContext;
  * with the sentence the payer is told as its reason; a payment of which nothing was applied sends no
  * receipt; the payer is sent one `payment.unapplied`, whose outcome is worked out when it is sent; a charge
  * recorded twice is one payment, one credit and one message; a payment recorded by hand and an import are as
- * before; and the treasurer's queue leaves out a payment while refunds under way hold all that awaits.
+ * before; and the treasurer's task list leaves out a payment while refunds under way hold all that awaits.
  *
  * The clock is stopped, and moved by the test. The payment company is the fake one, through the plugin's
  * contract.
@@ -84,7 +84,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
             'reason' => "{$line->words} was already paid or is no longer owed.",
             'outcome' => '$13.00 is being refunded to the payment method you used.',
         ], ApiTestCase::withoutTags($told[0]['target']->parameters));
-        $this->assertNull($this->queue()->reader()->find($payment->publicId()), 'Refunded at once, it never waits in the treasurer\'s queue.');
+        $this->assertNull($this->taskList()->reader()->find($payment->publicId()), 'Refunded at once, it never waits in the treasurer\'s list.');
     }
 
     public function test_a_charge_of_two_lines_one_paid_another_way_pays_the_other_in_full_and_the_rest_awaits(): void
@@ -165,10 +165,10 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
         $this->assertSame($jobs, DB::table('jobs')->count(), 'An import tells nobody.');
     }
 
-    public function test_the_queue_leaves_out_a_payment_while_refunds_under_way_hold_all_that_awaits_and_lists_one_they_hold_part_of(): void
+    public function test_the_task_list_leaves_out_a_payment_while_refunds_under_way_hold_all_that_awaits_and_lists_one_they_hold_part_of(): void
     {
         ['payment' => $part] = $this->voidedWhileOut('neverWorks');
-        $reader = $this->queue()->reader();
+        $reader = $this->taskList()->reader();
         $count = $reader->count();
 
         ['payment' => $whole] = $this->voidedWhileOut('pending');
@@ -177,7 +177,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
         $this->assertNull($reader->find($whole->publicId()), 'A refund under way holds all of it, so it waits for that refund.');
         $this->assertNotNull($reader->find($part->publicId()), 'One holding part leaves the rest to the treasurer.');
         $this->assertSame($count, $reader->count());
-        $this->assertSame(1, count(array_filter($reader->items(), static fn (QueueFact $item): bool => $item->recordId->value === $part->public_id)), 'Listed once.');
+        $this->assertSame(1, count(array_filter($reader->items(), static fn (TaskFact $item): bool => $item->recordId->value === $part->public_id)), 'Listed once.');
     }
 
     public function test_the_outcome_is_read_when_the_message_is_sent_and_only_a_refund_ordered_by_nobody_is_being_refunded(): void
@@ -207,13 +207,13 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
 
         $order = $this->confirmed($payment, 800);
         $this->assertSame([800, []], [$this->fresh($order)->credit_amount, $this->orders()->linesOf($order)], 'It takes the credit, and nothing of the line that was given.');
-        $this->assertNull($this->queue()->reader()->find($payment->publicId()), 'Held whole by the refund, it waits for it.');
+        $this->assertNull($this->taskList()->reader()->find($payment->publicId()), 'Held whole by the refund, it waits for it.');
         $this->work();
 
         $refund = $this->stored(Refund::class)->where('payment_id', $payment->id)->sole();
         $this->assertSame([800, 0], [(int) $this->stored(RefundCredit::class)->where('refund_id', $refund->id)->sum('amount'), $this->stored(RefundLine::class)->where('refund_id', $refund->id)->count()]);
         $this->assertSame(1000, $this->orders()->leftOf($payment)[$given->id], 'The line that was given keeps its money.');
-        $this->assertNull($this->queue()->reader()->find($payment->publicId()), 'Nothing awaits a decision.');
+        $this->assertNull($this->taskList()->reader()->find($payment->publicId()), 'Nothing awaits a decision.');
         $this->assertNull($this->ledger()->releaseCredit($payment, 'Keep it.', ActedBy::person($admin)), 'Nothing is left to release.');
     }
 
@@ -255,15 +255,15 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
         $this->assertSame([500], array_map(static fn (RefundOrderLine $line): int => $line->amount, $this->orders()->linesOf($order)));
     }
 
-    public function test_a_refund_of_the_credit_that_fails_brings_the_payment_back_to_the_treasurers_queue(): void
+    public function test_a_refund_of_the_credit_that_fails_brings_the_payment_back_to_the_treasurers_task_list(): void
     {
         ['payment' => $payment] = $this->voidedWhileOut('neverWorks');
         $this->systemRefund($payment, 1300);
-        $this->assertNull($this->queue()->reader()->find($payment->publicId()));
+        $this->assertNull($this->taskList()->reader()->find($payment->publicId()));
 
         $this->work();
 
-        $this->assertNotNull($this->queue()->reader()->find($payment->publicId()), 'The refund failed, so the credit awaits a decision again.');
+        $this->assertNotNull($this->taskList()->reader()->find($payment->publicId()), 'The refund failed, so the credit awaits a decision again.');
         $this->runNotice(LedgerNotices::PAYMENT_UNAPPLIED, $payment->public_id);
         $this->assertSame(LedgerNotices::PAYMENT_UNAPPLIED.'.'.$payment->public_id.'.held', $this->told($payment)[0]['origin']);
     }
@@ -441,13 +441,13 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
     }
 
     /**
-     * The treasurer's queue of payments with no member.
+     * The treasurer's task list of payments with no member.
      */
-    private function queue(): QueueDeclaration
+    private function taskList(): TaskListDeclaration
     {
-        $queue = $this->app->make(QueueDeclarations::class)->find(QueueKey::PaymentsWithNoMember);
-        $this->assertNotNull($queue);
+        $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::PaymentsWithNoMember);
+        $this->assertNotNull($taskList);
 
-        return $queue;
+        return $taskList;
     }
 }

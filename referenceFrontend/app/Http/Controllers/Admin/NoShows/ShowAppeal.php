@@ -25,7 +25,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/noShows/appeals/{noShowAppealId}`: one appeal of a no-show (docs/design.md EVT-22,
- * readNoShowAppeal), which the queue's item Appeal leads to: the person, linked, the class and the day it
+ * readNoShowAppeal), which the task Appeal leads to: the person, linked, the class and the day it
  * ended, the person's reason and the appeal's status, and the person's history beside it
  * ({@see NoShowHistory}), drawn by the Block page's own tables. An appeal that waits offers Excuse, the
  * no-show's own; End block, while the block it called for holds; and Decline, a box that asks the reason,
@@ -39,7 +39,7 @@ use Illuminate\Http\Response;
  * The appeal has no field of its own, so its page stands under the record head with no Save: Excuse, which
  * grants it, stands where Save would, and End block and Decline in More. No list holds appeals, so the head
  * draws Back alone: to the page of the admin screens it was opened from, as its block's, its person's or the
- * queue's, its address kept ({@see OpenedFrom}); opened any other way, to the block its no-show called for, or
+ * list's, its address kept ({@see OpenedFrom}); opened any other way, to the block its no-show called for, or
  * to the person where it called for none.
  */
 final readonly class ShowAppeal

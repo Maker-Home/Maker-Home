@@ -152,11 +152,11 @@ abstract class SystemScreenTestCase extends TestCase
     }
 
     /**
-     * Script the admin home's own calls: the person has no queues to work and no metric to show.
+     * Script the admin home's own calls: the person has no task lists to work and no metric to show.
      */
-    protected function homeWithNoQueues(): void
+    protected function homeWithNoTaskLists(): void
     {
-        $this->answer('GET', '/api/v1/queues', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/taskLists', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->answer('GET', '/api/v1/metrics', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
     }
 

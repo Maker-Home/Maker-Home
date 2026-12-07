@@ -340,7 +340,7 @@ TEXT;
         'reportRuns' => ['area' => Area::Reports, 'title' => 'Report runs', 'description' => 'A report run for any day or period, a run read, and its personal data exported (REP-2, REP-3, REP-8, REP-9).'],
         'metrics' => ['area' => Area::Reports, 'title' => 'Metrics', 'description' => 'The numbers to watch, each one count with its written definition, worked out when asked (REP-1, REP-6).'],
         'roles' => ['area' => Area::System, 'title' => 'Roles', 'description' => 'Permissions, roles and who holds them (design section 13.3).'],
-        'queues' => ['area' => Area::System, 'title' => 'Queues', 'description' => 'What needs a person (design section 13.1).'],
+        'tasks' => ['area' => Area::System, 'title' => 'Tasks', 'description' => 'What needs a person (design section 13.1).'],
         'clients' => ['area' => Area::System, 'title' => 'Client apps', 'description' => 'The registered clients that ask people to sign in to them, each with its return addresses and its secret (API-14, design section 15.3).'],
         'integrationKeys' => ['area' => Area::System, 'title' => 'API keys', 'description' => 'Named keys for callers that are not people, and the health of each (API-22, INT-14).'],
         'plugins' => ['area' => Area::System, 'title' => 'Plugins', 'description' => 'The plugin registry (design section 6.1).'],

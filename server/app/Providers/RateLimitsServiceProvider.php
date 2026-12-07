@@ -6,13 +6,13 @@ namespace App\Providers;
 
 use App\Contracts\CallerAddress;
 use App\Contracts\PathRecordResolver;
-use App\Contracts\Queues\QueueReader;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\MadeLimit;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\RateLimits\TargetLimit;
-use App\Enums\Catalogue\QueueKey;
+use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\SettingType;
 use App\Jobs\RateLimits\PurgeSecurityEvents;
@@ -25,11 +25,11 @@ use App\Services\RateLimits\SourceLimiter;
 use App\Services\RateLimits\TrustedCallerAddress;
 use App\Support\Api\PathRecords;
 use App\Support\Api\RefusalResponse;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Cache\RateLimiting\Unlimited;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
@@ -39,7 +39,7 @@ use Illuminate\Support\ServiceProvider;
 /**
  * The rate limits part (docs/design.md SEC-7, SEC-28, SEC-54, SEC-55, SEC-63): the one caller-address
  * function, a named limiter for every rate limit class with its failure limit, the blocked
- * addresses, the security events with their daily purge and the queue a person reads them in, and the
+ * addresses, the security events with their daily purge and the task list a person reads them in, and the
  * settings that give every number.
  */
 final class RateLimitsServiceProvider extends ServiceProvider
@@ -64,7 +64,7 @@ final class RateLimitsServiceProvider extends ServiceProvider
     /**
      * Declare the settings, each whole number with a floor of 1, each class's failures from 1 to
      * {@see RateLimitSettings::MOST_FAILURES_PER_MINUTE} and each type's count with the bounds that keep it alerting and the front's scheme header a header's name, resolve `blockedAddressId`, give every
-     * class its limiter, schedule the purge of the security events, and declare their queue.
+     * class its limiter, schedule the purge of the security events, and declare their task list.
      */
     public function boot(): void
     {
@@ -96,6 +96,6 @@ final class RateLimitsServiceProvider extends ServiceProvider
             $schedule->job(PurgeSecurityEvents::class)->daily();
         });
 
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::SecurityEvents, 'Security events', [QueueKey::SecurityEvents->startingRole()], fn (): QueueReader => $this->app->make(SecurityAlerts::class), resolvable: true));
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::SecurityEvents, 'Security events', [TaskListKey::SecurityEvents->startingRole()], fn (): TaskListReader => $this->app->make(SecurityAlerts::class), resolvable: true));
     }
 }

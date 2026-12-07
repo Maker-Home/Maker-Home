@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * Ask for a class one teaches to be moved or canceled (docs/design.md EVT-11): an instructor of the class,
  * while their right over it holds, says what is wanted and why. While nobody is signed up for the class,
  * the move or the cancel is made at once and the answer is the request approved, made automatically.
- * Otherwise the request waits in the events role's queue, and one request of a class waits at a time.
+ * Otherwise the request waits in the events role's list, and one request of a class waits at a time.
  */
 final readonly class RequestEventChange
 {

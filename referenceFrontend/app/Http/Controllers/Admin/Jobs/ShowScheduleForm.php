@@ -93,6 +93,6 @@ final readonly class ShowScheduleForm
             }
         }
 
-        return new ShownRefusal(RefusalCode::NotFound->value, 'There is no task of that name to schedule.');
+        return new ShownRefusal(RefusalCode::NotFound->value, 'There is no job of that name to schedule.');
     }
 }

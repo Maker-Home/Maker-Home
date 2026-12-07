@@ -94,7 +94,7 @@ final class UndoAddressTest extends SignInPagesTestCase
 
         $this->assertSame([], $this->notifier->to(SignInPagesNotices::UNDO_LINK, $old), 'Nothing is sent in the request.');
         $this->assertSame(0, (new SignInLink)->newQuery()->where('person_id', $person->id)->where('type', 'undoSignInAddress')->count(), 'No secret is made before the worker sends it.');
-        $this->assertSame(1, $this->waitingJobs(), 'The undo waits on the queue, committed with the change.');
+        $this->assertSame(1, $this->waitingJobs(), 'The undo waits on the list, committed with the change.');
         $this->workQueue();
         $this->assertCount(1, $this->notifier->to(SignInPagesNotices::UNDO_LINK, $old));
     }

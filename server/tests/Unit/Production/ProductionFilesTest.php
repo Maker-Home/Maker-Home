@@ -145,7 +145,7 @@ final class ProductionFilesTest extends TestCase
         $this->assertStringNotContainsString('profiles:', $services['mh-tunnel'], 'The connector stays under its profile, so only a command naming it starts it.');
     }
 
-    public function test_four_copies_of_the_worker_take_every_queue_of_the_default_connection_payments_first_and_deliveries_last(): void
+    public function test_four_copies_of_the_worker_take_every_named_queue_of_the_default_job_queue_connection_payments_first_and_deliveries_last(): void
     {
         $queues = require self::root().'/server/config/queue.php';
         $default = $queues['connections'][$queues['default']]['queue'];
@@ -153,8 +153,8 @@ final class ProductionFilesTest extends TestCase
         $shared = self::services(self::shared());
 
         foreach (['compose.yml' => $shared, 'production/compose.yml' => self::services(self::production())] as $file => $services) {
-            $this->assertSame(1, preg_match_all('/"--queue=[^"]*"/', $services['mh-worker'], $given), "{$file} names the worker's queues once.");
-            $this->assertSame('"'.$order.'"', $given[0][0], "{$file}: every queue code puts jobs on, in the order the worker takes them.");
+            $this->assertSame(1, preg_match_all('/"--queue=[^"]*"/', $services['mh-worker'], $given), "{$file} names the worker's job queues once.");
+            $this->assertSame('"'.$order.'"', $given[0][0], "{$file}: every part of the job queue code puts jobs on, in the order the worker takes them.");
         }
         $this->assertStringContainsString("        deploy:\n            replicas: 4\n", $shared['mh-worker'], 'Four copies run by default, in every environment.');
         foreach (self::composeFiles() as $file => $text) {
@@ -164,11 +164,11 @@ final class ProductionFilesTest extends TestCase
         }
     }
 
-    public function test_one_copy_of_the_long_worker_takes_the_long_connection_and_its_queue_alone(): void
+    public function test_one_copy_of_the_long_worker_takes_the_long_connection_and_its_job_queue_alone(): void
     {
         $queues = require self::root().'/server/config/queue.php';
         $queue = $queues['connections'][LongQueue::CONNECTION]['queue'] ?? null;
-        $this->assertSame(LongQueue::CONNECTION, $queue, 'The long connection\'s queue has its name.');
+        $this->assertSame(LongQueue::CONNECTION, $queue, 'The long connection\'s job queue has its name.');
         $shared = self::services(self::shared());
 
         foreach (['compose.yml' => $shared, 'production/compose.yml' => self::services(self::production())] as $file => $services) {
@@ -180,7 +180,7 @@ final class ProductionFilesTest extends TestCase
             $named = array_values(array_filter(array_slice($arguments, (int) array_search('queue:work', $arguments, true) + 1), static fn (mixed $argument): bool => is_string($argument) && ! str_starts_with($argument, '--')));
             $queuesGiven = array_values(array_filter($arguments, static fn (mixed $argument): bool => is_string($argument) && str_starts_with($argument, '--queue=')));
             $this->assertSame([LongQueue::CONNECTION], $named, "{$file}: the long worker drains the long connection.");
-            $this->assertSame(['--queue='.$queue], $queuesGiven, "{$file}: and its queue alone.");
+            $this->assertSame(['--queue='.$queue], $queuesGiven, "{$file}: and its job queue alone.");
         }
         $this->assertStringNotContainsString('replicas', $shared['mh-long-worker'], 'One copy runs by default.');
         foreach (self::composeFiles() as $file => $text) {

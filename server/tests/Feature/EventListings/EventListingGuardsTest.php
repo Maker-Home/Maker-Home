@@ -7,7 +7,7 @@ namespace Tests\Feature\EventListings;
 use App\Contracts\Capabilities\PostedEventListing;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\EventListings\EventListingDue;
 use App\Enums\EventListings\EventListingStatus;
 use App\Jobs\EventListings\PostEventListing;
@@ -21,9 +21,9 @@ use App\Support\EventListings\EventListingView;
 use App\Support\EventListings\ListingNotPostedYet;
 use App\Support\Events\EventInput;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Queues\QueueDeclarations;
-use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
+use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\EventListings\HeldNamedLock;
 use Tests\Support\FakeActorContext;
@@ -34,7 +34,7 @@ use Tests\Support\FakeActorContext;
  * listings are held is tried again; a marking made while a call was out stands after the call; a transport
  * posts again only where its post would read otherwise; a plugin the registry will not hand out is tried
  * again where it is unavailable and otherwise waits with the words; a listing whose job runs out of tries
- * waits in the queue with the words; an event that is over is posted nowhere; and a listing posted by hand
+ * waits in the task list with the words; an event that is over is posted nowhere; and a listing posted by hand
  * waits again when its event is changed and when it is canceled.
  */
 final class EventListingGuardsTest extends EventListingsTestCase
@@ -127,7 +127,7 @@ final class EventListingGuardsTest extends EventListingsTestCase
         $this->assertSame([], $this->calls($unfit));
     }
 
-    public function test_a_listing_whose_job_runs_out_of_tries_waits_in_the_queue_with_the_words(): void
+    public function test_a_listing_whose_job_runs_out_of_tries_waits_in_the_task_list_with_the_words(): void
     {
         $publisher = $this->publisher();
         $this->script->misbehave($publisher->name(), 'post', 'throw');
@@ -146,9 +146,9 @@ final class EventListingGuardsTest extends EventListingsTestCase
         $view = $this->viewAt($event, $publisher);
         $this->assertSame([EventListingStatus::Waiting, EventListingDue::Post], [$view->status, $view->due]);
         $this->assertStringContainsString('Post it by hand', (string) $view->listing->failure);
-        $queue = $this->app->make(QueueDeclarations::class)->find(QueueKey::ListingsToPost)?->reader();
-        $this->assertNotNull($queue);
-        $this->assertContains($listing->public_id, array_map(static fn (QueueFact $fact): string => $fact->recordId->value, $queue->items()));
+        $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::ListingsToPost)?->reader();
+        $this->assertNotNull($taskList);
+        $this->assertContains($listing->public_id, array_map(static fn (TaskFact $fact): string => $fact->recordId->value, $taskList->items()));
     }
 
     public function test_an_event_that_is_over_is_posted_nowhere(): void

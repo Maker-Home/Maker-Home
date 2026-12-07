@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Recovery;
 
-use App\Contracts\Queues\QueueSummary;
+use App\Contracts\Tasks\TaskListSummary;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
-use App\Enums\Queues\QueueRecordType;
 use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Tasks\TaskRecordType;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Recovery\RecoveryCaseLine;
 use App\Services\Ledger\LedgerReader;
@@ -19,24 +19,24 @@ use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
-use App\Support\Queues\QueueFact;
+use App\Support\Tasks\TaskFact;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The daily summary of the queue Payments to recover (docs/design.md PAY-27, QUE-4, SLK-6, SLK-9, P6):
+ * The daily summary of the task list Payments to recover (docs/design.md PAY-27, QUE-4, SLK-6, SLK-9, P6):
  * for the organization's day before the post, how many cases of a failed payment opened, how many cases
  * need a personal contact now, and how many were recovered and the sum recovered on them. It is posted in
- * place of the queue's plain line, and not on a day all three are nothing.
+ * place of the task list's plain line, and not on a day all three are nothing.
  *
  * Each number is worked out when it is asked for, and nothing is stored for it. A case opened on the day
- * it was opened on. A case needs a personal contact now while it is an item of the queue
+ * it was opened on. A case needs a personal contact now while it is a task of the list
  * ({@see PaymentsToRecover}), the one answer to that. A case was recovered on a day when it is recovered
  * now ({@see RecoveryReader::standingFrom()}) and the last write to its lines, a payment's share or an
  * amount waived or voided, fell on that day; its sum is what payments and credits paid of its lines since
  * it opened. The post names nobody: three numbers and a sum.
  */
-final readonly class RecoveryDailySummary implements QueueSummary
+final readonly class RecoveryDailySummary implements TaskListSummary
 {
     /** The key of the summary in the catalogue of notifications. */
     public const string NOTIFICATION_KEY = 'recovery.dailySummary';
@@ -51,24 +51,24 @@ final readonly class RecoveryDailySummary implements QueueSummary
     private const int BATCH = 200;
 
     /** The made-up link a preview and a test send show. */
-    private const string SAMPLE_LINK = 'https://members.example.org/admin/queues/paymentsToRecover';
+    private const string SAMPLE_LINK = 'https://members.example.org/admin/taskLists/paymentsToRecover';
 
     /**
      * @param  RecoveryReader  $reader  Where each case stands.
-     * @param  PaymentsToRecover  $queue  The cases that need a personal contact now.
+     * @param  PaymentsToRecover  $taskList  The cases that need a personal contact now.
      * @param  MembershipDays  $days  Where a day ends, in the organization's time zone.
      * @param  LedgerReader  $ledger  The currency the sum is in.
      */
     public function __construct(
         private RecoveryReader $reader,
-        private PaymentsToRecover $queue,
+        private PaymentsToRecover $taskList,
         private MembershipDays $days,
         private LedgerReader $ledger,
     ) {}
 
     /**
      * The summary as the catalogue of notifications holds it: a post to a shared place, sent by the daily
-     * summary of the queues and caused by no hook.
+     * summary of the task lists and caused by no hook.
      */
     public static function notification(): NotificationEntry
     {
@@ -107,7 +107,7 @@ final readonly class RecoveryDailySummary implements QueueSummary
     {
         $before = MembershipFacts::addDays($day, -1);
         $opened = RecoveryCase::query()->where('opened_on', $before)->count();
-        $needsContact = count(array_filter($this->queue->items(), static fn (QueueFact $fact): bool => $fact->type === QueueRecordType::RecoveryCase));
+        $needsContact = count(array_filter($this->taskList->items(), static fn (TaskFact $fact): bool => $fact->type === TaskRecordType::RecoveryCase));
         [$recovered, $sum] = $this->recoveredOn($before);
         if ($opened === 0 && $needsContact === 0 && $recovered === 0) {
             return null;

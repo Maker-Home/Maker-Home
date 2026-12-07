@@ -326,10 +326,6 @@ enum PermissionResource: string
 
     case SystemPluginSetting = 'system.pluginSetting';
 
-    case SystemQueue = 'system.queue';
-
-    case SystemQueueItem = 'system.queueItem';
-
     case SystemRole = 'system.role';
 
     case SystemScheduledJob = 'system.scheduledJob';
@@ -341,6 +337,10 @@ enum PermissionResource: string
     case SystemSecurityEvent = 'system.securityEvent';
 
     case SystemSetting = 'system.setting';
+
+    case SystemTask = 'system.task';
+
+    case SystemTaskList = 'system.taskList';
 
     case SystemWebhookDelivery = 'system.webhookDelivery';
 
@@ -509,14 +509,14 @@ enum PermissionResource: string
             self::SystemPlugin => 'plugins',
             self::SystemPluginFault => 'plugins',
             self::SystemPluginSetting => 'plugins',
-            self::SystemQueue => 'queues',
-            self::SystemQueueItem => 'queues',
             self::SystemRole => 'roles',
             self::SystemScheduledJob => 'jobs',
             self::SystemSearch => 'search',
             self::SystemSearchState => 'search',
             self::SystemSecurityEvent => 'rateLimits',
             self::SystemSetting => 'settings',
+            self::SystemTask => 'tasks',
+            self::SystemTaskList => 'tasks',
             self::SystemWebhookDelivery => 'hooks',
             self::SystemWebhookSubscription => 'hooks',
         };

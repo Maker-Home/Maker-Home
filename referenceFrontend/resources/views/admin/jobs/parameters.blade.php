@@ -1,4 +1,4 @@
-{{-- A task's options, each by its name in words with its value, Yes or No for a yes or no; None when it has none. --}}
+{{-- A job's options, each by its name in words with its value, Yes or No for a yes or no; None when it has none. --}}
 @if ($parameters === [])
     <span class="text-secondary">None</span>
 @else

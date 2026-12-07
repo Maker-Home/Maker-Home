@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
  * Each line of the receipt names its type, so the form knows which are a membership's dues from the
  * payment alone: it makes one call. A modal shows it; it is a page of its own with script off.
  *
- * Opened from an item of the treasurer's queue for a refund of a canceled event that was not made, it
+ * Opened from a task of the treasurer's list for a refund of a canceled event that was not made, it
  * holds the amount owed and the item's lines, which it sends as the refund's lines, and asks neither
  * what goes back of each line nor about a paid-through day ({@see RefundOfItem}). It reads the payment's
  * item first and keeps only the lines the item names; where none is left it is the payment's plain form,

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NoShows;
 
-use App\Contracts\Queues\QueueReader;
-use App\Enums\Queues\QueueRecordType;
+use App\Contracts\Tasks\TaskListReader;
+use App\Enums\Tasks\TaskRecordType;
 use App\Models\NoShows\NoShowAppeal;
 use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
@@ -15,12 +15,12 @@ use App\Services\NoShows\NoShowAppeals;
 use App\Services\NoShows\NoShowAppealsTable;
 use App\Services\NoShows\NoShowNotices;
 use App\Services\NoShows\NoShowReferenceHolder;
-use App\Services\NoShows\NoShowsQueue;
+use App\Services\NoShows\NoShowsTaskList;
 use App\Support\NoShows\NoShowSettings;
 use App\Support\People\PersonMerge;
-use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
+use App\Support\Tasks\TaskFact;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +30,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 /**
  * Appeals of no-shows, one test for each behavior (docs/design.md EVT-22): the person appeals once, while the
  * no-show counts and appeals of it are open, and each refusal says why in its own words; the appeal is
- * announced without its words, waits in the queue, and lifts nothing; its status follows the excuse, the
+ * announced without its words, waits in the task list, and lifts nothing; its status follows the excuse, the
  * block's early end, a decline and a check-in made afterwards; the granted and declined notices go to the
  * person and a guardian once; the registration and the person's history carry the appeal; the record passes
  * the census and the database holds its rules; and while its migration is pending nobody appeals and nothing
@@ -124,24 +124,24 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
         $this->readAppeal($this->appealOf($thirdMissed), $this->reader())->assertJsonPath('status', 'withdrawn');
     }
 
-    public function test_the_queue_holds_an_appeal_while_it_waits(): void
+    public function test_the_task_list_holds_an_appeal_while_it_waits(): void
     {
         [$person, $missed] = $this->missedOne();
-        $queue = $this->app->make(NoShowsQueue::class);
-        $this->assertInstanceOf(QueueReader::class, $queue);
-        $before = $queue->count();
+        $taskList = $this->app->make(NoShowsTaskList::class);
+        $this->assertInstanceOf(TaskListReader::class, $taskList);
+        $before = $taskList->count();
         $this->appeal($missed, $this->signedIn(person: $person)[1])->assertStatus(201);
         $appeal = $this->appealOf($missed);
 
-        $found = $queue->find($appeal->publicId());
+        $found = $taskList->find($appeal->publicId());
         $this->assertNotNull($found);
-        $this->assertSame([QueueRecordType::NoShowAppeal, $person->id], [$found->type, $found->person?->id]);
-        $this->assertSame($before + 1, $queue->count());
-        $this->assertContains($appeal->public_id, array_map(static fn (QueueFact $fact): string => $fact->recordId->value, $queue->items()));
+        $this->assertSame([TaskRecordType::NoShowAppeal, $person->id], [$found->type, $found->person?->id]);
+        $this->assertSame($before + 1, $taskList->count());
+        $this->assertContains($appeal->public_id, array_map(static fn (TaskFact $fact): string => $fact->recordId->value, $taskList->items()));
 
         $this->declineAppeal($appeal, $this->decider())->assertStatus(200);
-        $this->assertNull($queue->find($appeal->publicId()));
-        $this->assertSame($before, $queue->count());
+        $this->assertNull($taskList->find($appeal->publicId()));
+        $this->assertSame($before, $taskList->count());
     }
 
     #[Group('slow')]
@@ -251,7 +251,7 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
             $this->callOperation('GET', '/api/v1/eventRegistrations/'.$other->public_id, headers: $theirs)->assertStatus(200)
                 ->assertJsonPath('noShow.appeal', null)->assertJsonPath('noShow.appealUntil', null);
             $this->callOperation('GET', '/api/v1/people/'.$second->public_id.'/noShows', headers: $reader)->assertStatus(200);
-            $this->assertSame([], array_filter($this->app->make(NoShowsQueue::class)->items(), static fn (QueueFact $fact): bool => $fact->type === QueueRecordType::NoShowAppeal));
+            $this->assertSame([], array_filter($this->app->make(NoShowsTaskList::class)->items(), static fn (TaskFact $fact): bool => $fact->type === TaskRecordType::NoShowAppeal));
             $this->assertNull($this->app->make(NoShowAppealLinks::class)->link($other));
             $this->assertFalse($this->app->make(NoShowAppealLinks::class)->stands($other->public_id));
             $this->excuseThrough($other, $decider)->assertStatus(200);

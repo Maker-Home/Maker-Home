@@ -96,7 +96,7 @@ final class PermissionRows
             ['name' => 'reportRuns', 'title' => 'Report runs', 'area' => 'reports', 'group' => 'reportRuns', 'cells' => [], 'ticks' => [['name' => 'exportPersonalData', 'label' => 'Export personal data', 'permissions' => ['reports.reportRun.exportPersonalData'], 'sentence' => 'Also needed to make a key or a scheduled report that carries personal data.']]],
             ['name' => 'metrics', 'title' => 'Metrics', 'area' => 'reports', 'group' => 'metrics', 'cells' => [], 'ticks' => []],
             ['name' => 'roles', 'title' => 'Roles', 'area' => 'system', 'group' => 'roles', 'cells' => [], 'ticks' => []],
-            ['name' => 'queues', 'title' => 'Queues', 'area' => 'system', 'group' => 'queues', 'cells' => [], 'ticks' => []],
+            ['name' => 'tasks', 'title' => 'Tasks', 'area' => 'system', 'group' => 'tasks', 'cells' => [], 'ticks' => []],
             ['name' => 'clients', 'title' => 'Client apps', 'area' => 'system', 'group' => 'clients', 'cells' => [], 'ticks' => []],
             ['name' => 'integrationKeys', 'title' => 'API keys', 'area' => 'system', 'group' => 'integrationKeys', 'cells' => [], 'ticks' => [['name' => 'replace', 'label' => 'Replace', 'permissions' => ['system.integrationKey.replace']]]],
             ['name' => 'plugins', 'title' => 'Plugins', 'area' => 'system', 'group' => 'plugins', 'cells' => [], 'ticks' => [['name' => 'changeSettings', 'label' => 'Change settings', 'permissions' => ['system.pluginSetting.edit']], ['name' => 'enable', 'label' => 'Enable', 'permissions' => ['system.plugin.enable', 'system.plugin.disable']]]],

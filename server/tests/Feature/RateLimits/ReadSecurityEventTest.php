@@ -79,7 +79,7 @@ final class ReadSecurityEventTest extends RateLimitsTestCase
     }
 
     /**
-     * The id of the queue's item about a subject's counts.
+     * The id of the task about a subject's counts.
      *
      * @param  string  $subject  The subject.
      */

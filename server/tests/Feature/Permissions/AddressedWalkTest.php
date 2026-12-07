@@ -98,7 +98,7 @@ final class AddressedWalkTest extends HolderWorldTestCase
         'setLegacySubscriptionMembership' => 'The sample set makes no legacy subscription, since no payment plugin of the world reports one.',
         'readPersonImportRefresh' => 'The sample set imports nothing from the old system, so no person has an import to refresh.',
         'readCreditPayoutOrderNeighbors' => 'A credit is paid out by a refund order of a charge, and the sample set takes no payment through a charge.',
-        'setQueueItemAssignee' => 'An item is assigned to a person whom the caller need not be able to read: every signed-in caller is given a mention of every person, so the assignee is named to them anyway, and the operation checks only that the person works the queue, refusing one who does not and an id of nobody alike (QUE-2; QueueItemOperationsTest).',
+        'setTaskAssignee' => 'An item is assigned to a person whom the caller need not be able to read: every signed-in caller is given a mention of every person, so the assignee is named to them anyway, and the operation checks only that the person works the task list, refusing one who does not and an id of nobody alike (QUE-2; TaskOperationsTest).',
     ];
 
     /**
@@ -108,7 +108,7 @@ final class AddressedWalkTest extends HolderWorldTestCase
      * @var array<string, string>
      */
     private const array PERSON_NOT_READ = [
-        'setQueueItemAssignee' => self::NOT_CALLED['setQueueItemAssignee'],
+        'setTaskAssignee' => self::NOT_CALLED['setTaskAssignee'],
     ];
 
     /** @var array<string, string> The token of each caller made, by the permissions it holds. */

@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin\Money;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Money\Payments\RefundOfItem;
 use App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder;
-use App\Http\Controllers\Admin\Queues\ShowQueue;
+use App\Http\Controllers\Admin\TaskLists\ShowTaskList;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\Reauthentications;
 use Tests\Feature\Admin\AdminScreenTestCase;
@@ -16,14 +16,14 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * A refund for a canceled event that was not made, on the treasurer's queue of payments with no member
+ * A refund for a canceled event that was not made, on the treasurer's task list of payments with no member
  * (docs/design.md EVT-8, PAY-10, QUE-2, QUE-3): the item says why, with the amount owed, and offers the
  * payment's own Refund, not for a payment made outside this site, and Record a refund made outside. Each
  * opens the payment's form in a modal holding the amount owed and the item's lines, sends the amount as
- * those lines, and a refund recorded outside redraws the queue's items in place with a notice; a refusal is
+ * those lines, and a refund recorded outside redraws the task list's tasks in place with a notice; a refusal is
  * drawn in the modal. Both are drawn disabled for a person who may not refund. Each form reads the item
  * again and keeps only its lines, at no more than it owes, whatever the address was edited to name. An
- * order made from the item goes on to its page marked as from the queue, which goes back to the queue,
+ * order made from the item goes on to its page marked as from the task list, which goes back to the task list,
  * and its confirmation does too; one from the payment's page goes back to the payment.
  */
 final class RefundNotMadeScreensTest extends AdminScreenTestCase
@@ -31,24 +31,24 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
     /** What a treasurer holds. */
     private const array TREASURER = ['money.charge.view', 'money.refundOrder.view', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'money.refundOrder.create', 'money.payment.edit', 'money.refund.create', 'money.refundOrder.confirm', 'money.refundOrder.settle', 'money.dispute.view', 'members.person.view', 'members.personPhoto.view'];
 
-    /** The queue's page. */
-    private const string QUEUE = 'http://localhost/admin/queues/paymentsWithNoMember';
+    /** The task list's page. */
+    private const string TASK_LIST = 'http://localhost/admin/taskLists/paymentsWithNoMember';
 
     /** The two forms opened from the item, by their page's last step. */
     private const array FORMS = ['refund', 'outsideRefund'];
 
-    /** The order's page, opened from the queue. */
-    private const string ORDER_FROM_QUEUE = 'http://localhost/admin/refundOrders/orderxxxxxxxxxxxxxxxxx?from=queue';
+    /** The order's page, opened from the task list. */
+    private const string ORDER_FROM_TASK_LIST = 'http://localhost/admin/refundOrders/orderxxxxxxxxxxxxxxxxx?from=taskList';
 
-    /** The queue's items, as the API lists them. */
-    private const string ITEMS = '/api/v1/queues/paymentsWithNoMember/items';
+    /** The task list's tasks, as the API lists them. */
+    private const string ITEMS = '/api/v1/taskLists/paymentsWithNoMember/tasks';
 
     public function test_each_cause_says_why_with_the_amount_and_refund_is_not_offered_for_money_paid_outside(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', self::ITEMS, 200, A::list([self::item('failed', 'refundFailed'), self::item('outside', 'paidOutside'), self::item('refused', 'refundRefused')]));
 
-        $html = (string) $this->get('/admin/queues/paymentsWithNoMember')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/taskLists/paymentsWithNoMember')->assertOk()->getContent();
 
         $this->assertStringContainsString('The refund of $25.00 for a canceled event failed at the payment company. Refund it again, or record a refund made outside.', $html);
         $this->assertStringContainsString('$25.00 was paid outside this site for a canceled event. Give it back, then record a refund made outside.', $html);
@@ -56,8 +56,8 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->assertSame(2, substr_count($html, 'data-testid="itemRefund"'), 'No Refund for the payment made outside.');
         $this->assertStringNotContainsString('href="http://localhost/admin/payments/'.A::id('outside').'/refund', $html);
         $this->assertSame(3, substr_count($html, 'data-testid="itemOutsideRefund"'));
-        $this->assertStringContainsString('href="http://localhost/admin/payments/'.A::id('failed').'/outsideRefund?lines%5B'.A::id('line').'%5D=2500" data-mh-modal="" data-mh-target="'.ShowQueue::ITEMS.'"', $html);
-        $this->assertStringContainsString('href="http://localhost/admin/payments/'.A::id('failed').'/refund?lines%5B'.A::id('line').'%5D=2500" data-mh-modal="" data-mh-target="'.ShowQueue::ITEMS.'"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/payments/'.A::id('failed').'/outsideRefund?lines%5B'.A::id('line').'%5D=2500" data-mh-modal="" data-mh-target="'.ShowTaskList::ITEMS.'"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/payments/'.A::id('failed').'/refund?lines%5B'.A::id('line').'%5D=2500" data-mh-modal="" data-mh-target="'.ShowTaskList::ITEMS.'"', $html);
         $this->assertStringContainsString('href="http://localhost/admin/people/'.A::id('payer').'" data-testid="itemPerson">Sample Payer</a>', $html, 'The payer\'s name leads to them.');
     }
 
@@ -66,16 +66,16 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->signInHolding(['money.charge.view', 'money.refundOrder.view', 'money.payment.view', 'money.charge.view', 'money.refundOrder.view', 'members.person.view', 'members.personPhoto.view']);
         $this->api->answer('GET', self::ITEMS, 200, A::list([self::item('failed', 'refundFailed')]));
 
-        $page = $this->get('/admin/queues/paymentsWithNoMember')->assertOk();
+        $page = $this->get('/admin/taskLists/paymentsWithNoMember')->assertOk();
 
         self::assertControlDisabled($page, 'itemRefund');
         self::assertControlDisabled($page, 'itemOutsideRefund');
-        $this->assertControlsDisabledNotLeftOut('/admin/queues/paymentsWithNoMember', [PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView, PermissionKey::MoneyPaymentView, PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/taskLists/paymentsWithNoMember', [PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView, PermissionKey::MoneyPaymentView, PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView], function (): void {
             $this->api->answer('GET', self::ITEMS, 200, A::list([self::item('failed', 'refundFailed')]));
         });
     }
 
-    public function test_a_refund_recorded_outside_from_the_item_holds_the_amount_sends_the_lines_and_redraws_the_queue(): void
+    public function test_a_refund_recorded_outside_from_the_item_holds_the_amount_sends_the_lines_and_redraws_the_task_list(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('outside'), 200, self::payment('outside'));
@@ -92,13 +92,13 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->call('POST', '/admin/payments/'.A::id('outside').'/outsideRefunds', [
             'amount' => '25.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash handed back.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('k', 32),
             'itemLines' => [A::id('line') => '2500'],
-        ], [], [], InPlace::fromModal(self::QUEUE))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::QUEUE);
+        ], [], [], InPlace::fromModal(self::TASK_LIST))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::TASK_LIST);
 
         $sent = $this->api->callsTo('POST', $path)[0];
         $this->assertSame(['amount' => ['amount' => 2500, 'currency' => 'USD'], 'givenBackOn' => '2030-01-14', 'reason' => 'Cash handed back.', 'lines' => [['lineId' => A::id('line'), 'amount' => 2500]]], $sent['body']);
         $this->assertSame(str_repeat('k', 32), $sent['headers']['Idempotency-Key']);
-        $html = (string) $this->get(self::QUEUE, InPlace::read(ShowQueue::ITEMS))->assertOk()->getContent();
-        $this->assertStringContainsString('Nothing is in this list now.', InPlace::part($html, ShowQueue::ITEMS));
+        $html = (string) $this->get(self::TASK_LIST, InPlace::read(ShowTaskList::ITEMS))->assertOk()->getContent();
+        $this->assertStringContainsString('Nothing is in this list now.', InPlace::part($html, ShowTaskList::ITEMS));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Refund recorded', $html);
     }
 
@@ -112,7 +112,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->call('POST', '/admin/payments/'.A::id('outside').'/outsideRefunds', [
             'amount' => '25.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash handed back.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('m', 32),
             'itemLines' => [A::id('line') => '2500'],
-        ], [], [], InPlace::fromModal(self::QUEUE))->assertRedirect($form);
+        ], [], [], InPlace::fromModal(self::TASK_LIST))->assertRedirect($form);
 
         $this->api->answer('GET', self::ITEMS, 200, A::list([self::item('outside', 'paidOutside')]));
         $page = (string) $this->get($form)->assertOk()->getContent();
@@ -136,7 +136,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->call('POST', '/admin/payments/'.A::id('failed').'/refundOrders', [
             'amount' => '25.00', 'reason' => 'The event was canceled.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('n', 32),
             'itemLines' => [A::id('line') => '2500'], 'lines' => [A::id('live') => '15.00'],
-        ], [], [], InPlace::fromModal(self::QUEUE))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::ORDER_FROM_QUEUE);
+        ], [], [], InPlace::fromModal(self::TASK_LIST))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::ORDER_FROM_TASK_LIST);
 
         $this->assertSame(['amount' => ['amount' => 2500, 'currency' => 'USD'], 'reason' => 'The event was canceled.', 'lines' => [['lineId' => A::id('line'), 'amount' => 2500]]], $this->api->callsTo('POST', $path)[0]['body']);
     }
@@ -150,7 +150,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
             'lines' => [['lineId' => A::id('line'), 'owed' => M::money(1500)], ['lineId' => A::id('other'), 'owed' => M::money(2000)]]]];
         $this->api->answer('GET', self::ITEMS, 200, A::list([$item]));
         $query = 'lines%5B'.A::id('line').'%5D=1500&amp;lines%5B'.A::id('other').'%5D=2000';
-        $this->assertStringContainsString('/admin/payments/'.A::id('failed').'/refund?'.$query.'"', (string) $this->get('/admin/queues/paymentsWithNoMember')->assertOk()->getContent());
+        $this->assertStringContainsString('/admin/payments/'.A::id('failed').'/refund?'.$query.'"', (string) $this->get('/admin/taskLists/paymentsWithNoMember')->assertOk()->getContent());
         $form = (string) $this->get('/admin/payments/'.A::id('failed').'/refund?'.str_replace('&amp;', '&', $query))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/name="amount"[^>]*value="35\.00"/', $form);
         $sentLines = ['itemLines' => [A::id('line') => '1500', A::id('other') => '2000']];
@@ -158,34 +158,34 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/payments/'.A::id('failed').'/refundOrders', 201, M::refundOrder('order'));
         $this->api->answer('POST', '/api/v1/payments/'.A::id('failed').'/refunds', 201, M::refund('refund', 3500));
 
-        $this->call('POST', '/admin/payments/'.A::id('failed').'/refundOrders', ['amount' => '35.00', 'reason' => 'Canceled.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('p', 32), ...$sentLines], [], [], InPlace::fromModal(self::QUEUE))->assertNoContent();
-        $this->call('POST', '/admin/payments/'.A::id('failed').'/outsideRefunds', ['amount' => '35.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('q', 32), ...$sentLines], [], [], InPlace::fromModal(self::QUEUE))->assertNoContent();
+        $this->call('POST', '/admin/payments/'.A::id('failed').'/refundOrders', ['amount' => '35.00', 'reason' => 'Canceled.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('p', 32), ...$sentLines], [], [], InPlace::fromModal(self::TASK_LIST))->assertNoContent();
+        $this->call('POST', '/admin/payments/'.A::id('failed').'/outsideRefunds', ['amount' => '35.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('q', 32), ...$sentLines], [], [], InPlace::fromModal(self::TASK_LIST))->assertNoContent();
 
         $this->assertSame($wanted, $this->api->callsTo('POST', '/api/v1/payments/'.A::id('failed').'/refundOrders')[0]['body']['lines'] ?? null);
         $this->assertSame($wanted, $this->api->callsTo('POST', '/api/v1/payments/'.A::id('failed').'/refunds')[0]['body']['lines'] ?? null);
     }
 
-    public function test_the_order_s_page_opened_from_the_queue_goes_back_to_it_and_its_confirmation_redraws_the_queue_with_a_notice(): void
+    public function test_the_order_s_page_opened_from_the_task_list_goes_back_to_it_and_its_confirmation_redraws_the_task_list_with_a_notice(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['paymentId' => A::id('failed')]));
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('failed'), 200, self::payment('failed'));
 
-        $page = (string) $this->get(self::ORDER_FROM_QUEUE)->assertOk()->getContent();
-        $this->assertStringContainsString('href="'.self::QUEUE.'"', InPlace::part($page, 'refundHead'), 'The order\'s page goes back to the queue.');
+        $page = (string) $this->get(self::ORDER_FROM_TASK_LIST)->assertOk()->getContent();
+        $this->assertStringContainsString('href="'.self::TASK_LIST.'"', InPlace::part($page, 'refundHead'), 'The order\'s page goes back to the task list.');
         $this->assertStringNotContainsString('href="http://localhost/admin/payments/'.A::id('failed').'"', InPlace::part($page, 'refundHead'));
         $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm', 202, M::refundOrder('order', ['state' => 'ordered']));
         $this->api->answer('GET', self::ITEMS, 200, A::list([]));
 
-        $this->call('POST', '/admin/refundOrders/'.A::id('order').'/confirmation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowRefundOrder::ACTS, self::ORDER_FROM_QUEUE))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::QUEUE);
+        $this->call('POST', '/admin/refundOrders/'.A::id('order').'/confirmation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowRefundOrder::ACTS, self::ORDER_FROM_TASK_LIST))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::TASK_LIST);
 
-        $html = (string) $this->get(self::QUEUE)->assertOk()->getContent();
-        $this->assertStringContainsString('Nothing is in this list now.', InPlace::part($html, ShowQueue::ITEMS));
+        $html = (string) $this->get(self::TASK_LIST)->assertOk()->getContent();
+        $this->assertStringContainsString('Nothing is in this list now.', InPlace::part($html, ShowTaskList::ITEMS));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Refund confirmed</div>', $html);
     }
 
-    public function test_a_confirmation_from_the_queue_given_its_reauthentication_goes_back_to_the_queue(): void
+    public function test_a_confirmation_from_the_task_list_given_its_reauthentication_goes_back_to_the_task_list(): void
     {
         $this->signInHolding(self::TREASURER);
 
@@ -195,14 +195,14 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
         $confirm = '/admin/refundOrders/'.A::id('order').'/confirmation';
-        $this->call('POST', $confirm, ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('d', 32)], [], [], ['HTTP_REFERER' => self::ORDER_FROM_QUEUE])->assertRedirect(self::ORDER_FROM_QUEUE);
+        $this->call('POST', $confirm, ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('d', 32)], [], [], ['HTTP_REFERER' => self::ORDER_FROM_TASK_LIST])->assertRedirect(self::ORDER_FROM_TASK_LIST);
         $dialog = session(Reauthentications::DIALOG_KEY);
         $this->assertIsArray($dialog);
         $state = $dialog['state'];
         $this->assertIsString($state);
 
-        $this->call('POST', $confirm, ['etag' => '"rTestTag"', Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'], [], [], ['HTTP_REFERER' => self::ORDER_FROM_QUEUE])
-            ->assertRedirect(self::QUEUE);
+        $this->call('POST', $confirm, ['etag' => '"rTestTag"', Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'], [], [], ['HTTP_REFERER' => self::ORDER_FROM_TASK_LIST])
+            ->assertRedirect(self::TASK_LIST);
         $this->assertCount(2, $this->api->callsTo('POST', $path));
     }
 
@@ -316,7 +316,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * A payment's item whose refund for a canceled event was not made, as the queue lists it: $25.00 owed
+     * A payment's item whose refund for a canceled event was not made, as the task list lists it: $25.00 owed
      * on the line `line`.
      *
      * @param  string  $word  The word of the payment's id, which is the item's.
@@ -327,7 +327,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"r6456d6fe9ea0b2a77c5d8eaafeab7d2b"', 'queueKey' => 'paymentsWithNoMember', 'record' => ['type' => 'payment', 'id' => A::id($word), 'etag' => '"r6456d6fe9ea0b2a77c5d8eaafeab7d2b"'],
+            'etag' => '"r6456d6fe9ea0b2a77c5d8eaafeab7d2b"', 'taskListKey' => 'paymentsWithNoMember', 'record' => ['type' => 'payment', 'id' => A::id($word), 'etag' => '"r6456d6fe9ea0b2a77c5d8eaafeab7d2b"'],
             'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null,
             'refundNotMade' => ['registrationIds' => [A::id('registration')], 'owed' => M::money(2500), 'cause' => $cause, 'lines' => [['lineId' => A::id('line'), 'owed' => M::money(2500)]]],

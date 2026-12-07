@@ -154,11 +154,11 @@ enum RefusalCode: string
      */
     case TakenByAnother = 'takenByAnother';
 
-    /** The person a queue item is assigned to holds none of the queue's roles, or is suspended (QUE-2). */
-    case PersonDoesNotWorkQueue = 'personDoesNotWorkQueue';
+    /** The person a task is assigned to holds none of the task list's roles, or is suspended (QUE-2). */
+    case PersonDoesNotWorkTaskList = 'personDoesNotWorkTaskList';
 
-    /** The queue's items leave when their fact changes, so none is resolved by a person (QUE-2). */
-    case QueueItemLeavesByFact = 'queueItemLeavesByFact';
+    /** The task list's tasks leave when their fact changes, so none is resolved by a person (QUE-2). */
+    case TaskLeavesByFact = 'taskLeavesByFact';
 
     /** Only a failed item is tried again or given up. */
     case NotFailed = 'notFailed';
@@ -887,7 +887,7 @@ enum RefusalCode: string
 
     /**
      * A failed item cannot be tried again: the work it names is no longer in the code, so it would only
-     * fail again, or its queue is one no worker takes, so it would wait for good (R370). It stays failed.
+     * fail again, or its task list is one no worker takes, so it would wait for good (R370). It stays failed.
      */
     case NotRunnable = 'notRunnable';
     /**
@@ -1127,8 +1127,8 @@ enum RefusalCode: string
             self::NotStructured,
             self::OwnAddress,
             self::OwnRecord,
-            self::PersonDoesNotWorkQueue,
-            self::QueueItemLeavesByFact,
+            self::PersonDoesNotWorkTaskList,
+            self::TaskLeavesByFact,
             self::DateOfBirthOnRecord,
             self::EndOnlyEarlier,
             self::ChatTransportOff,

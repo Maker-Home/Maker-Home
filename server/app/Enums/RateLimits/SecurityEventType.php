@@ -101,7 +101,7 @@ enum SecurityEventType: string
     case ChallengeNotChecked = 'challengeNotChecked';
 
     /**
-     * What a person reads for the type: the start of the title of an item of the security events queue.
+     * What a person reads for the type: the start of the title of a task of the security events list.
      */
     public function words(): string
     {

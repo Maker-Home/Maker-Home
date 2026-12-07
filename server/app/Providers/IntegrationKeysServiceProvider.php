@@ -10,8 +10,8 @@ use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\Permissions\KeyPermissions;
-use App\Contracts\Queues\QueueReader;
-use App\Enums\Catalogue\QueueKey;
+use App\Contracts\Tasks\TaskListReader;
+use App\Enums\Catalogue\TaskListKey;
 use App\Http\Controllers\Api\IntegrationKeys\ReadIntegrationKey;
 use App\Http\Resources\IntegrationKeys\IntegrationKey as IntegrationKeyAnswer;
 use App\Jobs\IntegrationKeys\AnnounceQuietKeys;
@@ -32,7 +32,7 @@ use App\Services\IntegrationKeys\KeyVolumes;
 use App\Services\IntegrationKeys\QuietKeyAnnouncements;
 use App\Services\IntegrationKeys\StoredKeyPermissions;
 use App\Services\IntegrationKeys\StoredKeyVerifier;
-use App\Services\Queues\Facts\GoneQuiet;
+use App\Services\Tasks\Facts\GoneQuiet;
 use App\Support\Api\Caller;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
@@ -41,11 +41,11 @@ use App\Support\IntegrationKeys\HashedSecretCheck;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\RecordNames;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
@@ -118,6 +118,6 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
             $schedule->job(SendKeySummaries::class)->hourly();
         });
 
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::GoneQuiet, 'Gone quiet', [QueueKey::GoneQuiet->startingRole()], fn (): QueueReader => $this->app->make(GoneQuiet::class)));
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::GoneQuiet, 'Gone quiet', [TaskListKey::GoneQuiet->startingRole()], fn (): TaskListReader => $this->app->make(GoneQuiet::class)));
     }
 }

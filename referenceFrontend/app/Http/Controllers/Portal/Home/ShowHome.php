@@ -104,7 +104,7 @@ final readonly class ShowHome
     private const string DAY = 'l, F j';
 
     /**
-     * @param  ApiPool  $pool  The request's reads sent together: the queues and the registration of a missed class among them.
+     * @param  ApiPool  $pool  The request's reads sent together: the task lists and the registration of a missed class among them.
      * @param  PortalPerson  $person  Who is signed in: their record, memberships and agreements.
      * @param  CurrentPerson  $access  Whether the API says the person holds a permission a role gives.
      * @param  RefusalsForPeople  $refusals  A refusal as the page shows it.

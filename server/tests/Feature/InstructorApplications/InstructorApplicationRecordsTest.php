@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\InstructorApplications;
 
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\InstructorApplications\InstructorApplicationEnd;
 use App\Models\Courses\Course;
 use App\Models\InstructorApplications\InstructorApplication;
@@ -15,7 +15,7 @@ use App\Services\InstructorApplications\InstructorApplications;
 use App\Services\InstructorApplications\InstructorApplicationTables;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Support\People\PersonMerge;
-use App\Support\Queues\QueueDeclarations;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -27,7 +27,7 @@ use Tests\Support\Audit\AuditedModelCensus;
  * are declared as the part says; a merge moves the people, the later of two open applications for one
  * course withdrawn first; a page of courses reads the caller's applications in a fixed number of
  * statements; and while the migration that adds the table is pending, a course is read with none open,
- * the queue is empty and a merge moves nothing.
+ * the task list is empty and a merge moves nothing.
  */
 final class InstructorApplicationRecordsTest extends InstructorApplicationsTestCase
 {
@@ -115,7 +115,7 @@ final class InstructorApplicationRecordsTest extends InstructorApplicationsTestC
         $this->assertSame($oneTotal, $threeTotal, 'Three open cost what one does.');
     }
 
-    public function test_while_the_migration_is_pending_a_course_has_none_open_the_queue_is_empty_and_a_merge_moves_nothing(): void
+    public function test_while_the_migration_is_pending_a_course_has_none_open_the_task_list_is_empty_and_a_merge_moves_nothing(): void
     {
         $course = $this->neededCourse();
         [$person, $as] = $this->member();
@@ -131,9 +131,9 @@ final class InstructorApplicationRecordsTest extends InstructorApplicationsTestC
 
             $yours = $this->yours($course, $as);
             $this->assertSame([null, true], [$yours['instructorApplication'], $yours['mayApply']]);
-            $queue = $this->app->make(QueueDeclarations::class)->find(QueueKey::InstructorApplications);
-            $this->assertNotNull($queue);
-            $this->assertSame([[], 0], [$queue->reader()->items(), $queue->reader()->count()]);
+            $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::InstructorApplications);
+            $this->assertNotNull($taskList);
+            $this->assertSame([[], 0], [$taskList->reader()->items(), $taskList->reader()->count()]);
             (new InstructorApplicationReferenceHolder($this->app->make(InstructorApplications::class), $tables))->moveReferences(new PersonMerge($merged, $person, null));
             $this->assertFalse(Schema::hasTable('instructor_applications'), 'Nothing asked of a table that is not there.');
         } finally {

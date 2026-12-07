@@ -55,22 +55,22 @@ final class PermissionGuardsTest extends TestCase
     public function test_a_part_may_name_the_resource_a_route_at_its_records_own_address_names(): void
     {
         [$router, $declarations] = self::declarations();
-        FormSamples::add($router, 'GET', '/queues/{queueKey}/items/{queueItemId}', 'Hooks\\ReadQueueItem', [CheckPermission::byPath(resource: 'workItem')]);
+        FormSamples::add($router, 'GET', '/taskLists/{taskListKey}/tasks/{taskId}', 'Hooks\\ReadTask', [CheckPermission::byPath(resource: 'workItem')]);
 
-        $this->assertSame([], self::part($declarations, $router, 'workItem', 'POST', '/queues/{queueKey}/items/{queueItemId}/notes'), 'The record\'s own address names it workItem.');
+        $this->assertSame([], self::part($declarations, $router, 'workItem', 'POST', '/taskLists/{taskListKey}/tasks/{taskId}/notes'), 'The record\'s own address names it workItem.');
         [$bare, $fresh] = self::declarations();
-        $this->assertNotSame([], self::part($fresh, $bare, 'workItem', 'POST', '/queues/{queueKey}/items/{queueItemId}/notes'), 'No route at the record\'s address names it so.');
+        $this->assertNotSame([], self::part($fresh, $bare, 'workItem', 'POST', '/taskLists/{taskListKey}/tasks/{taskId}/notes'), 'No route at the record\'s address names it so.');
     }
 
     public function test_a_part_may_name_the_resource_a_custom_method_at_its_records_own_address_names(): void
     {
         [$router, $declarations] = self::declarations();
-        FormSamples::add($router, 'POST', '/queues/{queueKey}/items/{queueItemId}/take', 'Hooks\\TakeQueueItem', [CheckPermission::byPath(resource: 'workItem')]);
+        FormSamples::add($router, 'POST', '/taskLists/{taskListKey}/tasks/{taskId}/take', 'Hooks\\TakeTask', [CheckPermission::byPath(resource: 'workItem')]);
 
-        $this->assertSame([], self::part($declarations, $router, 'workItem', 'POST', '/queues/{queueKey}/items/{queueItemId}/notes'), 'A custom method at the record\'s address names it workItem.');
+        $this->assertSame([], self::part($declarations, $router, 'workItem', 'POST', '/taskLists/{taskListKey}/tasks/{taskId}/notes'), 'A custom method at the record\'s address names it workItem.');
         [$other, $fresh] = self::declarations();
-        FormSamples::add($other, 'POST', '/queues/{queueKey}/items/{queueItemId}/notes/archive', 'Hooks\\ArchiveQueueItemNotes', [CheckPermission::byPath(resource: 'workItem')]);
-        $this->assertNotSame([], self::part($fresh, $other, 'workItem', 'POST', '/queues/{queueKey}/items/{queueItemId}/notes'), 'A route below the record\'s address names nothing of it.');
+        FormSamples::add($other, 'POST', '/taskLists/{taskListKey}/tasks/{taskId}/notes/archive', 'Hooks\\ArchiveTaskNotes', [CheckPermission::byPath(resource: 'workItem')]);
+        $this->assertNotSame([], self::part($fresh, $other, 'workItem', 'POST', '/taskLists/{taskListKey}/tasks/{taskId}/notes'), 'A route below the record\'s address names nothing of it.');
     }
 
     public function test_a_parts_path_may_end_on_the_parts_own_id(): void

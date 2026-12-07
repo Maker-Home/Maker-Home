@@ -16,7 +16,7 @@ final readonly class JobQueueStatus
      *
      * @param  int  $waitingCount  The items waiting that no worker has taken: every item not claimed, and every claim whose worker has stopped holding it; the same items the health address reads.
      * @param  int  $failedCount  The items that failed for good.
-     * @param  \DateTimeImmutable|null  $oldestWaitingSince  Since when the item due longest among those waiting, on a queue no worker is at, has been due; null where none is.
+     * @param  \DateTimeImmutable|null  $oldestWaitingSince  Since when the item due longest among those waiting, on a part of the job queue no worker takes from, has been due; null where none is.
      * @param  bool  $stuck  Whether that wait is longer than its setting allows, as the health address decides it; only ever true while waitingCount is more than 0.
      */
     public function __construct(

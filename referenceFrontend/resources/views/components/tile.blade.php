@@ -1,7 +1,7 @@
 {{--
     One figure tile, in <x-tiles>: what it counts, then the figure, and where there is one a second line
     (`note`), as one link to what it counts. The figure is what an operation answers, never one worked out
-    by paging a list. `attention` marks a figure a person should act on, such as a queue with items
+    by paging a list. `attention` marks a figure a person should act on, such as a task list with tasks
     waiting, in amber. A tile with no `href` leads nowhere and is drawn as a plain tile. The figure carries
     the test id `count`, the second line `note`; `testid` is the tile's own. `progress`, a part and its
     whole (`[value, max]`, both as the API gave them), draws a progress element under the second line,

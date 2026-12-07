@@ -9,11 +9,11 @@ use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Memberships\TermPlans;
 use App\Contracts\Pricing\PriceQuotes;
-use App\Contracts\Queues\QueueReader;
 use App\Contracts\Seams\SeamDefault;
+use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\HoldingLimitType;
-use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\SearchGroup;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Notifications\Audience;
@@ -37,8 +37,6 @@ use App\Support\Permissions\HoldingLimitRecords;
 use App\Support\Permissions\NoScopeSubjects;
 use App\Support\Pricing\ClaimingOrders;
 use App\Support\Purchases\PurchaseTypes;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Seams\DueItemSources;
 use App\Support\Seams\NoGraceExtensions;
 use App\Support\Seams\PausedCheckoutGuard;
@@ -53,6 +51,8 @@ use App\Support\Seams\WaitingSeams;
 use App\Support\Search\SearchSources;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Tests\Support\Integrations\RecordingPaymentReports;
 use Tests\Support\Integrations\RecordingSubscriptionReports;
 use Tests\Support\Items\FakeUnitOccupancy;
@@ -72,7 +72,7 @@ use Tests\TestCase;
 /**
  * What still waits for the part that fulfils it, since a seam is bound before it is fulfilled: each seam
  * still at its default, each default a wrapper still holds, and each type of line, reason for a hold, type
- * of link and queue that no part has registered is named, and `mh seams waiting` fails while any is. Once
+ * of link and task list that no part has registered is named, and `mh seams waiting` fails while any is. Once
  * the tree declares its phase whole, nothing may wait.
  *
  * Every reader here but the last test's is built from values of its own, so a part that fulfils a seam or
@@ -84,7 +84,7 @@ final class WaitingSeamsTest extends TestCase
     {
         $waiting = $this->atDefaults()->waiting();
 
-        $this->assertCount(11 + 3 + count(RenewalHoldReason::cases()) + count(SinglePurposeLinkType::cases()) + count(ClaimingOrderType::cases()) + count(QueueKey::cases()) + count(HoldingLimitType::cases())
+        $this->assertCount(11 + 3 + count(RenewalHoldReason::cases()) + count(SinglePurposeLinkType::cases()) + count(ClaimingOrderType::cases()) + count(TaskListKey::cases()) + count(HoldingLimitType::cases())
             + count(SinglePurposeLinkType::cases()) + count(PurchaseType::cases()) + count(SearchGroup::cases()) + 1, $waiting);
         $this->assertSame('The seam App\Contracts\Payments\CheckoutGuard is still answered by its default, App\Support\Seams\PausedCheckoutGuard.', $waiting[0]);
         $this->assertContains('The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.', $waiting);
@@ -93,7 +93,7 @@ final class WaitingSeamsTest extends TestCase
         $this->assertContains('No source of things to bill answers the type of line membershipTerm, so the schedule never bills it.', $waiting);
         $this->assertContains('No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.', $waiting);
         $this->assertContains('No part owns the type of link waitlistEntry, so a link of it works for no record.', $waiting);
-        $this->assertContains('No part declares the queue disputes, so what belongs in it reaches nobody.', $waiting);
+        $this->assertContains('No part declares the task list disputes, so what belongs on it reaches nobody.', $waiting);
         $this->assertContains('No part answers whether an order of the type eventRegistration is live, so a claim of a discount code it holds counts until it is released.', $waiting);
         $this->assertContains('The seam App\Contracts\Permissions\ScopeSubjects is still answered by its default, App\Support\Permissions\NoScopeSubjects.', $waiting);
         $this->assertContains('No part answers for the records of the type mailingList, so no holding can be limited to one.', $waiting);
@@ -202,11 +202,11 @@ final class WaitingSeamsTest extends TestCase
         );
     }
 
-    public function test_a_queue_of_the_catalogue_no_part_declares_is_named(): void
+    public function test_a_task_list_of_the_catalogue_no_part_declares_is_named(): void
     {
-        $queues = $this->queues(except: QueueKey::PaymentsWithNoMember);
+        $taskLists = $this->taskLists(except: TaskListKey::PaymentsWithNoMember);
 
-        $this->assertSame(['No part declares the queue paymentsWithNoMember, so what belongs in it reaches nobody.'], $this->whole(queues: $queues)->waiting());
+        $this->assertSame(['No part declares the task list paymentsWithNoMember, so what belongs on it reaches nobody.'], $this->whole(taskLists: $taskLists)->waiting());
     }
 
     public function test_a_default_the_container_makes_for_a_class_that_wraps_it_is_named(): void
@@ -300,7 +300,7 @@ final class WaitingSeamsTest extends TestCase
             $this->assertNotContains("No part finds the records of the type of link {$type}, so no link of it is sent.", $waiting, "{$part} finds the records of the links of {$type}.");
         }
         $this->assertNotContains('No notification declares recovery.paymentProblem with the text channel, so it is never sent a text.', $waiting, 'The recovery part declares its payment problem with the text channel.');
-        $this->assertNotContains('No part declares the queue disputes, so what belongs in it reaches nobody.', $waiting, 'The payment reports part declares the queue of disputes.');
+        $this->assertNotContains('No part declares the task list disputes, so what belongs on it reaches nobody.', $waiting, 'The payment reports part declares the list of disputes.');
         $this->assertNotContains('No part answers for the records of the type mailingList, so no holding can be limited to one.', $waiting, 'The mailing lists part answers for its lists.');
     }
 
@@ -328,7 +328,7 @@ final class WaitingSeamsTest extends TestCase
         return new WaitingSeams(
             new PausedCheckoutGuard, new RefusingSinglePurposeLinks, new RefusingPriceQuotes, new RefusingRecoveryCases, new NoGraceExtensions, new PlanOnRecordTermPlans, new RefusingDonationOffers,
             new RefusingPaymentReports, new RefusingSubscriptionReports, new NoScopeSubjects, new NoUnitsHeld,
-            new DueItemSources, new RenewalHolds, new SinglePurposeLinkTypes, new QueueDeclarations, new ClaimingOrders, new HoldingLimitRecords,
+            new DueItemSources, new RenewalHolds, new SinglePurposeLinkTypes, new TaskListDeclarations, new ClaimingOrders, new HoldingLimitRecords,
             new LinkSubjects, new NotificationCatalogue, new SearchSources, new PurchaseTypes, new SeamDefaultsMade, $whole,
         );
     }
@@ -342,7 +342,7 @@ final class WaitingSeamsTest extends TestCase
      * @param  ?SubscriptionReports  $subscriptionReports  The taker of subscription reports, else one that records.
      * @param  ?DueItemSources  $dueItems  The sources, else one answering every type the schedule bills.
      * @param  ?RenewalHolds  $holds  The holds, else one for every reason.
-     * @param  ?QueueDeclarations  $queues  The queues, else every one declared.
+     * @param  ?TaskListDeclarations  $taskLists  The task lists, else every one declared.
      * @param  ?SeamDefaultsMade  $made  The defaults made, else none.
      * @param  ?LinkSubjects  $linkSubjects  The finders of links' records, else one for every type.
      * @param  ?NotificationCatalogue  $notifications  The notifications, else each text notice of the phase by text.
@@ -356,7 +356,7 @@ final class WaitingSeamsTest extends TestCase
         ?SubscriptionReports $subscriptionReports = null,
         ?DueItemSources $dueItems = null,
         ?RenewalHolds $holds = null,
-        ?QueueDeclarations $queues = null,
+        ?TaskListDeclarations $taskLists = null,
         ?SeamDefaultsMade $made = null,
         ?LinkSubjects $linkSubjects = null,
         ?NotificationCatalogue $notifications = null,
@@ -371,7 +371,7 @@ final class WaitingSeamsTest extends TestCase
         return new WaitingSeams(
             new FakeCheckoutGuard, new FakeSinglePurposeLinks, $prices ?? new FakePriceQuotes, new FakeRecoveryCases, new FakeGraceExtensions, $termPlans ?? $this->termPlans(), new FakeDonationOffers,
             $paymentReports ?? new RecordingPaymentReports, $subscriptionReports ?? new RecordingSubscriptionReports, new FixedScopeSubjects, new FakeUnitOccupancy,
-            $dueItems, $holds ?? $this->holds(), $this->linkTypes(), $queues ?? $this->queues(), $this->claimingOrders(), $this->limitRecords(),
+            $dueItems, $holds ?? $this->holds(), $this->linkTypes(), $taskLists ?? $this->taskLists(), $this->claimingOrders(), $this->limitRecords(),
             $linkSubjects ?? $this->linkSubjects(), $notifications ?? $this->notifications([Channel::Email, Channel::Text]), $searchSources ?? $this->searchSources(), $purchaseTypes ?? $this->purchaseTypes(), $made ?? new SeamDefaultsMade,
         );
     }
@@ -537,19 +537,19 @@ final class WaitingSeamsTest extends TestCase
     }
 
     /**
-     * Every queue of the catalogue declared, but one a test leaves out.
+     * Every task list of the catalogue declared, but one a test leaves out.
      *
-     * @param  ?QueueKey  $except  The one left out, if any.
+     * @param  ?TaskListKey  $except  The one left out, if any.
      */
-    private function queues(?QueueKey $except = null): QueueDeclarations
+    private function taskLists(?TaskListKey $except = null): TaskListDeclarations
     {
-        $queues = new QueueDeclarations;
-        foreach (QueueKey::cases() as $key) {
+        $taskLists = new TaskListDeclarations;
+        foreach (TaskListKey::cases() as $key) {
             if ($key !== $except) {
-                $queues->declare(new QueueDeclaration($key, 'Sample queue', [$key->startingRole()], static fn (): QueueReader => throw new \LogicException('Never read here.')));
+                $taskLists->declare(new TaskListDeclaration($key, 'Sample list', [$key->startingRole()], static fn (): TaskListReader => throw new \LogicException('Never read here.')));
             }
         }
 
-        return $queues;
+        return $taskLists;
     }
 }

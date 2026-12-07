@@ -19,7 +19,7 @@ use App\Support\PublicId;
  * household the record's person is in; `householdAdult` for another person of 18 or more in that
  * household who is not its payer; `householdUnder18` for any other person in it who is not its payer,
  * under 18 or with no date of birth on record (D187, R75). A person merged into another holds none.
- * `queueRole` is a queue's, not a person's, and is never answered here.
+ * `taskListRole` is a task list's, not a person's, and is never answered here.
  */
 interface PersonRelationships
 {

@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
  * A built-in job's run starts as its event starts and ends as it finishes or fails; one that runs in the
  * background is ended by the process that finishes it. A run that Laravel does not start because the run
  * before still holds its lock is one skipped row. A built-in run that ends with an error code is also
- * reported at error, so the fault reaches the system faults queue. A job a person scheduled writes its own run row, in the
+ * reported at error, so the fault reaches the system faults list. A job a person scheduled writes its own run row, in the
  * process that runs it ({@see ScheduledJobRunner}), so here only its skip is
  * written, and not for a one-off row, whose time comes once: a one-off still running is not due again.
  */
@@ -136,7 +136,7 @@ final class RecordSchedulerRuns
 
     /**
      * The error of a built-in run that ended with a code other than 0, reported at error so the system
-     * faults queue holds it as that line (a run that threw is reported by Laravel's handler); null for
+     * faults list holds it as that line (a run that threw is reported by Laravel's handler); null for
      * a run that succeeded.
      *
      * @param  Event  $task  The event.

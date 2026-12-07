@@ -156,10 +156,10 @@ final class RoutePermission
     /**
      * The resources that the routes at one address name by `resource:`: the name the API gives the record there,
      * where it is not the path's word. The routes at the address are its standard methods and its custom methods, a
-     * POST whose path is the address and a verb (`…/{queueItemId}/take`), since a record whose acts are all custom
+     * POST whose path is the address and a verb (`…/{taskId}/take`), since a record whose acts are all custom
      * methods has no route at its address alone. None where no router is given.
      *
-     * @param  string  $uri  The address, its segments joined, as `queues/{queueKey}/items/{queueItemId}`.
+     * @param  string  $uri  The address, its segments joined, as `task lists/{taskListKey}/tasks/{taskId}`.
      * @return list<string>
      */
     public function resourcesNamedAt(string $uri): array

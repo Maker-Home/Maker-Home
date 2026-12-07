@@ -67,7 +67,7 @@ abstract class FrontendSecurityTestCase extends FirstPartyTestCase
             [$exitCode, $output] = $this->runCommand('queue:work', ['--queue' => $this->queue->name, '--once' => true, '--sleep' => 0, '--tries' => 1]);
             $this->assertSame(0, $exitCode, $output);
             $taken++;
-            $this->assertLessThan(50, $taken, 'The queue drains.');
+            $this->assertLessThan(50, $taken, 'The job queue drains.');
         }
         // The worker ends the actor it acted as; the test goes on acting as it did before.
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());

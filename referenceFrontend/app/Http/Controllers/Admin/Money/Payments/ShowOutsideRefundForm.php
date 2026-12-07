@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
  * reauthentication. It makes one call, the payment, whose read names the disputes it may answer as the
  * payment's page finds them. A modal shows it; it is a page of its own with script off.
  *
- * Opened from an item of the treasurer's queue for a refund of a canceled event that was not made, it
+ * Opened from a task of the treasurer's list for a refund of a canceled event that was not made, it
  * holds the amount owed and the item's lines, which it sends as the refund's lines, so the amount comes
  * off those lines alone ({@see RefundOfItem}). It reads the payment's item first and keeps only the lines
  * the item names; where none is left it is the payment's plain form, with a notice that the refund is no

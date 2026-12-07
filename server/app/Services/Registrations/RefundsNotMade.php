@@ -20,8 +20,8 @@ use App\Services\PaymentReports\Disputes;
 use App\Services\PaymentReports\RefundOrders;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
-use App\Support\Queues\RefundNotMadeFacts;
 use App\Support\Refusal;
+use App\Support\Tasks\RefundNotMadeFacts;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
@@ -36,9 +36,9 @@ use Illuminate\Database\Query\JoinClause;
  * ({@see RefundOrders::leftOf()}), so a refund under way, a refund on the ledger, a dispute lost and a void
  * of the line each take it away by themselves.
  *
- * The treasurer's queue lists each payment, not brought by the import, that paid such a line and of which
+ * The treasurer's task list lists each payment, not brought by the import, that paid such a line and of which
  * something is left. A payment whose charge has a dispute open is left out while it is open, since the
- * dispute's own item covers it, and so is one kept as credit awaiting a decision, which that queue lists
+ * dispute's own item covers it, and so is one kept as credit awaiting a decision, which that task list lists
  * already. The candidates are picked in the database, and only theirs are worked out.
  */
 final readonly class RefundsNotMade

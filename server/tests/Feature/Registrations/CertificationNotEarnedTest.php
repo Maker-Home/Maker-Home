@@ -12,7 +12,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Events\EventBook;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Registrations\CertificationNotEarnedQueue;
+use App\Services\Registrations\CertificationNotEarnedTaskList;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
@@ -20,8 +20,8 @@ use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingAreaInput;
 use App\Support\Events\MeetingInput;
-use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
+use App\Support\Tasks\TaskFact;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Purchases\ShownPurchaseTotal;
@@ -29,11 +29,11 @@ use Tests\Support\Purchases\ShownPurchaseTotal;
 /**
  * A certification on its way that was not earned in time (docs/design.md CERT-5, QUE-2, QUE-3): when the
  * earlier class's attendance is submitted without the person's completion they are told, and the later
- * registration is an item of the queue of certifications not earned from that moment; so is one whose
+ * registration is a task of the list of certifications not earned from that moment; so is one whose
  * class's first meeting starts with the certification not held. It leaves when the certification is
  * granted or the registration is canceled. A registration confirmed after its earlier seat went is an item
  * at once, as is one whose earlier class is canceled or moved past it, and each stands. A class that has
- * started is judged by the certification as it stood then. The queue reads in a fixed number of
+ * started is judged by the certification as it stood then. The task list reads in a fixed number of
  * statements. The notice about a child goes to the child and their guardians. An admin's registration
  * past the requirement is never an item. The read of a registration says what it rests on and what rests
  * on it.
@@ -196,15 +196,15 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         $this->assertNull($this->item($resting), 'It was revoked after the class began.');
     }
 
-    public function test_the_queue_costs_the_same_statements_however_many_registered_on_their_way(): void
+    public function test_the_task_list_costs_the_same_statements_however_many_registered_on_their_way(): void
     {
         $this->resting();
-        $first = $this->statementsOfTheQueue();
+        $first = $this->statementsOfTheTaskList();
         foreach (range(1, 5) as $ignored) {
             $this->resting();
         }
 
-        $this->assertSame($first, $this->statementsOfTheQueue());
+        $this->assertSame($first, $this->statementsOfTheTaskList());
     }
 
     public function test_the_notice_about_a_child_goes_to_the_child_and_their_guardians_and_none_goes_where_another_seat_still_gives_it(): void
@@ -239,15 +239,15 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
     }
 
     /**
-     * How many statements the queue's items and count take.
+     * How many statements the task list's tasks and count take.
      */
-    private function statementsOfTheQueue(): int
+    private function statementsOfTheTaskList(): int
     {
-        $queue = $this->app->make(CertificationNotEarnedQueue::class);
+        $taskList = $this->app->make(CertificationNotEarnedTaskList::class);
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $queue->items();
-        $queue->count();
+        $taskList->items();
+        $taskList->count();
         $count = count(DB::getQueryLog());
         DB::disableQueryLog();
 
@@ -273,13 +273,13 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
     }
 
     /**
-     * The queue's item of a registration, while it is one.
+     * The task list's item of a registration, while it is one.
      *
      * @param  Registration  $registration  The registration.
      */
-    private function item(Registration $registration): ?QueueFact
+    private function item(Registration $registration): ?TaskFact
     {
-        return $this->app->make(CertificationNotEarnedQueue::class)->find($registration->publicId());
+        return $this->app->make(CertificationNotEarnedTaskList::class)->find($registration->publicId());
     }
 
     /**

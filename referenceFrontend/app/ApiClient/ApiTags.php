@@ -101,7 +101,7 @@ final class ApiTags
             ['name' => 'reportRuns', 'area' => 'reports', 'title' => 'Report runs'],
             ['name' => 'metrics', 'area' => 'reports', 'title' => 'Metrics'],
             ['name' => 'roles', 'area' => 'system', 'title' => 'Roles'],
-            ['name' => 'queues', 'area' => 'system', 'title' => 'Queues'],
+            ['name' => 'tasks', 'area' => 'system', 'title' => 'Tasks'],
             ['name' => 'clients', 'area' => 'system', 'title' => 'Client apps'],
             ['name' => 'integrationKeys', 'area' => 'system', 'title' => 'API keys'],
             ['name' => 'plugins', 'area' => 'system', 'title' => 'Plugins'],

@@ -93,19 +93,19 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [self::line()], 'previousCursor' => null, 'nextCursor' => null]);
         $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [[
-            'id' => 'QueueItem000000000000001',
+            'id' => 'Task000000000000001',
             'etag' => '"r8c4b66faf3727d290d568cb6ec35c0bb"', 'type' => 'hook.deliver', 'state' => 'failed', 'attempts' => 3, 'nextAttemptAt' => null,
             'lastError' => 'The address answered 500.', 'requestId' => 'Request0000000000000000001', 'createdAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600),
         ]], 'previousCursor' => null, 'nextCursor' => null]);
 
         $log = (string) $this->get('/admin/log')->assertOk()->getContent();
-        $queue = (string) $this->get('/admin/jobs/queue')->assertOk()->getContent();
+        $taskList = (string) $this->get('/admin/jobs/queue')->assertOk()->getContent();
         $line = (string) $this->get('/admin/log?id=Line000000000000000000001')->assertOk()->getContent();
         $request = (string) $this->get('/admin/log?requestId=Request0000000000000000001')->assertOk()->getContent();
 
         $this->assertStringContainsString('href="http://localhost/admin/log?id=Line000000000000000000001"', $log, 'A line\'s time.');
         $this->assertStringContainsString('href="http://localhost/admin/log?requestId=Request0000000000000000001"', $log, 'A line\'s request.');
-        $this->assertStringContainsString('href="http://localhost/admin/log?requestId=Request0000000000000000001">See the log</a>', $queue, 'The background task\'s See the log.');
+        $this->assertStringContainsString('href="http://localhost/admin/log?requestId=Request0000000000000000001">See the log</a>', $taskList, 'The background task\'s See the log.');
         $this->assertStringContainsString('href="http://localhost/admin/audit?requestId=Request0000000000000000001">In the audit trail</a>', $log);
         $this->assertStringContainsString('>Line id: Line000000000000000000001<', $line);
         $this->assertStringContainsString('>Request id: Request0000000000000000001<', $request);
@@ -200,7 +200,7 @@ final class LogScreenTest extends SystemScreenTestCase
     public function test_the_menu_offers_the_log_to_a_person_who_may_search_it(): void
     {
         $this->signInHolding(PermissionKey::SystemLogEntryView);
-        $this->homeWithNoQueues();
+        $this->homeWithNoTaskLists();
         $this->get('/admin')->assertOk()->assertSee('<span class="nav-link-title">System log</span>', false);
     }
 

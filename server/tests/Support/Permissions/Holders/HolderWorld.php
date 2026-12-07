@@ -14,7 +14,7 @@ use Illuminate\Database\Query\Builder;
  * chosen, and for each relationship who stands in it to which records.
  *
  * A record is chosen by a natural fact of it (a name, a title, a time it is about), never by its id, so the
- * same record is chosen on every run. A parameter whose records have no table of their own (a queue's item, a
+ * same record is chosen on every run. A parameter whose records have no table of their own (a task, a
  * search's result, a key of a catalogue) is chosen from the list the API gives All permissions at the path
  * before it, first row first.
  *
@@ -49,7 +49,7 @@ final class HolderWorld
     /** How many candidates of a parameter with a table are tried before the world says it has no record for a path. */
     private const int CANDIDATES = 4;
 
-    /** How many candidates of a parameter read from a list are tried: every queue, for one with items. */
+    /** How many candidates of a parameter read from a list are tried: every task list, for one with tasks. */
     private const int LISTED = 25;
 
     /** The columns that name a record's person, any of which a filter by person reads. */
@@ -63,7 +63,7 @@ final class HolderWorld
     private const array UNREACHED = ['webhook_subscriptions' => 'hardware_id'];
 
     /** The columns a record is ordered by to choose one, the first a table has, before its key. */
-    private const array NATURAL = ['name', 'title', 'display_name', 'key', 'queue_key', 'starts_at', 'created_at'];
+    private const array NATURAL = ['name', 'title', 'display_name', 'key', 'task_list_key', 'starts_at', 'created_at'];
 
     /**
      * The condition, on a person `p`, that they hold no role and no certification that carries permissions: a
@@ -105,7 +105,7 @@ final class HolderWorld
     ) {}
 
     /**
-     * Say who stands in a relationship that the callers make, as the holder of a role a queue is given to.
+     * Say who stands in a relationship that the callers make, as the holder of a role a task list is given to.
      *
      * @param  string  $relationship  The relationship.
      * @param  list<int>  $people  The people, by key.
@@ -178,7 +178,7 @@ final class HolderWorld
             ],
             'instructor' => ['events.id' => $events(), 'event_id' => $events()],
             'courseInstructor' => ['courses.id' => $q('select course_id as k from course_active_instructors where person_id = ? order by course_id'), 'course_id' => $q('select course_id as k from course_active_instructors where person_id = ? order by course_id')],
-            'queueRole' => ['queues.id' => $q('select q.queue_id as k from queue_roles q join role_grants g on g.role_id = q.role_id where g.person_id = ? order by q.queue_id')],
+            'taskListRole' => ['task_lists.id' => $q('select q.task_list_id as k from task_list_roles q join role_grants g on g.role_id = q.role_id where g.person_id = ? order by q.task_list_id')],
             // A manager of agreements reaches a document that must be signed; a steward one that need not be, goes
             // with a certification and with no course, and is not retired. Each holds their permission for every
             // record, so the caller does not narrow it.
@@ -236,7 +236,7 @@ final class HolderWorld
     /**
      * Choose the record of each path parameter, in path order, each under the filter given for it and
      * under the records chosen before it. Where a later parameter has no record under an earlier choice,
-     * the earlier parameter's next candidate is tried, so a queue with items or an event with purchases
+     * the earlier parameter's next candidate is tried, so a task list with tasks or an event with purchases
      * is found.
      *
      * @param  list<string>  $parameters  The path's parameters.

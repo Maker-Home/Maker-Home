@@ -65,7 +65,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
             $this->assertStringNotContainsString($none, $server);
         }
         $this->assertStringContainsString('href="http://localhost/admin/jobs/runs" data-testid="jobsLink"', $html);
-        $this->assertStringContainsString('href="http://localhost/admin/jobs/queue" data-testid="queueLink"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/jobs/queue" data-testid="jobQueueLink"', $html);
         $this->assertStringContainsString('href="http://localhost/admin/searchEngine" data-testid="searchLink"', $html);
         $this->assertStringContainsString('href="http://localhost/admin/backups" data-testid="backupsLink"', $html);
         $this->assertStringContainsString('href="http://localhost/admin/plugins" data-testid="pluginsLink"', $html);
@@ -134,7 +134,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
             'Version Unknown',
             'Stopped. No run has started since ',
             '3 runs failed in the last day.',
-            'Stuck. A task has waited since ',
+            'Stuck. A job has waited since ',
             ' and no worker has taken it.',
             'Not working. The search engine does not answer. Being brought up to date now. 1 group differs from the records.',
             'No good backup yet. Stale. Last restore test ',
@@ -145,7 +145,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
         }
         $this->assertStringContainsString('class="badge bg-warning-lt" data-testid="backupsStale">Stale.</span>', $html);
         $this->assertStringContainsString('href="http://localhost/admin/jobs/runs?state=failed" data-testid="jobsLink"', $html);
-        $this->assertStringContainsString('href="http://localhost/admin/jobs/queue?state=failed" data-testid="queueLink"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/jobs/queue?state=failed" data-testid="jobQueueLink"', $html);
     }
 
     public function test_the_server_card_says_what_has_not_happened_yet(): void
@@ -330,7 +330,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
     public function test_the_menu_offers_the_page_disabled_to_a_person_who_may_not_view_the_jobs(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingView);
-        $this->homeWithNoQueues();
+        $this->homeWithNoTaskLists();
         $this->get('/admin')->assertOk()->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">System status</span>', false);
     }
 

@@ -20,11 +20,11 @@ use App\Contracts\Notifications\MessageOriginReader;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\Queues\QueueReader;
 use App\Contracts\SettingsReader;
+use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Activity\ActivityType;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Events\EventInclude;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
@@ -47,9 +47,9 @@ use App\Services\Includes\RecordIncludes;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Notifications\MessageOrigins;
 use App\Services\Registrations\AttendanceDueNotices;
-use App\Services\Registrations\AttendanceDueQueue;
+use App\Services\Registrations\AttendanceDueTaskList;
 use App\Services\Registrations\AttendanceReader;
-use App\Services\Registrations\CertificationNotEarnedQueue;
+use App\Services\Registrations\CertificationNotEarnedTaskList;
 use App\Services\Registrations\CheckInCredentialTypeColumn;
 use App\Services\Registrations\CheckInGuestsPresentColumn;
 use App\Services\Registrations\CheckInPathResolver;
@@ -68,7 +68,7 @@ use App\Services\Registrations\PersonEventRegistrationsInclude;
 use App\Services\Registrations\PersonSignatureRequestsInclude;
 use App\Services\Registrations\PricingLevelChangePurchaseType;
 use App\Services\Registrations\PricingLevelChanges;
-use App\Services\Registrations\RefundsNotMadeQueue;
+use App\Services\Registrations\RefundsNotMadeTaskList;
 use App\Services\Registrations\RegisteredPeopleReader;
 use App\Services\Registrations\RegistrationAccessReader;
 use App\Services\Registrations\RegistrationActivitySource;
@@ -117,8 +117,6 @@ use App\Support\Pricing\ClaimingOrders;
 use App\Support\Pricing\QuotableThings;
 use App\Support\Pricing\QuoteAsk;
 use App\Support\Purchases\PurchaseTypes;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Seams\SinglePurposeLinkTypes;
@@ -126,6 +124,8 @@ use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
@@ -153,7 +153,7 @@ use Illuminate\Support\ServiceProvider;
  * sign. It answers the events part how a class's roster stands in numbers ({@see RosterCounts}), and
  * which meetings hold attendance ({@see MeetingAttendance}). It schedules the hourly job that tells the
  * instructors of a class whose attendance is due ({@see AnnounceAttendanceDue}), declares the setting of
- * how many days after a class that is, and the events role's queue of attendance due (EVT-24). It schedules
+ * how many days after a class that is, and the events role's task list of attendance due (EVT-24). It schedules
  * the job that reminds a person registered of what they still have to sign before a class, every ten
  * minutes ({@see RemindToSign}, AGR-5).
  */
@@ -285,9 +285,9 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $listeners->listen(CancelRegistrationsOfCanceledEvent::HOOK, CancelRegistrationsOfCanceledEvent::class);
         $listeners->listen(TellRegistrationsOfMovedEvent::HOOK, TellRegistrationsOfMovedEvent::class);
         $listeners->listen(CheckInOnceSigned::HOOK, CheckInOnceSigned::class);
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::CertificationNotEarned, 'Certification not earned', [QueueKey::CertificationNotEarned->startingRole()], fn (): QueueReader => $this->app->make(CertificationNotEarnedQueue::class)));
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::AttendanceDue, 'Attendance due', [QueueKey::AttendanceDue->startingRole()], fn (): QueueReader => $this->app->make(AttendanceDueQueue::class)));
-        $this->app->make(QueueDeclarations::class)->addReader(QueueKey::PaymentsWithNoMember, fn (): QueueReader => $this->app->make(RefundsNotMadeQueue::class));
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::CertificationNotEarned, 'Certification not earned', [TaskListKey::CertificationNotEarned->startingRole()], fn (): TaskListReader => $this->app->make(CertificationNotEarnedTaskList::class)));
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::AttendanceDue, 'Attendance due', [TaskListKey::AttendanceDue->startingRole()], fn (): TaskListReader => $this->app->make(AttendanceDueTaskList::class)));
+        $this->app->make(TaskListDeclarations::class)->addReader(TaskListKey::PaymentsWithNoMember, fn (): TaskListReader => $this->app->make(RefundsNotMadeTaskList::class));
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach ([...RegistrationNotices::entries(), ...EventPurchaseNotices::entries(), ...WaitlistNotices::entries(), ...SignatureRequestNotices::entries(), ...ClassPassNotices::entries(), ...AttendanceDueNotices::entries(), ...RegistrationMessageNotices::entries()] as $entry) {
             $catalogue->declare($entry);

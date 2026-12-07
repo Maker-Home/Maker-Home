@@ -4,28 +4,28 @@ declare(strict_types=1);
 
 namespace App\Services\Recovery;
 
-use App\Contracts\Queues\QueueReader;
-use App\Enums\Queues\QueueRecordType;
+use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Tasks\TaskRecordType;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Memberships\MembershipDays;
 use App\Support\PublicId;
-use App\Support\Queues\QueueFact;
+use App\Support\Tasks\TaskFact;
 
 /**
- * The items of the queue Payments to recover (docs/design.md QUE-3, PAY-26, R173, P6): each open case of a
+ * The tasks of the list Payments to recover (docs/design.md QUE-3, PAY-26, R173, P6): each open case of a
  * failed payment that is with the admins, held by no hold in force, on which no personal contact was
  * logged since its day for one came.
  *
  * A case comes on its day for a personal contact, and leaves when a contact is logged, when it is held,
  * and when it is recovered or ends; it comes back when a hold passes its day. The fact is taken to hold since the start of that day, in
  * the organization's time zone, so a take made before is not carried over. Nothing is stored to say an
- * item is in the queue.
+ * item is in the task list.
  *
  * The cases not yet known to be over are read in batches, each in a fixed number of statements but for
  * whether what an open case is for has ended ({@see RecoveryReader::standingsOf()}).
  */
-final readonly class PaymentsToRecover implements QueueReader
+final readonly class PaymentsToRecover implements TaskListReader
 {
     /** How many cases are read at once. */
     private const int BATCH = 200;
@@ -46,7 +46,7 @@ final readonly class PaymentsToRecover implements QueueReader
     /**
      * Every case that needs a personal contact now.
      *
-     * @return list<QueueFact>
+     * @return list<TaskFact>
      */
     #[\Override]
     public function items(): array
@@ -79,7 +79,7 @@ final readonly class PaymentsToRecover implements QueueReader
      * @param  PublicId  $recordId  The case's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?QueueFact
+    public function find(PublicId $recordId): ?TaskFact
     {
         $case = $this->reader->find($recordId->value);
 
@@ -90,7 +90,7 @@ final readonly class PaymentsToRecover implements QueueReader
      * The items of those of some cases that need a personal contact.
      *
      * @param  list<RecoveryCase>  $cases  The cases.
-     * @return list<QueueFact>
+     * @return list<TaskFact>
      */
     private function caseFacts(array $cases): array
     {
@@ -105,7 +105,7 @@ final readonly class PaymentsToRecover implements QueueReader
         $items = [];
         foreach ($withAdmins as $case) {
             if ($this->notes->contactOwed($case, $contacted[$case->id] ?? null)) {
-                $items[] = new QueueFact(QueueRecordType::RecoveryCase, $case->publicId(), $payers[$case->id], $this->days->momentOf($this->reader->needsContactOn($case)));
+                $items[] = new TaskFact(TaskRecordType::RecoveryCase, $case->publicId(), $payers[$case->id], $this->days->momentOf($this->reader->needsContactOn($case)));
             }
         }
 

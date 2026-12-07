@@ -1130,7 +1130,7 @@ final readonly class Registrations
      * by the person or the integration key who cancels, or by nobody, the system's own act, where no person stands behind the
      * cancel (PAY-10, EVT-8). Whatever the refund, the order and its confirmation run in a savepoint of
      * their own: a refusal of either undoes them alone, is logged at warning, and nothing goes back, so the
-     * money stays on the paid line, where the treasurer's queue finds it ({@see RefundsNotMade}).
+     * money stays on the paid line, where the treasurer's list finds it ({@see RefundsNotMade}).
      *
      * @param  Registration  $registration  The registration.
      * @param  list<InvoiceLine>  $lines  Its lines.

@@ -129,7 +129,7 @@ final class AlertHandlerTest extends TestCase
 
         $texts = array_column($this->alerts->posted, 'text');
         $this->assertCount(AlertHandler::MOST_A_MINUTE + 3, $texts);
-        $this->assertStringContainsString('more errors are being logged than are alerted; the system faults queue has every one', $texts[AlertHandler::MOST_A_MINUTE], 'The first error past the cap says so, once in the minute.');
+        $this->assertStringContainsString('more errors are being logged than are alerted; the system faults list has every one', $texts[AlertHandler::MOST_A_MINUTE], 'The first error past the cap says so, once in the minute.');
         $this->assertStringContainsString('5 errors were logged and not alerted', $texts[AlertHandler::MOST_A_MINUTE + 1]);
         $this->assertStringContainsString('Fault number '.(AlertHandler::MOST_A_MINUTE + 1), $texts[AlertHandler::MOST_A_MINUTE + 2], 'A fault left out by the cap is posted in a later minute.');
     }
@@ -163,7 +163,7 @@ final class AlertHandlerTest extends TestCase
         $this->handler()->postMissed();
 
         $this->assertCount(1, $this->alerts->posted, 'The count is said once.');
-        $this->assertStringContainsString('2 errors were logged and not alerted; the system faults queue has every one.', $this->alerts->posted[0]['text']);
+        $this->assertStringContainsString('2 errors were logged and not alerted; the system faults list has every one.', $this->alerts->posted[0]['text']);
     }
 
     public function test_a_read_that_fails_pauses_this_process_alone(): void

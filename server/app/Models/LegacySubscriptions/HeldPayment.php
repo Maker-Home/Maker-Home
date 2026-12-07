@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\Model;
  * whole for the treasurer to assign (docs/design.md PAY-55, QUE-3): its plugin, the subscription's and the
  * payment's ids at the company, the amount, when it was taken, the payer's email address there, why it is
  * held, and, once it is assigned, the membership it was given to and the ledger's payment it became, or
- * once it went back, when. It is an item of the queue of unmatched payments while it is neither. One
+ * once it went back, when. It is an item of the list of unmatched payments while it is neither. One
  * payment is held once. Written only through {@see LegacySubscriptionPayments} and, when an admin assigns
  * it, {@see HeldPayments}.
  *

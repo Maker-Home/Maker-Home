@@ -7,20 +7,20 @@ namespace App\Providers;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\Queues\QueueReader;
-use App\Enums\Catalogue\QueueKey;
+use App\Contracts\Tasks\TaskListReader;
+use App\Enums\Catalogue\TaskListKey;
 use App\Http\Controllers\Api\TeachingOffers\ListPersonTeachingOffers;
 use App\Http\Resources\TeachingOffers\TeachingOffer as TeachingOfferAnswer;
 use App\Jobs\TeachingOffers\AnnounceTeacherNeeded;
 use App\Models\TeachingOffers\TeachingOffer;
-use App\Services\TeachingOffers\NeedsTeacherQueue;
+use App\Services\TeachingOffers\NeedsTeacherTaskList;
 use App\Services\TeachingOffers\TeacherNeededWarning;
 use App\Services\TeachingOffers\TeachingOfferAnswers;
 use App\Services\TeachingOffers\TeachingOfferNotices;
 use App\Services\TeachingOffers\TeachingOfferPathResolver;
 use App\Services\TeachingOffers\TeachingOfferReader;
 use App\Services\TeachingOffers\TeachingOfferReferenceHolder;
-use App\Services\TeachingOffers\TeachingOffersQueue;
+use App\Services\TeachingOffers\TeachingOffersTaskList;
 use App\Services\TeachingOffers\TeachingOfferTables;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
@@ -28,11 +28,11 @@ use App\Support\Api\ReadPermission;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\RecordNames;
 use App\Support\People\PersonReferenceHolders;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use App\Support\TeachingOffers\TeachingOfferSettings;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
@@ -45,7 +45,7 @@ use Illuminate\Support\ServiceProvider;
  * It keeps one answer of whether the offers' table is there yet, resolves the path parameter
  * `teachingOfferId`, registers its holder of references to people for a merge, names an offer in a notice
  * to a role by its course, declares the setting of the warning days with its check, the events role's
- * queues of what needs a teacher and of offers to teach, the six notices, and the hourly job that
+ * task lists of what needs a teacher and of offers to teach, the six notices, and the hourly job that
  * announces what needs a teacher.
  */
 final class TeachingOffersServiceProvider extends ServiceProvider
@@ -60,7 +60,7 @@ final class TeachingOffersServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's path parameter with its record's answer, holder, names, setting, queues, notices and job.
+     * Declare the part's path parameter with its record's answer, holder, names, setting, task lists, notices and job.
      */
     public function boot(): void
     {
@@ -73,8 +73,8 @@ final class TeachingOffersServiceProvider extends ServiceProvider
             $settings->declare($declaration);
         }
         $this->app->make(SettingChecks::class)->add(TeachingOfferSettings::WARNING_DAYS, SettingChecks::atLeast(1));
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::NeedsTeacher, 'Needs a teacher', [QueueKey::NeedsTeacher->startingRole()], fn (): QueueReader => $this->app->make(NeedsTeacherQueue::class)));
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::TeachingOffers, 'Offers to teach', [QueueKey::TeachingOffers->startingRole()], fn (): QueueReader => $this->app->make(TeachingOffersQueue::class)));
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::NeedsTeacher, 'Needs a teacher', [TaskListKey::NeedsTeacher->startingRole()], fn (): TaskListReader => $this->app->make(NeedsTeacherTaskList::class)));
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::TeachingOffers, 'Offers to teach', [TaskListKey::TeachingOffers->startingRole()], fn (): TaskListReader => $this->app->make(TeachingOffersTaskList::class)));
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach ([...TeachingOfferNotices::entries(), TeacherNeededWarning::entry()] as $entry) {
             $catalogue->declare($entry);

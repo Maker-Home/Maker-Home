@@ -9,11 +9,11 @@ use App\ApiClient\Metric;
 use App\ApiClient\MetricList;
 use App\ApiClient\OrganizationDetail;
 use App\ApiClient\PendingCall;
-use App\ApiClient\QueueKey;
-use App\ApiClient\QueueList;
-use App\ApiClient\QueueSummary;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\TaskListKey;
+use App\ApiClient\TaskListList;
+use App\ApiClient\TaskListSummary;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
@@ -26,7 +26,7 @@ use App\Support\Admin\Home\HomeShortcuts;
 use App\Support\Admin\Home\HomeTile;
 use App\Support\Admin\Home\MetricShown;
 use App\Support\Admin\HowLongAgo;
-use App\Support\Admin\QueueWords;
+use App\Support\Admin\TaskListWords;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -40,16 +40,16 @@ use Psr\Clock\ClockInterface;
  * reads by, as the read of who is calling answers (docs/codingStandards.md, Pages). Then, under the heading
  * Needs Attention, a card for each thing that waits for a person and nothing for what does not: the
  * organization's details nobody has set, for a person who may see the settings, as readOrganization
- * answers them; then each queue given to a role the person holds that has items now (listQueues, read as
+ * answers them; then each task list given to a role the person holds that has items now (listTaskLists, read as
  * one page of the largest size), in the list's order, with when its oldest began. With no card the band
  * is not drawn, and the head says nothing needs attention. Last the numbers to watch, a tile for each
  * metric listMetrics gives of the tiles whose operations the person may call ({@see HomeNumbers}), with
  * what each number means.
  *
  * So the page makes four calls at most: the frame's reads of who is calling and of the organization, the
- * queues and the metrics, and the metrics are not asked where the person may see none. A refusal for
+ * task lists and the metrics, and the metrics are not asked where the person may see none. A refusal for
  * want of a permission draws no band; any other is shown in its band in the API's words, and a refusal of
- * the queues answers the page with that refusal's status ({@see AdminAnswers::statusOf()}). A queue key
+ * the task lists answers the page with that refusal's status ({@see AdminAnswers::statusOf()}). A task list key
  * this frontend's client does not know, which a newer server may list, is a card that leads nowhere,
  * since its page cannot be opened here.
  */
@@ -61,7 +61,7 @@ final readonly class ShowHome
     /** Each detail of the organization as a page names it. */
     public const array DETAIL_WORDS = ['name' => 'Name', 'timeZone' => 'Time zone', 'currency' => 'Currency'];
 
-    /** How many queues, or metrics, are read: one page, as large as a list gives. */
+    /** How many task lists, or metrics, are read: one page, as large as a list gives. */
     public const int ONE_PAGE = 200;
 
     /**
@@ -93,26 +93,26 @@ final readonly class ShowHome
     public function __invoke(): Response
     {
         $mayCall = fn (string $operationId): bool => $this->person->mayCall($operationId);
-        // Who is calling first, alone; then the queues and the metrics with the organization, together.
+        // Who is calling first, alone; then the task lists and the metrics with the organization, together.
         $this->person->token();
-        $queues = $this->pool->listQueues(null, self::ONE_PAGE);
+        $taskLists = $this->pool->listTaskLists(null, self::ONE_PAGE);
         [$numbers, $metrics] = $this->askTiles($mayCall);
         $now = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->organization->zone());
         $today = $now->format('Y-m-d');
 
         $setUp = $this->setUpCard();
-        [$queueCards, $queuesRefusal] = $this->queueCards($now, $queues);
+        [$taskListCards, $taskListsRefusal] = $this->taskListCards($now, $taskLists);
         [$tiles, $definitions, $numbersRefusal] = $this->tiles($numbers, $metrics);
 
         return new Response($this->views->make('admin.home.index', [
             'weekday' => $now->format('l'),
             'shortcuts' => array_map(fn (HomeShortcut $shortcut): array => ['label' => $shortcut->label, 'routeName' => $shortcut->routeName, 'href' => $shortcut->href($this->urls, $today), 'icon' => $shortcut->icon, 'modal' => $shortcut->modal, 'operation' => $shortcut->operation], $this->shortcuts->all()),
-            'cards' => $setUp === null ? $queueCards : [$setUp, ...$queueCards],
-            'queuesRefusal' => $queuesRefusal,
+            'cards' => $setUp === null ? $taskListCards : [$setUp, ...$taskListCards],
+            'taskListsRefusal' => $taskListsRefusal,
             'tiles' => $tiles,
             'definitions' => $definitions,
             'numbersRefusal' => $numbersRefusal,
-        ])->render(), $queuesRefusal === null ? 200 : AdminAnswers::statusOf($queuesRefusal));
+        ])->render(), $taskListsRefusal === null ? 200 : AdminAnswers::statusOf($taskListsRefusal));
     }
 
     /**
@@ -146,53 +146,53 @@ final readonly class ShowHome
     }
 
     /**
-     * A card for each queue of the person's that holds something, in the list's order.
+     * A card for each task list of the person's that holds something, in the list's order.
      *
      * @param  \DateTimeImmutable  $now  The time now.
-     * @param  PendingCall<QueueList>  $asked  The queues, asked.
+     * @param  PendingCall<TaskListList>  $asked  The task lists, asked.
      * @return array{0: list<HomeCard>, 1: ?ShownRefusal} The cards, and the refusal to show in the band;
-     *                                                    none where the person works no queue.
+     *                                                    none where the person works no task list.
      */
-    private function queueCards(\DateTimeImmutable $now, PendingCall $asked): array
+    private function taskListCards(\DateTimeImmutable $now, PendingCall $asked): array
     {
-        $queues = $asked->answer();
-        if ($queues instanceof Refusal) {
-            $shown = $this->refusals->forPerson($queues, 'listQueues');
+        $taskLists = $asked->answer();
+        if ($taskLists instanceof Refusal) {
+            $shown = $this->refusals->forPerson($taskLists, 'listTaskLists');
 
-            return [[], $queues->error->code === RefusalCode::PermissionMissing->value ? null : $shown];
+            return [[], $taskLists->error->code === RefusalCode::PermissionMissing->value ? null : $shown];
         }
         $cards = [];
-        foreach ($queues->items as $queue) {
-            if ($queue->count < 1) {
+        foreach ($taskLists->items as $taskList) {
+            if ($taskList->count < 1) {
                 continue;
             }
-            $cards[] = $this->cardOf($queue, $now);
+            $cards[] = $this->cardOf($taskList, $now);
         }
 
         return [$cards, null];
     }
 
     /**
-     * The card of one queue that holds something.
+     * The card of one task list that holds something.
      *
-     * @param  QueueSummary  $queue  The queue, as listQueues answers it.
+     * @param  TaskListSummary  $taskList  The task list, as listTaskLists answers it.
      * @param  \DateTimeImmutable  $now  The time now.
      */
-    private function cardOf(QueueSummary $queue, \DateTimeImmutable $now): HomeCard
+    private function cardOf(TaskListSummary $taskList, \DateTimeImmutable $now): HomeCard
     {
-        $key = $queue->key instanceof QueueKey ? $queue->key->value : $queue->key;
+        $key = $taskList->key instanceof TaskListKey ? $taskList->key->value : $taskList->key;
         $line = '';
-        if ($queue->oldestSince !== null) {
-            $ago = lcfirst(HowLongAgo::of($queue->oldestSince, $now));
-            $line = $queue->count === 1 ? 'From '.$ago : 'The oldest is from '.$ago;
+        if ($taskList->oldestSince !== null) {
+            $ago = lcfirst(HowLongAgo::of($taskList->oldestSince, $now));
+            $line = $taskList->count === 1 ? 'From '.$ago : 'The oldest is from '.$ago;
         }
 
         return new HomeCard(
             $key,
-            $queue->count,
-            QueueWords::title($queue->key, $queue->count),
+            $taskList->count,
+            TaskListWords::title($taskList->key, $taskList->count),
             $line,
-            $queue->key instanceof QueueKey ? $this->urls->route('admin.queues.show', ['queueKey' => $key]) : null,
+            $taskList->key instanceof TaskListKey ? $this->urls->route('admin.taskLists.show', ['taskListKey' => $key]) : null,
         );
     }
 

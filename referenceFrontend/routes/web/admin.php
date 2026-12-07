@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The admin screens' home, which lists the person's queues (App\Http\Controllers\Admin\Home\ShowHome).
+ * The admin screens' home, which lists the person's task lists (App\Http\Controllers\Admin\Home\ShowHome).
  * Every admin screen is under /admin and passes the sign-in door; each package's screens are a route
  * file of their own beside this one, with the same prefix and door.
  */

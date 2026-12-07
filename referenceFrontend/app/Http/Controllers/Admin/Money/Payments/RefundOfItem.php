@@ -8,10 +8,10 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\LedgerPaidLine;
 use App\ApiClient\LedgerPayment;
 use App\ApiClient\Money;
-use App\ApiClient\QueueItemRefundNotMade;
-use App\ApiClient\QueueKey;
-use App\ApiClient\QueueRecordType;
 use App\ApiClient\Refusal;
+use App\ApiClient\TaskListKey;
+use App\ApiClient\TaskRecordType;
+use App\ApiClient\TaskRefundNotMade;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\MoneyWords;
@@ -20,7 +20,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * A refund made from an item of the treasurer's queue of payments with no member whose refund for a
+ * A refund made from an item of the treasurer's task list of payments with no member whose refund for a
  * canceled event was not made (docs/design.md EVT-8, PAY-10, QUE-2): the payment's own Refund and Record a
  * refund made outside, opened with the amount owed typed in and the item's lines, which the form sends as
  * the refund's lines so that no live registration's money of the same payment goes back. The person does not
@@ -29,24 +29,24 @@ use Illuminate\Http\Request;
  * its save sends each line with its own amount, or, for less than all of it, takes the amount from the lines
  * in their order, each up to what is owed on it ({@see lines()}). Since an address can be edited, the form's
  * page reads the payment's item again and keeps only the lines it names, each at no more than it says is
- * owed ({@see of()}). An order made from the item goes on to the order's page marked as from the queue
- * ({@see orderPage()}), so the order's page goes back to the queue ({@see backToQueue()}).
+ * owed ({@see of()}). An order made from the item goes on to the order's page marked as from the task list
+ * ({@see orderPage()}), so the order's page goes back to the task list ({@see backToTaskList()}).
  */
 final class RefundOfItem
 {
     /** The query's field of the item's lines: what is owed on each, in minor units, by the line's id. */
     public const string LINES = 'lines';
 
-    /** The query's field that marks the order's page as opened from the queue, so it goes back there. */
+    /** The query's field that marks the order's page as opened from the task list, so it goes back there. */
     public const string FROM = 'from';
 
-    /** The value of {@see FROM} for the queue. */
-    public const string QUEUE = 'queue';
+    /** The value of {@see FROM} for the task list. */
+    public const string TASK_LIST = 'taskList';
 
     /** The notice where the address names the item's lines and none is still owed. */
     public const string GONE = 'This refund is no longer waiting. Check the payment before refunding.';
 
-    /** How many of the queue's items one read asks for. */
+    /** How many of the task list's tasks one read asks for. */
     private const int PAGE = 100;
 
     /** The form's hidden field of the item's lines: what is owed on each, in minor units, by the line's id. */
@@ -55,10 +55,10 @@ final class RefundOfItem
     /**
      * The query that opens a payment's form from the item.
      *
-     * @param  QueueItemRefundNotMade  $owed  The item's refund not made.
+     * @param  TaskRefundNotMade  $owed  The item's refund not made.
      * @return array{lines: array<string, int>}
      */
-    public static function query(QueueItemRefundNotMade $owed): array
+    public static function query(TaskRefundNotMade $owed): array
     {
         $lines = [];
         foreach ($owed->lines as $line) {
@@ -80,22 +80,22 @@ final class RefundOfItem
     }
 
     /**
-     * What the payment's item of the queue says is owed back, read from the queue's items, page by page;
-     * null where the payment has no such item now, or the queue cannot be read.
+     * What the payment's item of the task list says is owed back, read from the task list's tasks, page by page;
+     * null where the payment has no such item now, or the task list cannot be read.
      *
      * @param  ApiClient  $api  The API.
      * @param  string  $paymentId  The payment's id.
      */
-    public static function owedOf(ApiClient $api, string $paymentId): ?QueueItemRefundNotMade
+    public static function owedOf(ApiClient $api, string $paymentId): ?TaskRefundNotMade
     {
         $cursor = null;
         do {
-            $page = $api->listQueueItems(QueueKey::PaymentsWithNoMember, cursor: $cursor, limit: self::PAGE);
+            $page = $api->listTasks(TaskListKey::PaymentsWithNoMember, cursor: $cursor, limit: self::PAGE);
             if ($page instanceof Refusal) {
                 return null;
             }
             foreach ($page->items as $item) {
-                if ($item->record->type === QueueRecordType::Payment && $item->record->id === $paymentId && $item->refundNotMade !== null) {
+                if ($item->record->type === TaskRecordType::Payment && $item->record->id === $paymentId && $item->refundNotMade !== null) {
                     return $item->refundNotMade;
                 }
             }
@@ -114,10 +114,10 @@ final class RefundOfItem
      *
      * @param  Request  $request  The form's page, with the item's query.
      * @param  LedgerPayment  $payment  The payment.
-     * @param  ?QueueItemRefundNotMade  $owed  What the payment's item says is owed back; null where it has none.
+     * @param  ?TaskRefundNotMade  $owed  What the payment's item says is owed back; null where it has none.
      * @return ?array{owed: Money, lines: array<string, int>}
      */
-    public static function of(Request $request, LedgerPayment $payment, ?QueueItemRefundNotMade $owed): ?array
+    public static function of(Request $request, LedgerPayment $payment, ?TaskRefundNotMade $owed): ?array
     {
         $named = $request->query(self::LINES);
         if ($owed === null || ! is_array($named) || $named === []) {
@@ -218,49 +218,49 @@ final class RefundOfItem
     }
 
     /**
-     * The queue the item is on.
+     * The task list the item is on.
      *
-     * @param  UrlGenerator  $urls  The queue's page.
+     * @param  UrlGenerator  $urls  The task list's page.
      */
-    public static function queue(UrlGenerator $urls): string
+    public static function taskList(UrlGenerator $urls): string
     {
-        return $urls->route('admin.queues.show', ['queueKey' => QueueKey::PaymentsWithNoMember->value]);
+        return $urls->route('admin.taskLists.show', ['taskListKey' => TaskListKey::PaymentsWithNoMember->value]);
     }
 
     /**
-     * The order's page an order goes on to: marked as from the queue where the form was sent from the
-     * queue, as the request's Referer says ({@see RefererPage}), so the page goes back there; otherwise with
+     * The order's page an order goes on to: marked as from the task list where the form was sent from the
+     * task list, as the request's Referer says ({@see RefererPage}), so the page goes back there; otherwise with
      * the payment's page, as it was opened, as its way back ({@see OpenedFrom::on()}), so no press leaves the
      * refund's form as the way back.
      *
      * @param  Request  $request  The form that ordered it.
-     * @param  UrlGenerator  $urls  The order's page and the queue's.
+     * @param  UrlGenerator  $urls  The order's page and the task list's.
      * @param  string  $refundOrderId  The order's id.
      * @param  string  $paymentId  The payment it gives back of.
      */
     public static function orderPage(Request $request, UrlGenerator $urls, string $refundOrderId, string $paymentId): string
     {
         $page = ['refundOrderId' => $refundOrderId];
-        if (RefererPage::at($request, self::queue($urls)) !== null) {
-            return $urls->route('admin.refundOrders.show', [...$page, self::FROM => self::QUEUE]);
+        if (RefererPage::at($request, self::taskList($urls)) !== null) {
+            return $urls->route('admin.refundOrders.show', [...$page, self::FROM => self::TASK_LIST]);
         }
 
         return OpenedFrom::on($request, $urls->route('admin.refundOrders.show', $page), $urls->route('admin.payments.show', ['paymentId' => $paymentId], false));
     }
 
     /**
-     * Whether a press on the order's page was made on the page opened from the queue, as the request's
-     * Referer says ({@see RefererPage}), so its answer goes back to the queue.
+     * Whether a press on the order's page was made on the page opened from the task list, as the request's
+     * Referer says ({@see RefererPage}), so its answer goes back to the task list.
      *
      * @param  Request  $request  The press.
      * @param  UrlGenerator  $urls  The order's page.
      * @param  string  $refundOrderId  The order's id.
      */
-    public static function backToQueue(Request $request, UrlGenerator $urls, string $refundOrderId): bool
+    public static function backToTaskList(Request $request, UrlGenerator $urls, string $refundOrderId): bool
     {
         $from = RefererPage::at($request, $urls->route('admin.refundOrders.show', ['refundOrderId' => $refundOrderId]));
         parse_str((string) parse_url((string) $from, PHP_URL_QUERY), $query);
 
-        return ($query[self::FROM] ?? null) === self::QUEUE;
+        return ($query[self::FROM] ?? null) === self::TASK_LIST;
     }
 }

@@ -25,7 +25,7 @@ use Illuminate\Routing\Router;
  * An entry for an area is usable where some operation that falls into it ({@see TokenChoice}) asks a
  * permission the person holds apart from any one record (through a role or a certification, whole or limited, or by being in
  * good standing) or one a relationship gives them to their own records or the records of the people they act
- * for (any but `scopeSubject`, which only a link's token holds, and `queueRole`, which only a role gives). The
+ * for (any but `scopeSubject`, which only a link's token holds, and `taskListRole`, which only a role gives). The
  * entry of the admin work is usable by a person who holds a role, or a certification that gives a permission. The operations are read once, from the
  * routes, by what they declare, so an operation added later counts by its declaration alone.
  */
@@ -66,7 +66,7 @@ final class PersonalTokenScopes
         $byStanding = $this->standing->heldByStanding($person);
         $held = static fn (Permission $permission): bool => $holdings->gives($permission) || $holdings->givesWithin($permission) !== []
             || in_array($permission, $byStanding, true)
-            || array_filter(TokenChoice::builtInRelationshipsOf($permission), static fn (Relationship $relationship): bool => $relationship !== Relationship::ScopeSubject && $relationship !== Relationship::QueueRole && $relationship !== Relationship::AgreementManager && $relationship !== Relationship::CertificationSteward) !== [];
+            || array_filter(TokenChoice::builtInRelationshipsOf($permission), static fn (Relationship $relationship): bool => $relationship !== Relationship::ScopeSubject && $relationship !== Relationship::TaskListRole && $relationship !== Relationship::AgreementManager && $relationship !== Relationship::CertificationSteward) !== [];
         $usable = [TokenScope::Everything->value => true];
         foreach (self::entries() as $entry) {
             $usable[$entry->value] = $entry === TokenScope::RolePowers

@@ -12,8 +12,8 @@ use App\Contracts\Ledger\ReceiptSentence;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\Queues\QueueReader;
-use App\Enums\Catalogue\QueueKey;
+use App\Contracts\Tasks\TaskListReader;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Payments\PaymentsChargeOrigin;
@@ -22,7 +22,7 @@ use App\Jobs\Items\AnnounceItemMoments;
 use App\Jobs\Items\CoverIncludedItems;
 use App\Models\Payments\Charge;
 use App\Services\Includes\RecordIncludes;
-use App\Services\Items\ExpiredItemsQueue;
+use App\Services\Items\ExpiredItemsTaskList;
 use App\Services\Items\HeldUnits;
 use App\Services\Items\IncludedUnitsTable;
 use App\Services\Items\PersonRecurringItemsInclude;
@@ -45,11 +45,11 @@ use App\Support\Notifications\RecordNames;
 use App\Support\Payments\BilledElsewhere;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\People\PersonReferenceHolders;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Seams\DueItemSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
@@ -64,7 +64,7 @@ use Illuminate\Support\ServiceProvider;
  * who bills a holding for the charger, and what follows a charge of the origin `itemTaken`: a take whose
  * charge failed or was dropped is undone, and no recovery case is opened. It resolves the path parameter
  * `recurringItemId`, registers its holder of references to people for a merge, declares its setting, its
- * seven notices with the sequence that tells a holder to clear a unit (SVC-15), how a notice to a role names a holding, declares the queue of expired items with its
+ * seven notices with the sequence that tells a holder to clear a unit (SVC-15), how a notice to a role names a holding, declares the task list of expired items with its
  * reader (QUE-3, SVC-6), runs `AnnounceItemMoments` daily, and runs `CoverIncludedItems` hourly, which
  * covers again the included holdings that fall due (SVC-11).
  */
@@ -83,7 +83,7 @@ final class RecurringItemsServiceProvider extends ServiceProvider
 
     /**
      * Register with the billing schedule, the ledger and the charger, and declare the part's path
-     * parameter with its record's answer, holder, setting, notices, queue and daily job.
+     * parameter with its record's answer, holder, setting, notices, task list and daily job.
      */
     public function boot(): void
     {
@@ -119,7 +119,7 @@ final class RecurringItemsServiceProvider extends ServiceProvider
 
             return $holding === null ? null : $reader->view($holding)->words();
         });
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::ExpiredItems, 'Expired services', [QueueKey::ExpiredItems->startingRole()], fn (): QueueReader => $this->app->make(ExpiredItemsQueue::class)));
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::ExpiredItems, 'Expired services', [TaskListKey::ExpiredItems->startingRole()], fn (): TaskListReader => $this->app->make(ExpiredItemsTaskList::class)));
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(AnnounceItemMoments::class)->daily();

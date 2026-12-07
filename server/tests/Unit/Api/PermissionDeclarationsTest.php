@@ -93,14 +93,14 @@ final class PermissionDeclarationsTest extends TestCase
         $router = FormSamples::router();
         $declarations = new OperationDeclarations(new RoutePermission(FormSamples::frame(), $router));
         $problems = static fn (string $declared, string $path, string $method = 'GET'): array => $declarations->problems(FormSamples::add($router, $method, $path, 'People\\ReadPerson', [$declared]));
-        $noRecord = 'builds its permission in for the relationship payer, and its path names no record for it to reach: only eachRecord allows it, or ownRecords for own, queueRole, audience, scopeSubject, student';
+        $noRecord = 'builds its permission in for the relationship payer, and its path names no record for it to reach: only eachRecord allows it, or ownRecords for own, taskListRole, audience, scopeSubject, student';
         $signedIn = 'builds its permission in for any signed-in person, and its path names a record: only an operation on the caller\'s own records alone (ownRecords) may';
 
         $this->assertContains($noRecord, $problems(CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Payer]), '/people'), 'A relationship reaches nothing on a path that names no record.');
         $this->assertNotContains($noRecord, $problems(CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Payer], eachRecord: true), '/people'), 'Unless the operation\'s own code asks each record.');
         $this->assertNotContains($noRecord, $problems(CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Payer]), '/people/{personId}'), 'A path that names a record gives it one to reach.');
         $this->assertSame([], $problems(CheckPermission::byPath(resource: 'token', onlyFor: [Relationship::Own], ownRecords: true), '/people/current/tokens'), 'On the caller\'s own records the person themselves is the caller.');
-        $this->assertContains('builds its permission in for the relationship payer, and its path names no record for it to reach: only eachRecord allows it, or ownRecords for own, queueRole, audience, scopeSubject, student', $problems(CheckPermission::byPath(resource: 'token', onlyFor: [Relationship::Payer], ownRecords: true), '/people/current/tokens'), 'Only own is the caller on the caller\'s own records.');
+        $this->assertContains('builds its permission in for the relationship payer, and its path names no record for it to reach: only eachRecord allows it, or ownRecords for own, taskListRole, audience, scopeSubject, student', $problems(CheckPermission::byPath(resource: 'token', onlyFor: [Relationship::Payer], ownRecords: true), '/people/current/tokens'), 'Only own is the caller on the caller\'s own records.');
 
         $this->assertContains($signedIn, $problems(CheckPermission::byPath(onlyFor: [BuiltInHolder::SignedIn]), '/people/{personId}/tokens'), 'Any signed-in person may not be given another\'s records.');
         $this->assertSame([], $problems(CheckPermission::byPath(onlyFor: [BuiltInHolder::SignedIn], ownRecords: true), '/people/{personId}/tokens'), 'On the caller\'s own records alone it may.');

@@ -338,7 +338,7 @@ final class ReencryptSecretsCommand extends OneOffCommand
             return false;
         }
         $this->line('Workers and schedulers heard from: '.count($heard).'.');
-        $this->table(['Process', 'Queue connection', 'Master key', 'Last heard from'], array_map(static fn (ProcessMasterKey $process): array => [
+        $this->table(['Process', 'Job queue connection', 'Master key', 'Last heard from'], array_map(static fn (ProcessMasterKey $process): array => [
             $process->process, $process->connection ?? '', 'version '.$process->masterVersion, $process->seenAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'),
         ], $heard));
         $elsewhere = array_values(array_filter($heard, static fn (ProcessMasterKey $process): bool => $process->masterVersion !== $current));

@@ -30,7 +30,7 @@ use Tests\Support\Search\FakeSearchEngine;
  */
 final class SearchKeptCurrentTest extends SearchTestCase
 {
-    public function test_a_write_through_the_api_then_a_drained_queue_leaves_the_document_a_rebuild_would(): void
+    public function test_a_write_through_the_api_then_a_drained_job_queue_leaves_the_document_a_rebuild_would(): void
     {
         [, $admin] = $this->signedIn([Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $person = $this->people->person(name: 'Hollis Before');

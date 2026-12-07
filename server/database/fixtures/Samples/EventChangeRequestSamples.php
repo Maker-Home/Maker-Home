@@ -35,7 +35,7 @@ use Carbon\CarbonImmutable;
  * the class after next ({@see InstructorSamples}) asks for a class they teach, one not started where there
  * is one, to have its meetings to come moved a week on: they ask once and withdraw it, ask again and the
  * sample admin declines it, since the room is taken that evening, and ask a third time, so the class shows
- * each way a request ends and the events role's queue of requests from instructors holds one waiting. A meeting that has started keeps its time, so a class under way is asked
+ * each way a request ends and the events role's list of requests from instructors holds one waiting. A meeting that has started keeps its time, so a class under way is asked
  * of as well. Only the set's own classes that somebody is signed up for are asked of: for any other the
  * move would be made at once and nothing would wait. Where a class of theirs has a request waiting
  * already, or none has anybody signed up, nothing more is asked, so a second load on the same day adds

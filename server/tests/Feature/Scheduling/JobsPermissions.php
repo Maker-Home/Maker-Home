@@ -18,7 +18,7 @@ use Tests\Support\Permissions\AnswersOneKey;
 
 /**
  * The permission function for the jobs tag's tests: the test says which permissions a person or a key
- * holds, and which scheduled jobs and queue items a person reaches. Anything not said is refused, and no
+ * holds, and which scheduled jobs and tasks a person reaches. Anything not said is refused, and no
  * field of a person is shown. It answers the questions the record step asks without stamping a use by the
  * same rules, for a test that binds it in place of the permission function's. `system.job.schedule` is for a person only (PRM-14), so it is refused to a
  * caller with no person, whatever the test gave the key.
@@ -50,7 +50,7 @@ final class JobsPermissions implements AnswersOneKey, PermissionAnswer
     }
 
     /**
-     * Let a person reach a scheduled job or a queue item.
+     * Let a person reach a scheduled job or a task.
      *
      * @param  PublicId  $personId  The person.
      * @param  string  $recordId  The record's id.

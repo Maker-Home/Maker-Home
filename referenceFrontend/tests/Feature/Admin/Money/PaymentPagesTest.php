@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
-use App\ApiClient\QueueKey;
+use App\ApiClient\TaskListKey;
 use App\Http\Controllers\Admin\Money\Invoices\ChargeInvoice;
 use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\OpenedFrom;
-use App\Support\Admin\QueueWords;
+use App\Support\Admin\TaskListWords;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -138,7 +138,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/payments/'.A::id('payment').'/neighbors'), 'An address that is no list of payments asks no neighbors.');
     }
 
-    public function test_a_refund_order_steps_among_the_stuck_refunds_goes_back_to_the_queue_or_to_its_payment(): void
+    public function test_a_refund_order_steps_among_the_stuck_refunds_goes_back_to_the_task_list_or_to_its_payment(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'pending', 'stuck' => true, 'confirmedAt' => A::MOMENT]));
@@ -148,16 +148,16 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/refundOrders/stuck');
 
         $listed = InPlace::part((string) $this->get($page.'?'.$kept)->assertOk()->getContent(), 'refundHead');
-        $queued = InPlace::part((string) $this->get($page.'?from=queue')->assertOk()->getContent(), 'refundHead');
+        $queued = InPlace::part((string) $this->get($page.'?from=taskList')->assertOk()->getContent(), 'refundHead');
         $direct = (string) $this->get($page)->assertOk()->getContent();
 
         $this->assertSame([['stuck' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/refundOrders/'.A::id('order').'/neighbors'), 'query'));
         $this->assertStringContainsString('href="'.url('/admin/refundOrders/'.A::id('after')).'?'.$kept.'" rel="next"', $listed);
         $this->assertStringContainsString('data-testid="place">2 of 3</span>', $listed);
-        $this->assertStringContainsString('href="http://localhost/admin/queues/paymentsWithNoMember" title="Back to '.QueueWords::title(QueueKey::PaymentsWithNoMember, 2).'" data-testid="back"', $queued);
+        $this->assertStringContainsString('href="http://localhost/admin/taskLists/paymentsWithNoMember" title="Back to '.TaskListWords::title(TaskListKey::PaymentsWithNoMember, 2).'" data-testid="back"', $queued);
         $this->assertStringContainsString('href="http://localhost/admin/payments/'.A::id('payment').'" title="Back to Payment P-PAYMEN" data-testid="back"', InPlace::part($direct, 'refundHead'));
         $this->assertStringContainsString('data-testid="paymentLink">Payment P-PAYMEN</a>', $direct, 'The payment the old head led back to stands in the summary.');
-        $this->assertStringContainsString('href="http://localhost/admin/refundOrders/'.A::id('order').'?from=queue" data-mh-target="refundHead refundActs refundFacts">Check again</a>', (string) $this->get($page.'?from=queue')->getContent());
+        $this->assertStringContainsString('href="http://localhost/admin/refundOrders/'.A::id('order').'?from=taskList" data-mh-target="refundHead refundActs refundFacts">Check again</a>', (string) $this->get($page.'?from=taskList')->getContent());
         $this->assertStringContainsString('data-testid="settleRefund">Settle manually</a>', $listed);
         $this->assertStringNotContainsString('data-testid="save"', $listed);
         $this->assertStringNotContainsString('data-testid="sectionLinks"', $listed, 'One section draws no links.');

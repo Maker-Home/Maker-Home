@@ -10,7 +10,7 @@ use App\Models\InstructorPay\InstructorPaymentLine;
 use App\Models\InstructorPay\InstructorPaymentVoid;
 use App\Services\Audit\MigrationWindow;
 use App\Services\InstructorPay\InstructorEarningReferenceHolder;
-use App\Services\InstructorPay\InstructorPayQueue;
+use App\Services\InstructorPay\InstructorPayTaskList;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\People\PersonMerge;
@@ -114,16 +114,16 @@ final class InstructorPaymentKeysAndVoidsTest extends InstructorPaymentsTestCase
         $this->assertRowsRefused('instructor_payment_lines_follows_the_same_earning', [$payment->id], $another->id, [$first->id]);
     }
 
-    public function test_the_queue_holds_an_approved_line_until_it_is_paid_and_again_once_its_payment_is_voided(): void
+    public function test_the_list_holds_an_approved_line_until_it_is_paid_and_again_once_its_payment_is_voided(): void
     {
         $teacher = $this->people->withSignIn();
         [, $line] = $this->taughtLine($teacher, 5000);
         [, $as] = $this->treasurer();
-        $queue = $this->app->make(InstructorPayQueue::class);
+        $queue = $this->app->make(InstructorPayTaskList::class);
         $count = $queue->count();
 
         $item = $queue->find($line->publicId());
-        $this->assertNotNull($item, 'An approved line not paid is in the queue.');
+        $this->assertNotNull($item, 'An approved line not paid is in the list.');
         $this->assertSame(['approved', 5000, $teacher->id], [$item->instructorEarning?->status->value, $item->instructorEarning?->amount->amount, $item->person?->id]);
         $paymentId = (string) $this->record($teacher, [$line], $as)->assertStatus(201)->json('id');
         $this->assertNull($queue->find($line->publicId()), 'It leaves once paid.');

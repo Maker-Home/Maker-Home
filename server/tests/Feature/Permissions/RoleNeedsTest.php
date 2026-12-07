@@ -112,7 +112,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
             'a people set of the role' => in_array($holder->id, array_map(static fn (Person $person): int => $person->id, $sets->people($choice)), true),
             'a people set at a moment' => $sets->contains($choice, $holder, now()->toImmutable()),
             'a notice\'s audience' => in_array($holder->id, array_map(static fn (Person $person): int => $person->id, $this->app->make(NotificationRoles::class)->holdersOf($notice)), true),
-            'a queue\'s workers and a taker\'s item' => $holdings->wholeHoldings()->where('person_id', $holder->id)->where('role_id', $role->id)->exists(),
+            'a task list\'s workers and a taker\'s item' => $holdings->wholeHoldings()->where('person_id', $holder->id)->where('role_id', $role->id)->exists(),
             'what the person holds whole' => in_array($role->id, array_map(static fn (Role $held): int => $held->id, $holdings->of($holder->id)->rolesHeldWhole()), true),
         ];
 

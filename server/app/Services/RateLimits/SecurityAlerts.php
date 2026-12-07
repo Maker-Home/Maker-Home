@@ -4,31 +4,31 @@ declare(strict_types=1);
 
 namespace App\Services\RateLimits;
 
-use App\Contracts\Queues\QueueReader;
 use App\Contracts\SettingsReader;
+use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\CountedBy;
-use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\Queues\QueueRecordType;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\RateLimits\SecurityEventType;
-use App\Services\Queues\FaultGroups;
+use App\Enums\Tasks\TaskRecordType;
+use App\Services\Tasks\FaultGroups;
 use App\Support\PublicId;
-use App\Support\Queues\FaultFingerprints;
-use App\Support\Queues\FaultOccurrence;
-use App\Support\Queues\FoldedFault;
-use App\Support\Queues\QueueFact;
-use App\Support\Queues\SecurityEventFacts;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\RateLimits\SecurityEventFold;
+use App\Support\Tasks\FaultFingerprints;
+use App\Support\Tasks\FaultOccurrence;
+use App\Support\Tasks\FoldedFault;
+use App\Support\Tasks\SecurityEventFacts;
+use App\Support\Tasks\TaskFact;
 use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The items of the security events queue (docs/design.md SEC-28, QUE-2, QUE-4): the counts of the security
+ * The items of the security events task list (docs/design.md SEC-28, QUE-2, QUE-4): the counts of the security
  * events that reached the number its type's setting gives, in one window. A count has no fact that changes
  * afterwards, so an item leaves when a person resolves it, or by age, once its newest count is older than the
  * hours another setting gives; a person's step (blocking the address, revoking the key) is theirs, and the
- * queue does none. The queue can post each new item to an admin channel, so a security event reaches a
+ * task list does none. The task list can post each new item to an admin channel, so a security event reaches a
  * person at once without a watch of its own: a post goes for each item and each moment it holds since.
  *
  * The windows of one type and one subject, with the limit's class and what it counts where they are a
@@ -43,7 +43,7 @@ use Psr\Clock\ClockInterface;
  * subject. Such an item carries the fold's type, class, what it counts and its subject, and how many events
  * its counts hold, so a person can act on it where it stands.
  */
-final readonly class SecurityAlerts implements QueueReader
+final readonly class SecurityAlerts implements TaskListReader
 {
     /**
      * @param  SecurityEvents  $events  The counts.
@@ -59,9 +59,9 @@ final readonly class SecurityAlerts implements QueueReader
     ) {}
 
     /**
-     * Every item in the queue now.
+     * Every item in the task list now.
      *
-     * @return list<QueueFact>
+     * @return list<TaskFact>
      */
     #[\Override]
     public function items(): array
@@ -70,7 +70,7 @@ final readonly class SecurityAlerts implements QueueReader
     }
 
     /**
-     * How many items are in the queue now.
+     * How many items are in the task list now.
      */
     #[\Override]
     public function count(): int
@@ -79,13 +79,13 @@ final readonly class SecurityAlerts implements QueueReader
     }
 
     /**
-     * The item an id names, while it is in the queue. The items are worked out from their counts, so the
-     * queue is read to find it.
+     * The item an id names, while it is in the task list. The items are worked out from their counts, so the
+     * task list is read to find it.
      *
      * @param  PublicId  $recordId  The item's id.
      */
     #[\Override]
-    public function find(PublicId $recordId): ?QueueFact
+    public function find(PublicId $recordId): ?TaskFact
     {
         foreach ($this->items() as $fact) {
             if ($fact->itemId()->value === $recordId->value) {
@@ -97,7 +97,7 @@ final readonly class SecurityAlerts implements QueueReader
     }
 
     /**
-     * The fold an item's id names, as it is read back now, whether or not it is still in the queue: what a
+     * The fold an item's id names, as it is read back now, whether or not it is still in the task list: what a
      * person reads to know which address or caller to block (SEC-28). The folds about a key are its own
      * record's, and none of them.
      *
@@ -107,7 +107,7 @@ final readonly class SecurityAlerts implements QueueReader
     public function fold(PublicId $id): ?SecurityEventFold
     {
         foreach ($this->read(null) as $fact) {
-            if ($fact->type === QueueRecordType::SecurityEvent && $fact->itemId()->value === $id->value && $fact->securityEvent !== null && $fact->group !== null) {
+            if ($fact->type === TaskRecordType::SecurityEvent && $fact->itemId()->value === $id->value && $fact->securityEvent !== null && $fact->group !== null) {
                 return new SecurityEventFold(
                     $id,
                     $fact->securityEvent->type,
@@ -126,7 +126,7 @@ final readonly class SecurityAlerts implements QueueReader
 
     /**
      * The id the counts of one type, class and subject are an item under, whether or not the item is in the
-     * queue now.
+     * task list now.
      *
      * @param  SecurityEventType  $type  The type.
      * @param  ?string  $rateLimitClass  The limit's class, for a limit.
@@ -138,7 +138,7 @@ final readonly class SecurityAlerts implements QueueReader
     {
         foreach ($this->events->reachedWindows([$type->value => $this->least()[$type->value]], null) as $row) {
             if ($row->rate_limit_class === $rateLimitClass && $row->counted_by === $countedBy && $row->subject === $subject) {
-                return $this->groups->id(QueueKey::SecurityEvents, self::recordType($type->value), FaultFingerprints::ofSecurityEvent($type->value, $rateLimitClass, $countedBy, $subject));
+                return $this->groups->id(TaskListKey::SecurityEvents, self::recordType($type->value), FaultFingerprints::ofSecurityEvent($type->value, $rateLimitClass, $countedBy, $subject));
             }
         }
 
@@ -150,11 +150,11 @@ final readonly class SecurityAlerts implements QueueReader
      * or every one.
      *
      * @param  ?CarbonImmutable  $kept  The earliest an item's newest count may be; null for every item read back.
-     * @return list<QueueFact>
+     * @return list<TaskFact>
      */
     private function read(?CarbonImmutable $kept): array
     {
-        $occurrences = [QueueRecordType::SecurityEvent->value => [], QueueRecordType::IntegrationKey->value => []];
+        $occurrences = [TaskRecordType::SecurityEvent->value => [], TaskRecordType::IntegrationKey->value => []];
         $facts = [];
         foreach ($this->events->reachedWindows($this->least(), $kept) as $row) {
             $type = SecurityEventType::tryFrom((string) $row->type);
@@ -176,8 +176,8 @@ final readonly class SecurityAlerts implements QueueReader
         }
         $items = [];
         foreach ($occurrences as $recordType => $listed) {
-            $type = QueueRecordType::from($recordType);
-            foreach ($this->groups->foldListed(QueueKey::SecurityEvents, $type, $listed, $kept, $this->span()) as $folded) {
+            $type = TaskRecordType::from($recordType);
+            foreach ($this->groups->foldListed(TaskListKey::SecurityEvents, $type, $listed, $kept, $this->span()) as $folded) {
                 $item = $this->itemOf($type, $folded, $facts[$folded->group->fingerprint]);
                 if ($item !== null) {
                     $items[] = $item;
@@ -192,20 +192,20 @@ final readonly class SecurityAlerts implements QueueReader
      * The item a fold of counts makes: about its key, for counts about a key, and otherwise about the fold
      * itself, with what it says for a person to act on.
      *
-     * @param  QueueRecordType  $type  The type of record of the item.
+     * @param  TaskRecordType  $type  The type of record of the item.
      * @param  FoldedFault  $folded  The fold.
      * @param  SecurityEventFacts  $facts  The type, class and subject of its counts.
      */
-    private function itemOf(QueueRecordType $type, FoldedFault $folded, SecurityEventFacts $facts): ?QueueFact
+    private function itemOf(TaskRecordType $type, FoldedFault $folded, SecurityEventFacts $facts): ?TaskFact
     {
         $title = $facts->type->words();
-        if ($type === QueueRecordType::IntegrationKey) {
+        if ($type === TaskRecordType::IntegrationKey) {
             $keyId = PublicId::fromText(explode(' ', $facts->subject, 2)[0]);
 
-            return $keyId instanceof PublicId ? new QueueFact($type, $keyId, null, $folded->since, title: $title, group: $folded->group) : null;
+            return $keyId instanceof PublicId ? new TaskFact($type, $keyId, null, $folded->since, title: $title, group: $folded->group) : null;
         }
 
-        return new QueueFact($type, $folded->group->id, null, $folded->since, securityEvent: new SecurityEventFacts(
+        return new TaskFact($type, $folded->group->id, null, $folded->since, securityEvent: new SecurityEventFacts(
             $facts->type,
             $facts->rateLimitClass,
             $facts->countedBy,
@@ -219,9 +219,9 @@ final readonly class SecurityAlerts implements QueueReader
      *
      * @param  string  $type  The type of the counts.
      */
-    private static function recordType(string $type): QueueRecordType
+    private static function recordType(string $type): TaskRecordType
     {
-        return in_array($type, SecurityEvents::KEY_TYPES, true) ? QueueRecordType::IntegrationKey : QueueRecordType::SecurityEvent;
+        return in_array($type, SecurityEvents::KEY_TYPES, true) ? TaskRecordType::IntegrationKey : TaskRecordType::SecurityEvent;
     }
 
     /**
@@ -248,7 +248,7 @@ final readonly class SecurityAlerts implements QueueReader
     }
 
     /**
-     * The earliest moment an item's newest count may be for it to stay in the queue.
+     * The earliest moment an item's newest count may be for it to stay in the task list.
      */
     private function kept(): CarbonImmutable
     {

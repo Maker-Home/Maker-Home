@@ -8,8 +8,8 @@ use App\Enums\Integrations\PluginState;
 use App\Enums\System\LogLevel;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
-use App\Services\Queues\Facts\SystemFaults;
 use App\Services\RateLimits\AfterTransactions;
+use App\Services\Tasks\Facts\SystemFaults;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\MissingPlugin;
 use App\Support\System\AlertHandler;
@@ -25,8 +25,8 @@ use Psr\Log\LoggerInterface;
  * The fact is the registry's: a plugin in a state it is handed in that does not fit, or whose folder is
  * not found at all ({@see MissingPlugin}). It is reported
  * as one line at error, which raises the alert, and that line is the fault's item in the system faults
- * queue for as long as the plugin stays so ({@see SystemFaults}). The line names the plugin and
- * which reason it is about, and carries {@see SystemFaults::SHOWN_AS}, so the queue shows it as the
+ * task list for as long as the plugin stays so ({@see SystemFaults}). The line names the plugin and
+ * which reason it is about, and carries {@see SystemFaults::SHOWN_AS}, so the task list shows it as the
  * plugin's fault and not as a line of its own. The line is the episode's: it carries the fingerprint
  * of the reason together with the manifest found in the folder and the moment the plugin's record last
  * changed, which each change of its state or of the manifest it keeps moves. It is written again only

@@ -3,7 +3,7 @@
     (App\Http\Controllers\Admin\InstructorPay\ShowApprovedEarnings, INS-6): one card for each instructor and
     currency owed approved lines not paid yet ($due, in the API's order), titled with the instructor,
     leading to their admin page, and the amount the server answers. Each line is its own anchor
-    (`earning-` and its id), so a queue's item leads to it: its class, leading to the class's page, what it
+    (`earning-` and its id), so a task leads to it: its class, leading to the class's page, what it
     was worked from (EarningWords) and its amount. Where the server says the total can be paid, each line
     has a box, ticked to start with, and Record payment opens the payment's form in a modal with the lines
     ticked: the boxes belong to its form, which is sent with GET, so with script off it is the form's own

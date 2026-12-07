@@ -36,7 +36,7 @@ use Psr\Log\LoggerInterface;
  * or only one on the do-not-send list), the other system admins who can be are told as well; where none
  * of those can be either, the person who caused it is, when they could be told (they hold the roles or are
  * a system admin, as the one admin of a new install is) and can be reached, and nothing is a fault. Only
- * where nobody at all can be reached is an error logged, which reaches the system faults queue and raises
+ * where nobody at all can be reached is an error logged, which reaches the system faults list and raises
  * an alert (LOG-5): it names the act by the notification's key and the hook's id, so each such act is an
  * alert of its own.
  */

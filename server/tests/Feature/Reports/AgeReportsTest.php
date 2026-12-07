@@ -8,10 +8,10 @@ use App\Enums\Catalogue\Permission;
 use App\Jobs\Reports\RunHeavyReport;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Queues\Facts\GuardianMissing;
 use App\Services\Reports\ReportDefinitions;
-use App\Support\Queues\QueueFact;
+use App\Services\Tasks\Facts\GuardianMissing;
 use App\Support\Reports\ReportQuery;
+use App\Support\Tasks\TaskFact;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\Response;
  * The reports of age (docs/design.md AGE-9, AGE-1, AGE-2, AGE-7, AGE-8, QUE-3), run through the engine as
  * a client runs them: the members in each age band, as the bands are set, every band given and the members
  * with no date of birth on record apart; the young members with no guardian on record, row for row the
- * items of the guardian missing queue; and the members whose birthday within the days starts another band.
+ * items of the guardian missing task list; and the members whose birthday within the days starts another band.
  * Each reads the same statements for more people as for fewer. Other tests leave people of their own, so
  * counts are read before and after a test's own people are made, and a row is looked for by its id.
  *
@@ -51,7 +51,7 @@ final class AgeReportsTest extends ReportsTestCase
         $this->assertSame([1, 0, 1, 1], array_map(static fn (int $members, int $before): int => $members - $before, $now, $was), 'A band with no new member is still a row; a person who is no member is not counted.');
     }
 
-    public function test_young_members_with_no_guardian_are_the_items_of_the_queue(): void
+    public function test_young_members_with_no_guardian_are_the_items_of_the_task_list(): void
     {
         $alone = $this->member(12);
         $guarded = $this->people->guardianAndMinor(13)['minor'];
@@ -60,7 +60,7 @@ final class AgeReportsTest extends ReportsTestCase
         $response = $this->runReport('youngMembersWithoutGuardian', [], $this->reader());
 
         $rows = $this->rowsOf($response);
-        $this->assertSame(array_map(static fn (QueueFact $item): string => $item->recordId->value, $this->app->make(GuardianMissing::class)->items()), array_keys($rows), 'The report and the queue never differ.');
+        $this->assertSame(array_map(static fn (TaskFact $item): string => $item->recordId->value, $this->app->make(GuardianMissing::class)->items()), array_keys($rows), 'The report and the task list never differ.');
         $this->assertSame(['displayName' => $alone->display_name, 'ageKnownBy' => 'Date of birth'], array_intersect_key($rows[$alone->public_id] ?? [], ['displayName' => true, 'ageKnownBy' => true]));
         $this->assertArrayNotHasKey($guarded->public_id, $rows);
     }

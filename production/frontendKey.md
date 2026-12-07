@@ -20,7 +20,7 @@ docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhom
 
 Off a terminal it makes the key and leaves the old ones working, and says so; revoke them on the admin screens.
 
-A key outlives the admin who made it, so nobody is locked out of signing in. When that admin leaves or loses the role, the key is reported once, in the security events queue and by an alert, and a current system admin replaces it the same way. Removing the frontend's client on the admin screens revokes every key that names it.
+A key outlives the admin who made it, so nobody is locked out of signing in. When that admin leaves or loses the role, the key is reported once, on the security events list and by an alert, and a current system admin replaces it the same way. Removing the frontend's client on the admin screens revokes every key that names it.
 
 ## An alert that the key called from a new address
 

@@ -16,7 +16,7 @@ final class HomeControlsTest extends AdminScreenTestCase
     public function test_the_home_leaves_out_no_control_for_want_of_a_permission(): void
     {
         $this->assertControlsDisabledNotLeftOut('/admin', [], function (): void {
-            $this->api->fallback('GET', '/api/v1/queues', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/taskLists', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/metrics', 200, A::list([]));
         });
     }

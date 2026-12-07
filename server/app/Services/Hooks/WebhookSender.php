@@ -41,7 +41,7 @@ use Psr\Log\LoggerInterface;
  * inside the building, and has three settings of its own, since a piece switched off is no fault of the
  * system and its own heartbeat brings what it missed: it is tried twice at most, at once and ten seconds
  * later; a try is failed unsent where the subscription has no address yet or the piece is not online then;
- * and its failure is no item of the system faults queue. Each line of a try that was sent gives
+ * and its failure is no item of the system faults list. Each line of a try that was sent gives
  * `waitedMs`, how long after the hook happened the try was made.
  */
 final readonly class WebhookSender

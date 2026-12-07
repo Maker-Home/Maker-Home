@@ -52,14 +52,14 @@ use Psr\Log\LoggerInterface;
  * keeps a few entries for each fault and a few more. No more than {@see MOST_A_MINUTE} alerts of any faults
  * are posted in one minute of the clock, so at the turn of a minute up to twice that can go within
  * seconds; the first error past it posts one more line, which says more are being logged and points to
- * the system faults queue.
+ * the system faults list.
  *
  * Posting must never fail the work that logged the error. When the transport refuses, every process
  * stops trying for a minute; when the settings, the cache or the transport cannot be read, this process
  * alone does. Either is said once, at error, while this handler takes no line, so it reaches the system
- * faults queue and alerts nothing. Every error that is not posted, by the cap, a pause or a failed post,
+ * faults list and alerts nothing. Every error that is not posted, by the cap, a pause or a failed post,
  * is counted in the cache, and once posts go again one line says how many errors were left out and points
- * to the system faults queue: it is posted before the next alert, or by the scheduler's minute
+ * to the system faults list: it is posted before the next alert, or by the scheduler's minute
  * ({@see postMissed()}), whichever comes first, by one process at a time. While the cache cannot be
  * reached the count is kept in this process and added to the cache's at its next line that reaches it,
  * which a worker and the scheduler live to see; a web process that ends first loses it. While no place is
@@ -358,7 +358,7 @@ final class AlertHandler implements HandlerInterface
                 $this->claimed = null;
                 $this->countMissedIn($cache);
                 if ($cache->add(self::OVER_CAP_NAME, true, $minuteLeft)) {
-                    $this->send($settings->text(SystemSettings::ORGANIZATION_NAME).': more errors are being logged than are alerted; the system faults queue has every one.', 'alert.overCap.'.intdiv($now, 60), null);
+                    $this->send($settings->text(SystemSettings::ORGANIZATION_NAME).': more errors are being logged than are alerted; the system faults list has every one.', 'alert.overCap.'.intdiv($now, 60), null);
                 }
 
                 return;
@@ -460,7 +460,7 @@ final class AlertHandler implements HandlerInterface
                 return true;
             }
             $now = $this->clock->now()->getTimestamp();
-            $text = $settings->text(SystemSettings::ORGANIZATION_NAME).': '.$missed.' '.($missed === 1 ? 'error was' : 'errors were').' logged and not alerted; the system faults queue has every one.';
+            $text = $settings->text(SystemSettings::ORGANIZATION_NAME).': '.$missed.' '.($missed === 1 ? 'error was' : 'errors were').' logged and not alerted; the system faults list has every one.';
             if (! $this->send($text, 'alert.missed.'.$now, null)) {
                 return false;
             }
@@ -605,7 +605,7 @@ final class AlertHandler implements HandlerInterface
 
     /**
      * Say something about alerts at error on the configured destination, while this handler takes no line,
-     * so it reaches the system faults queue and is never posted. A logger that cannot be made or written
+     * so it reaches the system faults list and is never posted. A logger that cannot be made or written
      * leaves it unsaid.
      *
      * @param  string  $message  What is said.

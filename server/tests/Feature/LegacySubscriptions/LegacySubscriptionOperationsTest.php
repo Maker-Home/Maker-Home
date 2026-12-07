@@ -260,7 +260,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
 
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', LegacySubscriptionPayments::reference($this->plugin, 'PAY-HELD-1'))->count(), 'It is recorded once.');
         $this->assertGreaterThan($before, (string) $this->paidThrough($membership), 'It pays the membership\'s term.');
-        $this->assertNull($this->unmatchedItem($held->public_id), 'It leaves the queue of unmatched payments.');
+        $this->assertNull($this->unmatchedItem($held->public_id), 'It leaves the list of unmatched payments.');
         $subscription = $this->subscription('I-SUB-HELD');
         $this->assertSame([$membership->id, $person->id, LegacySubscriptionLinkedBy::Admin], [$subscription->membership_id, $subscription->person_id, $subscription->linked_by]);
         $this->send($this->paymentReport('I-SUB-HELD', 'PAY-HELD-2', 2500, null));

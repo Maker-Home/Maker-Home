@@ -177,7 +177,7 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_the_homes_shortcut_opens_the_list_with_meets_set_to_today(): void
     {
         $this->scriptBar();
-        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/taskLists', 200, A::list([]));
         $today = (new \DateTimeImmutable('now', new \DateTimeZone(self::ZONE)))->format('Y-m-d');
 
         $home = (string) $this->get('/admin')->assertOk()->getContent();

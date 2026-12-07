@@ -12,7 +12,7 @@ use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Queues\Facts\GuardianMissing;
+use App\Services\Tasks\Facts\GuardianMissing;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -22,14 +22,14 @@ use App\Support\Reports\ReportRowValues;
 
 /**
  * The young members with no guardian on record, as things stand (docs/design.md AGE-9, AGE-8, QUE-3): a
- * row for each item of the guardian missing queue, read from the queue's own rule
- * ({@see GuardianMissing::items()}) and from nothing else, so the report and the queue never differ. It
- * gives the person's name, how their age is known, and the day since which the item stands, as the queue
- * gives it. Who is under 18 is decided by the one place that decides it, which the queue asks.
+ * row for each item of the guardian missing task list, read from the task list's own rule
+ * ({@see GuardianMissing::items()}) and from nothing else, so the report and the task list never differ. It
+ * gives the person's name, how their age is known, and the day since which the item stands, as the task list
+ * gives it. Who is under 18 is decided by the one place that decides it, which the task list asks.
  *
  * It holds personal data. Its permission is the list of memberships'. A row tells that its person is under
  * 18, a fact of their age, so a row is given only to a caller who sees a date of birth on its person
- * (SEC-10). It reads the present and takes no day. A run reads the few statements the queue reads.
+ * (SEC-10). It reads the present and takes no day. A run reads the few statements the task list reads.
  */
 final readonly class YoungMembersWithoutGuardianReport implements PeopleRows, ReportDefinition
 {
@@ -43,11 +43,11 @@ final readonly class YoungMembersWithoutGuardianReport implements PeopleRows, Re
     public const string BY_PLAN_BAND = 'Plan\'s age band';
 
     /**
-     * @param  GuardianMissing  $queue  The queue's rule.
+     * @param  GuardianMissing  $taskList  The task list's rule.
      * @param  MembershipDays  $days  The day each item stands since.
      */
     public function __construct(
-        private GuardianMissing $queue,
+        private GuardianMissing $taskList,
         private MembershipDays $days,
     ) {}
 
@@ -75,7 +75,7 @@ final readonly class YoungMembersWithoutGuardianReport implements PeopleRows, Re
     #[\Override]
     public function description(): string
     {
-        return 'The members under 18 with no guardian on record, as they stand when it is run: the people the guardian missing queue lists.';
+        return 'The members under 18 with no guardian on record, as they stand when it is run: the people the Guardian missing list holds.';
     }
 
     /**
@@ -87,9 +87,9 @@ final readonly class YoungMembersWithoutGuardianReport implements PeopleRows, Re
     public function numbers(): array
     {
         return [
-            new ReportNumber('Person', 'Each item of the guardian missing queue when the report is run: a person a membership that has not ended covers, as holder or in a household, who is under 18 and has no guardian on record. A person with no age on record is not taken as under 18. A merged record is in no row.'),
+            new ReportNumber('Person', 'Each task of the Guardian missing list when the report is run: a person a membership that has not ended covers, as holder or in a household, who is under 18 and has no guardian on record. A person with no age on record is not taken as under 18. A merged record is in no row.'),
             new ReportNumber('Age known by', 'What makes them under 18, the first of the three on record: their date of birth; else the age saved on them; else the age band a plan added them as, while their place on it is open.'),
-            new ReportNumber('Since', 'The day the item stands since, as the queue gives it: the latest of the day the person was recorded, the day they last lost a guardian, and the day the newest membership that covers them began to.'),
+            new ReportNumber('Since', 'The day the item stands since, as the list gives it: the latest of the day the person was recorded, the day they last lost a guardian, and the day the newest membership that covers them began to.'),
         ];
     }
 
@@ -197,7 +197,7 @@ final readonly class YoungMembersWithoutGuardianReport implements PeopleRows, Re
     }
 
     /**
-     * A row for each item of the queue, in the queue's order.
+     * A row for each item of the task list, in the task list's order.
      *
      * @param  ReportQuery  $query  The present.
      * @param  int  $limit  The most rows a run keeps.
@@ -207,8 +207,8 @@ final readonly class YoungMembersWithoutGuardianReport implements PeopleRows, Re
     public function rows(ReportQuery $query, int $limit): array
     {
         $rows = [];
-        foreach ($this->queue->items() as $item) {
-            $person = $item->person ?? throw new \LogicException('An item of the guardian missing queue is about a person.');
+        foreach ($this->taskList->items() as $item) {
+            $person = $item->person ?? throw new \LogicException('A task of the Guardian missing list is about a person.');
             $rows[] = new ReportRowValues($person->publicId(), [
                 'displayName' => $person->display_name,
                 'ageKnownBy' => self::knownBy($person),

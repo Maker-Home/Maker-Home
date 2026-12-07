@@ -44,7 +44,7 @@ use Tests\Support\FakeActorContext;
  * A path that names no record gives a relationship nothing to reach (docs/design.md SEC-10, PRM-15): the
  * API layer asks the permission function whether the caller holds the permission for every record, and
  * refuses as not permitted otherwise; an operation on the caller's own records alone declares so and is
- * not asked, for a permission that `own`, `queueRole`, `audience` or `scopeSubject` gives, and its own code
+ * not asked, for a permission that `own`, `taskListRole`, `audience` or `scopeSubject` gives, and its own code
  * asks the permission function of each record it answers: each list of them is called with a function
  * that refuses every record, and answers none. A permission a holding may be limited for is asked for
  * every record as well, unless the operation's own code asks each record. Every operation built is held

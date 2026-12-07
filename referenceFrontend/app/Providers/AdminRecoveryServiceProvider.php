@@ -16,7 +16,7 @@ use Illuminate\View\View as BladeView;
  * The admin's follow-up of failed payments (docs/design.md PAY-21 to PAY-26, PAY-35, ADM-12), in
  * routes/web/adminRecovery.php: the payments board, one case of a failed payment with its messages and
  * notes, a contact logged, a reminder, a hold and its release, and closed with a reason. A person's cases
- * are on their account page, and the queue of payments to recover leads to a case's page. The Payments
+ * are on their account page, and the list of payments to recover leads to a case's page. The Payments
  * page leads to the payments board, for a person who may list the cases. The board registers its list's
  * declaration ({@see RecoveryCaseList}), so its bar is drawn from it. Each page is given what its last
  * form left ({@see FormFaults}).

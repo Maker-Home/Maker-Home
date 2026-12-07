@@ -105,7 +105,7 @@ final readonly class ScheduleJob implements ProvenAction
     {
         $schedule = Schedule::tryFrom(is_string($data['schedule'] ?? null) ? $data['schedule'] : '');
         if ($schedule === null) {
-            return new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was scheduled. Choose when the task runs.', ['schedule' => 'Choose when the task runs.']);
+            return new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was scheduled. Choose when the job runs.', ['schedule' => 'Choose when the job runs.']);
         }
         $runAt = is_string($data['runAt'] ?? null) ? new \DateTimeImmutable($data['runAt']) : null;
         $parameters = is_array($data['parameters'] ?? null) ? $data['parameters'] : [];

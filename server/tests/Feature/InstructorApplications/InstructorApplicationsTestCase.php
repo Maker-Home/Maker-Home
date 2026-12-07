@@ -11,7 +11,7 @@ use App\Http\Requests\InstructorApplications\ApplyToTeachRequest;
 use App\Http\Requests\InstructorApplications\DeclineInstructorApplicationRequest;
 use App\Http\Requests\InstructorApplications\ListInstructorApplicationsRequest;
 use App\Http\Requests\InstructorApplications\WithdrawInstructorApplicationRequest;
-use App\Http\Requests\Queues\ListQueueItemsRequest;
+use App\Http\Requests\Tasks\ListTasksRequest;
 use App\Models\Courses\Course;
 use App\Models\InstructorApplications\InstructorApplication;
 use App\Models\People\Person;
@@ -44,7 +44,7 @@ abstract class InstructorApplicationsTestCase extends CoursesTestCase
     ];
 
     /** The form requests the operations called here bind, forgotten after each call. */
-    private const array FORM_REQUESTS = [ApplyToTeachRequest::class, ListInstructorApplicationsRequest::class, AcceptInstructorApplicationRequest::class, DeclineInstructorApplicationRequest::class, WithdrawInstructorApplicationRequest::class, ListQueueItemsRequest::class];
+    private const array FORM_REQUESTS = [ApplyToTeachRequest::class, ListInstructorApplicationsRequest::class, AcceptInstructorApplicationRequest::class, DeclineInstructorApplicationRequest::class, WithdrawInstructorApplicationRequest::class, ListTasksRequest::class];
 
     /**
      * Call an operation, as the base class does, forgetting the form requests the call bound.

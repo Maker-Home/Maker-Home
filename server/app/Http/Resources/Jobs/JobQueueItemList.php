@@ -12,7 +12,7 @@ use App\Support\Contract\MayBeLeftOut;
 final readonly class JobQueueItemList
 {
     /**
-     * @param  list<JobQueueItem>  $items  The failed items, the newest first, then the queue in its order.
+     * @param  list<JobQueueItem>  $items  The failed items, the newest first, then the rest of the job queue in its order.
      * @param  ?string  $nextCursor  The cursor of the next page; null on the last page.
      * @param  ?string  $previousCursor  The cursor of the page before; null on the first page.
      * @param  ?int  $totalSize  How many records the list holds for this caller under the filters sent, counted to 10,000; left out unless `returnTotalSize` is sent, and where the count was stopped for its time.

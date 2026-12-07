@@ -17,7 +17,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  * not above nothing offering no Record payment; Record payment's form sending the lines ticked and
  * leaving out one unticked, after which the card leaves the tab; each refusal drawn in the form; the
  * payments, a payment's own page and the filter by instructor; Void, and a voided payment that offers
- * nothing; Record payment and Void disabled with their words; the empty tabs; and the queue's item of
+ * nothing; Record payment and Void disabled with their words; the empty tabs; and the task of
  * instructor pay saying where its line stands and leading to its tab.
  */
 final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
@@ -417,20 +417,20 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
         $this->get('/admin/instructorPay/paid')->assertSee('No payments recorded.');
     }
 
-    public function test_the_queue_item_says_where_its_line_stands_and_leads_to_its_tab(): void
+    public function test_the_task_says_where_its_line_stands_and_leads_to_its_tab(): void
     {
         $this->signInHolding(self::TREASURER);
         $item = static fn (string $word, string $status): array => [
             'id' => A::id('item'.$word),
-            'etag' => '"r17c932f4646ad209ec641eb0556be9f0"', 'queueKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"'],
+            'etag' => '"r17c932f4646ad209ec641eb0556be9f0"', 'taskListKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"'],
             'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null,
             'instructorEarning' => ['event' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser cutter basics'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'status' => $status],
             'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ];
-        $this->api->answer('GET', '/api/v1/queues/instructorPay/items', 200, A::list([$item('waits', 'waiting'), $item('owed', 'approved')]));
+        $this->api->answer('GET', '/api/v1/taskLists/instructorPay/tasks', 200, A::list([$item('waits', 'waiting'), $item('owed', 'approved')]));
 
-        $page = $this->get('/admin/queues/instructorPay');
+        $page = $this->get('/admin/taskLists/instructorPay');
 
         $page->assertSeeInOrder(['Sample Instructor: $50.00 for Laser cutter basics, waiting for approval', 'Sample Instructor: $50.00 for Laser cutter basics, approved, not paid']);
         $page->assertSee('href="http://localhost/admin/instructorPay#earning-'.A::id('waits').'" data-testid="itemLeadsTo"', false);

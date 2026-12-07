@@ -583,17 +583,17 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->get('/admin/refundOrders/stuck')->assertSee('You may not see every payer&#039;s money.', false)->assertDontSee('No refund is stuck.');
     }
 
-    public function test_the_queue_of_payments_with_no_member_leads_each_payment_to_its_page(): void
+    public function test_the_task_list_of_payments_with_no_member_leads_each_payment_to_its_page(): void
     {
         $this->signInHolding([...self::TREASURER, 'members.person.view', 'members.personPhoto.view']);
-        $this->api->answer('GET', '/api/v1/queues/paymentsWithNoMember/items', 200, A::list([[
+        $this->api->answer('GET', '/api/v1/taskLists/paymentsWithNoMember/tasks', 200, A::list([[
             'id' => A::id('item'),
-            'etag' => '"r02a14b729eda00de5eca29689255fa5b"', 'queueKey' => 'paymentsWithNoMember', 'record' => ['type' => 'payment', 'id' => A::id('payment'), 'etag' => '"ra1482a6269c30d8d78393c88af8ae7a9"'],
+            'etag' => '"r02a14b729eda00de5eca29689255fa5b"', 'taskListKey' => 'paymentsWithNoMember', 'record' => ['type' => 'payment', 'id' => A::id('payment'), 'etag' => '"ra1482a6269c30d8d78393c88af8ae7a9"'],
             'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ]]));
 
-        $page = $this->get('/admin/queues/paymentsWithNoMember');
+        $page = $this->get('/admin/taskLists/paymentsWithNoMember');
 
         $page->assertSee('href="http://localhost/admin/payments/'.A::id('payment').'" data-testid="itemLeadsTo">The payment</a>', false);
     }

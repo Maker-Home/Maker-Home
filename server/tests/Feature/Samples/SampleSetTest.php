@@ -18,7 +18,7 @@ use App\Enums\Access\AccessReason;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\HardwareType;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\CredentialType;
 use App\Enums\EventGround\AgeLine;
@@ -69,10 +69,10 @@ use App\Support\Areas\AreaChange;
 use App\Support\Audit\Actor;
 use App\Support\Events\CalendarFilter;
 use App\Support\Events\MeetingSpan;
-use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
 use App\Support\Requirements\JoinedRequirement;
 use App\Support\System\SystemSettings;
+use App\Support\Tasks\TaskFact;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\AccessCheckFixture;
@@ -116,7 +116,7 @@ use Tests\ApiTestCase;
  * private events. The standings are the ones the set says, worked out by the server. No two events meet in
  * one area, every address is under example.org, and every number is in the range kept for fiction.
  *
- * The queues an admin opens hold the work the set leaves (docs/design.md QUE-1 to QUE-4): a locker given
+ * The task lists an admin opens hold the work the set leaves (docs/design.md QUE-1 to QUE-4): a locker given
  * two months ago and never paid for again in Expired services, a bounced address in Unreachable, a payment
  * kept awaiting a decision in Payments with no member, the sample instructor's offer in Offers to teach, a
  * sample member's application in Instructor applications, two keys that never called in Gone quiet, and two
@@ -753,20 +753,20 @@ final class SampleSetTest extends SampleSetTestCase
         $this->assertGreaterThanOrEqual(15, $checked);
     }
 
-    public function test_each_queue_holds_the_items_the_small_set_leaves(): void
+    public function test_each_task_list_holds_the_items_the_small_set_leaves(): void
     {
-        $about = fn (QueueKey $key, string $firstName): bool => array_filter($this->items($key), fn (QueueFact $fact): bool => $fact->person?->id === $this->person($firstName)->id) !== [];
+        $about = fn (TaskListKey $key, string $firstName): bool => array_filter($this->items($key), fn (TaskFact $fact): bool => $fact->person?->id === $this->person($firstName)->id) !== [];
 
-        $this->assertTrue($about(QueueKey::ExpiredItems, 'Cora'), 'The locker brought paid through long ago is past the day it was to be cleared by.');
-        $this->assertTrue($about(QueueKey::Unreachable, $this->firstName(104)), 'The address with no number beside it bounced for good.');
-        $this->assertTrue($about(QueueKey::PaymentsWithNoMember, 'Dev'), 'A payment of the member is kept awaiting a decision.');
-        $this->assertTrue($about(QueueKey::InstructorRequests, SampleRoster::people()[2]->firstName), 'The sample member who teaches the class after next asks for it to be moved a week on.');
-        $this->assertTrue($about(QueueKey::TeachingOffers, SampleRoster::people()[0]->firstName), 'The sample member who signs in offers to teach a course that needs a teacher.');
-        $this->assertTrue($about(QueueKey::InstructorApplications, SampleRoster::people()[0]->firstName), 'The first sample member who signs in applies to teach three courses.');
+        $this->assertTrue($about(TaskListKey::ExpiredItems, 'Cora'), 'The locker brought paid through long ago is past the day it was to be cleared by.');
+        $this->assertTrue($about(TaskListKey::Unreachable, $this->firstName(104)), 'The address with no number beside it bounced for good.');
+        $this->assertTrue($about(TaskListKey::PaymentsWithNoMember, 'Dev'), 'A payment of the member is kept awaiting a decision.');
+        $this->assertTrue($about(TaskListKey::InstructorRequests, SampleRoster::people()[2]->firstName), 'The sample member who teaches the class after next asks for it to be moved a week on.');
+        $this->assertTrue($about(TaskListKey::TeachingOffers, SampleRoster::people()[0]->firstName), 'The sample member who signs in offers to teach a course that needs a teacher.');
+        $this->assertTrue($about(TaskListKey::InstructorApplications, SampleRoster::people()[0]->firstName), 'The first sample member who signs in applies to teach three courses.');
         $keys = DB::table('integration_keys')->whereIn('name', SampleSetWords::QUIET_KEYS)->whereNull('revoked_at')->pluck('public_id')->all();
-        $quiet = array_filter($this->items(QueueKey::GoneQuiet), static fn (QueueFact $fact): bool => in_array($fact->recordId->value, $keys, true));
+        $quiet = array_filter($this->items(TaskListKey::GoneQuiet), static fn (TaskFact $fact): bool => in_array($fact->recordId->value, $keys, true));
         $this->assertCount(2, $quiet, 'Both keys expected to call every day have not called for ten days.');
-        $this->assertGreaterThanOrEqual(2, count($this->items(QueueKey::SecurityEvents)), 'Two runs of wrong passwords are counted past the alert.');
+        $this->assertGreaterThanOrEqual(2, count($this->items(TaskListKey::SecurityEvents)), 'Two runs of wrong passwords are counted past the alert.');
     }
 
     public function test_a_load_over_an_older_load_whose_rooms_are_not_there_makes_them_and_goes_on(): void

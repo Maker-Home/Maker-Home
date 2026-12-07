@@ -13,15 +13,15 @@ use App\Models\People\Person;
 use App\Services\Audit\WorkingStore;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\People\PersonMerge;
-use App\Support\Queues\SourceRollWriteFacts;
 use App\Support\Refusal;
+use App\Support\Tasks\SourceRollWriteFacts;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
  * What the hourly write of the import source's roll did for each person (docs/design.md MIG-42, QUE-2),
- * in the working table `source_roll_writes`, for the queue Out of step with the source to show on each
+ * in the working table `source_roll_writes`, for the task list Out of step with the source to show on each
  * item: written, what would have been written while writing is off, refused by the source, or left for
  * the membership role, with why. A row is written once for one state: where the person's last row of the
  * source says the same, nothing is written, so an hour that meets the same again adds nothing. It holds

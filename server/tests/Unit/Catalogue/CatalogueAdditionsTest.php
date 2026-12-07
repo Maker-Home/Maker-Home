@@ -11,17 +11,17 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\HookArea;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Relationship;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialType;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\RenewalHoldReason;
-use App\Enums\Queues\QueueRecordType;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Enums\Tasks\TaskRecordType;
 use App\Enums\WorkingTable;
 use App\Enums\WorkingTableWriter;
 use App\Services\Contract\CatalogueBlock;
@@ -44,19 +44,19 @@ use Tests\TestCase;
  * What every catalogue value holds, so that one a part adds is whole (docs/design.md API-10, PRM-2,
  * PRM-14, R190): each has a meaning, each mine key is given by a relationship, the
  * two marks reach the contract, each scope of a link or a hand-over carries nothing of its person's, each
- * queue starts with a starting role, and the two classes now counted by target are counted so.
+ * task list starts with a starting role, and the two classes now counted by target are counted so.
  */
 final class CatalogueAdditionsTest extends TestCase
 {
     public function test_every_value_of_every_catalogue_that_carries_meanings_has_one(): void
     {
         $block = $this->app->make(CatalogueBlock::class)->block([]);
-        foreach (['relationships', 'permissions', 'rateLimitClasses', 'reauthentication', 'scopes', 'visibilityClasses', 'queues', 'refusalCodes'] as $name) {
+        foreach (['relationships', 'permissions', 'rateLimitClasses', 'reauthentication', 'scopes', 'visibilityClasses', 'taskLists', 'refusalCodes'] as $name) {
             $catalogue = $block[$name];
             $this->assertIsArray($catalogue);
             foreach ($catalogue as $value => $entry) {
                 $this->assertIsArray($entry);
-                $meaning = $entry['meaning'] ?? $entry['item'] ?? '';
+                $meaning = $entry['meaning'] ?? $entry['task'] ?? '';
                 $this->assertIsString($meaning);
                 $this->assertNotSame('', trim($meaning), "{$name}.{$value}");
             }
@@ -65,7 +65,7 @@ final class CatalogueAdditionsTest extends TestCase
 
     public function test_every_case_of_the_types_the_contract_does_not_carry_says_what_it_is(): void
     {
-        $enums = [HoldingLimitType::class, CredentialType::class, ActorType::class, QueueRecordType::class, InvoiceLineType::class, RenewalHoldReason::class, SinglePurposeLinkType::class, SinglePurposeLinkSubject::class];
+        $enums = [HoldingLimitType::class, CredentialType::class, ActorType::class, TaskRecordType::class, InvoiceLineType::class, RenewalHoldReason::class, SinglePurposeLinkType::class, SinglePurposeLinkSubject::class];
         foreach ($enums as $enum) {
             foreach ((new \ReflectionEnum($enum))->getCases() as $case) {
                 $this->assertNotFalse($case->getDocComment(), $enum.'::'.$case->getName());
@@ -166,15 +166,15 @@ final class CatalogueAdditionsTest extends TestCase
         $this->assertSame(SinglePurposeLinkSubject::RecoveryCase, SinglePurposeLinkType::PayOverdue->subject());
     }
 
-    public function test_each_queue_starts_with_a_starting_role_found_by_its_key_and_tells_the_name_of_its_person(): void
+    public function test_each_task_list_starts_with_a_starting_role_found_by_its_key_and_tells_the_name_of_its_person(): void
     {
         $names = array_map(static fn (RoleDefinition $definition): string => $definition->name, StartingRoles::all());
-        foreach (QueueKey::cases() as $queue) {
-            $this->assertContains($queue->startingRole(), $names, $queue->value);
-            $this->assertNotNull(StartingRoles::keyOf($queue->startingRole()), $queue->value);
+        foreach (TaskListKey::cases() as $taskList) {
+            $this->assertContains($taskList->startingRole(), $names, $taskList->value);
+            $this->assertNotNull(StartingRoles::keyOf($taskList->startingRole()), $taskList->value);
         }
-        $this->assertSame([VisibilityClass::Money], QueueKey::Disputes->tells());
-        $this->assertSame('Treasurer', QueueKey::Disputes->startingRole());
+        $this->assertSame([VisibilityClass::Money], TaskListKey::Disputes->tells());
+        $this->assertSame('Treasurer', TaskListKey::Disputes->startingRole());
     }
 
     public function test_every_working_table_but_the_frameworks_own_is_written_through_the_store(): void

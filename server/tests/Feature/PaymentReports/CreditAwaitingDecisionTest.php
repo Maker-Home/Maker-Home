@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\PaymentReports;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeState;
-use App\Enums\Queues\QueueRecordType;
+use App\Enums\Tasks\TaskRecordType;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditRelease;
 use App\Models\Ledger\Invoice;
@@ -24,9 +24,9 @@ use App\Services\Ledger\LedgerReader;
 use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Refusal;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,7 +37,7 @@ use Tests\Support\Ledger\RecordingPaidLineHandler;
 
 /**
  * A payment kept as credit awaiting a decision, and its way out (docs/design.md PAY-41, PAY-54, QUE-3): it is
- * in the treasurer's queue until it is decided; refunded to where it came from, whole or in part, by an
+ * in the treasurer's task list until it is decided; refunded to where it came from, whole or in part, by an
  * order that takes the amount from its credit; or released as credit the payer can spend, once. Each is a
  * new row, and neither is taken while the other holds it.
  */
@@ -48,13 +48,13 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
     /** The handler of seats, registered once for the test. */
     private ?RecordingPaidLineHandler $seats = null;
 
-    public function test_a_payment_that_could_not_be_applied_is_refunded_whole_from_its_credit_and_leaves_the_queue(): void
+    public function test_a_payment_that_could_not_be_applied_is_refunded_whole_from_its_credit_and_leaves_the_task_list(): void
     {
         $awaiting = $this->awaiting();
         $payment = $awaiting['payment'];
-        $item = $this->queue()->reader()->find($payment->publicId());
-        $this->assertNotNull($item, 'It is in the treasurer\'s queue.');
-        $this->assertSame([QueueRecordType::Payment, $awaiting['payer']->id], [$item->type, $item->person?->id]);
+        $item = $this->taskList()->reader()->find($payment->publicId());
+        $this->assertNotNull($item, 'It is in the treasurer\'s list.');
+        $this->assertSame([TaskRecordType::Payment, $awaiting['payer']->id], [$item->type, $item->person?->id]);
 
         $order = $this->confirmed($payment, 1800);
         $this->assertSame(1800, $this->fresh($order)->credit_amount, 'The order takes the amount from the payment\'s credit.');
@@ -65,7 +65,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         $this->assertSame(1800, (int) $this->stored(RefundCredit::class)->where('refund_id', $refund->id)->sum('amount'));
         $balance = $this->app->make(LedgerReader::class)->balance($awaiting['payer']);
         $this->assertSame([0, 0], [$balance->awaitingDecision->amount, $balance->inCredit->amount]);
-        $this->assertNull($this->queue()->reader()->find($payment->publicId()), 'Decided, it leaves the queue.');
+        $this->assertNull($this->taskList()->reader()->find($payment->publicId()), 'Decided, it leaves the list.');
         $again = $this->orders()->order($payment, new Money(1, self::CURRENCY), null, 'Once more.', ActedBy::person($this->admin()[0]));
         $this->assertInstanceOf(Refusal::class, $again);
         $this->assertSame(RefusalCode::RefundTooLarge, $again->code);
@@ -82,7 +82,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         $this->work();
 
         $this->assertSame(1300, $this->app->make(LedgerReader::class)->balance($awaiting['payer'])->awaitingDecision->amount);
-        $this->assertNotNull($this->queue()->reader()->find($awaiting['payment']->publicId()));
+        $this->assertNotNull($this->taskList()->reader()->find($awaiting['payment']->publicId()));
         $tooLarge = $this->orders()->order($awaiting['payment'], new Money(1301, self::CURRENCY), null, 'Too much.', ActedBy::person($this->admin()[0]));
         $this->assertInstanceOf(Refusal::class, $tooLarge);
         $this->assertSame(RefusalCode::RefundTooLarge, $tooLarge->code);
@@ -105,7 +105,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         $balance = $this->app->make(LedgerReader::class)->balance($awaiting['payer']);
         $this->assertSame([0, 0], [$balance->awaitingDecision->amount, $balance->inCredit->amount], 'Released, it is spent at once on what the payer owes.');
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($awaiting['invoice'])->owed(), 'The line the payment could not pay is paid by the credit.');
-        $this->assertNull($this->queue()->reader()->find($payment->publicId()));
+        $this->assertNull($this->taskList()->reader()->find($payment->publicId()));
         $next = $this->ledgerRows->invoice($awaiting['payer'], [1000]);
         $this->assertSame(0, $this->ledger()->spendCredit($next), 'Nothing is left to spend twice.');
     }
@@ -281,14 +281,14 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
     }
 
     /**
-     * The treasurer's queue of payments with no member.
+     * The treasurer's task list of payments with no member.
      */
-    private function queue(): QueueDeclaration
+    private function taskList(): TaskListDeclaration
     {
-        $queue = $this->app->make(QueueDeclarations::class)->find(QueueKey::PaymentsWithNoMember);
-        $this->assertNotNull($queue);
+        $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::PaymentsWithNoMember);
+        $this->assertNotNull($taskList);
 
-        return $queue;
+        return $taskList;
     }
 
     /**

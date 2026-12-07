@@ -9,17 +9,17 @@ use Tests\TestCase;
 use Tests\Unit\Api\Catalogue\HardwareLayouts;
 use Tests\Unit\Api\Catalogue\HardwareTypes;
 use Tests\Unit\Api\Catalogue\Hooks;
-use Tests\Unit\Api\Catalogue\Queues;
 use Tests\Unit\Api\Catalogue\RateLimitClasses;
 use Tests\Unit\Api\Catalogue\RefusalCodes;
 use Tests\Unit\Api\Catalogue\Scopes;
+use Tests\Unit\Api\Catalogue\Tasks;
 use Tests\Unit\Api\Catalogue\VisibilityClasses;
 
 /**
  * The facts the contract's catalogues give, `x-catalogues` (docs/design.md API-10), are the ones written
  * by hand in the tables under `Catalogue/`: which relationships hold only while a person is under 18, who
  * sees each visibility class, what each scope carries and whether it reaches another person's records, each
- * refusal code's status, what each rate limit class counts, each queue's starting role and what its items tell
+ * refusal code's status, what each rate limit class counts, each task list's starting role and what its items tell
  * of their person, each hook's area, what each type of hardware states, and the permissions each layout of a
  * screen needs. So a relationship let past a person's eighteenth birthday, a class shown to more people or a
  * key let to a key alone fails here by name, and is changed in its table in the same change, where a review
@@ -57,7 +57,7 @@ final class CatalogueTest extends TestCase
         'guardian' => ['onlyUnder18' => true],
         'child' => ['onlyUnder18' => true],
         'registrar' => ['onlyUnder18' => false],
-        'queueRole' => ['onlyUnder18' => false],
+        'taskListRole' => ['onlyUnder18' => false],
         'audience' => ['onlyUnder18' => false],
         'scopeSubject' => ['onlyUnder18' => false],
         'agreementManager' => ['onlyUnder18' => false],
@@ -117,9 +117,9 @@ final class CatalogueTest extends TestCase
         $this->assertFacts(RateLimitClasses::ROWS, $this->catalogue('rateLimitClasses'), static fn (array $entry): mixed => $entry['countedBy']);
     }
 
-    public function test_each_queue_starts_with_the_role_and_tells_what_its_table_gives_and_each_hook_is_in_its_tables_area(): void
+    public function test_each_task_list_starts_with_the_role_and_tells_what_its_table_gives_and_each_hook_is_in_its_tables_area(): void
     {
-        $this->assertFacts(Queues::ROWS, $this->catalogue('queues'), static fn (array $entry): array => [
+        $this->assertFacts(Tasks::ROWS, $this->catalogue('taskLists'), static fn (array $entry): array => [
             'startingRole' => $entry['startingRole'],
             'tells' => $entry['tells'] ?? null,
         ]);

@@ -97,7 +97,7 @@ final class WiringTest extends TestCase
         $this->assertCount(2, $api->callsTo('POST', '/api/v1/frontendSignIns/passwords'), 'A post the browser marks as from the same origin passes it.');
     }
 
-    public function test_the_frontend_has_no_database_queue_or_mail(): void
+    public function test_the_frontend_has_no_job_queue_or_mail(): void
     {
         $this->assertFalse($this->app->bound('db'));
         $this->assertFalse($this->app->bound('queue'));

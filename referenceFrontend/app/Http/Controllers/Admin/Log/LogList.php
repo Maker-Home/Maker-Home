@@ -19,7 +19,7 @@ use App\Support\Admin\Words;
  * written in, each sent as the moment it begins in the organization's time zone, from the first and before
  * the second; the level, a line of that level and above; the request; and the person who did it, all
  * shown from the start; and, under Add filter, one line by its own id, as a line's time links to it, and
- * the errors of one fingerprint, as the count of an item of the system faults queue links to them. It
+ * the errors of one fingerprint, as the count of a task of the system faults list links to them. It
  * has no search, no orders, no report and no stepping, since the operation takes no search or order and
  * the server has no report of it and no read of a line's neighbors, and it has no built-in views. The
  * contract names no permission on any of its filters. It asks the API for a page of the list with the

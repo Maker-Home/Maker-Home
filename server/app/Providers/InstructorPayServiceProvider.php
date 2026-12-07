@@ -10,15 +10,15 @@ use App\Contracts\EventGround\TimedClasses;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\Queues\QueueReader;
-use App\Enums\Catalogue\QueueKey;
+use App\Contracts\Tasks\TaskListReader;
+use App\Enums\Catalogue\TaskListKey;
 use App\Services\InstructorPay\EarningFactsListener;
 use App\Services\InstructorPay\EarningsAtSubmission;
 use App\Services\InstructorPay\InstructorEarningPathResolver;
 use App\Services\InstructorPay\InstructorEarningRecordAnswer;
 use App\Services\InstructorPay\InstructorEarningReferenceHolder;
 use App\Services\InstructorPay\InstructorPaymentPathResolver;
-use App\Services\InstructorPay\InstructorPayQueue;
+use App\Services\InstructorPay\InstructorPayTaskList;
 use App\Services\InstructorPay\PayArrangementTables;
 use App\Services\InstructorPay\PayAtSubmission;
 use App\Services\InstructorPay\PayShareReferenceHolder;
@@ -27,8 +27,8 @@ use App\Support\Api\PathRecords;
 use App\Support\Audit\ChangedRecordsListeners;
 use App\Support\EventGround\ClassEndings;
 use App\Support\People\PersonReferenceHolders;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -39,7 +39,7 @@ use Illuminate\Support\ServiceProvider;
  * It registers its holders of references to people for a merge, keeps what is in force for a class as
  * the registrations part submits its attendance and works out what each instructor earned then, works it
  * out again when a fact it is worked from changes, resolves `instructorEarningId` and
- * `instructorPaymentId`, and declares the treasurer's queue of instructor pay. Its paths name a course and
+ * `instructorPaymentId`, and declares the treasurer's task list of instructor pay. Its paths name a course and
  * a class, which the events part resolves.
  */
 final class InstructorPayServiceProvider extends ServiceProvider
@@ -58,7 +58,7 @@ final class InstructorPayServiceProvider extends ServiceProvider
     /**
      * Register the part's holders of references to people, what it keeps and works out as a class ends (the
      * arrangement kept first, the class times' stops next, the earnings last), its path parameter with its record's answer, its
-     * listener to changed records and the treasurer's queue.
+     * listener to changed records and the treasurer's task list.
      */
     public function boot(): void
     {
@@ -70,6 +70,6 @@ final class InstructorPayServiceProvider extends ServiceProvider
         $this->app->make(PathRecords::class)->registerAnswer(InstructorEarningRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(InstructorEarningRecordAnswer::class));
         $this->app->make(PathRecords::class)->register('instructorPaymentId', fn (): PathRecordResolver => $this->app->make(InstructorPaymentPathResolver::class));
         $this->app->make(ChangedRecordsListeners::class)->add(fn (): ChangedRecordsListener => $this->app->make(EarningFactsListener::class));
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::InstructorPay, 'Instructor pay', [QueueKey::InstructorPay->startingRole()], fn (): QueueReader => $this->app->make(InstructorPayQueue::class)));
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::InstructorPay, 'Instructor pay', [TaskListKey::InstructorPay->startingRole()], fn (): TaskListReader => $this->app->make(InstructorPayTaskList::class)));
     }
 }

@@ -10,8 +10,8 @@ use App\Contracts\NoShows\RegistrationBlocks;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\Queues\QueueReader;
-use App\Enums\Catalogue\QueueKey;
+use App\Contracts\Tasks\TaskListReader;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\People\PersonInclude;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
@@ -27,8 +27,8 @@ use App\Services\NoShows\NoShowAppealsTable;
 use App\Services\NoShows\NoShowLadder;
 use App\Services\NoShows\NoShowNotices;
 use App\Services\NoShows\NoShowReferenceHolder;
-use App\Services\NoShows\NoShowsQueue;
 use App\Services\NoShows\NoShowsTable;
+use App\Services\NoShows\NoShowsTaskList;
 use App\Services\NoShows\PersonNoShowsInclude;
 use App\Services\NoShows\RegistrationBlockNotices;
 use App\Services\NoShows\RegistrationBlockPathResolver;
@@ -40,14 +40,14 @@ use App\Support\Audit\PersonFieldRecords;
 use App\Support\NoShows\NoShowSettings;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
@@ -60,7 +60,7 @@ use Illuminate\Support\ServiceProvider;
  *
  * It fulfils the contracts of the no-shows and of the blocks that hold, declares and checks the policy's
  * settings, resolves the path parameters `registrationBlockId` and `noShowAppealId`, answers for the link
- * of a no-show, registers its holder of references to people for a merge and the person fields of a block's trail, declares the board's queue of no-shows to
+ * of a no-show, registers its holder of references to people for a merge and the person fields of a block's trail, declares the board's task list of no-shows to
  * confirm and its notices, and schedules the daily job that tells of each block that ran out
  * ({@see AnnounceRegistrationBlocksEnded}).
  */
@@ -79,7 +79,7 @@ final class NoShowsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's settings, path parameter, holder, queue, notices and job.
+     * Declare the part's settings, path parameter, holder, task list, notices and job.
      */
     public function boot(): void
     {
@@ -101,7 +101,7 @@ final class NoShowsServiceProvider extends ServiceProvider
         $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::NoShowAppeal, fn (string $id): bool => $this->app->make(NoShowAppealLinks::class)->stands($id));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(NoShowReferenceHolder::class));
         $this->app->make(PersonFieldRecords::class)->add(RegistrationBlock::class);
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::NoShows, 'No-shows to confirm', [QueueKey::NoShows->startingRole()], fn (): QueueReader => $this->app->make(NoShowsQueue::class)));
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::NoShows, 'No-shows to confirm', [TaskListKey::NoShows->startingRole()], fn (): TaskListReader => $this->app->make(NoShowsTaskList::class)));
 
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach ([...NoShowNotices::entries(), ...RegistrationBlockNotices::entries(), ...BlockedRegistrationNotices::entries(), ...NoShowAppealNotices::entries()] as $entry) {

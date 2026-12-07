@@ -5,7 +5,7 @@
     came. It asks how much, the day it went back, why, and the dispute, with none chosen. The payment's
     credit is given back first, then what it paid of its lines. It is a form's own page (<x-modal-page>),
     carrying $idempotencyKey and the currency; the API asks a recent reauthentication. Opened from an
-    item of the treasurer's queue ($fromItem, App\Http\Controllers\Admin\Money\Payments\RefundOfItem), it
+    item of the treasurer's list ($fromItem, App\Http\Controllers\Admin\Money\Payments\RefundOfItem), it
     holds the amount owed and carries the item's lines, so the amount comes off those lines alone. Where
     the address named the item's lines and the item no longer owes any of them ($itemGone), it is the plain
     form with a notice.

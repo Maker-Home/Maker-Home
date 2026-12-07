@@ -155,7 +155,7 @@ final class MessageAddressHooksTest extends PeopleOperationsTestCase
             [$exitCode, $output] = $this->runCommand('queue:work', ['--queue' => $this->hookQueue, '--once' => true, '--sleep' => 0, '--tries' => 1]);
             $this->assertSame(0, $exitCode, $output);
             $taken++;
-            $this->assertLessThan(50, $taken, 'The queue drains.');
+            $this->assertLessThan(50, $taken, 'The job queue drains.');
         }
         $this->assertSame(0, DB::table('failed_jobs')->where('queue', $this->hookQueue)->count(), 'No job failed.');
     }

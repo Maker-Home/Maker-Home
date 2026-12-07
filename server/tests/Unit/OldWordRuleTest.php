@@ -9,10 +9,10 @@ use Tests\Support\Standards\Finding;
 use Tests\Support\Standards\StandardsChecker;
 
 /**
- * The standards test's rule `oldWord` (Tests\Support\Standards\OldWordAllowlist): a line that holds the
- * old word for a plugin is found, wherever the framework's and the libraries' own names do not account
- * for it, and a planted use beside an allowed one is found as well. The samples are text in strings, never
- * files of the repository.
+ * The standards test's rule `oldWord` (Tests\Support\Standards\OldWordAllowlist): a line that holds an
+ * old word, the one for a plugin or queue, is found wherever the framework's, the libraries' and the job
+ * queue's own names do not account for it, and a planted use beside an allowed one is found as well. The
+ * samples are text in strings, never files of the repository.
  */
 final class OldWordRuleTest extends TestCase
 {
@@ -55,6 +55,39 @@ final class OldWordRuleTest extends TestCase
     public function test_a_bare_use_beside_an_allowed_one_is_still_found(): void
     {
         $this->assertSame(['oldWord'], $this->rules('// This service provider binds the provider registry.', 'server/app/Providers/SampleServiceProvider.php'));
+    }
+
+    public function test_a_planted_queue_is_found_in_a_controller_a_view_a_spec_and_the_contract(): void
+    {
+        $this->assertSame(['oldWord'], $this->rules('final readonly class ListQueueItems', 'server/app/Http/Controllers/Api/Sample/ListQueueItems.php'));
+        $this->assertSame(['oldWord'], $this->rules('<h1>Needs Attention queues</h1>', 'referenceFrontend/resources/views/admin/sample.blade.php'));
+        $this->assertSame(['oldWord'], $this->rules('    await expect(page).toHaveURL(/\\/admin\\/queues$/);', 'tests/e2e/admin/sample/sample.spec.js'));
+        $this->assertSame(['oldWord'], $this->rules('        "operationId": "listQueues",', 'api/openapi.json'));
+    }
+
+    public function test_the_job_queues_and_the_frameworks_names_for_a_queue_are_allowed(): void
+    {
+        foreach ([
+            'final class JobQueueItem',
+            "        \$exit = \$this->runCommand('queue:work', ['--once' => true]);",
+            'final class RunImport implements ShouldQueue',
+            '    command: ["php", "artisan", "queue:work", "--queue=long"]',
+            '        $this->bus->dispatch((new FanOutHook($id))->onQueue($this->queue->name));',
+            '// The queue the hooks part pushes its jobs onto.',
+        ] as $line) {
+            $this->assertSame([], $this->rules($line, 'server/app/Sample.php'), $line);
+        }
+    }
+
+    public function test_in_the_task_lists_own_folders_nothing_allows_queue(): void
+    {
+        $this->assertSame(['oldWord'], $this->rules('        private TaskLists $queue,', 'server/app/Services/Tasks/Sample.php'));
+        $this->assertSame([], $this->rules('        private TaskLists $queue,', 'server/app/Services/Payments/Sample.php'));
+    }
+
+    public function test_a_bare_queue_beside_an_allowed_one_is_still_found(): void
+    {
+        $this->assertSame(['oldWord'], $this->rules("        return JobQueueItem::of(\$item, 'queue item');", 'server/app/Sample.php'));
     }
 
     public function test_migrations_lock_files_documents_and_the_sweeps_own_record_are_not_read(): void

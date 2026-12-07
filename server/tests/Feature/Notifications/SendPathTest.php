@@ -64,7 +64,7 @@ final class SendPathTest extends NotificationsTestCase
         $this->assertSame([], $this->outbox->to($account), 'Nothing went twice.');
     }
 
-    public function test_a_transport_unavailable_until_the_queues_tries_are_spent_falls_back_to_the_next_channel(): void
+    public function test_a_transport_unavailable_until_the_job_queues_tries_are_spent_falls_back_to_the_next_channel(): void
     {
         $this->transport();
         $chat = $this->transport(['carriesChat']);

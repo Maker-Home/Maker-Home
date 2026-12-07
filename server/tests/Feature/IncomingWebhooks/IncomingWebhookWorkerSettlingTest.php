@@ -70,13 +70,13 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
         $this->sendCall($plugin->id, (string) json_encode(['record' => 'pushed', 'id' => 'p', 'unsigned' => true]))->assertStatus(204);
         DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->delete();
         $failing = $this->createStub(Dispatcher::class);
-        $failing->method('dispatch')->willThrowException(new \RuntimeException('The queue could not take the job.'));
+        $failing->method('dispatch')->willThrowException(new \RuntimeException('The job queue could not take the job.'));
 
         try {
             $this->asJob(fn (): ?int => $this->app->make(IncomingWebhookWorker::class, ['jobs' => $failing])->work($plugin->id->value, $this->recordKey('pushed'), 0.0, 'the-first-run'));
             $this->fail('The push that fails fails the job.');
         } catch (\RuntimeException $thrown) {
-            $this->assertSame('The queue could not take the job.', $thrown->getMessage());
+            $this->assertSame('The job queue could not take the job.', $thrown->getMessage());
         }
         $this->assertSame([0, null], [(int) $this->rows($plugin)[0]->ask_tries, $this->rows($plugin)[0]->asked_at], 'The try is not counted without the job that asks again, so the call is still due.');
         $this->asJob(fn (): ?int => $this->app->make(IncomingWebhookWorker::class)->work($plugin->id->value, $this->recordKey('pushed'), 0.0, 'the-run-tried-again'));

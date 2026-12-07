@@ -68,7 +68,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page, 403);
         self::assertMenuDisables($page, 'Roles');
         $page->assertSee('You may not see the roles.')->assertDontSee('A developer\'s message the page never shows.');
-        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/taskLists', 200, A::list([]));
         self::assertMenuDisables($this->get('/admin')->assertOk(), 'Roles');
     }
 

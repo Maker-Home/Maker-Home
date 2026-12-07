@@ -27,10 +27,10 @@ use Illuminate\Http\Request;
  * marked on its field and nothing is sent. The API asks a recent reauthentication, so the dialog may be
  * drawn over the form's page.
  *
- * Opened from an item of the treasurer's queue for a refund of a canceled event that was not made, it
+ * Opened from a task of the treasurer's list for a refund of a canceled event that was not made, it
  * sends the amount as the item's lines alone ({@see RefundOfItem}), so it never comes off a live
- * registration's line of the same payment. Saved there, the browser goes back to the queue, as the
- * request's Referer from this frontend says ({@see RefererPage}), so the modal closes and the queue's items
+ * registration's line of the same payment. Saved there, the browser goes back to the list, as the
+ * request's Referer from this frontend says ({@see RefererPage}), so the modal closes and the list's tasks
  * are drawn again in place (public/assets/parts.js); from anywhere else it goes back to the payment's page,
  * where it was opened from kept as the press carries it ({@see OpenedFrom::keptOrSent()}), so its way back
  * and its stepping stand.
@@ -88,9 +88,9 @@ final readonly class RecordOutsideRefund
             return $this->outcome->refused($request, $recorded, 'recordOutsideRefund', ShowOutsideRefundForm::FORM, $backTo, ['paymentId' => $paymentId]);
         }
 
-        // Back to the queue, or to the payment's page as it was opened, its way back and its stepping kept.
+        // Back to the list, or to the payment's page as it was opened, its way back and its stepping kept.
         $page = $this->urls->route('admin.payments.show', ['paymentId' => $paymentId, ...OpenedFrom::keptOrSent($request)]);
 
-        return $this->outcome->done($request, RefererPage::at($request, RefundOfItem::queue($this->urls)) ?? $page, 'Refund recorded');
+        return $this->outcome->done($request, RefererPage::at($request, RefundOfItem::taskList($this->urls)) ?? $page, 'Refund recorded');
     }
 }

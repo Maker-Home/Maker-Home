@@ -9,10 +9,10 @@ use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\ClassDemand\ClassDemand;
-use App\Services\ClassDemand\ClassDemandQueue;
+use App\Services\ClassDemand\ClassDemandTaskList;
 use App\Services\Events\EventBook;
 use App\Support\ClassDemand\ClassDemandSettings;
-use App\Support\Queues\QueueFact;
+use App\Support\Tasks\TaskFact;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -56,16 +56,16 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
         $this->callOperationFromRead('POST', '/api/v1/people/'.$both->public_id.'/classRequests', ['courseId' => $course->public_id], [...$bothAs, 'Idempotency-Key' => 'ask-'.$this->unknownId()->value])->assertStatus(201);
         $this->asked($course);
 
-        $queue = $this->app->make(ClassDemandQueue::class);
+        $taskList = $this->app->make(ClassDemandTaskList::class);
 
         $demand = $this->demandOf($course);
         $this->assertSame([2, 0, 2, false], [$demand['requestCount'], $demand['expiringCount'], $demand['total'], $demand['needsTeacher']], 'While the setting is off, only the two who asked want it.');
-        $this->assertNull($queue->find($course->publicId()), 'Two are below the threshold of three.');
+        $this->assertNull($taskList->find($course->publicId()), 'Two are below the threshold of three.');
         $this->settings->set(ClassDemandSettings::COUNTS_EXPIRING, true);
         $demand = $this->demandOf($course);
 
         $this->assertSame([2, 3, 4, true], [$demand['requestCount'], $demand['expiringCount'], $demand['total'], $demand['needsTeacher']], 'Two asked; the holder who also asked, one due and one expired are expiring; four people want it.');
-        $this->assertInstanceOf(QueueFact::class, $queue->find($course->publicId()));
+        $this->assertInstanceOf(TaskFact::class, $taskList->find($course->publicId()));
         $this->classIn($course, 48);
         $demand = $this->demandOf($course);
         $this->assertSame([0, $demand['requestCount']], [$demand['expiringCount'], $demand['total']], 'While a class is coming, the holders are not counted.');

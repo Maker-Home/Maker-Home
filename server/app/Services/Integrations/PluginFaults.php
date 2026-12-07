@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
  *
  * A fault is kept even when the operation or the job it happened in rolls back, through
  * {@see RollbackProofWrites}. Each one is also logged at error, which raises the alert and reaches the
- * system faults queue (LOG-5) once, as the fault, since the line names it ({@see LOGGED_FAULT_ID}), with
+ * system faults list (LOG-5) once, as the fault, since the line names it ({@see LOGGED_FAULT_ID}), with
  * the plugin's name, the action, the type and the summary, and never anything the call carried. The
  * action, what the plugin was asked to do, is a name of code and is kept in a field of its own; the
  * summary holds the words alone (D204). Faults are purged by age, a setting; the recent ones are those
@@ -43,7 +43,7 @@ final readonly class PluginFaults
     public const int RECENT_HOURS = 24;
 
     /**
-     * The field of the error line that names the fault it is the line of, so the system faults queue
+     * The field of the error line that names the fault it is the line of, so the system faults list
      * shows a fault once, as the fault, and not again as the error it logged.
      */
     public const string LOGGED_FAULT_ID = 'pluginFaultId';

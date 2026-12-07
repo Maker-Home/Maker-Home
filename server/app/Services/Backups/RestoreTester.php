@@ -66,7 +66,7 @@ use Psr\Log\LoggerInterface;
  * test first drops whatever a killed test left under it; it is made only when the database host has room
  * for a copy of the live database above the disk guard's margin, and is dropped again whatever happens,
  * and so are the files taken back into the temporary folder. Each test is a row of `backup_runs`; one that
- * fails is also logged at error, which reaches the system faults queue.
+ * fails is also logged at error, which reaches the system faults list.
  */
 final readonly class RestoreTester
 {
@@ -440,7 +440,7 @@ final readonly class RestoreTester
 
     /**
      * Record the test, and report it when it failed: logged first, so a fault of the database itself
-     * still reaches the system faults queue; a row that cannot then be written is logged too.
+     * still reaches the system faults list; a row that cannot then be written is logged too.
      *
      * @param  string  $batch  The test.
      * @param  \DateTimeImmutable  $startedAt  When it started.

@@ -2,7 +2,7 @@
 
 /*
  * The operations of the rateLimits tag (docs/design.md SEC-7, SEC-28, SEC-29): what is being limited,
- * and an item of the security events queue. Loaded under /api/v1 in the api group.
+ * and a task of the security events list. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);

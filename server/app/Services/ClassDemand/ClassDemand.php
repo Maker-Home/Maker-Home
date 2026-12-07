@@ -23,7 +23,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * The one place where the demand for a course is worked out (docs/design.md EVT-18, EVT-20, REP-10,
- * CERT-8, P6): written once as SQL, so a page of courses, the list's filters and the queue all ask the
+ * CERT-8, P6): written once as SQL, so a page of courses, the list's filters and the task list all ask the
  * same rule, and nothing of it is stored.
  *
  * A coming class is the one {@see ClassRequestReader::comingClasses()} gives a course's next class by.

@@ -68,8 +68,8 @@
         [$head] = explode(':', $cause, 2);
 
         return match (true) {
-            $head === 'scheduledJob' => 'By a scheduled task',
-            $head === 'queuedJob' => 'By a background task',
+            $head === 'scheduledJob' => 'By a scheduled job',
+            $head === 'queuedJob' => 'By a background job',
             $head === 'importRun' => 'By an import run',
             $head === 'deferredSteps' => 'By a database update',
             $head === 'install' => 'Set up when the system was installed',
@@ -79,7 +79,7 @@
             $cause === 'frontendSignIn' => 'While signing in on this site',
             $cause === 'checkoutDeclines' => 'Too many declined payments on the public pages',
             $cause === 'sampleData' => 'Sample data',
-            str_contains($cause, '.') => 'Scheduled task: '.mb_strtolower(implode(' ', array_map(Words::of(...), explode('.', $cause)))),
+            str_contains($cause, '.') => 'Scheduled job: '.mb_strtolower(implode(' ', array_map(Words::of(...), explode('.', $cause)))),
             default => $words($cause),
         };
     };
@@ -152,11 +152,21 @@
         'untiedChatAccount' => 'Unlinked chat account',
         'doNotSendAddress' => 'Address we must not send to',
         'textConsent' => 'Consent to text messages',
-        'queueRole' => 'Role that sees a needs-attention list',
-        'queueSharedPlace' => 'Chat channel of a needs-attention list',
-        'queueItemNote' => 'Note on a needs-attention item',
-        'queueItemTake' => 'Needs-attention item taken by an admin',
-        'scheduledJob' => 'Scheduled task',
+        'taskList' => 'Task list',
+        'taskListRole' => 'Role that sees a task list',
+        'taskListSharedPlace' => 'Chat channel of a task list',
+        'taskNote' => 'Note on a task',
+        'taskAssignment' => 'Assignee of a task',
+        'taskResolution' => 'Resolution of a task',
+        // Entries written before the task lists had their name keep the names they were written with.
+        'queue' => 'Task list',
+        'queueRole' => 'Role that sees a task list',
+        'queueSharedPlace' => 'Chat channel of a task list',
+        'queueItemNote' => 'Note on a task',
+        'queueItemTake' => 'Task taken by an admin',
+        'queueItemAssignment' => 'Assignee of a task',
+        'queueItemResolution' => 'Resolution of a task',
+        'scheduledJob' => 'Scheduled job',
         'blockedAddress' => 'Blocked IP address',
         'reportSchedule' => 'Scheduled report',
         'pageFile' => 'File on a page',

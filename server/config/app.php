@@ -66,8 +66,8 @@
  * kept by address (wrong passwords, emailed links) starts again and every browser is a stranger to the
  * addresses it signed in with;
  * and at step 4, the browser sessions of the sign-in pages, which Laravel's key protects, and every
- * cursor of a list handed out before step 2. A queue's item about a stored log line or a security event
- * is named by an id stored with the line or the count, so its takes and notes stay with it. A passkey
+ * cursor of a list handed out before step 2. A task about a stored log line or a security event
+ * is named by an id stored with the line or the count, so its assignment and notes stay with it. A passkey
  * made after the replacement carries a handle made under the new key, and every passkey still verifies.
  * Access tokens are signed by the token pair, not the master key, and go on until they run out.
  *

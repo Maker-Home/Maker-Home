@@ -21,8 +21,8 @@ use Illuminate\Http\Request;
  * payment. The API asks a recent reauthentication, whose dialog names the amount and the person, so the
  * first answer may draw it over the order's page, and its one answer sends the press again. A
  * confirmation never given moves nothing. Back on the order's page, which says where the refund stands;
- * pressed on the order's page opened from the treasurer's queue, as the request's Referer says, back on
- * the queue, whose items are drawn again ({@see RefundOfItem::backToQueue()}). A refusal is drawn on the
+ * pressed on the order's page opened from the treasurer's list, as the request's Referer says, back on
+ * the list, whose items are drawn again ({@see RefundOfItem::backToTaskList()}). A refusal is drawn on the
  * order's page as it was opened.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
@@ -50,7 +50,7 @@ final readonly class ConfirmRefundOrder
      */
     public function __invoke(Request $request, string $refundOrderId): RedirectResponse
     {
-        $fromQueue = RefundOfItem::backToQueue($request, $this->urls, $refundOrderId);
+        $fromTaskList = RefundOfItem::backToTaskList($request, $this->urls, $refundOrderId);
         // Back to the page as it was opened, its way back and its stepping kept.
         $backTo = $this->urls->route('admin.refundOrders.show', ['refundOrderId' => $refundOrderId, ...OpenedFrom::keptOrSent($request)]);
         if ($this->access->knownNotPermitted('confirmRefundOrder')) {
@@ -65,8 +65,8 @@ final readonly class ConfirmRefundOrder
             return $this->outcome->refused($request, $confirmed, 'confirmRefundOrder', ShowRefundOrder::CONFIRM_FORM, $backTo, ['refundOrderId' => $refundOrderId]);
         }
 
-        if ($fromQueue) {
-            return $this->outcome->done($request, RefundOfItem::queue($this->urls), 'Refund confirmed');
+        if ($fromTaskList) {
+            return $this->outcome->done($request, RefundOfItem::taskList($this->urls), 'Refund confirmed');
         }
 
         return $this->outcome->done($request, $backTo, 'Refund confirmed');

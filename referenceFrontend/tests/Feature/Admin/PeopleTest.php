@@ -293,7 +293,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_the_list_is_not_offered_to_a_person_who_may_not_list_people_and_the_api_refuses_it(): void
     {
-        $this->holding(PermissionKey::SystemQueueItemMineEdit, PermissionKey::SystemQueueItemMineResolve, PermissionKey::SystemQueueItemMineView);
+        $this->holding(PermissionKey::SystemTaskMineEdit, PermissionKey::SystemTaskMineResolve, PermissionKey::SystemTaskMineView);
         $this->api->answer('GET', self::PEOPLE, 403, self::refusal('permissionMissing', 'You may not list people.'));
 
         $response = $this->get('/admin/people')->assertForbidden();

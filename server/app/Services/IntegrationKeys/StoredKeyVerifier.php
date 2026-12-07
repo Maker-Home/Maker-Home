@@ -42,7 +42,7 @@ use Psr\Log\LoggerInterface;
  * Such a key that has outlived its maker, who is gone, suspended or no longer holds every permission it
  * was given, goes on working, so that nobody is locked out of signing in, and is reported once for each
  * spell of outliving its maker: one security event naming the key and its maker, which reaches the
- * security events queue, and one alert about the key. The claim to report is taken under a lock on the
+ * security events list, and one alert about the key. The claim to report is taken under a lock on the
  * key, so two calls at once report once. Once the key no longer outlives its maker, because the maker's
  * holding was given again or another admin replaced the key and so became its maker, the claim is
  * forgotten, and the next spell is reported again; a new maker is a claim of its own. The answer is a new

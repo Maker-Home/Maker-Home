@@ -18,12 +18,12 @@ use Tests\Support\InPlace;
  * Class demand on the admin's side (docs/design.md EVT-17, EVT-18, EVT-20, EVT-41, REP-10, QUE-3), with
  * the client faked: each tab and the people interested in a course drawn with their rows and empty; a
  * course's row leading to its people, its offers and Schedule a class; the Demand tab on the list's bar (ADM-1): its
- * declaration, its two filters shown from the start and asked of the API, a queue's link drawing its
+ * declaration, its two filters shown from the start and asked of the API, a task list's link drawing its
  * pill, the mend after the tab and role checks, and a refusal above the rows;
  * Close, Set course, Accept for a class and for a course with a double booking's second press, Decline,
  * and Accept and Decline of an instructor application, each as the call it sends; a refusal kept on its
  * form; each control drawn disabled for a person without its permission, the menu's entry among them;
- * the items of the four queues with their words and where they lead; and the Demand card of a course's
+ * the items of the four task lists with their words and where they lead; and the Demand card of a course's
  * page.
  */
 final class ClassDemandScreensTest extends EventsScreenTestCase
@@ -149,17 +149,17 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * A queue's item.
+     * A task list's item.
      *
-     * @param  string  $queue  Its queue.
+     * @param  string  $taskList  Its task list.
      * @param  string  $type  The type of its record.
      * @param  string  $id  The record's id, which is the item's too.
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
      */
-    private static function item(string $queue, string $type, string $id, array $fields = []): array
+    private static function item(string $taskList, string $type, string $id, array $fields = []): array
     {
-        return ['id' => $id, 'etag' => '"ree92976912a7a644cb84eccb07b391d5"', 'queueKey' => $queue, 'record' => ['type' => $type, 'id' => $id, 'etag' => '"ree92976912a7a644cb84eccb07b391d5"'], 'person' => null, 'since' => self::at('-1 day'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null,
+        return ['id' => $id, 'etag' => '"ree92976912a7a644cb84eccb07b391d5"', 'taskListKey' => $taskList, 'record' => ['type' => $type, 'id' => $id, 'etag' => '"ree92976912a7a644cb84eccb07b391d5"'], 'person' => null, 'since' => self::at('-1 day'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null,
             'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null, ...$fields];
     }
 
@@ -276,7 +276,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->assertLessThan(strpos($html, 'data-testid="listBar"'), strpos($html, 'aria-label="Class demand"'), 'The head and its tabs stand over the bar.');
     }
 
-    public function test_each_filter_of_the_demand_tab_is_asked_of_the_api_and_a_queues_link_draws_its_pill(): void
+    public function test_each_filter_of_the_demand_tab_is_asked_of_the_api_and_a_task_lists_link_draws_its_pill(): void
     {
         $this->holding(...self::EVERY);
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([], 'nextCourses'));
@@ -594,20 +594,20 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     public function test_the_menu_entry_opens_on_the_applications_tab_for_a_person_who_may_view_applications_alone(): void
     {
         $this->holding(PermissionKey::EventsInstructorApplicationView, PermissionKey::EventsInstructorApplicationMineView);
-        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/taskLists', 200, A::list([]));
 
         $this->get('/admin')->assertOk()->assertSee('href="http://localhost/admin/classDemand"', false);
         $this->get('/admin/classDemand')->assertRedirect('http://localhost/admin/classDemand/applications');
     }
 
-    public function test_an_item_of_the_queue_of_instructor_applications_names_its_course_and_leads_to_its_row(): void
+    public function test_an_item_of_the_task_list_of_instructor_applications_names_its_course_and_leads_to_its_row(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('GET', '/api/v1/queues/instructorApplications/items', 200, A::list([
+        $this->api->answer('GET', '/api/v1/taskLists/instructorApplications/tasks', 200, A::list([
             self::item('instructorApplications', 'instructorApplication', self::APPLICATION, ['person' => A::personSummary('applicant', 'Sample Applicant'), 'instructorApplication' => ['courseName' => 'Sample course']]),
         ]));
 
-        $this->get('/admin/queues/instructorApplications')->assertOk()->assertSeeInOrder(['Instructor applications', 'Sample Applicant',
+        $this->get('/admin/taskLists/instructorApplications')->assertOk()->assertSeeInOrder(['Instructor applications', 'Sample Applicant',
             'data-testid="itemRegistration">Instructor application: Sample course</span>',
             'href="http://localhost/admin/classDemand/applications#application-'.self::APPLICATION.'" data-testid="itemLeadsTo">The application</a>'], false);
     }
@@ -870,7 +870,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     public function test_the_menu_entry_is_drawn_disabled_for_a_person_who_may_open_no_tab(): void
     {
         $this->holding(PermissionKey::EventsEventView);
-        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/taskLists', 200, A::list([]));
 
         $page = $this->get('/admin')->assertOk();
 
@@ -879,12 +879,12 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->get('/admin/classDemand')->assertForbidden();
     }
 
-    public function test_the_items_of_the_three_queues_name_their_course_or_class_and_lead_to_it(): void
+    public function test_the_items_of_the_three_task_lists_name_their_course_or_class_and_lead_to_it(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('GET', '/api/v1/queues/classDemand/items', 200, A::list([self::item('classDemand', 'course', self::COURSE)]));
-        $this->api->answer('GET', '/api/v1/queues/needsTeacher/items', 200, A::list([self::item('needsTeacher', 'course', self::COURSE), self::item('needsTeacher', 'event', self::EVENT)]));
-        $this->api->answer('GET', '/api/v1/queues/teachingOffers/items', 200, A::list([
+        $this->api->answer('GET', '/api/v1/taskLists/classDemand/tasks', 200, A::list([self::item('classDemand', 'course', self::COURSE)]));
+        $this->api->answer('GET', '/api/v1/taskLists/needsTeacher/tasks', 200, A::list([self::item('needsTeacher', 'course', self::COURSE), self::item('needsTeacher', 'event', self::EVENT)]));
+        $this->api->answer('GET', '/api/v1/taskLists/teachingOffers/tasks', 200, A::list([
             self::item('teachingOffers', 'teachingOffer', self::COURSE_OFFER, ['person' => A::personSummary('teacher', 'Sample Teacher'), 'teachingOffer' => ['courseName' => 'Sample course', 'eventId' => null, 'eventStartsAt' => null, 'startCount' => 2]]),
             self::item('teachingOffers', 'teachingOffer', self::CLASS_OFFER, ['person' => A::personSummary('teacher', 'Sample Teacher'), 'teachingOffer' => ['courseName' => 'Sample course', 'eventId' => self::EVENT, 'eventStartsAt' => self::at('+2 days'), 'startCount' => null]]),
         ]));
@@ -892,28 +892,28 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::calendarEvent());
         $day = (new \DateTimeImmutable(self::at('+2 days')))->format('l, F j');
 
-        $this->get('/admin/queues/classDemand')->assertOk()->assertSeeInOrder(['Courses not meeting demand',
+        $this->get('/admin/taskLists/classDemand')->assertOk()->assertSeeInOrder(['Courses not meeting demand',
             'href="http://localhost/admin/classDemand?notMeetingDemand=yes" data-testid="itemLeadsTo">A course not meeting demand</a>', 'data-testid="itemRegistration">Sample course</span>'], false);
-        $this->get('/admin/queues/needsTeacher')->assertOk()->assertSeeInOrder([
+        $this->get('/admin/taskLists/needsTeacher')->assertOk()->assertSeeInOrder([
             'href="http://localhost/admin/classDemand?needsTeacher=yes" data-testid="itemLeadsTo">A course that needs a teacher</a>', 'data-testid="itemRegistration">Sample course</span>',
             'href="http://localhost/admin/events/'.self::EVENT.'" data-testid="itemLeadsTo">A class that needs a teacher</a>',
             'data-testid="itemRegistration">Safety class one, '.$day.'.</span>'], false);
-        $this->get('/admin/queues/teachingOffers')->assertOk()->assertSeeInOrder(['Offers to teach', 'Sample Teacher',
+        $this->get('/admin/taskLists/teachingOffers')->assertOk()->assertSeeInOrder(['Offers to teach', 'Sample Teacher',
             'data-testid="itemRegistration">Offer to teach: Sample course</span>', 'href="http://localhost/admin/classDemand/offers#offer-'.self::COURSE_OFFER.'" data-testid="itemLeadsTo">The offer</a>',
             'data-testid="itemRegistration">Offer to teach: Safety class one, '.$day.'</span>', 'href="http://localhost/admin/classDemand/offers#offer-'.self::CLASS_OFFER.'" data-testid="itemLeadsTo">The offer</a>'], false);
     }
 
-    public function test_the_home_names_each_queue_of_class_demand(): void
+    public function test_the_home_names_each_task_list_of_class_demand(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('GET', '/api/v1/queues', 200, A::list([
+        $this->api->answer('GET', '/api/v1/taskLists', 200, A::list([
             ['key' => 'classDemand', 'etag' => '"r655299800b717a997bfc807a385226c0"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false], ['key' => 'needsTeacher', 'etag' => '"rbc9344361fc476149a449f2a8e52b1ce"', 'count' => 1, 'oldestSince' => null, 'resolvable' => false], ['key' => 'teachingOffers', 'etag' => '"r4a3b301d43049cee51b2393f63391768"', 'count' => 3, 'oldestSince' => null, 'resolvable' => false],
         ]));
 
         $page = $this->get('/admin')->assertOk();
 
         $page->assertSeeTextInOrder(['Courses not meeting demand', 'Needs a teacher', 'Offers to teach']);
-        $page->assertSee('href="http://localhost/admin/queues/teachingOffers"', false);
+        $page->assertSee('href="http://localhost/admin/taskLists/teachingOffers"', false);
     }
 
     public function test_a_courses_page_shows_its_demand_and_its_interested_fact_leads_to_its_people(): void

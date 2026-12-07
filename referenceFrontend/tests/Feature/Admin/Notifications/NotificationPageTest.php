@@ -80,7 +80,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $this->holding(...self::ADMIN);
         $this->api->always('GET', self::PATH, 200, self::notification());
 
-        $this->from('http://localhost/admin/queues')->get('/admin/notifications/'.self::KEY)->assertRedirect(self::PAGE.'?from=%2Fadmin%2Fqueues');
+        $this->from('http://localhost/admin/taskLists')->get('/admin/notifications/'.self::KEY)->assertRedirect(self::PAGE.'?from=%2Fadmin%2FtaskLists');
         $foreign = InPlace::part((string) $this->get('/admin/notifications/'.self::KEY.'?from=https%3A%2F%2Felsewhere.example.org%2F')->assertOk()->getContent(), ShowNotification::HEAD);
 
         $this->assertStringContainsString('href="http://localhost/admin/notifications" title="Back to Notifications"', $foreign);

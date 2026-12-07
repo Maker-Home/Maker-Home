@@ -7,7 +7,7 @@ namespace App\Services\Items;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Items\RecurringItemState;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
@@ -45,8 +45,8 @@ use App\Support\System\SystemSettings;
  * one holding are found ({@see RecurringItemMessages}).
  *
  * Admins are told at expiry by a notice to a role (NTF-5): the hook `recurringItem.expired` tells every holder of
- * the starting role that works the queue of expired items, found by the key it keeps (R108), with the
- * holder's name and the holding, its item and its unit; the item then waits in that queue until the
+ * the starting role that works the task list of expired items, found by the key it keeps (R108), with the
+ * holder's name and the holding, its item and its unit; the item then waits in that task list until the
  * unit is found empty or the holding is paid for.
  */
 final readonly class RecurringItemNotices
@@ -74,7 +74,7 @@ final readonly class RecurringItemNotices
     /** A unit to be cleared by a day, to its holder: the notice and the sequence that sends it. */
     public const string UNIT_TO_CLEAR = 'item.unitToClear';
 
-    /** A holding that expired, to the role that works the queue of expired items. */
+    /** A holding that expired, to the role that works the task list of expired items. */
     public const string EXPIRED_FOR_ADMINS = 'item.expiredForAdmins';
 
     /** The name of the value that says how a holding is stopped. */
@@ -205,7 +205,7 @@ final readonly class RecurringItemNotices
     }
 
     /**
-     * The notice to the role that works the queue of expired items, caused by the hook `recurringItem.expired`.
+     * The notice to the role that works the task list of expired items, caused by the hook `recurringItem.expired`.
      *
      * @throws \LogicException When that role is no starting role with a key.
      */
@@ -225,7 +225,7 @@ final readonly class RecurringItemNotices
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Sample service, by the year, unit T-12 (h4Tq9ZsLw2RxK7nVb5McJp)'],
-            startingRoleKeys: [StartingRoles::keyOf(QueueKey::ExpiredItems->startingRole()) ?? throw new \LogicException('The role that works the queue of expired services is a starting role with a key.')],
+            startingRoleKeys: [StartingRoles::keyOf(TaskListKey::ExpiredItems->startingRole()) ?? throw new \LogicException('The role that works the list of expired items is a starting role with a key.')],
             namesRecord: 'recurringItemId',
             // A donation that expires holds no unit to find empty.
             onlyWhen: ['donation' => false],

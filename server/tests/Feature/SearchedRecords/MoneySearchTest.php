@@ -164,7 +164,7 @@ final class MoneySearchTest extends SearchedRecordsTestCase
         $this->assertNotSame([], $this->linesOf(SearchGroup::Payments, $otherPaid->reference, $admin), 'And a payment.');
     }
 
-    public function test_a_write_through_the_api_then_a_drained_queue_leaves_the_document_a_rebuild_would(): void
+    public function test_a_write_through_the_api_then_a_drained_job_queue_leaves_the_document_a_rebuild_would(): void
     {
         [, $admin] = $this->signedIn([...self::MONEY, Permission::MoneyPaymentCreate]);
         $payer = $this->people->person();

@@ -153,7 +153,7 @@ final readonly class UpdateCommand
     private const string UNFINISHED_LINE = '/^(\S+ \S+) UTC left ([0-9a-f]{40,64}), (after a backup made|before its backup,) for (\S+)((?:, with the connector stopped)?); unfinished$/';
 
     /** What the run says a stop does to a job still running at the end of its grace period. */
-    private const string JOBS_IN_FLIGHT = 'A job a worker is still running 90 seconds after the stop is ended: it is tried again once the queue\'s retry wait has passed, and an import run, which is tried once, is failed. A scheduled run still going after 75 seconds is ended too.';
+    private const string JOBS_IN_FLIGHT = 'A job a worker is still running 90 seconds after the stop is ended: it is tried again once the job queue\'s retry wait has passed, and an import run, which is tried once, is failed. A scheduled run still going after 75 seconds is ended too.';
 
     /**
      * @param  Workplace  $workplace  Where the server's PHP runs.

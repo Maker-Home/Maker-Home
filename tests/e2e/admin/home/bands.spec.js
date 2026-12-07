@@ -13,7 +13,7 @@ const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 test.describe('on a phone', () => {
     test.use({ viewport: { width: 360, height: 740 } });
 
-    test('the three bands stand in their order, a card leads to its queue, and the numbers say what they mean', async ({ page, request }) => {
+    test('the three bands stand in their order, a card leads to its task list, and the numbers say what they mean', async ({ page, request }) => {
         await runFixture(request, 'adminScreens', 'minorWithoutGuardian', { name: ownWord('Young') });
         await signInAsAdmin(page, request, AS_ADMIN);
         await openPage(page, '/admin');
@@ -37,6 +37,6 @@ test.describe('on a phone', () => {
         await expect(numbers.getByTestId('numberDefinitions').getByText('Members in good standing', { exact: true })).toBeVisible();
 
         await needs.getByTestId('need-guardianMissing').getByRole('link').click();
-        await expect(page).toHaveURL(/\/admin\/queues\/guardianMissing$/);
+        await expect(page).toHaveURL(/\/admin\/taskLists\/guardianMissing$/);
     });
 });

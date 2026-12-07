@@ -20,9 +20,9 @@ use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
 use App\Enums\WorkingTable;
-use App\Models\Queues\QueueItemAssignment;
-use App\Models\Queues\QueueItemNote;
 use App\Models\Settings\Setting;
+use App\Models\Tasks\TaskAssignment;
+use App\Models\Tasks\TaskNote;
 use App\Services\Audit\WorkingStore;
 use App\Support\Audit\Actor;
 use Illuminate\Database\Migrations\Migration;
@@ -68,7 +68,7 @@ return new class extends Migration
             if ($ids === []) {
                 return;
             }
-            foreach ([new QueueItemAssignment, new QueueItemNote] as $model) {
+            foreach ([new TaskAssignment, new TaskNote] as $model) {
                 foreach ($model->newQuery()->where('queue_key', self::QUEUE)->where('record_type', self::RECORD_TYPE)->whereIn('record_reference', $ids)->orderBy('id')->get() as $record) {
                     $record->delete();
                 }
@@ -76,8 +76,8 @@ return new class extends Migration
         });
 
         foreach ($ids as $id) {
-            $store->write(WorkingTable::QueueItemsCounted, static fn (Builder $counted): int => $counted->where('queue_key', self::QUEUE)
-                ->whereRaw('starts_with(item_origin, ?)', ['queueItem.'.self::QUEUE.'.'.self::RECORD_TYPE.'.'.$id.'.'])->delete());
+            DB::table('queue_items_counted')->where('queue_key', self::QUEUE)
+                ->whereRaw('starts_with(item_origin, ?)', ['queueItem.'.self::QUEUE.'.'.self::RECORD_TYPE.'.'.$id.'.'])->delete();
         }
         $store->write(WorkingTable::SecurityEvents, static fn (Builder $events): int => $events->where('type', self::EVENT_TYPE)->delete());
     }

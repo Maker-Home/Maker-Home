@@ -36,7 +36,7 @@ final class StoredFilesArchiveRoomTest extends BackupsTestCase
         $this->assertSame([BackupType::AuditTrail->value => 'succeeded', BackupType::Database->value => 'succeeded', BackupType::StoredFiles->value => 'failed'], self::sorted($rows));
         $detail = (string) DB::table('backup_runs')->where('batch', $backup->batch)->where('contents', BackupType::StoredFiles->value)->value('detail');
         $this->assertStringStartsWith('No archive of the stored files was written: it needs ', $detail);
-        $this->assertTrue($this->log->has('error', 'The stored files of a backup were not backed up'), 'Logged at error, so it reaches the system faults queue.');
+        $this->assertTrue($this->log->has('error', 'The stored files of a backup were not backed up'), 'Logged at error, so it reaches the system faults list.');
         $this->assertSame([], glob($this->destination.'/storedFiles-*') ?: [], 'Nothing of the files is sent.');
     }
 

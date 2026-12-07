@@ -137,7 +137,7 @@ final class RecordPagesTest extends TestCase
         'admin/pages/{movedRest?}' => 'An address that moved: it draws no view.',
         'admin/people/{personId}/merges/{mergedPersonId}' => 'A merge: a step of a flow.',
         'admin/plugins/{pluginId}/runs/{importRunId}/links/{personId}' => 'The confirming of an import\'s link: a step of a flow.',
-        'admin/queues/{queueKey}' => 'A queue: a list.',
+        'admin/taskLists/{taskListKey}' => 'A task list: a list.',
         'admin/reports/{reportKey}' => 'A report: a list.',
         'admin/reports/{reportKey}/runs/{reportRunId}' => 'A report\'s run: a list.',
         'admin/reports/{reportKey}/savedViews/{savedViewId}' => 'A report\'s saved view: a list.',
@@ -165,7 +165,7 @@ final class RecordPagesTest extends TestCase
         'admin/memberships/show.blade.php' => 'The admin screens have no list of memberships.',
         'admin/money/accounts/show.blade.php' => 'A person has one account, and no list holds accounts.',
         'admin/noShows/appeal.blade.php' => 'The API has no list of no-show appeals.',
-        'admin/queues/securityEvent.blade.php' => 'The API has no list of security events.',
+        'admin/taskLists/securityEvent.blade.php' => 'The API has no list of security events.',
     ];
 
     /**

@@ -6474,16 +6474,16 @@ final class ApiPool
     }
 
     /**
-     * List the caller's queues, with a count on each and when its oldest item began.
+     * List the caller's task lists, with a count on each and when its oldest task began.
      *
-     * `GET /api/v1/queues`, built in for queueRole.
+     * `GET /api/v1/taskLists`, built in for taskListRole.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<QueueList>
+     * @return PendingCall<TaskListList>
      */
-    public function listQueues(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listTaskLists(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -6496,38 +6496,38 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listQueues', '/api/v1/queues', $query, [],
-            static fn (Response $response): QueueList => QueueList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listTaskLists', '/api/v1/taskLists', $query, [],
+            static fn (Response $response): TaskListList => TaskListList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * Read one queue's settings.
+     * Read one task list's settings.
      *
-     * `GET /api/v1/queues/{queueKey}`, permission system.queue.view.
+     * `GET /api/v1/taskLists/{taskListKey}`, permission system.taskList.view.
      *
-     * @param  QueueKey  $queueKey  The queue's key.
-     * @return PendingCall<Queue>
+     * @param  TaskListKey  $taskListKey  The task list's key.
+     * @return PendingCall<TaskList>
      */
-    public function readQueue(QueueKey $queueKey): PendingCall
+    public function readTaskList(TaskListKey $taskListKey): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readQueue', strtr('/api/v1/queues/{queueKey}', ['{queueKey}' => rawurlencode((string) $queueKey->value)]), [], [],
-            static fn (Response $response): Queue => Queue::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('readTaskList', strtr('/api/v1/taskLists/{taskListKey}', ['{taskListKey}' => rawurlencode((string) $taskListKey->value)]), [], [],
+            static fn (Response $response): TaskList => TaskList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * List the items of a queue.
+     * List the tasks of a task list.
      *
-     * `GET /api/v1/queues/{queueKey}/items`, built in for queueRole.
+     * `GET /api/v1/taskLists/{taskListKey}/tasks`, built in for taskListRole.
      *
-     * @param  QueueKey  $queueKey  The queue's key.
-     * @param  string|null  $assigneeId  Only the items assigned to the person of this id, or `none` for the items assigned to nobody.
-     * @param  QueueItemSort|null  $sort  The field to sort on. A leading minus sorts from last to first. By since when, the oldest first, where left out.
+     * @param  TaskListKey  $taskListKey  The task list's key.
+     * @param  string|null  $assigneeId  Only the tasks assigned to the person of this id, or `none` for the tasks assigned to nobody.
+     * @param  TaskSort|null  $sort  The field to sort on. A leading minus sorts from last to first. By since when, the oldest first, where left out.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<QueueItemList>
+     * @return PendingCall<Tasks>
      */
-    public function listQueueItems(QueueKey $queueKey, ?string $assigneeId = null, ?QueueItemSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listTasks(TaskListKey $taskListKey, ?string $assigneeId = null, ?TaskSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($assigneeId !== null) {
@@ -6546,8 +6546,8 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listQueueItems', strtr('/api/v1/queues/{queueKey}/items', ['{queueKey}' => rawurlencode((string) $queueKey->value)]), $query, [],
-            static fn (Response $response): QueueItemList => QueueItemList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listTasks', strtr('/api/v1/taskLists/{taskListKey}/tasks', ['{taskListKey}' => rawurlencode((string) $taskListKey->value)]), $query, [],
+            static fn (Response $response): Tasks => Tasks::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -7200,7 +7200,7 @@ final class ApiPool
      * @param  string|null  $requestId  Only lines of this request.
      * @param  string|null  $personId  Only lines about what this person did.
      * @param  string|null  $id  Only the line of this id.
-     * @param  string|null  $fingerprint  Only the errors of this fingerprint, which are one item of the system faults queue.
+     * @param  string|null  $fingerprint  Only the errors of this fingerprint, which are one task of the system faults list.
      * @param  LogLevel|null  $level  Only lines at this level or above.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -7280,7 +7280,7 @@ final class ApiPool
     }
 
     /**
-     * Read one item of the security events queue.
+     * Read one task of the security events list.
      *
      * `GET /api/v1/securityEvents/{securityEventId}`, permission system.securityEvent.view.
      *

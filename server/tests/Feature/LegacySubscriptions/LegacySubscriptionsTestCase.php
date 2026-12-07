@@ -7,7 +7,7 @@ namespace Tests\Feature\LegacySubscriptions;
 use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Memberships\MembershipStandings;
-use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\Memberships\PlanTerm;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
@@ -19,8 +19,8 @@ use App\Services\LegacySubscriptions\LegacySubscriptionReportTaker;
 use App\Services\LegacySubscriptions\LegacySubscriptions;
 use App\Services\People\SignInAddressService;
 use App\Support\Memberships\Money;
-use App\Support\Queues\QueueDeclarations;
-use App\Support\Queues\QueueFact;
+use App\Support\Tasks\TaskFact;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 use Tests\Feature\Billing\BillingTestCase;
@@ -134,16 +134,16 @@ abstract class LegacySubscriptionsTestCase extends BillingTestCase
     }
 
     /**
-     * The item of the queue of unmatched payments about one record; null where there is none.
+     * The item of the task list of unmatched payments about one record; null where there is none.
      *
      * @param  string  $recordId  The record's public id.
      */
-    protected function unmatchedItem(string $recordId): ?QueueFact
+    protected function unmatchedItem(string $recordId): ?TaskFact
     {
-        $queue = $this->app->make(QueueDeclarations::class)->find(QueueKey::PaymentsWithNoMember);
-        $this->assertNotNull($queue);
+        $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::PaymentsWithNoMember);
+        $this->assertNotNull($taskList);
 
-        foreach ($queue->reader()->items() as $item) {
+        foreach ($taskList->reader()->items() as $item) {
             if ($item->recordId->value === $recordId) {
                 return $item;
             }

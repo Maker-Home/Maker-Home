@@ -373,11 +373,11 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->give($person, $role);
         $caller = $this->callerOf($person);
 
-        $this->assertTrue($this->answers->forOperation($caller, Permission::SystemQueueItemMineView));
-        $this->assertRefused('permissionMissing', $this->answers->forOperation($this->callerOf($this->person()), Permission::SystemQueueItemMineView));
-        $this->assertTrue($this->answers->forRecord($caller, Permission::SystemQueueItemMineView, new GivenToRoles([$role->id])));
-        $this->assertNotTrue($this->answers->forRecord($caller, Permission::SystemQueueItemMineView, new GivenToRoles([$this->role()->id])));
-        $this->assertTrue($this->answers->forRecord($this->personalTokenCallerOf($person), Permission::SystemQueueItemMineView, new GivenToRoles([$role->id])), 'A personal token of a person with a factor set up holds the role as they do.');
+        $this->assertTrue($this->answers->forOperation($caller, Permission::SystemTaskMineView));
+        $this->assertRefused('permissionMissing', $this->answers->forOperation($this->callerOf($this->person()), Permission::SystemTaskMineView));
+        $this->assertTrue($this->answers->forRecord($caller, Permission::SystemTaskMineView, new GivenToRoles([$role->id])));
+        $this->assertNotTrue($this->answers->forRecord($caller, Permission::SystemTaskMineView, new GivenToRoles([$this->role()->id])));
+        $this->assertTrue($this->answers->forRecord($this->personalTokenCallerOf($person), Permission::SystemTaskMineView, new GivenToRoles([$role->id])), 'A personal token of a person with a factor set up holds the role as they do.');
     }
 
     public function test_a_shared_record_is_refused_as_missing_a_permission_only_to_one_who_holds_what_it_is_shared_with_for_every_record(): void

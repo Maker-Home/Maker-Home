@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Backups;
 
-use App\Services\Queues\Facts\SystemFaults;
+use App\Services\Tasks\Facts\SystemFaults;
 use App\Support\Backups\BackupState;
 use Psr\Log\LoggerInterface;
 
@@ -13,13 +13,13 @@ use Psr\Log\LoggerInterface;
  * reclaim): when there is no good backup, or the last good one is older than the setting allows, it is
  * reported, and nothing more. The watch never makes a backup itself.
  *
- * The report is one log line at error, which is a row of the stored log (LOG-4). The system faults queue
+ * The report is one log line at error, which is a row of the stored log (LOG-4). The system faults task list
  * (QUE-3) holds the newest such line for as long as {@see BackupStatus} says the backup is stale, and not
  * for the hours a logged error stays, so the line says what it reports. Each stale backup is reported
  * once: the watch asks the stored log whether a line about this staleness is there, naming the same last
  * good backup, and says nothing more while one is. A line that was never stored, as while the stored
  * log pauses after a failed write, or that was purged, is reported again at the next check, so a stale
- * backup is never out of the queue. A backup that goes stale again after a newer good one is a new
+ * backup is never out of the task list. A backup that goes stale again after a newer good one is a new
  * report. A failed backup is reported by the run itself.
  */
 final readonly class BackupWatch
