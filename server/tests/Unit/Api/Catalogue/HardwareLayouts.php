@@ -16,5 +16,6 @@ final class HardwareLayouts
         'whosHere' => ['access.presence.view'],
         'upcomingEvents' => [],
         'whosHereAndUpcomingEvents' => ['access.presence.view'],
+        'signAgreement' => ['events.signatureRequest.create'],
     ];
 }

@@ -53,7 +53,7 @@ final class CheckInTabletTypeTest extends TestCase
         $this->assertSame('Make a tablet\'s signature request', $permission->words());
         $this->assertStringStartsWith('Make a signature request for the person who shows a badge or a class pass at a check-in tablet', $permission->meaning());
         $this->assertNotContains(Permission::EventsSignatureRequestCreate, HardwareType::Reader->givenAtMaking());
-        $this->assertNotContains(Permission::EventsSignatureRequestCreate, HardwareType::WallDisplay->givenAtMaking());
+        $this->assertContains(Permission::EventsSignatureRequestCreate, HardwareType::WallDisplay->givenAtMaking(), 'A wall display is given it for its Sign an agreement screen, and holds it only while that is its screen (HW-9).');
     }
 
     public function test_the_tablet_alone_is_pointed_at_an_event(): void

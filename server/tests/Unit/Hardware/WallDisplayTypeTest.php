@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The wall display's type and its layouts (docs/design.md HW-2, HW-3, HW-9, HW-14, SEC-67): it holds no
  * permission of its own, is located at a tool, an area or nowhere, and its preset gives its key every
- * layout's permissions, a pace of 60 seconds and the building's network; it states three layouts and no other
+ * layout's permissions, a pace of 60 seconds and the building's network; it states four layouts and no other
  * type states any; what its key may hold is its own together with the permissions of the layout set, where
  * the layout is one of its own, and nothing more for an empty layout or another name; a key tied to it
  * holds of what it was given only its screen's, whatever more it was given, while a key tied to a type that
@@ -26,18 +26,19 @@ use PHPUnit\Framework\TestCase;
  */
 final class WallDisplayTypeTest extends TestCase
 {
-    public function test_it_holds_nothing_of_its_own_and_states_three_layouts(): void
+    public function test_it_holds_nothing_of_its_own_and_states_four_layouts(): void
     {
         $type = HardwareType::WallDisplay;
 
         $this->assertSame([], $type->permissions());
         $this->assertSame([HardwareLocationType::Tool, HardwareLocationType::Area], $type->locationTypes());
-        $this->assertSame([[Permission::AccessPresenceView], 60, true, []], [$type->preset()->permissions, $type->preset()->heartbeatIntervalSeconds, $type->preset()->allowedNetworks->buildingNetwork, $type->preset()->allowedNetworks->ranges]);
+        $this->assertSame([[Permission::AccessPresenceView, Permission::EventsSignatureRequestCreate], 60, true, []], [$type->preset()->permissions, $type->preset()->heartbeatIntervalSeconds, $type->preset()->allowedNetworks->buildingNetwork, $type->preset()->allowedNetworks->ranges]);
         $this->assertSame([false, false], [$type->holdsLatch(), $type->pointsAtAnEvent()]);
-        $this->assertSame([HardwareLayout::WhosHere, HardwareLayout::UpcomingEvents, HardwareLayout::WhosHereAndUpcomingEvents], $type->layouts());
+        $this->assertSame([HardwareLayout::WhosHere, HardwareLayout::UpcomingEvents, HardwareLayout::WhosHereAndUpcomingEvents, HardwareLayout::SignAgreement], $type->layouts());
         $this->assertSame([Permission::AccessPresenceView], HardwareLayout::WhosHere->permissions());
         $this->assertSame([], HardwareLayout::UpcomingEvents->permissions());
         $this->assertSame([Permission::AccessPresenceView], HardwareLayout::WhosHereAndUpcomingEvents->permissions());
+        $this->assertSame([Permission::EventsSignatureRequestCreate], HardwareLayout::SignAgreement->permissions());
         $this->assertSame([HardwareType::WallDisplay], array_values(array_filter(HardwareType::cases(), static fn (HardwareType $type): bool => $type->layouts() !== null && $type->layouts() !== [])));
     }
 
@@ -45,6 +46,7 @@ final class WallDisplayTypeTest extends TestCase
     {
         $this->assertSame([Permission::AccessPresenceView], HardwareType::WallDisplay->shapeShowing('whosHere'));
         $this->assertSame([], HardwareType::WallDisplay->shapeShowing('upcomingEvents'));
+        $this->assertSame([Permission::EventsSignatureRequestCreate], HardwareType::WallDisplay->shapeShowing('signAgreement'));
         $this->assertSame([], HardwareType::WallDisplay->shapeShowing(''));
         $this->assertSame([], HardwareType::WallDisplay->shapeShowing('WhosHere'), 'A name in another case is not the layout.');
         $this->assertSame([], HardwareType::WallDisplay->shapeShowing('welcome'));
@@ -57,10 +59,11 @@ final class WallDisplayTypeTest extends TestCase
         $given = HardwareType::WallDisplay->givenAtMaking();
         $standing = static fn (string $layout, IntegrationKeyState $state = IntegrationKeyState::Working): KeyStanding => KeyStanding::of($state, IntegrationKeyType::General, $given, null, HardwareType::WallDisplay, $layout);
 
-        $this->assertSame([Permission::AccessPresenceView], $given);
+        $this->assertSame([Permission::AccessPresenceView, Permission::EventsSignatureRequestCreate], $given);
         $this->assertSame([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd], HardwareType::Reader->givenAtMaking());
         $this->assertSame([Permission::AccessPresenceView], $standing('whosHere')->held);
         $this->assertSame([], $standing('upcomingEvents')->held);
+        $this->assertSame([Permission::EventsSignatureRequestCreate], $standing('signAgreement')->held);
         $this->assertSame([], $standing('')->held);
         $this->assertSame([], $standing('whosHere', IntegrationKeyState::Revoked)->held);
         $this->assertSame([], KeyStanding::of(IntegrationKeyState::Working, IntegrationKeyType::General, [], null, HardwareType::WallDisplay, 'whosHere')->held, 'A key holds nothing it was not given.');
