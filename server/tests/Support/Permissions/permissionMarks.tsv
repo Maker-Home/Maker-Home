@@ -1,505 +1,505 @@
-key	readsPersonalData	mayBeLimitedTo
-access.access.check		
-access.accessCard.create		course
-access.accessCard.delete		
-access.accessCard.mine.delete		
-access.accessCard.mine.view		
-access.accessCard.view	yes	course
-access.accessRecord.view	yes	area
-access.area.create		area
-access.area.delete		area
-access.area.edit		area
-access.area.returnToService		area
-access.area.takeOutOfService		area
-access.area.view		area
-access.badgeEnrollment.delete		
-access.badgeEnrollment.mine.create		
-access.badgeEnrollment.mine.delete		
-access.badgeEnrollment.mine.view		
-access.badgeEnrollment.view	yes	
-access.hardware.create		area
-access.hardware.delete		area
-access.hardware.edit		area
-access.hardware.installRelease		area
-access.hardware.unlock		area
-access.hardware.view		area
-access.hardwareRelease.delete		area
-access.hardwareRelease.edit		area
-access.hardwareRelease.view		area
-access.presence.view	yes	
-access.tool.create		area
-access.tool.delete		area
-access.tool.edit		area
-access.tool.returnToService		area
-access.tool.takeOutOfService		area
-access.tool.view		area
-access.toolSession.end		
-access.toolSession.view	yes	area
-certifications.certification.create		area
-certifications.certification.delete		area
-certifications.certification.edit		area
-certifications.certification.view		area course
-certifications.certificationDocument.create		area
-certifications.certificationHolding.create	yes	area course
-certifications.certificationHolding.mine.view		
-certifications.certificationHolding.revoke		area course
-certifications.certificationHolding.view	yes	area course
-events.calendarFeed.mine.resetAddress		
-events.checkInSignatureRequest.create	yes	
-events.checkInSignatureRequest.mine.create		
-events.checkInTablet.create	yes	
-events.checkInTablet.delete	yes	
-events.checkInTablet.mine.create		
-events.checkInTablet.mine.delete		
-events.checkInTablet.mine.view		
-events.checkInTablet.view	yes	
-events.classRequest.delete		
-events.classRequest.edit		
-events.classRequest.mine.create		
-events.classRequest.mine.delete		
-events.classRequest.mine.edit		
-events.classRequest.mine.view		
-events.classRequest.view	yes	
-events.classReview.mine.edit		
-events.classReview.mine.submit		
-events.classReview.mine.view		
-events.classReview.view	yes	
-events.classReviewSummary.mine.view		
-events.classReviewSummary.view		
-events.classScheduling.mine.view		
-events.closure.create		
-events.closure.lift		
-events.closure.view		
-events.course.create		
-events.course.delete		
-events.course.edit		
-events.course.mine.view		
-events.course.view		
-events.courseInstructor.create		
-events.courseInstructor.delete		
-events.courseInstructor.edit		
-events.courseInstructor.mine.edit		
-events.courseInstructor.view		
-events.courseText.edit		
-events.courseText.mine.edit		
-events.demand.mine.view		
-events.demand.view		
-events.event.cancel		
-events.event.create		
-events.event.edit		
-events.event.message		
-events.event.mine.create		
-events.event.mine.message		
-events.event.mine.submitAttendance		
-events.event.mine.view		
-events.event.publish		
-events.event.repeat		
-events.event.submitAttendance	yes	
-events.event.view		
-events.eventArea.view		
-events.eventAttendance.edit	yes	
-events.eventAttendance.mine.edit		
-events.eventCategory.create		
-events.eventCategory.delete		
-events.eventCategory.edit		
-events.eventChangeRequest.approve	yes	
-events.eventChangeRequest.decline	yes	
-events.eventChangeRequest.mine.create		
-events.eventChangeRequest.mine.delete		
-events.eventChangeRequest.mine.view		
-events.eventChangeRequest.view	yes	
-events.eventChangeRequestList.view		
-events.eventCheckIn.create	yes	
-events.eventCheckIn.delete	yes	
-events.eventCheckIn.edit	yes	
-events.eventCheckIn.mine.create		
-events.eventCheckIn.mine.delete		
-events.eventCheckIn.mine.edit		
-events.eventPublisher.edit		
-events.eventPublisher.view		
-events.eventPurchase.delete		
-events.eventPurchase.view	yes	
-events.eventRegistration.cancel		
-events.eventRegistration.changePricingLevel		
-events.eventRegistration.clearNoShowExcuse	yes	
-events.eventRegistration.create		
-events.eventRegistration.excuseNoShow	yes	
-events.eventRegistration.mine.acknowledgeNoShow		
-events.eventRegistration.mine.cancel		
-events.eventRegistration.mine.changePricingLevel		
-events.eventRegistration.mine.confirmAddress		
-events.eventRegistration.mine.create		
-events.eventRegistration.mine.reissuePass		
-events.eventRegistration.mine.view		
-events.eventRegistration.reissuePass		
-events.eventRegistration.view	yes	
-events.eventRegistrationMessage.create		
-events.eventRegistrationMessage.mine.create		
-events.eventRegistrationMessage.mine.view		
-events.eventRegistrationMessage.view	yes	
-events.eventRegistrationSearch.mine.view		
-events.eventRegistrationSearch.view	yes	
-events.eventRoster.mine.view		
-events.eventRoster.view	yes	
-events.eventText.edit		
-events.eventText.mine.edit		
-events.eventWaitlistEntry.delete		
-events.eventWaitlistEntry.mine.delete		
-events.eventWaitlistEntry.mine.view		
-events.eventWaitlistEntry.view	yes	
-events.eventWalkInCode.mine.create		
-events.instructorApplication.accept	yes	
-events.instructorApplication.decline	yes	
-events.instructorApplication.mine.create		
-events.instructorApplication.mine.delete		
-events.instructorApplication.mine.view		
-events.instructorApplication.view	yes	
-events.noShowAppeal.decline	yes	
-events.noShowAppeal.mine.create		
-events.noShowAppeal.view	yes	
-events.registrationBlock.approve	yes	
-events.registrationBlock.decline	yes	
-events.registrationBlock.end	yes	
-events.registrationBlock.view	yes	
-events.signatureRequest.create	yes	
-events.teachingOffer.accept	yes	
-events.teachingOffer.decline	yes	
-events.teachingOffer.mine.create		
-events.teachingOffer.mine.delete		
-events.teachingOffer.mine.view		
-events.teachingOffer.view	yes	
-events.timeEntry.mine.end		
-events.timeEntry.mine.start		
-events.timeEntry.mine.view		
-events.timeEntry.view	yes	
-events.waitlistPurchase.create		
-events.waitlistPurchase.mine.create		
-members.activity.view	yes	
-members.adminMessage.create		
-members.agreementSignature.edit		
-members.agreementSignature.mine.create		
-members.agreementSignature.mine.view		
-members.agreementSignature.view	yes	
-members.appData.mine.edit		
-members.appData.mine.view		
-members.courseField.edit	yes	course
-members.dateOfBirth.edit		
-members.dateOfBirth.mine.edit		
-members.freeMonthGrant.create		
-members.freeMonthGrant.delete		
-members.freeMonthGrant.mine.view		
-members.freeMonthGrant.view	yes	
-members.guardian.create		
-members.guardian.delete		
-members.identityCheck.create		course
-members.identityCheck.mine.view		
-members.identityCheck.view	yes	course
-members.importRefresh.create		
-members.importRefresh.view		
-members.item.create		
-members.item.edit		
-members.itemUnit.create		
-members.itemUnit.delete		
-members.itemUnit.edit		
-members.itemUnit.view	yes	
-members.itemWaitlistEntry.delete		
-members.itemWaitlistEntry.mine.create		
-members.itemWaitlistEntry.mine.delete		
-members.itemWaitlistEntry.mine.view		
-members.itemWaitlistEntry.view	yes	
-members.joining.mine.create		
-members.legalName.edit		
-members.linkSession.mine.delete		
-members.membership.cancel		
-members.membership.create		
-members.membership.end		
-members.membership.mine.cancel		
-members.membership.mine.reactivate		
-members.membership.mine.view		
-members.membership.reactivate		
-members.membership.view	yes	
-members.membershipInvitation.delete		
-members.membershipInvitation.mine.accept		
-members.membershipInvitation.mine.decline		
-members.membershipInvitation.mine.delete		
-members.membershipInvitation.mine.view		
-members.membershipPerson.create		
-members.membershipPerson.delete		
-members.membershipPerson.mine.create		
-members.membershipPerson.mine.delete		
-members.membershipPlanChange.create		
-members.membershipPlanChange.delete		
-members.membershipPlanChange.mine.create		
-members.membershipPlanChange.mine.delete		
-members.paperSignature.create		
-members.person.changeSignInAddress		
-members.person.create		
-members.person.edit		
-members.person.identify	yes	
-members.person.merge		
-members.person.mergeWithSignIn		
-members.person.mine.edit		
-members.person.mine.view		
-members.person.reinstate		
-members.person.suspend		
-members.person.view	yes	
-members.personList.mine.view		
-members.personList.view	yes	
-members.personPhoto.mine.view		
-members.personPhoto.view	yes	
-members.personReferral.mine.view		
-members.personReferral.view		
-members.personalToken.delete		
-members.personalToken.mine.create		
-members.personalToken.mine.delete		
-members.personalToken.mine.view		
-members.personalToken.view		
-members.plan.create		
-members.plan.edit		
-members.plan.view		
-members.privatePhoto.edit		
-members.profileField.create		
-members.profileField.delete		
-members.profileField.edit		
-members.affiliation.create		
-members.affiliation.end		
-members.affiliation.mine.view		
-members.affiliation.view	yes	
-members.affiliationType.create		
-members.affiliationType.delete		
-members.affiliationType.edit		
-members.affiliationType.view		
-members.recurringItem.create		
-members.recurringItem.mine.end		
-members.recurringItem.mine.previewTake		
-members.recurringItem.mine.renew		
-members.recurringItem.mine.take		
-members.recurringItem.mine.view		
-members.recurringItem.view	yes	
-members.referral.view	yes	
-members.referralCode.edit		
-members.referralCode.mine.edit		
-members.secondFactor.reset		
-members.signIn.mine.create		
-members.signIn.mine.delete		
-members.signIn.mine.edit		
-members.signIn.mine.requestReauthentication		
-members.signIn.mine.view		
-members.signInSession.delete		
-members.signInSession.mine.delete		
-members.signInSession.mine.view		
-members.signInSession.view		
-members.signatureRequest.create		
-members.signatureRequest.view		
-members.websiteDirectory.view	yes	
-members.websiteDirectoryListing.mine.edit		
-members.websiteDirectoryListing.mine.view		
-messages.addressSubscription.mine.confirm		
-messages.addressSubscription.mine.edit		
-messages.addressSubscription.mine.view		
-messages.announcement.create		mailingList
-messages.announcement.delete		mailingList
-messages.announcement.edit		mailingList
-messages.broadcast.cancelSend		mailingList
-messages.broadcast.create		
-messages.broadcast.delete		
-messages.broadcast.edit		
-messages.broadcast.send		mailingList
-messages.broadcast.view		
-messages.chatAccount.create		
-messages.chatAccount.delete		
-messages.chatChannel.view		
-messages.chatTransport.view		
-messages.directorySync.create		
-messages.directorySync.delete		
-messages.directorySync.edit		
-messages.directorySync.view	yes	
-messages.document.create		
-messages.document.delete		
-messages.document.edit		
-messages.document.mine.delete		
-messages.document.mine.edit		
-messages.document.mine.view		
-messages.document.view		
-messages.documentSigning.delete		
-messages.documentSigning.edit		
-messages.documentVersion.create		
-messages.documentVersion.delete		
-messages.documentVersion.mine.create		
-messages.documentVersion.mine.delete		
-messages.listSubscription.mine.edit		
-messages.listSubscription.mine.view		
-messages.mailingList.create		
-messages.mailingList.edit		
-messages.mailingList.view		
-messages.mailingListMember.view	yes	
-messages.message.mine.view		
-messages.message.view	yes	
-messages.messageTransport.view		
-messages.notification.edit		
-messages.notification.view		
-messages.notificationPreference.mine.edit		
-messages.notificationPreference.mine.view		
-messages.notificationPreference.view		
-messages.peopleSet.view		
-messages.phoneConfirmation.mine.answer		
-messages.phoneConfirmation.mine.create		
-messages.textConsent.delete		
-messages.textConsent.mine.delete		
-messages.textConsent.mine.edit		
-messages.textConsent.mine.view		
-messages.textConsent.view		
-money.account.chargeDue		
-money.account.mine.view		
-money.account.view	yes	
-money.accountingExport.view	yes	
-money.billerSwitch.recordHandedOverMethods		
-money.billerSwitch.switchBiller		
-money.billerSwitch.view	yes	
-money.billingRun.view	yes	
-money.charge.mine.view		
-money.charge.settle		
-money.charge.view	yes	
-money.checkout.create		
-money.checkout.mine.create		
-money.creditPayoutOrder.confirm		
-money.creditPayoutOrder.create		
-money.creditPayoutOrder.view		
-money.discountCode.create		
-money.discountCode.edit		
-money.discountCode.view		
-money.discountCodeClaim.delete		
-money.discountCodeClaim.view		
-money.dispute.edit		
-money.dispute.view	yes	
-money.graceExtension.delete		
-money.graceExtension.edit		
-money.heldPayment.assign		
-money.heldPayment.view	yes	
-money.instructorEarning.approve		
-money.instructorEarning.correct		
-money.instructorEarning.mine.view		
-money.instructorEarning.view	yes	
-money.instructorPayment.create		
-money.instructorPayment.mine.view		
-money.instructorPayment.view	yes	
-money.instructorPayment.void		
-money.invoice.create		
-money.invoice.mine.pay		
-money.invoice.mine.view		
-money.invoice.pay		
-money.invoice.view	yes	
-money.invoiceAdjustment.create		
-money.legacySubscription.create		
-money.legacySubscription.edit		
-money.legacySubscription.end		
-money.legacySubscription.mine.view		
-money.legacySubscription.view	yes	
-money.membershipRenewal.delete		
-money.membershipRenewal.edit		
-money.outsideSale.view	yes	
-money.payArrangement.delete		
-money.payArrangement.edit		
-money.payment.create		
-money.payment.edit		
-money.payment.mine.view		
-money.payment.releaseCredit		
-money.payment.view	yes	
-money.paymentMethod.mine.delete		
-money.paymentMethod.mine.replace		
-money.paymentMethod.mine.save		
-money.paymentMethod.mine.view		
-money.paymentMethod.view	yes	
-money.reconciliation.view		
-money.recoveryCase.close		
-money.recoveryCase.edit		
-money.recoveryCase.hold		
-money.recoveryCase.mine.view		
-money.recoveryCase.release		
-money.recoveryCase.view	yes	
-money.refund.create		
-money.refundOrder.confirm		
-money.refundOrder.create		
-money.refundOrder.mine.view		
-money.refundOrder.settle		
-money.refundOrder.view	yes	
-money.taxClass.edit		
-money.taxTable.view		
-money.timeEntry.correct		
-reports.metric.view		
-reports.report.view	yes	
-reports.reportRun.create	yes	
-reports.reportRun.exportPersonalData		
-reports.reportRun.view	yes	
-reports.reportSchedule.create		
-reports.reportSchedule.delete		
-reports.reportSchedule.view		
-reports.savedView.mine.create		
-reports.savedView.mine.delete		
-reports.savedView.mine.edit		
-reports.savedView.mine.view		
-system.auditEntry.view	yes	
-system.backup.view		
-system.blockedAddress.create		
-system.blockedAddress.delete		
-system.blockedAddress.view		
-system.callerAddress.state		
-system.checkoutAlert.view		
-system.checkoutState.pause		
-system.checkoutState.resume		
-system.client.create		
-system.client.delete		
-system.client.edit		
-system.client.view		
-system.feedbackReport.close	yes	
-system.feedbackReport.delete		
-system.feedbackReport.mine.create		
-system.feedbackReport.reopen	yes	
-system.feedbackReport.view	yes	
-system.globalAdmin		
-system.importLink.create		
-system.importLink.delete		
-system.importRun.create		
-system.importRun.settleGoneRecord		
-system.importRun.view		
-system.incomingWebhook.replay		
-system.incomingWebhook.view	yes	
-system.integrationKey.create		
-system.integrationKey.delete		
-system.integrationKey.edit		
-system.integrationKey.replace		
-system.integrationKey.view		
-system.job.view		
-system.jobQueueItem.retry		
-system.logEntry.view	yes	
-system.plugin.disable		
-system.plugin.enable		
-system.plugin.view		
-system.pluginFault.view		
-system.pluginSetting.edit		
-system.pluginSetting.view		
-system.taskList.edit		
-system.taskList.view		
-system.task.mine.edit		
-system.task.mine.resolve		
-system.task.mine.view		
-system.role.mine.view		
-system.role.view		
-system.scheduledJob.create		
-system.scheduledJob.delete		
-system.scheduledJob.view		
-system.search.mine.view		
-system.search.view		
-system.searchState.rebuild		
-system.searchState.view		
-system.securityEvent.view		
-system.setting.delete		
-system.setting.edit		
-system.setting.view		
-system.signIn.pass		
-system.webhookDelivery.replay	yes	
-system.webhookDelivery.view	yes	
-system.webhookSubscription.create		
-system.webhookSubscription.delete		
-system.webhookSubscription.edit		
-system.webhookSubscription.view		
+key	mayBeLimitedTo
+access.access.check	
+access.accessCard.create	course
+access.accessCard.delete	
+access.accessCard.mine.delete	
+access.accessCard.mine.view	
+access.accessCard.view	course
+access.accessRecord.view	area
+access.area.create	area
+access.area.delete	area
+access.area.edit	area
+access.area.returnToService	area
+access.area.takeOutOfService	area
+access.area.view	area
+access.badgeEnrollment.delete	
+access.badgeEnrollment.mine.create	
+access.badgeEnrollment.mine.delete	
+access.badgeEnrollment.mine.view	
+access.badgeEnrollment.view	
+access.hardware.create	area
+access.hardware.delete	area
+access.hardware.edit	area
+access.hardware.installRelease	area
+access.hardware.unlock	area
+access.hardware.view	area
+access.hardwareRelease.delete	area
+access.hardwareRelease.edit	area
+access.hardwareRelease.view	area
+access.presence.view	
+access.tool.create	area
+access.tool.delete	area
+access.tool.edit	area
+access.tool.returnToService	area
+access.tool.takeOutOfService	area
+access.tool.view	area
+access.toolSession.end	
+access.toolSession.view	area
+certifications.certification.create	area
+certifications.certification.delete	area
+certifications.certification.edit	area
+certifications.certification.view	area course
+certifications.certificationDocument.create	area
+certifications.certificationHolding.create	area course
+certifications.certificationHolding.mine.view	
+certifications.certificationHolding.revoke	area course
+certifications.certificationHolding.view	area course
+events.calendarFeed.mine.resetAddress	
+events.checkInSignatureRequest.create	
+events.checkInSignatureRequest.mine.create	
+events.checkInTablet.create	
+events.checkInTablet.delete	
+events.checkInTablet.mine.create	
+events.checkInTablet.mine.delete	
+events.checkInTablet.mine.view	
+events.checkInTablet.view	
+events.classRequest.delete	
+events.classRequest.edit	
+events.classRequest.mine.create	
+events.classRequest.mine.delete	
+events.classRequest.mine.edit	
+events.classRequest.mine.view	
+events.classRequest.view	
+events.classReview.mine.edit	
+events.classReview.mine.submit	
+events.classReview.mine.view	
+events.classReview.view	
+events.classReviewSummary.mine.view	
+events.classReviewSummary.view	
+events.classScheduling.mine.view	
+events.closure.create	
+events.closure.lift	
+events.closure.view	
+events.course.create	
+events.course.delete	
+events.course.edit	
+events.course.mine.view	
+events.course.view	
+events.courseInstructor.create	
+events.courseInstructor.delete	
+events.courseInstructor.edit	
+events.courseInstructor.mine.edit	
+events.courseInstructor.view	
+events.courseText.edit	
+events.courseText.mine.edit	
+events.demand.mine.view	
+events.demand.view	
+events.event.cancel	
+events.event.create	
+events.event.edit	
+events.event.message	
+events.event.mine.create	
+events.event.mine.message	
+events.event.mine.submitAttendance	
+events.event.mine.view	
+events.event.publish	
+events.event.repeat	
+events.event.submitAttendance	
+events.event.view	
+events.eventArea.view	
+events.eventAttendance.edit	
+events.eventAttendance.mine.edit	
+events.eventCategory.create	
+events.eventCategory.delete	
+events.eventCategory.edit	
+events.eventChangeRequest.approve	
+events.eventChangeRequest.decline	
+events.eventChangeRequest.mine.create	
+events.eventChangeRequest.mine.delete	
+events.eventChangeRequest.mine.view	
+events.eventChangeRequest.view	
+events.eventChangeRequestList.view	
+events.eventCheckIn.create	
+events.eventCheckIn.delete	
+events.eventCheckIn.edit	
+events.eventCheckIn.mine.create	
+events.eventCheckIn.mine.delete	
+events.eventCheckIn.mine.edit	
+events.eventPublisher.edit	
+events.eventPublisher.view	
+events.eventPurchase.delete	
+events.eventPurchase.view	
+events.eventRegistration.cancel	
+events.eventRegistration.changePricingLevel	
+events.eventRegistration.clearNoShowExcuse	
+events.eventRegistration.create	
+events.eventRegistration.excuseNoShow	
+events.eventRegistration.mine.acknowledgeNoShow	
+events.eventRegistration.mine.cancel	
+events.eventRegistration.mine.changePricingLevel	
+events.eventRegistration.mine.confirmAddress	
+events.eventRegistration.mine.create	
+events.eventRegistration.mine.reissuePass	
+events.eventRegistration.mine.view	
+events.eventRegistration.reissuePass	
+events.eventRegistration.view	
+events.eventRegistrationMessage.create	
+events.eventRegistrationMessage.mine.create	
+events.eventRegistrationMessage.mine.view	
+events.eventRegistrationMessage.view	
+events.eventRegistrationSearch.mine.view	
+events.eventRegistrationSearch.view	
+events.eventRoster.mine.view	
+events.eventRoster.view	
+events.eventText.edit	
+events.eventText.mine.edit	
+events.eventWaitlistEntry.delete	
+events.eventWaitlistEntry.mine.delete	
+events.eventWaitlistEntry.mine.view	
+events.eventWaitlistEntry.view	
+events.eventWalkInCode.mine.create	
+events.instructorApplication.accept	
+events.instructorApplication.decline	
+events.instructorApplication.mine.create	
+events.instructorApplication.mine.delete	
+events.instructorApplication.mine.view	
+events.instructorApplication.view	
+events.noShowAppeal.decline	
+events.noShowAppeal.mine.create	
+events.noShowAppeal.view	
+events.registrationBlock.approve	
+events.registrationBlock.decline	
+events.registrationBlock.end	
+events.registrationBlock.view	
+events.signatureRequest.create	
+events.teachingOffer.accept	
+events.teachingOffer.decline	
+events.teachingOffer.mine.create	
+events.teachingOffer.mine.delete	
+events.teachingOffer.mine.view	
+events.teachingOffer.view	
+events.timeEntry.mine.end	
+events.timeEntry.mine.start	
+events.timeEntry.mine.view	
+events.timeEntry.view	
+events.waitlistPurchase.create	
+events.waitlistPurchase.mine.create	
+members.activity.view	
+members.adminMessage.create	
+members.agreementSignature.edit	
+members.agreementSignature.mine.create	
+members.agreementSignature.mine.view	
+members.agreementSignature.view	
+members.appData.mine.edit	
+members.appData.mine.view	
+members.courseField.edit	course
+members.dateOfBirth.edit	
+members.dateOfBirth.mine.edit	
+members.freeMonthGrant.create	
+members.freeMonthGrant.delete	
+members.freeMonthGrant.mine.view	
+members.freeMonthGrant.view	
+members.guardian.create	
+members.guardian.delete	
+members.identityCheck.create	course
+members.identityCheck.mine.view	
+members.identityCheck.view	course
+members.importRefresh.create	
+members.importRefresh.view	
+members.item.create	
+members.item.edit	
+members.itemUnit.create	
+members.itemUnit.delete	
+members.itemUnit.edit	
+members.itemUnit.view	
+members.itemWaitlistEntry.delete	
+members.itemWaitlistEntry.mine.create	
+members.itemWaitlistEntry.mine.delete	
+members.itemWaitlistEntry.mine.view	
+members.itemWaitlistEntry.view	
+members.joining.mine.create	
+members.legalName.edit	
+members.linkSession.mine.delete	
+members.membership.cancel	
+members.membership.create	
+members.membership.end	
+members.membership.mine.cancel	
+members.membership.mine.reactivate	
+members.membership.mine.view	
+members.membership.reactivate	
+members.membership.view	
+members.membershipInvitation.delete	
+members.membershipInvitation.mine.accept	
+members.membershipInvitation.mine.decline	
+members.membershipInvitation.mine.delete	
+members.membershipInvitation.mine.view	
+members.membershipPerson.create	
+members.membershipPerson.delete	
+members.membershipPerson.mine.create	
+members.membershipPerson.mine.delete	
+members.membershipPlanChange.create	
+members.membershipPlanChange.delete	
+members.membershipPlanChange.mine.create	
+members.membershipPlanChange.mine.delete	
+members.paperSignature.create	
+members.person.changeSignInAddress	
+members.person.create	
+members.person.edit	
+members.person.identify	
+members.person.merge	
+members.person.mergeWithSignIn	
+members.person.mine.edit	
+members.person.mine.view	
+members.person.reinstate	
+members.person.suspend	
+members.person.view	
+members.personList.mine.view	
+members.personList.view	
+members.personPhoto.mine.view	
+members.personPhoto.view	
+members.personReferral.mine.view	
+members.personReferral.view	
+members.personalToken.delete	
+members.personalToken.mine.create	
+members.personalToken.mine.delete	
+members.personalToken.mine.view	
+members.personalToken.view	
+members.plan.create	
+members.plan.edit	
+members.plan.view	
+members.privatePhoto.edit	
+members.profileField.create	
+members.profileField.delete	
+members.profileField.edit	
+members.affiliation.create	
+members.affiliation.end	
+members.affiliation.mine.view	
+members.affiliation.view	
+members.affiliationType.create	
+members.affiliationType.delete	
+members.affiliationType.edit	
+members.affiliationType.view	
+members.recurringItem.create	
+members.recurringItem.mine.end	
+members.recurringItem.mine.previewTake	
+members.recurringItem.mine.renew	
+members.recurringItem.mine.take	
+members.recurringItem.mine.view	
+members.recurringItem.view	
+members.referral.view	
+members.referralCode.edit	
+members.referralCode.mine.edit	
+members.secondFactor.reset	
+members.signIn.mine.create	
+members.signIn.mine.delete	
+members.signIn.mine.edit	
+members.signIn.mine.requestReauthentication	
+members.signIn.mine.view	
+members.signInSession.delete	
+members.signInSession.mine.delete	
+members.signInSession.mine.view	
+members.signInSession.view	
+members.signatureRequest.create	
+members.signatureRequest.view	
+members.websiteDirectory.view	
+members.websiteDirectoryListing.mine.edit	
+members.websiteDirectoryListing.mine.view	
+messages.addressSubscription.mine.confirm	
+messages.addressSubscription.mine.edit	
+messages.addressSubscription.mine.view	
+messages.announcement.create	mailingList
+messages.announcement.delete	mailingList
+messages.announcement.edit	mailingList
+messages.broadcast.cancelSend	mailingList
+messages.broadcast.create	
+messages.broadcast.delete	
+messages.broadcast.edit	
+messages.broadcast.send	mailingList
+messages.broadcast.view	
+messages.chatAccount.create	
+messages.chatAccount.delete	
+messages.chatChannel.view	
+messages.chatTransport.view	
+messages.directorySync.create	
+messages.directorySync.delete	
+messages.directorySync.edit	
+messages.directorySync.view	
+messages.document.create	
+messages.document.delete	
+messages.document.edit	
+messages.document.mine.delete	
+messages.document.mine.edit	
+messages.document.mine.view	
+messages.document.view	
+messages.documentSigning.delete	
+messages.documentSigning.edit	
+messages.documentVersion.create	
+messages.documentVersion.delete	
+messages.documentVersion.mine.create	
+messages.documentVersion.mine.delete	
+messages.listSubscription.mine.edit	
+messages.listSubscription.mine.view	
+messages.mailingList.create	
+messages.mailingList.edit	
+messages.mailingList.view	
+messages.mailingListMember.view	
+messages.message.mine.view	
+messages.message.view	
+messages.messageTransport.view	
+messages.notification.edit	
+messages.notification.view	
+messages.notificationPreference.mine.edit	
+messages.notificationPreference.mine.view	
+messages.notificationPreference.view	
+messages.peopleSet.view	
+messages.phoneConfirmation.mine.answer	
+messages.phoneConfirmation.mine.create	
+messages.textConsent.delete	
+messages.textConsent.mine.delete	
+messages.textConsent.mine.edit	
+messages.textConsent.mine.view	
+messages.textConsent.view	
+money.account.chargeDue	
+money.account.mine.view	
+money.account.view	
+money.accountingExport.view	
+money.billerSwitch.recordHandedOverMethods	
+money.billerSwitch.switchBiller	
+money.billerSwitch.view	
+money.billingRun.view	
+money.charge.mine.view	
+money.charge.settle	
+money.charge.view	
+money.checkout.create	
+money.checkout.mine.create	
+money.creditPayoutOrder.confirm	
+money.creditPayoutOrder.create	
+money.creditPayoutOrder.view	
+money.discountCode.create	
+money.discountCode.edit	
+money.discountCode.view	
+money.discountCodeClaim.delete	
+money.discountCodeClaim.view	
+money.dispute.edit	
+money.dispute.view	
+money.graceExtension.delete	
+money.graceExtension.edit	
+money.heldPayment.assign	
+money.heldPayment.view	
+money.instructorEarning.approve	
+money.instructorEarning.correct	
+money.instructorEarning.mine.view	
+money.instructorEarning.view	
+money.instructorPayment.create	
+money.instructorPayment.mine.view	
+money.instructorPayment.view	
+money.instructorPayment.void	
+money.invoice.create	
+money.invoice.mine.pay	
+money.invoice.mine.view	
+money.invoice.pay	
+money.invoice.view	
+money.invoiceAdjustment.create	
+money.legacySubscription.create	
+money.legacySubscription.edit	
+money.legacySubscription.end	
+money.legacySubscription.mine.view	
+money.legacySubscription.view	
+money.membershipRenewal.delete	
+money.membershipRenewal.edit	
+money.outsideSale.view	
+money.payArrangement.delete	
+money.payArrangement.edit	
+money.payment.create	
+money.payment.edit	
+money.payment.mine.view	
+money.payment.releaseCredit	
+money.payment.view	
+money.paymentMethod.mine.delete	
+money.paymentMethod.mine.replace	
+money.paymentMethod.mine.save	
+money.paymentMethod.mine.view	
+money.paymentMethod.view	
+money.reconciliation.view	
+money.recoveryCase.close	
+money.recoveryCase.edit	
+money.recoveryCase.hold	
+money.recoveryCase.mine.view	
+money.recoveryCase.release	
+money.recoveryCase.view	
+money.refund.create	
+money.refundOrder.confirm	
+money.refundOrder.create	
+money.refundOrder.mine.view	
+money.refundOrder.settle	
+money.refundOrder.view	
+money.taxClass.edit	
+money.taxTable.view	
+money.timeEntry.correct	
+reports.metric.view	
+reports.report.view	
+reports.reportRun.create	
+reports.reportRun.exportPersonalData	
+reports.reportRun.view	
+reports.reportSchedule.create	
+reports.reportSchedule.delete	
+reports.reportSchedule.view	
+reports.savedView.mine.create	
+reports.savedView.mine.delete	
+reports.savedView.mine.edit	
+reports.savedView.mine.view	
+system.auditEntry.view	
+system.backup.view	
+system.blockedAddress.create	
+system.blockedAddress.delete	
+system.blockedAddress.view	
+system.callerAddress.state	
+system.checkoutAlert.view	
+system.checkoutState.pause	
+system.checkoutState.resume	
+system.client.create	
+system.client.delete	
+system.client.edit	
+system.client.view	
+system.feedbackReport.close	
+system.feedbackReport.delete	
+system.feedbackReport.mine.create	
+system.feedbackReport.reopen	
+system.feedbackReport.view	
+system.globalAdmin	
+system.importLink.create	
+system.importLink.delete	
+system.importRun.create	
+system.importRun.settleGoneRecord	
+system.importRun.view	
+system.incomingWebhook.replay	
+system.incomingWebhook.view	
+system.integrationKey.create	
+system.integrationKey.delete	
+system.integrationKey.edit	
+system.integrationKey.replace	
+system.integrationKey.view	
+system.job.view	
+system.jobQueueItem.retry	
+system.logEntry.view	
+system.plugin.disable	
+system.plugin.enable	
+system.plugin.view	
+system.pluginFault.view	
+system.pluginSetting.edit	
+system.pluginSetting.view	
+system.taskList.edit	
+system.taskList.view	
+system.task.mine.edit	
+system.task.mine.resolve	
+system.task.mine.view	
+system.role.mine.view	
+system.role.view	
+system.scheduledJob.create	
+system.scheduledJob.delete	
+system.scheduledJob.view	
+system.search.mine.view	
+system.search.view	
+system.searchState.rebuild	
+system.searchState.view	
+system.securityEvent.view	
+system.setting.delete	
+system.setting.edit	
+system.setting.view	
+system.signIn.pass	
+system.webhookDelivery.replay	
+system.webhookDelivery.view	
+system.webhookSubscription.create	
+system.webhookSubscription.delete	
+system.webhookSubscription.edit	
+system.webhookSubscription.view	

@@ -17,7 +17,7 @@
     The permissions are every one a role can give. One the maker's roles do not give them for every
     record (not in $given, the keys they do; null where their permissions could not be read, when none is
     held back) is drawn disabled, "Your roles don't give you this." The words over the permissions say what a key can
-    do, and those under the end that a key that can see personal data needs one. A refusal of the API is
+    do, and those under the end that it may be left empty. A refusal of the API is
     drawn at the top of the form and beside the field it names, with what was typed kept.
 
     The mark of a first-party frontend ($mark, null where the catalogue does not hold it) is ticked under
@@ -89,7 +89,7 @@
                             @endif
                         </fieldset>
                     @endif
-                    <x-field field="expiresAt" id="keyExpiresAt" label="Expiration" type="datetime-local" width="medium" :value="old('expiresAt', '')" :error="$refused?->fields['expiresAt'] ?? null" hint="Leave empty for no expiration. A key that can see personal data needs an expiration date. The time is local time." />
+                    <x-field field="expiresAt" id="keyExpiresAt" label="Expiration" type="datetime-local" width="medium" :value="old('expiresAt', '')" :error="$refused?->fields['expiresAt'] ?? null" hint="Leave empty for no expiration. The time is local time." />
                     @include('admin.keys.every', ['every' => old('heartbeatIntervalSeconds', ''), 'refused' => $refused])
                     @include('admin.keys.networks', ['networks' => \App\Support\Admin\KeyNetworks::drawn(request(), new \App\Support\Admin\KeyNetworks(false, [])), 'refused' => $refused, 'field' => 'allowedNetworks.ranges', 'disabled' => ! $mayManage, 'why' => $saveWhyOff])
                 </x-record-section>

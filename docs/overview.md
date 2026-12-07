@@ -494,7 +494,7 @@ Built: 16 of 16.
 | Two writes made at the same moment never block each other for good: a write the database ends for it is run again by the server, so the person sees it done and not an error | Launch | Asked | API-28 | ✓ |
 | App data: an app keeps what it needs to remember about a person, as one JSON object for that app and that person, which the server stores and never reads into. The first use is the website remembering that a person took a guided tour. It is shown on no profile and no admin screen | Launch | Asked | API-27, POR-21 | ✓ |
 | Every integration key, a hardware's included, shows when it last called, and going quiet is announced | Launch | Safe | INT-14, ACC-10 | ✓ |
-| An integration key does whatever its permissions allow, money included, never more than its maker holds when it is made, keeps what it was given when its maker leaves, and stands for proving again who it is; it is closed only to making a token or a key. Where an act records who did it, it records the key. A key given the permission registers people for an event, and the registration shows the key as who registered it | Launch | Asked | API-22, PRM-12, PRM-14, EVT-3 | ✓ |
+| An integration key does whatever its permissions allow, money included, never more than its maker holds when it is made, with an end date or none, keeps what it was given when its maker leaves, and stands for proving again who it is; it is closed only to making a token or a key. Where an act records who did it, it records the key. A key given the permission registers people for an event, and the registration shows the key as who registered it | Launch | Asked | API-22, PRM-12, PRM-14, EVT-3 | ✓ |
 
 ### Leaving Wild Apricot
 Built: 20 of 29.

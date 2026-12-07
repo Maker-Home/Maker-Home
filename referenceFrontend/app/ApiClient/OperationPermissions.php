@@ -626,7 +626,7 @@ final class OperationPermissions
         'removeClient' => ['permission' => PermissionKey::SystemClientDelete, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readClientNeighbors' => ['permission' => PermissionKey::SystemClientView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listIntegrationKeys' => ['permission' => PermissionKey::SystemIntegrationKeyView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
-        'makeIntegrationKey' => ['permission' => PermissionKey::SystemIntegrationKeyCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::ReportsReportRunExportPersonalData, PermissionKey::AccessHardwareEdit]],
+        'makeIntegrationKey' => ['permission' => PermissionKey::SystemIntegrationKeyCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::AccessHardwareEdit]],
         'readCurrentIntegrationKey' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readIntegrationKey' => ['permission' => PermissionKey::SystemIntegrationKeyView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'changeIntegrationKey' => ['permission' => PermissionKey::SystemIntegrationKeyEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

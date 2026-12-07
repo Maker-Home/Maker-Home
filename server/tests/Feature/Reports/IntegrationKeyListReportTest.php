@@ -43,7 +43,6 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
     {
         [$maker, $makerHeaders] = $this->maker();
         $plain = $this->makeKey($makerHeaders, [Permission::AccessToolView]);
-        $personal = $this->makeKey($makerHeaders, [Permission::MembersPersonView]);
         $quiet = $this->makeKey($makerHeaders, [Permission::AccessToolView], 60);
         $revoked = $this->makeKey($makerHeaders, [Permission::AccessToolView]);
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], null, $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $makerHeaders))->assertSuccessful();
@@ -51,25 +50,24 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
         $outliving = $this->makeKey($leavingHeaders, [Permission::AccessToolView]);
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($leaving, 'A test of a key outliving its maker', ActedBy::person($maker)));
         $this->travel(2)->minutes();
-        $mine = [$plain['name'], $personal['name'], $quiet['name'], $revoked['name'], $outliving['name']];
+        $mine = [$plain['name'], $quiet['name'], $revoked['name'], $outliving['name']];
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemIntegrationKeyView]);
 
-        foreach ([[], ['quiet' => 'true'], ['quiet' => 'false'], ['revoked' => 'true'], ['revoked' => 'false'], ['readsPersonalData' => 'true'], ['readsPersonalData' => 'false'], ['outlivesMaker' => 'true'], ['outlivesMaker' => 'false']] as $filters) {
+        foreach ([[], ['quiet' => 'true'], ['quiet' => 'false'], ['revoked' => 'true'], ['revoked' => 'false'], ['outlivesMaker' => 'true'], ['outlivesMaker' => 'false']] as $filters) {
             $listed = $this->onlyMine((array) $this->callOperation('GET', '/api/v1/integrationKeys?'.http_build_query([...$filters, 'limit' => 200]), null, $admin)->assertStatus(200)->json('items'), $mine);
             $rows = $this->onlyMine($this->rows($this->runReport($filters, $admin)), $mine);
             $this->assertNotSame([], $rows, 'Some key of the test is kept under '.json_encode($filters));
-            foreach (['name', 'type', 'state', 'quiet', 'readsPersonalData', 'outlivesMaker'] as $field) {
+            foreach (['name', 'type', 'state', 'quiet', 'outlivesMaker'] as $field) {
                 $this->assertSame(array_column($listed, $field), array_column($rows, $field), "The report's {$field} keeps to the list under ".json_encode($filters));
             }
         }
 
         $rows = array_column($this->onlyMine($this->rows($this->runReport([], $admin)), $mine), null, 'name');
-        $this->assertSame([$outliving['name'], $revoked['name'], $quiet['name'], $personal['name'], $plain['name']], array_keys($rows), 'The newest first.');
-        $this->assertSame(['general', 'working', false, false, false], [$rows[$plain['name']]['type'], $rows[$plain['name']]['state'], $rows[$plain['name']]['quiet'], $rows[$plain['name']]['readsPersonalData'], $rows[$plain['name']]['outlivesMaker']]);
+        $this->assertSame([$outliving['name'], $revoked['name'], $quiet['name'], $plain['name']], array_keys($rows), 'The newest first.');
+        $this->assertSame(['general', 'working', false, false], [$rows[$plain['name']]['type'], $rows[$plain['name']]['state'], $rows[$plain['name']]['quiet'], $rows[$plain['name']]['outlivesMaker']]);
         $this->assertNotNull($rows[$plain['name']]['createdAt']);
         $this->assertNull($rows[$plain['name']]['lastUsedAt'], 'A key that never called was never used.');
-        $this->assertTrue($rows[$personal['name']]['readsPersonalData']);
-        $this->assertNotNull($rows[$personal['name']]['expiresAt']);
+        $this->assertNotNull($rows[$plain['name']]['expiresAt']);
         $this->assertTrue($rows[$quiet['name']]['quiet']);
         $this->assertSame(['revoked', false], [$rows[$revoked['name']]['state'], $rows[$revoked['name']]['outlivesMaker']], 'A revoked key has outlived nobody.');
         $this->assertTrue($rows[$outliving['name']]['outlivesMaker']);
@@ -143,7 +141,7 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
      */
     private function maker(): array
     {
-        return $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, Permission::AccessToolView, Permission::MembersPersonView]);
+        return $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::AccessToolView]);
     }
 
     /**

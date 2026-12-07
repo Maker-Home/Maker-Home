@@ -70,6 +70,6 @@ final class AgeBandsTest extends TestCase
      */
     private static function permission(string $key, ?array $under18): Permission
     {
-        return new Permission($key, '"r360748a1e51b31ab6b0f173e73432f31"', Area::Members, 'people', null, 'view', null, 'View the record', null, 'Read a record.', null, null, null, true, null, false, null, null, $under18);
+        return new Permission($key, '"r360748a1e51b31ab6b0f173e73432f31"', Area::Members, 'people', null, 'view', null, 'View the record', null, 'Read a record.', null, null, null, true, null, null, null, $under18);
     }
 }

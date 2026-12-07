@@ -2,7 +2,7 @@
     One integration key, a page that is its form (App\Http\Controllers\Admin\Keys\ShowIntegrationKey, API-22,
     INT-14, SEC-60, ADM-1, D317). Under its head (<x-record-head>, the part #keyHead), which stays in view: the way
     back and stepping ($steps), its name, and in the head's line how it stands (<x-admin.key-state>, in $tone),
-    with a mark where its maker can no longer back it and one where it can see personal data; Save, which sends
+    with a mark where its maker can no longer back it; Save, which sends
     the form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff where the person may not change
     keys; and More. A key that works ($working) has Save, and holds Replace the key and Revoke the key in More; a
     key past its end has no Save and holds Revoke the key alone; a revoked key has neither Save nor More. Replace
@@ -60,9 +60,6 @@
             <x-admin.key-state :key="$key" :since="true" />
             @if ($key->outlivesMaker)
                 <x-status tone="danger" data-testid="keyOutlivesMaker">Maker can no longer back it</x-status>
-            @endif
-            @if ($key->readsPersonalData)
-                <x-status tone="warning" data-testid="keyReadsPersonalData">Can see personal data</x-status>
             @endif
         </x-slot:line>
         @if ($live)

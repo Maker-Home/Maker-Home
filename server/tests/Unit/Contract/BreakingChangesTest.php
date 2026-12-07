@@ -271,7 +271,7 @@ final class BreakingChangesTest extends TestCase
                 return $contract;
             }, ['removed  components  components.schemas.noteType  released "noteType"  generated (none)']],
             'a permission asking more of whoever holds it' => [static function (array $contract): array {
-                $contract['x-catalogues']['permissions']['members.person.view'] = ['area' => 'money', 'readsPersonalData' => true];
+                $contract['x-catalogues']['permissions']['members.person.view'] = ['area' => 'money'];
                 $contract['x-catalogues']['permissions']['members.person.create']['builtIn'] = true;
                 $contract['x-catalogues']['permissions']['members.person.mine.view']['builtInFor'] = ['own'];
                 unset($contract['x-catalogues']['permissions']['members.personList.view']['heldInGoodStanding']);
@@ -280,7 +280,6 @@ final class BreakingChangesTest extends TestCase
                 return $contract;
             }, [
                 'stricter  x-catalogues  x-catalogues.permissions.members.person.view.area  released "members"  generated "money"',
-                'stricter  x-catalogues  x-catalogues.permissions.members.person.view.readsPersonalData  released false  generated true',
                 'stricter  x-catalogues  x-catalogues.permissions.members.person.mine.view.builtInFor  released ["own","payer"]  generated ["own"]',
                 'stricter  x-catalogues  x-catalogues.permissions.members.person.create.builtIn  released false  generated true',
                 'stricter  x-catalogues  x-catalogues.permissions.members.personList.view.heldInGoodStanding  released true  generated false',
@@ -640,7 +639,7 @@ final class BreakingChangesTest extends TestCase
             'x-catalogues' => [
                 'areas' => ['members'],
                 'permissions' => [
-                    'members.person.view' => ['area' => 'members', 'readsPersonalData' => false],
+                    'members.person.view' => ['area' => 'members'],
                     'members.person.mine.view' => ['area' => 'members', 'builtIn' => true, 'builtInFor' => ['own', 'payer']],
                     'members.person.create' => ['area' => 'members'],
                     'members.personList.view' => ['area' => 'members', 'heldInGoodStanding' => true, 'mayBeLimitedTo' => ['mailingList']],

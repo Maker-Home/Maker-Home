@@ -41,7 +41,6 @@ final class OperationPermissionTest extends HolderWorldTestCase
      * @var array<string, array{0: string, 1: string}>
      */
     private const array SECOND_ASKS = [
-        'makeIntegrationKey#personalData' => ['reports.reportRun.exportPersonalData', '422:exportPermissionNeeded'],
         'sendBroadcastTest#toAnotherPerson' => ['messages.broadcast.send', '403:permissionMissing'],
     ];
 
@@ -149,14 +148,12 @@ final class OperationPermissionTest extends HolderWorldTestCase
             $second = Permission::from($key);
             $this->assertContains($second->value, $this->alsoAsks($asker->operationId), $asker->name.' declares the permission it asks a second time.');
             $permission = Permission::from($declared[$asker->operationId]);
-            // A key's maker holds what the key is given.
-            $beside = $asker->name === 'makeIntegrationKey#personalData' ? [Permission::MembersPersonView] : [];
-            $both = $this->askAs($asker, $this->holding([$permission, $second, ...$beside]));
+            $both = $this->askAs($asker, $this->holding([$permission, $second]));
             if ($both['answer'] === $refusal || $this->refusedFor($both, $permission)) {
                 $failures[] = $asker->name.': a role holding '.$permission->value.' and '.$second->value.' is answered '.$both['answer'];
             }
-            $without = $this->askAs($asker, $this->holding($this->allBut($second, [$permission, ...$beside])));
-            if ($without['answer'] !== $refusal || ($refusal === '403:permissionMissing' && $without['permission'] !== $second->value)) {
+            $without = $this->askAs($asker, $this->holding($this->allBut($second, [$permission])));
+            if ($without['answer'] !== $refusal || (str_starts_with($refusal, '403:') && $without['permission'] !== $second->value)) {
                 $failures[] = $asker->name.': a role holding '.$permission->value.' and every other permission of its second ask\'s area is answered '.$without['answer'].' naming '.($without['permission'] ?? 'nothing').', not '.$refusal;
             }
         }

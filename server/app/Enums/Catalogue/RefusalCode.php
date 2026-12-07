@@ -119,11 +119,8 @@ enum RefusalCode: string
     /** The maker cannot give a key a permission they do not hold (PRM-12). */
     case PermissionNotHeld = 'permissionNotHeld';
 
-    /** This needs the permission to export personal data (PRM-12, REP-7). */
+    /** This needs the permission to export personal data (REP-7). */
     case ExportPermissionNeeded = 'exportPermissionNeeded';
-
-    /** A key that reads personal data carries an end date (PRM-12). */
-    case EndDateNeeded = 'endDateNeeded';
 
     /** The plugin was built for another version of its interface (INT-12). */
     case InterfaceVersionMismatch = 'interfaceVersionMismatch';
@@ -1118,7 +1115,6 @@ enum RefusalCode: string
             self::NotUnder18,
             self::PermissionNotHeld,
             self::ExportPermissionNeeded,
-            self::EndDateNeeded,
             self::InterfaceVersionMismatch,
             self::RealSystemInDevelopment,
             self::AddressRefused,

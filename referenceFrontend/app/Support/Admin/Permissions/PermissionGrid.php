@@ -310,7 +310,7 @@ final readonly class PermissionGrid
         }
         $limits = is_array($entry['mayBeLimitedTo'] ?? null) ? array_values(array_filter($entry['mayBeLimitedTo'], is_string(...))) : [];
 
-        return new SinglePermission($key, $area, $words, self::text($entry, 'sentence'), ($entry['readsPersonalData'] ?? false) === true, $limits);
+        return new SinglePermission($key, $area, $words, self::text($entry, 'sentence'), $limits);
     }
 
     /**

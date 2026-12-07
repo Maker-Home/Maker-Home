@@ -18,9 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Where a key stands, as its answer says (docs/design.md PRM-8, PRM-12, API-22, R71): whether it is
- * accepted now, what it holds now, whether it has outlived its maker and whether it reads personal data,
- * each worked out by the server when asked; and the list filtered by the last two, which gives the report
- * of who may do what its lists of keys. A working key keeps what it was given whatever becomes of its
+ * accepted now, what it holds now and whether it has outlived its maker, each worked out by the server when
+ * asked; and the list filtered by the last, which gives the report of who may do what its list of keys. A working key keeps what it was given whatever becomes of its
  * maker: losing a role or one permission, being suspended, or no longer being on file. Each of those marks
  * it as having outlived its maker, in its answer, the list and the report, and nothing else does; a key
  * revoked or past its end holds nothing and is refused.
@@ -41,7 +40,7 @@ final class KeyStandingTest extends IntegrationKeysTestCase
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $admin['headers']))->assertStatus(200);
 
         $this->read($admin['headers'], $ending['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.job.view', 'system.scheduledJob.view'])
-            ->assertJsonPath('outlivesMaker', false)->assertJsonPath('readsPersonalData', false);
+            ->assertJsonPath('outlivesMaker', false);
         $this->read($admin['headers'], $revoked['id'])->assertJsonPath('state', 'revoked')->assertJsonPath('permissionsHeld', []);
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $this->withKey($revoked['key']))->assertStatus(401);
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $this->withKey($ending['key']))->assertStatus(200);
@@ -52,15 +51,15 @@ final class KeyStandingTest extends IntegrationKeysTestCase
 
     public function test_a_general_key_whose_maker_lost_one_permission_keeps_it_and_has_outlived_its_maker(): void
     {
-        $maker = $this->admin([...self::everyPermissionOf([Area::System]), Permission::ReportsReportRunExportPersonalData]);
+        $maker = $this->admin(self::everyPermissionOf([Area::System]));
         $members = $this->grantPermissions($maker['person'], [Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $made = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view', 'members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
-        $this->read($maker['headers'], $made['id'])->assertJsonPath('outlivesMaker', false)->assertJsonPath('readsPersonalData', true);
+        $made = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view', 'members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view']);
+        $this->read($maker['headers'], $made['id'])->assertJsonPath('outlivesMaker', false);
 
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($members, ActedBy::system()));
 
         $this->read($maker['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.job.view', 'system.scheduledJob.view', 'members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view'])
-            ->assertJsonPath('outlivesMaker', true)->assertJsonPath('readsPersonalData', true);
+            ->assertJsonPath('outlivesMaker', true);
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $this->withKey($made['key']))->assertStatus(200);
         $this->assertMarked($made['id'], true);
     }
@@ -125,33 +124,26 @@ final class KeyStandingTest extends IntegrationKeysTestCase
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($maker['grant'], ActedBy::system()));
 
         $this->read($other['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.callerAddress.state'])
-            ->assertJsonPath('outlivesMaker', true)->assertJsonPath('readsPersonalData', false)->assertJsonPath('type', 'frontend');
+            ->assertJsonPath('outlivesMaker', true)->assertJsonPath('type', 'frontend');
     }
 
     #[Group('slow')]
-    public function test_the_list_is_filtered_by_reading_personal_data_and_by_having_outlived_the_maker(): void
+    public function test_the_list_is_filtered_by_having_outlived_the_maker(): void
     {
-        $maker = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
-        $personal = $this->makeKey($maker['headers'], ['members.person.identify', 'members.personList.view'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $maker = $this->admin();
         $plain = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $leaving = $this->admin();
         $orphan = $this->makeKey($leaving['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($leaving['grant'], ActedBy::system()));
 
-        $reads = $this->ids($maker['headers'], ['readsPersonalData' => 'true']);
-        $readsNot = $this->ids($maker['headers'], ['readsPersonalData' => 'false']);
         $outlives = $this->ids($maker['headers'], ['outlivesMaker' => 'true']);
         $outlivesNot = $this->ids($maker['headers'], ['outlivesMaker' => 'false']);
 
-        $this->assertSame([[$personal['id']], [$orphan['id'], $plain['id']]], [array_values(array_intersect($reads, [$personal['id'], $plain['id'], $orphan['id']])), array_values(array_intersect($readsNot, [$plain['id'], $orphan['id'], $personal['id']]))]);
-        $this->assertNotContains($personal['id'], $readsNot);
         $this->assertContains($orphan['id'], $outlives);
         $this->assertNotContains($plain['id'], $outlives);
         $this->assertContains($plain['id'], $outlivesNot);
         $this->assertNotContains($orphan['id'], $outlivesNot);
-        $this->assertSame([$orphan['id']], array_values(array_intersect($this->ids($maker['headers'], ['outlivesMaker' => 'true', 'readsPersonalData' => 'false']), [$personal['id'], $plain['id'], $orphan['id']])));
         $this->callOperation('GET', '/api/v1/integrationKeys?outlivesMaker=maybe', headers: $maker['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['outlivesMaker']]]);
-        $this->callOperation('GET', '/api/v1/integrationKeys?readsPersonalData=1x', headers: $maker['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['readsPersonalData']]]);
     }
 
     /**

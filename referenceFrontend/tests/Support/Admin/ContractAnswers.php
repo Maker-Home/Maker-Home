@@ -245,7 +245,7 @@ final class ContractAnswers
             'madeBy' => ['id' => self::id('maker'), 'etag' => '"rbc7728fec6d4bcc124382497d8cb5c91"', 'name' => 'Sample Maker'], 'createdAt' => self::MOMENT, 'lastUsedAt' => null, 'heartbeatIntervalSeconds' => null,
             'quiet' => $quiet, 'revokedAt' => $revokedAt, 'state' => $revokedAt === null ? 'working' : 'revoked',
             'type' => $permissions === ['system.callerAddress.state'] ? 'frontend' : 'general',
-            'permissionsHeld' => $revokedAt === null ? $permissions : [], 'outlivesMaker' => false, 'readsPersonalData' => false, 'unusualUses' => [],
+            'permissionsHeld' => $revokedAt === null ? $permissions : [], 'outlivesMaker' => false, 'unusualUses' => [],
             'firstParty' => false, 'clientId' => null, 'clientName' => null, 'clientVersion' => null, 'allowedNetworks' => null, 'hardware' => null,
         ];
     }

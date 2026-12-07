@@ -18,7 +18,7 @@ use App\Support\PublicId;
 /**
  * An integration key, as the API gives it (docs/design.md API-22, INT-14, PRM-8): never with its text,
  * which is shown once, when it is made or replaced. Whether it is accepted, what it is for, what it holds, whether it
- * has outlived its maker, whether it reads personal data and its recent unusual uses are worked out when
+ * has outlived its maker and its recent unusual uses are worked out when
  * asked, by the server, so a screen shows them and decides none of them. Its maker is named whole or not
  * at all (R129). A first-party frontend's key is shown as one, with the client it serves (API-17,
  * API-13), so a key that passes on sign-ins and has outlived its maker is seen for what it is. What the
@@ -31,7 +31,7 @@ final readonly class IntegrationKey
      * @param  string  $publicId  The short public id that is part of the key, so that a key can be named in a list or a log without being shown.
      * @param  string  $name  What it is called.
      * @param  list<Permission>  $permissions  What it was given.
-     * @param  ?\DateTimeInterface  $expiresAt  When the key stops working. Always set on a key that reads personal data (PRM-12).
+     * @param  ?\DateTimeInterface  $expiresAt  When the key stops working; null for a key with no end date (PRM-12).
      * @param  ?Reference  $madeBy  The person who made the key, or last replaced it: a replacement makes the replacer its maker (R71). Answered as the person kept where they were merged into another record, and null where they are gone or the caller is not signed in.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  ?\DateTimeInterface  $lastUsedAt  When the key last called (INT-14).
@@ -42,7 +42,6 @@ final readonly class IntegrationKey
      * @param  IntegrationKeyType  $type  What the key is for, from what it was given. A frontend's key is shown by a frontend on every call, so revoking or replacing it stops that frontend until it is given the new value (API-17). Derived.
      * @param  list<Permission>  $permissionsHeld  The permissions the key holds at this moment: for a key given chosen permissions, what it was given, whatever becomes of its maker (PRM-12). Empty where the key is not working. Derived.
      * @param  bool  $outlivesMaker  True where the key is working and its maker is gone, suspended or no longer holds every permission the key was given (PRM-8). False for a key that is revoked or past its end, which has outlived nobody. Derived.
-     * @param  bool  $readsPersonalData  True where one of its permissions reads personal data (PRM-12). Derived.
      * @param  list<KeyUnusualUse>  $unusualUses  The recent unusual uses counted about the key, the newest first: a call from a new address, a day far above its norm (SEC-28).
      * @param  bool  $firstParty  True where the key is a first-party frontend's: a frontend's key that holds `system.signIn.pass`, so the frontend that holds it may pass on what a person typed to sign in, to prove it is them, or to change how they sign in (API-13). Derived.
      * @param  ?PublicId  $clientId  The registered client a first-party frontend's key serves, set when it was made and never changed; null for every other key. The client's removal revokes the key (API-17).
@@ -67,7 +66,6 @@ final readonly class IntegrationKey
         public IntegrationKeyType $type,
         #[Derived] public array $permissionsHeld,
         #[Derived] public bool $outlivesMaker,
-        #[Derived] public bool $readsPersonalData,
         #[Derived] public array $unusualUses,
         public bool $firstParty,
         public ?PublicId $clientId,
@@ -109,7 +107,6 @@ final readonly class IntegrationKey
             $key->type(),
             $standing->held,
             $standing->outlivesMaker,
-            KeyStanding::readsPersonalData($key->givenPermissions()),
             $unusualUses,
             IntegrationKeyType::marked($key->givenPermissions()),
             $key->client_id === null ? null : self::clientIdOf($key->client_id),

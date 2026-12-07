@@ -54,7 +54,7 @@ use PHPUnit\Framework\Attributes\Group;
  * person's security notice reaches their sign-in address as well as the address their messages go to,
  * which a session can change unconfirmed, and a changed message address is told there; a notice about a
  * key reaches its maker, never whoever caused the hook; a merge tells both sign-in addresses whichever is
- * kept; the board's role is told of a new system admin, a key that reads personal data, a plugin's
+ * kept; the board's role is told of a new system admin, a key that signs people in, a plugin's
  * settings changed and personal data sent to a new outside address; and a post
  * reaches the shared places an admin set, while a notice to people never reaches one.
  *
@@ -230,21 +230,6 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->assertSame([], $this->errors());
     }
 
-    public function test_the_board_is_told_when_a_key_that_reads_personal_data_is_made(): void
-    {
-        $this->transport();
-        $boardMember = $this->knownPerson();
-        $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($boardMember, $board, null, ActedBy::system()));
-        $maker = $this->people->person();
-
-        $this->listen($this->hook(HookName::IntegrationKeyCreated, ['integrationKeyId' => $this->ids->next()->value, 'madeByPersonId' => $maker->public_id, 'readsPersonalData' => false]));
-        $this->assertSame([], $this->boardMessages($boardMember));
-        $this->listen($this->hook(HookName::IntegrationKeyCreated, ['integrationKeyId' => $this->ids->next()->value, 'madeByPersonId' => $maker->public_id, 'readsPersonalData' => true]));
-
-        $this->assertSame(['board.personalDataKeyMade'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)));
-    }
-
     public function test_the_board_is_told_when_a_key_that_signs_people_in_is_made_naming_its_client(): void
     {
         $this->transport();
@@ -255,9 +240,9 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $unmarked = $keys->make('Sample unmarked key', [Permission::SystemCallerAddressState], null, null, $maker->publicId())->key;
         $marked = $keys->make('Sample marked key', [Permission::SystemCallerAddressState, Permission::SystemSignInPass], null, null, $maker->publicId(), $client->public_id)->key;
 
-        $this->listen($this->hook(HookName::IntegrationKeyCreated, ['integrationKeyId' => $unmarked->public_id, 'madeByPersonId' => $maker->public_id, 'readsPersonalData' => false, 'firstParty' => false]));
+        $this->listen($this->hook(HookName::IntegrationKeyCreated, ['integrationKeyId' => $unmarked->public_id, 'madeByPersonId' => $maker->public_id, 'firstParty' => false]));
         $this->assertSame([], $this->boardMessages($boardMember), 'A key that signs nobody in is not told.');
-        $this->listen($this->hook(HookName::IntegrationKeyCreated, ['integrationKeyId' => $marked->public_id, 'madeByPersonId' => $maker->public_id, 'readsPersonalData' => false, 'firstParty' => true]));
+        $this->listen($this->hook(HookName::IntegrationKeyCreated, ['integrationKeyId' => $marked->public_id, 'madeByPersonId' => $maker->public_id, 'firstParty' => true]));
 
         $this->assertSame(['board.signInKeyMade'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)));
         $texts = array_map(static fn (object $message): string => $message->text, $this->outbox->to($this->emailOf($boardMember)));

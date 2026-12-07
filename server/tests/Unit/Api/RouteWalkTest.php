@@ -317,7 +317,7 @@ final class RouteWalkTest extends TestCase
                 '/api/v1/sketchTypes' => ['get' => ['operationId' => 'listSketchTypes', 'security' => [[], $alone]]],
             ],
             'x-catalogues' => ['permissions' => [
-                'sketch.view' => ['area' => 'system', 'action' => 'view', 'readsPersonalData' => true],
+                'sketch.view' => ['area' => 'system', 'action' => 'view', 'mayBeLimitedTo' => ['area']],
                 'sketch.edit' => ['area' => 'system', 'action' => 'edit', 'keyRefused' => true],
             ]],
         ];

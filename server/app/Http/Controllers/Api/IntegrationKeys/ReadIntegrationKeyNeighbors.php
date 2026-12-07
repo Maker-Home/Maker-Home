@@ -33,7 +33,7 @@ final readonly class ReadIntegrationKeyNeighbors
      */
     public function __invoke(ReadIntegrationKeyNeighborsRequest $request, IntegrationKey $integrationKeyId): ListNeighbors
     {
-        $neighbors = $this->keys->neighbors($integrationKeyId, $request->quiet(), $request->revoked(), $request->readsPersonalData(), $request->outlivesMaker());
+        $neighbors = $this->keys->neighbors($integrationKeyId, $request->quiet(), $request->revoked(), $request->outlivesMaker());
 
         return ListNeighbors::of($neighbors->map(static fn (IntegrationKey $key): ListNeighbor => new ListNeighbor($key->publicId(), $key->name)));
     }

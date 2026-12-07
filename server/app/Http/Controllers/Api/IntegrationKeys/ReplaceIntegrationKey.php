@@ -28,9 +28,8 @@ use App\Support\Refusal;
  * device is set up again; the replacement announces `integrationKey.replaced`.
  *
  * Whoever replaces a key is shown a credential, so the replacer is held to the rules of making it
- * ({@see KeyGrantRules}), with the key's own permissions and end: never a key that holds more than the
- * replacer holds, and one that reads personal data only by a holder of the permission to export it. A
- * key that can no longer be used, revoked or past its end, is history and is not given a new value: its
+ * ({@see KeyGrantRules}), with the key's own permissions: never a key that holds more than the replacer
+ * holds. A key that can no longer be used, revoked or past its end, is history and is not given a new value: its
  * end is not changed (R131), so a new value would never work. It is answered as not found.
  *
  * A key tied to a piece whose type says its key is sent is given `sendTo`, the piece's address on the
@@ -65,8 +64,7 @@ final readonly class ReplaceIntegrationKey
      *                                                 alone (PRM-14); and the address to send it to.
      * @param  IntegrationKey  $integrationKeyId  The key the path named.
      * @return MadeIntegrationKey|Refusal A refusal with code `notFound` for a revoked or ended key, or
-     *                                    `permissionNotHeld`, `exportPermissionNeeded` or
-     *                                    `endDateNeeded` when the replacer could not have made it, or
+     *                                    `permissionNotHeld` when the replacer could not have made it, or
      *                                    `malformed` for a key that cannot be sent where it was asked to be.
      *
      * @throws \LogicException When a caller with no person came through, which the closure on making a
@@ -81,7 +79,7 @@ final readonly class ReplaceIntegrationKey
         if ($this->keys->standingOf($integrationKeyId)->state !== IntegrationKeyState::Working) {
             return StandardRefusals::notFound();
         }
-        $allowed = $this->rules->typeOf($replacer, $integrationKeyId->givenPermissions(), $integrationKeyId->expires_at?->toDateTimeImmutable());
+        $allowed = $this->rules->typeOf($replacer, $integrationKeyId->givenPermissions());
         if ($allowed instanceof Refusal) {
             return $allowed;
         }

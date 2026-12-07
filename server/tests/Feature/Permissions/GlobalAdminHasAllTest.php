@@ -183,8 +183,8 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $this->give($admin, $this->role([Permission::SystemGlobalAdmin]));
         $rules = $this->app->make(KeyGrantRules::class);
 
-        $this->assertSame(IntegrationKeyType::General, $rules->typeForNamedMaker($admin, [Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::SystemJobView, Permission::SystemScheduledJobView, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate], null));
-        $refused = $rules->typeForNamedMaker($admin, [Permission::EventsEventRegistrationMineCreate], null);
+        $this->assertSame(IntegrationKeyType::General, $rules->typeForNamedMaker($admin, [Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::SystemJobView, Permission::SystemScheduledJobView, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]));
+        $refused = $rules->typeForNamedMaker($admin, [Permission::EventsEventRegistrationMineCreate]);
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame('permissionNotHeld', $refused->code->value);
     }

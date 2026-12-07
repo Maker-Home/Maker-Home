@@ -134,7 +134,6 @@
   "listSearchResults": {"_query": "search=Sample"},
   "listUpcomingRenewals": {"_query": "datePreset=thisMonth"},
   "makeIntegrationKey": {"name": "Frontend key", "permissions": ["system.callerAddress.state"]},
-  "makeIntegrationKey#personalData": {"name": "Holders personal data", "permissions": ["members.person.view"], "expiresAt": "2099-01-01T12:00:00Z"},
   "makePersonalToken": {"name": "Calendar script", "scopes": ["eventsRead"]},
   "markEventListingPosted": {"address": "https://listings.example.org/events/sample-listing"},
   "mergePeople": {"mergedPersonId": "@personId.2"},

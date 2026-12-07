@@ -655,7 +655,7 @@ final readonly class PermissionCatalogue
     {
         $permissions = [];
         foreach ($worked['keys'] as $key => $entry) {
-            $marks = $this->facts->marks[$key] ?? ['mayBeLimitedTo' => [], 'readsPersonalData' => false];
+            $marks = $this->facts->marks[$key] ?? ['mayBeLimitedTo' => []];
             $verb = $entry['action'] === null ? null : Verb::tryFrom($entry['action']);
             $permissions[$key] = [
                 'area' => $entry['area'],
@@ -666,7 +666,6 @@ final readonly class PermissionCatalogue
                 'words' => $entry['words'],
                 ...(isset($this->facts->permissionSentences[$key]) ? ['sentence' => $this->facts->permissionSentences[$key]] : []),
                 'meaning' => $this->facts->meanings[$key] ?? $entry['words'],
-                ...($marks['readsPersonalData'] ? ['readsPersonalData' => true] : []),
                 ...($marks['mayBeLimitedTo'] !== [] ? ['mayBeLimitedTo' => $marks['mayBeLimitedTo']] : []),
                 ...(self::heldInGoodStanding($entry) ? ['heldInGoodStanding' => true] : []),
                 ...($entry['row'] !== null ? ['row' => $entry['row']] : []),
@@ -809,14 +808,6 @@ final readonly class PermissionCatalogue
                 public function meaning(): string
                 {
                     return PermissionFacts::MEANINGS[\$this->value] ?? \$this->words();
-                }
-
-                /**
-                 * Whether a holder of the permission reads a person's personal data.
-                 */
-                public function readsPersonalData(): bool
-                {
-                    return PermissionFacts::MARKS[\$this->value]['readsPersonalData'] ?? false;
                 }
 
                 /**

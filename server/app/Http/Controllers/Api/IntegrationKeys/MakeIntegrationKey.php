@@ -22,11 +22,10 @@ use App\Support\Refusal;
 /**
  * Make an integration key (docs/design.md API-22, API-17, PRM-12, PRM-14, D127), behind a reauthentication
  * each time. The answer carries the key, this once and never again; making it announces
- * `integrationKey.created`, which says whether it reads personal data, so the board can be told.
+ * `integrationKey.created`, which says whether it signs people in, so the board can be told.
  *
  * What the maker may give it ({@see KeyGrantRules}): never a permission the maker does not hold by a
- * role, and a key that reads personal data only from a holder of the permission
- * to export it, with an end. A frontend's key is made here, given `system.callerAddress.state` alone or
+ * role. An end date is the maker's choice. A frontend's key is made here, given `system.callerAddress.state` alone or
  * with the mark of a first-party frontend, `system.signIn.pass` (API-13); a key with the mark names the
  * registered client it serves in `clientId`, which no other key names, and giving the mark to a
  * frontend is making it a new key and revoking the old, since a key's permissions and its client never
@@ -65,9 +64,8 @@ final readonly class MakeIntegrationKey
      * Make it.
      *
      * @param  MakeIntegrationKeyRequest  $request  Its name, permissions, end, expectation, client, networks, hardware and the address to send it to.
-     * @return MadeIntegrationKey|Refusal A refusal with code `malformed`, `permissionNotHeld`,
-     *                                    `exportPermissionNeeded`, `endDateNeeded`, `malformed` (a key that
-     *                                    cannot be sent where it was asked to be), `unknownReference` (a
+     * @return MadeIntegrationKey|Refusal A refusal with code `malformed`, `permissionNotHeld`, `malformed`
+     *                                    (a key that cannot be sent where it was asked to be), `unknownReference` (a
      *                                    client that is not registered, or hardware not on record or
      *                                    retired), the refusal of a piece of hardware the maker may not
      *                                    manage, or `takenByAnother` (hardware that holds a working key).
@@ -104,7 +102,7 @@ final readonly class MakeIntegrationKey
         }
         $permissions = $request->permissions();
         $expiresAt = $request->expiresAt();
-        $type = $this->rules->typeOf($maker, $permissions, $expiresAt);
+        $type = $this->rules->typeOf($maker, $permissions);
         if ($type instanceof Refusal) {
             return $type;
         }

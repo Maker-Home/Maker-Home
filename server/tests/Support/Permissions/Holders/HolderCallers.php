@@ -141,11 +141,11 @@ final class HolderCallers
         foreach (['reader' => HardwareType::Reader, 'checkInTablet' => HardwareType::CheckInTablet, 'wallDisplay' => HardwareType::WallDisplay] as $column => $type) {
             $hardware = $admin('addHardware', [], ['name' => 'Holders '.$column, 'type' => $type->value]);
             $preset = array_map(static fn (Permission $permission): string => $permission->value, $type->permissions());
-            $key = $admin('makeIntegrationKey', [], ['name' => 'Holders '.$column, 'permissions' => $preset === [] ? ['access.presence.view'] : $preset, 'hardwareId' => (string) $hardware['id'], 'expiresAt' => $this->keyEnds()]);
+            $key = $admin('makeIntegrationKey', [], ['name' => 'Holders '.$column, 'permissions' => $preset === [] ? ['access.presence.view'] : $preset, 'hardwareId' => (string) $hardware['id']]);
             $this->tokens[$column] = $this->acceptKey((string) $key['integrationKey']['id'], (string) $key['key']);
             $this->holdings['hardware:'.$column] = (int) $this->db->table('hardware')->where('public_id', (string) $hardware['id'])->value('id');
         }
-        $key = $admin('makeIntegrationKey', [], ['name' => 'Holders one permission', 'permissions' => [$this->permissionOf($contract, 'listTools')], 'expiresAt' => $this->keyEnds()]);
+        $key = $admin('makeIntegrationKey', [], ['name' => 'Holders one permission', 'permissions' => [$this->permissionOf($contract, 'listTools')]]);
         $this->tokens['key:listTools'] = $this->acceptKey((string) $key['integrationKey']['id'], (string) $key['key']);
 
         $certification = $admin('createCertification', [], ['name' => 'Holders access view']);
@@ -416,14 +416,6 @@ final class HolderCallers
         $this->identifier->accept($token, $caller);
 
         return $token;
-    }
-
-    /**
-     * When a key made here ends: in some months, since a key that reads personal data needs an end.
-     */
-    private function keyEnds(): string
-    {
-        return now()->addMonths(6)->toIso8601ZuluString();
     }
 
     /**

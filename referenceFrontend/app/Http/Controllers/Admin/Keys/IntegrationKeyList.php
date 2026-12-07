@@ -17,8 +17,7 @@ use App\Support\Admin\Lists\NeighborsRead;
 /**
  * The list of integration keys as it declares itself (docs/design.md ADM-1, API-22, INT-14,
  * listIntegrationKeys): whether a key is revoked, whether one expected to call has stopped checking in,
- * whether it can see personal data and whether its maker can no longer back it, each a yes or no shown
- * from the start. It has no search, no orders and no built-in views, since the operation takes no search
+ * and whether its maker can no longer back it, each a yes or no shown from the start. It has no search, no orders and no built-in views, since the operation takes no search
  * or order. A key's page steps through it as it was filtered (readIntegrationKeyNeighbors). Its report,
  * `integrationKeyList`, takes its filters by the same names, so its Views menu holds the person's own
  * saved views and those others share. The contract names no permission on any
@@ -55,7 +54,6 @@ final readonly class IntegrationKeyList implements NeighborsRead
             filters: [
                 ListFilter::yesOrNo('revoked', 'Revoked')->shownFromStart(),
                 ListFilter::yesOrNo('quiet', 'Stopped checking in')->shownFromStart(),
-                ListFilter::yesOrNo('readsPersonalData', 'Can see personal data')->shownFromStart(),
                 ListFilter::yesOrNo('outlivesMaker', 'Maker can no longer back it')->shownFromStart(),
             ],
         );
@@ -71,7 +69,6 @@ final readonly class IntegrationKeyList implements NeighborsRead
         return $this->pool->listIntegrationKeys(
             quiet: $query->bool('quiet'),
             revoked: $query->bool('revoked'),
-            readsPersonalData: $query->bool('readsPersonalData'),
             outlivesMaker: $query->bool('outlivesMaker'),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
@@ -92,7 +89,6 @@ final readonly class IntegrationKeyList implements NeighborsRead
             $recordId,
             quiet: $query->bool('quiet'),
             revoked: $query->bool('revoked'),
-            readsPersonalData: $query->bool('readsPersonalData'),
             outlivesMaker: $query->bool('outlivesMaker'),
         );
     }

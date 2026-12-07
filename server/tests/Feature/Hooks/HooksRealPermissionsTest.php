@@ -148,8 +148,7 @@ final class HooksRealPermissionsTest extends ApiTestCase
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay', headers: $viewer)->assertStatus(403);
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay', headers: $manager)->assertStatus(202)->assertJsonPath('state', 'waiting');
 
-        // The delivery log reads personal data, so a key to it comes from a holder of the export permission, with an end (PRM-12).
-        $replayKey = $this->makeKey($this->withRole([...self::systemPermissions(), Permission::ReportsReportRunExportPersonalData]), ['system.webhookDelivery.replay']);
+        $replayKey = $this->makeKey($this->withRole(self::systemPermissions()), ['system.webhookDelivery.replay']);
         $viewKey = $this->makeKey($manager, ['system.webhookSubscription.view']);
         $this->app->make(WebhookSender::class)->attempt($deliveryId, 1);
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replay', headers: $replayKey)->assertStatus(202);

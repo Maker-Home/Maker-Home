@@ -181,8 +181,7 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
 
     /**
      * A check-in tablet added through the hardware's own service and set up through `makeIntegrationKey` with
-     * its type's preset and any more permissions, by an admin who holds them and may give a key that reads
-     * personal data.
+     * its type's preset and any more permissions, by an admin who holds them.
      *
      * @param  list<Permission>  $more  Permissions given beyond the preset.
      */
@@ -195,8 +194,8 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
             return $added;
         });
         $given = [...HardwareType::CheckInTablet->preset()->permissions, ...$more];
-        [, $maker] = $this->signedIn([Permission::AccessHardwareEdit, Permission::SystemIntegrationKeyCreate, Permission::ReportsReportRunExportPersonalData, ...$given]);
-        $body = [...DeviceKeys::body($tablet->public_id, HardwareType::CheckInTablet), 'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $given), 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')];
+        [, $maker] = $this->signedIn([Permission::AccessHardwareEdit, Permission::SystemIntegrationKeyCreate, ...$given]);
+        $body = [...DeviceKeys::body($tablet->public_id, HardwareType::CheckInTablet), 'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $given)];
         $this->callOperation('POST', '/api/v1/integrationKeys', $body, [...$maker, 'Idempotency-Key' => 'set-up-'.bin2hex(random_bytes(6))])->assertStatus(201);
 
         return $tablet;

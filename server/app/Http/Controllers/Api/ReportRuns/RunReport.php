@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * one's is worked in the background, read later by its id, and its person is told when it is ready.
  *
  * A report that holds personal data is run by a key only where the key also holds the permission to
- * export personal data (PRM-12). The run is the caller's own and is kept a short time.
+ * export personal data (REP-7). The run is the caller's own and is kept a short time.
  */
 final readonly class RunReport
 {

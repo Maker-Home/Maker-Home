@@ -36,9 +36,6 @@ final readonly class PermissionsShown
     /** All and None on a card while a search or Given only narrows it. */
     public const string NARROWED = 'Clear the search and Given only to use All';
 
-    /** What a permission that reads a person's details says. */
-    public const string PERSONAL_DATA = 'Personal data';
-
     /** The reach of a certification that gives its permissions everywhere: nothing is limited, and All permissions still can't be carried. */
     public const string EVERYWHERE = 'everywhere';
 

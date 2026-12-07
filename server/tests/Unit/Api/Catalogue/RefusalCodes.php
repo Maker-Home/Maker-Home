@@ -43,7 +43,6 @@ final class RefusalCodes
         'notUnder18' => 422,
         'permissionNotHeld' => 422,
         'exportPermissionNeeded' => 422,
-        'endDateNeeded' => 422,
         'interfaceVersionMismatch' => 422,
         'stillDependedOn' => 409,
         'realSystemInDevelopment' => 422,

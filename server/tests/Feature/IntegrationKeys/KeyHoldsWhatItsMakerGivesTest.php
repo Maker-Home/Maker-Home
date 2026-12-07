@@ -24,9 +24,8 @@ use Tests\ApiTestCase;
  * maker would (PRM-3). A key alone stands for a reauthentication. What does not change: a maker gives nothing
  * they do not hold, and a permission only a relationship or good standing gives is given by nobody; a key keeps
  * what it was given whatever becomes of its maker, a role ended or a suspension; a key of fixed shape is its
- * shape alone; a key that reads personal data, one given the global admin permission among them, is made
- * only by a holder of the permission to export personal data, with an end; and the twelve operations that change
- * how a person signs in or make a token or a key refuse a key alone and change nothing.
+ * shape alone; and the twelve operations that change how a person signs in or make a token or a key refuse a
+ * key alone and change nothing.
  */
 final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
 {
@@ -86,20 +85,10 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
         $this->assertTrue($suspensions->reinstate($maker['person'], ActedBy::person($other['person'])));
     }
 
-    public function test_a_key_given_global_admin_passes_every_check_its_maker_would_and_reads_personal_data_so_it_carries_an_end(): void
+    public function test_a_key_given_global_admin_passes_every_check_its_maker_would(): void
     {
-        $reader = $this->admin(self::everyPermissionOf([Area::System, Area::Members]));
         $global = $this->admin([Permission::SystemGlobalAdmin]);
-        $all = [Permission::SystemGlobalAdmin->value];
-        $end = now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z');
-
-        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'People', 'permissions' => [Permission::MembersPersonIdentify->value, Permission::MembersPersonListView->value], 'expiresAt' => $end], $reader['headers'])
-            ->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
-
-        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'All', 'permissions' => $all], $global['headers'])
-            ->assertStatus(422)->assertJsonPath('error.code', 'endDateNeeded');
-        $made = $this->makeKey($global['headers'], $all, ['expiresAt' => $end]);
-        $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $global['headers'])->assertStatus(200)->assertJsonPath('readsPersonalData', true);
+        $made = $this->makeKey($global['headers'], [Permission::SystemGlobalAdmin->value]);
         $key = $this->withKey($made['key']);
 
         $this->callOperation('GET', '/api/v1/roles', headers: $key)->assertStatus(200);
@@ -128,17 +117,6 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
         ], ApiTestCase::withoutTags($vouched));
         $this->callOperation('POST', '/api/v1/frontendSignIns/passwords', null, [...$this->withKey($global['key']), ...$stated])
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.signIn.pass');
-    }
-
-    public function test_a_key_given_the_permission_to_export_personal_data_carries_an_end(): void
-    {
-        $exporter = $this->admin([...self::everyPermissionOf([Area::System]), Permission::ReportsReportRunExportPersonalData]);
-        $both = [Permission::SystemWebhookSubscriptionCreate->value, Permission::SystemWebhookSubscriptionDelete->value, Permission::SystemWebhookSubscriptionEdit->value, Permission::ReportsReportRunExportPersonalData->value];
-
-        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Hooks', 'permissions' => $both], $exporter['headers'])
-            ->assertStatus(422)->assertJsonPath('error.code', 'endDateNeeded');
-        $made = $this->makeKey($exporter['headers'], $both, ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
-        $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $exporter['headers'])->assertStatus(200)->assertJsonPath('readsPersonalData', true);
     }
 
     public function test_a_maker_who_holds_a_permission_only_by_good_standing_gives_it_to_no_key(): void

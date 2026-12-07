@@ -51,7 +51,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
  *
  * Who may run one: a caller who holds the report's own permission, and, for a report that holds personal
  * data, a key only where it also holds the permission to export personal data, since a key can give no
- * reauthentication (PRM-12); anyone else is refused `exportPermissionNeeded`. A run that tells a field beside its
+ * reauthentication (REP-7); anyone else is refused `exportPermissionNeeded`. A run that tells a field beside its
  * cells is refused to a caller who does not see that field's class for everyone, as a list refuses a
  * filter on such a field (SEC-10, API-5): a run given a parameter that filters on a person's field, or on
  * what a permission shows, a run of a list's report in an order on a person's field, and a run for a day
@@ -719,7 +719,7 @@ final readonly class ReportEngine
         return new Refusal(
             RefusalCode::ExportPermissionNeeded,
             'This report holds personal data, so it needs the permission to export personal data.',
-            'A report that holds personal data leaves the system only for a holder of reports.reportRun.exportPersonalData (REP-7, PRM-12).',
+            'A report that holds personal data leaves the system only for a holder of reports.reportRun.exportPersonalData (REP-7).',
         );
     }
 

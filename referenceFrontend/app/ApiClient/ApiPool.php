@@ -6612,14 +6612,13 @@ final class ApiPool
      *
      * @param  bool|null  $quiet  Only keys that have, or have not, gone quiet.
      * @param  bool|null  $revoked  Only keys that are, or are not, revoked.
-     * @param  bool|null  $readsPersonalData  Only keys that do, or do not, read personal data.
      * @param  bool|null  $outlivesMaker  Only keys that have, or have not, outlived their maker. A key that is revoked or past its end has outlived nobody.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<IntegrationKeyList>
      */
-    public function listIntegrationKeys(?bool $quiet = null, ?bool $revoked = null, ?bool $readsPersonalData = null, ?bool $outlivesMaker = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listIntegrationKeys(?bool $quiet = null, ?bool $revoked = null, ?bool $outlivesMaker = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($quiet !== null) {
@@ -6627,9 +6626,6 @@ final class ApiPool
         }
         if ($revoked !== null) {
             $query['revoked'] = $revoked ? 'true' : 'false';
-        }
-        if ($readsPersonalData !== null) {
-            $query['readsPersonalData'] = $readsPersonalData ? 'true' : 'false';
         }
         if ($outlivesMaker !== null) {
             $query['outlivesMaker'] = $outlivesMaker ? 'true' : 'false';
@@ -6683,11 +6679,10 @@ final class ApiPool
      * @param  string  $integrationKeyId  The integration key's id.
      * @param  bool|null  $quiet  Only keys that have, or have not, gone quiet.
      * @param  bool|null  $revoked  Only keys that are, or are not, revoked.
-     * @param  bool|null  $readsPersonalData  Only keys that do, or do not, read personal data.
      * @param  bool|null  $outlivesMaker  Only keys that have, or have not, outlived their maker. A key that is revoked or past its end has outlived nobody.
      * @return PendingCall<ListNeighbors>
      */
-    public function readIntegrationKeyNeighbors(string $integrationKeyId, ?bool $quiet = null, ?bool $revoked = null, ?bool $readsPersonalData = null, ?bool $outlivesMaker = null): PendingCall
+    public function readIntegrationKeyNeighbors(string $integrationKeyId, ?bool $quiet = null, ?bool $revoked = null, ?bool $outlivesMaker = null): PendingCall
     {
         $query = [];
         if ($quiet !== null) {
@@ -6695,9 +6690,6 @@ final class ApiPool
         }
         if ($revoked !== null) {
             $query['revoked'] = $revoked ? 'true' : 'false';
-        }
-        if ($readsPersonalData !== null) {
-            $query['readsPersonalData'] = $readsPersonalData ? 'true' : 'false';
         }
         if ($outlivesMaker !== null) {
             $query['outlivesMaker'] = $outlivesMaker ? 'true' : 'false';

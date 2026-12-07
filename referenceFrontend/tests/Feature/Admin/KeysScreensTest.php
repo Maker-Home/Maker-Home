@@ -56,22 +56,21 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page->assertSee('rel="next"', false);
     }
 
-    public function test_a_key_is_shown_as_it_stands_and_the_list_asks_for_the_keys_that_read_personal_data_or_outlived_their_maker(): void
+    public function test_a_key_is_shown_as_it_stands_and_the_list_asks_for_the_keys_that_outlived_their_maker(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
         $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([
-            ['state' => 'ended', 'quiet' => true, 'readsPersonalData' => true] + A::integrationKey('past', 'Past its end', ['members.person.identify', 'members.personList.view']),
+            ['state' => 'ended', 'quiet' => true] + A::integrationKey('past', 'Past its end', ['members.person.identify', 'members.personList.view']),
         ]));
 
-        $page = $this->get('/admin/keys?readsPersonalData=yes&outlivesMaker=no');
+        $page = $this->get('/admin/keys?outlivesMaker=no');
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="keyState">Expired</span>', false)->assertDontSee('data-testid="keyState">Gone quiet', false)->assertDontSee('data-testid="keyState">Working', false);
-        $this->assertSame(['readsPersonalData' => 'true', 'outlivesMaker' => 'false'], array_intersect_key($this->api->callsTo('GET', '/api/v1/integrationKeys')[0]['query'], ['readsPersonalData' => 1, 'outlivesMaker' => 1]));
+        $this->assertSame(['outlivesMaker' => 'false'], array_intersect_key($this->api->callsTo('GET', '/api/v1/integrationKeys')[0]['query'], ['outlivesMaker' => 1]));
         $html = (string) $page->getContent();
         $form = self::between($html, '<form method="get" action="http://localhost/admin/keys"', '</form>');
-        $this->assertMatchesRegularExpression('#data-testid="pill-readsPersonalData".*?>Can see personal data: Yes<#s', $form, 'A chosen filter is drawn as its pill, set.');
-        $this->assertMatchesRegularExpression('#data-testid="pill-outlivesMaker".*?>Maker can no longer back it: No<#s', $form);
+        $this->assertMatchesRegularExpression('#data-testid="pill-outlivesMaker".*?>Maker can no longer back it: No<#s', $form, 'A chosen filter is drawn as its pill, set.');
         foreach (['revoked' => 'Revoked', 'quiet' => 'Stopped checking in'] as $field => $label) {
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown, not set.');
         }
@@ -82,13 +81,13 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_key_that_has_outlived_its_maker_shows_what_it_holds_now(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['permissionsHeld' => ['system.role.view'], 'outlivesMaker' => true, 'readsPersonalData' => true]
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['permissionsHeld' => ['system.role.view'], 'outlivesMaker' => true]
             + A::integrationKey('door', 'Door reader', ['system.role.view', 'members.person.identify', 'members.personList.view']));
 
         $page = $this->get('/admin/keys/'.A::id('door'));
 
         self::assertAdminPage($page);
-        $page->assertSee('data-testid="keyState">Has fewer permissions than it was given</span>', false)->assertDontSee('data-testid="keyState">Working', false)->assertSee('data-testid="keyOutlivesMaker"', false)->assertSee('data-testid="keyReadsPersonalData"', false);
+        $page->assertSee('data-testid="keyState">Has fewer permissions than it was given</span>', false)->assertDontSee('data-testid="keyState">Working', false)->assertSee('data-testid="keyOutlivesMaker"', false);
         $page->assertSee('data-testid="keyGiven-members-personList-viewAside">Not usable now<', false)->assertDontSee('data-testid="keyGiven-system-role-viewAside"', false);
         $page->assertSee('mh-perms__mark--unusable', false)->assertDontSee('data-testid="keyGivenAdvanced"', false);
     }
@@ -221,7 +220,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('value="members.person.mine.view"', $html);
         $this->assertStringNotContainsString('data-testid="keyPermissionsGridAdvanced"', $html, 'A key holds nothing built in.');
         $page->assertSee('<div class="form-hint mb-2" id="keyPermissionsHint">'.e('A key can do whatever its permissions allow, payments included, except make tokens or keys. You can give it only permissions you have.').'</div>', false);
-        $page->assertSee('<div class="form-hint" id="keyExpiresAt-hint">Leave empty for no expiration. A key that can see personal data needs an expiration date. The time is local time.</div>', false);
+        $page->assertSee('<div class="form-hint" id="keyExpiresAt-hint">Leave empty for no expiration. The time is local time.</div>', false);
         $page->assertSee('min="30" max="31536000"', false)->assertSee('maxlength="100"', false)->assertDontSee('min="1"', false);
     }
 
@@ -256,8 +255,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     {
         return [
             'a permission not held' => ['permissionNotHeld', 'An API key cannot be given a permission you do not have.', 'permissions', 'You do not have members.person.list.', 'keyPermissionsError'],
-            'the export permission needed' => ['exportPermissionNeeded', 'An API key that reads personal data needs the permission to export personal data.', 'permissions', 'This needs the permission to export personal data.', 'keyPermissionsError'],
-            'an end needed' => ['endDateNeeded', 'An API key that reads personal data needs an expiration date.', 'expiresAt', 'Give the key an end.', 'keyExpiresAt-error'],
+            'an end gone by' => ['malformed', 'The request is not valid.', 'expiresAt', 'Give a time after now.', 'keyExpiresAt-error'],
         ];
     }
 
@@ -265,7 +263,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_each_refusal_of_what_a_key_is_given_is_drawn_beside_the_field_it_names(string $code, string $message, string $field, string $words, string $id): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('POST', '/api/v1/integrationKeys', 422, A::refusal($code, $message, [$field => $words]));
+        $this->api->answer('POST', '/api/v1/integrationKeys', $code === 'malformed' ? 400 : 422, A::refusal($code, $message, [$field => $words]));
 
         $this->from('/admin/keys/new')->post('/admin/keys/new', ['name' => 'Export', 'permissions' => ['members.person.identify', 'members.personList.view'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''])->assertRedirect('/admin/keys/new');
         $page = (string) $this->get('/admin/keys/new')->assertOk()->getContent();
@@ -305,11 +303,11 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_key_the_api_refuses_comes_back_to_its_form_with_the_field_marked(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('POST', '/api/v1/integrationKeys', 422, A::refusal('endDateNeeded', 'A key that reads personal data carries an end date.', ['expiresAt' => 'Give the key an end.']));
+        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('malformed', 'The expiration has gone by.', ['expiresAt' => 'Give a time after now.']));
 
         $answer = $this->from('/admin/keys/new')->post('/admin/keys/new', ['name' => 'Export', 'permissions' => ['members.person.identify', 'members.personList.view'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);
 
-        $this->assertBackWithRefusal($answer, '/admin/keys/new', 'A key that reads personal data carries an end date.', 'keyExpiresAt');
+        $this->assertBackWithRefusal($answer, '/admin/keys/new', 'The expiration has gone by.', 'keyExpiresAt');
         $this->assertSame(['name' => 'Export', 'permissions' => ['members.person.identify', 'members.personList.view']], $this->api->callsTo('POST', '/api/v1/integrationKeys')[0]['body']);
     }
 

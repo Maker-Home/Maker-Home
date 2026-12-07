@@ -9,14 +9,13 @@ use App\Enums\Catalogue\Permission;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Each permission's two marks are the design's catalogue's (docs/design.md PRM-1, PRM-5, API-10): whether a
- * holder reads a person's personal data, and the types of record a holding of it may be limited to. The
- * catalogue's columns are kept beside the tests in `permissionMarks.tsv`, one row a key; the catalogue and the
- * code name the same keys.
+ * Each permission's mark is the design's catalogue's (docs/design.md PRM-1, PRM-5, API-10): the types of record
+ * a holding of it may be limited to. The catalogue's column is kept beside the tests in `permissionMarks.tsv`,
+ * one row a key; the catalogue and the code name the same keys.
  */
 final class PermissionMarksTest extends TestCase
 {
-    /** The design's marks of each key: key, readsPersonalData (`yes` or blank), mayBeLimitedTo (types, space separated). */
+    /** The design's mark of each key: key, mayBeLimitedTo (types, space separated). */
     private const string MARKS = __DIR__.'/../../Support/Permissions/permissionMarks.tsv';
 
     /** The keys of the website directory, whose operations are switched off until its form is decided again (DIR-1 to DIR-5): their rows stay and are skipped. */
@@ -33,23 +32,10 @@ final class PermissionMarksTest extends TestCase
         $this->assertSame([], array_values(array_diff($code, $design)), 'Keys of the code the catalogue does not have.');
     }
 
-    public function test_each_permission_reads_personal_data_as_the_catalogue_says(): void
-    {
-        $differ = [];
-        foreach (self::marks() as $key => [$readsPersonalData]) {
-            $permission = Permission::tryFrom($key);
-            if ($permission !== null && $permission->readsPersonalData() !== $readsPersonalData) {
-                $differ[] = $key.': the catalogue '.($readsPersonalData ? 'yes' : 'no');
-            }
-        }
-
-        $this->assertSame([], $differ);
-    }
-
     public function test_each_permission_may_be_limited_to_the_types_the_catalogue_says(): void
     {
         $differ = [];
-        foreach (self::marks() as $key => [, $limits]) {
+        foreach (self::marks() as $key => $limits) {
             $permission = Permission::tryFrom($key);
             if ($permission === null) {
                 continue;
@@ -65,9 +51,9 @@ final class PermissionMarksTest extends TestCase
     }
 
     /**
-     * The catalogue's marks, by key: whether it reads personal data, and the types it may be limited to, sorted.
+     * The catalogue's marks, by key: the types it may be limited to, sorted.
      *
-     * @return array<string, array{0: bool, 1: list<string>}>
+     * @return array<string, list<string>>
      */
     private static function marks(): array
     {
@@ -77,10 +63,10 @@ final class PermissionMarksTest extends TestCase
         }
         $marks = [];
         foreach (array_slice($lines, 1) as $line) {
-            [$key, $reads, $limits] = array_pad(explode("\t", $line), 3, '');
+            [$key, $limits] = array_pad(explode("\t", $line), 2, '');
             $types = $limits === '' ? [] : explode(' ', $limits);
             sort($types);
-            $marks[$key] = [$reads === 'yes', $types];
+            $marks[$key] = $types;
         }
 
         return $marks;

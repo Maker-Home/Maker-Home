@@ -227,7 +227,6 @@ test('the report shows the cards of keys, and a key whose maker lost the role is
     await expect(page.getByTestId('keyOutlivesMaker')).toBeVisible();
     await expect(page.getByTestId('keyPermissionsHeld')).toHaveText('Nothing');
     await openAdminPage(page, '/admin/roles/holdings');
-    await expect(page.getByTestId('keysReadingPersonalData')).toBeVisible();
     await expect(page.getByTestId('keysOutlivingMaker').getByRole('row').filter({ hasText: keyName })).toContainText('Has no permissions now');
 });
 

@@ -25,19 +25,14 @@ final class KeyServicesTest extends IntegrationKeysTestCase
     public function test_the_grant_rules_answer_each_refusal_in_their_order(): void
     {
         $plain = $this->admin();
-        $reader = $this->admin(self::everyPermissionOf([Area::System, Area::Members]));
-        $exporter = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData, Permission::SystemCallerAddressState]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::SystemCallerAddressState]);
         $rules = $this->app->make(KeyGrantRules::class);
-        $soon = now()->addDay()->toDateTimeImmutable();
         $as = fn (array $admin): Caller => $this->callers->caller($admin['person']);
 
-        $this->assertSame('malformed', $this->code($rules->typeOf($as($exporter), [Permission::SystemCallerAddressState, Permission::SystemJobView, Permission::SystemScheduledJobView], $soon)));
-        $this->assertSame('permissionNotHeld', $this->code($rules->typeOf($as($plain), [Permission::MembersPersonIdentify, Permission::MembersPersonListView], $soon)));
-        $this->assertSame('exportPermissionNeeded', $this->code($rules->typeOf($as($reader), [Permission::MembersPersonIdentify, Permission::MembersPersonListView], $soon)));
-        $this->assertSame('endDateNeeded', $this->code($rules->typeOf($as($exporter), [Permission::MembersPersonIdentify, Permission::MembersPersonListView], null)));
-        $this->assertSame(IntegrationKeyType::General, $rules->typeOf($as($exporter), [Permission::MembersPersonIdentify, Permission::MembersPersonListView], $soon));
-        $this->assertSame(IntegrationKeyType::General, $rules->typeOf($as($plain), [Permission::SystemJobView, Permission::SystemScheduledJobView], null), 'A key that reads no personal data needs no end.');
-        $this->assertSame(IntegrationKeyType::Frontend, $rules->typeOf($as($exporter), [Permission::SystemCallerAddressState], null));
+        $this->assertSame('malformed', $this->code($rules->typeOf($as($maker), [Permission::SystemCallerAddressState, Permission::SystemJobView, Permission::SystemScheduledJobView])));
+        $this->assertSame('permissionNotHeld', $this->code($rules->typeOf($as($plain), [Permission::MembersPersonIdentify, Permission::MembersPersonListView])));
+        $this->assertSame(IntegrationKeyType::General, $rules->typeOf($as($maker), [Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
+        $this->assertSame(IntegrationKeyType::Frontend, $rules->typeOf($as($maker), [Permission::SystemCallerAddressState]));
     }
 
     public function test_the_grant_rules_answer_a_person_named_on_the_command_line_from_their_roles(): void
@@ -48,10 +43,10 @@ final class KeyServicesTest extends IntegrationKeysTestCase
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended['person'], 'A test of suspension', ActedBy::person($maker['person'])));
         $rules = $this->app->make(KeyGrantRules::class);
 
-        $this->assertSame(IntegrationKeyType::Frontend, $rules->typeForNamedMaker($maker['person'], [Permission::SystemCallerAddressState], null));
-        $this->assertSame('permissionMissing', $this->code($rules->typeForNamedMaker($plain['person'], [Permission::SystemJobView, Permission::SystemScheduledJobView], null)), 'Every other permission of the system does not give making keys.');
-        $this->assertSame('permissionNotHeld', $this->code($rules->typeForNamedMaker($suspended['person'], [Permission::SystemCallerAddressState], null)));
-        $this->assertSame('permissionNotHeld', $this->code($rules->typeForNamedMaker($maker['person'], [Permission::MembersPersonIdentify, Permission::MembersPersonListView], now()->addDay()->toDateTimeImmutable())));
+        $this->assertSame(IntegrationKeyType::Frontend, $rules->typeForNamedMaker($maker['person'], [Permission::SystemCallerAddressState]));
+        $this->assertSame('permissionMissing', $this->code($rules->typeForNamedMaker($plain['person'], [Permission::SystemJobView, Permission::SystemScheduledJobView])), 'Every other permission of the system does not give making keys.');
+        $this->assertSame('permissionNotHeld', $this->code($rules->typeForNamedMaker($suspended['person'], [Permission::SystemCallerAddressState])));
+        $this->assertSame('permissionNotHeld', $this->code($rules->typeForNamedMaker($maker['person'], [Permission::MembersPersonIdentify, Permission::MembersPersonListView])));
     }
 
     public function test_the_verifier_answers_a_live_key_and_nothing_for_any_other_text(): void

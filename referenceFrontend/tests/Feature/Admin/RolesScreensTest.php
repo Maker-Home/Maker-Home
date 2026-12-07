@@ -483,22 +483,19 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page->assertDontSee('Listed, but no longer a system admin')->assertSee('Listed, but you may not see them');
     }
 
-    public function test_the_report_lists_the_keys_that_read_personal_data_or_outlived_their_maker_and_no_webhook(): void
+    public function test_the_report_lists_the_keys_that_outlived_their_maker_and_no_webhook(): void
     {
         $this->signInHolding(['system.role.view', 'system.integrationKey.view', 'system.webhookSubscription.view']);
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([['readsPersonalData' => true] + A::integrationKey('reader', 'Member reader', ['members.person.identify', 'members.personList.view'])], 'moreReading'));
         $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([['outlivesMaker' => true] + A::integrationKey('orphan', 'Orphaned script')]));
 
         $page = $this->get('/admin/roles/holdings?outlivingKeysCursor=second');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Keys that can see personal data', 'Member reader', 'Keys whose maker can no longer back them', 'Orphaned script']);
+        $page->assertSeeInOrder(['Keys whose maker can no longer back them', 'Orphaned script']);
         $page->assertSee('href="http://localhost/admin/keys/'.A::id('orphan').'"', false);
-        $page->assertSee('readingKeysCursor=moreReading', false);
-        [$reading, $outliving] = $this->api->callsTo('GET', '/api/v1/integrationKeys');
-        $this->assertSame(['revoked' => 'false', 'readsPersonalData' => 'true'], array_intersect_key($reading['query'], ['revoked' => 1, 'readsPersonalData' => 1, 'outlivesMaker' => 1, 'cursor' => 1]));
-        $this->assertSame(['revoked' => 'false', 'outlivesMaker' => 'true', 'cursor' => 'second'], array_intersect_key($outliving['query'], ['revoked' => 1, 'readsPersonalData' => 1, 'outlivesMaker' => 1, 'cursor' => 1]));
+        [$outliving] = $this->api->callsTo('GET', '/api/v1/integrationKeys');
+        $this->assertSame(['revoked' => 'false', 'outlivesMaker' => 'true', 'cursor' => 'second'], array_intersect_key($outliving['query'], ['revoked' => 1, 'outlivesMaker' => 1, 'cursor' => 1]));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/webhookSubscriptions'), 'No outgoing webhook is listed here.');
     }
 
@@ -510,7 +507,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/roles/holdings');
 
         self::assertAdminPage($page);
-        $page->assertDontSee('Keys that can see personal data')->assertDontSee('Keys whose maker can no longer back them');
+        $page->assertDontSee('Keys whose maker can no longer back them');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/integrationKeys'));
     }
 
@@ -519,11 +516,10 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'system.integrationKey.view']);
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([A::givenRole('first', 'sam', 'Sample Holder', 'front', 'Employee')]));
         $this->api->answer('GET', '/api/v1/integrationKeys', 403, A::refusal('permissionMissing', 'You may not see the API keys.'));
-        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([['outlivesMaker' => true] + A::integrationKey('orphan', 'Orphaned script')]));
 
         $refused = $this->get('/admin/roles/holdings');
 
-        $refused->assertSeeInOrder(['Sample Holder', 'Keys that can see personal data', 'You may not see the API keys.', 'Keys whose maker can no longer back them', 'Orphaned script']);
+        $refused->assertSeeInOrder(['Sample Holder', 'Keys whose maker can no longer back them', 'You may not see the API keys.']);
     }
 
     public function test_the_shell_list_is_not_offered_to_a_person_who_may_not_read_the_settings(): void

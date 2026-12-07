@@ -24,9 +24,9 @@ use Tests\Support\MemoryLogger;
 
 /**
  * The operation makeIntegrationKey (docs/design.md API-22, API-17, PRM-12, PRM-14, D127, LOG-3): a key is
- * made, audited and announced, and its text is shown in that answer and in nothing else; a permission
- * for a person only, one the maker does not hold, and personal data without the permission to export it
- * or without an end are refused, and nothing is made.
+ * made, audited and announced, with an end date or none, and its text is shown in that answer and in
+ * nothing else; a permission for a person only and one the maker does not hold are refused, and nothing is
+ * made.
  */
 final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
 {
@@ -60,7 +60,7 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $this->assertSame(hash('sha256', $secret), DB::table('integration_keys')->where('public_id', $id)->value('secret_hash'), 'The record keeps the SHA-256 of the secret.');
         $this->assertSame(1, $this->entries($id, 'created'));
         $this->assertSame([[
-            'integrationKeyId' => $id, 'type' => 'general', 'readsPersonalData' => false, 'firstParty' => false, 'madeByPersonId' => $admin['personId'],
+            'integrationKeyId' => $id, 'type' => 'general', 'firstParty' => false, 'madeByPersonId' => $admin['personId'],
         ]], $this->announced(HookName::IntegrationKeyCreated));
 
         $read = $this->callOperation('GET', '/api/v1/integrationKeys/'.$id, headers: $admin['headers'])->assertStatus(200);
@@ -118,23 +118,17 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $this->assertSame($before, DB::table('integration_keys')->count());
     }
 
-    public function test_a_key_that_reads_personal_data_needs_the_export_permission_and_an_end(): void
+    public function test_a_key_is_made_with_the_end_date_it_is_given_and_never_one_gone_by(): void
     {
-        $withoutExport = $this->admin(self::everyPermissionOf([Area::System, Area::Members]));
-        $withExport = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
+        $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Members]));
         $expiresAt = now()->addDays(30)->startOfSecond()->utc();
         $body = ['name' => 'Roster export', 'permissions' => ['members.person.identify', 'members.personList.view']];
 
-        $this->callOperation('POST', '/api/v1/integrationKeys', [...$body, 'expiresAt' => $expiresAt->format('Y-m-d\TH:i:s\Z')], $withoutExport['headers'])
-            ->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
-        $this->callOperation('POST', '/api/v1/integrationKeys', $body, $withExport['headers'])
-            ->assertStatus(422)->assertJsonPath('error.code', 'endDateNeeded')->assertJsonStructure(['error' => ['fields' => ['expiresAt']]]);
-        $this->callOperation('POST', '/api/v1/integrationKeys', [...$body, 'expiresAt' => now()->subMinute()->format('Y-m-d\TH:i:sP')], $withExport['headers'])
+        $this->callOperation('POST', '/api/v1/integrationKeys', [...$body, 'expiresAt' => now()->subMinute()->format('Y-m-d\TH:i:sP')], $admin['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['expiresAt']]]);
-        $made = $this->callOperation('POST', '/api/v1/integrationKeys', [...$body, 'expiresAt' => $expiresAt->format('Y-m-d\TH:i:s\Z')], $withExport['headers']);
+        $made = $this->callOperation('POST', '/api/v1/integrationKeys', [...$body, 'expiresAt' => $expiresAt->format('Y-m-d\TH:i:s\Z')], $admin['headers']);
 
         $made->assertStatus(201)->assertJsonPath('integrationKey.expiresAt', $expiresAt->format('Y-m-d\TH:i:s\Z'));
-        $this->assertSame([true], array_column($this->announced(HookName::IntegrationKeyCreated), 'readsPersonalData'));
     }
 
     public function test_the_starting_system_admin_role_makes_a_frontends_key(): void
@@ -145,16 +139,6 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
 
         $this->makeKey($signedIn['headers'], ['system.callerAddress.state']);
-    }
-
-    public function test_a_key_that_reads_the_webhook_delivery_log_needs_the_export_permission(): void
-    {
-        $admin = $this->admin();
-
-        foreach (['system.webhookDelivery.view', 'system.webhookDelivery.replay'] as $permission) {
-            $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Deliveries', 'permissions' => [$permission], 'expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')], $admin['headers'])
-                ->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
-        }
     }
 
     public function test_an_expectation_longer_than_a_year_is_refused_on_make_and_on_change(): void

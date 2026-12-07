@@ -29,9 +29,8 @@ use App\Support\Contract\BreakingChange;
  * as an answer is (a field removed, a type changed, a field made optional); a named schema removed, or
  * renamed, which is the old name removed, since a client generated from the file has a type of that
  * name; a catalogue entry asking more of a caller (a permission taken from a holder, a
- * relationship taken from a permission or from a visibility class, a permission made one that reads
- * personal data, no longer held in good standing or one whose holding may be limited
- * to another type of record, a visibility class seen with another permission, a scope that no
+ * relationship taken from a permission or from a visibility class, a permission no longer held in good
+ * standing or one whose holding may be limited to another type of record, a visibility class seen with another permission, a scope that no
  * longer carries roles or can no longer give a reauthentication, a rate limit class counted by more, a
  * refusal code answered with another status, a relationship made to reach only a person under 18, a hook
  * moved to another area); and a sign-in page or a security scheme removed, or its address, a query name,
@@ -289,8 +288,7 @@ final readonly class BreakingChanges
 
     /**
      * Where a permission asks more of whoever holds it: its area changed, made built in where a role gave it,
-     * one it was built in for taken from it, made one that reads personal data, no longer
-     * held by being in good standing, or a type of record a holding of it may be limited to added.
+     * one it was built in for taken from it, no longer held by being in good standing, or a type of record a holding of it may be limited to added.
      *
      * @param  string  $where  The entry.
      * @param  array<mixed>  $was  The released entry.
@@ -306,7 +304,6 @@ final readonly class BreakingChanges
             ...$changes,
             ...$this->turnedOn($where.'.builtIn', $was['builtIn'] ?? false, $is['builtIn'] ?? false),
             ...$this->lost($where.'.builtInFor', $holders($was['builtInFor'] ?? []), $holders($is['builtInFor'] ?? [])),
-            ...$this->turnedOn($where.'.readsPersonalData', $was['readsPersonalData'] ?? false, $is['readsPersonalData'] ?? false),
             ...$this->turnedOff($where.'.heldInGoodStanding', $was['heldInGoodStanding'] ?? false, $is['heldInGoodStanding'] ?? false),
             ...$this->lost($where.'.mayBeLimitedTo', $was['mayBeLimitedTo'] ?? [], $is['mayBeLimitedTo'] ?? [], true),
         ];

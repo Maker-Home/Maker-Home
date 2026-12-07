@@ -44,12 +44,12 @@ Route::get('/integrationKeys', [ListIntegrationKeys::class, '__invoke'])->middle
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/integrationKeys', [MakeIntegrationKey::class, '__invoke'])->middleware([
-    CheckPermission::byPath(), AlsoAsks::using('reports.reportRun.exportPersonalData', 'access.hardware.edit'),
+    CheckPermission::byPath(), AlsoAsks::using('access.hardware.edit'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     ChangesCredentials::using(CredentialChange::TokenOrKey),
-    DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::ExportPermissionNeeded, RefusalCode::EndDateNeeded, RefusalCode::UnknownReference, RefusalCode::TakenByAnother),
+    DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::UnknownReference, RefusalCode::TakenByAnother),
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
@@ -92,7 +92,7 @@ Route::post('/integrationKeys/{integrationKeyId}/replace', [ReplaceIntegrationKe
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     ChangesCredentials::using(CredentialChange::TokenOrKey),
-    DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::ExportPermissionNeeded, RefusalCode::EndDateNeeded),
+    DeclareRefusals::using(RefusalCode::PermissionNotHeld),
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

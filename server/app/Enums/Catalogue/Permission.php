@@ -1546,14 +1546,6 @@ enum Permission: string
     }
 
     /**
-     * Whether a holder of the permission reads a person's personal data.
-     */
-    public function readsPersonalData(): bool
-    {
-        return PermissionFacts::MARKS[$this->value]['readsPersonalData'] ?? false;
-    }
-
-    /**
      * The types of record a holding of the permission may be limited to (PRM-5); none where it is never
      * limited. A mine key is never limited.
      *

@@ -22,17 +22,15 @@ use App\Support\Refusal;
 use Closure;
 
 /**
- * What a maker may give a new key (docs/design.md PRM-12, PRM-14, API-17, D127): the rules of making a
+ * What a maker may give a new key (docs/design.md PRM-12, PRM-14, API-17): the rules of making a
  * key, answered in one place before anything is written.
  *
  * In this order: the permissions fit a type (the frontend's permission, stating the caller's address,
  * is held alone or with the mark of a first-party frontend, `system.signIn.pass`, and the mark beside
- * nothing else); the maker holds each one for every record, by a live role, as the permission function
- * answers, so a key is never given more than its maker holds, the mark included; and a key that reads
- * personal data, which a key alone does of everyone, one given the global admin permission among them
- * ({@see KeyStanding::personalDataPermissions()}), is made only by a holder of the permission to export
- * personal data, and carries an end. No permission is for a person only (PRM-14): a maker may give a key
- * any permission a role gives that they hold. A permission no role gives, held only through a
+ * nothing else); and the maker holds each one for every record, by a live role, as the permission
+ * function answers, so a key is never given more than its maker holds, the mark included. An end date is
+ * the maker's choice. No permission is for a person only (PRM-14): a maker may give
+ * a key any permission a role gives that they hold. A permission no role gives, held only through a
  * relationship such as `own` or by being in good standing, is held by no maker for every record by a
  * role, so no key is given it (PRM-12).
  *
@@ -74,18 +72,17 @@ final readonly class KeyGrantRules
      *
      * @param  Caller  $maker  The person making it.
      * @param  list<Permission>  $given  What the key would be given, each once.
-     * @param  ?\DateTimeImmutable  $expiresAt  When it would stop working.
-     * @return IntegrationKeyType|Refusal A refusal with code `malformed` (permissions that fit no type),
-     *                                    `permissionNotHeld`, `exportPermissionNeeded` or `endDateNeeded`.
+     * @return IntegrationKeyType|Refusal A refusal with code `malformed` (permissions that fit no type) or
+     *                                    `permissionNotHeld`.
      */
-    public function typeOf(Caller $maker, array $given, ?\DateTimeImmutable $expiresAt): IntegrationKeyType|Refusal
+    public function typeOf(Caller $maker, array $given): IntegrationKeyType|Refusal
     {
         // By the maker's roles and certifications, as the key's standing reads them for whether it has outlived its maker
         // ({@see KeyStanding::makerGives()}), and live: never by good standing or a relationship, which give a key nothing.
         $person = $maker->personId === null ? null : $this->people->find($maker->personId->value);
         $byRoles = $person === null ? PersonHoldings::none() : $this->holdings->of($person->id);
 
-        return $this->rules(fn (Permission $permission): bool => $byRoles->gives($permission) && $this->permissions->holdsForEveryRecord($maker, $permission) === true, $given, $expiresAt);
+        return $this->rules(fn (Permission $permission): bool => $byRoles->gives($permission) && $this->permissions->holdsForEveryRecord($maker, $permission) === true, $given);
     }
 
     /**
@@ -97,12 +94,11 @@ final readonly class KeyGrantRules
      *
      * @param  Person  $maker  The person the key is made for.
      * @param  list<Permission>  $given  What the key would be given, each once.
-     * @param  ?\DateTimeImmutable  $expiresAt  When it would stop working.
      * @return IntegrationKeyType|Refusal A refusal with code `permissionNotHeld` for a suspended person,
      *                                    `permissionMissing` for one whose roles do not give making keys,
      *                                    or any refusal of {@see typeOf()}.
      */
-    public function typeForNamedMaker(Person $maker, array $given, ?\DateTimeImmutable $expiresAt): IntegrationKeyType|Refusal
+    public function typeForNamedMaker(Person $maker, array $given): IntegrationKeyType|Refusal
     {
         if ($this->suspensions->isSuspended($maker)) {
             return new Refusal(
@@ -123,7 +119,7 @@ final readonly class KeyGrantRules
             );
         }
 
-        return $this->rules(static fn (Permission $permission): bool => $type !== null && KeyStanding::makerGives($holdings, $type, $permission), $given, $expiresAt);
+        return $this->rules(static fn (Permission $permission): bool => $type !== null && KeyStanding::makerGives($holdings, $type, $permission), $given);
     }
 
     /**
@@ -180,9 +176,8 @@ final readonly class KeyGrantRules
      *
      * @param  Closure(Permission): bool  $holds  Whether the maker holds a permission for every record.
      * @param  list<Permission>  $given  What the key would be given, each once.
-     * @param  ?\DateTimeImmutable  $expiresAt  When it would stop working.
      */
-    private function rules(Closure $holds, array $given, ?\DateTimeImmutable $expiresAt): IntegrationKeyType|Refusal
+    private function rules(Closure $holds, array $given): IntegrationKeyType|Refusal
     {
         $type = IntegrationKeyType::of($given);
         if ($type === null) {
@@ -200,25 +195,6 @@ final readonly class KeyGrantRules
                     ['permissions' => "You do not have {$permission->value}."],
                 );
             }
-        }
-        if (! KeyStanding::readsPersonalData($given)) {
-            return $type;
-        }
-        if (! $holds(Permission::ReportsReportRunExportPersonalData)) {
-            return new Refusal(
-                RefusalCode::ExportPermissionNeeded,
-                'An API key that reads personal data needs the permission to export personal data.',
-                'A key given a permission that reads personal data is made only by a holder of reports.reportRun.exportPersonalData (PRM-12).',
-                ['permissions' => 'This needs the permission to export personal data.'],
-            );
-        }
-        if ($expiresAt === null) {
-            return new Refusal(
-                RefusalCode::EndDateNeeded,
-                'An API key that reads personal data needs an expiration date.',
-                'A key given a permission that reads personal data carries expiresAt (PRM-12).',
-                ['expiresAt' => 'An API key that reads personal data needs an expiration date.'],
-            );
         }
 
         return $type;

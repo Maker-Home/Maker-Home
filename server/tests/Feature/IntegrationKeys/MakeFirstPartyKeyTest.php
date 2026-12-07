@@ -49,7 +49,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
             ->assertJsonPath('firstParty', true)->assertJsonPath('clientId', $client->public_id)->assertJsonPath('outlivesMaker', false);
         $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/integrationKeys?limit=200', headers: $admin['headers'])->assertStatus(200)->json('items'), static fn (mixed $item): bool => is_array($item) && $item['id'] === $id));
         $this->assertSame([[true, $client->public_id]], array_map(static fn (array $item): array => [$item['firstParty'], $item['clientId']], $listed));
-        $this->assertSame([['integrationKeyId' => $id, 'type' => 'frontend', 'readsPersonalData' => false, 'firstParty' => true, 'madeByPersonId' => $admin['personId']]], $this->announced(HookName::IntegrationKeyCreated));
+        $this->assertSame([['integrationKeyId' => $id, 'type' => 'frontend', 'firstParty' => true, 'madeByPersonId' => $admin['personId']]], $this->announced(HookName::IntegrationKeyCreated));
     }
 
     public function test_any_other_key_says_it_is_no_first_party_frontends_and_names_no_client(): void

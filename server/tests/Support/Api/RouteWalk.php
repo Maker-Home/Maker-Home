@@ -396,7 +396,7 @@ final readonly class RouteWalk
     public const array PERMISSION_PLACE = ['area', 'group', 'resource', 'action', 'verb', 'words', 'sentence', 'meaning', 'row', 'column', 'tick', 'builtIn', 'builtInFor'];
 
     /** The marks a row of the permission catalogue may carry beside its place. No mark keeps a permission from a key (PRM-14): `relationshipsUnder18` names the relationships of a mine key that hold only while the person is under 18. */
-    public const array PERMISSION_MARKS = ['readsPersonalData', 'heldInGoodStanding', 'mayBeLimitedTo', 'relationshipsUnder18'];
+    public const array PERMISSION_MARKS = ['heldInGoodStanding', 'mayBeLimitedTo', 'relationshipsUnder18'];
 
     /**
      * What a committed contract says that keeps a key from what its permissions allow (docs/design.md

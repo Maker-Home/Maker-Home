@@ -279,14 +279,14 @@ final class AskAccessTest extends ToolSessionsTestCase
 
     /**
      * A key made for no hardware that holds the check and sees people's accounts and ages, as a booking
-     * tool's is: it reads personal data, so it is made with an end.
+     * tool's is, with an end.
      *
      * @param  list<Permission>  $permissions  What it is given.
      * @return array<string, string> The header that presents it.
      */
     private function asker(array $permissions = [Permission::AccessAccessCheck, Permission::AccessToolSessionEnd, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView]): array
     {
-        $maker = $this->admin([...self::everyPermissionOf([Area::System, Area::Access, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
+        $maker = $this->admin(self::everyPermissionOf([Area::System, Area::Access, Area::Members]));
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Sample booking tool '.$this->ids->next()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

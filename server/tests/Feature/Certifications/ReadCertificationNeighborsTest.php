@@ -258,8 +258,7 @@ final class ReadCertificationNeighborsTest extends CertificationsTestCase
     }
 
     /**
-     * An integration key given some permissions, made through the operation by an admin who holds them and
-     * may give a key that reads personal data.
+     * An integration key given some permissions, made through the operation by an admin who holds them.
      *
      * @param  list<Permission>  $permissions  What it is given.
      * @return array<string, string> The header that presents it.
@@ -267,7 +266,7 @@ final class ReadCertificationNeighborsTest extends CertificationsTestCase
     private function keyWith(array $permissions): array
     {
         $admin = $this->callers->admin();
-        $this->grantPermissions($admin['person'], [Permission::SystemIntegrationKeyCreate, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
+        $this->grantPermissions($admin['person'], [Permission::SystemIntegrationKeyCreate, ...$permissions]);
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

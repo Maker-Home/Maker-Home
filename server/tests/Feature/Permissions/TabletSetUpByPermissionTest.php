@@ -35,7 +35,7 @@ final class TabletSetUpByPermissionTest extends HardwareTestCase
         $this->app->make(SystemAdmins::class)->make($signedIn['person']);
         $tablet = $this->tablet($signedIn['headers'], null);
 
-        $made = $this->setUpWithKey($signedIn['headers'], $tablet, HardwareType::CheckInTablet, $this->ending())->assertStatus(201)
+        $made = $this->setUpWithKey($signedIn['headers'], $tablet, HardwareType::CheckInTablet)->assertStatus(201)
             ->assertJsonPath('integrationKey.permissions', self::PRESET_KEYS);
 
         $this->assertHoldsTheSignatureRequest((string) $made->json('integrationKey.id'));
@@ -48,7 +48,7 @@ final class TabletSetUpByPermissionTest extends HardwareTestCase
         $tablet = $this->tablet($keeper['headers'], $own);
         $steward = $this->steward($own, HardwareType::CheckInTablet->permissions());
 
-        $made = $this->setUpWithKey($steward, $tablet, HardwareType::CheckInTablet, $this->ending())->assertStatus(201)
+        $made = $this->setUpWithKey($steward, $tablet, HardwareType::CheckInTablet)->assertStatus(201)
             ->assertJsonPath('integrationKey.permissions', self::PRESET_KEYS)
             ->assertJsonPath('integrationKey.permissionsHeld', self::PRESET_KEYS);
 
@@ -62,7 +62,7 @@ final class TabletSetUpByPermissionTest extends HardwareTestCase
         $tablet = $this->tablet($keeper['headers'], $own);
         $before = $this->stored(IntegrationKey::class)->count();
 
-        $this->setUpWithKey($this->steward($own, array_values(array_filter(HardwareType::CheckInTablet->permissions(), static fn (Permission $permission): bool => $permission !== Permission::EventsSignatureRequestCreate))), $tablet, HardwareType::CheckInTablet, $this->ending())->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
+        $this->setUpWithKey($this->steward($own, array_values(array_filter(HardwareType::CheckInTablet->permissions(), static fn (Permission $permission): bool => $permission !== Permission::EventsSignatureRequestCreate))), $tablet, HardwareType::CheckInTablet)->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
 
         $this->assertSame($before, $this->stored(IntegrationKey::class)->count(), 'Nothing is made.');
     }
@@ -91,20 +91,10 @@ final class TabletSetUpByPermissionTest extends HardwareTestCase
      */
     private function steward(string $areaId, array $events): array
     {
-        $steward = $this->admin([Permission::SystemIntegrationKeyCreate, Permission::ReportsReportRunExportPersonalData, ...$events]);
+        $steward = $this->admin([Permission::SystemIntegrationKeyCreate, ...$events]);
         $this->grantPermissions($steward['person'], self::everyPermissionOf([Area::Access]), new HoldingLimit(HoldingLimitType::Area, $areaId));
 
         return $steward['headers'];
-    }
-
-    /**
-     * The end a key that reads personal data must carry.
-     *
-     * @return array{expiresAt: string}
-     */
-    private function ending(): array
-    {
-        return ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')];
     }
 
     /**

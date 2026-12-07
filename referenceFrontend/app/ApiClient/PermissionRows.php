@@ -93,7 +93,7 @@ final class PermissionRows
             ['name' => 'directorySyncs', 'title' => 'Directory syncs', 'area' => 'messages', 'group' => 'directorySyncs', 'cells' => [], 'ticks' => []],
             ['name' => 'reports', 'title' => 'Reports', 'area' => 'reports', 'group' => 'reports', 'cells' => [], 'ticks' => []],
             ['name' => 'reportSchedules', 'title' => 'Report schedules', 'area' => 'reports', 'group' => 'reports', 'cells' => [], 'ticks' => []],
-            ['name' => 'reportRuns', 'title' => 'Report runs', 'area' => 'reports', 'group' => 'reportRuns', 'cells' => [], 'ticks' => [['name' => 'exportPersonalData', 'label' => 'Export personal data', 'permissions' => ['reports.reportRun.exportPersonalData'], 'sentence' => 'Also needed to make a key or a scheduled report that carries personal data.']]],
+            ['name' => 'reportRuns', 'title' => 'Report runs', 'area' => 'reports', 'group' => 'reportRuns', 'cells' => [], 'ticks' => [['name' => 'exportPersonalData', 'label' => 'Export personal data', 'permissions' => ['reports.reportRun.exportPersonalData'], 'sentence' => 'Also needed to make a scheduled report that carries personal data.']]],
             ['name' => 'metrics', 'title' => 'Metrics', 'area' => 'reports', 'group' => 'metrics', 'cells' => [], 'ticks' => []],
             ['name' => 'roles', 'title' => 'Roles', 'area' => 'system', 'group' => 'roles', 'cells' => [], 'ticks' => []],
             ['name' => 'tasks', 'title' => 'Tasks', 'area' => 'system', 'group' => 'tasks', 'cells' => [], 'ticks' => []],

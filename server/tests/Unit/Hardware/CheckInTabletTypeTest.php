@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
  * The check-in tablet's type (docs/design.md HW-2, HW-3, HW-11, HW-12, SEC-60): its own permissions are checking
  * in, finding a registration and the two signature requests, in that order, never the roster or taking attendance; it is located at an
  * area or nowhere, and its preset gives its key those two, a pace of 60 seconds and the building's network;
- * making a signature request is of the events area and given by a role, reads personal data and is held through no
+ * making a signature request is of the events area and given by a role and is held through no
  * relationship, so no instructor holds it and pointing does not narrow it; it is the one type pointed at an
  * event; a key tied to a tablet holds what it was given and keeps its hardware's type, which says the
  * permission function holds what an instructor holds over a class to one event; and a key's holding says
@@ -48,7 +48,6 @@ final class CheckInTabletTypeTest extends TestCase
 
         $this->assertSame('events.signatureRequest.create', $permission->value);
         $this->assertSame([Area::Events, true, []], [$permission->area(), $permission->roleMayHold(), TokenChoice::builtInRelationshipsOf($permission)]);
-        $this->assertTrue($permission->readsPersonalData());
         $this->assertSame([false, false, []], [$permission->heldInGoodStanding(), $permission->givenOnlyWithinLimit(), $permission->mayBeLimitedTo()]);
         $this->assertSame('Make a tablet\'s signature request', $permission->words());
         $this->assertStringStartsWith('Make a signature request for the person who shows a badge or a class pass at a check-in tablet', $permission->meaning());

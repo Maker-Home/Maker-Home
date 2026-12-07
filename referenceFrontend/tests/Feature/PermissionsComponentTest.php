@@ -153,7 +153,7 @@ final class PermissionsComponentTest extends TestCase
         $body = substr($html, (int) strpos($html, 'data-testid="pBody-people"'));
 
         $this->assertSeeInOrderIn($body, [
-            '<span class="mh-perms__place-name">View</span>', '>View the list of people</label>', '>View people</label>', 'aria-label="About View people"', 'One person&#039;s record, their legal name included.', '<code class="mh-perms__key">members.person.view</code>', 'Personal data', 'From Treasurer',
+            '<span class="mh-perms__place-name">View</span>', '>View the list of people</label>', '>View people</label>', 'aria-label="About View people"', 'One person&#039;s record, their legal name included.', '<code class="mh-perms__key">members.person.view</code>', 'From Treasurer',
             '<span class="mh-perms__place-name">Edit</span>', '>Edit people</label>',
             '<span class="mh-perms__place-name">Delete</span>', 'Removes a guardian from a person.', '>Remove a guardian</label>',
             '<span class="mh-perms__place-name">Suspend</span>', '>Suspend a person</label>', '>Reinstate a person</label>',
@@ -368,7 +368,7 @@ final class PermissionsComponentTest extends TestCase
 
         $permissions = [
             'members.personList.view' => $on('View the list of people', 'people', 'view'),
-            'members.person.view' => $on('View people', 'people', 'view', more: ['sentence' => 'One person\'s record, their legal name included.', 'readsPersonalData' => true]),
+            'members.person.view' => $on('View people', 'people', 'view', more: ['sentence' => 'One person\'s record, their legal name included.']),
             'members.person.create' => $on('Create people', 'people', 'create'),
             'members.person.edit' => $on('Edit people', 'people', 'edit'),
             'members.person.identify' => $on('Identify a person by a scan', 'people', 'identify', true, ['verb' => 'identify']),

@@ -144,7 +144,6 @@
    "action": "create",
    "words": "Make a signature request at check-in",
    "meaning": "Make a signature request at check-in",
-   "readsPersonalData": true,
    "row": "checkIn",
    "column": "create"
   },
@@ -167,7 +166,6 @@
    "action": "create",
    "words": "Point a tablet at a class",
    "meaning": "Point a tablet at a class",
-   "readsPersonalData": true,
    "row": "checkIn",
    "column": "create"
   },
@@ -178,7 +176,6 @@
    "action": "delete",
    "words": "Release a tablet from a class",
    "meaning": "Release a tablet from a class",
-   "readsPersonalData": true,
    "row": "checkIn",
    "column": "delete"
   },
@@ -225,7 +222,6 @@
    "action": "view",
    "words": "View check-in tablets",
    "meaning": "View check-in tablets",
-   "readsPersonalData": true,
    "row": "checkIn",
    "column": "view"
   },
@@ -256,7 +252,6 @@
    "action": "view",
    "words": "View class requests",
    "meaning": "Read class requests: one's own, or every one for a role that sees events.",
-   "readsPersonalData": true,
    "row": "classRequests",
    "column": "view"
   },
@@ -476,7 +471,6 @@
    "verb": "submitAttendance",
    "words": "Submit a class's attendance",
    "meaning": "Submit a class's attendance",
-   "readsPersonalData": true,
    "row": "checkIn",
    "tick": "submitAttendance"
   },
@@ -508,7 +502,6 @@
    "action": "edit",
    "words": "Take attendance",
    "meaning": "Take attendance",
-   "readsPersonalData": true,
    "row": "checkIn",
    "column": "edit"
   },
@@ -562,7 +555,6 @@
    "verb": "approve",
    "words": "Approve an event change request",
    "meaning": "Approve an event change request",
-   "readsPersonalData": true,
    "row": "eventChangeRequests",
    "tick": "decide"
   },
@@ -574,7 +566,6 @@
    "verb": "decline",
    "words": "Decline an event change request",
    "meaning": "Decline an event change request",
-   "readsPersonalData": true,
    "row": "eventChangeRequests",
    "tick": "decide"
   },
@@ -586,7 +577,6 @@
    "words": "View event change requests",
    "sentence": "The requests of one class.",
    "meaning": "Read the requests to move or cancel a class: every one, for a role that runs events, and their own for an instructor of the class.",
-   "readsPersonalData": true,
    "row": "eventChangeRequests",
    "column": "view"
   },
@@ -608,7 +598,6 @@
    "action": "create",
    "words": "Check a person in",
    "meaning": "Check a person in",
-   "readsPersonalData": true,
    "row": "checkIn",
    "column": "create"
   },
@@ -619,7 +608,6 @@
    "action": "delete",
    "words": "Delete check-ins",
    "meaning": "Delete check-ins",
-   "readsPersonalData": true,
    "row": "checkIn",
    "column": "delete"
   },
@@ -630,7 +618,6 @@
    "action": "edit",
    "words": "Edit check-ins",
    "meaning": "Edit check-ins",
-   "readsPersonalData": true,
    "row": "checkIn",
    "column": "edit"
   },
@@ -707,7 +694,6 @@
    "action": "view",
    "words": "View event purchases",
    "meaning": "View event purchases",
-   "readsPersonalData": true,
    "row": "registrations",
    "column": "view"
   },
@@ -730,7 +716,6 @@
    "verb": "clearNoShowExcuse",
    "words": "Clear a no-show's excuse",
    "meaning": "Clear the excuse given for a no-show.",
-   "readsPersonalData": true,
    "row": "noShows",
    "tick": "decide"
   },
@@ -752,7 +737,6 @@
    "verb": "excuseNoShow",
    "words": "Excuse a no-show",
    "meaning": "Excuse a no-show, so it does not count toward a block from registering.",
-   "readsPersonalData": true,
    "row": "noShows",
    "tick": "decide"
   },
@@ -874,7 +858,6 @@
    "action": "view",
    "words": "View registrations",
    "meaning": "Read every person's registrations for events, as the person page's registrations and activity read them.",
-   "readsPersonalData": true,
    "row": "registrations",
    "column": "view"
   },
@@ -897,7 +880,6 @@
    "action": "view",
    "words": "Find a registration by a typed name",
    "meaning": "Find a registration by a typed name",
-   "readsPersonalData": true,
    "row": "checkIn",
    "column": "view"
   },
@@ -921,7 +903,6 @@
    "words": "View rosters, with photos",
    "sentence": "Shows each registered person's photo. A private photo is shown only with View on People.",
    "meaning": "See an event's roster: who is registered and their attendance. An instructor of the class holds it for that class alone, and is given of each person only what taking attendance needs.",
-   "readsPersonalData": true,
    "row": "registrations",
    "column": "view"
   },
@@ -978,7 +959,6 @@
    "action": "view",
    "words": "View waitlist entries",
    "meaning": "View waitlist entries",
-   "readsPersonalData": true,
    "row": "registrations",
    "column": "view"
   },
@@ -1002,7 +982,6 @@
    "verb": "accept",
    "words": "Accept an instructor application",
    "meaning": "Accept an instructor application",
-   "readsPersonalData": true,
    "row": "instructorApplications",
    "tick": "decide"
   },
@@ -1014,7 +993,6 @@
    "verb": "decline",
    "words": "Decline an instructor application",
    "meaning": "Decline an instructor application",
-   "readsPersonalData": true,
    "row": "instructorApplications",
    "tick": "decide"
   },
@@ -1025,7 +1003,6 @@
    "action": "view",
    "words": "View instructor applications",
    "meaning": "Read instructor applications: one's own, or every one for a role that sees events.",
-   "readsPersonalData": true,
    "row": "instructorApplications",
    "column": "view"
   },
@@ -1037,7 +1014,6 @@
    "verb": "decline",
    "words": "Decline a no-show appeal",
    "meaning": "Decline a person's appeal of a no-show.",
-   "readsPersonalData": true,
    "row": "noShows",
    "tick": "decide"
   },
@@ -1048,7 +1024,6 @@
    "action": "view",
    "words": "View no-show appeals",
    "meaning": "View no-show appeals",
-   "readsPersonalData": true,
    "row": "noShows",
    "column": "view"
   },
@@ -1060,7 +1035,6 @@
    "verb": "approve",
    "words": "Approve a registration block",
    "meaning": "Approve a block from registering that no-shows have brought about.",
-   "readsPersonalData": true,
    "row": "noShows",
    "tick": "decide"
   },
@@ -1072,7 +1046,6 @@
    "verb": "decline",
    "words": "Decline a registration block",
    "meaning": "Decline a block from registering that no-shows have brought about.",
-   "readsPersonalData": true,
    "row": "noShows",
    "tick": "decide"
   },
@@ -1084,7 +1057,6 @@
    "verb": "end",
    "words": "End a registration block",
    "meaning": "End a block from registering early.",
-   "readsPersonalData": true,
    "row": "noShows",
    "tick": "decide"
   },
@@ -1095,7 +1067,6 @@
    "action": "view",
    "words": "View no-shows and registration blocks",
    "meaning": "View no-shows and registration blocks",
-   "readsPersonalData": true,
    "row": "noShows",
    "column": "view"
   },
@@ -1107,7 +1078,6 @@
    "words": "Make a tablet's signature request",
    "sentence": "For a check-in tablet's key. A person can't use it.",
    "meaning": "Make a signature request for the person who shows a badge or a class pass at a check-in tablet, to sign what the tablet's place requires. A check-in tablet's key holds it for every record, pointed at a class or not.",
-   "readsPersonalData": true,
    "row": "checkIn",
    "column": "create"
   },
@@ -1119,7 +1089,6 @@
    "verb": "accept",
    "words": "Accept an offer to teach",
    "meaning": "Accept an offer to teach",
-   "readsPersonalData": true,
    "row": "teachingOffers",
    "tick": "decide"
   },
@@ -1131,7 +1100,6 @@
    "verb": "decline",
    "words": "Decline an offer to teach",
    "meaning": "Decline an offer to teach",
-   "readsPersonalData": true,
    "row": "teachingOffers",
    "tick": "decide"
   },
@@ -1142,7 +1110,6 @@
    "action": "view",
    "words": "View teaching offers",
    "meaning": "Read offers to teach: one's own, or every one for a role that sees events.",
-   "readsPersonalData": true,
    "row": "teachingOffers",
    "column": "view"
   },
@@ -1153,7 +1120,6 @@
    "action": "view",
    "words": "View time entries",
    "meaning": "Read when each instructor of a class really started and stopped each meeting: a role that sees events, and the instructors of the class.",
-   "readsPersonalData": true,
    "row": "timeEntries",
    "column": "view"
   },
@@ -1187,7 +1153,6 @@
    "action": "edit",
    "words": "Edit a course's fields for its students",
    "meaning": "Set a student's fields that their course lists. Held only within a course, where it reaches the holder's students through that course and the fields that course lists; held anywhere else, it gives nothing.",
-   "readsPersonalData": true,
    "mayBeLimitedTo": [
     "course"
    ],
@@ -1283,7 +1248,6 @@
    "words": "Identify a person from a scan",
    "sentence": "Uses the scanned code up.",
    "meaning": "Identify a person from a scan",
-   "readsPersonalData": true,
    "row": "people",
    "tick": "identify"
   },
@@ -1373,7 +1337,6 @@
    "action": "view",
    "words": "View people",
    "meaning": "View people",
-   "readsPersonalData": true,
    "row": "people",
    "column": "view"
   },
@@ -1396,7 +1359,6 @@
    "action": "view",
    "words": "View the list of people",
    "meaning": "View the list of people",
-   "readsPersonalData": true,
    "row": "people",
    "column": "view"
   },
@@ -1425,7 +1387,6 @@
    "words": "View people's photos",
    "sentence": "The photo a person gave. The private photo is shown with View on People.",
    "meaning": "View people's photos",
-   "readsPersonalData": true,
    "row": "people",
    "column": "view"
   },
@@ -1486,7 +1447,6 @@
    "action": "view",
    "words": "View invoices",
    "meaning": "View invoices",
-   "readsPersonalData": true,
    "row": "invoices",
    "column": "view"
   },
@@ -1538,7 +1498,6 @@
    "action": "view",
    "words": "View payments",
    "meaning": "View payments",
-   "readsPersonalData": true,
    "row": "payments",
    "column": "view"
   },

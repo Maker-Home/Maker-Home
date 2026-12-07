@@ -8,9 +8,8 @@ use App\Support\Contract\QueryBoolean;
 
 /**
  * The fields that say which integration keys the list keeps (docs/design.md INT-14, PRM-8, ADM-1): only keys
- * that have, or have not, gone quiet, that are, or are not, revoked, that do, or do not, read personal data,
- * and that have, or have not, outlived their maker, each if wanted, as the list and a key's place in it both
- * read them.
+ * that have, or have not, gone quiet, that are, or are not, revoked, and that have, or have not, outlived
+ * their maker, each if wanted, as the list and a key's place in it both read them.
  */
 trait IntegrationKeyListFields
 {
@@ -24,7 +23,6 @@ trait IntegrationKeyListFields
         return [
             'quiet' => ['sometimes', new QueryBoolean],
             'revoked' => ['sometimes', new QueryBoolean],
-            'readsPersonalData' => ['sometimes', new QueryBoolean],
             'outlivesMaker' => ['sometimes', new QueryBoolean],
         ];
     }
@@ -43,14 +41,6 @@ trait IntegrationKeyListFields
     public function revoked(): ?bool
     {
         return $this->yesOrNo('revoked');
-    }
-
-    /**
-     * Only keys one of whose permissions does, or none of whose does, read personal data; null for both.
-     */
-    public function readsPersonalData(): ?bool
-    {
-        return $this->yesOrNo('readsPersonalData');
     }
 
     /**

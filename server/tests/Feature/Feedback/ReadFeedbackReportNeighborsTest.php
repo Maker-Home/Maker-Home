@@ -155,15 +155,14 @@ final class ReadFeedbackReportNeighborsTest extends FeedbackTestCase
     }
 
     /**
-     * An integration key given some permissions, made through the operation by an admin who holds them and
-     * may give a key what reads personal data.
+     * An integration key given some permissions, made through the operation by an admin who holds them.
      *
      * @param  list<Permission>  $permissions  What it is given.
      * @return array<string, string> The header that presents it.
      */
     private function keyWith(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, ...$permissions]);
         $made = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->unknownId()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),

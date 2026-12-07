@@ -85,7 +85,7 @@ final class CertificationPowersTest extends CertificationSourcesTestCase
         $certification = $this->carrying([Permission::CertificationsCertificationView], validityDays: self::VALIDITY_DAYS);
         $this->grantTo($maker, $certification);
         $permissions = [Permission::CertificationsCertificationView];
-        $this->assertSame(IntegrationKeyType::General, $this->app->make(KeyGrantRules::class)->typeOf($this->callerNow($maker), $permissions, null), 'A maker gives what they hold everywhere through a certification.');
+        $this->assertSame(IntegrationKeyType::General, $this->app->make(KeyGrantRules::class)->typeOf($this->callerNow($maker), $permissions), 'A maker gives what they hold everywhere through a certification.');
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.bin2hex(random_bytes(6)), $permissions, null, null, $maker->publicId()));
         $keys = $this->app->make(IntegrationKeyService::class);
 
@@ -107,7 +107,7 @@ final class CertificationPowersTest extends CertificationSourcesTestCase
         [$maker] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace]);
         $this->grantTo($maker, $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $area));
 
-        $refused = $this->app->make(KeyGrantRules::class)->typeOf($this->callerNow($maker), [Permission::AccessAreaView], null);
+        $refused = $this->app->make(KeyGrantRules::class)->typeOf($this->callerNow($maker), [Permission::AccessAreaView]);
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame('permissionNotHeld', $refused->code->value);

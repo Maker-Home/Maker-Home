@@ -3,8 +3,8 @@
     each ends and was last used, so powers nobody uses can be taken back; and, where $shell is given, who
     has a shell on the server: a ShellAccess, or the refusal of a read it is made from. The ticks and
     their Save are drawn disabled where the person may not change the list ($mayChangeShell). Where they
-    are given, the keys that read personal data ($readingKeys) and the keys that have outlived their maker
-    ($outlivingKeys), each a page of the API's list or the refusal of its read; where $certificationHoldings is given, every holding of a
+    are given, the keys that have outlived their maker ($outlivingKeys), a page of the API's list or the
+    refusal of its read; where $certificationHoldings is given, every holding of a
     certification that carries permissions, with until when it counts and its last use, ten at a time.
     $stopped, the roles stopped by training (a page of the API's list, or the refusal of its read), ten at
     a time; under a holding of either list, what its role needs that the holder lacks now and, where one is
@@ -18,7 +18,7 @@
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 {{-- Every paged part of the page, which each pager redraws together, so the address describes the screen. --}}
-@php($pagedParts = 'holdingsList stoppedList certificationHoldingsList keysReadingPersonalDataList keysOutlivingMakerList shellAccess')
+@php($pagedParts = 'holdingsList stoppedList certificationHoldingsList keysOutlivingMakerList shellAccess')
 <x-layouts.admin title="Who has which role">
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
@@ -98,9 +98,6 @@
                         <x-admin.pager :target="$pagedParts" :list="$certificationHoldings" :cursor="$certificationHoldings->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListGivenRoles::CERTIFICATION_HOLDINGS_CURSOR" label="Pages of the certifications that carry permissions" :footer="true" />
                     @endunless
                 </x-card>
-            @endif
-            @if ($readingKeys !== null)
-                @include('admin.roles.keysCard', ['keys' => $readingKeys, 'cardId' => 'keysReadingPersonalData', 'title' => 'Keys that can see personal data', 'empty' => 'No key can see personal data.', 'hint' => 'Every key, revoked ones left out, with a permission that lets it see personal data.', 'cursorName' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::READING_KEYS_CURSOR])
             @endif
             @if ($outlivingKeys !== null)
                 @include('admin.roles.keysCard', ['keys' => $outlivingKeys, 'cardId' => 'keysOutlivingMaker', 'title' => 'Keys whose maker can no longer back them', 'empty' => 'Every active key still has its maker behind it.', 'hint' => 'Active keys whose maker has left, is suspended or has lost a permission the key was given.', 'cursorName' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::OUTLIVING_KEYS_CURSOR])

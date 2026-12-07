@@ -3,8 +3,8 @@
     how it stands and, for a key that signs people in, the client it serves ($clientNames, each client's
     name by its id). Over them stands the list's bar (<x-list-bar>, $bar), drawn from what the list
     declares (App\Http\Controllers\Admin\Keys\IntegrationKeyList): Views, with the saved views of the
-    list's report; then one form with Revoked, Stopped checking in, Can see personal data and Maker can no
-    longer back it, sent by its one Apply; then Clear all. $filtered says whether a filter is set, and
+    list's report; then one form with Revoked, Stopped checking in and Maker can no longer back it, sent by
+    its one Apply; then Clear all. $filtered says whether a filter is set, and
     $kept and $cursor are the address's filters and page, for the pager. Each key's name leads to its page,
     carrying the list's address ($from), so the page steps through the list as it was filtered. A refusal of a saved view's form is
     shown above the bar. The Key ID is on the key's own

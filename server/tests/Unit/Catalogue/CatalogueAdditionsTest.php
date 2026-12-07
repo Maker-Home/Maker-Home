@@ -121,12 +121,6 @@ final class CatalogueAdditionsTest extends TestCase
         $this->assertSame(['System admin', 'Membership', 'Treasurer', 'Events'], $workers, 'The system admin has all permissions.');
     }
 
-    public function test_running_a_report_and_the_accounting_export_read_personal_data(): void
-    {
-        $this->assertTrue(Permission::ReportsReportRunCreate->readsPersonalData());
-        $this->assertTrue(Permission::MoneyAccountingExportView->readsPersonalData());
-    }
-
     public function test_the_two_new_marks_reach_the_contracts_catalogue_and_good_standing_is_for_a_person_only(): void
     {
         /** @var array<string, array<string, mixed>> $permissions */

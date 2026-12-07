@@ -49,9 +49,9 @@ use Illuminate\Http\Response;
  * card alone.
  *
  * Beside them, the other powers that reach past a role (PRM-8, PRM-12): for a person the API says may
- * read the keys, the keys not revoked that read personal data and those that have outlived their maker
- * (`listIntegrationKeys` with `readsPersonalData` and with `outlivesMaker`). Each list is the API's answer as it gives it, a page at a time under a cursor
- * of its own, and a refusal of one is shown in its card alone. For a person the API says may see
+ * read the keys, the keys not revoked that have outlived their maker (`listIntegrationKeys` with
+ * `outlivesMaker`). The list is the API's answer as it gives it, a page at a time under a cursor of its
+ * own, and a refusal of it is shown in its card alone. For a person the API says may see
  * certification holdings, every holding of a certification that carries permissions
  * (`listCertificationHoldings` with `carriesPermissions`, PRM-8), with the person, the certification, until
  * when it counts and its last use, ten at a time.
@@ -75,9 +75,6 @@ final readonly class ListGivenRoles
     /** The most people apart from the holders the shell card asks about one by one; the rest are shown as not shown to the viewer. */
     private const int MOST_ASKED = 50;
 
-    /** The query field of the cursor of the keys that read personal data. */
-    public const string READING_KEYS_CURSOR = 'readingKeysCursor';
-
     /** The query field of the cursor of the keys that have outlived their maker. */
     public const string OUTLIVING_KEYS_CURSOR = 'outlivingKeysCursor';
 
@@ -100,7 +97,7 @@ final readonly class ListGivenRoles
     public const string SHELL_FORM = 'shellAccessForm';
 
     /** The query fields of the other cards' pages, which the list's reader does not read and a mended address keeps. */
-    private const array CARD_CURSORS = [self::READING_KEYS_CURSOR, self::OUTLIVING_KEYS_CURSOR, self::CERTIFICATION_HOLDINGS_CURSOR, self::STOPPED_CURSOR];
+    private const array CARD_CURSORS = [self::OUTLIVING_KEYS_CURSOR, self::CERTIFICATION_HOLDINGS_CURSOR, self::STOPPED_CURSOR];
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
@@ -157,9 +154,7 @@ final readonly class ListGivenRoles
         // Once the holdings are given, every card's read, together.
         $askedStopped = $this->pool->listGivenRoles(status: GivenRoleStatus::Stopped, cursor: FormInput::query($request, self::STOPPED_CURSOR), limit: self::STOPPED_PAGE, returnTotalSize: true);
         $askedShell = $this->person->mayCall('readSetting') ? $this->pool->readSetting(ShellAccess::SETTING) : null;
-        $mayReadKeys = $this->person->mayCall('listIntegrationKeys');
-        $askedReadingKeys = $mayReadKeys ? $this->askKeys(true, null, FormInput::query($request, self::READING_KEYS_CURSOR)) : null;
-        $askedOutlivingKeys = $mayReadKeys ? $this->askKeys(null, true, FormInput::query($request, self::OUTLIVING_KEYS_CURSOR)) : null;
+        $askedOutlivingKeys = $this->person->mayCall('listIntegrationKeys') ? $this->askOutlivingKeys(FormInput::query($request, self::OUTLIVING_KEYS_CURSOR)) : null;
         $askedCertificationHoldings = $this->person->mayCall('listCertificationHoldings')
             ? $this->pool->listCertificationHoldings(carriesPermissions: true, cursor: FormInput::query($request, self::CERTIFICATION_HOLDINGS_CURSOR), limit: self::CERTIFICATION_HOLDINGS_PAGE, returnTotalSize: true) : null;
         $bar = $this->bars->bar($list, $query);
@@ -173,7 +168,6 @@ final readonly class ListGivenRoles
             'stopped' => $stopped,
             'limits' => $this->limits->forHoldings([...$holdings->items, ...($stopped instanceof GivenRoleList ? $stopped->items : [])]),
             'shell' => $shell,
-            'readingKeys' => $askedReadingKeys === null ? null : $this->keys($askedReadingKeys),
             'outlivingKeys' => $askedOutlivingKeys === null ? null : $this->keys($askedOutlivingKeys),
             'mayChangeShell' => $this->person->mayCall('changeSetting'),
             'certificationHoldings' => $askedCertificationHoldings === null ? null : $this->certificationHoldings($askedCertificationHoldings),
@@ -273,23 +267,20 @@ final readonly class ListGivenRoles
     }
 
     /**
-     * One page of the keys not revoked that read personal data, or of those that have outlived their
-     * maker, or the refusal of the read.
+     * One page of the keys not revoked that have outlived their maker.
      *
-     * @param  ?bool  $readsPersonalData  True for the keys that read personal data; null for either.
-     * @param  ?bool  $outlivesMaker  True for the keys that have outlived their maker; null for either.
      * @param  ?string  $cursor  The list's own cursor, from the page's query.
      * @return PendingCall<IntegrationKeyList>
      */
-    private function askKeys(?bool $readsPersonalData, ?bool $outlivesMaker, ?string $cursor): PendingCall
+    private function askOutlivingKeys(?string $cursor): PendingCall
     {
-        return $this->pool->listIntegrationKeys(revoked: false, readsPersonalData: $readsPersonalData, outlivesMaker: $outlivesMaker, cursor: $cursor, returnTotalSize: true);
+        return $this->pool->listIntegrationKeys(revoked: false, outlivesMaker: true, cursor: $cursor, returnTotalSize: true);
     }
 
     /**
      * The page of keys asked, or the refusal of the read.
      *
-     * @param  PendingCall<IntegrationKeyList>  $asked  The page, asked ({@see askKeys()}).
+     * @param  PendingCall<IntegrationKeyList>  $asked  The page, asked ({@see askOutlivingKeys()}).
      */
     private function keys(PendingCall $asked): IntegrationKeyList|ShownRefusal
     {

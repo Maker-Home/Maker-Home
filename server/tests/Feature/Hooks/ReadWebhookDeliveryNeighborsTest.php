@@ -51,8 +51,7 @@ final class ReadWebhookDeliveryNeighborsTest extends HookListsTestCase
 
     public function test_every_type_of_caller_the_log_answers_steps_through_it_and_every_caller_it_refuses_is_refused_in_the_same_words_and_counted_the_same(): void
     {
-        // The log reads personal data, so a key to it comes from a holder of the export permission, with an end (PRM-12).
-        $viewer = $this->holding([Permission::SystemWebhookDeliveryView, Permission::ReportsReportRunExportPersonalData]);
+        $viewer = $this->holding([Permission::SystemWebhookDeliveryView]);
         $other = $this->holding([Permission::SystemWebhookSubscriptionView]);
         $tokens = $this->app->make(CallerFixture::class);
         $answered = [

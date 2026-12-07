@@ -276,15 +276,14 @@ final class ReadRegistrationBlockNeighborsTest extends RegistrationBlocksTestCas
     }
 
     /**
-     * An integration key given some permissions, made through the operation by an admin who holds them and
-     * may give a key that reads personal data.
+     * An integration key given some permissions, made through the operation by an admin who holds them.
      *
      * @param  list<Permission>  $permissions  What it is given.
      * @return array<string, string> The header that presents it.
      */
     private function keyWith(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, ...$permissions]);
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

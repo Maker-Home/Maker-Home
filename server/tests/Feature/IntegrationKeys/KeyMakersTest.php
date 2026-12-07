@@ -115,14 +115,12 @@ final class KeyMakersTest extends IntegrationKeysTestCase
 
     public function test_a_replacement_is_refused_to_an_admin_who_could_not_have_made_the_key(): void
     {
-        $maker = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
-        $made = $this->makeKey($maker['headers'], ['members.person.identify', 'members.personList.view'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $maker = $this->admin(self::everyPermissionOf([Area::System, Area::Members]));
+        $made = $this->makeKey($maker['headers'], ['members.person.identify', 'members.personList.view']);
         $systemOnly = $this->admin();
-        $withoutExport = $this->admin(self::everyPermissionOf([Area::System, Area::Members]));
         $path = '/api/v1/integrationKeys/'.$made['id'].'/replace';
 
         $this->callOperation('POST', $path, headers: $systemOnly['headers'])->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
-        $this->callOperation('POST', $path, headers: $withoutExport['headers'])->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
 
         $this->assertNotNull($this->app->make(IntegrationKeyVerifier::class)->verify($made['key'], $this->address, null), 'The key keeps its text.');
         $this->assertSame(0, $this->entries($made['id'], 'updated'));
@@ -157,7 +155,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $replaced = $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replace', headers: $other['headers']);
 
         $replaced->assertStatus(201)->assertJsonPath('integrationKey.madeBy', ['id' => $other['personId'], 'name' => $other['person']->display_name])->assertJsonPath('integrationKey.permissions', ['system.job.view', 'system.scheduledJob.view']);
-        $this->assertSame([['integrationKeyId' => $made['id'], 'readsPersonalData' => false, 'madeByPersonId' => $other['personId']]], $this->announced(HookName::IntegrationKeyReplaced));
+        $this->assertSame([['integrationKeyId' => $made['id'], 'madeByPersonId' => $other['personId']]], $this->announced(HookName::IntegrationKeyReplaced));
     }
 
     public function test_the_revoked_hook_names_the_keys_maker_and_not_who_revoked_it(): void

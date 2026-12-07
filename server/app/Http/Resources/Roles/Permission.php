@@ -31,7 +31,6 @@ final readonly class Permission
      * @param  ?string  $tick  The extra tick of its row it is drawn on, where it is drawn on one.
      * @param  ?bool  $builtIn  True for a permission the code gives and no admin does; left out otherwise.
      * @param  ?list<BuiltInPermissionHolder>  $builtInFor  Whom a built-in permission is built in for, any one of whom holds it.
-     * @param  ?bool  $readsPersonalData  True where holding it lets the holder read personal data; left out otherwise.
      * @param  ?bool  $heldInGoodStanding  True where good standing gives it; left out otherwise.
      * @param  ?list<HoldingLimitType>  $mayBeLimitedTo  The types of record a holding of it may be limited to (PRM-5).
      * @param  ?list<Relationship>  $relationshipsUnder18  Of the relationships a built-in permission is built in for, those
@@ -54,7 +53,6 @@ final readonly class Permission
         #[MayBeLeftOut] public ?string $tick,
         #[MayBeLeftOut] public ?bool $builtIn,
         #[MayBeLeftOut] public ?array $builtInFor,
-        #[MayBeLeftOut] public ?bool $readsPersonalData,
         #[MayBeLeftOut] public ?bool $heldInGoodStanding,
         #[MayBeLeftOut] public ?array $mayBeLimitedTo,
         #[MayBeLeftOut] public ?array $relationshipsUnder18,

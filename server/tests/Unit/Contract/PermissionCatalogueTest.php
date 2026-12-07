@@ -37,7 +37,7 @@ final class PermissionCatalogueTest extends TestCase
             'members.person.merge', 'members.person.mine.view', 'members.person.reinstate', 'members.person.sendSetUpLink', 'members.person.suspend', 'members.person.view',
             'members.secondFactor.reset', 'system.globalAdmin'], array_keys($permissions), 'One row for each key some operation declares, by its route or by AlsoAsks.');
         $this->assertSame(['area' => 'members', 'group' => 'people', 'resource' => 'person', 'action' => 'view', 'words' => 'View people', 'sentence' => 'Everyone on record.',
-            'meaning' => 'Read people\'s records.', 'readsPersonalData' => true, 'mayBeLimitedTo' => ['area'], 'row' => 'people', 'column' => 'view'], $permissions['members.person.view']);
+            'meaning' => 'Read people\'s records.', 'mayBeLimitedTo' => ['area'], 'row' => 'people', 'column' => 'view'], $permissions['members.person.view']);
         $this->assertSame(['area' => 'members', 'group' => 'people', 'resource' => 'person', 'action' => 'view', 'words' => 'View people', 'meaning' => 'View people',
             'builtIn' => true, 'builtInFor' => ['own', 'payer']], $permissions['members.person.mine.view'], 'A mine key takes its twin\'s words and names its operations\' people.');
         $this->assertSame(['forEach' => ['eventId' => 'instructor', 'personId' => 'own'], 'title' => 'An instructor of the class, for their own entry'], $permissions['events.timeEntry.mine.start']['builtInFor'][0], 'A pair that must hold at once is one holder.');
@@ -295,7 +295,7 @@ final class PermissionCatalogueTest extends TestCase
     private static function factArguments(): array
     {
         return [
-            'marks' => ['members.person.view' => ['mayBeLimitedTo' => ['area'], 'readsPersonalData' => true]],
+            'marks' => ['members.person.view' => ['mayBeLimitedTo' => ['area']]],
             'meanings' => ['members.person.view' => 'Read people\'s records.'],
             'words' => ['members.person.merge' => 'Merge people', 'system.globalAdmin' => 'All permissions'],
             'groups' => ['events.timeEntry' => 'events', 'members.dateOfBirth' => 'people', 'system.globalAdmin' => 'roles'],

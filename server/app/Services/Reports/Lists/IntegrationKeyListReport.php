@@ -13,7 +13,6 @@ use App\Http\Requests\IntegrationKeys\ListIntegrationKeysRequest;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyHealth;
-use App\Support\IntegrationKeys\KeyStanding;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -40,7 +39,7 @@ final readonly class IntegrationKeyListReport implements ListReport
     private const int BATCH = 500;
 
     /** The list's filters, each a yes or no, in its order. */
-    private const array FILTERS = ['quiet', 'revoked', 'readsPersonalData', 'outlivesMaker'];
+    private const array FILTERS = ['quiet', 'revoked', 'outlivesMaker'];
 
     /**
      * @param  IntegrationKeyService  $keys  The list's own query, and where each key stands.
@@ -105,7 +104,6 @@ final readonly class IntegrationKeyListReport implements ListReport
         return [
             new ReportParameter('quiet', 'Only keys that have, or have not, gone quiet.', ['true', 'false']),
             new ReportParameter('revoked', 'Only keys that are, or are not, revoked.', ['true', 'false']),
-            new ReportParameter('readsPersonalData', 'Only keys that do, or do not, read personal data.', ['true', 'false']),
             new ReportParameter('outlivesMaker', 'Only keys that have, or have not, outlived their maker. A key that is revoked or past its end has outlived nobody.', ['true', 'false']),
         ];
     }
@@ -126,7 +124,6 @@ final readonly class IntegrationKeyListReport implements ListReport
             new ReportColumn('lastUsedAt', 'Last used', ReportColumnType::Text),
             new ReportColumn('expiresAt', 'Expires', ReportColumnType::Text),
             new ReportColumn('quiet', 'Quiet', ReportColumnType::Boolean),
-            new ReportColumn('readsPersonalData', 'Reads personal data', ReportColumnType::Boolean),
             new ReportColumn('outlivesMaker', 'Outlives its maker', ReportColumnType::Boolean),
         ];
     }
@@ -239,7 +236,7 @@ final readonly class IntegrationKeyListReport implements ListReport
             $value = $query->parameter($filter);
             $given[$filter] = $value === null ? null : $value === 'true';
         }
-        $keys = $this->keys->listQuery($given['quiet'], $given['revoked'], $given['readsPersonalData'], $given['outlivesMaker'])
+        $keys = $this->keys->listQuery($given['quiet'], $given['revoked'], $given['outlivesMaker'])
             ->where('integration_keys.created_at', '<=', $query->atText());
         $rows = [];
         foreach ($keys->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
@@ -257,7 +254,6 @@ final readonly class IntegrationKeyListReport implements ListReport
                     'lastUsedAt' => self::moment($health[$key->id]->lastUsedAt ?? null),
                     'expiresAt' => self::moment($key->expires_at),
                     'quiet' => $health[$key->id]->quiet ?? false,
-                    'readsPersonalData' => KeyStanding::readsPersonalData($key->givenPermissions()),
                     'outlivesMaker' => $standing->outlivesMaker,
                 ]);
                 if (count($rows) > $limit) {

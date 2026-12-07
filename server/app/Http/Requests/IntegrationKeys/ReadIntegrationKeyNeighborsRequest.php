@@ -14,11 +14,9 @@ use App\Support\Contract\Filter;
  */
 #[Describes('Only keys that have, or have not, gone quiet.', field: 'quiet')]
 #[Describes('Only keys that are, or are not, revoked.', field: 'revoked')]
-#[Describes('Only keys that do, or do not, read personal data.', field: 'readsPersonalData')]
 #[Describes('Only keys that have, or have not, outlived their maker. A key that is revoked or past its end has outlived nobody.', field: 'outlivesMaker')]
 #[Filter('quiet')]
 #[Filter('revoked', reads: 'revokedAt')]
-#[Filter('readsPersonalData')]
 #[Filter('outlivesMaker')]
 final class ReadIntegrationKeyNeighborsRequest extends ApiRequest
 {

@@ -92,7 +92,7 @@ final class AddKeyCommand extends Command
             return $this->refuse('--client names no client that is registered and not removed: give --client=<client id>.');
         }
         $permissions = $marked ? [Permission::SystemCallerAddressState, Permission::SystemSignInPass] : [Permission::SystemCallerAddressState];
-        $allowed = $rules->typeForNamedMaker($person, $permissions, null);
+        $allowed = $rules->typeForNamedMaker($person, $permissions);
         if ($allowed instanceof Refusal) {
             return $this->refuse('--for names nobody who may make this key: '.$allowed->message);
         }

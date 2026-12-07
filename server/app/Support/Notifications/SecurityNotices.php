@@ -32,12 +32,11 @@ use App\Support\Permissions\StartingRoles;
  * ({@see KeyMakerOfHook}).
  *
  * The board's role is told, after the fact, of the actions D127 names (NTF-5, SEC-59): someone made a
- * system admin, a key that reads personal data made, a plugin's keys changed, a person's download of
- * personal data, and a schedule made that sends a report holding personal data to the holders of a role; and of a key made
- * that signs people in (API-13, SEC-28), which makes its client's site a place where passwords are rightly
- * typed, named with the client it serves, so that someone beside its maker is told. A schedule's each
- * sending and a key's each pull are not told: the board was told when the schedule and the key were made,
- * and a notice for each would bury the rest (NTF-7). Each holder is told
+ * system admin, a plugin's keys changed, a person's download of personal data, and a schedule made that
+ * sends a report holding personal data to the holders of a role; and of a key made that signs people in
+ * (API-13, SEC-28), which makes its client's site a place where passwords are rightly typed, named with
+ * the client it serves, so that someone beside its maker is told. A schedule's each sending is not told:
+ * the board was told when the schedule was made, and a notice for each would bury the rest (NTF-7). Each holder is told
  * by name, with the name of the person it is about or, for a plugin, of the person who did it, and with
  * the id of the role, key or plugin it is about, so two such actions of one
  * person in one minute are two notices, each saying which. The board's role is found by the key it keeps
@@ -100,8 +99,6 @@ final readonly class SecurityNotices
                 MergeReceivers::class),
             self::toBoard('board.systemAdminMade', HookName::RoleGranted, ['carriesGlobalAdmin' => true], 'roleId', 'Someone was made a system admin',
                 'Hello {name}. {person} was given the role {record}, which makes them a system admin of {organization}, at {when}.'),
-            self::toBoard('board.personalDataKeyMade', HookName::IntegrationKeyCreated, ['readsPersonalData' => true], 'integrationKeyId', 'An API key that reads personal data was created',
-                'Hello {name}. {person} created the API key {record}, which reads personal data in {organization}, at {when}.'),
             self::toBoard('board.signInKeyMade', HookName::IntegrationKeyCreated, ['firstParty' => true], 'integrationKeyId', 'An API key that signs people in was created',
                 'Hello {name}. {person} created the API key {record}, which signs people in to {organization} on its client\'s own site, at {when}. Passwords typed there pass through that site. If this was not agreed, tell a system admin immediately.'),
             self::toBoard('board.pluginSettingsChanged', HookName::PluginChanged, ['keysChanged' => true], 'pluginId', 'A plugin\'s keys were changed',

@@ -59,8 +59,7 @@ use Psr\Clock\ClockInterface;
  * past its end, is refused at its next call. Making a
  * key announces `integrationKey.created`, replacing it `integrationKey.replaced` and revoking it
  * `integrationKey.revoked`, each in the transaction of the change and each naming the key's maker; a key
- * made is announced with whether it reads personal data and whether it signs people in (`firstParty`),
- * each of which the board is told of (D127).
+ * made is announced with whether it signs people in (`firstParty`), of which the board is told (D127).
  * Revoking, replacing and changing read the key again under a lock inside their transaction and decide
  * from that copy, so two at once never both act on a key. What a maker may give a key is
  * {@see KeyGrantRules}' answer, asked before these write.
@@ -293,7 +292,6 @@ final readonly class IntegrationKeyService
             $this->hooks->announce(HookName::IntegrationKeyCreated, [
                 'integrationKeyId' => $key->public_id,
                 'type' => $type->value,
-                'readsPersonalData' => self::readsPersonalData($permissions),
                 'firstParty' => IntegrationKeyType::marked($permissions),
                 'madeByPersonId' => $madeBy->value,
             ]);
@@ -442,7 +440,6 @@ final readonly class IntegrationKeyService
             }
             $this->hooks->announce(HookName::IntegrationKeyReplaced, [
                 'integrationKeyId' => $locked->public_id,
-                'readsPersonalData' => self::readsPersonalData($locked->givenPermissions()),
                 'madeByPersonId' => $replacedBy->value,
             ]);
 
@@ -801,15 +798,13 @@ final readonly class IntegrationKeyService
      * @param  PageRequest  $page  The page asked for.
      * @param  ?bool  $quiet  Only keys that have, or have not, gone quiet; null for both.
      * @param  ?bool  $revoked  Only keys that are, or are not, revoked; null for both.
-     * @param  ?bool  $readsPersonalData  Only keys one of whose permissions does, or none of whose does,
-     *                                    read personal data; null for both.
      * @param  ?bool  $outlivesMaker  Only keys that have, or have not, outlived their maker; null for both.
      * @return Page<IntegrationKey>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?bool $quiet, ?bool $revoked, ?bool $readsPersonalData, ?bool $outlivesMaker): Page|Refusal
+    public function page(PageRequest $page, ?bool $quiet, ?bool $revoked, ?bool $outlivesMaker): Page|Refusal
     {
         /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $this->listQuery($quiet, $revoked, $readsPersonalData, $outlivesMaker);
+        $ordered = $this->listQuery($quiet, $revoked, $outlivesMaker);
 
         /** @var Page<IntegrationKey>|Refusal */
         return $this->pager->page($ordered, $page);
@@ -823,15 +818,13 @@ final readonly class IntegrationKeyService
      * @param  IntegrationKey  $key  The key.
      * @param  ?bool  $quiet  Only keys that have, or have not, gone quiet; null for both.
      * @param  ?bool  $revoked  Only keys that are, or are not, revoked; null for both.
-     * @param  ?bool  $readsPersonalData  Only keys one of whose permissions does, or none of whose does,
-     *                                    read personal data; null for both.
      * @param  ?bool  $outlivesMaker  Only keys that have, or have not, outlived their maker; null for both.
      * @return Neighbors<IntegrationKey>
      */
-    public function neighbors(IntegrationKey $key, ?bool $quiet, ?bool $revoked, ?bool $readsPersonalData, ?bool $outlivesMaker): Neighbors
+    public function neighbors(IntegrationKey $key, ?bool $quiet, ?bool $revoked, ?bool $outlivesMaker): Neighbors
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->listQuery($quiet, $revoked, $readsPersonalData, $outlivesMaker);
+        $query = $this->listQuery($quiet, $revoked, $outlivesMaker);
 
         /** @var Neighbors<IntegrationKey> */
         return $this->pager->neighbors($query, $key);
@@ -844,12 +837,10 @@ final readonly class IntegrationKeyService
      *
      * @param  ?bool  $quiet  Only keys that have, or have not, gone quiet; null for both.
      * @param  ?bool  $revoked  Only keys that are, or are not, revoked; null for both.
-     * @param  ?bool  $readsPersonalData  Only keys one of whose permissions does, or none of whose does,
-     *                                    read personal data; null for both.
      * @param  ?bool  $outlivesMaker  Only keys that have, or have not, outlived their maker; null for both.
      * @return Builder<IntegrationKey>
      */
-    public function listQuery(?bool $quiet, ?bool $revoked, ?bool $readsPersonalData, ?bool $outlivesMaker): Builder
+    public function listQuery(?bool $quiet, ?bool $revoked, ?bool $outlivesMaker): Builder
     {
         $query = IntegrationKey::query();
         if ($revoked !== null) {
@@ -857,15 +848,6 @@ final readonly class IntegrationKeyService
         }
         if ($quiet !== null) {
             $query = $this->health->whereQuiet($query, $quiet);
-        }
-        if ($readsPersonalData !== null) {
-            $personal = array_map(static fn (Permission $permission): string => $permission->value, KeyStanding::personalDataPermissions());
-            $anyPersonal = static function (Builder $any) use ($personal): void {
-                foreach ($personal as $permission) {
-                    $any->orWhereJsonContains('permissions', $permission);
-                }
-            };
-            $readsPersonalData ? $query->where($anyPersonal) : $query->whereNot($anyPersonal);
         }
         if ($outlivesMaker !== null) {
             // Whether a key outlives its maker is the permission function's matter and not a column, so it
@@ -970,16 +952,6 @@ final readonly class IntegrationKeyService
     private function locked(IntegrationKey $key): ?IntegrationKey
     {
         return IntegrationKey::query()->whereKey($key->id)->lockForUpdate()->first();
-    }
-
-    /**
-     * Whether a key given these permissions reads personal data ({@see KeyStanding::readsPersonalData()}).
-     *
-     * @param  list<Permission>  $permissions  The permissions.
-     */
-    private static function readsPersonalData(array $permissions): bool
-    {
-        return KeyStanding::readsPersonalData($permissions);
     }
 
     /**
