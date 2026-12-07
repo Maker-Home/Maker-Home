@@ -131,7 +131,7 @@ final class ReadItemUnitNeighborsTest extends ItemsTestCase
      */
     private function keyWith(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, ...$permissions]);
         $made = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->unknownId()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),

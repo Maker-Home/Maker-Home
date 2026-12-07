@@ -103,7 +103,7 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
 
     public function test_a_holder_who_does_not_see_the_persons_name_is_refused_a_stranger_and_nobody_alike_naming_the_view_of_people(): void
     {
-        $made = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->none(), 'permissions' => ['members.membership.view', 'members.freeMonthGrant.view'], 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')], $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData])['headers']);
+        $made = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->none(), 'permissions' => ['members.membership.view', 'members.freeMonthGrant.view'], 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')], $this->admin([...self::everyPermissionOf([Area::System, Area::Members])])['headers']);
         $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
         $key = ['key' => (string) $made->json('key')];
         $holder = $this->people->person();

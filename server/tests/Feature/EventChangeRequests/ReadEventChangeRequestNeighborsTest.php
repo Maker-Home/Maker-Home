@@ -230,7 +230,7 @@ final class ReadEventChangeRequestNeighborsTest extends EventChangeRequestsTestC
      */
     private function keyWith(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::ReportsReportRunExportPersonalData, ...$permissions]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, ...$permissions]);
         $made = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->unknownId()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

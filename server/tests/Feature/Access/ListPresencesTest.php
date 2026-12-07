@@ -49,7 +49,7 @@ final class ListPresencesTest extends AreasTestCase
         $holder = $this->holder();
         $building = $this->area($holder['headers']);
         $person = $this->inside($building, 'Ada Sample '.bin2hex(random_bytes(3)));
-        $maker = $this->admin([...self::everyPermissionOf([Area::System, Area::Access]), Permission::ReportsReportRunExportPersonalData]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System, Area::Access])]);
         $key = $this->makeKey($maker['headers'], ['access.presence.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')]);
         $screen = $this->screen($holder['headers']);
 

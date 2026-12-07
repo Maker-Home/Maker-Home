@@ -67,7 +67,7 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
      */
     private function key(array $permissions): array
     {
-        $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Members])]);
 
         return $this->makeKey($admin['headers'], $permissions, ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
     }

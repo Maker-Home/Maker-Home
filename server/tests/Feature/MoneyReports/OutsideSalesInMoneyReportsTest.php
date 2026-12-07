@@ -426,8 +426,7 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
     }
 
     /**
-     * A key made through the operation by an admin who holds what it is given and may give it: the sales
-     * read personal data, so the admin may export it.
+     * A key made through the operation by an admin who holds what it is given and may give it.
      *
      * @param  list<Permission>  $permissions  What it is given.
      * @return array<string, string> The header that names it.
@@ -435,7 +434,7 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
     private function keyWith(array $permissions): array
     {
         $held = [];
-        foreach ([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions] as $permission) {
+        foreach ([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions] as $permission) {
             $held[$permission->value] = $permission;
         }
         [, $admin] = $this->signedIn(array_values($held));

@@ -85,8 +85,8 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         $this->holdings->given($member, $this->yearly($item), $this->people->person());
         [, $viewer] = $this->signedIn([Permission::MembersItemUnitView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         [, $accountsOnly] = $this->signedIn([Permission::MembersItemUnitView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersItemUnitView, Permission::ReportsReportRunExportPersonalData]);
-        $key = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MembersItemUnitView->value, Permission::ReportsReportRunExportPersonalData->value]], $admin)
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersItemUnitView]);
+        $key = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MembersItemUnitView->value]], $admin)
             ->assertStatus(201)->json('key');
 
         $this->callOperation('GET', '/api/v1/itemUnits/'.$unit->public_id, headers: $viewer)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')

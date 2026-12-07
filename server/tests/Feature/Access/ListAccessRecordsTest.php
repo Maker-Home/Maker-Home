@@ -256,7 +256,7 @@ final class ListAccessRecordsTest extends AreasTestCase
         $admin = $this->recordReader();
         $viewer = $this->admin(self::everyPermissionOf([Area::Members]));
         $this->list('', $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessRecord.view');
-        $maker = $this->admin([...self::everyPermissionOf([Area::Access, Area::System]), Permission::ReportsReportRunExportPersonalData]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::Access, Area::System])]);
         $key = $this->makeKey($maker['headers'], ['access.accessRecord.view', 'access.toolSession.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')]);
 
         $this->list('', $admin['headers'])->assertStatus(200);

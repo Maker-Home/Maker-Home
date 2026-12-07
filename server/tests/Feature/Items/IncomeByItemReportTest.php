@@ -363,7 +363,7 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
     private function key(array $permissions): array
     {
         $held = [];
-        foreach ([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, ...$permissions] as $permission) {
+        foreach ([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions] as $permission) {
             $held[$permission->value] = $permission;
         }
         [, $admin] = $this->signedIn(array_values($held));

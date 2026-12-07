@@ -245,7 +245,7 @@ final class ScanActivityTest extends AreasTestCase
 
     public function test_an_integration_key_that_holds_the_permissions_reads_the_scans(): void
     {
-        $maker = $this->admin([...self::everyPermissionOf([Area::Access, Area::Members, Area::System]), Permission::ReportsReportRunExportPersonalData]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::Access, Area::Members, Area::System])]);
         $person = $this->member();
         $this->scan($this->badgeOf($person), $this->reader($maker['headers'])['key']);
         $key = $this->makeKey($maker['headers'], ['members.activity.view', 'members.person.view', 'members.personPhoto.view', 'access.accessRecord.view', 'access.toolSession.view', 'system.integrationKey.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\\TH:i:s\\Z')]);

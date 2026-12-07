@@ -76,7 +76,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
 
     public function test_a_key_whose_maker_lost_a_role_reads_what_it_was_given(): void
     {
-        $maker = $this->admin([...self::everyPermissionOf([Area::System]), Permission::ReportsReportRunExportPersonalData]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System])]);
         $members = $this->grantPermissions($maker['person'], [Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $made = $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view', 'members.person.identify', 'members.personList.view'], ['expiresAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200)->assertJsonPath('permissionsHeld', ['system.job.view', 'system.scheduledJob.view', 'members.person.identify', 'members.personList.view']);

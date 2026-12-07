@@ -95,7 +95,7 @@ final class RegistrationViewPermissionTest extends AttendanceTestCase
     {
         $person = $this->member(null);
         $registration = $this->registered($this->aClass(), $person);
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::ReportsReportRunExportPersonalData, Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersActivityView], person: $this->member(null));
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersActivityView], person: $this->member(null));
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => [Permission::EventsEventRegistrationView->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView->value, Permission::MembersActivityView->value],

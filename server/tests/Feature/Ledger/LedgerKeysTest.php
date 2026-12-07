@@ -76,7 +76,7 @@ final class LedgerKeysTest extends IntegrationKeysTestCase
      */
     private function key(array $permissions): array
     {
-        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyAccountView, Permission::MembersPersonView]);
 
         return $this->makeKey($admin['headers'], $permissions, ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
     }

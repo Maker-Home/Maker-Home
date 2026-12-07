@@ -74,7 +74,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
 
     public function test_a_revoked_key_and_a_key_past_its_end_are_refused_at_once(): void
     {
-        $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Members])]);
         $revoked = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
         $ending = $this->makeKey($admin['headers'], ['system.integrationKey.view', 'members.person.identify', 'members.personList.view'], ['expiresAt' => now()->addHour()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $this->withKey($revoked['key']))->assertStatus(200);
@@ -249,7 +249,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $settings = new StaticSettings($values);
         $settings->set(RateLimitSettings::perSource(RateLimitClass::SignedInMember), 2);
         $this->app->instance(SettingsReader::class, $settings);
-        $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
+        $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Members])]);
         $made = $this->makeKey($admin['headers'], ['members.person.view', 'members.personPhoto.view'], ['expiresAt' => now()->addDays(5)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $path = '/api/v1/people/'.$admin['personId'];
 

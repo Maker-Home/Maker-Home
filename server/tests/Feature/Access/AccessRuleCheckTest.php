@@ -136,7 +136,7 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
         $strict = $this->rule();
         $this->script->answerAccess($strict, static fn (): AccessRuleVerdict => AccessRuleVerdict::deny('tooManyToday', 'Three entries today already.'));
         $person = $this->states->inGoodStanding();
-        $maker = $this->admin([...self::everyPermissionOf([Area::System, Area::Access, Area::Members]), Permission::ReportsReportRunExportPersonalData]);
+        $maker = $this->admin([...self::everyPermissionOf([Area::System, Area::Access, Area::Members])]);
         $asker = ['MH-Integration-Key' => (string) $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Sample booking tool '.$this->ids->next()->value,
             'permissions' => [Permission::AccessAccessCheck, Permission::AccessToolSessionEnd->value, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView->value, Permission::MembersPersonView->value],
