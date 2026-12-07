@@ -11,6 +11,9 @@ import { runFixture } from '../../helpers/fixtures.js';
 import { checkPolicyHeader, openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 
+// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+test.describe.configure({ timeout: 30_000 });
+
 /**
  * A member with an open invoice, signed in on their Billing page.
  *

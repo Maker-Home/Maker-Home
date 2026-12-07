@@ -27,7 +27,9 @@
     search that offers rows to pick from offers them as a person types (assets/combobox.js,
     <x-combobox>). At the right
     edge of every page, above the Feedback button and the development bar, stands a small Back to the top
-    button, drawn hidden and shown once the page is scrolled down about a screen (assets/upButton.js).
+    button, drawn hidden and shown once the page is scrolled down about a screen (assets/upButton.js). It is
+    drawn at the end of the page's main region, so it stands in a landmark as everything shown does, and
+    not on a device's own page, where nothing a touch could follow is drawn.
 
     The page's notice (<x-notices>) is written once, before the page's own content and so before its
     head, and before the lead where there is one: the sentence a write flashed for what it did, and a
@@ -200,6 +202,7 @@
                         @endunless
                         {{ $slot }}
                     </div>
+                    <x-button href="#" icon="arrow-up" of="Back to the top" title="Back to the top" class="mh-up" data-mh-up hidden testid="upButton"></x-button>
                 </main>
                 <x-source-footer />
             </div>
@@ -251,6 +254,9 @@
                             @endunless
                             {{ $slot }}
                         </div>
+                        @unless ($kiosk)
+                            <x-button href="#" icon="arrow-up" of="Back to the top" title="Back to the top" class="mh-up" data-mh-up hidden testid="upButton"></x-button>
+                        @endunless
                     </main>
                     @unless ($kiosk)
                         <x-source-footer />
@@ -259,7 +265,6 @@
             </div>
         </div>
     @endif
-    <x-button href="#" icon="arrow-up" of="Back to the top" title="Back to the top" class="mh-up" data-mh-up hidden testid="upButton"></x-button>
     <x-feedback-widget :kiosk="$kiosk" />
     @unless ($kept)
         <form id="{{ \App\Http\Controllers\SignIn\SignOut::FORM_ID }}" method="post" action="{{ route('signOut', [], false) }}" data-mh-sign-out hidden>@csrf</form>

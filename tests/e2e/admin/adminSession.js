@@ -237,7 +237,8 @@ export async function menuLink(page, name) {
         await page.getByRole('link', { name: 'Show the menu' }).click();
     }
     const link = menu.getByRole('link', { name, exact: true, includeHidden: true });
-    const group = menu.locator('details.mh-menu__group').filter({ has: link });
+    // The inner locator of `has` is queried inside each group, so it starts from the page and not the menu.
+    const group = menu.locator('details.mh-menu__group').filter({ has: page.getByRole('link', { name, exact: true, includeHidden: true }) });
     if ((await group.count()) > 0 && (await group.getAttribute('open')) === null) {
         await group.locator('summary').click();
     }

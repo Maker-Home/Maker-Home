@@ -240,6 +240,18 @@ final class PaymentContractValuesTest extends TestCase
         $this->assertTrue(PaymentFields::isReference('charge-reference-1'));
     }
 
+    public function test_an_address_is_https_or_http_on_a_localhost_name_alone(): void
+    {
+        $this->assertTrue(PaymentFields::isAddress('http://frontend.localhost:8191/x'), 'A name under localhost never leaves the machine.');
+        $this->assertTrue(PaymentFields::isAddress('http://localhost/x'));
+        $this->assertFalse(PaymentFields::isAddress('http://example.org/x'), 'Any other host is HTTPS.');
+        $this->assertFalse(PaymentFields::isAddress('http://notlocalhost.example/x'));
+        $this->assertFalse(PaymentFields::isAddress('http://evil.localhost.example/x'));
+        $this->assertFalse(PaymentFields::isAddress('http://evil.example@localhost/x'), 'An address with credentials is refused on any host.');
+        $this->assertTrue(PaymentFields::isAddress('http://LOCALHOST/x'), 'A host is read in any case.');
+        $this->assertFalse(PaymentFields::isAddress('http://127.0.0.1/x'), 'A loopback address is not a localhost name.');
+    }
+
     public function test_one_decider_answers_a_refusal_for_an_entry_that_holds_too_much_something_unreadable_or_a_card_number(): void
     {
         $refusals = [

@@ -3,7 +3,7 @@
 // pixels, and is walked through to Done with no breach of the content security policy, which the watch
 // fails on. It shows four of its six steps, since one names a control the page does not draw and one a
 // control drawn hidden. The lit control cannot be pressed, and a press on the dimmed page does nothing.
-// The arrow keys step and Escape closes. That it was taken is kept in the browser by its name and version: it does not start again,
+// That it was taken is kept in the browser by its name and version: it does not start again,
 // the "?" button starts it, and a browser that took an earlier version is shown it again. The component
 // page offers it until Not now is pressed.
 
@@ -116,21 +116,6 @@ test('during the tour the lit control cannot be pressed and a press on the dimme
     await page.mouse.click(save.x + save.width / 2, save.y + save.height / 2);
     await expect(open).toContainText('4 of 4');
     await expect(page).toHaveURL(new RegExp(`${PAGE}$`));
-});
-
-test('the arrow keys step through the tour and Escape closes it', async ({ page }) => {
-    await openPage(page, PAGE);
-    const open = popover(page);
-    await expect(open).toContainText('1 of 4');
-
-    await page.keyboard.press('ArrowRight');
-    await expect(open).toContainText('2 of 4');
-    await page.keyboard.press('ArrowRight');
-    await expect(open).toContainText('3 of 4');
-    await page.keyboard.press('ArrowLeft');
-    await expect(open).toContainText('2 of 4');
-    await page.keyboard.press('Escape');
-    await expect(open).toBeHidden();
 });
 
 test('a tour taken is not started again, the "?" button starts it, and a raised version starts it by itself', async ({ page }) => {

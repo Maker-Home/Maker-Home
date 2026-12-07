@@ -43,16 +43,17 @@ final readonly class PortalGroundScreensFixture
     ) {}
 
     /**
-     * A member who signs in with a password and holds a membership in good standing today.
+     * A member who signs in with a password and holds a membership in good standing today, with the name
+     * the pages show them by.
      *
      * @param  string  $password  Their password, long enough for any account.
-     * @return array{person: Person, address: string, membership: Membership}
+     * @return array{person: Person, address: string, membership: Membership, name: string}
      */
     public function member(string $password): array
     {
         $made = $this->signIns->withPassword($password);
 
-        return [...$made, 'membership' => $this->memberships->inGoodStanding(null, $made['person'])];
+        return [...$made, 'membership' => $this->memberships->inGoodStanding(null, $made['person']), 'name' => $made['person']->display_name];
     }
 
     /**

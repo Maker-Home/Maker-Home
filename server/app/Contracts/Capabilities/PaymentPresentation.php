@@ -45,7 +45,7 @@ final readonly class PaymentPresentation
 
     /**
      * @param  PaymentPresentationType  $type  Which type it is.
-     * @param  list<string>  $scripts  The outside scripts the page loads, each an HTTPS address on one of the script hosts; fields only.
+     * @param  list<string>  $scripts  The outside scripts the page loads, each an address, HTTPS or HTTP on a localhost name, on one of the script hosts; fields only.
      * @param  PaymentCheckoutHosts  $hosts  The hosts the page must allow; none for a redirect.
      * @param  array<string, string|int|bool|null>  $settings  What the plugin's own script is given; fields only.
      * @param  ?string  $address  Where the payer is sent; a redirect only.
@@ -65,7 +65,7 @@ final readonly class PaymentPresentation
     ) {
         if ($type === PaymentPresentationType::Redirect) {
             if ($address === null || ! PaymentFields::isAddress($address)) {
-                throw new PluginNonsense('A redirect sends the payer to an absolute HTTPS address.');
+                throw new PluginNonsense('A redirect sends the payer to an absolute address, HTTPS or HTTP on a localhost name.');
             }
 
             return;
@@ -76,7 +76,7 @@ final readonly class PaymentPresentation
         foreach ($scripts as $script) {
             $host = parse_url($script, PHP_URL_HOST);
             if (! PaymentFields::isAddress($script) || ! is_string($host) || ! PaymentCheckoutHosts::allows(strtolower($host), $hosts->scriptHosts)) {
-                throw new PluginNonsense('Each outside script is an HTTPS address on one of the script hosts it names.');
+                throw new PluginNonsense('Each outside script is an address, HTTPS or HTTP on a localhost name, on one of the script hosts it names.');
             }
         }
         if (! self::isIntegrityOf($integrity, $scripts)) {

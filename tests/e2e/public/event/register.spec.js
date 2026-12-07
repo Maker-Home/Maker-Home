@@ -12,6 +12,9 @@ import { runFixture } from '../../helpers/fixtures.js';
 import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 
+// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+test.describe.configure({ timeout: 60_000 });
+
 /** A wide screen, in CSS pixels. */
 const WIDE = 1440;
 
@@ -47,10 +50,11 @@ function pathOf(event) {
  */
 async function cancelFromPanel(page, givenBack) {
     const side = page.getByTestId('eventRegisterMember');
-    await side.getByText('Cancel my registration', { exact: true }).click();
+    await side.locator('summary', { hasText: 'Cancel my registration' }).click();
     await expect(page.getByTestId('eventGivenBack')).toHaveText(givenBack);
     await page.getByRole('button', { name: 'Cancel my registration' }).click();
-    await expect(page.getByTestId('notices').getByTestId('notice')).toContainText('Registration canceled');
+    // With script the notice is said in the shell's place for notices; with script off it is the page's done line.
+    await expect(page.getByTestId('notices').getByTestId('notice').or(page.getByTestId('done'))).toContainText('Registration canceled');
     await expect(page.getByTestId('eventRegisterButton')).toBeVisible();
 }
 
@@ -73,7 +77,7 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await expect(page.getByTestId('eventYoursMark')).toBeVisible();
             await expect(page.getByTestId('eventPanel').getByText('You are registered', { exact: true }), 'the panel says it once').toHaveCount(1);
             await openPage(page, '/portal/registrations');
-            await expect(page.getByTestId('comingRegistration')).toContainText('Free sample class');
+            await expect(page.getByTestId('comingRegistration')).toContainText('Make and take class');
 
             await openPage(page, pathOf(events.freeClass));
             await cancelFromPanel(page, 'Your seat is released for someone else. There is nothing to refund.');
@@ -89,7 +93,7 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
 
             await expect(side).toContainText('$160.00');
             await expect(side.getByRole('radio', { name: /ending 4242$/ })).toBeChecked();
-            await expect(side.getByTestId('eventToSignOne')).toContainText('You have not signed Liability waiver yet.');
+            await expect(side.getByTestId('eventToSignOne')).toContainText('You have not signed Liability release yet.');
             await expect(side.getByRole('checkbox')).toHaveCount(0);
             await expect(page.getByTestId('eventTerms')).toHaveText('Cancel up to a day before for a full refund.');
             await checkAccessibility(page);
@@ -99,7 +103,8 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await expect(page.getByTestId('agreementText')).toBeVisible();
             await checkAccessibility(page);
             await checkNoSidewaysScroll(page);
-            await page.getByLabel('Your name, as you sign it').fill('Sample Member');
+            await page.getByLabel('Full name', { exact: true }).fill('Sample Member');
+            await page.getByLabel('I have read this and I agree.').check();
             await page.getByRole('button', { name: 'Sign' }).click();
 
             await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Agreement signed');
@@ -125,8 +130,8 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
                 await expect(page.getByTestId('eventPaying')).toHaveCount(0, { timeout: 1000 });
             }).toPass({ timeout: 9000 });
 
-            await cancelFromPanel(page, 'Your seat is released, and everything you paid is refunded to your card.');
-            await expect(page.getByTestId('notices').getByTestId('notice')).toContainText('$160.00 is refunded to your card.');
+            await cancelFromPanel(page, 'Your seat is released, and everything you paid is refunded to the payment method you used. What cannot go back that way is added to your credit.');
+            await expect(page.getByTestId('refunded')).toContainText('$160.00 is being refunded to the payment method you used.');
         });
     });
 }
@@ -153,7 +158,7 @@ test.describe('at 360 pixels, a full class', () => {
         await checkNoSidewaysScroll(page);
 
         await openPage(page, pathOf(events.fullClass));
-        await side.getByText('Leave the waiting list', { exact: true }).click();
+        await side.locator('summary', { hasText: 'Leave the waiting list' }).click();
         await page.getByRole('button', { name: 'Leave the waiting list' }).click();
         await expect(page.getByTestId('eventRegisterMember').getByRole('button', { name: 'Join the waiting list' })).toBeVisible();
     });

@@ -12,8 +12,11 @@
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
 import { runFixture } from '../../helpers/fixtures.js';
-import { openPage } from '../../helpers/pages.js';
-import { expect, test } from '../../helpers/watch.js';
+import { openPage, topMenuLink } from '../../helpers/pages.js';
+import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
+
+// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+test.describe.configure({ timeout: 30_000 });
 
 /**
  * A unique address for one run of one spec.
@@ -48,11 +51,11 @@ function yearsAgo(years) {
  */
 async function startAsVisitor(page, made, email, age = 34, confirmation = email) {
     await openPage(page, '/');
-    await page.getByTestId('publicNavigation').getByRole('link', { name: 'Join' }).click();
+    await (await topMenuLink(page, 'publicNavigation', 'Join')).click();
     await expect(page.getByTestId('plans')).toBeVisible();
     await page.getByRole('link', { name: `Choose ${made.planName}` }).click();
     await openPage(page, new URL(page.url()).pathname);
-    await page.getByLabel('Your full name').fill('Sample Visitor');
+    await page.getByLabel('Legal name').fill('Sample Visitor');
     await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByLabel('Confirm email', { exact: true }).fill(confirmation);
     await page.getByLabel('Date of birth').fill(yearsAgo(age));
@@ -67,7 +70,8 @@ async function startAsVisitor(page, made, email, age = 34, confirmation = email)
 async function signAndGoToPay(page) {
     await expect(page.getByTestId('joinAgreementPage')).toBeVisible();
     await openPage(page, new URL(page.url()).pathname);
-    await page.getByLabel('Your name, as you sign it').fill('Sample Visitor');
+    await page.getByLabel('Full name', { exact: true }).fill('Sample Visitor');
+    await page.getByLabel('I have read this and I agree.').check();
     await page.getByTestId('agreementSignButton').click();
     await expect(page.getByTestId('joinPayButton')).toBeVisible();
     await openPage(page, new URL(page.url()).pathname);
@@ -92,7 +96,8 @@ test('the address is shown back before paying, and Edit puts it back on the form
     const mistyped = freshAddress('mistyped');
 
     await startAsVisitor(page, made, mistyped);
-    await page.getByLabel('Your name, as you sign it').fill('Sample Visitor');
+    await page.getByLabel('Full name', { exact: true }).fill('Sample Visitor');
+    await page.getByLabel('I have read this and I agree.').check();
     await page.getByTestId('agreementSignButton').click();
     await expect(page.getByTestId('joinAddressShown')).toContainText(`We will send your confirmation to ${mistyped}.`);
     await expect(page.getByRole('checkbox')).toHaveCount(0);
@@ -120,6 +125,8 @@ test('a visitor joins from the public home and is told they are a member', async
     const donePage = new URL(page.url()).pathname;
     await page.getByTestId('joinDoneButton').click();
     await expect(page.getByTestId('plans')).toBeVisible();
+    // Done forgot the joining in this browser, so its page is no longer found here.
+    expectErrorStatus(page, donePage, 404);
     await page.goto(donePage);
     await expect(page.getByTestId('joinDone')).toHaveCount(0);
 });
@@ -170,7 +177,8 @@ test('a person signed in with no membership joins as themselves from their home'
     await expect(page.getByLabel('Email', { exact: true })).toHaveCount(0);
     await expect(page.getByLabel('Confirm email', { exact: true })).toHaveCount(0);
     await page.getByTestId('joinContinue').click();
-    await page.getByLabel('Your name, as you sign it').fill('Sample Person');
+    await page.getByLabel('Full name', { exact: true }).fill('Sample Person');
+    await page.getByLabel('I have read this and I agree.').check();
     await page.getByTestId('agreementSignButton').click();
     await page.getByTestId('joinPayButton').click();
     await page.getByLabel('Test outcome').selectOption('succeeded');
@@ -188,7 +196,8 @@ test('choosing another plan lets the joining go and goes back to the plans', asy
 
     await startAsVisitor(page, made, email);
     await expect(page.getByTestId('joinAgreementPage')).toBeVisible();
-    await page.getByLabel('Your name, as you sign it').fill('Sample Visitor');
+    await page.getByLabel('Full name', { exact: true }).fill('Sample Visitor');
+    await page.getByLabel('I have read this and I agree.').check();
     await page.getByTestId('agreementSignButton').click();
     await page.getByTestId('joinChooseAnother').click();
 

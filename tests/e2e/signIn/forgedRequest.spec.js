@@ -14,10 +14,38 @@ import { openPage } from '../helpers/pages.js';
 import { SESSION_COOKIE } from '../helpers/smoke.js';
 import { siblingAddress } from '../helpers/stage.js';
 import { expect, expectErrorStatus, test } from '../helpers/watch.js';
+import { openAccountMenu } from '../portal/shell/portalPages.js';
 import { frontendAddress, PASSWORD, signInWithPassword } from './frontendSignInPages.js';
 
 /** The page on the sibling host. */
 const FORGED_PAGE = siblingAddress('/forged/signOut');
+
+/**
+ * The headers the browser sent with each request, as the browser itself reports them. A routed page's
+ * requests carry only the headers the page set in Playwright's own view, without the cookies and the
+ * Sec-Fetch headers the browser adds, so they are read from the browser's network events.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ * @returns {Promise<(method: string, url: string) => Promise<Record<string, string>>>} The headers of the
+ *     request sent with that method to that address, waited for.
+ */
+async function sentHeaders(page) {
+    const session = await page.context().newCDPSession(page);
+    const requests = new Map();
+    const headers = new Map();
+    session.on('Network.requestWillBeSent', (event) => requests.set(event.requestId, `${event.request.method} ${event.request.url}`));
+    session.on('Network.requestWillBeSentExtraInfo', (event) => headers.set(event.requestId, Object.fromEntries(Object.entries(event.headers).map(([name, value]) => [name.toLowerCase(), value]))));
+    await session.send('Network.enable');
+    return async (method, url) => {
+        let found = null;
+        await expect.poll(() => {
+            const id = [...requests].find(([, sentAs]) => sentAs === `${method} ${url}`)?.[0];
+            found = id === undefined ? null : headers.get(id) ?? null;
+            return found !== null;
+        }, { message: `the browser reported the headers of ${method} ${url}` }).toBe(true);
+        return found;
+    };
+}
 
 test('a form posted to the frontend from a sibling host name is refused and changes nothing', async ({ page, request }) => {
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
@@ -32,6 +60,7 @@ test('a form posted to the frontend from a sibling host name is refused and chan
             + `<form method="post" action="${frontendAddress('/signOut')}"><button type="submit">Send</button></form>`
             + '</body></html>',
     }));
+    const sent = await sentHeaders(page);
     await page.goto(FORGED_PAGE);
     expectErrorStatus(page, '/signOut', 419);
     const forged = page.waitForResponse((answer) => answer.url() === frontendAddress('/signOut') && answer.request().method() === 'POST');
@@ -39,12 +68,13 @@ test('a form posted to the frontend from a sibling host name is refused and chan
 
     const answer = await forged;
     expect(answer.status(), 'the forgery check refuses the post').toBe(419);
-    expect(await answer.request().headerValue('sec-fetch-site'), 'the browser marked it as the same site and not the same origin').toBe('same-site');
-    expect(await answer.request().headerValue('cookie'), 'the browser sent the frontend\'s cookies with it').toContain(`${SESSION_COOKIE}=`);
+    const headers = await sent('POST', frontendAddress('/signOut'));
+    expect(headers['sec-fetch-site'], 'the browser marked it as the same site and not the same origin').toBe('same-site');
+    expect(headers.cookie, 'the browser sent the frontend\'s cookies with it').toContain(`${SESSION_COOKIE}=`);
     await expect(page.getByRole('heading', { name: 'Page expired' })).toBeVisible();
 
     await openPage(page, '/portal/security');
     await expect(page).toHaveURL(frontendAddress('/portal/security'));
-    await expect(page.getByTestId('portalNavigation').getByRole('button', { name: 'Sign out' })).toBeVisible();
+    await expect((await openAccountMenu(page)).getByRole('button', { name: 'Sign out' })).toBeVisible();
     await expect(page.getByTestId('signInSessions')).toContainText('This browser');
 });

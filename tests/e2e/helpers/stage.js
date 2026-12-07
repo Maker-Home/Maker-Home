@@ -41,10 +41,12 @@ export const stage = Object.freeze({
 /**
  * A third name of the loopback, which the stage's server answers on its own port as it answers any name:
  * the host of a client that is not first-party, whose return address is the stage's client return page,
- * and of a page a spec draws itself on a sibling of the frontend's name. Its origin is neither the
- * frontend's nor the sign-in pages', so a return to it crosses origins as a return to a real client does.
+ * and of a page a spec draws itself on a sibling of the frontend's name. It stands under the frontend's
+ * name, since a browser counts each name ending in .localhost as a site of its own: so it is the same site
+ * as the frontend and neither its origin nor the sign-in pages', and a return to it crosses origins as a
+ * return to a real client does.
  */
-export const SIBLING_HOST = 'client.localhost';
+export const SIBLING_HOST = 'client.frontend.localhost';
 
 /**
  * An address on the sibling host, on the stage's server's port.

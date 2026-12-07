@@ -51,7 +51,7 @@ use Psr\Clock\ClockInterface;
 final readonly class MemberRegisterScreensFixture
 {
     /** The development payment plugin, by its manifest's name. */
-    private const string PLUGIN = 'SamplePayments';
+    private const string PLUGIN = PaymentPluginUsesFixture::DEVELOPMENT_PLUGIN;
 
     /**
      * @param  AreaFixture  $areas  The areas.

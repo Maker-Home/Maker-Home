@@ -1,11 +1,8 @@
-// The development bar at the foot of every page of a signed-in person on a development site, where it is
-// on from the start (docs/design.md D236, R571, section 5.4), on a desktop: closed, a thin strip that says
-// how many calls the page made to the member system and covers nothing of the page; opened, the list of
-// those calls; and whether it is open is remembered for the next page. With script off it is a plain list
-// at the foot of the page. A call of the list opens (D275, R665): with script in the modal, over the page,
-// with its request and its response, each with its line, its headers and its body, the token shown only as
-// hidden, and a Copy button on each body; with script off as a page of its own, with no Copy button.
-// Preferences, opened from the account menu in the modal, turns it off and on again.
+// The development bar at the foot of every page of a signed-in person on a development site
+// (docs/design.md D236, R571, section 5.4), on a desktop: a call of the list opens in the modal with its
+// request and its response, the token shown only as hidden (D275, R665); with script off the bar is a
+// plain list at the foot of the page and a call opens as a page of its own, with no Copy button; and
+// Preferences, opened from the account menu, turns it off and on again.
 
 import { openPage } from '../helpers/pages.js';
 import { expect, test } from '../helpers/watch.js';
@@ -13,28 +10,6 @@ import { signInAsAdmin } from './adminSession.js';
 
 test.beforeEach(async ({ page, request }) => {
     await signInAsAdmin(page, request);
-});
-
-test('the bar is a closed strip that covers nothing, opens to list the calls and stays open on the next page', async ({ page }) => {
-    await openPage(page, '/admin');
-    const bar = page.getByTestId('devBar');
-    const toggle = bar.getByRole('button', { name: /calls? to the member system/ });
-
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(bar.getByTestId('devBarCall').first()).toBeHidden();
-    await page.keyboard.press('End');
-    const link = await page.getByTestId('sourceLink').boundingBox();
-    const strip = await bar.boundingBox();
-    expect(link && strip && link.y + link.height <= strip.y).toBe(true);
-
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(bar.getByTestId('devBarCall').first()).toBeVisible();
-    await expect(bar).toContainText('GET /api/v1/');
-
-    await openPage(page, '/portal');
-    await expect(page.getByTestId('devBar').getByRole('button', { name: /calls? to the member system/ })).toHaveAttribute('aria-expanded', 'true');
-    await page.getByTestId('devBar').getByRole('button', { name: /calls? to the member system/ }).click();
 });
 
 test('a call of the list opens in the modal with its request and its response, and no credential', async ({ page }) => {

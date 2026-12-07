@@ -123,6 +123,6 @@ test('the calendar on a phone is a list by day with no month beside it', async (
 
     const calendar = page.getByTestId('sampleCalendar');
     await expect(calendar.getByRole('link', { name: /Introduction to welding/ })).toBeVisible();
-    await expect(calendar.getByRole('link', { name: 'Mine', exact: true })).toBeVisible();
+    await expect(calendar.getByRole('link', { name: 'Free', exact: true })).toBeVisible();
     await expect(calendar.getByRole('heading', { name: /^[A-Z][a-z]+ \d{4}$/ }), 'the month, whose heading names its year, is not drawn').toBeHidden();
 });

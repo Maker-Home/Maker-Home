@@ -17,6 +17,9 @@ import { runFixture } from '../../helpers/fixtures.js';
 import { NARROWEST, openPage } from '../../helpers/pages.js';
 import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
 
+// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+test.describe.configure({ timeout: 30_000 });
+
 /** A wide screen, in CSS pixels. */
 const WIDE = 1440;
 
@@ -70,7 +73,7 @@ test('on a wide screen a visitor sees the two sides side by side, each price, th
     expect(rule.height, 'the line stands upright').toBeGreaterThan(rule.width);
     await expect(panel.getByTestId('eventPanelJump')).toBeHidden();
 
-    await expect(panel.getByRole('heading', { name: 'Make and take one', level: 1 })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: /^Make and take class /, level: 1 })).toBeVisible();
     await expect(panel.getByTestId('eventFacts')).toContainText('8 of 8 left');
     await expect(panel.getByTestId('eventFacts')).toContainText('$15.00');
     await expect(panel.getByTestId('eventRegisterNonmember')).toContainText('Not a member? Register here');
@@ -114,9 +117,16 @@ test('a member who signs in from the panel comes back to the event and sees thei
     await expect(panel.getByTestId('eventRegisterMember')).toContainText('$20.00');
     await expect(panel.getByTestId('eventRegisterMember')).toContainText('member price');
     await expect(panel.getByTestId('eventMethod')).toContainText('Another card');
-    await expect(panel.getByTestId('eventRegisterButton')).toHaveText('Register and pay $20.00');
+    await expect(panel.getByTestId('eventRegisterButton')).toHaveText('Register and pay $35.00');
     await expect(panel.getByLabel('Password')).toHaveCount(0);
-    expect(Math.round((await panel.boundingBox()).width), 'the panel of one side is 34rem wide').toBe(34 * REM);
+    // The panel of one side is 34rem wide where the screen is wider than that, and fits a phone's screen.
+    const width = Math.round((await panel.boundingBox()).width);
+    const screen = page.viewportSize()?.width ?? 0;
+    if (screen > 34 * REM) {
+        expect(width, 'the panel of one side is 34rem wide').toBe(34 * REM);
+    } else {
+        expect(width, 'the panel of one side fits the phone\'s screen').toBeLessThanOrEqual(screen);
+    }
     await checkAccessibility(page);
 });
 

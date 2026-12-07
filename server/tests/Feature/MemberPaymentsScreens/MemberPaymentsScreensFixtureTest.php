@@ -13,6 +13,7 @@ use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
 use App\Support\Payments\PaymentsSettings;
 use Database\Fixtures\MemberPaymentsScreensFixture;
+use Database\Fixtures\PaymentPluginUsesFixture;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Feature\Recovery\RecoveryTestCase;
@@ -21,8 +22,8 @@ use Tests\Feature\Recovery\RecoveryTestCase;
  * What the browser specs of the Payments page, the checkout and the pay link stand on: a member who owes
  * one overdue invoice, and a pay link whose secret, exchanged through the API, reads the case of that
  * invoice and nothing else. Where a spec asks two ways to pay, the second development payment plugin is offered
- * to customers after the first, and otherwise it is offered nowhere. Those tests read the development plugins'
- * folder as the browser stage does.
+ * to customers after the first, and otherwise it is offered nowhere. The run puts the first in use with a yes
+ * in every column before any spec. Those tests read the development plugins' folder as the browser stage does.
  */
 final class MemberPaymentsScreensFixtureTest extends RecoveryTestCase
 {
@@ -85,6 +86,21 @@ final class MemberPaymentsScreensFixtureTest extends RecoveryTestCase
             $this->assertSame([true, false], [$made['plugin'], $made['secondPlugin']]);
             [$first, $second] = [$this->developmentPluginId('SamplePayments'), $this->developmentPluginId('SamplePaymentsTwo')];
             $this->assertSame(PluginState::InUse, $this->app->make(PluginRegistry::class)->find($second)?->state, 'It is left on.');
+            foreach ($this->offered($first, $second) as $use => $ours) {
+                $this->assertSame([$first], $ours, $use);
+            }
+        });
+    }
+
+    public function test_the_run_puts_the_development_plugin_in_use_with_a_yes_in_every_column(): void
+    {
+        $this->readDevelopmentPlugins();
+
+        $this->undone(function (): void {
+            $this->assertTrue($this->app->make(PaymentPluginUsesFixture::class)->development());
+
+            [$first, $second] = [$this->developmentPluginId('SamplePayments'), $this->developmentPluginId('SamplePaymentsTwo')];
+            $this->assertSame(PluginState::InUse, $this->app->make(PluginRegistry::class)->find($first)?->state);
             foreach ($this->offered($first, $second) as $use => $ours) {
                 $this->assertSame([$first], $ours, $use);
             }

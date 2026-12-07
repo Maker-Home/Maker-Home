@@ -122,3 +122,22 @@ export async function openPage(page, address, allowed = {}) {
     }
     return response;
 }
+
+/**
+ * An entry of a menu along the top, ready to press: on a phone the menu is a sheet under the header, so
+ * its button is pressed first.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ * @param {string} testid The menu's test id, as publicNavigation.
+ * @param {string} name What the entry says.
+ * @returns {Promise<import('@playwright/test').Locator>} The entry's link, visible.
+ */
+export async function topMenuLink(page, testid, name) {
+    const menu = page.getByTestId(testid);
+    if (!(await menu.isVisible())) {
+        await page.getByRole('link', { name: 'Show the menu' }).click();
+    }
+    const link = menu.getByRole('link', { name, exact: true });
+    await expect(link).toBeVisible();
+    return link;
+}

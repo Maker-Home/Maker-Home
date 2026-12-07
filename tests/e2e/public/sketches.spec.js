@@ -94,7 +94,7 @@ test('on a wide screen the panel\'s two sides stand side by side, the line uprig
 
     const box = await panel.boundingBox();
     expect(Math.round(box.width), 'the panel of two sides is 58rem wide').toBe(58 * REM);
-    const guest = await panel.getByTestId('sketchRegisterGuest').boundingBox();
+    const guest = await panel.getByTestId('sketchRegisterNonmember').boundingBox();
     const member = await panel.getByTestId('sketchRegisterMember').boundingBox();
     expect(member.x, 'the member\'s side is to the right').toBeGreaterThanOrEqual(guest.x + guest.width);
     expect(Math.abs(member.y - guest.y), 'the two sides start on one line').toBeLessThan(2);
@@ -114,7 +114,7 @@ test('at 360 pixels the panel\'s sides stand one above the other, the line acros
     await openPage(page, '/components/sketches/visitorPanel');
     const panel = page.getByTestId('sketchPanel');
 
-    const guest = await panel.getByTestId('sketchRegisterGuest').boundingBox();
+    const guest = await panel.getByTestId('sketchRegisterNonmember').boundingBox();
     const member = await panel.getByTestId('sketchRegisterMember').boundingBox();
     expect(member.y, 'the member\'s side is under the guest\'s').toBeGreaterThanOrEqual(guest.y + guest.height);
     const rule = await panel.getByTestId('sketchRegisterRule').boundingBox();
@@ -138,7 +138,7 @@ test('the panel for a member is one side 34rem wide, with two facts in a row and
 
     const box = await panel.boundingBox();
     expect(Math.round(box.width), 'the panel of one side is 34rem wide').toBe(34 * REM);
-    await expect(panel.getByTestId('sketchMemberRegisterGuest')).toHaveCount(0);
+    await expect(panel.getByTestId('sketchMemberRegisterNonmember')).toHaveCount(0);
     await expect(panel.getByTestId('sketchMemberRegisterRule')).toHaveCount(0);
     const facts = await factBoxes(panel.getByTestId('facts'));
     expect(facts).toHaveLength(2);

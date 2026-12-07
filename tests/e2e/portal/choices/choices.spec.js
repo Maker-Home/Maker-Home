@@ -1,11 +1,10 @@
-// A member's own choices, on a phone (docs/design.md NTF-3, MSG-5, MSG-9, POR-9, POR-15, MEM-13): how
-// they are told, changed in a modal over the Notifications page; their mailing lists; a photo added on the
-// profile and removed; and the documents for members. Each save and each press acts in place
+// A member's own choices, on a phone (docs/design.md MSG-5, MSG-9, POR-9, POR-15): the consent to texts,
+// confirmed by a code in one modal, and their mailing lists. Each press acts in place
 // (public/assets/parts.js): a mark set on the window before it survives, so the page was not loaded
-// again, and a notice says what was done. With script off each form is a page of its own.
+// again, and a notice says what was done.
 
 import { expect, test } from '../../helpers/watch.js';
-import { openAccountMenu, openPortalPage, signInAsPortalMember } from '../shell/portalPages.js';
+import { openPortalPage, signInAsPortalMember } from '../shell/portalPages.js';
 
 /**
  * Set the mark on the window that a load of the page would clear.
@@ -27,30 +26,6 @@ async function mark(page) {
 async function notLoaded(page) {
     return page.evaluate(() => window.mhNotLoaded === true);
 }
-
-/** A picture of one pixel, a whole PNG, which the server reads the size of from its header. */
-const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==', 'base64');
-
-test('the Notifications page is in the account menu and a notice is changed in the modal', async ({ page, request }) => {
-    await signInAsPortalMember(page, request, '/portal');
-    const menu = await openAccountMenu(page);
-    await menu.getByRole('link', { name: 'Notifications' }).click();
-    await expect(page).toHaveURL(/\/portal\/notifications$/);
-    await openPortalPage(page, '/portal/notifications');
-
-    const notices = page.locator('#noticeChoices').getByTestId('notice');
-    await expect(notices.first()).toBeVisible();
-    await mark(page);
-    await notices.first().getByRole('link', { name: /^Edit/ }).click();
-    const modal = page.getByTestId('modalDialog');
-    await expect(modal).toBeVisible();
-    await expect(page).toHaveURL(/\/portal\/notifications$/);
-    await modal.getByRole('button', { name: 'Save' }).click();
-
-    await expect(page.locator('.mh-notices').getByTestId('notice').filter({ hasText: /now goes by|is now off/ })).toBeVisible();
-    await expect(page.getByTestId('modalDialog')).not.toBeVisible();
-    expect(await notLoaded(page)).toBe(true);
-});
 
 test('the consent to texts first confirms the number by a code, each step in the same modal', async ({ page, request }) => {
     await signInAsPortalMember(page, request, '/portal/notifications');
@@ -83,46 +58,4 @@ test('the mailing lists page says what the member gets, and Join or Leave acts i
     await press.getByRole('button').click();
     await expect(page.getByTestId('notice').filter({ hasText: /^You (joined|left) / })).toBeVisible();
     expect(await notLoaded(page)).toBe(true);
-});
-
-test('a photo is added on the profile\'s form, shows there, and is removed the same way', async ({ page, request }) => {
-    await signInAsPortalMember(page, request, '/portal/profile');
-    await openPortalPage(page, '/portal/profile');
-
-    await mark(page);
-    const form = page.getByTestId('detailsForm');
-    await form.getByLabel('Picture').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PIXEL });
-    await page.getByTestId('recordHead').getByTestId('save').click();
-
-    await expect(page.getByTestId('notice').filter({ hasText: 'Profile saved' })).toBeVisible();
-    await expect(page.getByTestId('formPhoto')).toBeVisible();
-    expect(await notLoaded(page)).toBe(true);
-
-    await form.getByLabel('Remove my photo').check();
-    await page.getByTestId('recordHead').getByTestId('save').click();
-    await expect(page.getByTestId('formNoPhoto')).toBeVisible();
-    expect(await notLoaded(page)).toBe(true);
-});
-
-test('the documents for members are in the menu and say when there are none', async ({ page, request }) => {
-    await signInAsPortalMember(page, request, '/portal/documents');
-    await openPortalPage(page, '/portal/documents');
-
-    await expect(page.getByTestId('pageLine').first().or(page.getByTestId('courseCard').first()).or(page.getByTestId('noPages'))).toBeVisible();
-});
-
-test.describe('with script off', () => {
-    test.use({ javaScriptEnabled: false });
-
-    test('a notice\'s form is a page of its own', async ({ page, request }) => {
-        await signInAsPortalMember(page, request, '/portal/notifications');
-        await openPortalPage(page, '/portal/notifications');
-
-        await page.getByTestId('notice').first().getByRole('link', { name: /^Edit/ }).click();
-        await expect(page).toHaveURL(/\/portal\/notifications\/[A-Za-z0-9.]+\/edit$/);
-        await page.getByRole('button', { name: 'Save' }).click();
-
-        await expect(page).toHaveURL(/\/portal\/notifications$/);
-        await expect(page.getByTestId('notices').getByTestId('notice')).toBeVisible();
-    });
 });

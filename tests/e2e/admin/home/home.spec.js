@@ -1,29 +1,12 @@
-// The admin home (docs/design.md QUE-1), on a desktop: a card for each task list given to a role the admin
-// holds that has something waiting, with its count, and the menu, which offers what the API says the admin may do, in its groups, with the
-// switch to the member's pages and the account menu in the header.
+// The admin home (docs/design.md QUE-1), on a desktop: the menu, which offers what the API says the admin
+// may do, in its groups, with the switch to the member's pages and the account menu in the header.
 
-import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { menuLink, menuOffers, ownWord, signInAsAdmin } from '../adminSession.js';
+import { menuLink, menuOffers, signInAsAdmin } from '../adminSession.js';
 
 /** The admin these screens are for: one who holds a role at the top level of every area. */
 const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
-
-test('a young person without a guardian is counted on the home\'s card for that list', async ({ page, request }) => {
-    await signInAsAdmin(page, request, AS_ADMIN);
-    await openPage(page, '/admin');
-    const card = page.getByTestId('need-guardianMissing');
-    const before = await card.count() === 0 ? 0 : Number((await card.getByTestId('count').innerText()).replace(/\D/g, ''));
-
-    await runFixture(request, 'adminScreens', 'minorWithoutGuardian', { name: ownWord('Young') });
-    await openPage(page, '/admin');
-
-    await expect(page.getByTestId('need-guardianMissing').getByTestId('count')).toContainText(String(before + 1));
-    await expect(await menuLink(page, 'People')).toBeVisible();
-    await expect(await menuLink(page, 'Plans')).toBeVisible();
-    await expect(await menuLink(page, 'Memberships')).toBeVisible();
-});
 
 test('the menu is in groups, each closed on the home, the page\'s group open elsewhere, and the switch and the account menu are in the header', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);

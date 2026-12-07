@@ -6,6 +6,7 @@
 // pages' checks (signInPages.js), the passkey's one script among them, and nothing reaches the console.
 
 import { runFixture } from '../helpers/fixtures.js';
+import { stage } from '../helpers/stage.js';
 import { expect, test } from '../helpers/watch.js';
 import { authenticatorCode } from './authenticatorCodes.js';
 import { addVirtualAuthenticator } from './frontendSignInPages.js';
@@ -86,7 +87,10 @@ test('an authenticator app is set up from its secret and counts once its first c
 
     await expect(page).toHaveURL(serverAddress('/signIn/security/secondFactor/recoveryCodes'));
     await expect(page.getByTestId('recovery-codes').getByRole('listitem')).toHaveCount(10);
+    // A first set-up's Done leads to the frontend's home, where the person signs in.
     await page.getByRole('link', { name: 'Done' }).click();
+    await expect(page).toHaveURL(`${stage.frontendUrl}/`);
+    await page.goto(serverAddress('/signIn/security/secondFactor'));
     await expect(page.getByTestId('authenticator')).toContainText('Phone');
     await page.goto(serverAddress('/signIn/security/secondFactor/authenticator'));
     await expect(page).toHaveURL(serverAddress('/signIn/security/secondFactor'));
@@ -108,6 +112,8 @@ test('a passkey registered on the virtual authenticator signs in as the second f
     await page.getByRole('button', { name: 'Register it' }).click();
     await expect(page).toHaveURL(serverAddress('/signIn/security/secondFactor/recoveryCodes'));
     await page.getByRole('link', { name: 'Done' }).click();
+    await expect(page).toHaveURL(`${stage.frontendUrl}/`);
+    await page.goto(serverAddress('/signIn/security/secondFactor'));
     await expect(page.getByTestId('passkey')).toContainText('This browser');
     await page.goto(serverAddress('/signIn/signOut'));
     await page.getByRole('button', { name: 'Sign out' }).click();

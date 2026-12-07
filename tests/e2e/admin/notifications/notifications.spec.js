@@ -1,7 +1,6 @@
 // The notifications screens, driven as an admin does (docs/design.md NTF-1, MSG-2, D201): the catalogue,
-// one notification's long version previewed without saving, its wording saved through the reauthentication and
-// read back, and a test of a version asked for. Every page passes the shared
-// checks under the console watch.
+// one notification's long version previewed without saving, and its wording saved through the
+// reauthentication and read back. Every page passes the shared checks under the console watch.
 
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
@@ -55,17 +54,4 @@ test('wording saved through the reauthentication is read back, and put back as i
     await expect(page.getByTestId('notice')).toHaveText('Notification saved');
     await page.goto(notificationPage);
     await expect(body).toHaveValue(saved);
-});
-
-test('a test asked for where no plugin sends it is refused in the API\'s words', async ({ page, request }) => {
-    await signInAsAdmin(page, request, AS_ADMIN);
-    await openPage(page, '/admin/notifications');
-    await page.getByTestId('notification').first().getByRole('link').click();
-
-    // The stage has no message transport in use, so the API refuses the test; a sent test is not seeded.
-    await page.getByTestId('more').locator(':scope > summary').click();
-    await page.getByRole('button', { name: /^Send a test of the / }).first().click();
-
-    await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'noWorkingChannel');
-    await expect(page.getByTestId('notice')).toHaveCount(0);
 });

@@ -32,6 +32,7 @@
     --tblr-primary: #73adf3;
     --tblr-primary-rgb: 115, 173, 243;
     --tblr-primary-fg: #171717;
+    --tblr-secondary-fg: #171717;
     --tblr-blue: #73adf3;
     --tblr-blue-fg: #171717;
     --tblr-success: #4cc764;
@@ -4859,6 +4860,12 @@ dialog.mh-badge-dialog::backdrop {
     border-left-color: transparent;
 }
 
+/* A step not reached yet in the kit's steps is drawn in the muted words of the page, not the color of a
+   disabled control: it is words to read, and the accessibility check holds it to their contrast. */
+.step-item.active ~ .step-item {
+    color: var(--tblr-secondary-color);
+}
+
 /* The notice that offers a tour on another page: its words, then Take the tour and Not now. */
 .mh-tour-offer__line {
     margin: 0 0 0.75rem;
@@ -4868,6 +4875,14 @@ dialog.mh-badge-dialog::backdrop {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+}
+
+/* Not now stands on the card's own surface, not on a tint over the notice's tint, where its words would
+   fall under the contrast the accessibility check asks in the dark theme. */
+.mh-tour-offer .btn.mh-btn--soft {
+    --tblr-btn-bg: var(--tblr-bg-surface);
+    --tblr-btn-hover-bg: color-mix(in oklab, var(--tblr-primary) 12%, var(--tblr-bg-surface));
+    --tblr-btn-active-bg: color-mix(in oklab, var(--tblr-primary) 12%, var(--tblr-bg-surface));
 }
 
 /* ---------- The Store as a shop: item tiles and items' pictures ---------- */

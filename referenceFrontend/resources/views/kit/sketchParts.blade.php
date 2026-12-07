@@ -38,7 +38,7 @@
     <div class="mh-kit-samples mt-4">
         <div class="mh-kit-sample">
             <h3 class="mh-kit-sample__title">A plain card with small buttons</h3>
-            <x-card plain title="Members pay less" id="samplePlainCard" level="4" testid="samplePlainCard">
+            <x-card plain title="Members pay less for classes" id="samplePlainCard" level="4" testid="samplePlainCard">
                 <p>Members take classes at the member price.</p>
                 <x-slot:actions>
                     <x-button variant="soft" small :href="$here">A soft button</x-button>
@@ -77,12 +77,12 @@
         <x-slot:sides>
             <x-register id="samplePanelRegister" label="Register for the sample class" testid="samplePanelRegister" :signed-in="false" :jump="false">
                 <x-slot:nonmember>
-                    <x-register.side id="samplePanelGuestTitle" title="Not a member? Register here" line="No account is created." price="$40.00" level="5">
+                    <x-register.side id="samplePanelGuestTitle" title="Not a member? Register for the sample class" line="No account is created." price="$40.00" level="5">
                         <p class="mb-0">You cannot register on this site yet.</p>
                     </x-register.side>
                 </x-slot:nonmember>
                 <x-slot:member>
-                    <x-register.side id="samplePanelMemberTitle" title="I am a member" line="Members pay the member price." price="Free" price-note="for members" level="5" good>
+                    <x-register.side id="samplePanelMemberTitle" title="I am a member of the space" line="Members pay the member price." price="Free" price-note="for members" level="5" good>
                         <x-button variant="soft" :href="route('signIn.start')" class="w-100">Sign in</x-button>
                     </x-register.side>
                 </x-slot:member>
@@ -105,7 +105,7 @@
                 <x-slot:sides>
                     <x-register id="samplePanelOneRegister" label="Register for another sample class" testid="samplePanelOneRegister" :signed-in="true">
                         <x-slot:member>
-                            <x-register.side id="samplePanelOneTitle" title="Register" line="As Sample Person" price="$160.00" price-note="member price" level="5">
+                            <x-register.side id="samplePanelOneSideTitle" title="Register at the member price" line="As Sample Person" price="$160.00" price-note="member price" level="5">
                                 <p class="mb-0">You cannot register on this site yet.</p>
                             </x-register.side>
                         </x-slot:member>

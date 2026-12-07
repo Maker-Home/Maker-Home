@@ -124,18 +124,24 @@ final class PaymentFields
     }
 
     /**
-     * Whether a text is an address a payer's browser is sent to: an absolute HTTPS address with a host,
-     * at most {@see ADDRESS_MAX_LENGTH} characters, with no credentials, no space and no backslash in it,
-     * since PHP and a browser read a backslash in a host differently.
+     * Whether a text is an address a payer's browser is sent to: an absolute address with a host, at most
+     * {@see ADDRESS_MAX_LENGTH} characters, with no credentials, no space and no backslash in it, since PHP
+     * and a browser read a backslash in a host differently. It is HTTPS, or HTTP where the host is
+     * `localhost` or ends in `.localhost`, which a browser counts as a secure context and which never
+     * leaves the machine.
      *
      * @param  string  $value  The text.
      */
     public static function isAddress(string $value): bool
     {
         $parts = parse_url($value);
+        if (strlen($value) > self::ADDRESS_MAX_LENGTH || ! is_array($parts) || ! is_string($parts['host'] ?? null) || $parts['host'] === ''
+            || isset($parts['user']) || isset($parts['pass']) || preg_match('/[\x00-\x20\x7F\\\\]/', $value) === 1) {
+            return false;
+        }
+        $scheme = $parts['scheme'] ?? null;
+        $host = strtolower($parts['host']);
 
-        return strlen($value) <= self::ADDRESS_MAX_LENGTH && is_array($parts) && ($parts['scheme'] ?? null) === 'https'
-            && is_string($parts['host'] ?? null) && $parts['host'] !== '' && ! isset($parts['user']) && ! isset($parts['pass'])
-            && preg_match('/[\x00-\x20\x7F\\\\]/', $value) === 0;
+        return $scheme === 'https' || ($scheme === 'http' && ($host === 'localhost' || str_ends_with($host, '.localhost')));
     }
 }

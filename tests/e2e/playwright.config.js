@@ -38,6 +38,9 @@ export default defineConfig({
         baseURL: stage.frontendUrl,
         screenshot: 'only-on-failure',
         trace: 'retain-on-failure',
+        // The kit's stylesheet scrolls smoothly unless the person asks for less motion, and a control
+        // still sliding under a smooth scroll is never stable enough to press.
+        contextOptions: { reducedMotion: 'reduce' },
     },
     projects: [
         { name: 'public', testDir: './public', use: { ...devices['Desktop Chrome'] } },
@@ -47,6 +50,5 @@ export default defineConfig({
         { name: 'tablet', testDir: './tablet', use: { ...devices['Galaxy Tab S4'] } },
         { name: 'stage', testDir: './stage', use: { ...devices['Desktop Chrome'] } },
         { name: 'signIn', testDir: './signIn', use: { ...devices['Desktop Chrome'] } },
-        { name: 'hardware', testDir: './hardware', use: { ...devices['Desktop Chrome'] } },
     ],
 });

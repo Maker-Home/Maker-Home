@@ -11,12 +11,24 @@ import { writeTestData } from './stage.js';
 const SHARED = { person: ['person', 'person', { age: 40 }] };
 
 /**
- * The settings the run holds for every spec. Every spec's browser comes from the stage's one address,
- * and the sign-in pages count what is sent to them by address, the sign-ins and every page opened, so
- * the specs together pass the limits one person's browser has in a minute: the run gives that address
- * room for them all, and a spec stays free of what the specs before it sent.
+ * The settings the run holds for every spec. Every spec's browser comes from the stage's one address, and
+ * the server counts what that address sends: the sign-ins, the pages opened, the forms a visitor sends and
+ * those refused, the memberships begun, the checkouts started and the purchases left unpaid. So the specs
+ * together would pass the limits one person's browser has; the run gives that address room for them all,
+ * and a spec stays free of what the specs before it sent. Money is counted in US dollars, and the
+ * development payment plugin is in use with a yes in every column of the payment settings, as an install
+ * sets its currency and its ways to pay before anything is sold, so no spec leans on one run before it.
  */
-const RUN_SETTINGS = { rateLimitSignInPerMinute: 1000, rateLimitPublicReadingPerMinute: 1000 };
+const RUN_SETTINGS = {
+    rateLimitSignInPerMinute: 1000,
+    rateLimitPublicReadingPerMinute: 1000,
+    rateLimitPublicWritingPerMinute: 1000,
+    rateLimitPublicWritingFailuresPerMinute: 1000,
+    rateLimitCheckoutPerMinute: 1000,
+    membershipPurchasesPerMinute: 1000,
+    openPurchasesPerAddress: 1000,
+    organizationCurrency: 'USD',
+};
 
 /**
  * Make the shared data and record its ids.
@@ -31,6 +43,7 @@ export default async function setup() {
         for (const [name, value] of Object.entries(RUN_SETTINGS)) {
             await runFixture(context, 'setting', 'set', { name, value });
         }
+        await runFixture(context, 'paymentPluginUses', 'development', {});
         writeTestData(made);
     } finally {
         await context.dispose();

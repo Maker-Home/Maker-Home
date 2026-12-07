@@ -12,7 +12,7 @@ test('a confirming link that does not work says so and leaves no secret in the a
     expect(answer?.status()).toBe(200);
     await expect(page).toHaveURL(/\/lists\/notWorking$/);
     await expect(page.getByTestId('listLinkNotWorking')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+    await expect(page.getByTestId('listLinkNotWorking').getByRole('link', { name: 'Sign in' })).toBeVisible();
     await openPage(page, '/lists/notWorking');
 });
 

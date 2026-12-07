@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Payments\PaymentPluginUse;
+use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Payments\PaymentPluginUses;
 use App\Services\Settings\SettingsStore;
@@ -19,24 +21,56 @@ use Illuminate\Database\ConnectionInterface;
  * A payment plugin given a yes in every column of the payment settings (docs/design.md PAY-4), for the
  * samples and the screens' fixtures that put the development payment plugin in use, through the one store
  * every setting is written by, with its check. The other plugins the matrix names keep their places, and a
- * plugin that has every yes already writes nothing, so a second load adds nothing.
+ * plugin that has every yes already writes nothing, so a second load adds nothing. The browser stage's run
+ * puts the development payment plugin in use with every yes before any spec ({@see development()}), as an
+ * install's admin fills the matrix before anything is sold.
  *
  * The caller sets who is acting, as with {@see PersonFixture}.
  */
 final readonly class PaymentPluginUsesFixture
 {
+    /** The development payment plugin, by its manifest's name. */
+    public const string DEVELOPMENT_PLUGIN = 'SamplePayments';
+
     /**
      * @param  SettingsStore  $settings  Writes the matrix.
      * @param  PaymentPluginUses  $uses  What the plugin has a yes for already.
      * @param  PluginRegistry  $registry  The plugins the matrix names, of which one that can no longer take its yes is left out.
      * @param  ConnectionInterface  $database  The transaction the write runs in.
+     * @param  PluginAdministration  $administration  Puts the development payment plugin in use.
      */
     public function __construct(
         private SettingsStore $settings,
         private PaymentPluginUses $uses,
         private PluginRegistry $registry,
         private ConnectionInterface $database,
+        private PluginAdministration $administration,
     ) {}
+
+    /**
+     * Put the development payment plugin in use where it is not, and give it a yes in every column.
+     *
+     * @return bool Whether it is: false where it is not on this machine or cannot be put in use.
+     *
+     * @throws \LogicException When the matrix is not declared, or its check refuses the yes.
+     */
+    public function development(): bool
+    {
+        foreach ($this->registry->installed() as $plugin) {
+            if ($plugin->manifest->capability !== Capability::PaymentInterface || $plugin->manifest->name !== self::DEVELOPMENT_PLUGIN) {
+                continue;
+            }
+            $inUse = $plugin->state === PluginState::InUse ? $plugin : $this->database->transaction(fn (): InstalledPlugin|Refusal => $this->administration->changeState($plugin, PluginState::InUse));
+            if (! $inUse instanceof InstalledPlugin) {
+                return false;
+            }
+            $this->giveEveryYes($inUse);
+
+            return true;
+        }
+
+        return false;
+    }
 
     /**
      * Give a payment plugin that is on a yes in every column, after those the matrix names already that can

@@ -39,7 +39,7 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class JoiningScreensFixture
 {
     /** The development payment plugin, by its manifest's name. */
-    private const string PLUGIN = 'SamplePayments';
+    private const string PLUGIN = PaymentPluginUsesFixture::DEVELOPMENT_PLUGIN;
 
     /**
      * @param  MembershipFixture  $memberships  The plan.
@@ -48,7 +48,7 @@ final readonly class JoiningScreensFixture
      * @param  DocumentBook  $documents  Every agreement.
      * @param  SettingFixture  $settingFixture  Sets the day agreements took effect.
      * @param  SettingsReader  $settings  Whether that day is set.
-     * @param  SampleClock  $sampleClock  Moves the clock back a day while the agreement is made.
+     * @param  SampleClock  $sampleClock  Moves the clock back a day while the day of the hold is set and the agreement is made.
      * @param  MembershipDays  $days  Today and now.
      * @param  PluginRegistry  $registry  The plugins on this machine.
      * @param  PluginAdministration  $administration  Puts the development payment plugin in use.
@@ -85,7 +85,14 @@ final readonly class JoiningScreensFixture
     public function plan(): array
     {
         if ($this->settings->text(AgreementsSettings::HOLD_MEMBERSHIPS_FROM) === '') {
-            $this->settingFixture->set(AgreementsSettings::HOLD_MEMBERSHIPS_FROM, $this->days->today());
+            // A hold is set only for a day ahead, so today is set as it was set yesterday.
+            $today = $this->days->today();
+            $this->sampleClock->moveTo($this->days->now()->modify('-1 day'));
+            try {
+                $this->settingFixture->set(AgreementsSettings::HOLD_MEMBERSHIPS_FROM, $today);
+            } finally {
+                $this->sampleClock->release();
+            }
         }
         $made = $this->agreementMadeYesterday();
         foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->documents->every($page, null, true)) as $other) {

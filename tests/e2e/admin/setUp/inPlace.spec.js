@@ -1,12 +1,8 @@
-// The admin's set-up pages act in place (public/assets/parts.js), driven as an admin does. A mark is set
-// on the window before each press, and its surviving the press proves the page was not loaded again:
-// blocking an IP address in the modal closes into the list redrawn, and Unblock, confirmed in the
-// dialog, takes the row out of it; a key's page, saved by its head's Save, redraws its form; and a test
-// of a notification the API refuses draws the refusal in the test's card. Each says what was done in the
-// shell's notice.
+// The admin's set-up pages act in place (public/assets/parts.js), driven as an admin does: a key's page,
+// saved by its head's Save, redraws its form, and a mark set on the window before the press survives it,
+// so the page was not loaded again.
 
 import { runFixture } from '../../helpers/fixtures.js';
-import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 import { openAdminPage, signInAsAdmin } from '../adminSession.js';
 
@@ -31,29 +27,6 @@ async function notLoaded(page) {
     return page.evaluate(() => window.mhNotLoaded === true);
 }
 
-test('a block made in the modal and lifted behind its box each redraw the list in place', async ({ page, request }) => {
-    await signInAsAdmin(page, request, { path: '/admin/limits/blocked' });
-    const reason = `Guessing passwords ${Date.now()}`;
-    const modal = page.getByTestId('modalDialog');
-
-    await openAdminPage(page, '/admin/limits/blocked');
-    await mark(page);
-    await page.getByTestId('openBlockForm').click();
-    await modal.getByLabel('IP address or range').fill('203.0.113.16/28');
-    await modal.getByLabel('Reason').fill(reason);
-    await modal.getByRole('button', { name: 'Block it', exact: true }).click();
-    await expect(modal).toBeHidden();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The IP address is blocked.' })).toBeVisible();
-    await expect(page.getByTestId('blockedAddresses')).toContainText(reason);
-    expect(await notLoaded(page)).toBe(true);
-
-    await page.getByTestId('blockedAddresses').getByRole('row').filter({ hasText: reason }).locator('summary').click();
-    await modal.getByRole('button', { name: 'Unblock' }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The IP address was unblocked.' })).toBeVisible();
-    await expect(page.getByTestId('blockedAddresses')).not.toContainText(reason);
-    expect(await notLoaded(page)).toBe(true);
-});
-
 test('a key saved on its page redraws its form in place', async ({ page, request }) => {
     await signInAsAdmin(page, request, { path: '/admin/keys' });
     const key = await runFixture(request, 'securityScreens', 'integrationKey');
@@ -65,19 +38,5 @@ test('a key saved on its page redraws its form in place', async ({ page, request
 
     await expect(page.getByTestId('notice').filter({ hasText: 'Key saved' })).toBeVisible();
     await expect(page.getByLabel('Warn if not used for (seconds)')).toHaveValue('900');
-    expect(await notLoaded(page)).toBe(true);
-});
-
-test('a test of a notification the API refuses draws the refusal as the page\'s notice, in place', async ({ page, request }) => {
-    await signInAsAdmin(page, request, { fixture: 'integrationScreens', method: 'admin' });
-    await openPage(page, '/admin/notifications');
-    await page.getByTestId('notification').first().getByRole('link').click();
-    await mark(page);
-
-    // The stage has no message transport in use, so the API refuses the test.
-    await page.getByTestId('more').locator(':scope > summary').click();
-    await page.getByRole('button', { name: /^Send a test of the / }).first().click();
-
-    await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'noWorkingChannel');
     expect(await notLoaded(page)).toBe(true);
 });

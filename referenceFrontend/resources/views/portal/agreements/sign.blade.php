@@ -34,7 +34,7 @@
         @elseif ($minor && $signedOn === null)
             <p data-testid="agreementGuardianToo">{{ \App\Http\Controllers\Portal\Agreements\ShowSignAgreement::GUARDIAN_TOO }}</p>
         @endif
-        <section class="card mb-3" aria-label="{{ $title }}" data-testid="agreementText">
+        <section class="card mb-3" aria-label="The text of {{ $title }}" data-testid="agreementText">
             <div class="card-body">
                 <x-version-body :body="$text" :files="$files" :address="$address" />
             </div>

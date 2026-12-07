@@ -84,6 +84,18 @@
     border-top: var(--tblr-border-width) solid var(--tblr-border-color);
 }
 
+/* The light theme's colors of the buttons and of the words above a form, the same as the reference
+   frontend's light theme sets them, so each passes the accessibility check's contrast. */
+[data-bs-theme="light"] .mh-sign-in {
+    --tblr-primary: #0054a6;
+    --tblr-primary-rgb: 0, 84, 166;
+    --tblr-primary-fg: #fff;
+    --tblr-info: #05659e;
+    --tblr-info-rgb: 5, 101, 158;
+    --tblr-danger: #b3261e;
+    --tblr-danger-rgb: 179, 38, 30;
+}
+
 /* What went wrong with a form, and a word the page before left, as the kit's alerts draw them. */
 .mh-sign-in [role="alert"],
 .mh-sign-in [role="status"] {

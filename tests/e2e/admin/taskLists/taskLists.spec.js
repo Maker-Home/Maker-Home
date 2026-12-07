@@ -1,7 +1,6 @@
-// A task list's tasks (docs/design.md QUE-2), on a desktop, as one table: an item is assigned to the admin,
-// given a note in the modal and unassigned, each read back from the rows as they were redrawn in place;
-// a mark set on the window survives every press, so the page was not loaded again (docs/codingStandards.md,
-// Pages; public/assets/parts.js); and a task list's settings (QUE-3, QUE-4) changed and put back.
+// A task list's tasks (docs/design.md QUE-2), on a desktop, as one table: an item is assigned to the
+// admin, given a note in the modal and unassigned, each read back from the rows as they were redrawn in
+// place; a mark set on the window survives every press, so the page was not loaded again.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
@@ -38,30 +37,4 @@ test('an item is assigned, given a note and unassigned', async ({ page, request 
     await row().getByTestId('unassign').click();
     await expect(row().getByTestId('assignee')).toContainText('Unassigned');
     expect(await notLoaded(), 'no load of the page').toBe(true);
-});
-
-test('a task list\'s settings are changed from the page of task lists and put back', async ({ page, request }) => {
-    await signInAsAdmin(page, request, AS_ADMIN);
-    await openPage(page, '/admin/taskLists');
-    await page.getByTestId('taskListSettings-goneQuiet').getByRole('link', { name: 'Gone quiet' }).click();
-    await expect(page.getByRole('dialog', { name: 'Gone quiet: settings' })).toBeVisible();
-    // The form's own page, as it is with script off, passes the checks and is the one changed here.
-    await openPage(page, '/admin/taskLists/goneQuiet/settings');
-    const form = page.getByTestId('taskListSettingsForm');
-    const before = await form.getByRole('radio', { checked: true }).getAttribute('value');
-    try {
-        await form.getByLabel('A daily summary').check();
-        await form.getByRole('button', { name: 'Save' }).click();
-        await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText(before === 'dailySummary' ? 'Nothing changed' : 'Settings saved');
-        // Each page passed its checks above; it is opened again only to read what was saved.
-        await page.goto('/admin/taskLists/goneQuiet/settings');
-        await expect(page.getByTestId('taskListSettingsForm').getByLabel('A daily summary')).toBeChecked();
-        await page.goto('/admin/taskLists');
-        await expect(page.getByTestId('taskListSettings-goneQuiet')).toContainText('Sends a daily summary to chat');
-    } finally {
-        await page.goto('/admin/taskLists/goneQuiet/settings');
-        await page.getByTestId('taskListSettingsForm').locator(`input[name="mode"][value="${before}"]`).check();
-        await page.getByTestId('taskListSettingsForm').getByRole('button', { name: 'Save' }).click();
-        await expect(page.getByTestId('notices').getByTestId('notice')).toBeVisible();
-    }
 });

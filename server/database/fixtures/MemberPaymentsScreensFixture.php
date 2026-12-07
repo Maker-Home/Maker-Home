@@ -39,7 +39,7 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class MemberPaymentsScreensFixture
 {
     /** The development payment plugin, by its manifest's name. */
-    private const string PLUGIN = 'SamplePayments';
+    private const string PLUGIN = PaymentPluginUsesFixture::DEVELOPMENT_PLUGIN;
 
     /** The second development payment plugin, by its manifest's name: a copy of the first under its own. */
     private const string SECOND_PLUGIN = 'SamplePaymentsTwo';

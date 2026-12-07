@@ -7,7 +7,7 @@
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
-import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
+import { NARROWEST, checkNoSidewaysScroll, openPage, topMenuLink } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 
 test('a visitor gives monthly from Donate and is thanked', async ({ page, request }) => {
@@ -15,7 +15,7 @@ test('a visitor gives monthly from Donate and is thanked', async ({ page, reques
     const email = `giver.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.org`;
 
     await openPage(page, '/');
-    await page.getByTestId('publicNavigation').getByRole('link', { name: 'Donate' }).click();
+    await (await topMenuLink(page, 'publicNavigation', 'Donate')).click();
     await openPage(page, '/donate');
     await expect(page.getByTestId('donateDonations')).toBeVisible();
     await page.setViewportSize({ width: NARROWEST, height: 800 });

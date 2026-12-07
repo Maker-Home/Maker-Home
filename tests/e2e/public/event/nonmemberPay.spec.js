@@ -12,6 +12,9 @@ import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 
+// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+test.describe.configure({ timeout: 30_000 });
+
 /**
  * An event's own path.
  *
@@ -76,7 +79,7 @@ test('a decline offers another try, and the way back finds the seat still held',
     await page.goto(path);
     const side = page.getByTestId('eventRegisterNonmember');
     await expect(side.getByRole('heading', { name: 'Your seat is held', level: 2 })).toBeVisible();
-    await expect(side.getByTestId('eventPurchasePayButton')).toHaveText('Pay $35.00');
+    await expect(side.getByTestId('eventPurchasePayButton')).toHaveText('Pay $50.00');
 });
 
 test('a member with no saved card pays the member\'s price with a card typed at the checkout', async ({ page, request }) => {
@@ -84,8 +87,8 @@ test('a member with no saved card pays the member\'s price with a card typed at 
     const member = await runFixture(request, 'publicEventScreens', 'member', { password: PASSWORD });
     const path = pathOf(events.twoPriceClass);
     await page.goto(`/signIn?returnTo=${encodeURIComponent(path)}`);
-    await page.getByLabel('Email address').fill(member.address);
-    await page.getByLabel('Password').fill(PASSWORD);
+    await page.getByTestId('signInForm').getByLabel('Email address').fill(member.address);
+    await page.getByTestId('signInForm').getByLabel('Password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
 
@@ -97,7 +100,7 @@ test('a member with no saved card pays the member\'s price with a card typed at 
     await page.getByTestId('checkoutPay').click();
 
     await expect(page).toHaveURL(new RegExp(`${path}$`));
-    await expect(side.getByRole('heading', { name: 'You are registered', level: 2 })).toBeVisible();
+    await expect(side.getByRole('heading', { name: 'Your registration', level: 2 })).toBeVisible();
     await openPage(page, '/portal/registrations');
-    await expect(page.getByText('Make and take one')).toBeVisible();
+    await expect(page.getByTestId('comingRegistration').first()).toContainText('Make and take class');
 });

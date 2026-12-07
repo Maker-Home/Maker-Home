@@ -7,7 +7,9 @@
 // in the middle of the page. The committed library, vendor/driver.js, dims the page, lights the control
 // and holds the keys and the focus; each popover is filled with textContent alone, and reads Back, Next
 // or Done and "2 of 7". During a tour only the tour's own buttons act: the lit control cannot be
-// pressed, and a press on the dimmed page does nothing.
+// pressed, and a press on the dimmed page does nothing. The library marks the lit control as opening the
+// popover, aria-expanded among the marks; a control whose role does not take aria-expanded, a field's
+// wrapper or a group, loses that one mark again, so the page stays within what ARIA allows.
 //
 // That the tour was taken is kept with the person, in the frontend's app data for them (API-27): the page
 // writes the version they took in data-mh-tour-taken, or "unknown" where it could not be read, and the
@@ -34,6 +36,9 @@
 (() => {
     /** What the kept line's name begins with; the tour's name follows. */
     const KEPT = 'mhTour.';
+
+    /** The controls whose role takes aria-expanded, which the library sets on the control it lights. */
+    const TAKES_EXPANDED = 'button, a[href], summary, select, [role="button"], [role="combobox"], [role="link"], [role="tab"], [role="menuitem"]';
 
     /** The frontend's address that keeps a tour as taken with the person. */
     const TAKEN_ADDRESS = '/tours/taken';
@@ -281,6 +286,11 @@
                 disableActiveInteraction: true,
                 overlayClickBehavior: 'none',
                 allowKeyboardControl: true,
+                onHighlighted: (element) => {
+                    if (element instanceof HTMLElement && !element.matches(TAKES_EXPANDED)) {
+                        element.removeAttribute('aria-expanded');
+                    }
+                },
             });
             tour.drive();
         };

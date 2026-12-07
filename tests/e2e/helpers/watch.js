@@ -29,6 +29,23 @@ const NETWORK_SCHEMES = new Set(['http:', 'https:', 'ws:', 'wss:']);
 const expectedStatuses = new WeakMap();
 
 /**
+ * The watched contexts made with script off, which axe cannot run in (helpers/accessibility.js).
+ *
+ * @type {WeakSet<import('@playwright/test').BrowserContext>}
+ */
+const scriptOff = new WeakSet();
+
+/**
+ * Whether a watched context was made with script off.
+ *
+ * @param {import('@playwright/test').BrowserContext} context The context.
+ * @returns {boolean} Whether it was.
+ */
+export function isScriptOff(context) {
+    return scriptOff.has(context);
+}
+
+/**
  * Whether a console message is the browser's own report that an address answered with a status a spec
  * said it would.
  *
@@ -98,9 +115,12 @@ function expectNoProblems(problems) {
 }
 
 export const test = base.extend({
-    context: async ({ context }, use) => {
+    context: async ({ context, javaScriptEnabled }, use) => {
         const problems = [];
         await watchContext(context, problems);
+        if (javaScriptEnabled === false) {
+            scriptOff.add(context);
+        }
 
         await use(context);
 
@@ -123,6 +143,9 @@ export const test = base.extend({
                 ...options,
             });
             await watchContext(context, problems);
+            if (options.javaScriptEnabled === false) {
+                scriptOff.add(context);
+            }
             made.push(context);
             return context;
         });

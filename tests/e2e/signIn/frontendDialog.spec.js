@@ -23,7 +23,7 @@ import { authenticatorCode } from './authenticatorCodes.js';
 import { frontendAddress, serverVisits, startsWith } from './frontendSignInPages.js';
 
 /** What the dialog says making a personal token is, in the server's words. */
-const MAKE_A_TOKEN = 'Create a personal access token';
+const MAKE_A_TOKEN = 'Make a personal token';
 
 /**
  * Ask for a personal token on the admin screens' sessions page, which asks a reauthentication each time.
@@ -32,7 +32,7 @@ const MAKE_A_TOKEN = 'Create a personal access token';
  * @param {string} name What the token is for.
  */
 async function askForAToken(page, name) {
-    await page.getByLabel('What it is for').fill(name);
+    await page.getByTestId('makeTokenForm').getByLabel('Name', { exact: true }).fill(name);
     await page.getByRole('button', { name: 'Create the token' }).click();
 }
 
@@ -105,23 +105,25 @@ test('with the role\'s powers lapsed, an action that also asks a reauthenticatio
 });
 
 test('a form sent while the role\'s powers are lapsed is sent once the second factor is given again', async ({ page, request }) => {
+    // A long flow: more pages than ten seconds hold on the stage.
+    test.setTimeout(30_000);
     const admin = await signInAsAdmin(page, request, { path: '/admin/keys' });
     const key = await runFixture(request, 'securityScreens', 'integrationKey');
-    // The key's form as a page of its own, so the form is sent as an ordinary one.
-    await openAdminPage(page, `/admin/keys/${key.publicId}/edit`);
+    // The key's own page, whose form is sent in place.
+    await openAdminPage(page, `/admin/keys/${key.publicId}`);
     expect(await runFixture(request, 'secondFactorPages', 'lapseRolePowers', { address: admin.address })).toBe(1);
 
     await page.getByLabel('Warn if not used for (seconds)').fill('900');
-    // The form's page the dialog is drawn over is itself refused while the powers are lapsed, and answers
+    // The key's page the dialog is drawn over is itself refused while the powers are lapsed, and answers
     // with that status.
-    expectErrorStatus(page, `/admin/keys/${key.publicId}/edit`, 403);
+    expectErrorStatus(page, `/admin/keys/${key.publicId}`, 403);
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await giveSecondFactor(page, admin);
 
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Key saved');
     await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
-    await openAdminPage(page, `/admin/keys/${key.publicId}/edit`);
+    await openAdminPage(page, `/admin/keys/${key.publicId}`);
     await expect(page.getByLabel('Warn if not used for (seconds)')).toHaveValue('900');
     expect(await runFixture(request, 'secondFactorPages', 'rolePowersLive', { address: admin.address })).toBe(true);
 });

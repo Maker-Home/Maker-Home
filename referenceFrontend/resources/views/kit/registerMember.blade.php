@@ -5,10 +5,11 @@
     sign it now on its own page or later, never a tick, one button whose words carry the amount, and the
     line after it. It waits for the operations of events,
     so the button sends nothing. $panel starts the ids, so the page may draw it twice; $level, 4 where it
-    is not given, is the title's heading level; $memberPrice, where the page gives it, the amount in the
+    is not given, is the title's heading level; $title, Register where it is not given, the side's title,
+    which the page changes where it draws the side twice; $memberPrice, where the page gives it, the amount in the
     organization's currency.
 --}}
-<x-register.side :id="$panel.'Title'" title="Register" line="As Sample Person" :price="$memberPrice ?? '$160.00'" price-note="member price" :level="$level ?? 4">
+<x-register.side :id="$panel.'Title'" :title="$title ?? 'Register'" line="As Sample Person" :price="$memberPrice ?? '$160.00'" price-note="member price" :level="$level ?? 4">
     <div role="group" aria-labelledby="{{ $panel }}Title">
         <x-choices :name="$panel.'Card'" :id="$panel.'Card'" label="Pay with" stacked
                    :choices="['saved' => 'Card ending 4242', 'another' => 'Another card']" value="saved" />

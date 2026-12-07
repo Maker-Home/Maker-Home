@@ -8,10 +8,12 @@ use App\Console\Front\E2e\BrowserStage;
 use App\Console\Front\E2e\StageRunFolder;
 use App\Console\Front\E2e\StageState;
 use App\Console\Front\E2e\StageStatus;
+use App\Support\Api\PlainHttp;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Hooks\HookQueue;
 use App\Support\JobQueue\LongQueue;
 use App\Support\Payments\PaymentsQueue;
+use App\Support\System\SystemSettings;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Hidden;
 use Illuminate\Console\Attributes\Signature;
@@ -31,7 +33,8 @@ use Tests\TestRun;
  * BuiltInServer}), so neither app writes into the checkout; the reference frontend the same way, with a
  * short environment of its own and nothing of the server's ({@see FrontendEnvironment}), calling the
  * server on the loopback, and registered on the server as a client with its key, through the stage's
- * fixture address, so a person can sign in through it ({@see FrontendCredentials}); and a queue worker. Each is tied to this process ({@see StageProcess}), so none outlives it. It reports in the
+ * fixture address, so a person can sign in through it ({@see FrontendCredentials}), with the frontend's address set
+ * as the address a link in a message opens, as an install sets it; and a queue worker. Each is tied to this process ({@see StageProcess}), so none outlives it. It reports in the
  * run's folder ({@see StageStatus}): starting, then ready with both addresses as the browser names them
  * (`server.localhost` and `frontend.localhost`, each with its port), or failed with why. Ready means
  * answered: the server's health address and the frontend's home page have each answered 200, and the
@@ -72,6 +75,9 @@ final class StageCommand extends Command
 
     /** The frontend's return address, the path its sign-in comes back to. */
     private const string FRONTEND_RETURNS_TO = '/signIn/return';
+
+    /** The fixture address that sets one setting (Database\Fixtures\SettingFixture::set()). */
+    private const string SETTING_FIXTURE_PATH = '/stage/fixtures/setting/set';
 
     /** How many free ports a server is tried on before the stage gives up: another process can take one first. */
     private const int PORT_TRIES = 3;
@@ -205,23 +211,24 @@ final class StageCommand extends Command
             return "mh db install failed:\n".$install->lastLines();
         }
 
-        $server = $this->serve('the server', fn (int $port): array => [
-            'env', 'MH_SERVER_URL='.$this->address(self::SERVER_HOST, $port),
-            ...BuiltInServer::command(self::LISTEN_ON.':'.$port, BuiltInServer::router($app->basePath())),
-        ], $app->publicPath(), $run->temporaryDirectory.'/server.out', self::SERVER_HOST, self::SERVER_ANSWERS_AT);
+        // The browser and the frontend reach it with no TLS, inside the container, as the web server's `direct` listener is reached.
+        $serverRouter = BuiltInServer::listenerRouter($run->temporaryDirectory, $app->basePath(), PlainHttp::DIRECT_LISTENER);
+        $server = $this->serve('the server', fn (int $port): array => BuiltInServer::command(
+            self::LISTEN_ON.':'.$port, $serverRouter, ['MH_SERVER_URL='.$this->address(self::SERVER_HOST, $port), FrontendEnvironment::ASK_REAUTHENTICATION],
+        ), $app->publicPath(), $run->temporaryDirectory.'/server.out', self::SERVER_HOST, self::SERVER_ANSWERS_AT);
         if (is_string($server)) {
             return $server;
         }
 
         // Started before the frontend, so one that fails as it boots has had that long to show it.
         $worker = StageProcess::start('the worker', [
-            'env', 'MH_SERVER_URL='.$this->address(self::SERVER_HOST, $server),
+            'env', 'MH_SERVER_URL='.$this->address(self::SERVER_HOST, $server), FrontendEnvironment::ASK_REAUTHENTICATION,
             PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, 'artisan', 'queue:work', '--sleep=1', '--queue=default,'.HookQueue::DELIVERIES.','.PaymentsQueue::PLUGIN_CALLS,
         ], $app->basePath(), $run->temporaryDirectory.'/worker.out');
         $this->running[] = $worker;
         // Long jobs, import runs among them, go by a queue connection of their own, with a worker of their own.
         $this->running[] = StageProcess::start('the long worker', [
-            'env', 'MH_SERVER_URL='.$this->address(self::SERVER_HOST, $server),
+            'env', 'MH_SERVER_URL='.$this->address(self::SERVER_HOST, $server), FrontendEnvironment::ASK_REAUTHENTICATION,
             PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, 'artisan', 'queue:work', LongQueue::CONNECTION, '--sleep=1', '--queue='.LongQueue::CONNECTION,
         ], $app->basePath(), $run->temporaryDirectory.'/longWorker.out');
 
@@ -246,9 +253,15 @@ final class StageCommand extends Command
         if (is_string($frontendPort)) {
             return $frontendPort;
         }
-        $registered = $this->registerFrontend($server, $credentials, $this->address(self::FRONTEND_HOST, $frontendPort).self::FRONTEND_RETURNS_TO);
+        $frontendAddress = $this->address(self::FRONTEND_HOST, $frontendPort);
+        $registered = $this->runFixture($server, FrontendCredentials::FIXTURE_PATH, $credentials->fixtureBody($frontendAddress.self::FRONTEND_RETURNS_TO));
         if ($registered !== null) {
-            return $registered;
+            return 'the frontend was not registered on the server: '.$registered;
+        }
+        // The address a link in a message opens, as an install sets it, so a link the server makes leads to the stage's frontend.
+        $addressSet = $this->runFixture($server, self::SETTING_FIXTURE_PATH, ['arguments' => ['name' => SystemSettings::FRONTEND_ADDRESS, 'value' => $frontendAddress]]);
+        if ($addressSet !== null) {
+            return 'the frontend\'s address was not set on the server: '.$addressSet;
         }
 
         foreach ($this->running as $process) {
@@ -299,30 +312,30 @@ final class StageCommand extends Command
     }
 
     /**
-     * Register the frontend's client and key on the stage's server, through its fixture address.
+     * Run one fixture method on the stage's server, through its fixture address.
      *
      * @param  int  $serverPort  The server's port.
-     * @param  FrontendCredentials  $credentials  What the frontend was given.
-     * @param  string  $returnAddress  The frontend's return address, as the browser reaches it.
-     * @return ?string Null when they are registered; otherwise why not.
+     * @param  string  $path  The fixture's address on the server.
+     * @param  array<string, mixed>  $body  The body, `{"arguments": {...}}`.
+     * @return ?string Null when it answered 200; otherwise what it answered.
      */
-    private function registerFrontend(int $serverPort, FrontendCredentials $credentials, string $returnAddress): ?string
+    private function runFixture(int $serverPort, string $path, array $body): ?string
     {
         $context = stream_context_create(['http' => [
             'method' => 'POST',
             'header' => 'Host: '.self::SERVER_HOST.':'.$serverPort."\r\nContent-Type: application/json\r\nAccept: application/json",
-            'content' => json_encode($credentials->fixtureBody($returnAddress), JSON_THROW_ON_ERROR),
+            'content' => json_encode($body, JSON_THROW_ON_ERROR),
             'ignore_errors' => true,
             'follow_location' => 0,
             'timeout' => self::REQUEST_SECONDS,
         ]]);
-        $body = @file_get_contents('http://'.self::LISTEN_ON.':'.$serverPort.FrontendCredentials::FIXTURE_PATH, false, $context);
+        $answer = @file_get_contents('http://'.self::LISTEN_ON.':'.$serverPort.$path, false, $context);
         $headers = http_get_last_response_headers();
-        if ($body !== false && $headers !== null && preg_match('#^HTTP/\S+\s+200\b#', $headers[0] ?? '') === 1) {
+        if ($answer !== false && $headers !== null && preg_match('#^HTTP/\S+\s+200\b#', $headers[0] ?? '') === 1) {
             return null;
         }
 
-        return 'the frontend was not registered on the server: '.($headers[0] ?? 'no answer').' '.substr((string) $body, 0, 500);
+        return ($headers[0] ?? 'no answer').' '.substr((string) $answer, 0, 500);
     }
 
     /**

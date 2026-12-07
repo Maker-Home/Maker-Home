@@ -139,6 +139,8 @@ test('a role holder with no second factor is led to set one up, sees the codes o
 });
 
 test('a passkey made on the frontend signs in there, and the server\'s own pages say it belongs to another address', async ({ page, context, request }) => {
+    // A long flow: more pages than ten seconds hold on the stage.
+    test.setTimeout(30_000);
     await addVirtualAuthenticator(page, context);
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
     await signInWithPassword(page, made.address, PASSWORD, '/portal/security/signIn');

@@ -8,6 +8,9 @@ import { runFixture } from '../../helpers/fixtures.js';
 import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 
+// The home is opened and checked at two widths, each about five seconds on the stage: more than ten hold.
+test.describe.configure({ timeout: 30_000 });
+
 /** The two phones' widths the card is used at. */
 const WIDTHS = [NARROWEST, 412];
 

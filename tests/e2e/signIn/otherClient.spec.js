@@ -76,7 +76,7 @@ test('a client that is not first-party sends the browser to the server\'s pages 
         headers: { Authorization: `Bearer ${tokens.access_token}` },
     });
     expect(current.status()).toBe(200);
-    expect(await current.json()).toMatchObject({ personId: made.person.publicId, clientId: client.client.publicId });
+    expect(await current.json()).toMatchObject({ person: { id: made.person.publicId }, clientId: client.client.publicId });
 
     const again = await request.post(serverAddress('/oauth/token'), {
         form: {

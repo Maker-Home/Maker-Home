@@ -68,7 +68,7 @@
             <div class="card">
                 <x-register id="registerAlone" label="Register for the welding course" testid="registerAlone" :signed-in="true">
                     <x-slot:member>
-                        @include('kit.registerMember', ['panel' => 'registerSampleMemberAlone'])
+                        @include('kit.registerMember', ['panel' => 'registerSampleMemberAlone', 'title' => 'Register for the welding course'])
                     </x-slot:member>
                 </x-register>
             </div>

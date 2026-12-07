@@ -10,6 +10,9 @@ import { openPage } from '../../helpers/pages.js';
 import { stage } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
 
+// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+test.describe.configure({ timeout: 30_000 });
+
 test('opening the link changes nothing, and the press pays and saves the card', async ({ page, request }) => {
     const made = await runFixture(request, 'memberPaymentsScreens', 'payLink', { password: PASSWORD });
     const link = new URL(made.payLink, stage.frontendUrl);

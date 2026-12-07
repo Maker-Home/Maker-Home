@@ -14,6 +14,12 @@ namespace App\Console\Commands\Test;
  */
 final readonly class FrontendEnvironment
 {
+    /**
+     * The switch that has the server ask the reauthentication an operation declares (docs/design.md SEC-59),
+     * on for the stage's server, its workers and its frontend, as the test environments turn it on.
+     */
+    public const string ASK_REAUTHENTICATION = 'MH_ASK_REAUTHENTICATION=true';
+
     /** The path every program the frontend runs is looked for in. */
     private const string SEARCH_PATH = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
 
@@ -41,6 +47,7 @@ final readonly class FrontendEnvironment
             'MH_SESSION_STORE_KEY' => $sessionStoreKey,
             'MH_SOURCE_URL' => 'https://example.org/source',
             'MH_FRONT_ADDRESS_HEADER' => '',
+            'MH_ASK_REAUTHENTICATION' => 'true',
             'MH_LOG_WRITE' => 'file',
             'MH_LOG_FILE' => $temporaryDirectory.'/frontendLog',
             'MH_LOG_LEVEL' => 'debug',
@@ -65,6 +72,6 @@ final readonly class FrontendEnvironment
      */
     public static function command(array $variables, string $listenOn, string $frontend): array
     {
-        return ['env', '-i', ...$variables, ...BuiltInServer::command($listenOn, BuiltInServer::router($frontend))];
+        return BuiltInServer::command($listenOn, BuiltInServer::router($frontend), $variables, true);
     }
 }

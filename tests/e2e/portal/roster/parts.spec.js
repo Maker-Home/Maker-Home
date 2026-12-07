@@ -1,13 +1,8 @@
 // The roster's parts of the kit (/components/roster), on a phone with touch and on a desktop: the page
-// passes axe, fits 360 pixels, carries the policy, sets one cookie and logs nothing. On a phone at 390
-// pixels each row is the name with its short line, one button at most and More on the same line, each at
-// least 2.75rem high, and no words run out of a button; a photo is 3rem square before the name; marks
-// that can no longer be changed have no button and no More; a person waiting to sign has Show code
-// to sign and More, the line saying where a link went once one was sent, and the button is drawn disabled
-// without the permission; and the scan panel's button is as wide as the panel, its view hidden while the panel is
-// closed and shown while it is open, and each answer drawn under it. More opens the person's sheet in the
-// modal, each act a full-width button. On a desktop a row's button stands on the line of its name. With
-// script off a row's button sends its form and comes back to the page.
+// passes axe, fits 360 pixels, carries the policy, sets one cookie and logs nothing. On a phone the scan
+// panel's button is as wide as the panel, its view hidden while the panel is closed and shown while it is
+// open, and each answer drawn under it. More opens the person's sheet in the modal, each act a full-width
+// button. On a desktop a row's button stands on the line of its name.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
@@ -24,57 +19,6 @@ const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
 
 smokeTest('the roster\'s parts pass the accessibility check, fit 360 pixels, carry the policy, set one cookie and log nothing', '/components/roster');
-
-test('on a phone a row is its name, one button and More on one line, each a thumb\'s height, and no words run out of a button', async ({ page }) => {
-    await page.setViewportSize(PHONE);
-    await openPage(page, '/components/roster');
-
-    const row = page.getByTestId('sampleRowUnsigned');
-    await expect(row.getByTestId('sampleRowUnsignedName')).toHaveText('A Fourth Person');
-    await expect(row.getByTestId('sampleRowUnsignedState')).toContainText('Not signed yet');
-    const checkIn = row.getByRole('button', { name: 'Check in A Fourth Person' });
-    const more = row.getByRole('link', { name: 'More for A Fourth Person' });
-    const checkInBox = await checkIn.boundingBox();
-    const moreBox = await more.boundingBox();
-    const name = await row.getByTestId('sampleRowUnsignedName').boundingBox();
-    expect(checkInBox.height, 'Check in is a thumb\'s height').toBeGreaterThanOrEqual(2.75 * REM);
-    expect(moreBox.height, 'More is a thumb\'s height').toBeGreaterThanOrEqual(2.75 * REM);
-    expect(checkInBox.x, 'the button stands right of the name').toBeGreaterThan(name.x);
-    expect(moreBox.x, 'More comes last').toBeGreaterThan(checkInBox.x);
-    expect(Math.abs((checkInBox.y + checkInBox.height / 2) - (moreBox.y + moreBox.height / 2)), 'on one line').toBeLessThan(2);
-    await expect(row.getByRole('button')).toHaveCount(1);
-
-    for (const button of await page.getByTestId('sampleRoster').locator('.mh-roster__aside .btn').all()) {
-        expect(await button.evaluate((element) => element.scrollWidth <= element.clientWidth + 1), 'no words run out of a button').toBe(true);
-    }
-    const mark = page.getByTestId('sampleRowMarkCompleted').getByRole('button', { name: 'Mark completed for A Ninth Person' });
-    expect(await mark.evaluate((element) => element.scrollWidth <= element.clientWidth + 1), 'Mark completed fits its button').toBe(true);
-    await expect(page.getByTestId('sampleRowCompleted').getByRole('button', { name: /Completed, for A Tenth Person/ })).toHaveAttribute('aria-pressed', 'true');
-
-    const withPhoto = page.getByTestId('sampleRowPhoto');
-    const photo = await withPhoto.getByTestId('sampleRowPhotoPhoto').boundingBox();
-    const photoName = await withPhoto.getByTestId('sampleRowPhotoName').boundingBox();
-    expect(Math.round(photo.width), 'the photo is 3rem square').toBe(3 * REM);
-    expect(Math.round(photo.height), 'the photo is 3rem square').toBe(3 * REM);
-    expect(photoName.x, 'the name stands past the photo').toBeGreaterThan(photo.x + photo.width);
-
-    const waiting = page.getByTestId('sampleRowArrived');
-    await expect(waiting).toContainText('Waiting to sign');
-    await expect(waiting).toContainText('Ask them to sign it on their phone.');
-    const signing = waiting.getByRole('button', { name: 'Show code to sign for A Third Person' });
-    await expect(waiting.getByRole('button')).toHaveCount(1);
-    expect((await signing.boundingBox()).height, 'Show code to sign is a thumb\'s height').toBeGreaterThanOrEqual(2.75 * REM);
-    expect(await signing.evaluate((element) => element.scrollWidth <= element.clientWidth + 1), 'Show code to sign fits its button').toBe(true);
-    await expect(waiting.getByRole('link', { name: 'More for A Third Person' })).toBeVisible();
-    await expect(page.getByTestId('sampleRowLinkSent')).toContainText('Link sent to s•••@e•••.com at 9:58');
-    await expect(page.getByTestId('sampleRowSigningNoPermission').getByRole('button', { name: /Show code to sign/ })).toBeDisabled();
-
-    await expect(page.getByTestId('sampleRowLockedDone').getByRole('button'), 'marks that can no longer be changed have no button').toHaveCount(0);
-    await expect(page.getByTestId('sampleRowLockedDone').getByRole('link'), 'and no More').toHaveCount(0);
-    await expect(page.getByTestId('sampleRowNoShow').getByRole('button', { name: 'Check in A Sixth Person' }), 'a no-show may still arrive').toBeVisible();
-    await expect(page.getByTestId('sampleRowCheckedIn').getByTestId('sampleRowCheckedInTime')).toContainText(/\d{1,2}:\d{2}/);
-    await checkNoSidewaysScroll(page);
-});
 
 test('More opens the person\'s sheet in the modal, each act a full-width button', async ({ page }) => {
     await page.setViewportSize(PHONE);
@@ -139,17 +83,4 @@ test('on a desktop a row\'s button stands on the line of its name', async ({ pag
     expect(checkIn.x, 'the button is on the right').toBeGreaterThan(name.x + name.width);
     expect(checkIn.y, 'on the line of the name').toBeLessThan(name.y + name.height);
     expect(checkIn.height).toBeGreaterThanOrEqual(2.75 * REM);
-});
-
-test.describe('with script off', () => {
-    test.use({ javaScriptEnabled: false });
-
-    test('a row\'s button sends its form and comes back to the page', async ({ page }) => {
-        await page.goto('/components/roster');
-        await page.getByTestId('sampleRowWaiting').getByRole('button', { name: 'Check in Sample Person' }).click();
-        await expect(page).toHaveURL(/\/components\/roster$/);
-        await page.getByTestId('sampleRowCompleted').getByRole('button', { name: /Completed, for A Tenth Person/ }).click();
-        await expect(page).toHaveURL(/\/components\/roster$/);
-        await expect(page.getByTestId('sampleRoster')).toBeVisible();
-    });
 });

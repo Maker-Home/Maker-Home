@@ -8,6 +8,9 @@ import { PASSWORD, signIn } from '../../admin/adminSession.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { expect, test } from '../../helpers/watch.js';
 
+// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+test.describe.configure({ timeout: 30_000 });
+
 test.use({ viewport: { width: 390, height: 844 } });
 
 test('on a phone a member picks the second of two ways to pay and reaches its checkout', async ({ page, request }) => {

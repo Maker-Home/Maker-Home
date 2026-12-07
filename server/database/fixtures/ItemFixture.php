@@ -62,6 +62,22 @@ final readonly class ItemFixture
     }
 
     /**
+     * An item offered by the month alone, to members in good standing, with one numbered unit, free, as a
+     * member buys it in the Store, with its name.
+     *
+     * @param  int  $monthly  The price of a month, in minor units.
+     * @return array{item: Item, name: string}
+     */
+    public function monthlyWithAUnit(int $monthly = 500): array
+    {
+        $terms = [new ItemPriceInput(ItemPriceTerm::Monthly, $monthly)];
+        $item = $this->accepted($this->items->create(new NewItem('Sample service '.bin2hex($this->random->bytes(8)), $terms, true, ItemTakenBy::MembersInGoodStanding, 1_209_600, true, 30)));
+        $this->unit($item);
+
+        return ['item' => $item, 'name' => $item->name];
+    }
+
+    /**
      * An item that is no donation, with no numbered units, sold once at the price given, and by the month
      * too where a monthly price is given.
      *

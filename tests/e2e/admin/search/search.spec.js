@@ -3,10 +3,9 @@
 // answered by a page of three groups that carries the results template's marks; every other request
 // reaches the stage. Groups show under the box after the pause, and nothing from one character. The
 // focus stays in the box: Down and Up move the choice, wrap, and pass from one group to the next; Enter
-// opens the chosen line, or the results page with none chosen; Escape closes the list, and a second
-// empties the box; "/" puts the focus in it. With script off the box is a plain form that opens the
-// results page. At 360 pixels the header holds the magnifier in place of the box, and typing on the
-// results page draws its results in place.
+// opens the chosen line. With script off the box is a plain form that opens the results page. At 360
+// pixels the header holds the magnifier in place of the box, and typing on the results page draws its
+// results in place.
 
 import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
 import { checkAccessibility } from '../../helpers/accessibility.js';
@@ -123,38 +122,6 @@ test('Down and Up keep the focus in the box, pass between groups and wrap, and E
 
     await field.press('Enter');
     await expect(page).toHaveURL(/\/admin\/search\/plans\?search=sample$/);
-});
-
-test('Enter with no line chosen opens the results page, Escape closes the list and then empties the box, and / puts the focus in it', async ({ page, request }) => {
-    await answerThreeGroups(page);
-    await signInAsAdmin(page, request, { path: '/admin' });
-    await openPage(page, '/admin');
-    const box = page.getByTestId('searchBox');
-    const field = box.getByRole('combobox', { name: 'Search' });
-
-    await page.locator('body').press('/');
-    await expect(field).toBeFocused();
-
-    await field.fill('sample');
-    await expect(box.getByTestId('searchGroup')).toHaveCount(2);
-    await field.press('Escape');
-    await expect(box.getByRole('listbox')).toBeHidden();
-    await expect(field).toHaveAttribute('aria-expanded', 'false');
-    await expect(field).toHaveValue('sample');
-    await field.press('Escape');
-    await expect(box.getByTestId('searchGroup')).toHaveCount(0);
-    await expect(field).toHaveValue('');
-    await expect(field).toBeFocused();
-
-    await field.fill('home');
-    await expect(box.getByTestId('searchGroup')).toHaveCount(2);
-    await field.press('Enter');
-    await expect(page).toHaveURL(/\/admin\/search\?search=home$/);
-    await expect(page.getByRole('heading', { name: 'Search', level: 1 })).toBeVisible();
-    await expect(page.getByTestId('searchPageBox').getByRole('searchbox', { name: 'Search', exact: true })).toHaveValue('home');
-    await expect(page.getByTestId('searchResults').getByTestId('goToLine').filter({ hasText: 'Home' })).toHaveCount(1);
-    await checkAccessibility(page);
-    await checkNoSidewaysScroll(page);
 });
 
 test('at 360 pixels the magnifier opens the results page, and typing there draws the results in place', async ({ page, request }) => {

@@ -70,7 +70,7 @@ test('with the network cut the portal opens with the stored name and standing an
     await context.setOffline(false);
 });
 
-test('the worker keeps the offline page and its files and no answer to a signed-in request', async ({ page, request }) => {
+test('the worker keeps the two generic pages and their files and no answer to a signed-in request', async ({ page, request }) => {
     await signInAsPortalMember(page, request);
     await openPortalPage(page, '/portal');
     await waitForTheWorker(page);
@@ -91,11 +91,13 @@ test('the worker keeps the offline page and its files and no answer to a signed-
 
     expect(kept.length).toBeGreaterThan(1);
     for (const entry of kept) {
-        expect(entry.path === '/portal/offline' || entry.path.startsWith('/assets/'), `${entry.path} is the offline page or a static file`).toBe(true);
+        expect(['/portal/offline', '/portal/badge'].includes(entry.path) || entry.path.startsWith('/assets/'), `${entry.path} is a generic page or a static file`).toBe(true);
     }
-    const offline = kept.find((entry) => entry.path === '/portal/offline');
-    expect(offline.body).not.toContain('name="_token"');
-    expect(offline.body).not.toContain(email);
+    expect(kept.map((entry) => entry.path)).toContain('/portal/offline');
+    for (const generic of kept.filter((entry) => !entry.path.startsWith('/assets/'))) {
+        expect(generic.body).not.toContain('name="_token"');
+        expect(generic.body).not.toContain(email);
+    }
 });
 
 test('signing out clears the name and standing kept on the phone', async ({ page, request }) => {

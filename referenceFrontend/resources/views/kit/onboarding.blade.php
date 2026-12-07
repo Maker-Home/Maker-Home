@@ -24,7 +24,7 @@
     <section class="mh-kit-part" aria-labelledby="onboardingMoreTitle" data-testid="onboardingMoreParts">
         <h2 class="mh-kit-part__title" id="onboardingMoreTitle">A step with More</h2>
         <p class="mh-kit-part__line">The step's other acts are under the three dots, each a link to its form.</p>
-        <x-onboarding id="sampleOnboardingMore" :done="0" :of="1" :level="3" testid="sampleOnboardingMore">
+        <x-onboarding id="sampleOnboardingMore" title="Onboarding, a step with More" :done="0" :of="1" :level="3" testid="sampleOnboardingMore">
             <x-onboarding.step id="sampleStepSigning" :mark="\App\Enums\OnboardingMark::ToDo" title="Agreements" line="Not signed: Membership agreement." action="Show code to sign" :href="$form" testid="sampleStepSigning"
                                :more="[['words' => 'Email the link', 'href' => $form, 'permitted' => true], ['words' => 'Record paper signature', 'href' => $form, 'permitted' => false]]" />
         </x-onboarding>

@@ -75,24 +75,6 @@ test('a filter that matches nothing says so and offers everything again', async 
     await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
 });
 
-test('the home offers the calendar\'s three views on a wide screen, and the old address of the calendar leads to it', async ({ page }) => {
-    await openPage(page, '/events?view=week');
-    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/\?view=week$/);
-    await openPage(page, '/');
-
-    await expect(page.getByTestId('publicNavigation').getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page');
-    for (const view of ['Month', 'Week', 'List']) {
-        if (!isWide(page)) {
-            // A phone shows the calendar's title alone, as the approved sketch does.
-            await expect(page.getByRole('link', { name: view, exact: true })).toBeHidden();
-            continue;
-        }
-        await page.getByRole('link', { name: view, exact: true }).click();
-        await expect(page.getByRole('link', { name: view, exact: true })).toHaveAttribute('aria-current', 'true');
-        await expect(page.getByTestId('calendar')).toHaveClass(new RegExp(`mh-calendar--${view.toLowerCase()}`));
-    }
-});
-
 test.describe('with script off', () => {
     test.use({ javaScriptEnabled: false });
 

@@ -680,7 +680,7 @@ The rules for writing the files:
 - Every API operation has the tests **API** asks for: for its answers against what it declares, for the four things it declares, with another person's id, and for an answer that must not be stored. Three tests cover every operation at once. Every route carries its four declarations, and an operation given a person by its path names that person. The committed contract and client are what `mh api generate` would write. And the contract breaks no client of the last released one. A read that takes `include` has a test for each include: that it is given to a caller who holds its permission, that it is left out and not named as includable for one who does not, that it is held back and named as waiting where the caller must first confirm it is them, and that it is read in no more than the statements it states. A whole field has a test that a caller who may not see it is given the record without it.
 - **After a change to an operation, a resource or a test,** and before the last lint, three commands run in this order. `mh api generate` writes the contract, the client and `server/bootstrap/recordAnswers.php`, the map of read answers by which a record is given its tag. `mh dev tag-test-answers` adds `etag` to every record the tests of both applications script or expect. `mh dev tag-test-answers --check` must then say "Every record the tests script or read carries its tag." A scripted answer the frontend's suite still reports without `etag` is mended by hand, and a record built with `fromArray` is given one. A field of a resource whose value moves with the clock, worked out from today's date at each read, is marked `#[Derived]`, or the clock walk fails (`mh test phpunit integration --group slow --filter RecordTagClockWalkTest`). A test that compares an answer's fields whole compares it through `withoutTags()`. `withoutTags()` leaves out `etag` and `photoUrl`, so a test proves either is left out on the raw body (`->json()` or `assertJsonMissingPath()`), never by a whole compare.
 - Every plugin passes its interface's conformance suite.
-- Every screen flow has a browser test.
+- A screen flow has a browser test where **Browser tests** requires one.
 - Tests are written with the change, in the same commit, not afterwards.
 - Tests drive production class methods and API operations. Never hand-inserted SQL state, and never a workaround for a production bug: document the bug in the test.
 - **A test proves what this system does.** It does not prove that the database, the framework or a library behaves as its own documentation says: that a lock holds, a transaction rolls back, a constraint refuses. Where the system leans on such a behavior, the code says so in a comment and no test repeats it. A read's cost is held by comparison, a small set against a large one, never by a number.
@@ -741,6 +741,15 @@ mh lint dependencies           The check of the dependencies alone
 - **Long tests stay out of the default run.** A soak, a race or a proving run goes in a group the default run leaves out, with the command to run it in the class header. The tests of two requests sent at once are the group `races`: each request runs in a process of its own, and all are released from one gate. A test that takes minutes, at the size real data reaches, is in the group `longRun`. A test's size is fixed in the test: it never reads how large to be from the machine or the database it runs on, since it would then take a different time, and prove a different thing, on each one. A test that takes more than two seconds is in the group `slow`: a change's own run leaves it out, and a landing runs it.
 
 ### Browser tests (Playwright)
+- **A browser test is required for these flows only:**
+  - signing in, by password, by link and with a second factor;
+  - joining and paying, the billing switch included;
+  - buying in the Store;
+  - registering for a class;
+  - the badge.
+- **The kit's component pages keep their specs,** which hold the kit to the accessibility check, to 360 pixels and to the content security policy.
+- **Every other screen is held by its feature tests.** A browser spec of it is kept only while it passes; one that breaks is mended where the fault is a helper or a word, and deleted otherwise.
+- **A required spec that fails is mended where the fault is:** the spec, the helper or the page. It is never weakened to pass.
 - **One command builds the stage and takes it down.** It creates a fresh database with every migration applied, seeds it through the same fixture classes PHPUnit uses, starts the API and the reference frontend on free ports against that database, runs Playwright, and stops everything. The development database and servers are never touched.
 - **The browser reaches the test servers by local host names,** names ending in `.localhost`, on the server container's network, and never by a service name. A browser keeps the frontend's cookie and the sign-in pages' cookie (**JavaScript**) only in a secure context, and a service name over plain HTTP is not one (`docs/design.md` OPS-27, SEC-18). The ports are still free ones, never fixed.
 - **Seed data is known, not guessed.** Setup writes the ids it made to a file in the run's own folder, `tests/e2e/runs/<run>/testData.json`, so that two runs at once do not share it. A spec reads them from there and never hard-codes an id.
@@ -749,9 +758,9 @@ mh lint dependencies           The check of the dependencies alone
   | Project | Screen | Covers |
   |---|---|---|
   | `public` | Desktop, and a phone at 360 pixels wide | The calendar, registration, checkout, joining |
-  | `portal` | A phone, with touch | The member pages, the badge, working offline |
-  | `admin` | Desktop | The admin screens and the task lists |
-  | `tablet` | A tablet | Check-in |
+  | `portal` | A phone, with touch | The badge, the Store, working offline |
+  | `admin` | Desktop | The kit's admin pages and the billing switch |
+  | `tablet` | A tablet | The kit's pages at a tablet's size |
 
 - **A flow is proven by doing it.** Real clicks and typing, every dialog answered, then two assertions: the stored rows, read back through the API, and the page as it re-rendered. A screenshot proves layout, not behavior.
 - **Every spec watches the console.** One shared helper fails the test on any page error or console error, on a breach of the content security policy, and on a request to a host that is not the stage's.
@@ -763,8 +772,9 @@ mh lint dependencies           The check of the dependencies alone
 - **Outside systems are faked.** The payment company's card fields are the fake plugin's test fields, and no request leaves the test servers.
 - **The portal is tested offline.** Its specs cut the network and assert that the shell still opens and the badge still shows, that a code shown offline is accepted by the access check, and that the service worker cached nothing but the generic shell (**JavaScript**).
 - **The forged request is tested in a browser.** The test that sends a state-changing request from a sibling host name (**JavaScript**) is a spec here, because Laravel leaves its forgery check out under PHPUnit.
-- **Every page gets an automated accessibility check,** made with axe, as `@axe-core/playwright` (`docs/design.md` OPS-18), and is run once at 360 pixels wide. The library lives in the test folder alone and is never part of the running system.
-- **One worker, short timeouts.** The specs share one seeded database, so they run one at a time. A ten-second timeout makes a hang fail fast.
+- **Every page a spec opens gets an automated accessibility check,** made with axe, as `@axe-core/playwright` (`docs/design.md` OPS-18), and is run once at 360 pixels wide. The library lives in the test folder alone and is never part of the running system.
+- **One worker, short timeouts.** The specs share one seeded database, so they run one at a time. A ten-second timeout makes a hang fail fast. A long flow sets a longer one of its own, with `test.setTimeout`, or for a file of long flows with `test.describe.configure`.
+- **The browser asks for less motion,** so the kit's smooth scrolling does not move a control as it is pressed.
 - **Evidence is kept on failure only:** a screenshot and a trace for a failed test, and the HTML report for the run.
 
 ## Enforcement and review

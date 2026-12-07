@@ -48,10 +48,16 @@ final class FrontendEnvironmentTest extends TestCase
 
         $this->assertSame([
             'PATH', 'HOME', 'TMPDIR', 'MH_ENVIRONMENT', 'MH_API_URL', 'MH_FRONTEND_KEY', 'MH_CLIENT_ID',
-            'MH_CLIENT_SECRET', 'MH_SESSION_STORE_KEY', 'MH_SOURCE_URL', 'MH_FRONT_ADDRESS_HEADER', 'MH_LOG_WRITE', 'MH_LOG_FILE',
+            'MH_CLIENT_SECRET', 'MH_SESSION_STORE_KEY', 'MH_SOURCE_URL', 'MH_FRONT_ADDRESS_HEADER', 'MH_ASK_REAUTHENTICATION', 'MH_LOG_WRITE', 'MH_LOG_FILE',
             'MH_LOG_LEVEL', 'LARAVEL_STORAGE_PATH', 'APP_SERVICES_CACHE', 'APP_PACKAGES_CACHE', 'APP_CONFIG_CACHE',
             'APP_ROUTES_CACHE', 'APP_EVENTS_CACHE',
         ], array_keys($variables));
+    }
+
+    public function test_the_stage_asks_the_reauthentication_an_operation_declares_as_the_test_environments_do(): void
+    {
+        $this->assertSame(FrontendEnvironment::ASK_REAUTHENTICATION, 'MH_ASK_REAUTHENTICATION='.$this->variables()['MH_ASK_REAUTHENTICATION']);
+        $this->assertSame('MH_ASK_REAUTHENTICATION=true', FrontendEnvironment::ASK_REAUTHENTICATION);
     }
 
     public function test_the_frontend_gets_no_database_credential_and_no_master_key(): void

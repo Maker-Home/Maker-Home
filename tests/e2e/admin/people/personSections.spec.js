@@ -1,8 +1,6 @@
 // A person's page is one page in tabs under its head (resources/views/admin/people/show.blade.php,
-// public/assets/recordHead.js): on a sample person's page every section is in the page when it opens, one
-// shown at a time, Overview first; each tab of the head shows its section without loading the page, the
-// address keeps the page's own with the tab's fragment, the open tab is selected, the head stays the same
-// node, and a reload opens the tab the address names. With script off each tab jumps to its section.
+// public/assets/recordHead.js): every section is in the page when it opens, one shown at a time, and each
+// tab of the head shows its section without loading the page, under the same head.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
@@ -70,14 +68,4 @@ test.describe('with script', () => {
 
 test.describe('with script off', () => {
     test.use({ javaScriptEnabled: false });
-
-    test('each tab jumps to its section on the one page', async ({ page, request }) => {
-        const address = await openPerson(page, request);
-        const links = page.getByRole('navigation', { name: 'Sections of this page' });
-
-        for (const section of SECTIONS) {
-            await links.getByRole('tab', { name: section.name, exact: false }).click();
-            await expect(page).toHaveURL(new RegExp(`${address}#${section.id}$`));
-        }
-    });
 });

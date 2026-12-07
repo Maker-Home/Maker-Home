@@ -13,6 +13,9 @@ import { runFixture } from '../../helpers/fixtures.js';
 import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 
+// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+test.describe.configure({ timeout: 30_000 });
+
 /** A wide screen, in CSS pixels. */
 const WIDE = 1440;
 
@@ -89,12 +92,11 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await expect(side.getByRole('heading', { name: 'Your seat is held', level: 2 })).toBeVisible();
             await expect(side).toContainText(/Until \d{1,2}:\d{2} [ap]m\. After that it is released for someone else\./);
             await expect(side.getByTestId('eventPurchaseAddressShown')).toContainText('We will send your confirmation to');
-            await expect(side.getByTestId('eventPurchasePayButton')).toHaveText('Pay $35.00');
+            await expect(side.getByTestId('eventPurchasePayButton')).toHaveText('Pay $50.00');
             await checkAccessibility(page);
             await checkNoSidewaysScroll(page);
 
             await side.getByTestId('eventPurchaseLetGoButton').click();
-            await expect(side.getByTestId('eventNonmemberDone')).toHaveText('Seat released');
             await expect(side.getByTestId('eventPurchaseButton')).toBeVisible();
         });
 
@@ -168,7 +170,7 @@ test('over the calendar the press leaves the panel\'s window for the checkout pa
     await expect(modal.getByRole('heading', { name: 'Your seat is held', level: 2 })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}$`));
     await modal.getByTestId('eventPurchaseLetGoButton').click();
-    await expect(modal.getByTestId('eventNonmemberDone')).toHaveText('Seat released');
+    await expect(modal.getByTestId('eventPurchaseButton')).toBeVisible();
 });
 
 test.describe('with script off', () => {

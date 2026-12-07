@@ -16,7 +16,7 @@
             <x-refusal :refusal="$textRefusal" />
         @else
             <p data-testid="agreementOnce">Read it through, then sign it at the foot. You sign it once, and it is kept on your profile.</p>
-            <section class="card mb-3" aria-label="{{ $title }}" data-testid="agreementText">
+            <section class="card mb-3" aria-label="The text of {{ $title }}" data-testid="agreementText">
                 <div class="card-body">
                     <x-version-body :body="$text" :files="$files" :address="$address" />
                 </div>

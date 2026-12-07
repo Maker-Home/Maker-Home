@@ -1,44 +1,34 @@
-// Buying an item in the member's Store (docs/design.md POR-20, SVC-2, W-20), on a phone: an admin, in a
-// browser of their own, adds an item with one unit; the member opens the Store from the menu, sees it with
-// its prices and its free unit, and opens the page that buys it by the month, which shows what it charges
+// Buying an item in the member's Store (docs/design.md POR-20, SVC-2, W-20), on a phone: the item fixture
+// makes an item offered by the month with one unit; the member opens the Store from the menu, sees its tile
+// with its free unit, opens the item's page and from it the page that buys it by the month, which shows what it charges
 // now before any press. The member has no saved card, so the page offers to save one first; the press goes
 // on to the checkout page, whose way back leads to the page that buys it. Nothing here moves money.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
+import { runFixture } from '../../helpers/fixtures.js';
 import { checkNoSidewaysScroll } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { ownWord, signInAsAdmin } from '../../admin/adminSession.js';
 import { openPortalMenu, openPortalPage, signInAsPortalMember } from '../shell/portalPages.js';
 
-test('a member with no saved card is sent to save one and brought back to buy an item', async ({ page, request, newContext }) => {
-    const word = ownWord('Pt');
-    const name = `Tote ${word}`;
-    const admin = await (await newContext()).newPage();
-    await signInAsAdmin(admin, request, { fixture: 'adminScreens', method: 'admin', path: '/admin/services/new' });
-    await admin.getByLabel('Name').fill(name);
-    await admin.getByLabel('Price by the month').fill('5.00');
-    await admin.getByLabel('Currency').fill('USD');
-    await admin.getByLabel('Grace, in days').fill('14');
-    await admin.getByLabel('It hands out numbered units').check();
-    await admin.getByRole('button', { name: 'Add the service' }).click();
-    await admin.getByTestId('itemRow').filter({ hasText: name }).getByTestId('itemUnits').click();
-    await admin.getByTestId('addUnit').click();
-    await admin.getByLabel('Number').fill(word.slice(-6));
-    await admin.getByLabel('Where it is').fill('Rack C');
-    await admin.getByRole('button', { name: 'Add the unit' }).click();
-    await expect(admin.getByTestId('notices').getByTestId('notice')).toContainText('It is free.');
+// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+test.describe.configure({ timeout: 30_000 });
+
+test('a member with no saved card is sent to save one and brought back to buy an item', async ({ page, request }) => {
+    const { name } = await runFixture(request, 'item', 'monthlyWithAUnit', { monthly: 500 });
 
     await signInAsPortalMember(page, request);
     await openPortalMenu(page);
     await page.getByTestId('portalNavigation').getByRole('link', { name: 'Store', exact: true }).click();
     await openPortalPage(page, '/portal/store');
     await expect(page.getByTestId('recurring')).toBeVisible();
-    const offered = page.getByTestId('storeItems').getByTestId('storeEntry').filter({ hasText: name });
-    await expect(offered.getByTestId('storeFree')).toHaveText('1 of 1 free');
+    const tile = page.getByTestId('storeItems').getByTestId('itemTile').filter({ hasText: name });
+    await expect(tile.getByTestId('tileUnits')).toHaveText('1 of 1 free');
     await checkNoSidewaysScroll(page);
     await checkAccessibility(page);
 
-    await offered.getByRole('link', { name: 'Buy for $5.00 a month' }).click();
+    await tile.click();
+    await expect(page.getByTestId('storeFree')).toHaveText('1 of 1 free');
+    await page.getByTestId('storeBuying').getByRole('link', { name: 'Buy for $5.00 a month' }).click();
     await expect(page.getByTestId('buyPrice')).toHaveText('$5.00 a month');
     await expect(page.getByTestId('buyTotal')).toHaveText(/^\$\d+\.\d\d$/);
     await expect(page.getByTestId('buyNoCard')).toBeVisible();

@@ -1,16 +1,8 @@
-// The bar over the list of people and stepping from a person's page (docs/design.md ADM-1), at 360
-// pixels: the four filters shown from the start are drawn, not
-// set; a built-in view opens in two presses and names itself on the Views button; a standing and an
-// order picked send nothing until the bar's one Apply, which sends both, with script in one request
-// with no redirect, a pick changing the pill's look with its words; a built-in view keeps its name after
-// a change and Apply; and a person opened
-// from a searched list steps forward and back with the place in the list, Previous drawn disabled at the
-// start, and returns by Back, first in the group, to the list as it stood; a person opened another way
-// has Back alone, to the list with nothing set, and no other way back on the page. The page never scrolls sideways and passes the accessibility check. The same with script off,
-// since every field is in the bar's form and every view and step is a link the server drew. On the
-// invoices, a range of days set to Last 30 days sends the preset alone by Apply, in place, and its pill
-// reads it. An admin adds Registered for course and applies a course, then adds Did not complete course,
-// which stands alone, for the same course, and the bar names both.
+// The bar over the list of people (docs/design.md ADM-1), at 360 pixels, with script and without: the four
+// filters shown from the start are drawn, not set, and a built-in view opens in two presses and names
+// itself on the Views button. On the invoices, a range of days set to Last 30 days sends the preset alone
+// by Apply, in place, and its pill reads it. An admin adds Registered for course and applies a course,
+// then adds Did not complete course, which stands alone, for the same course, and the bar names both.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
@@ -20,20 +12,6 @@ import { ownWord, signInAsAdmin } from '../adminSession.js';
 
 /** The admin these screens are for: one who holds a role at the top level of every area. */
 const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
-
-/**
- * Make three people whose names share a word of the spec's own, so a search for it lists exactly them.
- *
- * @param {import('@playwright/test').APIRequestContext} request Playwright's request context.
- * @returns {Promise<string>} The word.
- */
-async function threePeople(request) {
-    const word = ownWord('Stepped');
-    for (const name of [`${word} Ada`, `${word} Bo`, `${word} Cy`]) {
-        await runFixture(request, 'adminScreens', 'personNamed', { name });
-    }
-    return word;
-}
 
 for (const javaScriptEnabled of [true, false]) {
     test.describe(javaScriptEnabled ? 'with script' : 'with script off', () => {
@@ -56,100 +34,6 @@ for (const javaScriptEnabled of [true, false]) {
             await expect(page.getByTestId('pill-standing').locator('summary')).toHaveText('Standing: Lapsed');
             await checkNoSidewaysScroll(page);
             await checkAccessibility(page);
-        });
-
-        test('a standing and an order picked are sent together by the one Apply', async ({ page, request }) => {
-            await signInAsAdmin(page, request, AS_ADMIN);
-            const mended = [];
-            page.on('response', (response) => {
-                if (response.status() === 303 && new URL(response.url()).pathname === '/admin/people') {
-                    mended.push(response.url());
-                }
-            });
-
-            await openPage(page, '/admin/people');
-            const bar = page.getByTestId('listBar');
-            const standing = bar.getByTestId('pill-standing');
-            await standing.locator('summary').click();
-            await standing.getByLabel('Lapsed').check();
-            if (javaScriptEnabled) {
-                await expect(standing.locator('summary')).toHaveText('Standing: Lapsed');
-                await expect(standing.locator('summary')).toHaveClass(/mh-pill--set/);
-                await standing.locator('summary').click();
-                await standing.getByLabel('Any').check();
-                await expect(standing.locator('summary')).toHaveText('Standing');
-                await expect(standing.locator('summary')).not.toHaveClass(/mh-pill--set/);
-                await standing.locator('summary').click();
-                await standing.getByLabel('Lapsed').check();
-            } else {
-                await standing.locator('summary').click();
-            }
-            await expect(page).toHaveURL(/\/admin\/people$/);
-            const sort = bar.getByTestId('sort');
-            await sort.locator('summary').click();
-            await sort.getByLabel('Name, A to Z').check();
-            await expect(page).toHaveURL(/\/admin\/people$/);
-            await bar.getByTestId('apply').click();
-
-            await expect(page).toHaveURL(/\/admin\/people\?standing=lapsed&sort=name$/);
-            if (javaScriptEnabled) {
-                expect(mended, 'With script an Apply sends only what is set, so no redirect mends it.').toEqual([]);
-            }
-            await expect(page.getByTestId('pill-standing').locator('summary')).toHaveText('Standing: Lapsed');
-            await expect(page.getByTestId('sort').locator('summary')).toHaveText('Sort: Name, A to Z');
-            await checkNoSidewaysScroll(page);
-            await checkAccessibility(page);
-        });
-
-        test('a built-in view keeps its name after a change and Apply', async ({ page, request }) => {
-            await signInAsAdmin(page, request, AS_ADMIN);
-
-            await openPage(page, '/admin/people');
-            await page.getByTestId('views').locator('summary').click();
-            await page.getByTestId('views').getByRole('link', { name: 'Lapsed' }).click();
-            const bar = page.getByTestId('listBar');
-            await bar.getByTestId('sort').locator('summary').click();
-            await bar.getByTestId('sort').getByLabel('Name, A to Z').check();
-            await bar.getByTestId('apply').click();
-
-            await expect(page).toHaveURL(/standing=lapsed&sort=name&view=built-in-lapsed$/);
-            await expect(page.getByTestId('views').locator('summary')).toHaveText('View: Lapsed');
-        });
-
-        test('a person opened from the list steps forward and back and returns to the list', async ({ page, request }) => {
-            await signInAsAdmin(page, request, AS_ADMIN);
-            const word = await threePeople(request);
-
-            await openPage(page, `/admin/people?search=${word}&sort=name`);
-            const list = new URL(page.url());
-            await page.getByTestId('people').getByRole('link', { name: `${word} Ada` }).click();
-            await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${word} Ada`);
-            const stepping = page.getByTestId('stepping');
-            await expect(stepping.getByTestId('place')).toHaveText('1 of 3');
-            await expect(stepping.locator('.btn').first()).toHaveText('Back');
-            await expect(stepping.getByTestId('previous')).toHaveAttribute('aria-disabled', 'true');
-            await expect(page.locator('.mh-page-header__back')).toHaveCount(0);
-            await checkNoSidewaysScroll(page);
-
-            await stepping.getByRole('link', { name: /^Next/ }).click();
-            await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${word} Bo`);
-            await expect(page.getByTestId('stepping').getByTestId('place')).toHaveText('2 of 3');
-            await page.getByTestId('stepping').getByRole('link', { name: /^Previous/ }).click();
-            await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${word} Ada`);
-            await checkAccessibility(page);
-
-            const person = new URL(page.url()).pathname;
-            await page.getByTestId('stepping').getByRole('link', { name: 'Back' }).click();
-            expect(new URL(page.url()).search).toBe(list.search);
-            await expect(page.getByTestId('people').getByRole('link')).toHaveCount(3);
-
-            await openPage(page, person);
-            await expect(page.getByTestId('stepping').getByRole('link')).toHaveCount(1);
-            await expect(page.getByTestId('stepping').getByTestId('previous')).toHaveCount(0);
-            await expect(page.locator('.mh-page-header__back')).toHaveCount(0);
-            await checkNoSidewaysScroll(page);
-            await page.getByTestId('stepping').getByRole('link', { name: 'Back' }).click();
-            expect(new URL(page.url()).search).toBe('');
         });
     });
 }

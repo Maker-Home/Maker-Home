@@ -13,6 +13,9 @@ import { runFixture } from '../../helpers/fixtures.js';
 import { NARROWEST, openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 
+// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+test.describe.configure({ timeout: 30_000 });
+
 /** A wide screen, in CSS pixels. */
 const WIDE = 1440;
 
@@ -75,12 +78,12 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await expectPageUnderKept(page);
             await checkAccessibility(page);
 
-            await modal.getByText('Cancel my registration', { exact: true }).click();
+            await modal.locator('summary', { hasText: 'Cancel my registration' }).click();
             await modal.getByRole('link', { name: 'Keep my registration' }).click();
             await expect(modal, 'Keep closes the box, and the panel stays').toBeVisible();
             await expect(modal.getByTestId('eventGivenBack')).toBeHidden();
 
-            await modal.getByText('Cancel my registration', { exact: true }).click();
+            await modal.locator('summary', { hasText: 'Cancel my registration' }).click();
             await modal.getByRole('button', { name: 'Cancel my registration' }).click();
             await expect(modal.getByTestId('done')).toContainText('Registration canceled');
             await expect(modal.getByTestId('eventRegisterButton')).toBeVisible();
@@ -110,7 +113,8 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await expect(modal.getByTestId('agreementText')).toBeVisible();
             await expectPageUnderKept(page);
             await checkAccessibility(page);
-            await modal.getByLabel('Your name, as you sign it').fill('Sample Member');
+            await modal.getByLabel('Full name', { exact: true }).fill('Sample Member');
+            await modal.getByLabel('I have read this and I agree.').check();
             await modal.getByRole('button', { name: 'Sign' }).click();
 
             await expect(modal.getByTestId('done')).toHaveText('Agreement signed');

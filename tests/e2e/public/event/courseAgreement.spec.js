@@ -13,19 +13,22 @@ import { runFixture } from '../../helpers/fixtures.js';
 import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 
+// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+test.describe.configure({ timeout: 30_000 });
+
 test.use({ viewport: { width: NARROWEST, height: 900 } });
 
 test('a member registers for a class, signs its course\'s agreement from the panel and opens the handout', async ({ page, request }) => {
     const word = ownWord('kiln');
     const made = await runFixture(request, 'memberRegisterScreens', 'courseAgreementClass', { word });
     const member = await runFixture(request, 'memberRegisterScreens', 'member', { password: PASSWORD });
-    await signIn(page, member, `/events/${made.event.publicId}`);
+    await signIn(page, member, '/portal');
     await openPage(page, `/events/${made.event.publicId}`);
 
     const documents = page.getByTestId('eventDocuments');
     await expect(documents.getByRole('link', { name: `${word} handout` })).toBeVisible();
-    await expect(documents.getByRole('link', { name: `${word} safety rules` })).toBeVisible();
-    await expect(documents.getByTestId('eventDocumentsSign')).toHaveText('· Sign it before the class');
+    await expect(documents.getByRole('link', { name: `${word} safety rules`, exact: true })).toBeVisible();
+    await expect(documents.getByTestId('eventDocumentsSign')).toContainText('Sign it before the class');
     await checkAccessibility(page);
     await checkNoSidewaysScroll(page);
 
@@ -40,7 +43,8 @@ test('a member registers for a class, signs its course\'s agreement from the pan
     await expect(page.getByTestId('agreementText')).toBeVisible();
     await checkAccessibility(page);
     await checkNoSidewaysScroll(page);
-    await page.getByLabel('Your name, as you sign it').fill('Sample Member');
+    await page.getByLabel('Full name', { exact: true }).fill('Sample Member');
+    await page.getByLabel('I have read this and I agree.').check();
     await page.getByRole('button', { name: 'Sign' }).click();
 
     await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Agreement signed');

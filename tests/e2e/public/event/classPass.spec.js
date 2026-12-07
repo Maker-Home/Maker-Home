@@ -32,7 +32,7 @@ test('the pass page draws a code the scanner reads as the pass, and sends the pa
     page.on('request', (made) => sent.push(made.url() + ' ' + (made.postData() || '') + ' ' + JSON.stringify(made.headers())));
 
     await openPage(page, address);
-    await expect(page.getByTestId('passClass')).toHaveText('Sample class with a pass');
+    await expect(page.getByTestId('passClass')).toHaveText(/^Make and take class /);
     const code = page.locator('#passCode svg');
     await expect(code).toBeVisible();
     await expect(page.getByTestId('passPrint')).toBeVisible();

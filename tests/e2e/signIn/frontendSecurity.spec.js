@@ -120,6 +120,8 @@ test('an authenticator app is removed through the dialog', async ({ page, reques
 });
 
 test('new recovery codes are made through the dialog and shown once, and the old ones no longer work', async ({ page, request }) => {
+    // A long flow: more pages than ten seconds hold on the stage.
+    test.setTimeout(30_000);
     const admin = await makeAdmin(request, 'securityScreens', 'systemAdmin');
     await signIn(page, admin, SECOND_FACTORS);
     await openPage(page, SECOND_FACTORS);

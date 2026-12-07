@@ -28,7 +28,7 @@ test.describe('on a phone', () => {
         await openPortalPage(page, '/portal');
         await expect.poll(() => keptBadge(page).then((kept) => kept?.enrollmentId ?? null)).not.toBeNull();
         const kept = await keptBadge(page);
-        expect(kept.personId).toBe(member.person.id);
+        expect(kept.personId).toBe(member.person.publicId);
         expect(kept.hasKey).toBe(true);
 
         await openPortalPage(page, '/portal/profile');
@@ -36,7 +36,7 @@ test.describe('on a phone', () => {
 
         await expect(page.getByTestId('badgeDialog')).toBeVisible();
         await expect(page).toHaveURL(/\/portal\/profile$/);
-        await expect(page.getByTestId('badgeName')).toHaveText(member.person.name);
+        await expect(page.getByTestId('badgeName')).toHaveText(member.name);
         await expect(page.getByTestId('badgeTurn')).toHaveText(/^New code in [1-8] seconds?$/);
         await expect(page.locator('.mh-badge__drawing svg')).toHaveAttribute('data-modules', '49');
         expect(enrolling, 'The phone is enrolled once.').toHaveLength(1);
@@ -100,10 +100,12 @@ test.describe('on a phone', () => {
         const pages = kept.filter((entry) => !entry.path.startsWith('/assets/')).map((entry) => entry.path).sort();
         expect(pages).toEqual(['/portal/badge', '/portal/offline']);
         expect(kept.map((entry) => entry.path)).toEqual(expect.arrayContaining(['/assets/portal/badge.js', '/assets/vendor/qrcode-generator/qrcode.js']));
-        for (const entry of kept) {
+        for (const entry of kept.filter((cached) => !cached.path.startsWith('/assets/'))) {
             expect(entry.body, `${entry.path} holds no forgery secret`).not.toContain('name="_token"');
-            expect(entry.body, `${entry.path} holds no name`).not.toContain(member.person.name);
-            expect(entry.body, `${entry.path} holds no id of the person`).not.toContain(member.person.id);
+        }
+        for (const entry of kept) {
+            expect(entry.body, `${entry.path} holds no name`).not.toContain(member.name);
+            expect(entry.body, `${entry.path} holds no id of the person`).not.toContain(member.person.publicId);
         }
     });
 
