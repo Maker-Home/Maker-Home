@@ -85,7 +85,7 @@ With no screen chosen, it says so. It also has its own screens for not set up (w
 
 ## How the browser is pointed
 
-The program writes the address to `/run/makerhome-wall-display/page` and the browser's allow-list, its own page plus that address's site, to the policy file it owns. `makerhome-kiosk-page.path` sees the change and restarts the browser, so the screen goes dark for a few seconds. The browser keeps its profile in `/var/lib/makerhome-kiosk`, so Sign an agreement stays set up across restarts.
+The program writes the address to `/run/makerhome-wall-display/page` and the browser's allow-list, its own page plus that address's site, to the policy file it owns. `makerhome-kiosk-page.path` sees the change and restarts the browser, so the screen goes dark for a few seconds. The program opens the policy file when it starts, so one put back by hand is written again only after `systemctl restart makerhome-wall-display`; the installer restarts it. The browser keeps its profile in `/var/lib/makerhome-kiosk`, so Sign an agreement stays set up across restarts.
 
 Chromium only writes new cookies to its profile every 30 seconds or so, and not when it's stopped. So leaving Sign an agreement, by a screen change or a reboot, waits until Chromium has written them, up to half a minute, and a browser set up just before is still set up after. Leaving any other screen is immediate. A power cut in that half minute still means scanning the QR code again.
 
