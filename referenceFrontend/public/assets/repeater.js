@@ -1,7 +1,9 @@
 // Rows a person adds and removes in place (docs/design.md SEC-18; the kit's list of like rows,
 // resources/views/components/repeater.blade.php). A list marked data-mh-repeater holds its rows, each
 // marked data-mh-repeater-row with a Remove button marked data-mh-repeater-remove, a <template> of one
-// empty row, and a button "+ Add <thing>" marked data-mh-repeater-add. Every page loads this file, so a
+// empty row, and a button "+ Add <thing>" marked data-mh-repeater-add. The rows stand in the element marked
+// data-mh-repeater-rows: a <div> of block rows, or a <table> whose rows are each a <tbody>, read by their
+// mark and never by the container's children, so a table's head is no row. Every page loads this file, so a
 // list works on a page of its own and in the modal alike. Add copies the empty row in under the last, its
 // place written in for the template's mark in each field's name, id and label, and puts the focus on its
 // first field; Remove takes its row out, puts the focus on the row after it, or on Add, and leaves one

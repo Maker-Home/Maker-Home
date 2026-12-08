@@ -26,27 +26,55 @@
     list drawn inside a row of another (a meeting's areas inside the meetings) takes
     App\Support\Kit\Repeater::INNER_PLACE, so the outer list's Add writes its own place and leaves the inner
     one's, and its `name` is the dotted path of its rows (`meetings.0.areas`), which the buttons send.
+
+    `columns`, given, draws the list as a table where each row is a line of cells under one head row (a
+    course's pricing levels): the headings in order, each mapped to its column's width, `text` (the room
+    left), `money` (a price) or `count` (a small number). The component adds the last column, for Remove,
+    whose heading a screen reader alone reads. Each row is a <tbody>; the row's view draws its <tr> elements,
+    each cell a <td> holding its fields, writes `remove`, Remove's own cell, as the last cell of its first
+    <tr>, and gives a cell of a further <tr> under it, as a spanning cell, the colspan `span`. A field's label
+    stays in the markup for a screen reader, the column's heading saying it on screen. Below 36rem, a phone,
+    each row stands as a small bordered card, every field on its own line with its label. Not given, each
+    row is a block of its fields with Remove beside them; `ordered` is for such rows alone.
 --}}
-@props(['name', 'thing', 'rows', 'blank', 'row', 'with' => [], 'testid' => null, 'disabled' => null, 'most' => null, 'mostWords' => null, 'ordered' => false, 'mark' => \App\Support\Kit\Repeater::PLACE])
+@props(['name', 'thing', 'rows', 'blank', 'row', 'with' => [], 'testid' => null, 'disabled' => null, 'most' => null, 'mostWords' => null, 'ordered' => false, 'mark' => \App\Support\Kit\Repeater::PLACE, 'columns' => null])
 @php
     // Each row's view is given only what its form passes in `with`: the props are kept under names of the
     // list's own and taken out of the scope the rows are drawn in, so that none reaches one of its fields.
-    $repeater = ['name' => $name, 'thing' => $thing, 'blank' => $blank, 'view' => $row, 'with' => $with, 'testid' => $testid, 'disabled' => $disabled, 'most' => $most, 'mostWords' => $mostWords, 'ordered' => $ordered, 'mark' => $mark];
+    $repeater = ['name' => $name, 'thing' => $thing, 'blank' => $blank, 'view' => $row, 'with' => $with, 'testid' => $testid, 'disabled' => $disabled, 'most' => $most, 'mostWords' => $mostWords, 'ordered' => $ordered, 'mark' => $mark, 'columns' => $columns];
     $shown = $rows === [] ? [0 => $blank] : $rows;
     $next = max(array_map(intval(...), array_keys($shown))) + 1;
     $full = $repeater['most'] !== null && count($shown) >= $repeater['most'];
     $mostId = $repeater['name'].'Most';
     $addDescribedBy = $repeater['disabled'] ?? ($full ? $mostId : null);
-    unset($name, $thing, $rows, $blank, $row, $with, $testid, $disabled, $most, $mostWords, $ordered, $mark);
+    $tabular = $repeater['columns'] !== null;
+    $rowGiven = ['repeaterName' => $repeater['name'], 'repeaterView' => $repeater['view'], 'repeaterWith' => $repeater['with'], 'repeaterTestid' => $repeater['testid'], 'repeaterOrdered' => $repeater['ordered'], 'repeaterSpan' => $tabular ? count($repeater['columns']) + 1 : null];
+    unset($name, $thing, $rows, $blank, $row, $with, $testid, $disabled, $most, $mostWords, $ordered, $mark, $columns);
 @endphp
 <div class="mh-repeater" data-mh-repeater="{{ $repeater['name'] }}" data-mh-repeater-mark="{{ $repeater['mark'] }}" data-mh-repeater-next="{{ $next }}"@if ($repeater['most'] !== null) data-mh-repeater-most="{{ $repeater['most'] }}"@endif @if ($repeater['ordered']) data-mh-order @endif>
-    <div class="mh-repeater__rows" data-mh-repeater-rows>
-        @foreach ($shown as $place => $values)
-            @include('components.repeater.row', ['repeaterName' => $repeater['name'], 'repeaterPlace' => (string) $place, 'repeaterValues' => $values, 'repeaterView' => $repeater['view'], 'repeaterWith' => $repeater['with'], 'repeaterTestid' => $repeater['testid'], 'repeaterOrdered' => $repeater['ordered']])
-        @endforeach
-    </div>
+    @if ($tabular)
+        <table class="table table-vcenter mh-repeater-table" data-mh-repeater-rows>
+            <thead>
+                <tr>
+                    @foreach ($repeater['columns'] as $heading => $width)
+                        <th scope="col" class="mh-repeater-table__col--{{ $width }}">{{ $heading }}</th>
+                    @endforeach
+                    <th scope="col" class="mh-repeater-table__col--actions"><span class="visually-hidden">{{ \App\Support\Kit\TableCells::ACTIONS }}</span></th>
+                </tr>
+            </thead>
+            @foreach ($shown as $place => $values)
+                @include('components.repeater.row', [...$rowGiven, 'repeaterPlace' => (string) $place, 'repeaterValues' => $values])
+            @endforeach
+        </table>
+    @else
+        <div class="mh-repeater__rows" data-mh-repeater-rows>
+            @foreach ($shown as $place => $values)
+                @include('components.repeater.row', [...$rowGiven, 'repeaterPlace' => (string) $place, 'repeaterValues' => $values])
+            @endforeach
+        </div>
+    @endif
     <template data-mh-repeater-template>
-        @include('components.repeater.row', ['repeaterName' => $repeater['name'], 'repeaterPlace' => $repeater['mark'], 'repeaterValues' => $repeater['blank'], 'repeaterView' => $repeater['view'], 'repeaterWith' => $repeater['with'], 'repeaterTestid' => $repeater['testid'], 'repeaterOrdered' => $repeater['ordered']])
+        @include('components.repeater.row', [...$rowGiven, 'repeaterPlace' => $repeater['mark'], 'repeaterValues' => $repeater['blank']])
     </template>
     <x-button :name="\App\Support\Kit\Repeater::FIELD" :value="'add '.$repeater['name']" formnovalidate data-mh-repeater-add :disabled="! ($repeater['disabled'] === null && ! $full)" :aria-describedby="$repeater['disabled'] === null && ! $full ? null : $addDescribedBy" :data-mh-repeater-withheld="$repeater['disabled'] !== null && $repeater['most'] !== null">+ Add {{ $repeater['thing'] }}</x-button>
     @if ($repeater['most'] !== null && $repeater['mostWords'] !== null)

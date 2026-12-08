@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Support\Admin\Events\PricingLevelForm;
+use App\Support\Admin\FormFaults;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\ViewMarkup;
 use Tests\TestCase;
@@ -324,6 +326,24 @@ final class KitMarkupTest extends TestCase
         $this->assertSame(['handTitle.blade.php'], $handTitle['head'], 'A page that writes an h1 by hand breaks the rule head, whatever head it draws too; a box of the modal headed by <x-modal-header> keeps it.');
         $this->assertSame(['bare.blade.php'], $plainSummary['dropdown'], 'A menu written again with a bare summary breaks the rule dropdown by its chevron.');
         $this->assertSame(['button' => ['kit.blade.php']], array_filter($kit), 'A view of the kit breaks only the rule of the button it still draws by hand.');
+    }
+
+    public function test_a_repeater_given_columns_draws_one_head_and_a_tbody_for_each_row_and_for_its_template(): void
+    {
+        $blank = PricingLevelForm::BLANK;
+        $html = (string) $this->blade('<x-repeater name="pricingLevels" thing="pricing level" :rows="$rows" :blank="$blank" row="admin.shared.pricingLevelRow" testid="levelRow" :columns="[\'Level and description\' => \'text\', \'Member\' => \'money\', \'Seats\' => \'count\']" :with="$with" />', [
+            'rows' => [0 => ['name' => 'Regular'] + $blank, 1 => ['name' => 'Kit'] + $blank],
+            'blank' => $blank,
+            'with' => ['form' => 'course', 'faults' => new FormFaults, 'currency' => 'USD', 'taxChoices' => null],
+        ]);
+        $template = (int) strpos($html, '<template');
+        $rows = substr($html, 0, $template);
+
+        $this->assertSame(1, substr_count($html, '<thead>'), 'The head is drawn once.');
+        $this->assertMatchesRegularExpression('#<th scope="col" class="mh-repeater-table__col--money">Member</th>.*<th scope="col" class="mh-repeater-table__col--actions"><span class="visually-hidden">Actions</span></th>#s', $html, 'The component adds the column of Remove, its heading for a screen reader alone.');
+        $this->assertSame(2, preg_match_all('#<tbody data-mh-repeater-row\s+data-testid="levelRow"#', $rows), 'Each row is a <tbody>.');
+        $this->assertSame(1, substr_count(substr($html, $template), '<tbody data-mh-repeater-row'), 'The template holds one <tbody>.');
+        $this->assertSame(3, preg_match_all('#<td class="mh-repeater-table__actions"><button[^>]*data-mh-repeater-remove>Remove</button>\s*</td>#', $html), 'Remove is the last cell of each row.');
     }
 
     /**

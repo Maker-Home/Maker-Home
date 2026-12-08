@@ -5590,6 +5590,133 @@ dialog.mh-badge-dialog::backdrop {
     }
 }
 
+/*
+ * A list drawn as a table (<x-repeater> with `columns`, `.mh-repeater-table`): one head row, then each row a
+ * <tbody> of its <tr> elements, each cell holding its fields, their labels kept for a screen reader while the
+ * column's heading says them; a further row under a row's own (a level's tax classes) shows its labels. The
+ * money columns are 6.5rem, a count's 6rem (room for No limit), the text column takes the room left, and Remove stands right in
+ * the last. Below 36rem, a phone, each row stands as a small bordered card, every field on its own line with
+ * its label, Remove at its foot on the right.
+ */
+.mh-repeater-table {
+    margin-bottom: 0.75rem;
+}
+
+.mh-repeater-table > thead th {
+    padding: 0 0.5rem 0.5rem 0;
+    white-space: nowrap;
+}
+
+.mh-repeater-table > tbody > tr > td {
+    padding: 0.75rem 0.5rem 0 0;
+    vertical-align: top;
+    border-bottom: 0;
+}
+
+.mh-repeater-table > tbody > tr:last-child > td {
+    border-bottom: 1px solid var(--mh-line);
+}
+
+.mh-repeater-table > tbody > tr + tr > td {
+    padding-top: 0;
+}
+
+/* Each field keeps the kit's space under it, which stands for the cell's own; two in one cell stand closer. */
+.mh-repeater-table td > .mb-3 + .mb-3 {
+    margin-top: -0.5rem;
+}
+
+.mh-repeater-table .mh-repeater-table__col--text {
+    min-width: 12rem;
+}
+
+.mh-repeater-table .mh-repeater-table__col--money {
+    width: 6.5rem;
+}
+
+.mh-repeater-table .mh-repeater-table__col--count {
+    width: 6rem;
+}
+
+.mh-repeater-table .mh-repeater-table__col--actions {
+    width: 1%;
+}
+
+.mh-repeater-table > tbody > tr > td.mh-repeater-table__actions {
+    padding-right: 0;
+    padding-bottom: 1rem;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.mh-repeater-table .mh-repeater__remove {
+    margin-bottom: 0;
+}
+
+@media (width >= 36rem) {
+    .mh-repeater-table > tbody > tr:first-child > td .form-control {
+        padding-inline: 0.5rem;
+    }
+
+    .mh-repeater-table > tbody > tr:first-child > td .form-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+@media (width < 36rem) {
+    .mh-repeater-table,
+    .mh-repeater-table > tbody,
+    .mh-repeater-table > tbody > tr,
+    .mh-repeater-table > tbody > tr > td {
+        display: block;
+        width: 100%;
+    }
+
+    .mh-repeater-table > thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    /* The level's own cells and any row under them stand in one column, Remove last. */
+    .mh-repeater-table > tbody {
+        display: flex;
+        flex-direction: column;
+        padding: 0.85rem 0.85rem 0;
+        margin-bottom: 0.75rem;
+        border: 1px solid var(--mh-line);
+        border-radius: var(--mh-radius);
+    }
+
+    .mh-repeater-table > tbody > tr > td,
+    .mh-repeater-table > tbody > tr:last-child > td,
+    .mh-repeater-table > tbody > tr + tr > td {
+        padding: 0;
+        border: 0;
+    }
+
+    .mh-repeater-table td > .mb-3 + .mb-3 {
+        margin-top: 0;
+    }
+
+    .mh-repeater-table > tbody > tr:first-child {
+        display: contents;
+    }
+
+    .mh-repeater-table > tbody > tr > td.mh-repeater-table__actions {
+        order: 1;
+        padding-bottom: 0.75rem;
+    }
+}
+
 /* A course's card on the member's Documents page: a <details> whose summary is the card's head, with a
    chevron in place of the marker that turns while the card is open. */
 .mh-course-card > summary {

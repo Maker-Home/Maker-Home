@@ -108,7 +108,7 @@
             <p class="form-hint mt-0">
                 {{ $fromLabel !== null ? 'Left empty, its pricing levels are those of the event it starts from. ' : '' }}Where registration is not needed, none is sent. An event for members takes no nonmember's price.
             </p>
-            @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $levels ?? null, 'currency' => $currency ?? '', 'nonmemberWhy' => 'Only for an event for members and nonmembers.',
+            @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $levels ?? null, 'currency' => $currency ?? '',
                 'rowTaxChoices' => ($levels ?? null) === null && $fromLabel === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null])
             @if ($soldOut !== [])
                 <p class="mb-3" data-testid="pricingLevelsSoldOut">{{ $soldOutWords }}</p>
