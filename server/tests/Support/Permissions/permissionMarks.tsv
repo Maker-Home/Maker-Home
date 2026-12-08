@@ -64,6 +64,12 @@ events.classReview.mine.edit
 events.classReview.mine.submit	
 events.classReview.mine.view	
 events.classReview.view	
+events.classReviewPicture.approve	
+events.classReviewPicture.delete	
+events.classReviewPicture.mine.create	
+events.classReviewPicture.mine.delete	
+events.classReviewPicture.mine.view	
+events.classReviewPicture.view	
 events.classReviewSummary.mine.view	
 events.classReviewSummary.view	
 events.classScheduling.mine.view	

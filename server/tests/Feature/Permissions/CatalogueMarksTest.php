@@ -38,6 +38,7 @@ final class CatalogueMarksTest extends RegistrationsTestCase
         'members.person.mine.edit' => ['guardian'],
         'members.person.mine.view' => ['guardian'],
         'members.personPhoto.mine.view' => ['guardian'],
+        'members.violation.mine.view' => ['guardian'],
     ];
 
     /** What good standing gives: two keys for every record beside a role, and the two of a member's own referrals. */
