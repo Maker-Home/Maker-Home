@@ -348,7 +348,7 @@ final class KitTest extends TestCase
         $view = $this->blade('<x-calendar :categories="$categories" :today="$today" :query="$query" page="/events" />', ['categories' => [['id' => $category, 'etag' => '"r632253728036ead2bc6b27a785511ec5"', 'name' => 'Sample category']], 'today' => self::today(), 'query' => $query]);
 
         $html = (string) $view;
-        $view->assertSeeInOrder(['Everything', 'Classes', 'Sample category', 'No sign-up needed', 'Free', 'No results.', 'Show everything']);
+        $view->assertSeeInOrder(['Everything', 'Classes', 'No sign-up needed', 'Free', 'Sample category', 'No results.', 'Show everything']);
         $this->assertStringContainsString('<a class="btn btn-outline-primary" href="/events" data-mh-target="calendarWhole">Show everything</a>', $html);
         $this->assertStringNotContainsString('Mine', $html);
         $this->assertStringNotContainsString('Ones I can take', $html);

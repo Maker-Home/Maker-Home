@@ -45,15 +45,15 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * A category as the public list answers it: its id and its name.
+     * A category as the public list answers it: its id, its name, and no coming event.
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $name  Its name.
-     * @return array{id: string, etag: string, name: string}
+     * @return array{id: string, etag: string, name: string, comingEventCount: int}
      */
     private static function heading(string $word, string $name): array
     {
-        return ['id' => A::id($word), 'etag' => '"r45e31f1dc70ebe9c95bcf4bb3ddb7bfe"', 'name' => $name];
+        return ['id' => A::id($word), 'etag' => '"r45e31f1dc70ebe9c95bcf4bb3ddb7bfe"', 'name' => $name, 'comingEventCount' => 0];
     }
 
     /**

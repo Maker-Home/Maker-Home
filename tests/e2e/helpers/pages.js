@@ -141,3 +141,21 @@ export async function topMenuLink(page, testid, name) {
     await expect(link).toBeVisible();
     return link;
 }
+
+/**
+ * A chip of a row kept to one line, ready to press: where it waits behind the row's More, More is
+ * pressed first (<x-chips one-row>, public/assets/chips.js).
+ *
+ * @param {import('@playwright/test').Locator} scope What holds the row, as the calendar.
+ * @param {string} name What the chip says.
+ * @returns {Promise<import('@playwright/test').Locator>} The chip's link, visible.
+ */
+export async function chipLink(scope, name) {
+    const link = scope.getByRole('link', { name, exact: true });
+    const more = scope.getByRole('button', { name: 'More', exact: true });
+    if (!(await link.isVisible()) && (await more.isVisible())) {
+        await more.click();
+    }
+    await expect(link).toBeVisible();
+    return link;
+}

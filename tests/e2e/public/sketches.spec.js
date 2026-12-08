@@ -72,7 +72,7 @@ test('on a wide screen the headline block stands flush under the header and the 
     expect(Math.round(members.width), 'the side column is 21rem').toBe(21 * REM);
 });
 
-test('at 360 pixels the calendar shows its title alone and its chips scroll in their own row', async ({ page }) => {
+test('at 360 pixels the calendar shows its title alone and its chips keep to one row with the rest behind More', async ({ page }) => {
     await page.setViewportSize({ width: NARROWEST, height: 800 });
     await openPage(page, '/components/sketches/visitorHome');
 
@@ -81,9 +81,10 @@ test('at 360 pixels the calendar shows its title alone and its chips scroll in t
     await expect(calendar.getByRole('link', { name: 'Month', exact: true })).toBeHidden();
     await expect(calendar.getByRole('table')).toBeHidden();
     const chips = calendar.getByRole('navigation', { name: /^Show in/ });
+    const more = chips.getByRole('button', { name: 'More', exact: true });
     const first = await chips.getByRole('link').first().boundingBox();
-    const last = await chips.getByRole('link').last().boundingBox();
-    expect(Math.abs(first.y - last.y), 'the chips stand in one row').toBeLessThan(2);
+    const last = await more.boundingBox();
+    expect(Math.abs(first.y - last.y), 'the chips shown and More stand in one row').toBeLessThan(2);
     await expect(page.getByTestId('sketchMembersCard')).toBeVisible();
 });
 

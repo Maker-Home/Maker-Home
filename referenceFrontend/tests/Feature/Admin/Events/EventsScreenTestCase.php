@@ -315,7 +315,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     {
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(self::COURSE, 'Sample course'));
         $this->api->fallback('GET', '/api/v1/eventAreas', 200, A::list([self::area(self::AREA, 'Area one')]));
-        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'etag' => '"rf023864607d53f00340f6bac6272fba5"', 'name' => 'Sample category']]));
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'etag' => '"rf023864607d53f00340f6bac6272fba5"', 'name' => 'Sample category', 'comingEventCount' => 0]]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course(self::COURSE, 'Sample course')]));
     }
 

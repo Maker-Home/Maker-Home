@@ -83,7 +83,7 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_a_record_filter_offers_the_apis_records_and_one_whose_read_is_refused_offers_only_any(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView);
-        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'etag' => '"rf66b37894f84a8049fef3ed799bdec0e"', 'name' => 'Sample category']]));
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'etag' => '"rf66b37894f84a8049fef3ed799bdec0e"', 'name' => 'Sample category', 'comingEventCount' => 0]]));
         $this->api->fallback('GET', '/api/v1/courses', 403, A::refusal('permissionMissing', 'You may not see courses.', [], 'events.course.view'));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
@@ -296,7 +296,7 @@ final class EventListBarTest extends EventsScreenTestCase
     private function scriptBar(): void
     {
         $this->holding(...self::SEES_ALL);
-        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'etag' => '"rf66b37894f84a8049fef3ed799bdec0e"', 'name' => 'Sample category']]));
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'etag' => '"rf66b37894f84a8049fef3ed799bdec0e"', 'name' => 'Sample category', 'comingEventCount' => 0]]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course(self::COURSE, 'Sample course')]));
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('areaOne', 'Area one')]));
     }

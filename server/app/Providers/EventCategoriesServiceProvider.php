@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\EventGround\ComingEventCounts;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
@@ -44,6 +45,6 @@ final class EventCategoriesServiceProvider extends ServiceProvider
         $this->app->make(PathRecords::class)->register('eventCategoryId', fn (): PathRecordResolver => $this->app->make(EventCategoryPathResolver::class));
         // A category has no read of one: its tag is its row's in the list of the categories in use, which a
         // retired one has left.
-        $this->app->make(PathRecords::class)->registerAnswer('eventCategoryId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'eventCategoryId', EventCategory::class, ListEventCategories::class, static fn (EventCategory $category): ?EventCategoryHeading => $category->retired_at === null ? EventCategoryHeading::of($category) : null));
+        $this->app->make(PathRecords::class)->registerAnswer('eventCategoryId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'eventCategoryId', EventCategory::class, ListEventCategories::class, fn (EventCategory $category): ?EventCategoryHeading => $category->retired_at === null ? EventCategoryHeading::of($category, $this->app->make(ComingEventCounts::class)->byCategory([$category->id])[$category->id] ?? 0) : null));
     }
 }

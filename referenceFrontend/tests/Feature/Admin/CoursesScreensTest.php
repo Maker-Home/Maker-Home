@@ -212,7 +212,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => A::id('woodwork'), 'etag' => '"r29e41192719c6c5380eaa09518bf1645"', 'name' => 'Woodworking'], ['id' => A::id('sewing'), 'etag' => '"rdffc9dc176fdf5ebf3ff9ecbefcc112b"', 'name' => 'Sewing']]));
+        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => A::id('woodwork'), 'etag' => '"r29e41192719c6c5380eaa09518bf1645"', 'name' => 'Woodworking', 'comingEventCount' => 0], ['id' => A::id('sewing'), 'etag' => '"rdffc9dc176fdf5ebf3ff9ecbefcc112b"', 'name' => 'Sewing', 'comingEventCount' => 0]]));
         $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
         // The page is the course's form, which offers the doors and tools its classes open: none here.
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));

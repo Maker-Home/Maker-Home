@@ -104,7 +104,7 @@ final class ListTotalPagerTest extends TestCase
     {
         $items = [];
         for ($i = 0; $i < $shown; $i++) {
-            $items[] = new EventCategoryHeading('c'.$i, '"rbf691e80ac9e5e2d4ef95dad0fcce7fa"', 'Category '.$i);
+            $items[] = new EventCategoryHeading('c'.$i, '"rbf691e80ac9e5e2d4ef95dad0fcce7fa"', 'Category '.$i, 0);
         }
 
         return new EventCategoryHeadingList($items, null, $previousCursor, $totalSize, $totalSizeIsMore);

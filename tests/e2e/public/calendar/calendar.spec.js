@@ -6,7 +6,7 @@
 // at 360 pixels.
 
 import { runFixture } from '../../helpers/fixtures.js';
-import { openPage } from '../../helpers/pages.js';
+import { chipLink, openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 
 /**
@@ -34,12 +34,12 @@ test('the chip for what a person can just come to lists the open nights and leav
     const made = await makeCalendar(request);
     await openPage(page, '/');
 
-    await page.getByTestId('calendar').getByRole('link', { name: 'No sign-up needed', exact: true }).click();
+    await (await chipLink(page.getByTestId('calendar'), 'No sign-up needed')).click();
 
     await expect(page).toHaveURL(/show=noSignUp/);
     await expect(card(page, made.openNights[0])).toBeVisible();
     await expect(card(page, made.twoPriceClass)).toHaveCount(0);
-    await page.getByTestId('calendar').getByRole('link', { name: made.otherCategory.name, exact: true }).click();
+    await (await chipLink(page.getByTestId('calendar'), made.otherCategory.name)).click();
     await expect(card(page, made.meetups[0])).toHaveCount(0);
     await expect(card(page, made.canceledNight)).toBeVisible();
 });
@@ -51,7 +51,7 @@ test.describe('with script off', () => {
         const made = await makeCalendar(request);
         await page.goto('/');
 
-        await page.getByTestId('calendar').getByRole('link', { name: 'Free', exact: true }).click();
+        await (await chipLink(page.getByTestId('calendar'), 'Free')).click();
         await expect(page).toHaveURL(/show=free/);
         await expect(card(page, made.openNights[0])).toBeVisible();
         await expect(card(page, made.twoPriceClass)).toHaveCount(0);

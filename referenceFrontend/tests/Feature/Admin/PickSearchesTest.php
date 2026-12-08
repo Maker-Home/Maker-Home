@@ -41,7 +41,7 @@ final class PickSearchesTest extends AdminScreenTestCase
     public function test_the_categories_are_matched_by_name(): void
     {
         $this->signInHolding([PermissionKey::EventsCourseView->value]);
-        $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([['id' => A::id('wood'), 'etag' => '"r29e41192719c6c5380eaa09518bf1645"', 'name' => 'Woodworking'], ['id' => A::id('sewing'), 'etag' => '"rdffc9dc176fdf5ebf3ff9ecbefcc112b"', 'name' => 'Sewing']]));
+        $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([['id' => A::id('wood'), 'etag' => '"r29e41192719c6c5380eaa09518bf1645"', 'name' => 'Woodworking', 'comingEventCount' => 0], ['id' => A::id('sewing'), 'etag' => '"rdffc9dc176fdf5ebf3ff9ecbefcc112b"', 'name' => 'Sewing', 'comingEventCount' => 0]]));
 
         $html = (string) $this->get('/admin/picks/categories?search=WOOD')->assertOk()->getContent();
 

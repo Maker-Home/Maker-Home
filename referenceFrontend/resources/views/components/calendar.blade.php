@@ -4,9 +4,11 @@
 
     On a wide screen, the coming weeks as a list, with the month beside it; on a phone, a list by day,
     and no month. Above the list, chips that filter it by adding or dropping a word of the address
-    (App\Support\Calendar\CalendarQuery): Everything, Classes, one for each of the organization's
-    categories, "No sign-up needed", Free and, for a person signed in (`signedIn`), Mine, the events they
-    are registered for. `views` offers List, Month and Week as three links. The
+    (App\Support\Calendar\CalendarQuery): Everything, Classes, "No sign-up needed", Free and, for a person
+    signed in (`signedIn`), Mine, the events they are registered for, then one for each of the
+    organization's categories, the most used first, as the feed orders them. The row is one line at any
+    width, with the chips that do not fit behind More (<x-chips one-row>), the chosen one always on it.
+    `views` offers List, Month and Week as three links. The
     month's arrows are links too, so all of it works with script off.
 
     `feed` is what App\Services\Calendar\CalendarFeed read for the page (App\Support\Calendar\CalendarShown):
@@ -79,9 +81,8 @@
     $words = array_values(array_filter(\App\Enums\CalendarShow::cases(), static fn (\App\Enums\CalendarShow $word): bool => $signedIn || $word !== \App\Enums\CalendarShow::Mine));
     $chips = [
         ['label' => 'Everything', 'href' => $query->everything()->link($page), 'current' => ! $query->isFiltered()],
-        ...array_map($wordChip, array_values(array_filter($words, static fn (\App\Enums\CalendarShow $word): bool => $word->beforeCategories()))),
+        ...array_map($wordChip, $words),
         ...array_map(static fn (array $category): array => ['label' => $category['name'], 'href' => $query->toggledCategory($category['id'])->link($page), 'current' => $query->category === $category['id']], $categories),
-        ...array_map($wordChip, array_values(array_filter($words, static fn (\App\Enums\CalendarShow $word): bool => ! $word->beforeCategories()))),
     ];
     $part = $feed instanceof \App\Support\Calendar\CalendarShown;
     $hasFirst = $first !== null && trim((string) $first) !== '';
@@ -103,7 +104,7 @@
                 </nav>
             @endif
         </div>
-        <x-chips class="mh-calendar__chips" label="Show in {{ $title }}" :chips="$chips" :target="\App\Support\Calendar\CalendarShown::WHOLE" />
+        <x-chips class="mh-calendar__chips" label="Show in {{ $title }}" :chips="$chips" :target="\App\Support\Calendar\CalendarShown::WHOLE" one-row />
 
         @if ($unavailable !== null)
             <x-empty icon="calendar-event" testid="calendarUnavailable">
@@ -139,7 +140,7 @@
     </div>
     @if ($view !== \App\Enums\CalendarView::Month)
         <div class="mh-calendar__month">
-            <x-calendar.month :month="$month" :id="$id.'Month'" :prefix="$id" :step-target="\App\Support\Calendar\CalendarShown::WHOLE" :linked="$linkedDays"
+            <x-calendar.month :month="$month" :id="$id.'Month'" :prefix="$id" :step-target="\App\Support\Calendar\CalendarShown::WHOLE" :linked="$linkedDays" :events="$events"
                 :previous-href="$query->inMonth($month->previous())->link($page)" :next-href="$query->inMonth($month->next())->link($page)" />
         </div>
     @endif

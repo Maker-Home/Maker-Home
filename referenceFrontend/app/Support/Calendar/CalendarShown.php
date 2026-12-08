@@ -20,7 +20,7 @@ final readonly class CalendarShown
 
     /**
      * @param  list<CalendarEvent>  $events  The lines, in the order the server listed them.
-     * @param  list<array{id: string, name: string}>  $categories  The organization's categories, each a chip.
+     * @param  list<array{id: string, name: string}>  $categories  The organization's categories, each a chip, the most used first.
      * @param  ?string  $unavailable  Null where the calendar was read; where it could not be, the server's
      *                                own words for why, or empty where it gave none.
      * @param  CalendarQuery  $query  What the address asks, with a category the organization does not

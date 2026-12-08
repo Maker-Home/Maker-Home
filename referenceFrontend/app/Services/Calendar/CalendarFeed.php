@@ -37,7 +37,7 @@ use Psr\Log\LoggerInterface;
  * EVT-2, EVT-28, POR-8), read from the server for one page. The span of days comes from the address and
  * today in the organization's time zone ({@see CalendarSpan}); everything else comes from the answer.
  *
- * It calls listEventCategories for the chips, then listEvents for the span, with each word of the address
+ * It calls listEventCategories for the chips, the most used first, then listEvents for the span, with each word of the address
  * passed on as a filter: Classes as the type `class`, "No sign-up needed" as registration `none`, Free as
  * `free`, and one category by its id. The list, which is what is coming, asks the server for only what
  * is not over (`coming`); a month and a week show the whole of their days. The list is never filtered,
@@ -245,7 +245,8 @@ final class CalendarFeed
     }
 
     /**
-     * The organization's categories, by name as the server orders them.
+     * The organization's categories, the most used first: by how many coming events name each, as the
+     * server counts them, and by name, as the server orders them, where two are named by as many.
      *
      * @return list<array{id: string, name: string}> None where they cannot be read.
      */
@@ -264,7 +265,10 @@ final class CalendarFeed
             return [];
         }
 
-        return array_map(static fn (EventCategoryHeading $category): array => ['id' => $category->id, 'name' => $category->name], $answer->items);
+        $categories = $answer->items;
+        usort($categories, static fn (EventCategoryHeading $one, EventCategoryHeading $other): int => $other->comingEventCount <=> $one->comingEventCount);
+
+        return array_map(static fn (EventCategoryHeading $category): array => ['id' => $category->id, 'name' => $category->name], $categories);
     }
 
     /**

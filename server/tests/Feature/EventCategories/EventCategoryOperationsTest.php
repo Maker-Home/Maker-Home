@@ -53,7 +53,7 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
         $this->assertSame(0, $this->stored(EventCategory::class)->where('name', $name)->count());
     }
 
-    public function test_anyone_lists_the_categories_not_retired_by_name_with_their_id_and_name_alone(): void
+    public function test_anyone_lists_the_categories_not_retired_by_name_with_their_id_name_and_count_of_coming_events_alone(): void
     {
         $later = $this->categories->category('Category zz');
         $earlier = $this->categories->category('Category aa');
@@ -66,9 +66,9 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
         $this->assertNotContains($retired->id, $ids);
         $this->assertLessThan(array_search($later->id, $ids, true), array_search($earlier->id, $ids, true), 'The list is by name.');
         foreach ($items as $item) {
-            $this->assertSame(['id', 'etag', 'name'], array_keys($item));
+            $this->assertSame(['id', 'etag', 'name', 'comingEventCount'], array_keys($item));
         }
-        $this->assertContains(['id' => $later->id, 'name' => $later->name], ApiTestCase::withoutTags($items));
+        $this->assertContains(['id' => $later->id, 'name' => $later->name, 'comingEventCount' => 0], ApiTestCase::withoutTags($items));
         $this->callOperation('GET', '/api/v1/eventCategories?sort=name')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
     }
 

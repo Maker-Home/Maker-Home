@@ -13,6 +13,13 @@
     day after the day's events as the words "Private event", no link, with when and where in its title and
     after the words for a screen reader. The marks of the small month are the events' alone.
 
+    A day with events opens a popover (<x-popover>) that lists them, each its time and its title as a link
+    to the event's own page: while the pointer rests on the day, while the keyboard's focus is on the small
+    month's link of the day, and from a small button under the day's number that shows how many there
+    are, which a touch presses and which stands where the screen has no pointer that rests. The small
+    month is given `events` for it. With script off no
+    popover opens and no button is drawn: the list and the big month hold every event.
+
     `id` names the month's heading; `prefix` is the calendar's own, which the list's days are named by.
     It is a group and not a region of the page, since every calendar on a page names the same month.
     Each line of the big month is a link to the event's own page, a page of its own, as a line of the list
@@ -54,11 +61,17 @@
                         @php
                             $dayClasses = ['mh-month__day', 'mh-month__day--out' => ! $day->inMonth, 'mh-month__day--on' => $day->on, 'mh-month__day--today' => $day->today];
                             $dayEvents = $byDay[$day->date->format('Y-m-d')] ?? [];
+                            $popover = $dayEvents !== [] && $day->inMonth ? $id.'Day'.$day->date->format('Ymd') : null;
+                            $dayWords = $day->date->format('l j F');
+                            $popoverButton = \App\Support\Admin\SystemWords::count(count($dayEvents), 'event', 'events').' on '.$dayWords;
                         @endphp
-                        <td>
+                        <td @if ($popover !== null) data-mh-popover-host="{{ $popover }}" @endif>
                             @if ($big)
                                 <div class="mh-month__box">
                                     <span @class($dayClasses) @if ($day->today) aria-current="date" @endif>{{ $day->date->format('j') }}</span>
+                                    @if ($popover !== null)
+                                        <x-popover.button class="mh-month__more" :for="$popover" :label="$popoverButton">{{ \App\Support\Admin\SystemWords::number(count($dayEvents)) }}</x-popover.button>
+                                    @endif
                                     @foreach ($dayEvents as $event)
                                         <a class="mh-month__event" href="{{ $event->href }}" data-mh-page>{{ $event->title }}</a>
                                     @endforeach
@@ -67,9 +80,22 @@
                                     @endforeach
                                 </div>
                             @elseif ($day->on && $day->inMonth && isset($linked[$day->date->format('Y-m-d')]))
-                                <a @class($dayClasses) href="#{{ \App\Support\Calendar\CalendarDay::anchorOf($prefix, $linked[$day->date->format('Y-m-d')]) }}" @if ($day->today) aria-current="date" @endif>{{ $day->date->format('j') }}</a>
+                                <a @class($dayClasses) href="#{{ \App\Support\Calendar\CalendarDay::anchorOf($prefix, $linked[$day->date->format('Y-m-d')]) }}" @if ($day->today) aria-current="date" @endif @if ($popover !== null) data-mh-popover-focus @endif>{{ $day->date->format('j') }}</a>
                             @else
                                 <span @class($dayClasses) @if ($day->today) aria-current="date" @endif>{{ $day->date->format('j') }}</span>
+                            @endif
+                            @if ($popover !== null && ! $big)
+                                <x-popover.button class="mh-month__more" :for="$popover" :label="$popoverButton">{{ \App\Support\Admin\SystemWords::number(count($dayEvents)) }}</x-popover.button>
+                            @endif
+                            @if ($popover !== null)
+                                <x-popover class="mh-month__popover" :id="$popover" :label="$dayWords" data-testid="calendarDayPopover">
+                                    <p class="mh-popover__title">{{ $dayWords }}</p>
+                                    <ul class="mh-popover__list">
+                                        @foreach ($dayEvents as $event)
+                                            <li><a href="{{ $event->href }}" data-mh-page>{{ $event->title }}</a> <span class="mh-popover__note">{{ $event->when() }}</span></li>
+                                        @endforeach
+                                    </ul>
+                                </x-popover>
                             @endif
                         </td>
                     @endforeach

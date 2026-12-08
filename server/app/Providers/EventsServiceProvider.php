@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\Access\AccessUnlocks;
 use App\Contracts\EventGround\AreaBook;
+use App\Contracts\EventGround\ComingEventCounts;
 use App\Contracts\Events\Teaching;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Includes\RecordInclude;
@@ -25,6 +26,7 @@ use App\Services\Events\ClassScheduledNotice;
 use App\Services\Events\CourseEventsInclude;
 use App\Services\Events\EventInstructorReferenceHolder;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventLists;
 use App\Services\Events\EventMetrics;
 use App\Services\Events\EventPathResolver;
 use App\Services\Events\EventPicturePathResolver;
@@ -69,7 +71,8 @@ use Illuminate\Support\ServiceProvider;
  * a person, so it registers that holder of references to people, and answers whether a person teaches now
  * ({@see Teaching}). It answers the access part the spans a door is kept unlocked by itself for
  * ({@see AccessUnlocks}). It declares the notice to the events role of a class an instructor scheduled
- * ({@see ClassScheduledNotice}).
+ * ({@see ClassScheduledNotice}). It counts for the categories part the coming events that name each
+ * category ({@see ComingEventCounts}).
  */
 final class EventsServiceProvider extends ServiceProvider
 {
@@ -83,6 +86,7 @@ final class EventsServiceProvider extends ServiceProvider
         $this->app->singleton(SeatsTaken::class);
         $this->app->singleton(RosterTypes::class);
         $this->app->singleton(AreaBook::class, EventAreas::class);
+        $this->app->singleton(ComingEventCounts::class, EventLists::class);
         $this->app->singleton(AccessUnlocks::class, EventUnlocks::class);
         $this->app->singleton(Teaching::class, EventInstructors::class);
         $this->app->singleton(EventPicturesTable::class);

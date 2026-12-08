@@ -6,7 +6,7 @@
 
 import { signIn } from '../../admin/adminSession.js';
 import { runFixture } from '../../helpers/fixtures.js';
-import { checkNoSidewaysScroll } from '../../helpers/pages.js';
+import { checkNoSidewaysScroll, chipLink } from '../../helpers/pages.js';
 import { stage } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
 import { PASSWORD, openPortalPage, signInAsPortalMember } from '../shell/portalPages.js';
@@ -48,7 +48,7 @@ test('the calendar\'s chips filter by the address and a filter with nothing offe
     await signInAsPortalMember(page, request);
     await openPortalPage(page, '/portal');
 
-    await page.getByTestId('calendar').getByRole('link', { name: empty.name, exact: true }).click();
+    await (await chipLink(page.getByTestId('calendar'), empty.name)).click();
 
     await expect(page).toHaveURL(new RegExp(`/portal\\?category=${empty.id}$`));
     await expect(page.getByTestId('calendarEmpty')).toContainText('No results.');

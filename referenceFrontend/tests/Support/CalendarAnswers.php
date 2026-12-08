@@ -136,15 +136,28 @@ final class CalendarAnswers
     }
 
     /**
-     * A category as an event and listEventCategories name it.
+     * A category as an event names it.
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $name  Its name.
-     * @return array{id: string, name: string}
+     * @return array{id: string, etag: string, name: string}
      */
     public static function category(string $word, string $name): array
     {
         return ['id' => A::id($word), 'etag' => '"r0e4a98a34a5321ad8d38a3844fa39001"', 'name' => $name];
+    }
+
+    /**
+     * A category as listEventCategories answers it: as an event names it, with how many coming events do.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $name  Its name.
+     * @param  int  $comingEventCount  How many coming events name it.
+     * @return array{id: string, etag: string, name: string, comingEventCount: int}
+     */
+    public static function listedCategory(string $word, string $name, int $comingEventCount = 0): array
+    {
+        return [...self::category($word, $name), 'comingEventCount' => $comingEventCount];
     }
 
     /**

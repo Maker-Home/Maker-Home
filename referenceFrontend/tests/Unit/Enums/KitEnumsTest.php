@@ -39,7 +39,6 @@ final class KitEnumsTest extends TestCase
     {
         $this->assertSame(['List', 'Month', 'Week'], array_map(static fn (CalendarView $view): string => $view->label(), CalendarView::cases()));
         $this->assertSame(['Classes', 'No sign-up needed', 'Free', 'Mine'], array_map(static fn (CalendarShow $word): string => $word->label(), CalendarShow::cases()));
-        $this->assertSame([CalendarShow::Classes], array_values(array_filter(CalendarShow::cases(), static fn (CalendarShow $word): bool => $word->beforeCategories())));
     }
 
     public function test_each_mark_of_a_line_has_its_own_class(): void

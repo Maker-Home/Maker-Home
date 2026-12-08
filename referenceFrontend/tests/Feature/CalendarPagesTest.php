@@ -45,7 +45,7 @@ final class CalendarPagesTest extends PortalTestCase
      */
     private static function categories(): array
     {
-        return A::list([C::category('category', 'Sample category'), C::category('other', 'Another category')]);
+        return A::list([C::listedCategory('category', 'Sample category'), C::listedCategory('other', 'Another category')]);
     }
 
     /**
@@ -102,6 +102,16 @@ final class CalendarPagesTest extends PortalTestCase
     }
 
     /**
+     * A page with the popovers of its month's days taken out, which list the events of each day again.
+     *
+     * @param  string  $html  The page.
+     */
+    private static function withoutPopovers(string $html): string
+    {
+        return (string) preg_replace('#<div class="mh-popover[^"]*"[^>]*>.*?</div>#s', '', $html);
+    }
+
+    /**
      * The query of the last call to listEvents.
      *
      * @return array<string, string>
@@ -122,7 +132,7 @@ final class CalendarPagesTest extends PortalTestCase
         $response = $this->get('/');
 
         $response->assertOk();
-        $response->assertSeeInOrder(['Everything', 'Classes', 'Sample category', 'Another category', 'No sign-up needed', 'Free']);
+        $response->assertSeeInOrder(['Everything', 'Classes', 'No sign-up needed', 'Free', 'Sample category', 'Another category']);
         $response->assertSeeInOrder(['Drop-in', 'Open night', '7:00 pm to 9:00 pm · Area one', 'Free', 'No sign-up needed', 'Details']);
         $response->assertSeeInOrder(['Sample category', 'Make and take one', '6:00 pm to 8:00 pm · Area one', 'Ages 16 and up', '$35', 'members $20', '3 seats left', 'Details']);
         $response->assertDontSee('You sign the liability waiver first.');
@@ -132,7 +142,7 @@ final class CalendarPagesTest extends PortalTestCase
         $response->assertSeeInOrder(['Drop-in', 'Canceled', 'Canceled night']);
         $response->assertSeeInOrder(['Fair elsewhere', 'At a hall across town', 'No sign-up needed']);
         $response->assertSee('mh-seats mh-seats--few', false);
-        $html = (string) $response->getContent();
+        $html = self::withoutPopovers((string) $response->getContent());
         $this->assertSame(7, substr_count($html, '>Details</span>'), 'Every card has its one button, and it reads Details.');
         $this->assertSame(7, substr_count($html, 'data-mh-page>'));
         foreach (['Register', 'Join the waitlist', 'Mine', 'Ones I can take', 'Course', 'Safety class one', 'Nothing is on the calendar yet.'] as $absent) {
@@ -274,7 +284,7 @@ final class CalendarPagesTest extends PortalTestCase
         $first = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('first day of this month')->setTime(18, 0);
         $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('series', 'A class of three', $first, [], 3)]));
 
-        $html = (string) $this->get('/?view=month')->assertOk()->getContent();
+        $html = self::withoutPopovers((string) $this->get('/?view=month')->assertOk()->getContent());
 
         $this->assertSame(3, substr_count($html, '>A class of three</a>'), 'The big month draws it on each of its days.');
         $this->assertStringContainsString('Class · 3 '.$first->format('l').'s', $html, 'The list on a phone draws it once, with its count.');
@@ -287,7 +297,7 @@ final class CalendarPagesTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('class', 'A sample class', $first->modify('+2 days')->setTime(18, 0))]));
         $this->api->answer('GET', '/api/v1/areaBusyTimes', 200, A::list([C::busyTime('Wood shop', $first->modify('+3 days')->setTime(9, 0))]));
 
-        $html = (string) $this->get('/?view=month')->assertOk()->getContent();
+        $html = self::withoutPopovers((string) $this->get('/?view=month')->assertOk()->getContent());
 
         $calls = $this->api->callsTo('GET', '/api/v1/areaBusyTimes');
         $this->assertCount(1, $calls);
@@ -346,5 +356,34 @@ final class CalendarPagesTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/areaBusyTimes', 200, A::list([C::busyTime('Wood shop', $today)]));
 
         $this->get('/?view=week')->assertOk()->assertSee('Private event')->assertDontSee('Nothing is on the calendar yet.');
+    }
+
+    public function test_the_row_of_chips_puts_the_words_first_then_the_categories_most_used_first_kept_to_one_line_behind_more(): void
+    {
+        $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([C::listedCategory('few', 'Few events', 1), C::listedCategory('many', 'Many events', 5), C::listedCategory('none', 'No events'), C::listedCategory('some', 'Some events', 3)]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::dropIn('openNight', 'Open night', self::at(1, 19))]));
+
+        $response = $this->get('/?category='.A::id('none'));
+
+        $response->assertOk()->assertSeeInOrder(['Everything', 'Classes', 'No sign-up needed', 'Free', 'Many events', 'Some events', 'Few events', 'No events', 'More']);
+        $html = (string) $response->getContent();
+        $this->assertMatchesRegularExpression('#<nav class="mh-chips mh-chips--one-row mh-calendar__chips" aria-label="Show in Upcoming"\s*data-mh-chips-row\s*>#', $html, 'The row is kept to one line by its script.');
+        $this->assertMatchesRegularExpression('#<a class="mh-chip" href="http://localhost/" data-mh-target="calendarWhole"\s+aria-current="true"\s*>No events</a>#', $html, 'The chosen category is marked, so the script keeps it on the line.');
+        $this->assertStringContainsString('<button type="button" class="mh-chip mh-chips__more" aria-expanded="false" hidden data-mh-chips-more>More</button>', $html, 'More is drawn hidden, so with script off every chip shows and no button does nothing.');
+    }
+
+    public function test_a_day_of_the_month_with_events_holds_a_popover_listing_them_with_its_button_drawn_hidden(): void
+    {
+        $day = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('first day of this month')->modify('+2 days');
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('morning', 'Morning class', $day->setTime(10, 0)), C::dropIn('evening', 'Evening meetup', $day->setTime(19, 0))]));
+
+        $html = (string) $this->get('/?view=month')->assertOk()->getContent();
+
+        $id = 'calendarMonthDay'.$day->format('Ymd');
+        $words = $day->format('l j F');
+        $this->assertStringContainsString('<td  data-mh-popover-host="'.$id.'" >', $html, 'The day is the popover\'s host.');
+        $this->assertStringContainsString('<button type="button" class="mh-popover__button mh-month__more" popovertarget="'.$id.'" aria-label="2 events on '.$words.'" hidden data-mh-popover-button>2</button>', $html);
+        $this->assertMatchesRegularExpression('#<div class="mh-popover mh-month__popover" data-testid="calendarDayPopover" id="'.$id.'" popover role="group" aria-label="'.$words.'" data-mh-popover>\s*<p class="mh-popover__title">'.$words.'</p>\s*<ul class="mh-popover__list">\s*<li><a href="http://localhost/events/'.A::id('morning').'" data-mh-page>Morning class</a> <span class="mh-popover__note">10:00 am to 12:00 pm</span></li>\s*<li><a href="http://localhost/events/'.A::id('evening').'" data-mh-page>Evening meetup</a> <span class="mh-popover__note">7:00 pm to#', $html);
+        $this->assertSame(1, substr_count($html, 'data-mh-popover-host='), 'Only the day with events has one.');
     }
 }

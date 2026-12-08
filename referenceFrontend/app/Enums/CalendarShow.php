@@ -10,7 +10,7 @@ namespace App\Enums;
  * Each word is passed to the server as a filter of listEvents (App\Services\Calendar\CalendarFeed), and
  * the frontend filters nothing itself. The organization's own categories are chips too, but they are data
  * and not words of this list: the address names one by its id (`?category=`). The cases stand in the order
- * the chips are drawn, the categories coming between Classes and the rest, and Mine last.
+ * the chips are drawn, Mine last, and the categories come after them all, the most used first.
  */
 enum CalendarShow: string
 {
@@ -40,13 +40,5 @@ enum CalendarShow: string
             self::Free => 'Free',
             self::Mine => 'Mine',
         };
-    }
-
-    /**
-     * Whether the chip stands before the organization's categories: Classes does, the rest after them.
-     */
-    public function beforeCategories(): bool
-    {
-        return $this === self::Classes;
     }
 }

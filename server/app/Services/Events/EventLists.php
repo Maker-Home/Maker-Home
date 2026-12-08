@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Events;
 
 use App\Contracts\EventGround\AreaBook;
+use App\Contracts\EventGround\ComingEventCounts;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\People\PersonRecords;
@@ -40,8 +41,11 @@ use Illuminate\Database\Query\JoinClause;
  * caller's own, leaves it out for them. A draft and a private event are on no calendar. Asked for states,
  * the list keeps the events in them, and lists drafts and private events to a caller who reads every event
  * alone. Without a span, an event is placed by its first meeting, those with none last.
+ *
+ * It also counts the coming events that name each category, as every caller sees them whole
+ * ({@see ComingEventCounts}).
  */
-final readonly class EventLists
+final readonly class EventLists implements ComingEventCounts
 {
     /** How a moment is written into a query, with its microseconds and its offset. */
     private const string MOMENT = 'Y-m-d H:i:s.uP';
@@ -93,6 +97,56 @@ final readonly class EventLists
         }
 
         return $this->paged($this->firstStarts($inner), $request);
+    }
+
+    /**
+     * How many coming events name each of some categories: published, not private, not canceled, for
+     * everyone by their own audience or their course's, with a meeting not yet over by the server's clock,
+     * each named by its own categories or, for a class that follows its course, its course's (R570).
+     *
+     * @param  list<int>  $categoryKeys  The categories' row keys.
+     * @return array<int, int> By the categories' row keys, every key given among them.
+     */
+    #[\Override]
+    public function byCategory(array $categoryKeys): array
+    {
+        if ($categoryKeys === []) {
+            return [];
+        }
+        $now = CarbonImmutable::instance($this->days->now())->format(self::MOMENT);
+        $connection = $this->connections->connection();
+        $shown = static function (QueryBuilder $events) use ($now): void {
+            $events->whereNotNull('events.published_at')->where('events.private', false)->whereNull('events.canceled_at')
+                ->where(static function (QueryBuilder $forThem): void {
+                    self::forAudiences($forThem, [EventAudience::Everyone->value]);
+                })
+                ->whereExists(static function (QueryBuilder $later) use ($now): void {
+                    $later->from('event_meetings as later_meetings')->whereColumn('later_meetings.event_id', 'events.id')->where('later_meetings.ends_at', '>', $now);
+                });
+        };
+        $own = $connection->table('events')
+            ->join('event_category_links', 'event_category_links.event_id', '=', 'events.id')
+            ->whereIn('event_category_links.event_category_id', $categoryKeys)
+            ->select(['event_category_links.event_category_id as category_id', 'events.id as event_id']);
+        $shown($own);
+        $ofCourse = $connection->table('events')
+            ->join('course_category_links', 'course_category_links.course_id', '=', 'events.course_id')
+            ->whereNull('events.recorded_at')
+            ->whereIn('course_category_links.event_category_id', $categoryKeys)
+            ->select(['course_category_links.event_category_id as category_id', 'events.id as event_id']);
+        $shown($ofCourse);
+        $counts = array_fill_keys($categoryKeys, 0);
+        $rows = $connection->table($own->union($ofCourse), 'named')
+            ->groupBy('named.category_id')
+            ->select(['named.category_id', $connection->raw('count(distinct named.event_id) as events')])
+            ->get();
+        foreach ($rows as $row) {
+            if (is_numeric($row->category_id ?? null) && is_numeric($row->events ?? null)) {
+                $counts[(int) $row->category_id] = (int) $row->events;
+            }
+        }
+
+        return $counts;
     }
 
     /**

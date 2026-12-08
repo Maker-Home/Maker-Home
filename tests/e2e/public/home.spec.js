@@ -7,7 +7,7 @@
 // along the top of a wide screen and a sheet under the header on a phone, with script on and off.
 
 import { runFixture } from '../helpers/fixtures.js';
-import { openPage } from '../helpers/pages.js';
+import { chipLink, openPage } from '../helpers/pages.js';
 import { smokeTest } from '../helpers/smoke.js';
 import { expect, test } from '../helpers/watch.js';
 
@@ -83,7 +83,7 @@ test.describe('with script off', () => {
         await expectTheMenu(page);
 
         await page.goto('/');
-        await page.getByRole('link', { name: 'Free', exact: true }).click();
+        await (await chipLink(page.getByTestId('calendar'), 'Free')).click();
         await expect(page).toHaveURL(/\/\?show=free$/);
         await expect(page.getByTestId('calendar').getByRole('link', { name: 'Free', exact: true })).toHaveAttribute('aria-current', 'true');
     });

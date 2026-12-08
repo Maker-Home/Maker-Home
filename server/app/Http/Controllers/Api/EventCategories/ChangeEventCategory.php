@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\EventCategories;
 
+use App\Contracts\EventGround\ComingEventCounts;
 use App\Http\Requests\EventCategories\ChangeEventCategoryRequest;
 use App\Http\Resources\EventCategories\EventCategoryHeading;
 use App\Models\EventCategories\EventCategory as EventCategoryRecord;
@@ -18,8 +19,9 @@ final readonly class ChangeEventCategory
 {
     /**
      * @param  EventCategories  $categories  The categories.
+     * @param  ComingEventCounts  $counts  How many coming events name it.
      */
-    public function __construct(private EventCategories $categories) {}
+    public function __construct(private EventCategories $categories, private ComingEventCounts $counts) {}
 
     /**
      * Rename it.
@@ -29,6 +31,8 @@ final readonly class ChangeEventCategory
      */
     public function __invoke(ChangeEventCategoryRequest $request, EventCategoryRecord $eventCategoryId): EventCategoryHeading
     {
-        return EventCategoryHeading::of($this->categories->rename($eventCategoryId, $request->name()));
+        $category = $this->categories->rename($eventCategoryId, $request->name());
+
+        return EventCategoryHeading::of($category, $this->counts->byCategory([$category->id])[$category->id] ?? 0);
     }
 }
