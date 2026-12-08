@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\Messages\ListMessages;
 use App\Http\Controllers\Admin\Money\Billing\ListBillingRuns;
 use App\Http\Controllers\Admin\Money\Billing\ListUpcomingRenewals;
 use App\Http\Controllers\Admin\Money\Recovery\ListRecoveryCases;
+use App\Http\Controllers\Admin\Violations\ListViolations;
 use App\Http\Controllers\Portal\Membership\ShowPlanChangeCharge;
 use App\Http\Controllers\Portal\Payments\ShowCharge;
 use App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity;
@@ -61,6 +62,7 @@ final class ReadsSentTogetherWalkTest extends TestCase
         ListMessages::class => self::AFTER_THE_BAR,
         ListClassReviews::class => self::AFTER_THE_BAR,
         ShowInstructorPayments::class => self::AFTER_THE_BAR,
+        ListViolations::class => self::AFTER_THE_BAR,
         ShowSignInSecurity::class => 'Both of its reads are made only by a first-party frontend, which the request\'s pool does not send, so each goes alone through the client.',
     ];
 

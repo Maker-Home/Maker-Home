@@ -33,4 +33,5 @@ enum TaskListKey: string
     case InstructorPay = 'instructorPay';
     case ListingsToPost = 'listingsToPost';
     case Feedback = 'feedback';
+    case ViolationsToReview = 'violationsToReview';
 }

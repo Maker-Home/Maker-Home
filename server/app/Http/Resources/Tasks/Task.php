@@ -61,6 +61,7 @@ final readonly class Task
      * @param  ?TaskResolution  $lastResolution  For a task of a task list that counts repeats that came back after a resolution, who resolved it last and when; null where it was never resolved, and for any other task. Derived.
      * @param  ?string  $fingerprint  For a task of logged errors, what its lines share, by which listLogEntries lists them; null for any other task.
      * @param  ?TaskFirstTerm  $firstTerm  For a task of the list of members without access yet, the membership whose first term started at the limit, its plan, the course not completed and the day the term started (MEM-24); null for any other task. Derived.
+     * @param  ?TaskViolationReview  $violationReview  For a task of Violations to review, the person's points, the threshold reached and their newest counting violation's type and moment; null for any other task. Derived.
      */
     public function __construct(
         public PublicId $id,
@@ -87,6 +88,7 @@ final readonly class Task
         #[Derived] public ?TaskResolution $lastResolution,
         public ?string $fingerprint,
         #[Derived] public ?TaskFirstTerm $firstTerm,
+        #[Derived] public ?TaskViolationReview $violationReview,
     ) {}
 
     /**
@@ -129,6 +131,7 @@ final readonly class Task
             $group?->lastResolution === null ? null : TaskResolution::of($group->lastResolution, $mentionGiven),
             $fact->logFingerprint,
             $taskListKey === TaskListKey::MembersWithoutAccessYet && $fact->firstTerm !== null ? TaskFirstTerm::of($fact->firstTerm) : null,
+            $taskListKey === TaskListKey::ViolationsToReview && $fact->violationReview !== null ? TaskViolationReview::of($fact->violationReview) : null,
         );
     }
 }

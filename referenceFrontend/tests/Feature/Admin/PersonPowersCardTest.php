@@ -43,8 +43,8 @@ final class PersonPowersCardTest extends AdminTestCase
 
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
 
-        $page->assertSeeInOrder(['Roles', 'Membership (role)', 'Members 3 of 74', 'Last used',
-            'Orientation instructor (certification, counts until '.MembershipWords::day($until).')', 'Members 1 of 74, Certifications 1 of 8, within its course', 'Never used']);
+        $page->assertSeeInOrder(['Roles', 'Membership (role)', 'Members 3 of 83', 'Last used',
+            'Orientation instructor (certification, counts until '.MembershipWords::day($until).')', 'Members 1 of 83, Certifications 1 of 8, within its course', 'Never used']);
         $page->assertDontSee('Laser cutter (certification')->assertDontSee('Old steward (certification');
         $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The holdings come with the person, in the one call.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/certifications/'.A::id('guide')));

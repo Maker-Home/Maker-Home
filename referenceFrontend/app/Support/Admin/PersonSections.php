@@ -47,6 +47,9 @@ final readonly class PersonSections
     /** The Events section's id, which keeps the word registrations. */
     public const string REGISTRATIONS = 'registrations';
 
+    /** The Violations section's id. */
+    public const string VIOLATIONS = 'violations';
+
     /** The Messages section's id. */
     public const string MESSAGES = 'messages';
 
@@ -71,6 +74,9 @@ final readonly class PersonSections
     /** The reads of what the Events section shows: the caller may open it where they may make either. */
     private const array REGISTRATIONS_OPERATIONS = ['listPersonEventRegistrations', 'listPersonNoShows'];
 
+    /** The read of what the Violations section shows: the caller may open it where their role lets them make it. */
+    private const string VIOLATIONS_OPERATION = 'listPersonViolations';
+
     /** The reads of what the Activity section shows, the activity and the ways to the audit trail: the caller may open it where they may make either. */
     private const array ACTIVITY_OPERATIONS = ['listPersonActivity', 'listAuditEntries'];
 
@@ -78,11 +84,13 @@ final readonly class PersonSections
      * @param  array<string, string>  $sections  Each section's id and its heading, in order, as `<x-record-head :sections>` takes them.
      * @param  array<string, string>  $flags  The word drawn beside a section's tab that needs attention, by its id.
      * @param  array<string, true>  $closed  Each section the caller may not open, by its id.
+     * @param  array<string, string>  $disabled  Each section whose tab is drawn disabled, with the kit's sentence, by its id, as `<x-record-head :disabled>` takes them.
      */
     private function __construct(
         public array $sections,
         public array $flags,
         private array $closed,
+        public array $disabled,
     ) {}
 
     /**
@@ -111,6 +119,12 @@ final readonly class PersonSections
         if (! array_any(self::ACTIVITY_OPERATIONS, $mayOpen)) {
             $closed[self::ACTIVITY] = true;
         }
+        // Only a role reads a person's violations on the admin's page: no relationship opens the tab.
+        $disabled = [];
+        if (! $caller->mayCall(self::VIOLATIONS_OPERATION)) {
+            $closed[self::VIOLATIONS] = true;
+            $disabled[self::VIOLATIONS] = NoPermission::WORDS;
+        }
 
         // A closed section shows its heading and why, and nothing else of it: no flag beside its tab.
         $flags = [];
@@ -123,11 +137,12 @@ final readonly class PersonSections
             self::BILLING => 'Billing',
             self::ACCESS => 'Access',
             self::REGISTRATIONS => 'Events',
+            self::VIOLATIONS => 'Violations',
             self::MESSAGES => 'Messages',
             self::DETAILS => 'Details',
             self::ACCOUNT => 'Account',
             self::ACTIVITY => 'Activity',
-        ], $flags, $closed);
+        ], $flags, $closed, $disabled);
     }
 
     /**

@@ -251,4 +251,6 @@ return [
     'App\\Http\\Resources\\TimeEntries\\TimeEntry' => null,
     'App\\Http\\Resources\\TimeEntries\\TimeEntryList' => null,
     'App\\Http\\Resources\\Tools\\Tool' => null,
+    'App\\Http\\Resources\\Violations\\Violation' => null,
+    'App\\Http\\Resources\\Violations\\ViolationType' => null,
 ];

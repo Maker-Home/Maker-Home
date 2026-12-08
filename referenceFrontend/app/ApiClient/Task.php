@@ -39,6 +39,7 @@ final readonly class Task
      * @param  TaskResolution|null  $lastResolution  For a task of a task list that counts repeats that came back after a resolution, who resolved it last and when; null where it was never resolved, and for any other task. Derived.
      * @param  string|null  $fingerprint  For a task of logged errors, what its lines share, by which listLogEntries lists them; null for any other task.
      * @param  TaskFirstTerm|null  $firstTerm  For a task of the list of members without access yet, the membership whose first term started at the limit, its plan, the course not completed and the day the term started (MEM-24); null for any other task. Derived.
+     * @param  TaskViolationReview|null  $violationReview  For a task of Violations to review, the person's points, the threshold reached and their newest counting violation's type and moment; null for any other task. Derived.
      */
     public function __construct(
         public string $id,
@@ -66,6 +67,7 @@ final readonly class Task
         public ?TaskResolution $lastResolution,
         public ?string $fingerprint,
         public ?TaskFirstTerm $firstTerm,
+        public ?TaskViolationReview $violationReview,
     ) {}
 
     /**
@@ -103,6 +105,7 @@ final readonly class Task
             lastResolution: (Decode::field($data, 'lastResolution')) === null ? null : TaskResolution::fromArray(Decode::asObject(Decode::field($data, 'lastResolution'))),
             fingerprint: (Decode::field($data, 'fingerprint')) === null ? null : Decode::asString(Decode::field($data, 'fingerprint')),
             firstTerm: (Decode::field($data, 'firstTerm')) === null ? null : TaskFirstTerm::fromArray(Decode::asObject(Decode::field($data, 'firstTerm'))),
+            violationReview: (Decode::field($data, 'violationReview')) === null ? null : TaskViolationReview::fromArray(Decode::asObject(Decode::field($data, 'violationReview'))),
         );
     }
 
@@ -139,6 +142,7 @@ final readonly class Task
         $fields['lastResolution'] = $this->lastResolution === null ? null : $this->lastResolution->toArray();
         $fields['fingerprint'] = $this->fingerprint;
         $fields['firstTerm'] = $this->firstTerm === null ? null : $this->firstTerm->toArray();
+        $fields['violationReview'] = $this->violationReview === null ? null : $this->violationReview->toArray();
 
         return $fields;
     }

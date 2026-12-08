@@ -57,6 +57,7 @@ final readonly class Person
      * @param  list<Membership>|null  $memberships  The memberships that cover them and have not ended, as holder or through their household, the newest first. Every one they ever held is the list of their memberships (listPersonMemberships).
      * @param  list<GivenRole>|null  $roles  The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here. Worked out at each read from the person's role records.
      * @param  NoShowWarning|null  $noShowWarning  Their warning for a missed class: the first counted no-show of the no-show policy's ladder that they, or their guardian, have not acknowledged yet (acknowledgeNoShow). Null for none. It holds nothing back (EVT-21).
+     * @param  ViolationTally|null  $violations  Their tally of violations: how many count now, their points and the threshold they reach, worked out at each read (VIO-3). Given only to a caller who reads violations.
      * @param  LedgerBalance|null  $balance  What they owe, what of it is overdue and what they have in credit, added up from the ledger when read (PAY-5, PAY-32). Worked out only for a caller who sees their money.
      * @param  PersonCourseFields|null  $courseFields  Which of the fields the course the read named lists the caller may set for the person now (EVT-1, MEM-13), the answer setPersonCourseFields and setPersonPrivatePhoto keep to. Worked out at each read; null where the read named no course.
      * @param  PersonIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
@@ -107,6 +108,7 @@ final readonly class Person
         public ?array $memberships,
         public ?array $roles,
         public ?NoShowWarning $noShowWarning,
+        public ?ViolationTally $violations,
         public ?LedgerBalance $balance,
         public ?PersonCourseFields $courseFields,
         public ?PersonIncluded $included,
@@ -167,6 +169,7 @@ final readonly class Person
             memberships: ($data['memberships'] ?? null) === null ? null : array_map(static fn (mixed $item): Membership => Membership::fromArray(Decode::asObject($item)), Decode::asList($data['memberships'] ?? null)),
             roles: ($data['roles'] ?? null) === null ? null : array_map(static fn (mixed $item): GivenRole => GivenRole::fromArray(Decode::asObject($item)), Decode::asList($data['roles'] ?? null)),
             noShowWarning: ($data['noShowWarning'] ?? null) === null ? null : NoShowWarning::fromArray(Decode::asObject($data['noShowWarning'] ?? null)),
+            violations: ($data['violations'] ?? null) === null ? null : ViolationTally::fromArray(Decode::asObject($data['violations'] ?? null)),
             balance: ($data['balance'] ?? null) === null ? null : LedgerBalance::fromArray(Decode::asObject($data['balance'] ?? null)),
             courseFields: ($data['courseFields'] ?? null) === null ? null : PersonCourseFields::fromArray(Decode::asObject($data['courseFields'] ?? null)),
             included: ($data['included'] ?? null) === null ? null : PersonIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
@@ -226,6 +229,7 @@ final readonly class Person
         $fields['memberships'] = $this->memberships === null ? null : array_map(static fn (Membership $item): array => $item->toArray(), $this->memberships);
         $fields['roles'] = $this->roles === null ? null : array_map(static fn (GivenRole $item): array => $item->toArray(), $this->roles);
         $fields['noShowWarning'] = $this->noShowWarning === null ? null : $this->noShowWarning->toArray();
+        $fields['violations'] = $this->violations === null ? null : $this->violations->toArray();
         $fields['balance'] = $this->balance === null ? null : $this->balance->toArray();
         $fields['courseFields'] = $this->courseFields === null ? null : $this->courseFields->toArray();
         $fields['included'] = $this->included === null ? null : $this->included->toArray();

@@ -1161,6 +1161,453 @@ final readonly class ApiClient
     }
 
     /**
+     * List a person's violations, the newest that happened first.
+     *
+     * `GET /api/v1/people/{personId}/violations`, permission members.violation.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonViolations(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ViolationList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/violations', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ViolationList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Record a violation on a person.
+     *
+     * `POST /api/v1/people/{personId}/violations`, permission members.violation.create.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  RecordViolationRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function recordViolation(string $personId, RecordViolationRequest $body, string $idempotencyKey): Violation|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/violations', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Violation::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the violation types.
+     *
+     * `GET /api/v1/violationTypes`, permission members.violationType.view.
+     *
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listViolationTypes(?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ViolationTypeList|Refusal
+    {
+        $query = [];
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', '/api/v1/violationTypes', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ViolationTypeList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a violation type, from the Violation types page's New violation type.
+     *
+     * `POST /api/v1/violationTypes`, permission members.violationType.create.
+     *
+     * @param  CreateViolationTypeRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createViolationType(CreateViolationTypeRequest $body, string $idempotencyKey): ViolationType|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', '/api/v1/violationTypes', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ViolationType::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a violation type, retired or not.
+     *
+     * `GET /api/v1/violationTypes/{violationTypeId}`, permission members.violationType.view.
+     *
+     * @param  string  $violationTypeId  The violation type's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readViolationType(string $violationTypeId): ViolationType|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/violationTypes/{violationTypeId}', ['{violationTypeId}' => rawurlencode((string) $violationTypeId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ViolationType::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change a violation type, retired or not, from its page's Save.
+     *
+     * `PATCH /api/v1/violationTypes/{violationTypeId}`, permission members.violationType.edit.
+     *
+     * @param  string  $violationTypeId  The violation type's id.
+     * @param  ChangeViolationTypeRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeViolationType(string $violationTypeId, ChangeViolationTypeRequest $body, string $ifMatch): ViolationType|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/violationTypes/{violationTypeId}', ['{violationTypeId}' => rawurlencode((string) $violationTypeId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ViolationType::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Retire a violation type, the Delete of its row on the Violation types page.
+     *
+     * `DELETE /api/v1/violationTypes/{violationTypeId}`, permission members.violationType.delete.
+     *
+     * @param  string  $violationTypeId  The violation type's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function retireViolationType(string $violationTypeId, string $ifMatch): ViolationType|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/violationTypes/{violationTypeId}', ['{violationTypeId}' => rawurlencode((string) $violationTypeId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ViolationType::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the violations, the newest that happened first.
+     *
+     * `GET /api/v1/violations`, permission members.violation.view.
+     *
+     * @param  string|null  $personId  Only the violations of this person.
+     * @param  string|null  $violationTypeId  Only the violations of this type.
+     * @param  string|null  $status  Only violations that stand one of these ways now, by their values with a comma between, as `counting,withdrawn`.
+     * @param  bool|null  $atThreshold  Only the violations of people whose points are at or over the suspension threshold now. A caller whose holding is limited to an area is given none by it, since a tally reads every violation of the person.
+     * @param  \DateTimeImmutable|null  $occurredFrom  Only violations that happened at or after this time.
+     * @param  \DateTimeImmutable|null  $occurredBefore  Only violations that happened before this time.
+     * @param  string|null  $areaId  Only the violations that name this area as where they happened.
+     * @param  string|null  $toolId  Only the violations that name this tool as where they happened.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listViolations(?string $personId = null, ?string $violationTypeId = null, ?string $status = null, ?bool $atThreshold = null, ?\DateTimeImmutable $occurredFrom = null, ?\DateTimeImmutable $occurredBefore = null, ?string $areaId = null, ?string $toolId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ViolationList|Refusal
+    {
+        $query = [];
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($violationTypeId !== null) {
+            $query['violationTypeId'] = $violationTypeId;
+        }
+        if ($status !== null) {
+            $query['status'] = $status;
+        }
+        if ($atThreshold !== null) {
+            $query['atThreshold'] = $atThreshold ? 'true' : 'false';
+        }
+        if ($occurredFrom !== null) {
+            $query['occurredFrom'] = Decode::moment($occurredFrom);
+        }
+        if ($occurredBefore !== null) {
+            $query['occurredBefore'] = Decode::moment($occurredBefore);
+        }
+        if ($areaId !== null) {
+            $query['areaId'] = $areaId;
+        }
+        if ($toolId !== null) {
+            $query['toolId'] = $toolId;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', '/api/v1/violations', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ViolationList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a violation whole.
+     *
+     * `GET /api/v1/violations/{violationId}`, permission members.violation.view.
+     *
+     * @param  string  $violationId  The violation's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readViolation(string $violationId): Violation|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/violations/{violationId}', ['{violationId}' => rawurlencode((string) $violationId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Violation::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change a violation, from its page's Save.
+     *
+     * `PATCH /api/v1/violations/{violationId}`, permission members.violation.edit.
+     *
+     * @param  string  $violationId  The violation's id.
+     * @param  ChangeViolationRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeViolation(string $violationId, ChangeViolationRequest $body, string $ifMatch): Violation|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/violations/{violationId}', ['{violationId}' => rawurlencode((string) $violationId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Violation::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Add a picture or a PDF as evidence of a violation, from Add in the Evidence card of the violation's page, or right after Record violation.
+     *
+     * `POST /api/v1/violations/{violationId}/files`, permission members.violation.edit.
+     *
+     * @param  string  $violationId  The violation's id.
+     * @param  string  $file  The file's bytes, sent as they are.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function addViolationFile(string $violationId, string $file, string $idempotencyKey): ViolationFile|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('POST', strtr('/api/v1/violations/{violationId}/files', ['{violationId}' => rawurlencode((string) $violationId)]), [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ViolationFile::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a file kept as evidence of a violation, as the file, from the Evidence card of the violation's page.
+     *
+     * `GET /api/v1/violations/{violationId}/files/{violationFileId}`, permission members.violation.view.
+     *
+     * @param  string  $violationId  The violation's id.
+     * @param  string  $violationFileId  The violation file's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readViolationFile(string $violationId, string $violationFileId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/violations/{violationId}/files/{violationFileId}', ['{violationId}' => rawurlencode((string) $violationId), '{violationFileId}' => rawurlencode((string) $violationFileId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Remove a file kept as evidence of a violation, from Remove on its row in the Evidence card.
+     *
+     * `DELETE /api/v1/violations/{violationId}/files/{violationFileId}`, permission members.violation.edit.
+     *
+     * @param  string  $violationId  The violation's id.
+     * @param  string  $violationFileId  The violation file's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removeViolationFile(string $violationId, string $violationFileId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/violations/{violationId}/files/{violationFileId}', ['{violationId}' => rawurlencode((string) $violationId), '{violationFileId}' => rawurlencode((string) $violationFileId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Read where a violation stands in the list of violations.
+     *
+     * `GET /api/v1/violations/{violationId}/neighbors`, permission members.violation.view.
+     *
+     * @param  string  $violationId  The violation's id.
+     * @param  string|null  $personId  Only the violations of this person.
+     * @param  string|null  $violationTypeId  Only the violations of this type.
+     * @param  string|null  $status  Only violations that stand one of these ways now, by their values with a comma between, as `counting,withdrawn`.
+     * @param  bool|null  $atThreshold  Only the violations of people whose points are at or over the suspension threshold now. A caller whose holding is limited to an area is given none by it, since a tally reads every violation of the person.
+     * @param  \DateTimeImmutable|null  $occurredFrom  Only violations that happened at or after this time.
+     * @param  \DateTimeImmutable|null  $occurredBefore  Only violations that happened before this time.
+     * @param  string|null  $areaId  Only the violations that name this area as where they happened.
+     * @param  string|null  $toolId  Only the violations that name this tool as where they happened.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readViolationNeighbors(string $violationId, ?string $personId = null, ?string $violationTypeId = null, ?string $status = null, ?bool $atThreshold = null, ?\DateTimeImmutable $occurredFrom = null, ?\DateTimeImmutable $occurredBefore = null, ?string $areaId = null, ?string $toolId = null): ListNeighbors|Refusal
+    {
+        $query = [];
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($violationTypeId !== null) {
+            $query['violationTypeId'] = $violationTypeId;
+        }
+        if ($status !== null) {
+            $query['status'] = $status;
+        }
+        if ($atThreshold !== null) {
+            $query['atThreshold'] = $atThreshold ? 'true' : 'false';
+        }
+        if ($occurredFrom !== null) {
+            $query['occurredFrom'] = Decode::moment($occurredFrom);
+        }
+        if ($occurredBefore !== null) {
+            $query['occurredBefore'] = Decode::moment($occurredBefore);
+        }
+        if ($areaId !== null) {
+            $query['areaId'] = $areaId;
+        }
+        if ($toolId !== null) {
+            $query['toolId'] = $toolId;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/violations/{violationId}/neighbors', ['{violationId}' => rawurlencode((string) $violationId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Record the board's review of a violation, from Review on the person page's Tally or on the violation's page.
+     *
+     * `POST /api/v1/violations/{violationId}/review`, permission members.violation.review.
+     *
+     * @param  string  $violationId  The violation's id.
+     * @param  ReviewViolationRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function reviewViolation(string $violationId, ReviewViolationRequest $body, string $ifMatch): Violation|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/violations/{violationId}/review', ['{violationId}' => rawurlencode((string) $violationId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Violation::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Withdraw a violation with a reason, from Withdraw on its row or in its page's More.
+     *
+     * `POST /api/v1/violations/{violationId}/withdraw`, permission members.violation.withdraw.
+     *
+     * @param  string  $violationId  The violation's id.
+     * @param  WithdrawViolationRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function withdrawViolation(string $violationId, WithdrawViolationRequest $body, string $ifMatch, ?string $idempotencyKey = null): Violation|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/violations/{violationId}/withdraw', ['{violationId}' => rawurlencode((string) $violationId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Violation::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Take back free months given to a membership.
      *
      * `DELETE /api/v1/freeMonthGrants/{freeMonthGrantId}`, permission members.freeMonthGrant.delete.

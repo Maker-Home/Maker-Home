@@ -145,6 +145,7 @@ final class RecordPagesTest extends TestCase
         'admin/roles/people/{personId}' => 'A person\'s roles: a list of the roles given, each with its own acts.',
         'admin/roles/permissions/{permissionKey}' => 'The people who hold a permission: a list.',
         'admin/search/{searchGroupKey}' => 'A search\'s results: a list.',
+        'admin/violations/{violationId}/files/{violationFileId}' => 'It serves a violation\'s file: it draws no view.',
     ];
 
     /**
@@ -166,6 +167,7 @@ final class RecordPagesTest extends TestCase
         'admin/money/accounts/show.blade.php' => 'A person has one account, and no list holds accounts.',
         'admin/noShows/appeal.blade.php' => 'The API has no list of no-show appeals.',
         'admin/taskLists/securityEvent.blade.php' => 'The API has no list of security events.',
+        'admin/violations/typeShow.blade.php' => 'The API gives no neighbors of a violation type.',
     ];
 
     /**

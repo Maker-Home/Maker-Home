@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Lists;
 
+use App\Support\Admin\FormInput;
+use Illuminate\Http\Request;
+
 /**
  * The address of an admin list as a record's page or a form was given it, checked (docs/design.md ADM-1):
  * the list it names, its query as the list's reader kept it, the address itself, which is the way back, and
@@ -55,5 +58,26 @@ final readonly class ListAddress
         }
 
         return array_intersect_key($parts, ['path' => true, 'query' => true]);
+    }
+
+    /**
+     * The list a page was opened from, as its address carries it, the list's address and the place in it, each
+     * only where it is short enough to be one, so a press made on the page goes back to the page with the same
+     * way back and stepping.
+     *
+     * @param  Request  $request  The page's request.
+     * @return array<string, string>
+     */
+    public static function keptFrom(Request $request): array
+    {
+        $kept = [];
+        foreach ([self::FIELD, Stepping::AT] as $field) {
+            $given = FormInput::query($request, $field);
+            if ($given !== null && strlen($given) <= self::LENGTH) {
+                $kept[$field] = $given;
+            }
+        }
+
+        return $kept;
     }
 }

@@ -115,4 +115,9 @@ enum TaskRecordType: string
 
     /** A feedback report, read at `/feedbackReports/{feedbackReportId}` (ADM-19). */
     case FeedbackReport = 'feedbackReport';
+
+    // The violations part.
+
+    /** A person's newest counting violation, read at `/violations/{violationId}`, while their points are at or over a threshold (VIO-5). */
+    case Violation = 'violation';
 }

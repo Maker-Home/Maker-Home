@@ -46,6 +46,9 @@
     - Access: the Certifications and Access cards cards, with the Badge card and the Scans card, the way to
       the person's scans at doors and machines, under them, since the At a glance column already stands beside the tabs.
     - Events (the id registrations): the Registrations card, with the No-shows card in the side column.
+    - Violations: the Violations card, then the Tally and the Last review side by side
+      (admin.violations.personSection); for a caller who may not read violations its tab is drawn disabled with
+      the kit's sentence, and no section is drawn.
     - Messages: the Messages card, with the Channels card in the side column.
     - Details: the form (admin.people.detailsSection), with the Photo and Private photo cards beside it.
     - Account: the Sign-in, Sign-ins and tokens, and Import cards.
@@ -91,7 +94,7 @@
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-record-head :title="$person->displayName" :steps="$steps" :sections="$sections->sections" :flags="$sections->flags" part="personHead" :tone="$tone"
+    <x-record-head :title="$person->displayName" :steps="$steps" :sections="$sections->sections" :flags="$sections->flags" :disabled="$sections->disabled" part="personHead" :tone="$tone"
                    :form="ShowPerson::FORM_ID" :save-why-off="$saveWhyOff" :discard="route(ShowPerson::ROUTE, ['personId' => $person->id, ...$fromList])" :redraw="ShowPerson::DETAILS" :changed="$faults->form === 'details'">
         <x-slot:line>
             @if ($person->legalName !== null && $person->legalName !== $person->displayName)
@@ -229,6 +232,12 @@
                 </x-slot:side>
             @endif
         </x-record-section>
+
+        @if ($sections->opens(PersonSections::VIOLATIONS))
+            @include('admin.violations.personSection')
+        @else
+            <div id="personViolations" data-mh-part hidden></div>
+        @endif
 
         <x-record-section :id="PersonSections::MESSAGES" title="Messages" testid="sectionMessages">
             @if (! $sections->opens(PersonSections::MESSAGES))

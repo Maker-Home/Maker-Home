@@ -56,6 +56,9 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/people/'.self::OTHER.'/account',
             'GET /api/v1/people/'.self::OTHER.'/recoveryCases',
             'GET /api/v1/registrationBlocks',
+            'GET /api/v1/people/'.self::OTHER.'/violations',
+            'GET /api/v1/settings/violationSuspendAtPoints',
+            'GET /api/v1/settings/violationEndAtPoints',
             'GET /api/v1/people/'.self::OTHER.'/activity',
         ], $asked, 'No later page of the messages, chat services, people or audit entries are read when the page opens, and every list a card draws comes with the person or the account.');
         $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
@@ -136,12 +139,12 @@ final class PersonPageTest extends AdminTestCase
                 $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
                 $this->api->answer('GET', self::PERSON.'/signInSessions', 200, self::page([]));
                 $this->api->answer('GET', self::PERSON.'/personalTokens', 200, self::page([]));
-            }, ['giveItem', 'toAccount', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'discard', 'discardItem']);
+            }, ['giveItem', 'toAccount', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'recordViolation', 'discard', 'discardItem']);
         }
         $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView], function (): void {
             $this->answerOtherSections(self::OTHER);
             $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()], ...self::included(['messages' => self::page([])])]));
-        }, ['giveItem', 'recordPaper', 'changeSignIn', 'endAllSignIns', 'toAccount', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'discard', 'discardItem']);
+        }, ['giveItem', 'recordPaper', 'changeSignIn', 'endAllSignIns', 'toAccount', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'recordViolation', 'discard', 'discardItem']);
     }
 
     public function test_the_acts_behind_an_are_you_sure_box_are_drawn_disabled_for_a_caller_without_their_permission(): void

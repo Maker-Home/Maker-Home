@@ -18,6 +18,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipService;
 use App\Services\Permissions\PersonMentions;
 use App\Services\Permissions\RoleGrantService;
+use App\Services\Violations\Violations;
 use App\Support\Api\Caller;
 use App\Support\People\NoShowWarningView;
 use App\Support\People\PersonWhole;
@@ -48,6 +49,7 @@ final readonly class PersonWholeFields
      * @param  NoShows  $noShows  Their warning for a missed class.
      * @param  EventRules  $rules  The missed class's title.
      * @param  EventDays  $days  The day it ended where the organization is.
+     * @param  Violations  $violations  Their tally of violations.
      */
     public function __construct(
         private PermissionAnswer $permissions,
@@ -61,6 +63,7 @@ final readonly class PersonWholeFields
         private NoShows $noShows,
         private EventRules $rules,
         private EventDays $days,
+        private Violations $violations,
     ) {}
 
     /**
@@ -88,7 +91,7 @@ final readonly class PersonWholeFields
                 $plan = $this->standings->householdPlanNow($household);
             }
         }
-        $worked = array_values(array_filter([...self::PROFILE_CLASSES, VisibilityClass::Account, VisibilityClass::Roles, VisibilityClass::Money], $sees));
+        $worked = array_values(array_filter([...self::PROFILE_CLASSES, VisibilityClass::Account, VisibilityClass::Roles, VisibilityClass::Money, VisibilityClass::Violations], $sees));
         // A field listed beyond the classes is one whose class the caller does not see; the rest they see whole.
         $listed = array_values(array_filter($listedKeys === [] ? [] : $this->fields->inUseByKeys($listedKeys), static fn (ProfileField $field): bool => ! $sees($field->visibility->visibilityClass())));
 
@@ -105,6 +108,7 @@ final readonly class PersonWholeFields
             $sees(VisibilityClass::Money) ? $this->ledger->balance($person) : null,
             $sees(VisibilityClass::Account) ? $this->warningOf($person) : null,
             $listed,
+            $sees(VisibilityClass::Violations) ? $this->violations->tallyOf($person) : null,
         );
     }
 

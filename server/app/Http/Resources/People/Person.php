@@ -230,6 +230,10 @@ final readonly class Person implements PersonRecordSight, ReadAsWhole, RowAnswer
     #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[Derived]
     public ?NoShowWarning $noShowWarning;
 
+    /** @var ViolationTally Their tally of violations: how many count now, their points and the threshold they reach, worked out at each read (VIO-3). Given only to a caller who reads violations. */
+    #[Visibility(VisibilityClass::Violations)] #[ReadAlone] #[Derived]
+    public ?ViolationTally $violations;
+
     /** @var LedgerBalance What they owe, what of it is overdue and what they have in credit, added up from the ledger when read (PAY-5, PAY-32). Worked out only for a caller who sees their money. */
     #[Visibility(VisibilityClass::Money)] #[ReadAlone] #[Derived]
     public ?LedgerBalance $balance;
@@ -331,6 +335,7 @@ final readonly class Person implements PersonRecordSight, ReadAsWhole, RowAnswer
         $this->roles = $whole?->has(VisibilityClass::Roles) === true ? array_map(static fn (GivenRoleView $held): GivenRole => GivenRole::of($held, $whole->mentionGiven), $whole->roles) : null;
         $this->noShowWarning = NoShowWarning::of($whole?->noShowWarning);
         $this->balance = $whole?->balance === null ? null : LedgerBalance::of($whole->balance);
+        $this->violations = ViolationTally::of($whole?->violations);
         $this->courseFields = $courseFields;
         $this->included = $included?->values;
         /** @var ?list<PersonInclude> $includable */

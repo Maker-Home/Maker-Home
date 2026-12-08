@@ -899,6 +899,36 @@ enum Permission: string
     /** View signature requests. */
     case MembersSignatureRequestView = 'members.signatureRequest.view';
 
+    /** Record a violation. */
+    case MembersViolationCreate = 'members.violation.create';
+
+    /** Edit violations. */
+    case MembersViolationEdit = 'members.violation.edit';
+
+    /** View one's own violations. */
+    case MembersViolationMineView = 'members.violation.mine.view';
+
+    /** Review a violation. */
+    case MembersViolationReview = 'members.violation.review';
+
+    /** View violations. */
+    case MembersViolationView = 'members.violation.view';
+
+    /** Withdraw a violation. */
+    case MembersViolationWithdraw = 'members.violation.withdraw';
+
+    /** Create violation types. */
+    case MembersViolationTypeCreate = 'members.violationType.create';
+
+    /** Retire violation types. */
+    case MembersViolationTypeDelete = 'members.violationType.delete';
+
+    /** Edit violation types. */
+    case MembersViolationTypeEdit = 'members.violationType.edit';
+
+    /** View violation types. */
+    case MembersViolationTypeView = 'members.violationType.view';
+
     /** Confirm a mailing list sign-up. */
     case MessagesAddressSubscriptionMineConfirm = 'messages.addressSubscription.mine.confirm';
 
@@ -1790,6 +1820,7 @@ enum Permission: string
             self::MembersSignInMineView => ['own'],
             self::MembersSignInSessionMineDelete => ['own'],
             self::MembersSignInSessionMineView => ['own'],
+            self::MembersViolationMineView => ['guardian', 'own'],
             self::MessagesAddressSubscriptionMineConfirm => ['own', 'scopeSubject'],
             self::MessagesAddressSubscriptionMineEdit => ['own', 'scopeSubject'],
             self::MessagesAddressSubscriptionMineView => ['own', 'scopeSubject'],

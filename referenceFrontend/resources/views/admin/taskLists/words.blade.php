@@ -48,6 +48,7 @@
             'instructorApplication' => 'An instructor application',
             'eventListing' => 'A listing to post',
             'feedbackReport' => 'A feedback report',
+            'violation' => 'A violation to review',
         ],
         'per' => [
             'address' => 'IP address',

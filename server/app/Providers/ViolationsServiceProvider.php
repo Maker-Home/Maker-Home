@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\Activity\ActivitySource;
+use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResolver;
+use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\SettingsReader;
+use App\Contracts\Tasks\TaskListReader;
+use App\Enums\Activity\ActivityType;
+use App\Enums\Catalogue\TaskListKey;
+use App\Http\Controllers\Api\Violations\ReadViolation;
+use App\Http\Controllers\Api\Violations\ReadViolationType;
+use App\Http\Resources\Violations\Violation as ViolationAnswer;
+use App\Http\Resources\Violations\ViolationType as ViolationTypeAnswer;
+use App\Models\Violations\Violation;
+use App\Models\Violations\ViolationType;
+use App\Services\Activity\ActivitySources;
+use App\Services\Reports\ReportDefinitions;
+use App\Services\Reports\Violations\ViolationsReport;
+use App\Services\Violations\ViolationActivitySource;
+use App\Services\Violations\ViolationAnswers;
+use App\Services\Violations\ViolationFilePathResolver;
+use App\Services\Violations\ViolationFiles;
+use App\Services\Violations\ViolationNotices;
+use App\Services\Violations\ViolationPathResolver;
+use App\Services\Violations\ViolationReferenceHolder;
+use App\Services\Violations\ViolationsTaskList;
+use App\Services\Violations\ViolationTypePathResolver;
+use App\Support\Api\LockedRowAnswer;
+use App\Support\Api\PathRecords;
+use App\Support\Api\ReadPermission;
+use App\Support\Files\FilePurposes;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\People\PersonReferenceHolders;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
+use App\Support\Violations\ViolationSettings;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The violations part (docs/design.md VIO-1 to VIO-12): the violation types and the violations recorded on
+ * people, their path parameters, their files, the two thresholds, the board's task list Violations to review,
+ * the notices to the person, the person's activity, the report, and the merge of a person's violations.
+ */
+final class ViolationsServiceProvider extends ServiceProvider
+{
+    /**
+     * Declare what the part adds.
+     */
+    public function boot(): void
+    {
+        $paths = $this->app->make(PathRecords::class);
+        $paths->register('violationTypeId', fn (): PathRecordResolver => $this->app->make(ViolationTypePathResolver::class));
+        $paths->register('violationId', fn (): PathRecordResolver => $this->app->make(ViolationPathResolver::class));
+        $paths->register('violationFileId', fn (): PathRecordResolver => $this->app->make(ViolationFilePathResolver::class));
+        $paths->registerAnswer('violationTypeId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'violationTypeId', ViolationType::class, ReadViolationType::class, static fn (ViolationType $type): ViolationTypeAnswer => ViolationTypeAnswer::of($type)));
+        $paths->registerAnswer('violationId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'violationId', Violation::class, ReadViolation::class, fn (Violation $violation): ViolationAnswer => $this->app->make(ViolationAnswers::class)->one($violation)));
+        $this->app->make(FilePurposes::class)->declare(ViolationFiles::purpose());
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ViolationReferenceHolder::class));
+        $this->app->make(ActivitySources::class)->add(ActivityType::Violation, fn (): ActivitySource => $this->app->make(ViolationActivitySource::class));
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::ViolationsToReview, 'Violations to review', [TaskListKey::ViolationsToReview->startingRole()], fn (): TaskListReader => $this->app->make(ViolationsTaskList::class)));
+        $this->app->make(ReportDefinitions::class)->add(fn (): ReportDefinition => $this->app->make(ViolationsReport::class));
+
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        foreach (ViolationNotices::entries() as $entry) {
+            $catalogue->declare($entry);
+        }
+
+        $settings = $this->app->make(SettingDeclarations::class);
+        foreach (ViolationSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+        }
+        // Each threshold is checked against the other as stored, under one lock both writers take first.
+        $checks = $this->app->make(SettingChecks::class);
+        $checks->add(ViolationSettings::SUSPEND_AT_POINTS, fn (string|int|bool|array $value): ?string => ViolationSettings::suspendProblem($value, fn (): int => $this->app->make(SettingsReader::class)->storedInteger(ViolationSettings::END_AT_POINTS)));
+        $checks->add(ViolationSettings::END_AT_POINTS, fn (string|int|bool|array $value): ?string => ViolationSettings::endProblem($value, fn (): int => $this->app->make(SettingsReader::class)->storedInteger(ViolationSettings::SUSPEND_AT_POINTS)));
+        $checks->lockFirst(ViolationSettings::SUSPEND_AT_POINTS, ViolationSettings::THRESHOLDS_LOCK);
+        $checks->lockFirst(ViolationSettings::END_AT_POINTS, ViolationSettings::THRESHOLDS_LOCK);
+    }
+}

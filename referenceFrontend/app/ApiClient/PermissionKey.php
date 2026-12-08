@@ -305,6 +305,16 @@ enum PermissionKey: string
     case MembersSignInSessionView = 'members.signInSession.view';
     case MembersSignatureRequestCreate = 'members.signatureRequest.create';
     case MembersSignatureRequestView = 'members.signatureRequest.view';
+    case MembersViolationCreate = 'members.violation.create';
+    case MembersViolationEdit = 'members.violation.edit';
+    case MembersViolationMineView = 'members.violation.mine.view';
+    case MembersViolationReview = 'members.violation.review';
+    case MembersViolationView = 'members.violation.view';
+    case MembersViolationWithdraw = 'members.violation.withdraw';
+    case MembersViolationTypeCreate = 'members.violationType.create';
+    case MembersViolationTypeDelete = 'members.violationType.delete';
+    case MembersViolationTypeEdit = 'members.violationType.edit';
+    case MembersViolationTypeView = 'members.violationType.view';
     case MessagesAddressSubscriptionMineConfirm = 'messages.addressSubscription.mine.confirm';
     case MessagesAddressSubscriptionMineEdit = 'messages.addressSubscription.mine.edit';
     case MessagesAddressSubscriptionMineView = 'messages.addressSubscription.mine.view';

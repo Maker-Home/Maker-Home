@@ -26,6 +26,8 @@ final class FileUploadsTest extends TestCase
         'Admin/People/RecordPaperSignature.php',
         'Admin/Settings/SetOrganizationLogo.php',
         'Admin/Store/AddItemPicture.php',
+        'Admin/Violations/AddViolationFile.php',
+        'Admin/Violations/RecordViolation.php',
         'Feedback/SendFeedback.php',
         'Portal/Onboarding/SetPrivatePhoto.php',
         'Portal/Profile/UpdateProfile.php',

@@ -469,6 +469,26 @@ enum HookName: string
      */
     case HardwareChanged = 'hardware.changed';
 
+    // The violations part.
+
+    /**
+     * An admin recorded a violation on a person (VIO-2). It carries the violation's, the person's and the type's ids, and
+     * nothing of what was written about the person.
+     */
+    case ViolationRecorded = 'violation.recorded';
+
+    /** An admin withdrew a violation (VIO-8). It carries the violation's and the person's ids, and never the reason. */
+    case ViolationWithdrawn = 'violation.withdrawn';
+
+    /** The board recorded its review of a violation (VIO-5). It carries the violation's and the person's ids, and never the words. */
+    case ViolationReviewed = 'violation.reviewed';
+
+    /**
+     * A recording put a person at or over a threshold of points they were not at before (VIO-4). It carries the
+     * violation's and the person's ids and the threshold reached, `suspend` or `end`, and no points.
+     */
+    case ViolationThresholdReached = 'violation.thresholdReached';
+
     /**
      * What the hook is about, as the catalogue groups hooks.
      */
@@ -583,6 +603,11 @@ enum HookName: string
             self::SessionStarted,
             self::SessionEnded,
             self::HardwareChanged => HookArea::Access,
+            // The violations part.
+            self::ViolationRecorded,
+            self::ViolationWithdrawn,
+            self::ViolationReviewed,
+            self::ViolationThresholdReached => HookArea::People,
         };
     }
 }

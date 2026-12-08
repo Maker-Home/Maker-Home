@@ -105,4 +105,8 @@ enum HookName: string
     case SessionStarted = 'session.started';
     case SessionEnded = 'session.ended';
     case HardwareChanged = 'hardware.changed';
+    case ViolationRecorded = 'violation.recorded';
+    case ViolationWithdrawn = 'violation.withdrawn';
+    case ViolationReviewed = 'violation.reviewed';
+    case ViolationThresholdReached = 'violation.thresholdReached';
 }

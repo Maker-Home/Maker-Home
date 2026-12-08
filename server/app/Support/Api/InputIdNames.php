@@ -75,6 +75,7 @@ final class InputIdNames
         'subscribed' => 'mailingListId',
         'toPersonId' => 'personId',
         'toolId' => 'toolId',
+        'violationTypeId' => 'violationTypeId',
     ];
 
     /** @var list<string> The key names listed above that name a list of ids though they do not end in `Ids`. */

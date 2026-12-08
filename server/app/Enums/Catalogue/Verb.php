@@ -179,6 +179,9 @@ enum Verb: string
     case Submit = 'submit';
 
     case BatchChange = 'batchChange';
+    case Withdraw = 'withdraw';
+
+    case Review = 'review';
 
     /**
      * The words a screen shows for the verb: its name split into words, the first capitalized, or its

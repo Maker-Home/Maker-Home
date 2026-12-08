@@ -207,7 +207,7 @@ final class PersonAccessSectionTest extends AdminTestCase
             $this->answerOtherSections(self::OTHER);
             $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
             $this->scriptCards([self::certificationHolding('HoldingHoldingHolding1', 'Laser cutter', 'current')], [self::accessCard(self::CARD, 'Blue fob')], [self::phone(self::PHONE, 'Pixel')]);
-        }, ['giveItem', 'recordPaper', 'toAccount', 'changesToPerson', 'changesByPerson', 'discard', 'discardItem']);
+        }, ['giveItem', 'recordPaper', 'toAccount', 'changesToPerson', 'changesByPerson', 'recordViolation', 'discard', 'discardItem']);
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->scriptCards([self::certificationHolding('HoldingHoldingHolding1', 'Laser cutter', 'current')], [self::accessCard(self::CARD, 'Blue fob')], [self::phone(self::PHONE, 'Pixel')]);

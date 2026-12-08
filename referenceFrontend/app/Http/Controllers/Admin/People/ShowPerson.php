@@ -32,8 +32,8 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people/{personId}`: the admin's page of one person (docs/design.md ADM-2, API-25, PAY-32),
- * one page in seven sections under the record head: Details, Overview, Billing, Access, Registrations,
- * Messages and Activity ({@see PersonSections}), each with the cards it holds, and everything the page shows
+ * one page in sections under the record head: Overview, Billing, Access, Events, Violations, Messages,
+ * Details, Account and Activity ({@see PersonSections}), each with the cards it holds, and everything the page shows
  * is on it when it opens. A section the caller may not open stands with its heading and the kit's sentence,
  * and none of its reads is made. The page is the person's form: the Details section holds their own fields
  * and their two photos open, filled in and ready to change ({@see PersonDetailsReader}), saved by the head's
@@ -48,7 +48,8 @@ use Illuminate\Http\Response;
  * include only for the first page, and asks its list for a later one. The account is read with the first
  * page of its saved methods, invoices and payments. Each section's cards are drawn by a reader of its own
  * ({@see PersonOverviewReader}, {@see PayerBillingReader}, {@see PersonAccessReader},
- * {@see PersonRegistrationsReader}, {@see PersonMessagesReader}, {@see PersonActivityReader}), each read
+ * {@see PersonRegistrationsReader}, {@see PersonViolationsReader}, {@see PersonMessagesReader},
+ * {@see PersonActivityReader}), each read
  * only where the caller may make it and the record says there is something to read; a part the API
  * refuses shows its refusal in its place, and the rest stands. The account refused draws its refusal in
  * the Billing section, and nothing that waits on it is read.
@@ -57,13 +58,14 @@ use Illuminate\Http\Response;
  * Pages). The read of who is calling goes first, alone. Then, together, the person ({@see PersonPageRecord})
  * and the organization. Then, once the person is given, together, every read of the open sections that
  * needs only the person: the fields the organization defines, the account with its includes, the open
- * cases, the blocks, the activity, a later page the address asks for, and, where the page was opened from
+ * cases, the blocks, the violations with the two thresholds, the activity, a later page the address asks
+ * for, and, where the page was opened from
  * a list, the person's neighbors in it: nothing about the person is read before the person is given. Then,
  * once the account is given, each membership billed that the person's read does not carry, and the plan of
  * one it carries with free months left; then the plan of one read then. Opened with nothing more in its
- * address, for a person with no photo, roles or membership read alone, the page makes eight calls: who is
- * calling, the organization, the person, the fields, the account, the open cases, the blocks and the
- * activity. What a card needs of its own answer is read as it is drawn: a limited token's words, and the
+ * address, for a person with no photo, roles or membership read alone, the page makes thirteen calls: who
+ * is calling, the organization, the person, the fields, the note, what entering requires, the account, the
+ * open cases, the blocks, the violations, the two thresholds and the activity. What a card needs of its own answer is read as it is drawn: a limited token's words, and the
  * catalogue the powers are counted in.
  *
  * Every list is paged as it was on its own page: each pager keeps the page's other cursors in its link
@@ -125,6 +127,7 @@ final readonly class ShowPerson
         PersonAccessReader::PHONES_CURSOR,
         PersonRegistrationsReader::CURSOR,
         NoShowHistory::CURSOR,
+        PersonViolationsReader::CURSOR,
         ...PersonMessagesReader::FIELDS,
         PersonActivityReader::TYPES,
         PersonActivityReader::CURSOR,
@@ -133,9 +136,9 @@ final readonly class ShowPerson
     /**
      * The paged parts of the page, which each of its pagers and each link that narrows a list redraws
      * together, so the address describes the screen: the Getting started card with the memberships, the sign-ins and tokens, the access
-     * cards, the badge's phones, the registrations, the no-shows, the messages and the activity.
+     * cards, the badge's phones, the registrations, the no-shows, the violations, the messages and the activity.
      */
-    public const string PAGED = 'personGettingStarted membershipsList personSignIns personAccessCards personBadge personRegistrations noShowHistory messagesList personActivity';
+    public const string PAGED = 'personGettingStarted membershipsList personSignIns personAccessCards personBadge personRegistrations noShowHistory personViolations messagesList personActivity';
 
     /**
      * The parts of the page a press redraws in place (public/assets/parts.js), each drawn always, empty
@@ -203,6 +206,7 @@ final readonly class ShowPerson
      * @param  PayerBillingReader  $billing  The reads of the Billing section.
      * @param  PersonAccessReader  $accessCards  The reads of the Access section.
      * @param  PersonRegistrationsReader  $registrations  The reads of the Registrations section.
+     * @param  PersonViolationsReader  $violations  The reads of the Violations section.
      * @param  PersonMessagesReader  $messages  A later page of the messages.
      * @param  PersonActivityReader  $activity  The activity.
      * @param  CurrentPerson  $access  What the caller may do.
@@ -222,6 +226,7 @@ final readonly class ShowPerson
         private PayerBillingReader $billing,
         private PersonAccessReader $accessCards,
         private PersonRegistrationsReader $registrations,
+        private PersonViolationsReader $violations,
         private PersonMessagesReader $messages,
         private PersonActivityReader $activity,
         private CurrentPerson $access,
@@ -257,6 +262,7 @@ final readonly class ShowPerson
         $this->billing->open();
         $this->accessCards->open($request);
         $this->registrations->open($request);
+        $this->violations->open($request);
         $this->messages->open($request, $personId);
         $this->activity->open($request);
         $this->record->ask();
@@ -279,6 +285,9 @@ final readonly class ShowPerson
         }
         if ($sections->opens(PersonSections::REGISTRATIONS)) {
             $this->registrations->ask();
+        }
+        if ($sections->opens(PersonSections::VIOLATIONS)) {
+            $this->violations->ask();
         }
         if ($sections->opens(PersonSections::MESSAGES)) {
             $this->messages->ask();
@@ -327,6 +336,7 @@ final readonly class ShowPerson
             'mayRevoke' => $this->access->mayCall('revokeCertificationHolding'),
             ...($sections->opens(PersonSections::REGISTRATIONS) ? $this->registrations->shown() : ['registrations' => null, 'noShowHistory' => null]),
             'mayDecide' => $this->access->mayCall('excuseNoShow'),
+            ...($sections->opens(PersonSections::VIOLATIONS) ? $this->violations->shown() : PersonViolationsReader::closed()),
             'messages' => $sections->opens(PersonSections::MESSAGES) ? $this->messages->messages() : null,
             'messagesBar' => $sections->opens(PersonSections::MESSAGES) ? $this->messages->bar() : null,
             'messagesKept' => $this->messages->kept(),

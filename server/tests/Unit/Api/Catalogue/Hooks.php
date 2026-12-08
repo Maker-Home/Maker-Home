@@ -113,5 +113,9 @@ final class Hooks
         'session.started' => 'access',
         'session.ended' => 'access',
         'hardware.changed' => 'access',
+        'violation.recorded' => 'people',
+        'violation.withdrawn' => 'people',
+        'violation.reviewed' => 'people',
+        'violation.thresholdReached' => 'people',
     ];
 }

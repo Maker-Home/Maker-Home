@@ -18,5 +18,6 @@ enum VisibilityClass: string
     case Messages = 'messages';
     case Admin = 'admin';
     case Note = 'note';
+    case Violations = 'violations';
     case Money = 'money';
 }

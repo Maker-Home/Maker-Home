@@ -7,12 +7,15 @@
     and the taxes it includes under it, or "Not shown" where the account was refused; then Agreements, how
     many asked of the person are not signed or "All signed", a link to the Overview tab, where the read gave
     them; Access cards, how many are current, Certifications, how many are current or due for renewal, and
-    Badge, how many phones it works on, each a link to the Access tab, where the read gave each. A line
+    Badge, how many phones it works on, each a link to the Access tab, where the read gave each; and Violations,
+    the points of those that count and the threshold they reach, or None counting, a link to the Violations tab,
+    where the read gave the tally to a caller who reads violations. A line
     whose read the caller may not make is left out. At its foot, where the caller may open Billing, the
     button to their account. It is the part personSummary, which the presses that change what it sums up
     redraw: Suspend and Reinstate (ShowPerson::STANDING), a billing press (PayerBillingReader::BILLED), a
     paper signature's scan (ShowPerson::AGREEMENTS), an access card (PersonAccessReader::CARDS), a badge
-    (PersonAccessReader::BADGE) and a certification granted or revoked.
+    (PersonAccessReader::BADGE), a certification granted or revoked, and a violation withdrawn or reviewed
+    (PersonViolationsReader::PARTS).
 --}}
 @use('App\ApiClient\CertificationState')
 @use('App\Support\Admin\IncludeStatus')
@@ -80,6 +83,10 @@
         @endif
         @if ($certificationItems !== null)
             <dt>Certifications</dt><dd data-testid="summaryCertifications"><a href="{{ $access }}">{{ $count(count(array_filter($certificationItems, static fn (object $holding): bool => in_array($holding->state, [CertificationState::Current, CertificationState::DueForRenewal], true))), 'current', 'current') }}</a></dd>
+        @endif
+        @if ($person->violations !== null)
+            @php($violationThreshold = \App\Support\Admin\ViolationWords::threshold($person->violations->thresholdReached))
+            <dt>Violations</dt><dd data-testid="summaryViolations"><a href="#{{ PersonSections::VIOLATIONS }}" @class(['text-danger' => $violationThreshold !== null])>{{ $person->violations->counting === 0 ? 'None counting' : \App\Support\Admin\ViolationWords::points($person->violations->points).($violationThreshold !== null ? ', '.lcfirst($violationThreshold) : '') }}</a></dd>
         @endif
         @if ($phoneItems !== null)
             <dt>Badge</dt><dd data-testid="summaryBadge"><a href="{{ $access }}">{{ $count(count(array_filter($phoneItems, static fn (object $phone): bool => $phone->revokedAt === null)), 'phone', 'phones') }}</a></dd>

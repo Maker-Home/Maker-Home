@@ -186,6 +186,10 @@ enum PermissionResource: string
 
     case MembersSignatureRequest = 'members.signatureRequest';
 
+    case MembersViolation = 'members.violation';
+
+    case MembersViolationType = 'members.violationType';
+
     case MessagesAddressSubscription = 'messages.addressSubscription';
 
     case MessagesAnnouncement = 'messages.announcement';
@@ -441,6 +445,8 @@ enum PermissionResource: string
             self::MembersSignIn => 'signIn',
             self::MembersSignInSession => 'signIn',
             self::MembersSignatureRequest => 'agreements',
+            self::MembersViolation => 'violations',
+            self::MembersViolationType => 'violations',
             self::MessagesAddressSubscription => 'mailingLists',
             self::MessagesAnnouncement => 'announcements',
             self::MessagesBroadcast => 'broadcasts',

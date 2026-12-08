@@ -181,7 +181,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
                 'includable' => ['agreements', 'identityChecks'],
             ]));
             $this->scriptParts(self::OTHER);
-        }, ['giveItem', 'grantCertification', 'toAccount', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'discard', 'discardItem']);
+        }, ['giveItem', 'grantCertification', 'toAccount', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'recordViolation', 'discard', 'discardItem']);
     }
 
     public function test_without_the_permission_to_record_check_id_is_drawn_disabled(): void

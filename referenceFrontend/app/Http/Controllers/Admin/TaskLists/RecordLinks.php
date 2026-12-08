@@ -30,7 +30,8 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * A task of the task list out of step with the source, about the person a membership billed here covers,
  * leads to that membership's page (MIG-42), beside the person's own page its heading leads to. A listing
  * of an event waiting to be posted by hand leads to its event's page, at its card "Posted to" (EVT-38). A
- * feedback report leads to its own page (ADM-19).
+ * feedback report leads to its own page (ADM-19). A task of Violations to review leads to the person's newest
+ * counting violation's page, beside the person's own page (VIO-5).
  * The one map from a type of record to its screen is here.
  */
 final readonly class RecordLinks
@@ -61,6 +62,7 @@ final readonly class RecordLinks
         'sourceRoll' => ['admin.memberships.show', 'readMembership', 'The membership'],
         'eventListing' => ['admin.events.show', 'readEventNeighbors', 'The event'],
         'feedbackReport' => ['admin.feedback.show', 'readFeedbackReport', 'The report'],
+        'violation' => ['admin.violations.show', 'readViolation', 'The violation'],
     ];
 
     /**
@@ -71,9 +73,10 @@ final readonly class RecordLinks
      * applied, is on the Applications tab (EVT-41), and a block from registering and an appeal of a
      * no-show, each about its person, are decided on their own pages (EVT-21, EVT-22), and a line of what
      * an instructor earned, about its instructor, is reviewed on the treasurer's page of instructor pay
-     * (INS-5), and a feedback report, about the person who sent it, is read and closed on its own page (ADM-19).
+     * (INS-5), and a feedback report, about the person who sent it, is read and closed on its own page (ADM-19),
+     * and a person's newest counting violation, about the person, is reviewed on its own page (VIO-5).
      */
-    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer', 'instructorApplication', 'registrationBlock', 'noShowAppeal', 'instructorEarning', 'feedbackReport'];
+    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer', 'instructorApplication', 'registrationBlock', 'noShowAppeal', 'instructorEarning', 'feedbackReport', 'violation'];
 
     /**
      * Whether a task about a person leads on to another screen as well as to the person's page: one of a
@@ -143,6 +146,7 @@ final readonly class RecordLinks
             'sourceRoll' => ['membershipId' => (string) $item->sourceRoll?->membershipId],
             'eventListing' => ['eventId' => $item->eventListing === null ? $id : $item->eventListing->event->id],
             'feedbackReport' => ['feedbackReportId' => $id],
+            'violation' => ['violationId' => $id],
             default => [],
         };
         $address = $this->urls->route($to[0], $parameters);

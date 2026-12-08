@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Violations;
+
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Http\Requests\PagedListRequest;
+use App\Http\Resources\Violations\Violation;
+use App\Models\People\Person;
+use App\Services\Permissions\RecordPermissions;
+use App\Services\Violations\ViolationAnswers;
+use App\Services\Violations\ViolationReach;
+use App\Services\Violations\Violations;
+use App\Support\Api\Caller;
+use App\Support\Api\Page;
+use App\Support\Refusal;
+
+/**
+ * List a person's violations (docs/design.md VIO-7, VIO-9), the newest that happened first: the person page's
+ * Violations tab draws it. A caller who reads violations for every record is given every one whole; a steward
+ * whose holding is limited to an area, those whose place is under it. The person, and a guardian of a child, are
+ * given only the violations whose type told the person, and of each only the fields for the person (the mine key,
+ * built in). Anyone else is answered as for a person who does not exist.
+ */
+final readonly class ListPersonViolations
+{
+    /**
+     * @param  Violations  $violations  The violations.
+     * @param  ViolationReach  $reach  What a limited caller reaches.
+     * @param  PermissionAnswer  $permissions  Whether the caller reaches the person as their own or a guardian.
+     * @param  ViolationAnswers  $answers  Each row.
+     */
+    public function __construct(
+        private Violations $violations,
+        private ViolationReach $reach,
+        private PermissionAnswer $permissions,
+        private ViolationAnswers $answers,
+    ) {}
+
+    /**
+     * One page of the person's violations.
+     *
+     * @param  PagedListRequest  $request  The page.
+     * @param  Person  $personId  The person the path named.
+     * @return Page<Violation>|Refusal A refusal with code `malformed` for a cursor this list did not give, or the
+     *                                 missing permission for a person whose violations the caller reaches none of.
+     */
+    public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
+    {
+        $caller = Caller::of($request);
+        $areaKeys = $this->reach->areaKeys($caller, Permission::MembersViolationView);
+        $toldOnly = false;
+        if ($areaKeys !== null && $this->permissions->forRecord($caller, Permission::MembersViolationMineView, $personId) === true) {
+            [$areaKeys, $toldOnly] = [null, true];
+        }
+        if ($areaKeys === []) {
+            return RecordPermissions::notPermitted($request, Permission::MembersViolationView);
+        }
+        $page = $this->violations->pageOfPerson($personId, $request->page(), $toldOnly, $areaKeys);
+        if ($page instanceof Refusal) {
+            return $page;
+        }
+
+        return $page->withItems($this->answers->of($page->items));
+    }
+}

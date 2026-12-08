@@ -378,14 +378,24 @@ This is built, on the server and on the admin's membership page, and its browser
 **Needs:** MEM-9, MEM-11, PAY-7, PAY-10, PAY-28, SEC-59, MIG-25.
 
 ### W-14 Suspending and reinstating a person
-**Who:** a board member. **Starts when:** the board decides to suspend.
-1. The board member opens the person's page, chooses Suspend and gives the reason.
+**Who:** a board member. **Starts when:** the board decides to suspend, which may follow a person's violations reaching a threshold (W-144).
+1. The board member opens the person's page, chooses Suspend and gives the reason, which may be a violation's words.
 2. They reauthenticate (W-108), and the suspension takes effect at once.
 3. Every reader refuses the person from that moment. Every sign-in session of theirs ends, and their personal tokens stop working. Their badge enrollments are not revoked. While Wild Apricot is still used, their membership there is ended the same day, so the card system stops their card (MIG-42).
 4. To reinstate, the same in reverse, with a reauthentication again. Standing returns to whatever the dates give, and the badge works again. While Wild Apricot is still used, their membership there is made to match that standing again (MIG-42).
 
 **Goes wrong:** the person is already suspended (refused; their page shows the suspension that holds, with its reason and who gave it).
 **Needs:** MEM-10, ACC-2, ACC-28, API-18, SEC-2, SEC-3, SEC-21, SEC-59, MIG-42.
+
+### W-144 Recording a violation, and what follows
+**Who:** a steward or a board member, then the board. **Starts when:** someone breaks a rule of the hackerspace.
+1. A steward or a board member opens the person's page, Violations, Record violation, picks the type, says when and what happened, writes the words for the person, attaches a picture, and saves.
+2. The person is told where the type says so (VIO-6).
+3. Where the points reach a threshold the person is on Violations to review; the board opens the task, reads the violations, and suspends (W-14), ends the membership (W-124), revokes a certification (W-38), or records a review with its words.
+4. The violation stops counting when its days run, and stays on the page.
+
+**Goes wrong:** the type is retired (refused); the person is the caller (refused); a wrong type (withdraw and record again).
+**Needs:** VIO-1 to VIO-9, MEM-10, MEM-11, QUE-2, QUE-3, NTF-3, AUD-1, SEC-10.
 
 ### W-15 Recording an outside payment, and refunding
 **Who:** the treasurer.

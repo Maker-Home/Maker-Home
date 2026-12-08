@@ -12,7 +12,8 @@ use Tests\Support\RequirementAnswers;
  * may open (App\Support\Admin\PersonSections), and a test scripts what its own section shows and gives the
  * rest these, each where nothing else is scripted for it. Billing's account is answered with nothing
  * billed and its five lists empty; Access, Registrations and Activity with empty lists; and what entering
- * requires, nothing, which the Getting started card's orientation line reads; and the Details section's note, none. The Overview's
+ * requires, nothing, which the Getting started card's orientation line reads; the Details section's note, none;
+ * and the Violations section's list, empty, with the two thresholds. The Overview's
  * items are among them, since Billing reads the same list, and its sign-ins and tokens. A test that holds which reads are made scripts
  * them itself.
  */
@@ -47,6 +48,9 @@ final class PersonPageAnswers
             [$person.'/activity', 200, [...$empty, 'offeredTypes' => [], 'waitingOnReauthentication' => []]],
             [$person.'/requirements', 200, RequirementAnswers::list($personId, [], [])],
             [$person.'/note', 200, ['personId' => $personId, 'etag' => '"r6f1ed002ab5595859014ebf0951522d9"', 'text' => null, 'updatedAt' => null]],
+            [$person.'/violations', 200, $empty],
+            ['/api/v1/settings/violationSuspendAtPoints', 200, ViolationAnswers::setting('violationSuspendAtPoints', 3)],
+            ['/api/v1/settings/violationEndAtPoints', 200, ViolationAnswers::setting('violationEndAtPoints', 6)],
         ];
     }
 

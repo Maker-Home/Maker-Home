@@ -19,6 +19,7 @@ use App\Models\People\AffiliationType;
 use App\Models\People\ProfileField;
 use App\Models\Permissions\Role;
 use App\Models\Tools\Tool;
+use App\Models\Violations\ViolationType;
 use App\Services\Contract\ContractFiles;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Audit\AuditedModelCensus;
@@ -47,6 +48,7 @@ final class RetiredFilterRuleTest extends TestCase
         Course::class => ['listCourses', 'readCourseNeighbors'],
         Certification::class => ['listCertifications', 'readCertificationNeighbors'],
         AffiliationType::class => ['listAffiliationTypes'],
+        ViolationType::class => ['listViolationTypes'],
         Announcement::class => ['listAnnouncements', 'readAnnouncementNeighbors'],
         Document::class => ['listDocuments', 'readDocumentNeighbors'],
         MailingList::class => ['listMailingLists', 'readMailingListNeighbors'],

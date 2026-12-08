@@ -37,5 +37,6 @@ final class Tasks
         'instructorPay' => ['startingRole' => 'Treasurer', 'tells' => ['money']],
         'listingsToPost' => ['startingRole' => 'Events', 'tells' => []],
         'feedback' => ['startingRole' => 'System admin', 'tells' => []],
+        'violationsToReview' => ['startingRole' => 'Board member', 'tells' => ['violations']],
     ];
 }

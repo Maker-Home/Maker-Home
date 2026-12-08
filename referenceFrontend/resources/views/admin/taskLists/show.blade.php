@@ -3,7 +3,8 @@
     same for every task list, which stacks each row into a block on a phone. Its columns: Task, what the task is
     about, the person's link where it is about one and otherwise its title, which leads to where it is fixed
     ($links, by task, null where it leads nowhere the person may go), with under it, muted, the line the task list
-    adds (the class and its first day, what the source should show, the refund owed, and so on); Details, the
+    adds (the class and its first day, what the source should show, the refund owed, a person's points with the
+    threshold they reach and their newest violation's type and day, and so on); Details, the
     facts the task list gives beside it: for a security event its limit and what it was counted against as far as
     the API gives them to the person, for a fault the type of its record and, where it came back after a
     resolution, the mark Came back with when and by whom it was last resolved, and for a task about a person
@@ -114,6 +115,9 @@
                                     @endif
                                     @if ($row->unitToClear !== null)
                                         <span class="d-block text-secondary small" data-testid="itemUnitToClear">{{ TaskListWords::unitToClear($row->unitToClear) }}</span>
+                                    @endif
+                                    @if ($row->violationReview !== null)
+                                        <span class="d-block text-secondary small" data-testid="itemViolationReview">{{ TaskListWords::violationReview($row->violationReview) }}. Newest: {{ $row->violationReview->violationType->name }}, <x-moment :at="$row->violationReview->occurredAt" day /></span>
                                     @endif
                                     @if ($row->instructorEarning !== null)
                                         <span class="d-block text-secondary small" data-testid="itemInstructorEarning">{{ TaskListWords::instructorEarning($row->instructorEarning, $row->person?->name) }}</span>

@@ -40,4 +40,7 @@ enum ActivityType: string
 
     /** A class or other event registered for, a registration canceled, attended at a meeting, completed, or missed as a no-show (EVT-7, EVT-21). */
     case Registration = 'registration';
+
+    /** A violation recorded on the person, or withdrawn, with its type (VIO-7). */
+    case Violation = 'violation';
 }

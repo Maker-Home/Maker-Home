@@ -172,7 +172,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->assertControlsDisabledNotLeftOut('/admin/people/'.A::id('payer'), [PermissionKey::MoneyBillingRunView, PermissionKey::MoneyAccountView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView], function (): void {
             $this->answerOtherSections(A::id('payer'));
             $this->scriptPayer([B::billedThing(['renewsByInvoice' => true])], ['termVoided']);
-        }, ['merge', 'giveItem', 'recordPaper', 'changeSignIn', 'endAllSignIns', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'discard', 'discardItem']);
+        }, ['merge', 'giveItem', 'recordPaper', 'changeSignIn', 'endAllSignIns', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'recordViolation', 'discard', 'discardItem']);
     }
 
     public function test_a_payers_billing_page_reads_no_membership_for_a_person_who_may_not_read_memberships(): void

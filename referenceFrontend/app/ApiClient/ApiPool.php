@@ -461,6 +461,215 @@ final class ApiPool
     }
 
     /**
+     * List a person's violations, the newest that happened first.
+     *
+     * `GET /api/v1/people/{personId}/violations`, permission members.violation.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<ViolationList>
+     */
+    public function listPersonViolations(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listPersonViolations', strtr('/api/v1/people/{personId}/violations', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): ViolationList => ViolationList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the violation types.
+     *
+     * `GET /api/v1/violationTypes`, permission members.violationType.view.
+     *
+     * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<ViolationTypeList>
+     */
+    public function listViolationTypes(?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($retired !== null) {
+            $query['retired'] = $retired ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listViolationTypes', '/api/v1/violationTypes', $query, [],
+            static fn (Response $response): ViolationTypeList => ViolationTypeList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read a violation type, retired or not.
+     *
+     * `GET /api/v1/violationTypes/{violationTypeId}`, permission members.violationType.view.
+     *
+     * @param  string  $violationTypeId  The violation type's id.
+     * @return PendingCall<ViolationType>
+     */
+    public function readViolationType(string $violationTypeId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readViolationType', strtr('/api/v1/violationTypes/{violationTypeId}', ['{violationTypeId}' => rawurlencode((string) $violationTypeId)]), [], [],
+            static fn (Response $response): ViolationType => ViolationType::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the violations, the newest that happened first.
+     *
+     * `GET /api/v1/violations`, permission members.violation.view.
+     *
+     * @param  string|null  $personId  Only the violations of this person.
+     * @param  string|null  $violationTypeId  Only the violations of this type.
+     * @param  string|null  $status  Only violations that stand one of these ways now, by their values with a comma between, as `counting,withdrawn`.
+     * @param  bool|null  $atThreshold  Only the violations of people whose points are at or over the suspension threshold now. A caller whose holding is limited to an area is given none by it, since a tally reads every violation of the person.
+     * @param  \DateTimeImmutable|null  $occurredFrom  Only violations that happened at or after this time.
+     * @param  \DateTimeImmutable|null  $occurredBefore  Only violations that happened before this time.
+     * @param  string|null  $areaId  Only the violations that name this area as where they happened.
+     * @param  string|null  $toolId  Only the violations that name this tool as where they happened.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<ViolationList>
+     */
+    public function listViolations(?string $personId = null, ?string $violationTypeId = null, ?string $status = null, ?bool $atThreshold = null, ?\DateTimeImmutable $occurredFrom = null, ?\DateTimeImmutable $occurredBefore = null, ?string $areaId = null, ?string $toolId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($violationTypeId !== null) {
+            $query['violationTypeId'] = $violationTypeId;
+        }
+        if ($status !== null) {
+            $query['status'] = $status;
+        }
+        if ($atThreshold !== null) {
+            $query['atThreshold'] = $atThreshold ? 'true' : 'false';
+        }
+        if ($occurredFrom !== null) {
+            $query['occurredFrom'] = Decode::moment($occurredFrom);
+        }
+        if ($occurredBefore !== null) {
+            $query['occurredBefore'] = Decode::moment($occurredBefore);
+        }
+        if ($areaId !== null) {
+            $query['areaId'] = $areaId;
+        }
+        if ($toolId !== null) {
+            $query['toolId'] = $toolId;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listViolations', '/api/v1/violations', $query, [],
+            static fn (Response $response): ViolationList => ViolationList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read a violation whole.
+     *
+     * `GET /api/v1/violations/{violationId}`, permission members.violation.view.
+     *
+     * @param  string  $violationId  The violation's id.
+     * @return PendingCall<Violation>
+     */
+    public function readViolation(string $violationId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readViolation', strtr('/api/v1/violations/{violationId}', ['{violationId}' => rawurlencode((string) $violationId)]), [], [],
+            static fn (Response $response): Violation => Violation::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read a file kept as evidence of a violation, as the file, from the Evidence card of the violation's page.
+     *
+     * `GET /api/v1/violations/{violationId}/files/{violationFileId}`, permission members.violation.view.
+     *
+     * @param  string  $violationId  The violation's id.
+     * @param  string  $violationFileId  The violation file's id.
+     * @return PendingCall<FileAnswer>
+     */
+    public function readViolationFile(string $violationId, string $violationFileId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readViolationFile', strtr('/api/v1/violations/{violationId}/files/{violationFileId}', ['{violationId}' => rawurlencode((string) $violationId), '{violationFileId}' => rawurlencode((string) $violationFileId)]), [], [],
+            static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
+    }
+
+    /**
+     * Read where a violation stands in the list of violations.
+     *
+     * `GET /api/v1/violations/{violationId}/neighbors`, permission members.violation.view.
+     *
+     * @param  string  $violationId  The violation's id.
+     * @param  string|null  $personId  Only the violations of this person.
+     * @param  string|null  $violationTypeId  Only the violations of this type.
+     * @param  string|null  $status  Only violations that stand one of these ways now, by their values with a comma between, as `counting,withdrawn`.
+     * @param  bool|null  $atThreshold  Only the violations of people whose points are at or over the suspension threshold now. A caller whose holding is limited to an area is given none by it, since a tally reads every violation of the person.
+     * @param  \DateTimeImmutable|null  $occurredFrom  Only violations that happened at or after this time.
+     * @param  \DateTimeImmutable|null  $occurredBefore  Only violations that happened before this time.
+     * @param  string|null  $areaId  Only the violations that name this area as where they happened.
+     * @param  string|null  $toolId  Only the violations that name this tool as where they happened.
+     * @return PendingCall<ListNeighbors>
+     */
+    public function readViolationNeighbors(string $violationId, ?string $personId = null, ?string $violationTypeId = null, ?string $status = null, ?bool $atThreshold = null, ?\DateTimeImmutable $occurredFrom = null, ?\DateTimeImmutable $occurredBefore = null, ?string $areaId = null, ?string $toolId = null): PendingCall
+    {
+        $query = [];
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($violationTypeId !== null) {
+            $query['violationTypeId'] = $violationTypeId;
+        }
+        if ($status !== null) {
+            $query['status'] = $status;
+        }
+        if ($atThreshold !== null) {
+            $query['atThreshold'] = $atThreshold ? 'true' : 'false';
+        }
+        if ($occurredFrom !== null) {
+            $query['occurredFrom'] = Decode::moment($occurredFrom);
+        }
+        if ($occurredBefore !== null) {
+            $query['occurredBefore'] = Decode::moment($occurredBefore);
+        }
+        if ($areaId !== null) {
+            $query['areaId'] = $areaId;
+        }
+        if ($toolId !== null) {
+            $query['toolId'] = $toolId;
+        }
+
+        return $this->waiting[] = new PendingCall('readViolationNeighbors', strtr('/api/v1/violations/{violationId}/neighbors', ['{violationId}' => rawurlencode((string) $violationId)]), $query, [],
+            static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * Read one household.
      *
      * `GET /api/v1/households/{householdId}`, permission members.membership.view.

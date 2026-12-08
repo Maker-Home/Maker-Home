@@ -140,6 +140,7 @@ final class PathCensus
         'addDisputeNote' => PartType::Note,
         'addItemPicture' => PartType::Picture,
         'addTaskNote' => PartType::Note,
+        'addViolationFile' => PartType::File,
         'addRecoveryCaseNote' => PartType::Note,
         'addTaxRate' => PartType::Fact,
         'clearHardwareLocation' => PartType::Fact,
@@ -152,6 +153,8 @@ final class PathCensus
         'removeEventPicture' => PartType::Picture,
         'removeItemPicture' => PartType::Picture,
         'removePersonPhoto' => PartType::Picture,
+        'removeViolationFile' => PartType::File,
+        'readViolationFile' => PartType::File,
         'setTaskAssignee' => PartType::Fact,
     ];
 }

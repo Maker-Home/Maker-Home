@@ -18,6 +18,7 @@ use App\ApiClient\TaskRefundNotMade;
 use App\ApiClient\TaskSourceRoll;
 use App\ApiClient\TaskSourceRollWrite;
 use App\ApiClient\TaskUnitToClear;
+use App\ApiClient\TaskViolationReview;
 
 /**
  * What each task list is called on a page (docs/design.md QUE-1, QUE-3): one table, which the admin's home
@@ -30,7 +31,7 @@ use App\ApiClient\TaskUnitToClear;
  * two days paid through where both are given, whose record at the source judges them, and what the
  * hourly write of the roll last did for them. A task of the listings to post names its event and what is
  * due at its place. A task of the members without access yet names the plan, the day the first term started
- * and the course not completed.
+ * and the course not completed. A task of Violations to review says the person's points and the threshold they reach.
  */
 final class TaskListWords
 {
@@ -57,6 +58,7 @@ final class TaskListWords
         'sourceOutOfStep' => ['Out of step with the source', 'Out of step with the source'],
         'listingsToPost' => ['Listing to post', 'Listings to post'],
         'feedback' => ['Feedback report', 'Feedback reports'],
+        'violationsToReview' => ['Violations to review', 'Violations to review'],
     ];
 
     /**
@@ -131,6 +133,19 @@ final class TaskListWords
             InstructorEarningStatus::Approved => ', approved, not paid',
             default => ', waiting for approval',
         };
+    }
+
+    /**
+     * What a task of Violations to review says first (docs/design.md VIO-5): the person's points and the
+     * threshold they reach. The newest violation's type and day stand after it on the page.
+     *
+     * @param  TaskViolationReview  $review  The task's facts.
+     */
+    public static function violationReview(TaskViolationReview $review): string
+    {
+        $threshold = ViolationWords::threshold($review->thresholdReached);
+
+        return ViolationWords::points($review->points).($threshold === null ? '' : ', '.lcfirst($threshold));
     }
 
     /**

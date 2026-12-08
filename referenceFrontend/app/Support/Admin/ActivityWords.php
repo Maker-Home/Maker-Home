@@ -47,6 +47,7 @@ final readonly class ActivityWords
         'change' => 'Changes',
         'certification' => 'Certifications',
         'registration' => 'Registrations',
+        'violation' => 'Violations',
     ];
 
     /** A message's channel in words, as the person's Messages card says it. */
@@ -122,6 +123,7 @@ final readonly class ActivityWords
             'change' => self::change($line),
             'certification' => self::certification($line->what, $facts),
             'registration' => self::registration($line->what, $facts),
+            'violation' => self::violation($line->what, $facts),
             default => null,
         };
 
@@ -163,6 +165,9 @@ final readonly class ActivityWords
         $certificationId = self::fact($facts, 'certificationId');
         if ($type === 'certification' && $certificationId !== null) {
             return ['route' => 'admin.certifications.show', 'parameters' => ['certificationId' => $certificationId], 'label' => 'View certification', 'operation' => 'readCertification', 'relationships' => []];
+        }
+        if ($type === 'violation') {
+            return ['route' => 'admin.violations.show', 'parameters' => ['violationId' => $line->recordId], 'label' => 'View violation', 'operation' => 'readViolation', 'relationships' => []];
         }
         $byPersonId = self::fact($facts, 'byPersonId');
         if ($type === 'change' && $byPersonId !== null && self::fact($facts, 'by') !== null) {
@@ -377,6 +382,23 @@ final readonly class ActivityWords
             'attended' => 'Checked in'.self::part(' at ', $event).'.',
             'completed' => 'Completed'.self::part(' ', $event).'.',
             'missed' => 'Missed'.self::part(' ', $event).'.',
+            default => null,
+        };
+    }
+
+    /**
+     * A violation's sentence (VIO-7): recorded or withdrawn, with its type.
+     *
+     * @param  string  $what  What happened.
+     * @param  array<string, string>  $facts  The line's facts.
+     */
+    private static function violation(string $what, array $facts): ?string
+    {
+        $type = self::fact($facts, 'violationType');
+
+        return match ($what) {
+            'recorded' => 'Violation recorded'.self::part(': ', $type).'.',
+            'withdrawn' => 'Violation withdrawn'.self::part(': ', $type).'.',
             default => null,
         };
     }

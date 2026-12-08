@@ -300,5 +300,10 @@ final class RefusalCodes
         'attachmentTooLarge' => 413,
         'attachmentRefused' => 422,
         'reportClosed' => 409,
+        // The violations part.
+        'violationWithdrawn' => 409,
+        'alreadyReviewed' => 409,
+        'violationNotCounting' => 409,
+        'violationFileLimitReached' => 422,
     ];
 }

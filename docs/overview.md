@@ -25,10 +25,10 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 330 of 380. Partly built: 14. Not started: 36.
+In the whole section, built: 333 of 383. Partly built: 14. Not started: 36.
 
 ### Members and plans
-Built: 30 of 33.
+Built: 33 of 36.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -52,6 +52,9 @@ Built: 30 of 33.
 | Standing worked out from dates, never set by hand | Launch | Useful | MEM-6 | ✓ |
 | A member moves up to a dearer plan or from monthly to yearly, and cancels, from the portal. A move down is an admin's | Launch | WA | MEM-7, MEM-9 | ✓ |
 | Suspend a person at once | Launch | Hand | MEM-10 | ✓ |
+| Violation types the hackerspace keeps: name, description, points, how long a violation counts, whether the person is told, and what usually follows | Launch | Asked | VIO-1 | ✓ |
+| An admin records a violation on a person: type, when, what happened, words for the person, what follows, where, links and pictures or files; the person is told where the type says so; a violation is withdrawn with a reason and stays on the record | Launch | Asked | VIO-2, VIO-6, VIO-8 | ✓ |
+| When a person's points reach a threshold, a task on the board's list recommends suspension or ending the membership; the board acts with the existing acts or records its decision; nothing is applied by itself | Launch | Asked | VIO-3 to VIO-5 | ✓ |
 | An admin assigns a membership: sponsored, without charge, or to be paid, which the person pays by invoice | Launch | Asked | MEM-11 | ✓ |
 | An admin ends a membership, paid or sponsored, at once or from a later last day, with a reason that only admins read. Ending moves no money: a refund is an act of its own | Launch | Useful | MEM-9, MEM-11 | ✓ |
 | Duplicate warning and merge | Launch | WA | MEM-14 | ✓ |

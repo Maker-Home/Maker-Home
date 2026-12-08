@@ -23,6 +23,7 @@ final class ApiTags
             ['name' => 'guardians', 'area' => 'members', 'title' => 'Guardians'],
             ['name' => 'identityChecks', 'area' => 'members', 'title' => 'ID checks'],
             ['name' => 'affiliations', 'area' => 'members', 'title' => 'Affiliations'],
+            ['name' => 'violations', 'area' => 'members', 'title' => 'Violations'],
             ['name' => 'memberships', 'area' => 'members', 'title' => 'Memberships'],
             ['name' => 'membershipPeople', 'area' => 'members', 'title' => 'People on a plan'],
             ['name' => 'membershipPlanChanges', 'area' => 'members', 'title' => 'Plan changes'],

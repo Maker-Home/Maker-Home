@@ -110,6 +110,11 @@ enum TaskListKey: string
     /** A report sent with the Feedback button, while it is new (ADM-19). */
     case Feedback = 'feedback';
 
+    // The violations part.
+
+    /** A person whose points from counting violations are at or over a threshold, until the board acts or the points fall (VIO-5). */
+    case ViolationsToReview = 'violationsToReview';
+
     /**
      * The private visibility classes of a person's fields that a task of the list tells of the person it is
      * about (SEC-10, R106): a caller who may not see all of them for that person is not given the item. A
@@ -156,6 +161,8 @@ enum TaskListKey: string
             self::ListingsToPost => [],
             // The feedback part.
             self::Feedback => [],
+            // The violations part.
+            self::ViolationsToReview => [VisibilityClass::Violations],
         };
     }
 
@@ -202,6 +209,8 @@ enum TaskListKey: string
             self::ListingsToPost => 'Events',
             // The feedback part.
             self::Feedback => 'System admin',
+            // The violations part.
+            self::ViolationsToReview => 'Board member',
         };
     }
 }

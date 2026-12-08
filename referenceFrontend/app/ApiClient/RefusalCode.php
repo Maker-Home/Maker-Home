@@ -260,4 +260,8 @@ enum RefusalCode: string
     case AttachmentTooLarge = 'attachmentTooLarge';
     case AttachmentRefused = 'attachmentRefused';
     case ReportClosed = 'reportClosed';
+    case ViolationWithdrawn = 'violationWithdrawn';
+    case AlreadyReviewed = 'alreadyReviewed';
+    case ViolationNotCounting = 'violationNotCounting';
+    case ViolationFileLimitReached = 'violationFileLimitReached';
 }

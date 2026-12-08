@@ -1087,6 +1087,20 @@ enum RefusalCode: string
     /** The feedback report is closed already (ADM-19). */
     case ReportClosed = 'reportClosed';
 
+    // The violations part.
+
+    /** The violation was withdrawn, and a withdrawn violation is not changed, reviewed or withdrawn again (VIO-8). */
+    case ViolationWithdrawn = 'violationWithdrawn';
+
+    /** The violation carries a review already, and one review is recorded on a violation (VIO-5). */
+    case AlreadyReviewed = 'alreadyReviewed';
+
+    /** The violation no longer counts, and a review is recorded only on one that counts (VIO-5). */
+    case ViolationNotCounting = 'violationNotCounting';
+
+    /** The violation has as many files as a violation may have. Remove one first (VIO-2). */
+    case ViolationFileLimitReached = 'violationFileLimitReached';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -1392,6 +1406,11 @@ enum RefusalCode: string
             self::AttachmentTooLarge => RefusalType::TooLarge,
             self::AttachmentRefused => RefusalType::Rule,
             self::ReportClosed => RefusalType::Conflict,
+            // The violations part.
+            self::ViolationWithdrawn,
+            self::AlreadyReviewed,
+            self::ViolationNotCounting => RefusalType::Conflict,
+            self::ViolationFileLimitReached => RefusalType::Rule,
         };
     }
 }
