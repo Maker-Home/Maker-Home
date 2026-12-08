@@ -293,6 +293,16 @@ members.signInSession.mine.view
 members.signInSession.view	
 members.signatureRequest.create	
 members.signatureRequest.view	
+members.violation.create	area
+members.violation.edit	area
+members.violation.mine.view	
+members.violation.review	
+members.violation.view	area
+members.violation.withdraw	
+members.violationType.create	
+members.violationType.delete	
+members.violationType.edit	
+members.violationType.view	
 members.websiteDirectory.view	
 members.websiteDirectoryListing.mine.edit	
 members.websiteDirectoryListing.mine.view	
