@@ -24,6 +24,9 @@ final readonly class AdminMenuEntry
     /** The group it stands in, which {@see in()} names; null for none named, which the menu draws under More. */
     public ?AdminMenuGroup $group;
 
+    /** The part of its page the entry opens at, which a menu writes after `#` in its address ({@see at()}); null for the top of the page. */
+    public ?string $fragment;
+
     /** Whether it is drawn disabled for the person the menu is drawn for, as {@see AdminMenu::sectionsFor()} decides. */
     public bool $disabled;
 
@@ -45,6 +48,7 @@ final readonly class AdminMenuEntry
     ) {
         $this->operations = array_values($operations);
         $this->group = null;
+        $this->fragment = null;
         $this->disabled = false;
     }
 
@@ -56,6 +60,17 @@ final readonly class AdminMenuEntry
     public function in(AdminMenuGroup $group): self
     {
         return clone ($this, ['group' => $group]);
+    }
+
+    /**
+     * The same entry opening its page at one part of it, as Personal access tokens opens Where you are
+     * signed in at the card of the person's tokens.
+     *
+     * @param  string  $fragment  The id of the element of the page it opens at.
+     */
+    public function at(string $fragment): self
+    {
+        return clone ($this, ['fragment' => $fragment]);
     }
 
     /**

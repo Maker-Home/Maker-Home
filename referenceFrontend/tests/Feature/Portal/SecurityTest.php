@@ -234,7 +234,7 @@ final class SecurityTest extends PortalTestCase
 
         self::assertPortalPage($page);
         $page->assertSee('data-testid="confirmDialog"', false)->assertSee(A::REAUTHENTICATION_ACTION)->assertSee('action="/portal/security/personalTokens"', false)
-            ->assertDontSee('data-testid="adminNavigation"', false)->assertDontSee(route('admin.home'), false);
+            ->assertDontSee('data-testid="adminNavigation"', false)->assertDontSee('href="'.route('admin.home').'"', false);
         $this->assertSame(1, preg_match('/name="'.Reauthentications::STATE_FIELD.'" value="([A-Za-z0-9_-]+)"/', (string) $page->getContent(), $found));
         $answer = [Reauthentications::STATE_FIELD => $found[1] ?? '', Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'];
         $this->post('/portal/security/personalTokens', $answer)->assertStatus(201)->assertSee('theSecretTokenShownOnce');

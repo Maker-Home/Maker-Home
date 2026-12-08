@@ -35,7 +35,7 @@ final class AdminHooksServiceProvider extends ServiceProvider
     {
         $this->app->scoped(PluginChoices::class);
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Webhooks', 'admin.webhooks', 50, 'listWebhookSubscriptions'))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Webhooks', 'admin.webhooks', 40, 'listWebhookSubscriptions'))->in(AdminMenuGroup::Developer));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(WebhookSubscriptionList::declaration());

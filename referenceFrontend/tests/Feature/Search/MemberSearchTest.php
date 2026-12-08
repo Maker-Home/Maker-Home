@@ -50,7 +50,8 @@ final class MemberSearchTest extends PortalTestCase
         $page->assertSee('<mark>Open</mark> night', false);
         $page->assertSee('<div class="list-group-item mh-search__line" data-mh-combobox-line data-testid="searchResult" >', false)->assertDontSee(A::id('rules'));
         $page->assertSee('href="http://localhost/portal/search/events?search=open" data-mh-combobox-option data-testid="searchSeeAll"', false)->assertSee('See all events');
-        $page->assertDontSee('/admin/', false)->assertDontSee('?from=', false);
+        $this->assertStringNotContainsString('/admin/', self::outsideDeveloperGroup($page));
+        $page->assertDontSee('?from=', false);
     }
 
     public function test_a_members_results_hold_no_line_to_a_directory(): void
@@ -74,7 +75,7 @@ final class MemberSearchTest extends PortalTestCase
         $page->assertOk();
         $page->assertSee('Search is not set up yet.');
         $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line" href="http://localhost/portal/profile" data-mh-combobox-option data-testid="goToLine">', false);
-        $page->assertDontSee('href="http://localhost/admin', false);
+        $this->assertStringNotContainsString('href="http://localhost/admin', self::outsideDeveloperGroup($page));
     }
 
     public function test_see_all_of_the_documents_is_at_the_documents_address_and_the_old_one_leads_there(): void

@@ -15,7 +15,7 @@
     The switch between the member's pages and the admin pages is drawn only for a person the API says has
     anything in the admin area: the read of who is calling, `readCurrentToken`, holds a permission a role
     gives, beyond what the person's standing gives (App\Services\Admin\CurrentPerson, asked once a page
-    and kept nowhere). A member with no role never sees it, nor any word of the admin pages. It stands in the header on a wide screen and first
+    and kept nowhere). A member with no role never sees it, nor any admin page but API documentation in the account menu's Developer group (docs/design.md section 5.4). It stands in the header on a wide screen and first
     in the menu's sheet on a phone. The account menu names the person, and shows their picture where they
     have one, as that same read answers them, and
     says "Signed in" where that read is refused, so the frame asks the API about the caller once (R580).

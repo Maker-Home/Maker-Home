@@ -34,7 +34,7 @@ final class AdminKeysServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('API keys', 'admin.keys.index', 20, 'listIntegrationKeys'))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('API keys', 'admin.keys.index', 20, 'listIntegrationKeys'))->in(AdminMenuGroup::Developer));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(IntegrationKeyList::declaration());

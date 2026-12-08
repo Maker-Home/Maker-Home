@@ -23,6 +23,7 @@ enum AdminMenuGroup: string
     case ReportsAndRecords = 'reportsAndRecords';
     case SetUp = 'setUp';
     case System = 'system';
+    case Developer = 'developer';
     case More = 'more';
 
     /**
@@ -41,6 +42,7 @@ enum AdminMenuGroup: string
             self::ReportsAndRecords => 'Reports',
             self::SetUp => 'Ops Settings',
             self::System => 'Sys Settings',
+            self::Developer => 'Developer',
             self::More => 'More',
         };
     }
@@ -56,6 +58,15 @@ enum AdminMenuGroup: string
         }
 
         return $order;
+    }
+
+    /**
+     * Whether the group is drawn as a secondary part of the menu: grey, at its foot, set apart by a rule
+     * (docs/design.md ADM-20). Developer is, as what a person writing against the API reads.
+     */
+    public function isSecondary(): bool
+    {
+        return $this === self::Developer;
     }
 
     /**

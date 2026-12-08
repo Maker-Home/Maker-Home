@@ -358,9 +358,9 @@ final class HomeTest extends PortalTestCase
         $response = $this->get('/portal');
 
         self::assertPortalPage($response);
-        $html = (string) $response->getContent();
+        $html = self::outsideDeveloperGroup($response);
         $this->assertStringNotContainsString('data-testid="areaSwitch', $html);
-        $this->assertStringNotContainsString('/admin', $html);
+        $this->assertStringNotContainsString('/admin', $html, 'Past the account menu\'s API documentation, no admin page is named.');
         $this->assertStringNotContainsString('Admin', $html);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/tokens/current'), 'Who is calling, with the keys the switch is drawn by, is asked for once a page.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/permissions'));

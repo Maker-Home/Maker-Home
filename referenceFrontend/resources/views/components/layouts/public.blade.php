@@ -4,7 +4,7 @@
     events, the classes by course, which for a person signed in is their own Classes page, joining, and
     donating), and on the right the way in for a visitor or,
     for a person signed in, the account menu with their home, Preferences, their sign-in and security
-    (SEC-2, POR-16) and the way out. On a phone the menu button opens the pages as a sheet under the header, with script
+    (SEC-2, POR-16), the Developer group and the way out. On a phone the menu button opens the pages as a sheet under the header, with script
     off too.
 
     It reads nothing from the API but the organization's name, which the page shell reads where a page

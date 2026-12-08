@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\ApiClient\PermissionKey;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Support\Admin\ApiDocumentationPage;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -13,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  * The admin's API documentation page (docs/design.md API-9, SEC-18, SEC-19): the committed viewer, its
  * reporting turned off, drawing the contract it reads from the frontend's own address, under a policy
  * that differs from every other page's by the inline styles alone; the contract passed on as the
- * server answers it; the entry offered to everyone signed in; and both addresses closed to a browser
+ * server answers it; the entry offered to everyone signed in (its place is DeveloperMenuTest's); and both addresses closed to a browser
  * nobody is signed in through.
  */
 final class ApiDocumentationScreenTest extends AdminScreenTestCase
@@ -40,16 +39,6 @@ final class ApiDocumentationScreenTest extends AdminScreenTestCase
         }
         $page->assertSeeInOrder(['<noscript>', 'This page needs JavaScript.', 'href="/admin/apiDocumentation/openapi.json"', 'Download the OpenAPI file', '</noscript>'], false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/specification'), 'The viewer reads the contract in the browser, not as the page opens.');
-    }
-
-    public function test_the_entry_stands_in_connections_after_the_api_keys(): void
-    {
-        $this->signInHolding(array_map(static fn (PermissionKey $key): string => $key->value, PermissionKey::cases()));
-
-        $page = $this->get('/admin/apiDocumentation');
-
-        self::assertMenuEntryIn($page, 'API documentation', 'Sys Settings');
-        $page->assertSeeInOrder(['<span class="nav-link-title">API keys</span>', '<span class="nav-link-title">API documentation</span>'], false);
     }
 
     public function test_the_page_alone_allows_inline_styles_and_nothing_else_beyond_the_strict_policy(): void

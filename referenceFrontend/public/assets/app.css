@@ -385,9 +385,11 @@ dialog.mh-confirm::backdrop {
 
 /* A part an answer opens for the person to look at (data-mh-reveal, public/assets/parts.js) is scrolled
    to with its top below the fixed header, by the page's usual gap, and so is a strip of tabs that a tab's
-   redraw brings back into view; a page with no such header is left as it is. */
+   redraw brings back into view, and the part an address's fragment opens at, as the menu's Personal access
+   tokens; a page with no such header is left as it is. */
 :root:has(.mh-header) [data-mh-reveal],
-:root:has(.mh-header) #tabStrip {
+:root:has(.mh-header) #tabStrip,
+:root:has(.mh-header) :target {
     scroll-margin-top: calc(var(--mh-header) + 1rem);
 }
 
@@ -648,6 +650,22 @@ body:has(.mh-menu:target) .mh-menu-button--close {
 
 .mh-menu__group[open] > summary .icon {
     transform: rotate(180deg);
+}
+
+/* A secondary group, the admin menu's Developer: set apart at the menu's foot by a rule, its entries grey,
+   the page shown keeping the usual mark, and an entry the person lacks the permission for paler still. */
+.mh-menu__group--secondary {
+    margin-top: 0.75rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--mh-line);
+}
+
+.mh-menu .mh-menu__group--secondary .nav-link:not([aria-current="page"]) {
+    color: var(--mh-muted);
+}
+
+.mh-menu .mh-menu__group--secondary .nav-link.disabled {
+    color: color-mix(in oklab, var(--mh-muted) 60%, var(--tblr-bg-surface));
 }
 
 .mh-menu__list {
@@ -1120,6 +1138,29 @@ details[open] > .btn.mh-account__toggle {
     background: var(--mh-tint);
     color: var(--tblr-primary);
     font-weight: 600;
+}
+
+/* The account menu's Developer group: a disclosure past a rule, closed until pressed, headed as the side
+   menu's groups are, its entries grey as the admin menu's Developer group. */
+.mh-account__group {
+    margin-top: 0.35rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--mh-line);
+}
+
+.mh-account__group > summary {
+    color: var(--mh-muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.mh-account__group .mh-menu__list {
+    padding-left: 0;
+}
+
+.mh-account__group .nav-link:not([aria-current="page"]) {
+    color: var(--mh-muted);
 }
 
 .mh-account__out {

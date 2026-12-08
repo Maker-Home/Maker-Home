@@ -51,7 +51,7 @@ final readonly class GoToEntries
     {
         $lines = match ($area) {
             SearchArea::Admin => array_map(
-                fn (AdminMenuEntry $entry): GoToLine => new GoToLine($entry->label, $this->urls->route($entry->routeName), $entry->shownIn()->label()),
+                fn (AdminMenuEntry $entry): GoToLine => new GoToLine($entry->label, $this->urls->route($entry->routeName).($entry->fragment !== null ? '#'.$entry->fragment : ''), $entry->shownIn()->label()),
                 $this->adminMenu->entriesFor($this->caller->allows(...)),
             ),
             SearchArea::Member => array_map(

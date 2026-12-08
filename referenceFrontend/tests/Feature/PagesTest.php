@@ -316,14 +316,14 @@ final class PagesTest extends TestCase
     public function test_the_admin_menu_shows_what_service_providers_added_in_their_order(): void
     {
         $this->app->afterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add(new AdminMenuEntry('Components', 'kit.components', 50));
+            $menu->add(new AdminMenuEntry('Sample form', 'kit.modal', 50));
         });
         $this->signIn();
 
         $html = (string) $this->get('/admin')->getContent();
 
-        $this->assertMatchesRegularExpression('#<span class="nav-link-title">Home</span>.*<span class="nav-link-title">Components</span>#s', $html);
-        $this->assertStringContainsString('href="http://localhost/components"', $html);
+        $this->assertMatchesRegularExpression('#<span class="nav-link-title">Home</span>.*<span class="nav-link-title">Sample form</span>#s', $html);
+        $this->assertStringContainsString('href="http://localhost/components/modal"', $html);
     }
 
     public function test_the_component_page_shows_each_component_in_each_face(): void

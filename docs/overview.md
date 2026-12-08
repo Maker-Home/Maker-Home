@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 328 of 378. Partly built: 14. Not started: 36.
+In the whole section, built: 329 of 379. Partly built: 14. Not started: 36.
 
 ### Members and plans
 Built: 30 of 33.
@@ -383,7 +383,7 @@ Built: 8 of 9.
 | Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 | |
 
 ### Admin screens, task lists and reports
-Built: 29 of 29.
+Built: 30 of 30.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -391,6 +391,7 @@ Built: 29 of 29.
 | A list has one bar. It shows its most used filters from the start, not set, and nothing set in it, a filter, the search or the order, is sent until its one Apply. The Views menu holds the built-in views, then a person's own and the shared views, with Share or Unshare and Delete on a row of the person's own, and Save view and Save as new view at its foot. Whoever may open a list keeps views of it: their own to change, and other people's shared ones to read. Stepping from one record to the next keeps the view and the filters, and Back, Previous and Next stand together as the one way back | Launch | Asked | ADM-1, REP-3 | ✓ |
 | Every list pages forward and back, and says how many records it holds, beside its paging links, also when they fit on one page. A count stops at 10,000 and then says "10,000+" | Launch | Asked | ADM-1, API-5 | ✓ |
 | One search box across the system: it finds people, events, certifications, courses, invoices, pages and the rest, with the results under a heading for each type. A name finds the person, and an invoice or a payment is found by an identifier alone | Launch | Asked | ADM-13, ADM-14 | ✓ |
+| A Developer section, last and grey in the admin's menu: API documentation, API keys, Apps, Webhooks, the person's own personal access tokens, and the component page on a development site. The account menu holds the same section closed until pressed, with only API documentation, the personal access tokens and the component page | Launch | Asked | ADM-20 | ✓ |
 | A Search page for admins: whether search is working, how many records of each type there are and how many its copy holds, and a rebuild of the copy | Launch | Useful | ADM-15 | ✓ |
 | A System status page for admins: which database changes are applied, and when, and which wait, each slow step that runs afterwards with its state, its error and when it last ran, and whether the database is up to date with the code. A step that failed is scheduled again from the page. Applying a change stays a command on the server | Launch | Asked | ADM-17 | ✓ |
 | The person page: one page under one head, with an At a glance column of the person's photo, contact, summary, ID check, affiliations, roles and household beside tabs Overview, Billing, Access, Events, Messages, Details, Account and Activity, everything on it when it opens. The person's details are open on it and saved by its Save. Every other card is changed by a form opened from its head. New person is one column of headed groups, each field as wide as what goes in it, and Create opens the person's page, whose Overview leads with a Getting started card while a membership, the agreements, a sign-in or the orientation is still to do | Launch | WA | ADM-2 | ✓ |

@@ -265,6 +265,17 @@ abstract class PortalTestCase extends AdminScreenTestCase
     }
 
     /**
+     * A page as drawn, less the account menu's Developer group, whose API documentation is the one admin
+     * page offered to everyone signed in (docs/design.md section 5.4, API-9).
+     *
+     * @param  TestResponse<Response>  $response  The page.
+     */
+    protected static function outsideDeveloperGroup(TestResponse $response): string
+    {
+        return (string) preg_replace('#<details\b[^>]*data-testid="accountDeveloper"[^>]*>.*?</details>#s', '', (string) $response->getContent());
+    }
+
+    /**
      * The account menu of a page, as drawn: the person's name, their own entries, the way to their sign-in
      * and security, and the sign-out form.
      *
@@ -272,7 +283,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
      */
     protected static function accountMenuOf(TestResponse $response): string
     {
-        if (preg_match('#<details\b[^>]*data-testid="accountMenu"[^>]*>.*?</details>#s', (string) $response->getContent(), $menu) !== 1) {
+        if (preg_match('#<details\b[^>]*data-testid="accountMenu"[^>]*>.*?data-mh-sign-out.*?</form>#s', (string) $response->getContent(), $menu) !== 1) {
             self::fail('The page draws no account menu.');
         }
 

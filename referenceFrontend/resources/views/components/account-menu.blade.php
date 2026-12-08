@@ -18,10 +18,20 @@
     when the modal closes. Sign-in and security is
     always there, as the one way to those pages, and signing out is the form with the forgery token, marked so
     what the portal keeps on the device is forgotten (assets/signOut.js). The offline page draws no
-    account menu. `testid` is the menu's test id, another only for a sample on the component page.
+    account menu.
+
+    Past Sign-in and security stands the Developer group, the kit's group of a menu (<x-menu.group>, a
+    <details> element), closed until it is pressed: drawn open, so it is open with script off, and closed as the page loads (assets/menu.js,
+    data-mh-closes-on-load), never opened on its own. It holds the admin menu's Developer entries that name
+    no operation, from the one definition of the group (App\Support\Admin\AdminMenu::entriesForEveryoneIn()):
+    API documentation, Personal access tokens, and Components where the site serves that page. So it asks the
+    API nothing, and API keys, Apps and Webhooks, which a permission offers, are the admin menu's alone
+    (docs/design.md section 5.4). `testid` is the menu's test id, another only for a sample on the component page.
 --}}
 @props(['name' => null, 'email' => null, 'photo' => null, 'open' => false, 'testid' => 'accountMenu'])
+@inject('developerMenu', 'App\Support\Admin\AdminMenu')
 @php
+    $developer = $developerMenu->entriesForEveryoneIn(\App\Support\Admin\AdminMenuGroup::Developer);
     $initials = \App\Support\Kit\AccountMark::initials($name);
     $shownName = $name !== null && trim($name) !== '' ? $name : null;
 @endphp
@@ -55,6 +65,13 @@
             <a class="nav-link" href="{{ route('portal.preferences') }}" data-mh-modal data-mh-target="devBar" data-testid="preferencesEntry"><span class="nav-link-title">Preferences</span></a>
             <a class="nav-link" href="{{ route('signIn.security') }}" data-testid="signInAndSecurity"><span class="nav-link-title">Sign-in and security</span></a>
         </div>
+        @if ($developer !== [])
+            <x-menu.group label="Developer" :open="true" class="mh-account__group" data-mh-closes-on-load data-testid="accountDeveloper">
+                @foreach ($developer as $entry)
+                    <x-menu.entry :href="route($entry->routeName).($entry->fragment !== null ? '#'.$entry->fragment : '')" :label="$entry->label" :current="request()->routeIs($entry->routeName)" />
+                @endforeach
+            </x-menu.group>
+        @endif
         <form method="post" action="{{ route('signOut') }}" class="mh-account__out" data-mh-sign-out>
             @csrf
             <x-button icon="logout" class="w-100">Sign out</x-button>

@@ -69,6 +69,22 @@ final class AdminMenu
     }
 
     /**
+     * The entries of one group that name no operation, in the order the menu shows them: the ones offered
+     * to everyone signed in. It asks nobody anything, so a page that reads nothing from the API draws them,
+     * as the account menu draws the Developer group's (docs/design.md section 5.4).
+     *
+     * @param  AdminMenuGroup  $group  The group.
+     * @return list<AdminMenuEntry>
+     */
+    public function entriesForEveryoneIn(AdminMenuGroup $group): array
+    {
+        return array_values(array_filter(
+            $this->entries(),
+            static fn (AdminMenuEntry $entry): bool => $entry->shownIn() === $group && $entry->operations === [],
+        ));
+    }
+
+    /**
      * The menu as a person is shown it: every entry, an entry whose operations the person may call none of
      * drawn disabled ({@see AdminMenuEntry::disabledFor()}) and an entry that names none never; the ones
      * that stand alone first, then each group in its order with its entries by position. A group of one

@@ -8,7 +8,8 @@
 // time, wherever the menu stands. Below the kit's small breakpoint a dropdown button's list is a sheet from the foot of
 // the screen, which the stylesheet draws: this adds Cancel at its foot while it is open, and closes it on a
 // press on its backdrop, which is the <details> element itself, on a press on one of its lines, and when
-// the screen turns past the breakpoint. It loads nothing and keeps nothing.
+// the screen turns past the breakpoint. A disclosure marked data-mh-closes-on-load, drawn open for script
+// off, it closes as the page loads. It loads nothing and keeps nothing.
 'use strict';
 
 (() => {
@@ -147,7 +148,7 @@
     document.addEventListener('toggle', (event) => {
         const toggled = event.target;
         if (toggled instanceof HTMLDetailsElement && toggled.open && toggled.classList.contains('mh-menu__group')) {
-            const menu = toggled.closest('.mh-menu');
+            const menu = toggled.closest('.mh-menu, .mh-account');
             for (const group of (menu ?? document).querySelectorAll('details.mh-menu__group[open]')) {
                 if (group !== toggled && group instanceof HTMLDetailsElement) {
                     group.open = false;
@@ -172,6 +173,14 @@
             fit(toggled);
         }
     }, true);
+
+    // A disclosure drawn open, so that it is open with script off, is closed as the page loads: the account
+    // menu's Developer group, which opens only on a press.
+    for (const disclosure of document.querySelectorAll('details[data-mh-closes-on-load]')) {
+        if (disclosure instanceof HTMLDetailsElement) {
+            disclosure.open = false;
+        }
+    }
 
     PHONE.addEventListener('change', () => {
         for (const list of document.querySelectorAll(`${SHEET}[open]`)) {

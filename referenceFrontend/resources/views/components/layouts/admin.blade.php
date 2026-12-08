@@ -10,7 +10,8 @@
     its entry in its own service provider and never edits this file to add itself. Every entry is drawn:
     one whose permissions the person holds none of is disabled, with no link, says in the kit's one
     sentence that they do not have permission for it, and is never marked as the page shown. Each group is a
-    <details> element, open when it holds the page shown, so the menu works with script off. The switch is drawn only where
+    <details> element, open when it holds the page shown, so the menu works with script off; the Developer
+    group is drawn as a secondary one, grey and set apart at the foot (docs/design.md ADM-20). The switch is drawn only where
     $showsSwitch says the API gives the person a permission a role gives, so a member with no role, who
     holds only what their standing gives, never sees it; the
     account menu shows $accountName, $accountAddress and the picture $accountPhoto names as the read of who is calling answers them. All five come from
@@ -49,12 +50,12 @@
             @foreach ($adminMenu as $section)
                 @if ($section->group === null)
                     @foreach ($section->entries as $entry)
-                        <x-menu.entry :href="route($entry->routeName)" :label="$entry->label" :current="request()->routeIs($entry->routeName)" :no-permission="$entry->disabled" />
+                        <x-menu.entry :href="route($entry->routeName).($entry->fragment !== null ? '#'.$entry->fragment : '')" :label="$entry->label" :current="request()->routeIs($entry->routeName)" :no-permission="$entry->disabled" />
                     @endforeach
                 @else
-                    <x-menu.group :label="(string) $section->group->label()" :open="$section->open" data-testid="menuGroup-{{ $section->group->value }}">
+                    <x-menu.group :label="(string) $section->group->label()" :open="$section->open" :secondary="$section->group->isSecondary()" data-testid="menuGroup-{{ $section->group->value }}">
                         @foreach ($section->entries as $entry)
-                            <x-menu.entry :href="route($entry->routeName)" :label="$entry->label" :current="request()->routeIs($entry->routeName)" :no-permission="$entry->disabled" />
+                            <x-menu.entry :href="route($entry->routeName).($entry->fragment !== null ? '#'.$entry->fragment : '')" :label="$entry->label" :current="request()->routeIs($entry->routeName)" :no-permission="$entry->disabled" />
                         @endforeach
                     </x-menu.group>
                 @endif

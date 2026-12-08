@@ -165,7 +165,7 @@ final class LayoutTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/roles');
 
-        $account = self::between((string) $page->getContent(), 'data-testid="accountMenu"', '</details>');
+        $account = self::between((string) $page->getContent(), 'data-testid="accountMenu"', '</form>');
         $this->assertStringContainsString(self::ACCOUNT_NAME, $account);
         $this->assertStringContainsString(self::ACCOUNT_ADDRESS, $account);
         $this->assertMatchesRegularExpression('/<a class="nav-link" href="http:\/\/localhost\/portal\/profile"\s*><span class="nav-link-title">Profile<\/span><\/a>/', $account);
