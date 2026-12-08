@@ -35,7 +35,7 @@ use Illuminate\Http\Request;
  * so that a client tells a placeholder from a name; the headline of its public home and the line under
  * it, which no view of a frontend holds; the reasons to join, which a person who is not signed in reads
  * beside the sign-in (POR-18); what it says of teaching there, which a member who teaches nothing reads at
- * the top of the Teaching page (POR-12, EVT-41); and the security contact, which the frontend publishes on its
+ * the top of the Teaching page (POR-12, EVT-41); its postal address, which an invoice shows under its name (PAY-13); and the security contact, which the frontend publishes on its
  * own host as the server does on the back end's; and the age groups, which a form that adds a person to a plan
  * offers (AGE-2, MEM-2); and the way an event's waiting list follows where it states none, which a form
  * that makes an event offers chosen (EVT-31); and the address of the public calendar feed, as a browser reaches
@@ -84,6 +84,7 @@ final readonly class ReadOrganization
         $details = OrganizationDetail::cases();
         $reasons = $this->settings->text(SystemSettings::ORGANIZATION_REASONS_TO_JOIN);
         $aboutTeaching = $this->settings->text(SystemSettings::ORGANIZATION_ABOUT_TEACHING);
+        $address = trim($this->settings->text(SystemSettings::ORGANIZATION_POSTAL_ADDRESS));
         $logo = $this->logos->now();
         $stored = $this->store->storedOf(array_map(static fn (OrganizationDetail $detail): string => $detail->setting(), $details));
 
@@ -96,6 +97,7 @@ final readonly class ReadOrganization
             $this->settings->text(SystemSettings::ORGANIZATION_INTRODUCTION),
             $reasons === '' ? null : $reasons,
             $aboutTeaching === '' ? null : $aboutTeaching,
+            $address === '' ? [] : array_map(trim(...), explode("\n", $address)),
             array_values(array_filter($details, static fn (OrganizationDetail $detail): bool => ! in_array($detail->setting(), $stored, true))),
             array_map(static fn (AgeBand $band): int => $band->from, $this->ages->bands()),
             $this->waitlistModes->default(),

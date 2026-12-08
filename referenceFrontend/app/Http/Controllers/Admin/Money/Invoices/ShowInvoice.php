@@ -20,10 +20,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/invoices/{invoiceId}`: one invoice (docs/design.md PAY-5, PAY-19, ADM-1, W-15, readInvoice):
- * who pays it, and, under its head, who it was raised for where it passed to a new payer, where it came from and why, each line with its taxes, what voids and amounts waived took
- * off it, what was paid of it and given back, and what is still owed; the payments that paid it, each
- * leading to its page; and what it comes to. A holder of each permission is offered: Record a payment
+ * `GET /admin/invoices/{invoiceId}`: one invoice (docs/design.md PAY-5, PAY-13, PAY-19, ADM-1, W-15, readInvoice),
+ * laid out as a traditional invoice (<x-invoice-document>), which prints as one: who issued it, who it is billed
+ * to, the balance due, each line with how its price was reached and what voids and amounts waived took off it,
+ * the totals with each tax, the payments that paid it, each leading to its page; and beside it who pays it,
+ * who it was raised for where it passed to a new payer, where it came from and why, and its corrections. A
+ * holder of each permission is offered: Record a payment
  * made outside ({@see ShowRecordPayment}), Adjust on each line ({@see ShowAdjustInvoice}), and Charge the
  * saved card, an "are you sure" box that names the amount and the person ({@see ChargeInvoice}).
  *
@@ -41,13 +43,13 @@ final readonly class ShowInvoice
     public const string CHARGE_FORM = 'charge';
 
     /** The parts a modal opened from the head redraws once it is saved (public/assets/parts.js): every part, the head first. */
-    public const string HEAD = 'invoiceHead invoiceActs invoiceFacts invoiceGlance invoiceGlanceSummary';
+    public const string HEAD = 'invoiceHead invoiceActs invoiceFacts invoiceGlance invoiceGlanceSummary invoiceGlanceCorrections';
 
     /** The parts the charge of the saved card redraws: every part, the notices under the head first, where its refusal stands when its box is no longer drawn. */
-    public const string CHARGE = 'invoiceActs invoiceHead invoiceFacts invoiceGlance invoiceGlanceSummary';
+    public const string CHARGE = 'invoiceActs invoiceHead invoiceFacts invoiceGlance invoiceGlanceSummary invoiceGlanceCorrections';
 
     /** The parts a line's Adjust redraws once it is saved: every part, the lines' first. */
-    public const string FACTS = 'invoiceFacts invoiceHead invoiceActs invoiceGlance invoiceGlanceSummary';
+    public const string FACTS = 'invoiceFacts invoiceHead invoiceActs invoiceGlance invoiceGlanceSummary invoiceGlanceCorrections';
 
     /** What Back says where the page leads back to the list. */
     public const string BACK_TO = 'Invoices';

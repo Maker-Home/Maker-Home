@@ -2,7 +2,7 @@
     The form that corrects one line (App\Http\Controllers\Admin\Money\Invoices\ShowAdjustInvoice, PAY-5,
     W-15 step 3): $invoice and $line as read. It asks whether the amount is waived, which forgives what is
     owed and leaves the payer what the line was for, or voided, which takes it back and gives back as
-    credit what was paid beyond what the line then stands at; how much, tax included; and why. It is a
+    credit what was paid beyond what the line then stands at; how much, tax included; and why, which the payer sees on the invoice. It is a
     form's own page (<x-modal-page>), carrying $idempotencyKey and the invoice's currency.
 --}}
 @use('App\Http\Controllers\Admin\Money\Invoices\ShowAdjustInvoice')
@@ -24,6 +24,6 @@
         <x-choices class="mb-3" name="type" label="What happens to the amount" required stacked :hide-label="false" :value="$chosen" :error="$faults->fieldFor($form, 'type')"
                    :choices="['waive' => 'Waive it: it is forgiven, and the payer keeps what the line was for', 'void' => 'Void it: it should never have been charged, and what was paid of it comes back as credit']" />
         <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount, in '.$line->total->currency" width="short" value="" required hint="Tax included. A waived amount is at most what is still owed." autocomplete="off" />
-        <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required />
+        <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required hint="The payer sees this on the invoice." />
     </x-modal-page>
 </x-layouts.admin>

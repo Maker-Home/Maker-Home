@@ -1,0 +1,487 @@
+/*
+ * The invoice document (resources/views/components/invoice-document.blade.php, docs/design.md PAY-13), on
+ * the admin's invoice page and the member's, and no other page: the document on screen, in the person's
+ * theme, and the printed sheet. On paper the document alone is printed, black on white, on Letter with
+ * 0.75in margins: the header, the menus, the page's head, the aside, the notices above the document, the
+ * buttons and the column of a line's actions are not. A line's row, the totals and the payments are kept
+ * whole on one sheet.
+ */
+
+.mh-invoice {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    padding: 2.25rem 2.5rem 1.75rem;
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius);
+    background: var(--tblr-bg-surface);
+    color: var(--tblr-body-color);
+}
+
+.mh-invoice p,
+.mh-invoice dl,
+.mh-invoice dd {
+    margin: 0;
+}
+
+.mh-invoice__top,
+.mh-invoice__middle {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 2rem;
+}
+
+.mh-invoice__issuer {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.875rem;
+}
+
+.mh-invoice__mark {
+    width: 2.75rem;
+    height: 2.75rem;
+}
+
+.mh-invoice__logo {
+    width: auto;
+    max-width: 10rem;
+    height: 2.75rem;
+    object-fit: contain;
+}
+
+.mh-invoice__name {
+    font-family: "Manrope", var(--tblr-font-sans-serif);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.mh-invoice__address {
+    margin: 0.25rem 0 0;
+    color: var(--mh-muted);
+    font-style: normal;
+    line-height: 1.4;
+}
+
+.mh-invoice__heading {
+    text-align: right;
+}
+
+.mh-invoice__heading .mh-card__title {
+    font-size: 1.625rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.mh-invoice__reference {
+    margin-top: 0.25rem !important;
+    font-size: 0.9375rem;
+}
+
+.mh-invoice__dates {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: end;
+    gap: 0.25rem 0.875rem;
+    margin-top: 0.75rem !important;
+}
+
+.mh-invoice__dates dt {
+    color: var(--mh-muted);
+    font-weight: 400;
+}
+
+.mh-invoice__dates dd {
+    font-weight: 600;
+    text-align: right;
+}
+
+.mh-invoice__stamp {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.875rem;
+    margin-top: 0.75rem !important;
+    padding: 0 0.75rem;
+    border: 2px solid currentColor;
+    border-radius: 0.375rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.mh-invoice__stamp--neutral {
+    color: var(--tblr-body-color);
+}
+
+.mh-invoice__stamp--success {
+    color: var(--tblr-success);
+}
+
+.mh-invoice__stamp--warning {
+    color: var(--tblr-warning);
+}
+
+.mh-invoice__stamp--danger {
+    color: var(--tblr-danger);
+}
+
+.mh-invoice__label {
+    margin-bottom: 0.375rem !important;
+    color: var(--mh-muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.mh-invoice__bill-to {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.mh-invoice__balance {
+    text-align: right;
+}
+
+.mh-invoice__balance-figure {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.mh-invoice__due-line {
+    margin-top: 0.25rem !important;
+    color: var(--mh-muted);
+}
+
+.mh-invoice__due-line--danger {
+    color: var(--tblr-danger);
+}
+
+.mh-invoice table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.mh-invoice th {
+    padding: 0 0 0.5rem;
+    border-bottom: 1px solid var(--mh-line);
+    color: var(--mh-muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-align: left;
+    text-transform: uppercase;
+}
+
+.mh-invoice td {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--mh-line);
+    vertical-align: top;
+}
+
+.mh-invoice .mh-invoice__payments td {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+.mh-invoice th + th,
+.mh-invoice td + td {
+    padding-left: 1rem;
+}
+
+.mh-invoice .mh-invoice__figure {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.mh-invoice .mh-invoice__act {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.mh-invoice__detail {
+    display: block;
+    margin-top: 0.125rem;
+    color: var(--mh-muted);
+    font-size: 0.8125rem;
+}
+
+.mh-invoice__totals {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.mh-invoice__totals dl {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.5rem 0;
+    min-width: 20rem;
+}
+
+.mh-invoice__totals dt {
+    color: var(--mh-muted);
+    font-weight: 400;
+}
+
+.mh-invoice__totals dd {
+    padding-left: 2rem;
+    text-align: right;
+}
+
+.mh-invoice__totals .mh-invoice__total {
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--mh-line);
+    color: var(--tblr-body-color);
+    font-weight: 600;
+}
+
+.mh-invoice__totals .mh-invoice__closing {
+    padding-top: 0.625rem;
+    border-top: 2px solid var(--tblr-body-color);
+    color: var(--tblr-body-color);
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.mh-invoice__foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--mh-line);
+    color: var(--mh-muted);
+    font-size: 0.75rem;
+}
+
+/* On a phone the document stacks: the issuer over the invoice's block, the stamp beside the word, the
+ * balance in a box of the whole width, each line keeping its amount beside its words with its period
+ * under them, and the totals the whole width. */
+@media screen and (max-width: 47.99rem) {
+    .mh-invoice {
+        gap: 1.375rem;
+        padding: 1.25rem 1rem;
+    }
+
+    .mh-invoice__top,
+    .mh-invoice__middle {
+        flex-direction: column;
+        gap: 1.25rem;
+    }
+
+    .mh-invoice__heading {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        width: 100%;
+        text-align: left;
+    }
+
+    .mh-invoice__heading > * {
+        grid-column: 1;
+    }
+
+    .mh-invoice__heading .mh-invoice__stamp {
+        grid-row: 1 / span 2;
+        grid-column: 2;
+        align-self: start;
+        margin-top: 0 !important;
+    }
+
+    .mh-invoice__dates {
+        justify-content: start;
+    }
+
+    .mh-invoice__dates dd {
+        text-align: left;
+    }
+
+    .mh-invoice__middle > div {
+        width: 100%;
+    }
+
+    .mh-invoice__balance {
+        padding: 0.75rem 0.875rem;
+        border: 1px solid var(--mh-line);
+        border-radius: 0.375rem;
+        text-align: left;
+    }
+
+    .mh-invoice__lines,
+    .mh-invoice__lines thead,
+    .mh-invoice__lines tbody,
+    .mh-invoice__payments table,
+    .mh-invoice__payments tbody {
+        display: block;
+    }
+
+    .mh-invoice__lines thead tr {
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--mh-line);
+    }
+
+    .mh-invoice__lines thead th {
+        border: 0;
+    }
+
+    .mh-invoice__lines thead .mh-invoice__period,
+    .mh-invoice__lines thead .mh-invoice__act {
+        display: none;
+    }
+
+    .mh-invoice__lines tbody tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        column-gap: 0.75rem;
+        padding: 0.625rem 0;
+        border-bottom: 1px solid var(--mh-line);
+    }
+
+    .mh-invoice__lines tbody td {
+        padding: 0 !important;
+        border: 0;
+    }
+
+    .mh-invoice__lines tbody .mh-invoice__description {
+        grid-row: 1;
+        grid-column: 1;
+    }
+
+    .mh-invoice__lines tbody .mh-invoice__figure {
+        grid-row: 1;
+        grid-column: 2;
+    }
+
+    .mh-invoice__lines tbody .mh-invoice__period {
+        grid-column: 1;
+        color: var(--mh-muted);
+        font-size: 0.8125rem;
+    }
+
+    .mh-invoice__lines tbody .mh-invoice__period:empty {
+        display: none;
+    }
+
+    .mh-invoice__lines tbody .mh-invoice__act {
+        grid-column: 1 / -1;
+        width: auto;
+        margin-top: 0.5rem;
+        text-align: left;
+    }
+
+    .mh-invoice__totals dl {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .mh-invoice__payments thead {
+        display: none;
+    }
+
+    .mh-invoice__payments tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        column-gap: 0.75rem;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid var(--mh-line);
+    }
+
+    .mh-invoice__payments td {
+        padding: 0 !important;
+        border: 0;
+    }
+
+    .mh-invoice__payments td:nth-child(1) {
+        grid-row: 1;
+        grid-column: 1;
+    }
+
+    .mh-invoice__payments td:nth-child(4) {
+        grid-row: 1;
+        grid-column: 2;
+    }
+
+    .mh-invoice__payments td:nth-child(2),
+    .mh-invoice__payments td:nth-child(3) {
+        grid-column: 1;
+        color: var(--mh-muted);
+        font-size: 0.8125rem;
+    }
+}
+
+@media print {
+    @page {
+        size: letter;
+        margin: 0.75in;
+    }
+
+    body > :not(.mh-shell),
+    .mh-header,
+    .mh-shell__body > :not(.mh-shell__main),
+    .mh-footer,
+    .mh-up,
+    .mh-notices,
+    .mh-record-head,
+    .mh-page-header,
+    .mh-record-aside,
+    .mh-invoice-screen,
+    .mh-invoice .mh-invoice__act {
+        display: none !important;
+    }
+
+    html,
+    body,
+    .mh-shell,
+    .mh-shell__body,
+    .mh-shell__main,
+    .mh-main {
+        background: #fff !important;
+        color: #000 !important;
+    }
+
+    .mh-shell__main,
+    .mh-main,
+    .mh-main > div,
+    .mh-record,
+    .mh-record-section {
+        display: block !important;
+        width: auto !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .mh-invoice,
+    .mh-invoice * {
+        border-color: #000 !important;
+        background: transparent !important;
+        color: #000 !important;
+    }
+
+    .mh-invoice {
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        font-size: 10.5pt;
+    }
+
+    .mh-invoice a {
+        text-decoration: none;
+    }
+
+    .mh-invoice__mark {
+        display: none;
+    }
+
+    .mh-invoice tr,
+    .mh-invoice__totals,
+    .mh-invoice__payments {
+        break-inside: avoid;
+    }
+}

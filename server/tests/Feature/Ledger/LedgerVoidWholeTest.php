@@ -37,7 +37,7 @@ final class LedgerVoidWholeTest extends PaymentsTestCase
         $payer = $this->people->person();
         $invoice = $this->changeOfPlan($payer, 1200, 2000);
         $reader = $this->app->make(LedgerReader::class);
-        $this->assertSame(LedgerInvoiceState::PartPaid, $reader->view($invoice)->state(), 'The credit line pays 1200 of the 2000 at once; 800 is owed.');
+        $this->assertSame([LedgerInvoiceState::Open, 0, 800], [$reader->view($invoice)->state(), $reader->view($invoice)->paid(), $reader->view($invoice)->owed()], 'The credit line pays 1200 of the 2000 at once; 800 is owed, and nothing was received, so it is open.');
 
         $voided = $this->ledger()->voidWhole($invoice, 'The charge for the new plan failed.');
 

@@ -95,7 +95,7 @@ final class LedgerWriterTest extends LedgerTestCase
 
         $this->assertSame(1370, $reader->view($invoice)->owed(), 'The line that gives back is spent on the others as it is raised.');
         $this->assertSame(LedgerLineState::Credit, $reader->figures([$credit->id])[$credit->id]->state());
-        $this->assertSame(LedgerInvoiceState::PartPaid, $reader->view($invoice)->state());
+        $this->assertSame([LedgerInvoiceState::Open, 0], [$reader->view($invoice)->state(), $reader->view($invoice)->paid()], 'What its own line that gives back paid is no payment received.');
 
         $payment = $this->ledgerRows->pay($invoice, 300);
         $this->assertSame(1070, $reader->view($invoice)->owed());

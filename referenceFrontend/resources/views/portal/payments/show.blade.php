@@ -5,11 +5,9 @@
     month among them, by the server's words and amount), and, under its lines, the taxes they include by name, and the saved card with the payment company that keeps it with Replace and Remove, or Add card; then, for the
     payer of a plan that covers more than one person, the people on the plan (portal.membership.people); then
     each invoice still owed on, under its heading the line that it was raised for the household's former payer
-    where it passed to this person ($invoice->reassigned), with Pay with your saved card, which names what the card is charged
-    once their credit comes off and the credit under it, as the invoice's own read says ($dues), and carries that amount back, or
-    Pay with your credit where the credit pays it all, and Pay with a new card, and "Also save the card
-    for renewals" ticked where the invoice pays for a membership's term; and the invoices and the payments, which
-    are the receipts. A membership canceled ($canceled) is said to be charged no more, with
+    where it passed to this person ($invoice->reassigned), with the forms that pay it (portal.payments.payForms),
+    the reference leading to the invoice's own page; and the invoices, each leading to its page by its
+    reference, and the payments, which are the receipts. A membership canceled ($canceled) is said to be charged no more, with
     the day it ends, and a change of plan scheduled for the next billing day ($scheduledPlan) is named with its
     day. The sentence that says what was done is at the top, and the API's refusal of the forms that cancel or
     keep the membership is in the membership's card. Each invoice and each receipt listed says Billed to with the
@@ -30,11 +28,7 @@
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyAmount')
 @use('App\Http\Controllers\Portal\Payments\ShowPayments')
-@use('App\Http\Controllers\Portal\Payments\PayWithNewCard')
-@use('App\Http\Controllers\Portal\Payments\PayWithSavedMethod')
-@use('App\Support\Payments\AmountShown')
 @use('App\Http\Controllers\Portal\Payments\PaymentWords')
-@use('App\Support\Portal\MembershipChoices')
 @php
     $money = static fn (\App\ApiClient\Money $amount): string => MoneyAmount::shown($amount->amount, $amount->currency);
 @endphp
@@ -144,43 +138,13 @@
             <div class="list-group list-group-flush">
                 @foreach ($toPay as $invoice)
                     <div class="list-group-item" data-testid="invoiceToPay">
-                        <p class="mb-1 fw-bold">Invoice {{ $invoice->reference }}: {{ $money($invoice->owed) }} owed</p>
+                        <p class="mb-1 fw-bold"><a href="{{ route('portal.payments.invoice', ['invoiceId' => $invoice->id]) }}" data-testid="invoiceToPayLink">Invoice {{ $invoice->reference }}</a>: {{ $money($invoice->owed) }} owed</p>
                         @if ($invoice->reassigned)
                             <p class="mb-1 text-secondary" data-testid="invoiceReassigned">Raised for the household's former payer. You owe it since you became the payer.</p>
                         @endif
                         <p class="mb-1">{{ implode(', ', array_map(static fn (\App\ApiClient\LedgerInvoiceLine $line): string => $line->words, $invoice->lines)) }}</p>
                         <p @class(['mb-2', 'text-danger' => $invoice->overdue, 'text-secondary' => ! $invoice->overdue])>{{ $invoice->overdue ? 'Overdue since' : 'Due' }} {{ MembershipWords::day($invoice->dueOn) }}</p>
-                        <div class="d-flex flex-wrap gap-2">
-                            @if ($method !== null)
-                                @php($read = $dues[$invoice->id] ?? null)
-                                <form method="post" action="{{ route('portal.payments.payWithSavedMethod', ['invoiceId' => $invoice->id]) }}" data-testid="payWithSavedMethodForm" data-mh-page>
-                                    @csrf
-                                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowPayments::savedMethodPayForm($invoice->id), ($read ?? $invoice)->etag)" />
-                                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $payKeys[$invoice->id]['savedMethod'] ?? '' }}">
-                                    @if ($read !== null)
-                                        <input type="hidden" name="{{ PayWithSavedMethod::SHOWN }}" value="{{ AmountShown::field($read->amountDue) }}">
-                                        <x-credit-off :credit="$read->creditApplied" :due="$read->amountDue" testid="invoiceToPay" />
-                                    @endif
-                                    @if ($read !== null && $read->amountDue->amount === 0)
-                                        <button type="submit" class="btn btn-primary">Pay with your credit<span class="visually-hidden">, invoice {{ $invoice->reference }}</span></button>
-                                    @else
-                                        <button type="submit" class="btn btn-primary">Pay {{ $money($read->amountDue ?? $invoice->owed) }} with your saved card<span class="visually-hidden">, invoice {{ $invoice->reference }}</span></button>
-                                    @endif
-                                </form>
-                            @endif
-                            <form method="post" action="{{ route('portal.payments.payWithNewCard', ['invoiceId' => $invoice->id]) }}" data-testid="payWithNewCardForm" data-mh-page>
-                                @csrf
-                                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $payKeys[$invoice->id]['newCard'] ?? '' }}">
-                                @if ($method === null && $methodsRefused === null)
-                                    <div class="mb-2">
-                                        <x-field :form="ShowPayments::newCardPayForm($invoice->id)" :faults="$faults" :field="PayWithNewCard::SAVE_FIELD" :id="'saveMethod'.$invoice->id" label="Also save the card for renewals" type="checkbox"
-                                                 :checked="MembershipChoices::paysMembershipTerm($invoice)" />
-                                    </div>
-                                @endif
-                                <x-pay-with :choice="$payChoices[$invoice->id] ?? \App\Services\Checkout\PaymentChoice::none()" />
-                                <button type="submit" @class(['btn', 'btn-primary' => $method === null, 'btn-outline-primary' => $method !== null])>Pay with a new card<span class="visually-hidden">, invoice {{ $invoice->reference }}</span></button>
-                            </form>
-                        </div>
+                        @include('portal.payments.payForms', ['read' => $dues[$invoice->id] ?? null, 'keys' => $payKeys[$invoice->id] ?? [], 'payChoice' => $payChoices[$invoice->id] ?? \App\Services\Checkout\PaymentChoice::none(), 'fromInvoice' => false])
                     </div>
                 @endforeach
             </div>
@@ -196,7 +160,7 @@
             <x-table label="Your invoices" :headings="['Invoice', 'For', 'Due', 'Total', 'Owed', 'Status']">
                 @foreach ($invoices as $invoice)
                     <tr data-testid="invoice">
-                        <td>{{ $invoice->reference }}@if ($invoice->raisedFor !== null)<span class="d-block text-secondary" data-testid="billedTo">Billed to {{ $invoice->raisedFor->legalName }}</span>@endif</td>
+                        <td><a href="{{ route('portal.payments.invoice', ['invoiceId' => $invoice->id]) }}" data-testid="invoiceLink">{{ $invoice->reference }}</a>@if ($invoice->raisedFor !== null)<span class="d-block text-secondary" data-testid="billedTo">Billed to {{ $invoice->raisedFor->legalName }}</span>@endif</td>
                         <td>{{ implode(', ', array_map(static fn (\App\ApiClient\LedgerInvoiceLine $line): string => $line->words, $invoice->lines)) }}</td>
                         <td>{{ MembershipWords::day($invoice->dueOn) }}</td>
                         <td>{{ $money($invoice->total) }}</td>

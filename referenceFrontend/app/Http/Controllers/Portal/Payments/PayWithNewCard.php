@@ -30,7 +30,8 @@ use Illuminate\Http\Request;
  * card typed into the payment company's fields (docs/design.md POR-6, PAY-2, PAY-4, `startCheckout`). The
  * checkout starts at the plugin chosen of those offered for the invoice's `checkoutUse`, read again here, or
  * for recurring charges where the card is saved ({@see PaymentChoice}), the browser goes on to the checkout
- * page, and that page comes back here once it is done. The form offers to save the card only to a member
+ * page, and that page comes back here once it is done; a refusal, and the checkout's way back, lead to the page the
+ * form was on, the Billing page or the invoice's own. The form offers to save the card only to a member
  * with none saved, as the operation allows: the `saveMethod` box. A signed-in member paying their own invoice is neither asked
  * a check nor paused.
  */
@@ -65,7 +66,7 @@ final readonly class PayWithNewCard
      */
     public function __invoke(Request $request, string $invoiceId): RedirectResponse
     {
-        $backTo = $this->urls->route('portal.payments', [], false);
+        $backTo = PaymentForms::backTo($request, $this->urls, $invoiceId);
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowPayments::newCardPayForm($invoiceId), $backTo);
@@ -90,6 +91,6 @@ final readonly class PayWithNewCard
             return $this->outcome->refused($request, $started, 'startCheckout', ShowPayments::newCardPayForm($invoiceId), $backTo);
         }
 
-        return new RedirectResponse($this->starts->keep($started, $redirect, $backTo, PaymentForms::BACK_LABEL), 303);
+        return new RedirectResponse($this->starts->keep($started, $redirect, $backTo, PaymentForms::fromInvoice($request) ? PaymentForms::BACK_TO_INVOICE : PaymentForms::BACK_LABEL), 303);
     }
 }

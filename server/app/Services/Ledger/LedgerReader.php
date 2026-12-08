@@ -292,6 +292,7 @@ final readonly class LedgerReader
                 (int) $row->paid_in_full === 1,
                 (int) $row->void === 1,
                 (int) $row->credited,
+                (int) $row->received,
             );
         }
 

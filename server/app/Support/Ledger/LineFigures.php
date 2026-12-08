@@ -25,6 +25,9 @@ final readonly class LineFigures
     /** What voids and amounts waived took off it, together. */
     public int $adjusted;
 
+    /** What was received for it: what was paid of it less what a line of its own invoice that gives back paid of it. */
+    public int $received;
+
     /**
      * @param  int  $total  Its price before tax and its taxes: below nothing for a line that gives back.
      * @param  int  $tax  Its taxes, added up.
@@ -39,6 +42,7 @@ final readonly class LineFigures
      * @param  bool  $void  Whether it was voided whole.
      * @param  int  $credited  What the later lines that name it gave back of it, with their taxes, each less
      *                         its own voids: the credit lines of changes of plan.
+     * @param  ?int  $received  What was received for it, payments and credits alone; null for all that was paid of it.
      */
     public function __construct(
         public int $total,
@@ -52,8 +56,10 @@ final readonly class LineFigures
         public bool $paidInFull,
         public bool $void,
         public int $credited = 0,
+        ?int $received = null,
     ) {
         $this->adjusted = $voided + $waived;
+        $this->received = $received ?? $paid;
     }
 
     /**

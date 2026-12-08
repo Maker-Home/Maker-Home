@@ -153,7 +153,7 @@ final class PaymentsTest extends CheckoutTestCase
 
         self::assertPortalPage($page);
         $this->assertStringContainsString('<span class="nav-link-title">Billing</span>', self::barOf($page), 'The member\'s menu offers the page.');
-        $page->assertSee('Visa ending in 4242')->assertSee('Invoice INV-7Q2M: $25.00 owed')->assertSee('with your saved card')
+        $page->assertSee('Visa ending in 4242')->assertSee('href="'.url('/portal/payments/invoices/'.$this->invoiceId).'" data-testid="invoiceToPayLink">Invoice INV-7Q2M</a>: $25.00 owed', false)->assertSee('with your saved card')
             ->assertSee('action="'.url('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges').'" data-testid="payWithSavedMethodForm" data-mh-page>', false)->assertDontSee('Also save the card')
             ->assertSee('action="'.url('/portal/payments/invoices/'.$this->invoiceId.'/checkouts').'" data-testid="payWithNewCardForm" data-mh-page>', false)
             ->assertSee('data-testid="replaceMethodForm" data-mh-page>', false);
@@ -202,7 +202,7 @@ final class PaymentsTest extends CheckoutTestCase
 
         $page = $this->get('/portal/payments');
 
-        $page->assertOk()->assertSeeInOrder(['Invoice INV-7Q2M: $25.00 owed', 'Raised for the household&#039;s former payer. You owe it since you became the payer.', 'with your saved card'], false);
+        $page->assertOk()->assertSeeInOrder(['Invoice INV-7Q2M</a>: $25.00 owed', 'Raised for the household&#039;s former payer. You owe it since you became the payer.', 'with your saved card'], false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="invoiceReassigned"'), 'The line is on the invoice to pay, and not on the list of invoices.');
     }
 
@@ -220,7 +220,7 @@ final class PaymentsTest extends CheckoutTestCase
         $page = $this->get('/portal/payments');
 
         $page->assertOk()->assertSeeInOrder([
-            '>INV-NAMED<span class="d-block text-secondary" data-testid="billedTo">Billed to Sample Legal Member</span></td>', '>INV-OLDER</td>',
+            '>INV-NAMED</a><span class="d-block text-secondary" data-testid="billedTo">Billed to Sample Legal Member</span></td>', '>INV-OLDER</a></td>',
             '>P-NAMED<span class="d-block text-secondary" data-testid="billedTo">Billed to Sample Legal Payer</span></td>', '>P-OLDER</td>',
         ], false);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="billedTo"'), 'Only the invoice and the receipt whose answer carries the name say it.');

@@ -1,25 +1,28 @@
 {{--
-    One invoice (App\Http\Controllers\Admin\Money\Invoices\ShowInvoice, PAY-5, PAY-19, ADM-1, W-15), a record's
-    page with no field of its own, under its head (<x-record-head>, the part #invoiceHead), which stays in view:
-    the way back and stepping ($steps), the invoice by its reference, and in the head's line where it stands,
-    in its tone, with Overdue beside it where it is. It has no Save. While it is owed here ($owes), its one
-    main act stands where Save would: Record a payment made outside, which opens its form in a modal; and More
-    holds Charge the saved card, an "are you sure" box that names what the card is charged once the payer's
-    credit comes off, the read's amountDue, with the credit spent first where some is, and the payer, and
-    carries $chargeKey, the invoice's tag and that amount back as the server's expectedTotal; where the credit
-    pays it all, the box is Pay with their credit. Its refusal stands inside its box, which opens again where
-    it comes back refused. Each is drawn disabled for a person who may not make the call it makes.
+    One invoice (App\Http\Controllers\Admin\Money\Invoices\ShowInvoice, PAY-5, PAY-13, PAY-19, ADM-1, W-15), a
+    record's page with no field of its own, under its head (<x-record-head>, the part #invoiceHead), which
+    stays in view: the way back and stepping ($steps), the invoice by its reference, and in the head's line
+    where it stands, in its tone, with Overdue beside it where it is. It has no Save and one section, so no
+    tabs. Its acts stand at the right: Print, drawn hidden and shown by public/assets/invoice.js, which
+    prints the invoice document alone; and while it is owed here ($owes), its one main act stands where Save
+    would: Record a payment made outside, which opens its form in a modal; and More holds Charge the saved
+    card, an "are you sure" box that names what the card is charged once the payer's credit comes off, the
+    read's amountDue, with the credit spent first where some is, and the payer, and carries $chargeKey, the
+    invoice's tag and that amount back as the server's expectedTotal; where the credit pays it all, the box
+    is Pay with their credit. Its refusal stands inside its box, which opens again where it comes back
+    refused. Each is drawn disabled for a person who may not make the call it makes.
 
-    Under the head, in the part #invoiceActs: a refusal of the charge as a notice wherever its box is not
-    drawn, the invoice no longer owed or the person not allowed to charge it ($chargeRefusedAsNotice); for an invoice that passed to someone other than the person it was
-    raised for ($invoice->reassigned), who it was raised for (the legal name it keeps, or "another person"
-    where the answer does not give it) and who owes it now, or paid it, with a link to that person; and the
-    line that says the invoice was imported. Then the part #invoiceFacts holds the page's two sections, which
-    the head links to. Invoice: the lines, the whole width, each with its price, its taxes, what voids and amounts waived
-    took off it, what was paid and given back of it and what is owed, each line's corrections under it, and
-    Adjust (drawn disabled where the person may not adjust it) opening its form in a modal. Payments: the
-    payments that paid it, each leading to its page. Beside the sections, the At a glance column
-    (admin.money.invoices.glance): the status with the amount due, and the Summary.
+    Under the head, in the part #invoiceActs, which is not printed: a refusal of the charge as a notice
+    wherever its box is not drawn, the invoice no longer owed or the person not allowed to charge it
+    ($chargeRefusedAsNotice); for an invoice that passed to someone other than the person it was raised for
+    ($invoice->reassigned), who it was raised for (the legal name it keeps, or "another person" where the
+    answer does not give it) and who owes it now, or paid it, with a link to that person; and the line that
+    says the invoice was imported. Then the part #invoiceFacts holds the page's one section, the invoice
+    document (<x-invoice-document>), whose heading is the section's, with each line's Adjust in a last
+    column that is not printed (admin.money.invoices.lineActions, drawn disabled where the person may not
+    adjust it), opening its form in a modal, and each payment received leading to its page. Beside it, the
+    At a glance column (admin.money.invoices.glance): the status with the amount due, the details and the
+    corrections.
 
     Every press acts in place (public/assets/parts.js) and names every part, the part it is made in first:
     Record a payment by ShowInvoice::HEAD, Charge the saved card by ShowInvoice::CHARGE, Adjust by
@@ -29,17 +32,17 @@
 --}}
 @use('App\Http\Controllers\Admin\Money\Invoices\ShowInvoice')
 @use('App\Support\Admin\IdempotencyKeys')
-@use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
 @php
     $title = 'Invoice '.$invoice->reference;
 @endphp
 <x-layouts.admin :title="$title">
     <x-slot:scripts>
+        <link rel="stylesheet" href="/assets/invoice.css?v={{ (int) filemtime(public_path('assets/invoice.css')) }}">
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
+        <script src="/assets/invoice.js?v={{ (int) filemtime(public_path('assets/invoice.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-record-head :title="$title" :steps="$steps" part="invoiceHead" :tone="MoneyWords::invoiceTone($invoice->state, $invoice->overdue)"
-                   :sections="['invoiceSummary' => 'Invoice', 'invoicePayments' => 'Payments']">
+    <x-record-head :title="$title" :steps="$steps" part="invoiceHead" :tone="MoneyWords::invoiceTone($invoice->state, $invoice->overdue)">
         <x-slot:line>
             <x-status :tone="MoneyWords::invoiceTone($invoice->state)" data-testid="invoiceState">{{ MoneyWords::invoiceState($invoice->state) }}</x-status>
             @if ($invoice->overdue)
@@ -77,14 +80,17 @@
                     </x-confirm-action>
                 </x-permitted-action>
             </x-slot:actions>
-            <x-slot:act>
-                <x-button small variant="primary" :href="route('admin.invoices.payment', ['invoiceId' => $invoice->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::HEAD" testid="recordPayment" operation="recordOutsidePayment">Record a payment</x-button>
-            </x-slot:act>
         @endif
+        <x-slot:act>
+            <x-button small type="button" data-mh-invoice-print hidden testid="invoicePrint">Print</x-button>
+            @if ($owes)
+                <x-button small variant="primary" :href="route('admin.invoices.payment', ['invoiceId' => $invoice->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::HEAD" testid="recordPayment" operation="recordOutsidePayment">Record a payment</x-button>
+            @endif
+        </x-slot:act>
     </x-record-head>
 
     <div class="mh-record">
-        <div id="invoiceActs" data-mh-part>
+        <div id="invoiceActs" class="mh-invoice-screen" data-mh-part>
             @if ($chargeRefusedAsNotice)
                 @include('admin.shared.formRefusal', ['form' => ShowInvoice::CHARGE_FORM, 'asNotice' => true])
             @endif
@@ -97,57 +103,7 @@
         </div>
         <div id="invoiceFacts" data-mh-part>
             <x-record-section id="invoiceSummary" title="Invoice" testid="sectionInvoice">
-                <x-card title="Lines" id="linesTitle" flush testid="lines" :level="3">
-                    <x-table label="Lines" :headings="['Line', 'Price', 'Tax', 'Discount', 'Paid', 'Refunded', 'Owed', 'Status']" :actions="true">
-                        @foreach ($invoice->lines as $line)
-                            <tr data-testid="line">
-                                <td>
-                                    {{ $line->words }}
-                                    <div class="text-secondary small">{{ MoneyWords::lineType($line->type) }}@if ($line->termStartsOn !== null), {{ MembershipWords::day($line->termStartsOn) }} to {{ MembershipWords::day($line->termEndsOn) }}@endif</div>
-                                    @foreach ($line->adjustments as $adjustment)
-                                        <div class="small" data-testid="adjustment">{{ MoneyWords::adjustmentType($adjustment->type) }} {{ MoneyWords::money($adjustment->amount) }}, <x-moment :at="$adjustment->createdAt" />: {{ $adjustment->reason }}</div>
-                                    @endforeach
-                                </td>
-                                <td data-testid="lineAmount">{{ MoneyWords::money($line->amount) }}</td>
-                                <td>
-                                    @forelse ($line->taxes as $tax)
-                                        <div>{{ $tax->name }} {{ MoneyWords::money($tax->amount) }}</div>
-                                    @empty
-                                        None
-                                    @endforelse
-                                </td>
-                                <td>{{ MoneyWords::money($line->adjusted) }}</td>
-                                <td>{{ MoneyWords::money($line->paid) }}</td>
-                                <td>{{ MoneyWords::money($line->refunded) }}</td>
-                                <td data-testid="lineOwed">{{ MoneyWords::money($line->owed) }}</td>
-                                <td>{{ MoneyWords::lineState($line->state) }}</td>
-                                <td>
-                                    <x-permitted-action operation="createInvoiceAdjustment" label="Adjust" testid="adjustLine" small>
-                                        <x-button small :href="route('admin.invoices.adjust', ['invoiceId' => $invoice->id, 'lineId' => $line->id, ...$kept])" :of="$line->words" modal :target="\App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::FACTS" testid="adjustLine">Adjust</x-button>
-                                    </x-permitted-action>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </x-table>
-                </x-card>
-            </x-record-section>
-            <x-record-section id="invoicePayments" title="Payments" testid="sectionPayments">
-                <x-card title="Payments" id="paymentsTitle" flush testid="invoicePayments" :level="3">
-                    @if ($invoice->payments === [])
-                        <x-empty testid="unpaid">Nothing has paid this invoice yet.</x-empty>
-                    @else
-                        <x-table label="Payments of this invoice" :headings="['Payment', 'Method', 'Received', 'Paid of this invoice']">
-                            @foreach ($invoice->payments as $paid)
-                                <tr data-testid="invoicePayment">
-                                    <td><a href="{{ route('admin.payments.show', ['paymentId' => $paid->paymentId]) }}">{{ $paid->reference }}</a></td>
-                                    <td>{{ MoneyWords::method($paid->method) }}</td>
-                                    <td>{{ MembershipWords::day($paid->receivedOn) }}</td>
-                                    <td>{{ MoneyWords::money($paid->amount) }}</td>
-                                </tr>
-                            @endforeach
-                        </x-table>
-                    @endif
-                </x-card>
+                <x-invoice-document :invoice="$invoice" actions="admin.money.invoices.lineActions" :with="['invoice' => $invoice, 'kept' => $kept]" payment-links />
             </x-record-section>
         </div>
         @include('admin.money.invoices.glance')

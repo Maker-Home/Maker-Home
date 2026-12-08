@@ -32,7 +32,7 @@
             <x-repeater name="lines" thing="line" :rows="$lines" :blank="[]" row="admin.money.invoices.raiseLine" :with="['form' => $form, 'faults' => $faults, 'currency' => $currency]" />
         </fieldset>
         <div data-testid="raiseFacts">
-            <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required hint="The payer reads it." />
+            <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required hint="The payer sees this on the invoice." />
             <x-field :form="$form" :faults="$faults" field="dueOn" label="Due on" type="date" width="short" value="" hint="Leave it empty for today." />
         </div>
     </x-modal-page>

@@ -80,7 +80,6 @@ final class KitMarkupTest extends TestCase
             'hardware/tablet/sign.blade.php',
             'kit/tour.blade.php',
             'portal/classes/index.blade.php',
-            'portal/payments/show.blade.php',
             'portal/referrals/show.blade.php',
             'portal/registrations/calendarFeed.blade.php',
             'public/events/nonmemberSide.blade.php',

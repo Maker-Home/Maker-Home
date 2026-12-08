@@ -13,12 +13,12 @@ use App\Support\Contract\MayBeLeftOut;
 
 /**
  * What the organization calls itself, how it counts time and money, which of those nobody has set, the
- * headline of its public home and the line under it, its reasons to join, what it says of teaching there, where a problem with the system's
+ * headline of its public home and the line under it, its reasons to join, what it says of teaching there, its postal address, where a problem with the system's
  * security is reported, its logo, its age groups, the address of its public calendar feed, whether any of its hardware reads access cards, whether Gravatars are looked up, whether the Feedback button is drawn, and the general sender of an admin's message with the choice its form starts on (docs/design.md OPS-9, SEC-31, AGE-2, POR-18, POR-12, EVT-14, MEM-22, ADM-2, ADM-19): all of it but the feed's address and the card readers settings, which a frontend
  * needs before anyone signs in, and publishes at its own `/.well-known/security.txt`. The general sender, its starting choice and the Feedback button are
  * settings read at each read, as whether referrals are offered is, so the organization's version tag does not move with them.
  */
-#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization'])]
+#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => ['2201 Sample Row, Suite 3', 'Sampletown, FL 33601'], 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization'])]
 final readonly class Organization
 {
     /**
@@ -30,6 +30,7 @@ final readonly class Organization
      * @param  string  $introduction  The line under the headline, in the organization's own words: one line of at most 240 characters. Empty while none is set, when a frontend shows a sentence of its own in its place.
      * @param  ?string  $reasonsToJoin  The organization's reasons to join, in its own words (POR-18): plain text of at most 1000 characters, each line ended by a line feed, which holds no markup and is shown as it is written. A person who is not signed in reads it beside the sign-in when they open something for members. Null while none is set, when that side shows the way to joining alone.
      * @param  ?string  $aboutTeaching  What the organization says of teaching there, in its own words (POR-12, EVT-41): plain text of at most 1000 characters, each line ended by a line feed, which holds no markup and is shown as it is written. A member who teaches nothing reads it at the top of the Teaching page. Null while none is set, when that page shows the courses that need teachers alone.
+     * @param  list<string>  $postalAddress  The organization's postal address, its lines as they are written on an envelope (MSG-5, PAY-13): up to six lines, which an email to a mailing list ends with and an invoice shows under the organization's name. Empty while none is set.
      * @param  list<OrganizationDetail>  $notSet  The details nobody has set. Each holds its starting value. Empty when all are set, and in the order of the details.
      * @param  list<int>  $ageBands  The age groups, each by the age it starts at, youngest first, starting at 0 (AGE-2): a group runs to the year before the next one starts, and the last has no end. A form that asks for an age group offers these.
      * @param  WaitlistMode  $waitlistMode  How an event's waiting list gives out a seat that frees where the event states none (EVT-31). A form that makes an event offers it chosen.
@@ -53,6 +54,7 @@ final readonly class Organization
         public string $introduction,
         public ?string $reasonsToJoin,
         public ?string $aboutTeaching,
+        public array $postalAddress,
         public array $notSet,
         public array $ageBands,
         public WaitlistMode $waitlistMode,

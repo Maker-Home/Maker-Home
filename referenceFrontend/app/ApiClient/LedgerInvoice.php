@@ -29,7 +29,7 @@ final readonly class LedgerInvoice
      * @param  list<LedgerInvoiceLine>  $lines  Its lines, in their order.
      * @param  Money  $total  What its lines come to with their taxes, those that give back taken off.
      * @param  Money  $tax  Its taxes, added up.
-     * @param  Money  $paid  What was paid of it.
+     * @param  Money  $paid  What was received for it: payments and account credit spent on its lines, less what voids gave back. What its own lines that give back paid of its other lines is not counted, since `total` already takes those lines off.
      * @param  Money  $owed  What is still owed on it.
      * @param  list<LedgerInvoicePayment>  $payments  What each payment paid of it, the oldest first.
      * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).

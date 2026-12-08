@@ -66,11 +66,12 @@ final readonly class InvoiceView
     }
 
     /**
-     * What was paid of it: by payments, by credit and by its lines that give back.
+     * What was received for it: by payments and by credit. What its own lines that give back paid of its
+     * other lines is not counted, since its total already takes those lines off.
      */
     public function paid(): int
     {
-        return array_sum(array_map(static fn (LineView $line): int => $line->figures->total > 0 ? $line->figures->paid : 0, $this->lines));
+        return array_sum(array_map(static fn (LineView $line): int => $line->figures->total > 0 ? $line->figures->received : 0, $this->lines));
     }
 
     /**

@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 329 of 379. Partly built: 14. Not started: 36.
+In the whole section, built: 330 of 380. Partly built: 14. Not started: 36.
 
 ### Members and plans
 Built: 30 of 33.
@@ -102,7 +102,7 @@ Built: 10 of 13.
 | What is left in a unit: when a holding ends the holder has a set number of days to clear it and is told on a schedule, then the steward clears it, says what became of it and confirms it empty, and the next person waiting is offered it | Launch | Asked | SVC-15, SVC-8 | ✓ |
 
 ### Payments
-Built: 27 of 29.
+Built: 28 of 30.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -123,6 +123,7 @@ Built: 27 of 29.
 | For every new payer the member system owns the schedule: it decides when a renewal is due and tells the payment company to charge the saved method. No schedule is ever made at a payment company | Launch | Asked | PAY-6, PAY-7 | ✓ |
 | A member moved from one payment company to another with the membership untouched | Launch | Asked | PAY-45 to PAY-47 | ✓ |
 | The whole hackerspace moved to a new payment company in the payment settings, with nothing staged in a plugin and a list of who has not moved. Each member saves a method at the new company themselves, asked in person | Launch | Asked | PAY-49, INT-15 | ✓ |
+| An invoice is a page of its own, in the portal and in the admin, laid out as a traditional invoice: who issued it, who it is billed to, the lines, the totals with each tax and the balance due, and the payments received. It prints as one, on Letter, without the page around it | Launch | Asked | PAY-13 | ✓ |
 | Refunds, outside payments, one-off charges. Money given back outside the system is recorded by hand | Launch | WA | PAY-10, PAY-12, PAY-19 | ✓ |
 | A payment received for something that cannot be given is refunded at once to the method that paid. Only where no refund can be made does it wait on the treasurer's list until it is refunded, whole or in part, or released as credit that the payer can spend | Launch | Asked | PAY-24 | ✓ |
 | A term of dues that was given back is not charged again: its renewal is held until an admin lets it go on | Launch | Safe | PAY-10, PAY-7 | ✓ |
@@ -322,7 +323,7 @@ Built: 24 of 28.
 | A Utilities card on the member's home holds the tools a person works with: Orientation, which opens onboarding, and Roster, which opens the teacher card, asking which of their classes where they teach more than one today; neither is in the menu | Launch | Asked | POR-22 | ✓ |
 | Managing enrolled phones | Launch | Safe | POR-5 | ✓ |
 | Sign-in and security, on the portal's own pages: seeing where they are signed in and ending any one or all, changing a password or the sign-in address, turning a second factor on or off | Launch | Safe | POR-16, SEC-21 | ✓ |
-| Membership, services, payments, receipts | Launch | WA | POR-6 | ✓ |
+| Membership, services, payments, receipts. Each invoice opens a page of its own under Billing | Launch | WA | POR-6 | ✓ |
 | Events, registrations, class requests. The Classes page lists the courses with a class scheduled first, the soonest first, and then those with nothing scheduled | Launch | WA | POR-8, EVT-17 | ✓ |
 | What an instructor teaches is part of the Classes page, and there is no Teaching page or menu entry: the classes and courses they teach, their open offers to teach, their applications and their pay. An instructor sees what they teach first, and a member who teaches nothing the courses to come to | Launch | Asked | POR-8, POR-12 | ✓ |
 | A visitor reads Classes too, a public page beside the calendar: every course the hackerspace teaches, grouped by category A to Z, each with its picture, who can come, its next class or that none is scheduled, and both prices. A course for members shows its name and picture alone, marked Members. A view keeps the courses with a class coming, a search finds one by name, and a chip keeps one group. A course opens a page of its own, with its coming classes and a way to request a date. The courses looking for an instructor stand in a fold at the end, with Interested in teaching. Anyone signed in, a member or not, sees their own Classes page with everything on it | Launch | Asked | POR-8, EVT-17, EVT-41 | ✓ |

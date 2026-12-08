@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Portal\Payments;
 use App\ApiClient\LedgerInvoiceState;
 use App\ApiClient\LedgerPaymentMethod;
 use App\ApiClient\PaymentMethodType;
+use App\Support\Admin\MoneyWords;
 
 /**
  * The words the Billing page shows for the API's values (docs/design.md POR-6): a saved method by
@@ -34,19 +35,14 @@ final class PaymentWords
     }
 
     /**
-     * An invoice's status.
+     * An invoice's status, in the words the invoice document and the admin's screens use (docs/design.md
+     * PAY-13), so an invoice reads the same wherever it is seen.
      *
      * @param  LedgerInvoiceState|string  $state  Where it stands.
      */
     public static function invoiceState(LedgerInvoiceState|string $state): string
     {
-        return match ($state) {
-            LedgerInvoiceState::Open => 'Not paid',
-            LedgerInvoiceState::PartPaid => 'Partially paid',
-            LedgerInvoiceState::Paid => 'Paid',
-            LedgerInvoiceState::Void => 'Canceled',
-            default => 'See the admins',
-        };
+        return $state instanceof LedgerInvoiceState ? MoneyWords::invoiceState($state) : 'See the admins';
     }
 
     /**

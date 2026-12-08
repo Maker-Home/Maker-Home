@@ -25,7 +25,7 @@ use Tests\Support\StaticSettings;
 /**
  * The operation readOrganization (docs/design.md OPS-9, SEC-31, SEC-62): public, and all of it settings,
  * whose defaults name nobody; the security contact as its file's Contact line gives it; the headline of
- * the public home and the line under it, empty while unset; the reasons to join, null while unset; which of the name, time zone and currency
+ * the public home and the line under it, empty while unset; the reasons to join, null while unset; the postal address by its lines, none while unset; which of the name, time zone and currency
  * nobody has set; whether the Feedback button is drawn, on from the start; the public calendar feed's address, built from the server's own and never the request's host;
  * the same answer to every caller.
  */
@@ -47,6 +47,7 @@ final class ReadOrganizationTest extends SystemTestCase
             SystemSettings::ORGANIZATION_INTRODUCTION => 'A sample line under it.',
             SystemSettings::ORGANIZATION_REASONS_TO_JOIN => "Tools for members.\nClasses every week.",
             SystemSettings::ORGANIZATION_ABOUT_TEACHING => "Members teach the classes.\nPick a course below.",
+            SystemSettings::ORGANIZATION_POSTAL_ADDRESS => "2201 Sample Row, Suite 3\nSampletown, FL 33601",
             PeopleSettings::AGE_BANDS => [0, 13, 21],
             AccessSettings::DOOR_UNLOCK_MAX_SECONDS => 27000,
             AdminMessageSettings::SENDER_NAME => 'The front desk',
@@ -61,7 +62,7 @@ final class ReadOrganizationTest extends SystemTestCase
         unset($answer['notSet']);
         $this->assertSame([
             'name' => 'A Sample Workshop', 'timeZone' => 'America/Chicago', 'currency' => 'CAD', 'securityContact' => 'mailto:security@example.org',
-            'headline' => 'A sample headline', 'introduction' => 'A sample line under it.', 'reasonsToJoin' => "Tools for members.\nClasses every week.", 'aboutTeaching' => "Members teach the classes.\nPick a course below.", 'ageBands' => [0, 13, 21], 'waitlistMode' => 'everyone',
+            'headline' => 'A sample headline', 'introduction' => 'A sample line under it.', 'reasonsToJoin' => "Tools for members.\nClasses every week.", 'aboutTeaching' => "Members teach the classes.\nPick a course below.", 'postalAddress' => ['2201 Sample Row, Suite 3', 'Sampletown, FL 33601'], 'ageBands' => [0, 13, 21], 'waitlistMode' => 'everyone',
             'calendarFeedAddress' => $answer['calendarFeedAddress'],
             'readsAccessCards' => $answer['readsAccessCards'],
             'checkoutChallengeRequired' => false,
@@ -95,6 +96,13 @@ final class ReadOrganizationTest extends SystemTestCase
         $this->app->instance(SettingsReader::class, new StaticSettings($this->defaults()));
 
         $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('aboutTeaching', null);
+    }
+
+    public function test_with_no_postal_address_set_it_reads_no_lines(): void
+    {
+        $this->app->instance(SettingsReader::class, new StaticSettings($this->defaults()));
+
+        $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('postalAddress', []);
     }
 
     public function test_a_person_signed_in_is_answered_the_same_as_a_visitor(): void

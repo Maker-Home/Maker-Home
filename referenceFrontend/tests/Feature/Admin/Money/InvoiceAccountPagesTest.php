@@ -48,14 +48,13 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->assertStringContainsString('<h1 class="page-title">Invoice I-INVOIC</h1>', $head);
         $this->assertStringContainsString('data-testid="invoiceState"', $head);
         $this->assertStringNotContainsString('data-testid="save"', $head, 'An invoice has no field, so no Save.');
-        $this->assertMatchesRegularExpression('#data-testid="more".*data-testid="chargeForm".*</details>.*data-testid="recordPayment"#s', $head, 'The charge stands in More, and Record a payment after it, where Save would.');
+        $this->assertMatchesRegularExpression('#data-testid="more".*data-testid="chargeForm".*</details>.*data-mh-invoice-print="" hidden="" data-testid="invoicePrint">Print</button>.*data-testid="recordPayment"#s', $head, 'The charge stands in More, then Print, drawn hidden for its script, and Record a payment last, where Save would.');
         $this->assertStringContainsString('action="http://localhost/admin/invoices/'.A::id('invoice').'/charge"', $head);
         $this->assertStringContainsString('data-mh-target="'.ShowInvoice::CHARGE.'"', $head);
         $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', $head);
         $this->assertStringContainsString('name="etag" value="&quot;', $head);
         $this->assertStringContainsString('data-mh-target="'.ShowInvoice::HEAD.'" data-testid="recordPayment"', $head);
-        $this->assertStringContainsString('href="#invoiceSummary"', $head);
-        $this->assertStringContainsString('href="#invoicePayments"', $head);
+        $this->assertStringNotContainsString('data-testid="sectionLinks"', $head, 'One section, the invoice document, so no tabs.');
         $this->assertStringContainsString('href="http://localhost/admin/invoices" title="Back to Invoices" data-testid="back"', $head);
         $this->assertStringContainsString('data-testid="adjustLine"', InPlace::part($html, 'invoiceFacts'), 'Adjust stays on its line.');
     }

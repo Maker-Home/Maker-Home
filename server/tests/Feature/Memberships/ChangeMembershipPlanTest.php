@@ -141,6 +141,21 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->assertSame([4000, $renewalDay], [$line->amount, $line->term_starts_on], 'The next renewal is at the new price, on the billing day as it was.');
     }
 
+    public function test_a_move_up_whose_charge_has_not_settled_is_unpaid_and_its_paid_is_only_what_was_received(): void
+    {
+        ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'start' => $start, 'last' => $last, 'today' => $today] = $this->upgrade();
+        [, $as] = $this->signedIn(person: $payer);
+        [, , $due] = $this->expected($start, $last, $today, 2500, 4000);
+
+        $made = $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]), $as)->assertStatus(202);
+        $invoice = '/api/v1/invoices/'.$made->json('invoiceId');
+
+        $this->callOperation('GET', $invoice, headers: $as)->assertStatus(200)->assertJsonPath('state', 'open')->assertJsonPath('total.amount', $due)
+            ->assertJsonPath('paid.amount', 0)->assertJsonPath('owed.amount', $due);
+        $this->work();
+        $this->callOperation('GET', $invoice, headers: $as)->assertStatus(200)->assertJsonPath('state', 'paid')->assertJsonPath('paid.amount', $due)->assertJsonPath('owed.amount', 0);
+    }
+
     public function test_a_payers_personal_token_moves_their_plan_up_with_one_charge_made_under_the_token(): void
     {
         ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'today' => $today] = $this->upgrade();

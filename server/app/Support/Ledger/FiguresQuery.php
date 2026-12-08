@@ -26,7 +26,8 @@ final readonly class FiguresQuery
 
     /**
      * Where an invoice stands, over the figures {@see invoiceFigures()} joins as `figures`: open or part
-     * paid while something is owed, by whether anything was paid; void once nothing is owed where a line
+     * paid while something is owed, by whether anything was received for it (its `paid`, which leaves out
+     * what its own lines that give back paid of it); void once nothing is owed where a line
      * was voided whole and none is paid in full; paid otherwise, which takes in an invoice of only lines
      * that give back, which was never voided.
      */
@@ -35,7 +36,9 @@ final readonly class FiguresQuery
     /**
      * Invoices joined to what their lines come to, as {@see lineFigures()} decides it: for each, `total`
      * (what its lines come to with tax), `owed` (what is still owed on its lines), `charged` (what its lines charge after their voids and amounts waived),
-     * `paid` (what was paid of its lines, less what voids gave back) and `state` (where it stands).
+     * `paid` (what was received for its lines: payments and credits, less what voids gave back, and not what a
+     * line of the same invoice that gives back paid of them, which `total` already takes off) and `state`
+     * (where it stands).
      *
      * @param  ConnectionInterface  $database  The database the rows are in.
      * @param  list<int>|QueryBuilder|null  $lineKeys  The lines to work out, by row key or as a query of
@@ -45,7 +48,7 @@ final readonly class FiguresQuery
     public static function invoiceFigures(ConnectionInterface $database, array|QueryBuilder|null $lineKeys = null): QueryBuilder
     {
         $lines = $database->table(self::lineFigures($database, $lineKeys), 'f')
-            ->selectRaw('f.invoice_id, sum(f.total) as total, sum(f.owed) as owed, sum(f.charged) as charged, sum(f.paid) as paid, max(f.paid_in_full) as paid_in_full, max(f.void) as void')
+            ->selectRaw('f.invoice_id, sum(f.total) as total, sum(f.owed) as owed, sum(f.charged) as charged, sum(case when f.total > 0 then f.received else 0 end) as paid, max(f.paid_in_full) as paid_in_full, max(f.void) as void')
             ->groupBy('f.invoice_id');
 
         return $database->table('invoices')->leftJoinSub($lines, 'figures', 'figures.invoice_id', '=', 'invoices.id')
@@ -92,8 +95,12 @@ final readonly class FiguresQuery
      * It is paid in full when nothing is owed of it and it is not void: paid, waived, or priced at nothing.
      * A line that gives back is never paid in full, and owes nothing.
      *
-     * Each row has `id`, `invoice_id`, `total`, `tax`, `voided`, `waived`, `paid`, `refunded`, `credited`,
-     * `charged`, `owed`, and `paid_in_full` and `void` as 1 or 0.
+     * What was received for it is what was paid of it less what a line of its own invoice that gives back
+     * paid of it, and never below nothing: payments and credits alone, since the invoice's total already
+     * takes that line off.
+     *
+     * Each row has `id`, `invoice_id`, `total`, `tax`, `voided`, `waived`, `paid`, `received`, `refunded`,
+     * `credited`, `charged`, `owed`, and `paid_in_full` and `void` as 1 or 0.
      *
      * At a moment, each row is read only where it was made by then: the line itself, its taxes, its voids
      * and amounts waived, what paid it, what refunds gave back of it and what voids gave back as credit.
@@ -119,6 +126,10 @@ final readonly class FiguresQuery
         $adjusted = $kept($database->table('invoice_adjustments'), 'invoice_line_id')
             ->selectRaw("invoice_line_id as line_id, sum(case when type = 'void' then amount else 0 end) as voided, sum(case when type = 'waive' then amount else 0 end) as waived")
             ->groupBy('invoice_line_id');
+        // What a line of the same invoice that gives back paid of a line.
+        $within = $kept($database->table('payment_allocations as pw')->join('invoice_lines as wl', 'wl.id', '=', 'pw.invoice_line_id')
+            ->join('invoice_lines as ws', 'ws.id', '=', 'pw.from_line_id')->whereColumn('ws.invoice_id', 'wl.invoice_id'), 'pw.invoice_line_id')
+            ->selectRaw('pw.invoice_line_id as line_id, sum(pw.amount) as amount')->groupBy('pw.invoice_line_id');
         $madeThen = static fn (QueryBuilder $query): QueryBuilder => $madeBy === null ? $query : $query->where('created_at', '<=', $madeBy);
         // What the later lines that name a line gave back of it, with their taxes, each less its own voids,
         // all as they stood at the moment.
@@ -133,7 +144,8 @@ final readonly class FiguresQuery
             ->leftJoinSub($summed('refund_lines'), 'r', 'r.line_id', '=', 'l.id')
             ->leftJoinSub($givenBack, 'g', 'g.line_id', '=', 'l.id')
             ->leftJoinSub($credited, 'cr', 'cr.line_id', '=', 'l.id')
-            ->selectRaw('l.id, l.invoice_id, l.amount + coalesce(t.amount, 0) as total, coalesce(t.amount, 0) as tax, coalesce(a.voided, 0) as voided, coalesce(a.waived, 0) as waived, coalesce(p.amount, 0) - coalesce(g.amount, 0) as paid, coalesce(r.amount, 0) as refunded, coalesce(cr.amount, 0) as credited');
+            ->leftJoinSub($within, 'w', 'w.line_id', '=', 'l.id')
+            ->selectRaw('l.id, l.invoice_id, l.amount + coalesce(t.amount, 0) as total, coalesce(t.amount, 0) as tax, coalesce(a.voided, 0) as voided, coalesce(a.waived, 0) as waived, coalesce(p.amount, 0) - coalesce(g.amount, 0) as paid, greatest(0, coalesce(p.amount, 0) - coalesce(g.amount, 0) - coalesce(w.amount, 0)) as received, coalesce(r.amount, 0) as refunded, coalesce(cr.amount, 0) as credited');
         $judged = $database->table($sums, 's')->selectRaw(
             's.*, case when s.total < 0 then 0 else greatest(0, s.total - s.voided - s.waived) end as charged, '
             .self::OWED.' as owed, '

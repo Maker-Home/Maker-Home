@@ -29,7 +29,8 @@ use Illuminate\Http\Request;
  * the server's figure has changed, it is refused in its words and nothing is charged. The charge is
  * ordered and carried out by a worker, so the browser goes on to the charge's page, which waits for it and
  * says what came of it before the person moves on; where their credit paid it all, no charge is made, and the
- * browser goes back to the Billing page, which says so. The form's key is sent once: a second press, and an
+ * browser goes back to the page the form was on, the Billing page or the invoice's own, which says so; a
+ * refusal goes back there too. The form's key is sent once: a second press, and an
  * invoice a charge is already paying, are answered with that charge and charge nothing more.
  * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
  * change made since is refused in the server's words.
@@ -66,7 +67,7 @@ final readonly class PayWithSavedMethod
      */
     public function __invoke(Request $request, string $invoiceId): RedirectResponse
     {
-        $backTo = $this->urls->route('portal.payments', [], false);
+        $backTo = PaymentForms::backTo($request, $this->urls, $invoiceId);
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowPayments::savedMethodPayForm($invoiceId), $backTo);
