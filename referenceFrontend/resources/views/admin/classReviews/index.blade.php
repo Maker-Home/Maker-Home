@@ -2,11 +2,11 @@
     The Class reviews page (App\Http\Controllers\Admin\ClassReviews\ListClassReviews, EVT-47, ADM-1): $reviews
     is a page of the API's list of reviews, the newest first, and $cursor the page's cursor. Over it stands
     the list's bar (<x-list-bar>, $bar), drawn from what the list declares
-    (App\Http\Controllers\Admin\ClassReviews\ClassReviewList): Views, with Answered and May be quoted, the
-    filters Course, Status, May be quoted and Answered, and Clear all. Each row says when it was answered,
+    (App\Http\Controllers\Admin\ClassReviews\ClassReviewList): Views, with Answered, May be quoted and Pictures to approve,
+    the filters Course, Status, May be quoted, Pictures and Answered, and Clear all. Each row says when it was answered,
     which opens the review in the modal (admin.classReviews.show), "Not answered" where it was not; the
     class with its day; the course; who wrote it, with their picture and a link to their page; its status;
-    and whether its words may be quoted. On a phone the table is a stack of reviews.
+    whether its words may be quoted; and how many pictures it has and how many wait for approval. On a phone the table is a stack of reviews.
 --}}
 @use('App\Support\Admin\ClassReviewWords')
 @use('App\Support\Portal\ClassReviewForm')
@@ -23,7 +23,7 @@
             @if ($reviews->items === [])
                 <x-empty testid="noClassReviews">No reviews</x-empty>
             @else
-                <x-table label="Class reviews" :headings="['Answered', 'Class', 'Course', 'Written by', 'Status', 'May be quoted']">
+                <x-table label="Class reviews" :headings="['Answered', 'Class', 'Course', 'Written by', 'Status', 'May be quoted', 'Pictures']">
                     @foreach ($reviews->items as $review)
                         <tr data-testid="classReviewRow">
                             <td><a href="{{ route('admin.classReviews.show', ['classReviewId' => $review->id]) }}" data-mh-modal data-mh-page data-testid="classReviewLink">@if ($review->answeredAt !== null)<x-moment :at="$review->answeredAt" />@else{{ 'Not answered' }}@endif</a></td>
@@ -32,6 +32,7 @@
                             <td>@if ($review->person !== null)<x-person-link :person="$review->person" />@else{{ '—' }}@endif</td>
                             <td><x-status :tone="ClassReviewWords::tone($review->state)">{{ ClassReviewWords::state($review->state) }}</x-status></td>
                             <td>{{ $review->answeredAt === null ? '—' : ClassReviewForm::quotableWords($review->quotable) }}</td>
+                            <td data-testid="classReviewPictures">{{ ClassReviewWords::pictures($review->pictures) }}</td>
                         </tr>
                     @endforeach
                 </x-table>

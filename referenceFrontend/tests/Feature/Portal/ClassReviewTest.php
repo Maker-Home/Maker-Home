@@ -8,6 +8,8 @@ use App\Http\Controllers\Portal\ClassReviews\ShowClassReview;
 use App\Http\Controllers\Portal\Registrations\ShowRegistrations;
 use App\Http\Middleware\AnswerModal;
 use App\Support\Portal\ClassReviewForm;
+use App\Support\Portal\ClassReviewPictureWords;
+use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ClassReviewAnswers as R;
 use Tests\Support\InPlace;
@@ -17,8 +19,8 @@ use Tests\Support\PricingLevelAnswers;
  * A class review in the portal (docs/design.md EVT-47), with the client faked: My registrations offers
  * "Write a review" with the day it closes while the review is open, "Your review" once it is sent, and
  * nothing once it closed; the review's page sends the questions answered in place, the card then drawn
- * with the answers read back; and Withdraw permission to quote sends `quotable` false with the review's tag
- * and redraws the card.
+ * with the answers read back; Withdraw permission to quote sends `quotable` false with the review's tag
+ * and redraws the card; and the card Pictures from the class adds a picture once and removes one, each in place.
  */
 final class ClassReviewTest extends PortalTestCase
 {
@@ -100,6 +102,51 @@ final class ClassReviewTest extends PortalTestCase
         $card = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowClassReview::CARD))->assertOk()->getContent(), ShowClassReview::CARD);
         $this->assertStringContainsString('data-testid="reviewAnswerQuotable">No</dd>', $card);
         $this->assertStringNotContainsString('Withdraw permission to quote', $card);
+    }
+
+    public function test_the_pictures_card_adds_a_picture_once_in_place_removes_one_and_draws_a_sixth_disabled(): void
+    {
+        $this->signInAsMember();
+        $this->scriptPage(R::answered(['pictures' => [R::picture('firstPicture')]]));
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowClassReview::PICTURES);
+        $this->assertStringContainsString(e(ClassReviewPictureWords::grant('Sample organization')), $card);
+        $this->assertStringContainsString('data-mh-choose-file="classReviewPictureFile"', $card);
+        $this->assertStringContainsString('data-mh-picture-reencode', $card, 'Every picture is drawn again before it is sent, so none leaves with its metadata.');
+        $this->assertStringContainsString('src="/photos/classReviewPictures/'.A::id('firstPicture').'"', $card);
+        $key = str_repeat('ab', 16);
+        $bytes = "\x89PNG\r\n\x1a\nsample";
+        $this->api->answer('POST', '/api/v1/classReviews/'.R::REVIEW.'/pictures', 201, R::picture('secondPicture'));
+
+        $this->call('POST', self::PAGE.'/'.R::REVIEW.'/pictures', ['idempotencyKey' => $key], [], ['picture' => UploadedFile::fake()->createWithContent('class.png', $bytes)], InPlace::pressed(ShowClassReview::PICTURES, url(self::PAGE)))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE));
+        $this->api->answer('DELETE', '/api/v1/classReviews/'.R::REVIEW.'/pictures/'.A::id('firstPicture'), 204, null);
+        $this->call('DELETE', self::PAGE.'/'.R::REVIEW.'/pictures/'.A::id('firstPicture'), [], [], [], InPlace::pressed(ShowClassReview::PICTURES, url(self::PAGE)))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE));
+
+        $sent = $this->api->callsTo('POST', '/api/v1/classReviews/'.R::REVIEW.'/pictures');
+        $this->assertCount(1, $sent);
+        $this->assertSame([$bytes, $key], [$sent[0]['body'], $sent[0]['headers']['Idempotency-Key'] ?? null]);
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/classReviews/'.R::REVIEW.'/pictures/'.A::id('firstPicture')));
+        $this->drawAfresh();
+        $this->signInAsMember();
+        $this->scriptPage(R::answered(['pictures' => array_map(static fn (int $place): array => R::picture('picture'.$place), [1, 2, 3, 4, 5])]));
+        $full = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowClassReview::PICTURES);
+        $this->assertStringContainsString(ClassReviewPictureWords::AT_MOST, $full);
+        $this->assertStringNotContainsString('data-mh-choose-file', $full, 'A sixth is drawn disabled, with why.');
+        $this->assertSame(5, substr_count($full, 'data-testid="classReviewPicture"'));
+    }
+
+    public function test_a_picture_refused_is_drawn_in_the_card_in_the_servers_words(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/classReviews/'.R::REVIEW.'/pictures', 422, A::refusal('classReviewPictureLimitReached', 'A review takes five pictures at most. Remove one before adding another.'));
+
+        $this->call('POST', self::PAGE.'/'.R::REVIEW.'/pictures', ['idempotencyKey' => str_repeat('cd', 16)], [], ['picture' => UploadedFile::fake()->createWithContent('a.png', "\x89PNG\r\n\x1a\nsixth")], InPlace::pressed(ShowClassReview::PICTURES, url(self::PAGE)))
+            ->assertRedirect(url(self::PAGE));
+        $this->scriptPage(R::review());
+        $card = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowClassReview::PICTURES))->assertOk()->getContent(), ShowClassReview::PICTURES);
+
+        $this->assertStringContainsString('A review takes five pictures at most. Remove one before adding another.', $card);
     }
 
     /**

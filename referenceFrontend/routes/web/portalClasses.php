@@ -3,7 +3,7 @@
 /*
  * The member's pages of classes (docs/design.md EVT-17, POR-8), behind the sign-in door: the page of the
  * courses a person can come to with their requests, a course's page with the form that asks for a class
- * of it, the form of a suggestion, and Withdraw. App\Providers\PortalClassesServiceProvider adds the
+ * of it and the own page of each picture of its gallery, the form of a suggestion, and Withdraw. App\Providers\PortalClassesServiceProvider adds the
  * menu's entry.
  */
 
@@ -12,6 +12,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Portal\Classes\RequestCourseClass;
 use App\Http\Controllers\Portal\Classes\ShowClasses;
 use App\Http\Controllers\Portal\Classes\ShowCourse;
+use App\Http\Controllers\Portal\Classes\ShowCoursePicture;
 use App\Http\Controllers\Portal\Classes\ShowSuggestClass;
 use App\Http\Controllers\Portal\Classes\SuggestClass;
 use App\Http\Controllers\Portal\Classes\WithdrawClassRequest;
@@ -27,4 +28,5 @@ Route::prefix('portal')->middleware(RequireSignIn::ALIAS)->name('portal.')->grou
     Route::delete('/classes/requests/{classRequestId}', WithdrawClassRequest::class)->where('classRequestId', $id)->name('classes.withdraw');
     Route::get('/classes/{courseId}', ShowCourse::class)->where('courseId', $id)->name('classes.course');
     Route::post('/classes/{courseId}/requests', RequestCourseClass::class)->where('courseId', $id)->name('classes.request');
+    Route::get('/classes/{courseId}/pictures/{classReviewPictureId}', ShowCoursePicture::class)->where(['courseId' => $id, 'classReviewPictureId' => $id])->name('classes.picture');
 });

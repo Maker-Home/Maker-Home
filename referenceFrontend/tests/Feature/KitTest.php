@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\ApiClient\ApiTransport;
+use App\ApiClient\ClassSummary;
+use App\ApiClient\CourseClassReviewPicture;
 use App\Enums\CalendarSeats;
 use App\Enums\CalendarShow;
 use App\Enums\CalendarTone;
@@ -218,6 +220,20 @@ final class KitTest extends TestCase
         $this->assertMatchesRegularExpression('#data-testid="tilePrice">From \$5\.00</span>\s*<span class="mh-item-tile__units" data-testid="tileUnits">39 of 40 free</span>#', $html);
         $this->assertMatchesRegularExpression('#data-testid="sampleItemTile2">\s*<span class="mh-item-tile__picture">\s*<span class="mh-item-tile__placeholder" data-testid="tileNoPicture"><svg aria-hidden="true"#', $html);
         $this->assertStringContainsString('data-testid="tilePrice">Any amount</span>', $html);
+    }
+
+    public function test_a_gallery_draws_each_picture_lazily_as_a_link_to_its_own_page_or_alone_with_what_stands_under_it(): void
+    {
+        $picture = new CourseClassReviewPicture('galleryPicture000000001', '"rc5d6e7f8091021324354657687980a1b"', 'https://server.invalid/api/v1/courses/galleryCourse000000001/classReviewPictures/galleryPicture000000001', 1600, 1200,
+            new ClassSummary('galleryClass0000000001', '"r2b3c4d5e6f708192a3b4c5d6e7f80910"', 'Laser basics', null));
+
+        $html = (string) $this->blade('<x-gallery label="Pictures from classes" testid="sampleGallery"><x-gallery.picture :picture="$picture" href="/classes/galleryCourse000000001/pictures/galleryPicture000000001" alt="Laser basics" public /><x-gallery.picture :picture="$picture" alt="Alone"><span data-testid="underIt">Waiting</span></x-gallery.picture></x-gallery>', ['picture' => $picture]);
+
+        $this->assertStringContainsString('<ul class="mh-gallery" aria-label="Pictures from classes" data-testid="sampleGallery">', $html);
+        $this->assertStringContainsString('<a class="mh-gallery__link" href="/classes/galleryCourse000000001/pictures/galleryPicture000000001" data-mh-modal data-mh-page data-testid="galleryPicture">', $html);
+        $this->assertStringContainsString('src="/courses/galleryCourse000000001/classReviewPictures/galleryPicture000000001" width="1600" height="1200" alt="Laser basics" loading="lazy"', $html);
+        $this->assertSame(1, substr_count($html, 'data-testid="galleryPicture"'), 'A picture with no page of its own is no link.');
+        $this->assertMatchesRegularExpression('#alt="Alone" loading="lazy"[^>]*>\s*<span data-testid="underIt">Waiting</span>\s*</li>#', $html, 'What stands under a picture is drawn in its item.');
     }
 
     public function test_an_empty_state_says_its_sentence_and_offers_one_thing_to_do(): void
@@ -514,7 +530,7 @@ final class KitTest extends TestCase
         foreach (['', '/portal', '/admin'] as $face) {
             $response = $this->get('/components'.$face)->assertOk();
 
-            foreach (['componentLayouts', 'menus', 'grid', 'tiles', 'itemTiles', 'split', 'emptyStates', 'tabs', 'areaTabs', 'steppingParts', 'sampleStepsFromList', 'sampleStepsBackAlone', 'stackingTable', 'scrollingTable', 'chips', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar', 'sampleAccountMenu', 'sampleSwitchMember', 'dropdowns', 'sampleDropdown', 'sampleDropdownClosed'] as $testId) {
+            foreach (['componentLayouts', 'menus', 'grid', 'tiles', 'itemTiles', 'gallery', 'sampleGallery', 'split', 'emptyStates', 'tabs', 'areaTabs', 'steppingParts', 'sampleStepsFromList', 'sampleStepsBackAlone', 'stackingTable', 'scrollingTable', 'chips', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar', 'sampleAccountMenu', 'sampleSwitchMember', 'dropdowns', 'sampleDropdown', 'sampleDropdownClosed'] as $testId) {
                 $response->assertSee('data-testid="'.$testId.'"', false);
             }
             $response->assertSee('Nothing is on the calendar yet.');

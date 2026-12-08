@@ -9,7 +9,7 @@ use App\Support\PublicId;
 /**
  * The addresses of the reads that give a picture (docs/design.md MEM-13, EVT-1, SVC-1, API-4): the server's
  * own address, then the path of the operation. A person's photo is replaced under one record, so its address
- * carries a query `v` that changes when the picture does; an event's, a course's and an item's picture is a
+ * carries a query `v` that changes when the picture does; an event's, a course's, an item's and a class review's picture is a
  * new record with a new id each time it is set, and a receipt of a reimbursement request is never replaced,
  * so its address changes by its path and needs no query. A
  * client may keep a picture as long as it likes and asks for the new one at once. An answer gives a picture
@@ -135,6 +135,28 @@ final readonly class PictureAddresses
     public function ofReimbursementReceipt(PublicId $requestId, PublicId $receiptId): string
     {
         return $this->base().'/reimbursementRequests/'.rawurlencode($requestId->value).'/receipts/'.rawurlencode($receiptId->value);
+    }
+
+    /**
+     * The address of `readClassReviewPicture`: a picture added to a class review, read under its own collection,
+     * so its address names no review.
+     *
+     * @param  PublicId  $pictureId  The picture.
+     */
+    public function ofClassReviewPicture(PublicId $pictureId): string
+    {
+        return $this->base().'/classReviewPictures/'.rawurlencode($pictureId->value);
+    }
+
+    /**
+     * The address of `readCourseClassReviewPicture`: an approved picture of a review of a class of a course.
+     *
+     * @param  PublicId  $courseId  The course.
+     * @param  PublicId  $pictureId  The picture.
+     */
+    public function ofCourseClassReviewPicture(PublicId $courseId, PublicId $pictureId): string
+    {
+        return $this->base().'/courses/'.rawurlencode($courseId->value).'/classReviewPictures/'.rawurlencode($pictureId->value);
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\ClassReviews;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\ClassReviewList as Reviews;
+use App\ApiClient\ClassReviewPictureStanding;
 use App\ApiClient\ClassReviewState;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Events\CourseChoices;
@@ -40,6 +41,9 @@ final readonly class ClassReviewList
     /** The address's field of whether the words may be quoted. */
     public const string QUOTABLE = 'quotable';
 
+    /** The address's field of the reviews' pictures, waiting or approved. */
+    public const string PICTURES = 'pictures';
+
     /** The address's field of the first day of Answered. */
     public const string FROM = 'answeredFrom';
 
@@ -73,11 +77,13 @@ final readonly class ClassReviewList
                 ListFilter::record(self::COURSE, 'Course', CourseChoices::class)->shownFromStart(),
                 ListFilter::choice(self::STATE, 'Status', ClassReviewWords::states())->shownFromStart(),
                 ListFilter::yesOrNo(self::QUOTABLE, 'May be quoted')->shownFromStart(),
+                ListFilter::choice(self::PICTURES, 'Pictures', ClassReviewWords::pictureStandings())->shownFromStart(),
                 ListFilter::days(self::FROM, self::BEFORE, 'Answered')->asMoments()->withPreset(self::PRESET)->shownFromStart(),
             ],
             views: [
                 new BuiltInView('Answered', [self::STATE => ClassReviewState::Answered->value]),
                 new BuiltInView('May be quoted', [self::QUOTABLE => 'yes']),
+                new BuiltInView('Pictures to approve', [self::PICTURES => ClassReviewPictureStanding::Waiting->value]),
             ],
         );
     }
@@ -95,6 +101,7 @@ final readonly class ClassReviewList
             courseId: $query->get(self::COURSE),
             state: ClassReviewState::tryFrom($query->get(self::STATE) ?? ''),
             quotable: $query->bool(self::QUOTABLE),
+            pictures: ClassReviewPictureStanding::tryFrom($query->get(self::PICTURES) ?? ''),
             answeredFrom: $query->moment(self::FROM, $zone),
             answeredBefore: $query->moment(self::BEFORE, $zone),
             answeredPreset: $query->preset(self::PRESET)?->value,

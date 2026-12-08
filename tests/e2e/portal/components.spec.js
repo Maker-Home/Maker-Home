@@ -3,7 +3,8 @@
 // menu is a sheet opened by a link to its id, with the switch first, with script on and off; a dropdown
 // opens as a sheet from the foot of the screen, with Cancel, and closes by Cancel, the backdrop, Escape and
 // a turn past the breakpoint, and with script off by its button; a table stacks its rows as blocks and
-// leaves out a minor cell; the calendar is a list by day with no month.
+// leaves out a minor cell; the calendar is a list by day with no month; the gallery wraps within the screen and
+// a thumbnail opens in the modal.
 
 import { openPage } from '../helpers/pages.js';
 import { smokeTest } from '../helpers/smoke.js';
@@ -125,4 +126,20 @@ test('the calendar on a phone is a list by day with no month beside it', async (
     await expect(calendar.getByRole('link', { name: /Introduction to welding/ })).toBeVisible();
     await expect(calendar.getByRole('link', { name: 'Free', exact: true })).toBeVisible();
     await expect(calendar.getByRole('heading', { name: /^[A-Z][a-z]+ \d{4}$/ }), 'the month, whose heading names its year, is not drawn').toBeHidden();
+});
+
+test('the gallery wraps its thumbnails within a phone\'s width and a thumbnail opens in the modal', async ({ page }) => {
+    await openPage(page, '/components/shell/member');
+
+    const gallery = page.getByTestId('sampleGallery');
+    const pictures = gallery.getByTestId('galleryPicture');
+    await expect(pictures).toHaveCount(5);
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    for (const box of await pictures.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().right))) {
+        expect(box, 'each thumbnail stands within the screen').toBeLessThanOrEqual(width);
+    }
+    await expect(pictures.first().getByRole('img', { name: 'Sample picture 1' })).toHaveAttribute('loading', 'lazy');
+
+    await pictures.first().click();
+    await expect(page.locator('dialog[data-mh-modal][open]')).toBeVisible();
 });

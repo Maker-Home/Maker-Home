@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\ClassReviewPicture;
 use App\ApiClient\ClassReviewState;
 use App\Enums\Tone;
 
@@ -55,5 +56,30 @@ final class ClassReviewWords
             ClassReviewState::Open => Tone::Info,
             default => Tone::Neutral,
         };
+    }
+
+    /**
+     * Which reviews the list keeps by their pictures, as its filter offers them.
+     *
+     * @return array<string, string>
+     */
+    public static function pictureStandings(): array
+    {
+        return ['waiting' => 'To approve', 'approved' => 'Approved'];
+    }
+
+    /**
+     * A review's pictures in a row of the list: how many, and how many wait for approval; a dash for none, or for a reader not shown them.
+     *
+     * @param  ?list<ClassReviewPicture>  $pictures  Its pictures; null where the reader is not shown them.
+     */
+    public static function pictures(?array $pictures): string
+    {
+        if ($pictures === null || $pictures === []) {
+            return '—';
+        }
+        $waiting = count(array_filter($pictures, static fn (ClassReviewPicture $picture): bool => $picture->approvedAt === null));
+
+        return count($pictures).($waiting > 0 ? ', '.$waiting.' to approve' : '');
     }
 }

@@ -14,5 +14,5 @@
 <template id="{{ $id }}" data-mh-action="{{ $action }}">
     @csrf
     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
-    <input type="file" name="{{ $field }}"@if ($accept !== null) accept="{{ $accept }}"@endif @if ($picture instanceof \App\Enums\PictureField) data-mh-picture data-mh-picture-bytes="{{ $picture->mostBytes() }}" data-mh-picture-side="{{ $picture->longestSide() }}"@endif>
+    <input type="file" name="{{ $field }}"@if ($accept !== null) accept="{{ $accept }}"@endif @if ($picture instanceof \App\Enums\PictureField) data-mh-picture data-mh-picture-bytes="{{ $picture->mostBytes() }}" data-mh-picture-side="{{ $picture->longestSide() }}"{!! $picture->reencodes() ? ' data-mh-picture-reencode' : '' !!}@endif>
 </template>

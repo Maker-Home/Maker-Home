@@ -4640,6 +4640,20 @@ final class ApiPool
     }
 
     /**
+     * Read a picture of a class review, as the file.
+     *
+     * `GET /api/v1/classReviewPictures/{classReviewPictureId}`, permission events.classReviewPicture.view.
+     *
+     * @param  string  $classReviewPictureId  The class review picture's id.
+     * @return PendingCall<FileAnswer>
+     */
+    public function readClassReviewPicture(string $classReviewPictureId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readClassReviewPicture', strtr('/api/v1/classReviewPictures/{classReviewPictureId}', ['{classReviewPictureId}' => rawurlencode((string) $classReviewPictureId)]), [], [],
+            static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
+    }
+
+    /**
      * List class reviews, newest asked first.
      *
      * `GET /api/v1/classReviews`, permission events.classReview.view.
@@ -4649,6 +4663,7 @@ final class ApiPool
      * @param  string|null  $instructorId  Only the reviews of the classes this person teaches, by their id.
      * @param  ClassReviewState|null  $state  Only the reviews that stand so now.
      * @param  bool|null  $quotable  `true` for only the reviews whose words the person lets the organization quote, `false` for only the others. Left out for both.
+     * @param  ClassReviewPictureStanding|null  $pictures  `waiting` for only the reviews with a picture not yet approved for the course's page, `approved` for only those with a picture approved. Left out for any.
      * @param  \DateTimeImmutable|null  $answeredFrom  Only the reviews answered at or after this moment.
      * @param  \DateTimeImmutable|null  $answeredBefore  Only the reviews answered before this moment.
      * @param  string|null  $answeredPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
@@ -4657,7 +4672,7 @@ final class ApiPool
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ClassReviewList>
      */
-    public function listClassReviews(?string $eventId = null, ?string $courseId = null, ?string $instructorId = null, ?ClassReviewState $state = null, ?bool $quotable = null, ?\DateTimeImmutable $answeredFrom = null, ?\DateTimeImmutable $answeredBefore = null, ?string $answeredPreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listClassReviews(?string $eventId = null, ?string $courseId = null, ?string $instructorId = null, ?ClassReviewState $state = null, ?bool $quotable = null, ?ClassReviewPictureStanding $pictures = null, ?\DateTimeImmutable $answeredFrom = null, ?\DateTimeImmutable $answeredBefore = null, ?string $answeredPreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($eventId !== null) {
@@ -4674,6 +4689,9 @@ final class ApiPool
         }
         if ($quotable !== null) {
             $query['quotable'] = $quotable ? 'true' : 'false';
+        }
+        if ($pictures !== null) {
+            $query['pictures'] = $pictures->value;
         }
         if ($answeredFrom !== null) {
             $query['answeredFrom'] = Decode::moment($answeredFrom);
@@ -4710,6 +4728,21 @@ final class ApiPool
     {
         return $this->waiting[] = new PendingCall('readClassReview', strtr('/api/v1/classReviews/{classReviewId}', ['{classReviewId}' => rawurlencode((string) $classReviewId)]), [], [],
             static fn (Response $response): ClassReview => ClassReview::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read an approved picture of a review of a class of a course, as the file.
+     *
+     * `GET /api/v1/courses/{courseId}/classReviewPictures/{classReviewPictureId}`, public.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  string  $classReviewPictureId  The class review picture's id.
+     * @return PendingCall<FileAnswer>
+     */
+    public function readCourseClassReviewPicture(string $courseId, string $classReviewPictureId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readCourseClassReviewPicture', strtr('/api/v1/courses/{courseId}/classReviewPictures/{classReviewPictureId}', ['{courseId}' => rawurlencode((string) $courseId), '{classReviewPictureId}' => rawurlencode((string) $classReviewPictureId)]), [], [],
+            static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\ClassReviews;
 
+use App\ApiClient\ClassReviewPicture;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SinglePurposeLinkType;
@@ -12,8 +13,10 @@ use App\Services\Api\RefusalsForPeople;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
 use App\Support\Portal\ClassReviewForm;
+use App\Support\Portal\ClassReviewPictureWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -40,6 +43,9 @@ final readonly class ShowClassReviewLink
     /** Where the press keeps the review it sent, for this page once the link no longer works. */
     public const string SENT = 'classReviewLink.sent';
 
+    /** The card of the review's pictures, which Add picture and Remove redraw. */
+    public const string PICTURES = 'classReviewPictures';
+
     /** The refusals of a press that leave nothing to answer: the review was answered already, or closed. */
     public const array ENDED = [RefusalCode::AlreadyAnswered, RefusalCode::ReviewClosed];
 
@@ -52,6 +58,7 @@ final readonly class ShowClassReviewLink
      * @param  Session  $session  What the last press left.
      * @param  UrlGenerator  $urls  The page that says the link can't be used, and the form's address.
      * @param  Factory  $views  Blade.
+     * @param  IdempotencyKeys  $keys  The key Add picture sends, kept across a refusal.
      */
     public function __construct(
         private LinkApi $links,
@@ -62,6 +69,7 @@ final readonly class ShowClassReviewLink
         private Session $session,
         private UrlGenerator $urls,
         private Factory $views,
+        private IdempotencyKeys $keys,
     ) {}
 
     /**
@@ -106,6 +114,13 @@ final readonly class ShowClassReviewLink
             'action' => $this->urls->route('classReviewLinks.send', ['classReviewId' => $classReviewId], false),
             'etag' => RecordTags::forForm($request, ClassReviewForm::FORM, $review->etag),
             'faults' => $faults,
+            'organization' => $this->organization->name(),
+            'addPicture' => $this->urls->route('classReviewLinks.pictures.add', ['classReviewId' => $classReviewId], false),
+            'newPicture' => $this->urls->route('classReviewLinks.pictures.new', ['classReviewId' => $classReviewId], false),
+            'pictureKey' => $this->keys->forForm($request, ClassReviewPictureWords::FORM),
+            'pictureRefusal' => $faults->refusalFor(ClassReviewPictureWords::FORM),
+            'removePicture' => fn (ClassReviewPicture $picture): string => $this->urls->route('classReviewLinks.pictures.remove', ['classReviewId' => $classReviewId, 'classReviewPictureId' => $picture->id], false),
+            'pictureSrc' => fn (ClassReviewPicture $picture): string => $this->urls->route('classReviewLinks.pictures.show', ['classReviewId' => $classReviewId, 'classReviewPictureId' => $picture->id], false),
         ]);
     }
 
@@ -127,6 +142,13 @@ final readonly class ShowClassReviewLink
             'action' => '',
             'etag' => '',
             'faults' => new FormFaults,
+            'organization' => '',
+            'addPicture' => '',
+            'newPicture' => '',
+            'pictureKey' => '',
+            'pictureRefusal' => null,
+            'removePicture' => null,
+            'pictureSrc' => null,
             ...$values,
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }

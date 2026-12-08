@@ -7,7 +7,9 @@ namespace Tests\Feature\Links;
 use App\Http\Controllers\Public\ClassReviews\ShowClassReviewLinkNotWorking;
 use App\Services\Links\LinkTokens;
 use App\Support\Portal\ClassReviewForm;
+use App\Support\Portal\ClassReviewPictureWords;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Http\UploadedFile;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ClassReviewAnswers as R;
@@ -18,7 +20,9 @@ use Tests\Support\ClassReviewAnswers as R;
  * review is confidential and asks each question by its type, none chosen, and the fixed question; Send
  * review sends only what was answered with the link's token and the review's tag, and the page then says it
  * was sent; a refusal is drawn beside the question it names with what was typed, and one that says it was
- * answered already is drawn alone; a link that no longer stands leads to the page that says so.
+ * answered already is drawn alone; a link that no longer stands leads to the page that says so; and the card
+ * Pictures from the class adds and removes with the link's token while the review is unsent, each thumbnail read
+ * with that token.
  */
 final class ClassReviewLinkTest extends PortalTestCase
 {
@@ -108,6 +112,32 @@ final class ClassReviewLinkTest extends PortalTestCase
         $this->get('/classReviews/notWorking')->assertOk()->assertSeeText(ShowClassReviewLinkNotWorking::WORDS)
             ->assertSee('href="http://localhost/signIn?returnTo=%2Fportal%2Fregistrations"', false);
         $this->assertNull(session(LinkTokens::SESSION.'.classReview '.R::REVIEW));
+    }
+
+    public function test_the_pictures_card_adds_and_removes_with_the_links_token_and_reads_each_thumbnail_with_it(): void
+    {
+        $this->holdToken();
+        $this->api->answer('GET', self::API_REVIEW, 200, R::review(['pictures' => [R::picture('linkPicture')]]));
+        $picture = A::id('linkPicture');
+
+        $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertStringContainsString(e(ClassReviewPictureWords::grant('Sample organization')), $page);
+        $this->assertStringContainsString('src="/classReviews/'.R::REVIEW.'/pictures/'.$picture.'"', $page, 'Its reader holds no person\'s credentials, so the thumbnail is read with the link\'s token.');
+        $this->api->answerFile('GET', '/api/v1/classReviewPictures/'.$picture, "\x89PNG\r\n\x1a\n".str_repeat("\0", 16), 'image/png', 'picture.png');
+        $thumbnail = $this->get(self::PAGE.'/pictures/'.$picture)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/classReviewPictures/'.$picture), 'Read with the link\'s token, which the page holds.');
+        $this->assertStringStartsWith("\x89PNG", (string) $thumbnail->getContent());
+        $this->api->answer('POST', self::API_REVIEW.'/pictures', 201, R::picture('addedPicture'));
+        $this->call('POST', self::PAGE.'/pictures', ['idempotencyKey' => str_repeat('ef', 16)], [], ['picture' => UploadedFile::fake()->createWithContent('class.jpg', "\xFF\xD8\xFFsample")])->assertRedirect(self::PAGE);
+        $this->api->answer('DELETE', self::API_REVIEW.'/pictures/'.$picture, 204, null);
+        $this->call('DELETE', self::PAGE.'/pictures/'.$picture)->assertRedirect(self::PAGE);
+
+        $this->assertCount(1, $this->api->callsTo('POST', self::API_REVIEW.'/pictures'));
+        $this->assertCount(1, $this->api->callsTo('DELETE', self::API_REVIEW.'/pictures/'.$picture));
+        $this->api->answer('POST', self::API_REVIEW.'/submit', 200, R::answered());
+        $this->post(self::PAGE, ['etag' => R::TAG, 'questions' => ['overall' => 'scale'], 'answers' => ['overall' => '4']])->assertRedirect(self::PAGE);
+        $this->get(self::PAGE)->assertOk()->assertDontSee(ClassReviewPictureWords::TITLE);
     }
 
     /**

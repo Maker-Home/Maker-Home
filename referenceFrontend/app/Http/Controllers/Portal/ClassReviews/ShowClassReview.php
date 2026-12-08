@@ -5,18 +5,22 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\ClassReviews;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\ClassReviewPicture;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
 use App\Support\Portal\ClassReviewForm;
+use App\Support\Portal\ClassReviewPictureWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -38,6 +42,9 @@ final readonly class ShowClassReview
     /** The card the page's presses redraw (public/assets/parts.js): the form, or the answers once sent. */
     public const string CARD = 'classReviewCard';
 
+    /** The card of the review's pictures, which Add picture and Remove redraw. */
+    public const string PICTURES = 'classReviewPictures';
+
     /** The name of the form that withdraws the permission to quote, as its refusal names it. */
     public const string QUOTE_FORM = 'classReviewQuote';
 
@@ -52,6 +59,8 @@ final readonly class ShowClassReview
      * @param  Session  $session  What the last press left.
      * @param  UrlGenerator  $urls  The presses' addresses.
      * @param  Factory  $views  Blade.
+     * @param  IdempotencyKeys  $keys  The key Add picture sends, kept across a refusal.
+     * @param  ClockInterface  $clock  Now, against which the review is still open to pictures.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -61,6 +70,8 @@ final readonly class ShowClassReview
         private Session $session,
         private UrlGenerator $urls,
         private Factory $views,
+        private IdempotencyKeys $keys,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -87,6 +98,7 @@ final readonly class ShowClassReview
         }
         $zone = $this->organization->zone();
         $at = ['eventRegistrationId' => $eventRegistrationId, 'classReviewId' => $review->id];
+        $faults = FormFaults::fromSession($this->session);
 
         return new Response($this->views->make('portal.classReviews.show', [
             'review' => $review,
@@ -98,7 +110,14 @@ final readonly class ShowClassReview
             'send' => $this->urls->route('portal.classReview.send', $at),
             'withdraw' => $this->urls->route('portal.classReview.withdraw', $at),
             'etag' => RecordTags::forForm($request, ClassReviewForm::FORM, $review->etag),
-            'faults' => FormFaults::fromSession($this->session),
+            'faults' => $faults,
+            'organization' => $this->organization->name(),
+            'picturesOpen' => ClassReviewPictureWords::stillOpen($review, $this->clock->now()),
+            'addPicture' => $this->urls->route('portal.classReview.pictures.add', $at),
+            'newPicture' => $this->urls->route('portal.classReview.pictures.new', $at),
+            'pictureKey' => $this->keys->forForm($request, ClassReviewPictureWords::FORM),
+            'pictureRefusal' => $faults->refusalFor(ClassReviewPictureWords::FORM),
+            'removePicture' => fn (ClassReviewPicture $picture): string => $this->urls->route('portal.classReview.pictures.remove', [...$at, 'classReviewPictureId' => $picture->id]),
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }
 }

@@ -8,7 +8,9 @@
 
     The main column: its picture at sixteen to nine, the column's width, or the kit's plain tile with its icon
     where it has none; the facts ($facts) with <x-facts>; and its description as text ($text), at reading
-    width.
+    width. Under it the card Pictures from classes, the kit's gallery of the approved pictures of its classes'
+    reviews ($gallery, App\Support\Classes\CourseGallery), each opening its own page in the modal; left out
+    where it has none.
 
     The side, two cards, each with the head of a registration side (<x-register.side>). "Coming classes":
     the line "Pick a day and register" and the price a visitor pays ($price) large, with the member's
@@ -93,6 +95,15 @@
                         <p>{{ $paragraph }}</p>
                     @endforeach
                 </div>
+            @endif
+            @if ($gallery !== [])
+                <x-card :title="\App\Support\Classes\CourseGallery::TITLE" id="publicCoursePicturesTitle" testid="publicCoursePictures" class="mt-3">
+                    <x-gallery :label="\App\Support\Classes\CourseGallery::TITLE" testid="publicCourseGallery">
+                    @foreach ($gallery as $item)
+                        <x-gallery.picture :picture="$item['picture']" :href="$item['href']" :alt="$item['alt']" public />
+                    @endforeach
+                </x-gallery>
+                </x-card>
             @endif
         </x-split>
     </div>

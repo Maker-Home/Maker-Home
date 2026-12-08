@@ -10,6 +10,7 @@ use App\Enums\Courses\CourseInclude;
 use App\Enums\Courses\RosterScope;
 use App\Http\Resources\Calendar\CalendarNamed;
 use App\Http\Resources\ClassRequests\ClassSummary;
+use App\Http\Resources\ClassReviews\CourseClassReviewPicture;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Events\EventAccess;
 use App\Http\Resources\Events\PricingLevel;
@@ -107,6 +108,7 @@ final readonly class Course implements ShownForRecord
      * @param  ?list<string>  $itemIds  The ids of the Store items every class of it lists, in the order they are shown, those the Store does not show among them; none where it lists none, as a course starts (EVT-45). listItems kept to it answers them. Left out of the short answer.
      * @param  ?bool  $keepsMaterialsFee  Whether a person's cancel after the time for changing the pricing level gives back nothing of the materials fee; set only where that time is (EVT-7). Left out of the short answer.
      * @param  ?bool  $classReviewsAsked  Whether its classes ask the people checked in for a review once attendance is handed in (EVT-47). Given to a caller signed in, and to no visitor.
+     * @param  ?list<CourseClassReviewPicture>  $classReviewPictures  The approved pictures of its classes' reviews, the newest first, at most 24, each at the URL of `readCourseClassReviewPicture` with the class it was taken at (EVT-47, POR-8); empty where it has none. Left out of the short answer.
      * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
      * @param  ?list<CourseInclude>  $includable  Every include this caller may be given for this course, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
      * @param  ?list<CourseInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
@@ -149,6 +151,7 @@ final readonly class Course implements ShownForRecord
         #[MayBeLeftOut] public ?array $itemIds = null,
         #[MayBeLeftOut] public ?bool $keepsMaterialsFee = null,
         #[MayBeLeftOut] public ?bool $classReviewsAsked = null,
+        #[MayBeLeftOut] public ?array $classReviewPictures = null,
         /** @var array<string, object> */
         #[IncludeDependent(CourseInclude::class)] public ?array $included = null,
         /** @var list<CourseInclude> */

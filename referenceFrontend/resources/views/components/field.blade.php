@@ -94,7 +94,7 @@
                 @endif
             </select>
         @elseif ($fieldType === \App\Enums\FieldType::File)
-            <input type="file" class="{{ $look('form-control') }}" id="{{ $inputId }}" name="{{ $name }}" {{ $rest }}@if ($picture instanceof \App\Enums\PictureField)@unless ($attributes->has('accept')) accept="image/png,image/jpeg,image/gif,image/webp"@endunless data-mh-picture data-mh-picture-bytes="{{ $picture->mostBytes() }}" data-mh-picture-side="{{ $picture->longestSide() }}"@endif{!! $states !!}>
+            <input type="file" class="{{ $look('form-control') }}" id="{{ $inputId }}" name="{{ $name }}" {{ $rest }}@if ($picture instanceof \App\Enums\PictureField)@unless ($attributes->has('accept')) accept="image/png,image/jpeg,image/gif,image/webp"@endunless data-mh-picture data-mh-picture-bytes="{{ $picture->mostBytes() }}" data-mh-picture-side="{{ $picture->longestSide() }}"{!! $picture->reencodes() ? ' data-mh-picture-reencode' : '' !!}@endif{!! $states !!}>
         @elseif ($grouped)
             <div class="input-group">
                 {{ $prefix ?? '' }}

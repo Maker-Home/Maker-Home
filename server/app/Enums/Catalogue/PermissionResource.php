@@ -48,6 +48,8 @@ enum PermissionResource: string
 
     case EventsClassReview = 'events.classReview';
 
+    case EventsClassReviewPicture = 'events.classReviewPicture';
+
     case EventsClassReviewSummary = 'events.classReviewSummary';
 
     case EventsClassScheduling = 'events.classScheduling';
@@ -378,6 +380,7 @@ enum PermissionResource: string
             self::EventsCheckInTablet => 'registrations',
             self::EventsClassRequest => 'classRequests',
             self::EventsClassReview => 'classReviews',
+            self::EventsClassReviewPicture => 'classReviews',
             self::EventsClassReviewSummary => 'classReviews',
             self::EventsClassScheduling => 'events',
             self::EventsClosure => 'closures',

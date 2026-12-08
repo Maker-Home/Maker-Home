@@ -18,6 +18,9 @@ final class ClassReviewAnswers
     /** The review's version tag. */
     public const string TAG = '"r1d2f3a4b5c6d7e8f90a1b2c3d4e5f6a7"';
 
+    /** The version tag of every picture these answers give. */
+    public const string PICTURE_TAG = '"rb4c5d6e7f8091021324354657687980a"';
+
     /** When its class met: its first meeting. */
     public const string CLASS_STARTS = '2030-01-10T23:00:00Z';
 
@@ -37,9 +40,23 @@ final class ClassReviewAnswers
             'course' => ['id' => A::id('laserCourse'), 'etag' => '"r3c4d5e6f708192a3b4c5d6e7f8091021"', 'name' => 'Laser basics'],
             'state' => 'open', 'askedAt' => A::MOMENT, 'closesAt' => '2030-01-29T09:30:00Z', 'answeredAt' => null,
             'questions' => [self::question('overall', 'Overall, how was the class?', 'scale'), self::question('recommend', 'Would you recommend this class to a friend?', 'yesNo'), self::question('comments', 'What would you change, or what stood out?', 'text')],
-            'quotable' => null, 'quoteAnsweredAt' => null,
+            'quotable' => null, 'quoteAnsweredAt' => null, 'pictures' => [],
             ...$fields,
         ];
+    }
+
+    /**
+     * A picture of the review as its answer gives it: at the URL of its own read, which names no review.
+     *
+     * @param  string  $name  The word its id is made from.
+     * @param  ?string  $approvedAt  When an admin approved it; null for not approved.
+     * @return array<string, mixed>
+     */
+    public static function picture(string $name, ?string $approvedAt = null): array
+    {
+        $id = A::id($name);
+
+        return ['id' => $id, 'etag' => self::PICTURE_TAG, 'url' => 'https://server.example.org/api/v1/classReviewPictures/'.$id, 'width' => 1600, 'height' => 1200, 'approvedAt' => $approvedAt];
     }
 
     /**
@@ -101,9 +118,9 @@ final class ClassReviewAnswers
             'minimum' => 3, 'answered' => 6, 'figures' => $figures,
             'classes' => [
                 ['event' => ['id' => A::id('olderClass'), 'etag' => '"r8192a3b4c5d6e7f80910213243546576"', 'title' => 'Laser basics', 'startsAt' => '2029-11-10T23:00:00Z'], 'asked' => 6, 'answered' => 4, 'shown' => true,
-                    'figures' => $figures, 'comments' => [['key' => 'comments', 'etag' => '"r92a3b4c5d6e7f8091021324354657687"', 'text' => 'What would you change, or what stood out?', 'words' => ['More time on the cutter.', 'Great class.']]]],
+                    'figures' => $figures, 'comments' => [['key' => 'comments', 'etag' => '"r92a3b4c5d6e7f8091021324354657687"', 'text' => 'What would you change, or what stood out?', 'words' => ['More time on the cutter.', 'Great class.']]], 'pictures' => []],
                 ['event' => ['id' => A::id('newerClass'), 'etag' => '"ra3b4c5d6e7f809102132435465768798"', 'title' => 'Laser basics', 'startsAt' => '2030-01-10T23:00:00Z'], 'asked' => 5, 'answered' => 2, 'shown' => false,
-                    'figures' => [], 'comments' => []],
+                    'figures' => [], 'comments' => [], 'pictures' => [self::picture('waitingPicture'), self::picture('shownPicture', '2030-01-20T12:00:00Z')]],
             ],
         ];
     }

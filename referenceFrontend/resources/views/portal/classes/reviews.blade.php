@@ -5,7 +5,8 @@
     Yes or No question's share of Yes, with how many answered (App\Support\Portal\ClassReviewSummaryWords).
     Then each class, newest first, with how many were asked and answered: a class under the minimum says so
     in place of its answers, and one at it lists its figures and the words written to each question of
-    words. It names nobody.
+    words. Under each class's counts and before its answers stand its pictures, approved or not, whatever its
+    count of answers, each marked Waiting for approval or On the website, apart from the words. It names nobody.
 --}}
 @use('App\Support\Portal\ClassReviewForm')
 @use('App\Support\Portal\ClassReviewSummaryWords')
@@ -26,6 +27,15 @@
             <section @class(['border-top', 'pt-3', 'mb-3' => ! $loop->last]) data-testid="courseReviewClass">
                 <h3 class="h4 mb-1">{{ $reviewedClass->event->title }}@if ($reviewedClass->event->startsAt !== null), {{ ClassReviewForm::day($reviewedClass->event->startsAt, $reviewsTime->zone()) }}@endif</h3>
                 <p class="text-secondary mb-2" data-testid="courseReviewCounts">{{ ClassReviewSummaryWords::counts($reviewedClass) }}</p>
+                @if ($reviewedClass->pictures !== [])
+                    <x-gallery class="mb-2" label="Pictures from this class" testid="courseReviewPictures">
+                        @foreach ($reviewedClass->pictures as $picture)
+                            <x-gallery.picture :picture="$picture" :alt="'Picture '.$loop->iteration" testid="courseReviewPicture">
+                                <span class="small text-secondary" data-testid="courseReviewPictureMark">{{ ClassReviewSummaryWords::pictureMark($picture) }}</span>
+                            </x-gallery.picture>
+                        @endforeach
+                    </x-gallery>
+                @endif
                 @if (! $reviewedClass->shown)
                     <p class="mb-0" data-testid="courseReviewUnderMinimum">{{ ClassReviewSummaryWords::underMinimum($summary) }}</p>
                 @else

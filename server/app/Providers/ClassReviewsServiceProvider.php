@@ -8,13 +8,22 @@ use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Http\Controllers\Api\ClassReviews\ReadClassReviewPicture;
+use App\Http\Resources\ClassReviews\ClassReviewPicture as ClassReviewPictureAnswer;
 use App\Listeners\ClassReviews\AskForClassReviews;
+use App\Models\ClassReviews\ClassReviewPicture;
+use App\Services\ClassReviews\ClassReviewAnswers;
 use App\Services\ClassReviews\ClassReviewLinks;
 use App\Services\ClassReviews\ClassReviewNotices;
 use App\Services\ClassReviews\ClassReviewPathResolver;
+use App\Services\ClassReviews\ClassReviewPicturePathResolver;
+use App\Services\ClassReviews\ClassReviewPictures;
 use App\Services\ClassReviews\ClassReviewRecordAnswer;
+use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
+use App\Support\Api\ReadPermission;
 use App\Support\ClassReviews\ClassReviewSettings;
+use App\Support\Files\FilePurposes;
 use App\Support\Hooks\HookListeners;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationSequences;
@@ -31,13 +40,14 @@ use Illuminate\Support\ServiceProvider;
  *
  * It declares and checks the part's settings, listens on `event.attendanceSubmitted` to ask for the reviews,
  * declares the notice that asks for one and its sequence, resolves the path parameter `classReviewId` and
- * answers it for the check of a write's `If-Match`, and answers for the link that answers a review. Its two
+ * answers it for the check of a write's `If-Match`, resolves `classReviewPictureId` and answers it for the check of an approval's `If-Match`, declares the purpose a
+ * review's pictures are kept under, and answers for the link that answers a review. Its two
  * reports of the catalogue, Class reviews and Review comments, are the reports part's.
  */
 final class ClassReviewsServiceProvider extends ServiceProvider
 {
     /**
-     * Declare the part's settings, listener, notice, path parameter and link.
+     * Declare the part's settings, listener, notice, path parameters, link and the purpose its pictures are kept under.
      */
     public function boot(): void
     {
@@ -62,6 +72,12 @@ final class ClassReviewsServiceProvider extends ServiceProvider
 
         $this->app->make(PathRecords::class)->register(ClassReviewRecordAnswer::PARAMETER, fn (): PathRecordResolver => $this->app->make(ClassReviewPathResolver::class));
         $this->app->make(PathRecords::class)->registerAnswer(ClassReviewRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(ClassReviewRecordAnswer::class));
+        $this->app->make(PathRecords::class)->register(ClassReviewPicturePathResolver::PARAMETER, fn (): PathRecordResolver => $this->app->make(ClassReviewPicturePathResolver::class));
+        $this->app->make(PathRecords::class)->registerAnswer(ClassReviewPicturePathResolver::PARAMETER, fn (): PathRecordAnswer => new LockedRowAnswer(
+            $this->app->make(ReadPermission::class), ClassReviewPicturePathResolver::PARAMETER, ClassReviewPicture::class, ReadClassReviewPicture::class,
+            fn (ClassReviewPicture $picture): ClassReviewPictureAnswer => $this->app->make(ClassReviewAnswers::class)->pictureOf($picture),
+        ));
+        $this->app->make(FilePurposes::class)->declare(ClassReviewPictures::purpose());
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::ClassReview, fn (string $id): ?LinkSubject => $this->app->make(ClassReviewLinks::class)->subject($id));
         $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::ClassReview, fn (string $id): bool => $this->app->make(ClassReviewLinks::class)->stands($id));
     }

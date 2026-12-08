@@ -40,7 +40,7 @@ final class CourseOperationsTest extends CoursesTestCase
 
         $response->assertStatus(201);
         // A field with nothing to say, such as its next class or its seats, is left out (POR-8).
-        $this->assertSame(['id', 'etag', 'name', 'whole', 'categories', 'whoCanCome', 'description', 'pricingLevels', 'lengthSeconds', 'seats', 'access', 'agreementsAsked', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'instructorCertification', 'needsMoreInstructors', 'yours', 'demand', 'createdAt', 'updatedAt', 'documents', 'itemIds', 'keepsMaterialsFee', 'classReviewsAsked'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'name', 'whole', 'categories', 'whoCanCome', 'description', 'pricingLevels', 'lengthSeconds', 'seats', 'access', 'agreementsAsked', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'instructorCertification', 'needsMoreInstructors', 'yours', 'demand', 'createdAt', 'updatedAt', 'documents', 'itemIds', 'keepsMaterialsFee', 'classReviewsAsked', 'classReviewPictures'], array_keys((array) $response->json()));
         $response->assertJsonPath('whoCanCome.audience', 'everyone')->assertJsonPath('agreementsAsked', true)->assertJsonPath('categories', []);
         $response->assertJsonPath('name', 'Safety class one')->assertJsonPath('description', "Bring closed shoes.\nAsk at the desk.")
             ->assertJsonPath('pricingLevels.0.memberPrice', self::money(0))->assertJsonPath('pricingLevels.0.nonmemberPrice', self::money(2500))->assertJsonPath('pricingLevels.0.materialsFee', null)

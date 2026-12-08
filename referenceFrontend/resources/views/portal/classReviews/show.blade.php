@@ -7,12 +7,19 @@
     names, with what was typed. Once sent, each question with its answer (classReviews.answers) and, where
     the words may be quoted, Withdraw permission to quote behind an "are you sure" box that says it can't
     be undone, acting in place, its refusal drawn in the card. Once it closed unanswered, the day it
-    closed ($closedWords).
+    closed ($closedWords). Under it the card Pictures from the class (classReviews.pictures): Add picture while
+    the review is open to pictures, answered or not ($picturesOpen), sending to $addPicture with $pictureKey, or
+    opening $newPicture with script off, and Remove on each picture at any time ($removePicture), each acting in
+    place, a refusal drawn in the card ($pictureRefusal). camera.js and chooseFile.js are loaded for Add.
 --}}
 @use('App\ApiClient\ClassReviewState')
 @use('App\Http\Controllers\Portal\ClassReviews\ShowClassReview')
 @use('App\Support\Portal\ClassReviewForm')
 <x-layouts.portal :title="$title" width="reading">
+    <x-slot:scripts>
+        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
+        <script src="/assets/chooseFile.js?v={{ (int) filemtime(public_path('assets/chooseFile.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header :title="$title" />
     @if ($day !== null)
         <p class="text-secondary mb-2" data-testid="classReviewDay">{{ $day }}</p>
@@ -48,4 +55,8 @@
             <p class="mb-0" data-testid="classReviewClosed">{{ $closedWords }}</p>
         @endif
     </x-card>
+    <div class="mt-3">
+        @include('classReviews.pictures', ['review' => $review, 'organization' => $organization, 'open' => $picturesOpen, 'add' => $addPicture, 'new' => $newPicture, 'key' => $pictureKey,
+            'refusal' => $pictureRefusal, 'remove' => $removePicture, 'src' => null])
+    </div>
 </x-layouts.portal>

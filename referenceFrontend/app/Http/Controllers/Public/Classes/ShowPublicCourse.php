@@ -22,6 +22,7 @@ use App\Support\Calendar\CalendarEvent;
 use App\Support\Calendar\CalendarLines;
 use App\Support\Calendar\CalendarQuery;
 use App\Support\Calendar\CalendarSpan;
+use App\Support\Classes\CourseGallery;
 use App\Support\Portal\ClassRequestWords;
 use App\Support\Portal\CourseCard;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -125,6 +126,7 @@ final readonly class ShowPublicCourse
             'classesUnavailable' => ! $classes instanceof CalendarEventList,
             'askVariant' => $lines === [] ? ButtonVariant::Primary : ButtonVariant::Secondary,
             'signIn' => $this->urls->route('signIn.start'),
+            'gallery' => CourseGallery::items($course, fn (string $pictureId): string => $this->urls->route('public.classes.picture', ['courseId' => $course->id, 'classReviewPictureId' => $pictureId]), $this->organization->zone()),
         ])->render(), 200, ['Cache-Control' => 'max-age=60, private']);
     }
 

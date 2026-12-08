@@ -13,7 +13,8 @@ use Tests\Support\CourseAnswers;
  * instructor of the course reads its figures, each scale question's mean out of 5 and each Yes or No
  * question's share of Yes with how many answered, then each class newest first with how many were asked
  * and answered, a class under the minimum saying so without its answers and one at it listing its figures
- * and its words, with no names; a person who does not teach the course is not given the summary and asks
+ * and its words, with no names, and each class's pictures marked waiting for approval or on the website, apart
+ * from the words, whatever its count of answers; a person who does not teach the course is not given the summary and asks
  * for none.
  */
 final class CourseReviewsTest extends PortalTestCase
@@ -35,6 +36,10 @@ final class CourseReviewsTest extends PortalTestCase
         $html = (string) $page->getContent();
         $newer = substr($html, (int) strpos($html, 'Asked 5'), (int) strpos($html, 'Asked 6') - (int) strpos($html, 'Asked 5'));
         $this->assertStringNotContainsString('out of 5', $newer, 'A class under the minimum shows no figures.');
+        $this->assertSame(2, substr_count($newer, 'data-testid="courseReviewPicture"'), 'A class under the minimum shows its pictures all the same.');
+        $this->assertStringContainsString('src="/photos/classReviewPictures/'.A::id('waitingPicture').'"', $newer);
+        $this->assertStringContainsString('data-testid="courseReviewPictureMark">Waiting for approval</span>', $newer);
+        $this->assertStringContainsString('data-testid="courseReviewPictureMark">On the website</span>', $newer);
     }
 
     public function test_a_person_who_does_not_teach_the_course_asks_for_no_summary_and_sees_no_card(): void

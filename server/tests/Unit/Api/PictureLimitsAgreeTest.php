@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Api;
 
+use App\Services\ClassReviews\ClassReviewPictures;
 use App\Services\Events\EventPictures;
 use App\Services\InstructorPay\ReimbursementReceipts;
 use App\Services\Items\ItemPictures;
@@ -34,6 +35,22 @@ final class PictureLimitsAgreeTest extends TestCase
             'A photo, an item\'s picture and an event\'s picture are taken up to one number of pixels on a side, the one the frontend states.',
         );
         $this->assertSame([ReimbursementReceipts::MAX_BYTES, ReimbursementReceipts::MAX_PIXELS], [self::stated($field, 'mostBytes', true), self::stated($field, 'longestSide', true)], 'A receipt of a reimbursement request is taken up to the numbers the frontend states for it.');
+        $this->assertSame([ClassReviewPictures::MAX_BYTES, ClassReviewPictures::MAX_WIDTH, ClassReviewPictures::MAX_HEIGHT], [self::ofReview($field, 'mostBytes'), self::ofReview($field, 'longestSide'), self::ofReview($field, 'longestSide')], 'A class review\'s picture is taken up to the limits the frontend states for it.');
+    }
+
+    /**
+     * The number a function of the frontend's file answers for a class review's picture.
+     *
+     * @param  string  $file  The file's text.
+     * @param  string  $function  The function's name.
+     */
+    private static function ofReview(string $file, string $function): int
+    {
+        if (preg_match('/function '.preg_quote($function, '/').'\(\): int\s*\{\s*return match \(\$this\) \{[^}]*self::ClassReviewPicture => ([0-9_]+),\s*\};/', $file, $number) !== 1) {
+            self::fail("The frontend's picture field does not state a number in {$function}() for a class review's picture.");
+        }
+
+        return (int) str_replace('_', '', $number[1]);
     }
 
     /**
@@ -46,7 +63,7 @@ final class PictureLimitsAgreeTest extends TestCase
      */
     private static function stated(string $file, string $function, bool $receipt = false): int
     {
-        if (preg_match('/function '.preg_quote($function, '/').'\(\): int\s*\{\s*return match \(\$this\) \{\s*self::PersonPhoto, self::ItemPicture, self::EventPicture, self::CoursePicture => ([0-9_]+),\s*self::ReimbursementReceipt => ([0-9_]+),\s*\};/', $file, $number) !== 1) {
+        if (preg_match('/function '.preg_quote($function, '/').'\(\): int\s*\{\s*return match \(\$this\) \{\s*self::PersonPhoto, self::ItemPicture, self::EventPicture, self::CoursePicture => ([0-9_]+),\s*self::ReimbursementReceipt => ([0-9_]+),/', $file, $number) !== 1) {
             self::fail("The frontend's picture field does not state one number in {$function}() for a photo, an item's picture, an event's picture and a course's picture, and one for a receipt.");
         }
 

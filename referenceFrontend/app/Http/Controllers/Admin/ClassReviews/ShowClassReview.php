@@ -9,8 +9,10 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\FormFaults;
 use App\Support\Portal\ClassReviewForm;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -23,6 +25,12 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowClassReview
 {
+    /** The section of the review's pictures, which Approve and Delete redraw. */
+    public const string PICTURES = 'adminClassReviewPictures';
+
+    /** The name of the presses on a picture, as their refusal names them. */
+    public const string PICTURES_FORM = 'classReviewPictures';
+
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads.
@@ -30,6 +38,7 @@ final readonly class ShowClassReview
      * @param  OrganizationTime  $organization  The organization's time zone.
      * @param  UrlGenerator  $urls  The list, which Close leads to.
      * @param  Factory  $views  Blade.
+     * @param  Session  $session  What the last press left.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -38,6 +47,7 @@ final readonly class ShowClassReview
         private OrganizationTime $organization,
         private UrlGenerator $urls,
         private Factory $views,
+        private Session $session,
     ) {}
 
     /**
@@ -58,6 +68,7 @@ final readonly class ShowClassReview
             'title' => ClassReviewForm::title($review),
             'day' => ClassReviewForm::day($review->event->startsAt, $this->organization->zone()),
             'back' => $this->urls->route(ClassReviewList::ROUTE),
+            'pictureRefusal' => FormFaults::fromSession($this->session)->refusalFor(self::PICTURES_FORM),
         ])->render());
     }
 }

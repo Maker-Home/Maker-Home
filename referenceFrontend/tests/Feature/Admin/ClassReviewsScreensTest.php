@@ -8,12 +8,15 @@ use App\ApiClient\PermissionKey;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ClassReviewAnswers as R;
+use Tests\Support\InPlace;
 
 /**
  * The admin's Class reviews (docs/design.md EVT-47, ADM-1), with the client faked: the list draws each
  * review with when it was answered, its class, its course, who wrote it, its status and whether it may be
  * quoted, the menu offering it in Events and drawing it disabled without the permission; its filters are
- * asked of the API; and a row opens the review to read, every answer with it.
+ * asked of the API, Pictures to approve among them; a row opens the review to read, every answer with it; and
+ * the review's pictures are approved from the picture's tag and deleted in place, each drawn disabled without its
+ * permission.
  */
 final class ClassReviewsScreensTest extends EventsScreenTestCase
 {
@@ -62,5 +65,47 @@ final class ClassReviewsScreensTest extends EventsScreenTestCase
         $page->assertSee('data-mh-modal-body', false)->assertSeeText('Review: Laser basics')->assertSee('data-testid="modalClose">Close</a>', false);
         $page->assertSeeInOrder(['Written by', 'Sample Reviewer', 'Course', 'Laser basics', 'Status', 'Answered',
             'Overall, how was the class?', 'Very good', 'Would you recommend this class to a friend?', 'Yes', 'More time on the cutter.', 'May we quote your comments', 'Yes'], false);
+    }
+
+    public function test_the_view_pictures_to_approve_asks_the_waiting_and_a_row_counts_its_pictures(): void
+    {
+        $this->holding(PermissionKey::EventsClassReviewView);
+        $this->api->answer('GET', '/api/v1/classReviews', 200, A::list([R::answered(['pictures' => [R::picture('waits'), R::picture('shown', '2030-01-20T12:00:00Z')]])]));
+
+        $page = $this->get('/admin/classReviews?pictures=waiting')->assertOk();
+
+        $this->assertSame('waiting', $this->api->callsTo('GET', '/api/v1/classReviews')[0]['query']['pictures'] ?? null);
+        $page->assertSeeText('Pictures to approve')->assertSee('data-label="Pictures">2, 1 to approve</td>', false);
+    }
+
+    public function test_a_picture_is_approved_from_the_reviews_tag_and_deleted_in_place(): void
+    {
+        $this->holding(PermissionKey::EventsClassReviewView, PermissionKey::EventsClassReviewPictureApprove, PermissionKey::EventsClassReviewPictureDelete);
+        $waiting = A::id('waits');
+        $this->api->answer('GET', '/api/v1/classReviews/'.R::REVIEW, 200, R::answered(['pictures' => [R::picture('waits'), R::picture('shown', '2030-01-20T12:00:00Z')]]));
+        $page = '/admin/classReviews/'.R::REVIEW;
+
+        $drawn = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'adminClassReviewPictures');
+        $this->assertSame(1, substr_count($drawn, 'data-testid="approveClassReviewPictureForm"'), 'Only the picture waiting offers Approve.');
+        $this->assertStringContainsString('data-testid="adminClassReviewPictureApproved">Approved', $drawn);
+        $this->assertStringContainsString('src="/photos/classReviewPictures/'.$waiting.'"', $drawn);
+        $this->api->answer('POST', '/api/v1/classReviews/'.R::REVIEW.'/pictures/'.$waiting.'/approve', 200, R::picture('waits', '2030-01-21T12:00:00Z'));
+        $this->call('POST', $page.'/pictures/'.$waiting.'/approve', ['etag' => [$waiting => R::PICTURE_TAG]], [], [], InPlace::pressed('adminClassReviewPictures', url($page)))->assertNoContent();
+        $this->api->answer('DELETE', '/api/v1/classReviews/'.R::REVIEW.'/pictures/'.$waiting, 204, null);
+        $this->call('DELETE', $page.'/pictures/'.$waiting, [], [], [], InPlace::pressed('adminClassReviewPictures', url($page)))->assertNoContent();
+
+        $this->assertSame(R::PICTURE_TAG, $this->api->callsTo('POST', '/api/v1/classReviews/'.R::REVIEW.'/pictures/'.$waiting.'/approve')[0]['headers']['If-Match'] ?? null, 'It is sent from the picture\'s version.');
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/classReviews/'.R::REVIEW.'/pictures/'.$waiting));
+    }
+
+    public function test_approve_and_delete_are_drawn_disabled_without_their_permissions(): void
+    {
+        $this->holding(PermissionKey::EventsClassReviewView);
+        $this->api->answer('GET', '/api/v1/classReviews/'.R::REVIEW, 200, R::answered(['pictures' => [R::picture('waits')]]));
+
+        $page = $this->get('/admin/classReviews/'.R::REVIEW)->assertOk();
+
+        AdminTestCase::assertControlDisabled($page, 'approveClassReviewPicture');
+        AdminTestCase::assertControlDisabled($page, 'deleteClassReviewPicture');
     }
 }

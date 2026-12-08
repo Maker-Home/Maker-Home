@@ -237,6 +237,17 @@
     </x-grid>
 </section>
 
+<section class="mh-kit-part" aria-labelledby="galleryTitle" data-testid="gallery">
+    <h2 class="mh-kit-part__title" id="galleryTitle">A gallery of pictures</h2>
+    <p class="mh-kit-part__line">Pictures at one height in a row that wraps, each opening large in the modal, and as a page of its own with script off; or a picture alone with what stands under it.</p>
+    <x-gallery label="Sample pictures" testid="sampleGallery">
+        @foreach ([1, 2, 3, 4] as $place)
+            <x-gallery.picture :picture="$items[0]->pictures[0]" :href="route('kit.modal')" :alt="'Sample picture '.$place" :src="$itemPicture" />
+        @endforeach
+        <x-gallery.picture :picture="$items[0]->pictures[0]" alt="Sample picture 5" :src="$itemPicture"><span class="small text-secondary">With what stands under it, and no link</span></x-gallery.picture>
+    </x-gallery>
+</section>
+
 <section class="mh-kit-part" aria-labelledby="homeBandsTitle" data-testid="homeBands">
     <h2 class="mh-kit-part__title" id="homeBandsTitle">The admin's home: shortcuts, what needs attention, numbers</h2>
     <div class="d-flex flex-wrap gap-2 mb-3" data-testid="sampleShortcuts">

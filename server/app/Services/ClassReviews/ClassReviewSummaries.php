@@ -8,10 +8,12 @@ use App\Contracts\SettingsReader;
 use App\Enums\ClassReviews\ClassReviewQuestionType;
 use App\Http\Resources\ClassReviews\ClassReviewComment;
 use App\Http\Resources\ClassReviews\ClassReviewFigure;
+use App\Http\Resources\ClassReviews\ClassReviewPicture as ClassReviewPictureAnswer;
 use App\Http\Resources\ClassReviews\ClassReviewSummary;
 use App\Http\Resources\ClassReviews\ClassReviewSummaryClass;
 use App\Http\Resources\Reference;
 use App\Models\ClassReviews\ClassReview;
+use App\Models\ClassReviews\ClassReviewPicture;
 use App\Models\ClassReviews\ClassReviewQuestion;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
@@ -21,7 +23,8 @@ use App\Support\ClassReviews\ClassReviewSettings;
  * What the reviews of a course's classes say, naming nobody (docs/design.md EVT-47): for each class with a
  * review asked, newest first, how many were asked and answered, and, where at least the organization's
  * fewest were answered, the figures of each question and the words written; and the figures of the course
- * over those classes alone, so a class under the fewest tells nothing of who wrote what. A question is
+ * over those classes alone, so a class under the fewest tells nothing of who wrote what; and each class's
+ * pictures, approved or not, apart from the words. A question is
  * known by its key, with the words it was last asked in. It reads the same few statements however many
  * reviews the course has.
  */
@@ -30,10 +33,12 @@ final readonly class ClassReviewSummaries
     /**
      * @param  ClassReviewAnswers  $answers  Each class named with its first meeting.
      * @param  SettingsReader  $settings  The fewest answered reviews a class needs.
+     * @param  ClassReviewPictures  $pictures  The pictures of the reviews.
      */
     public function __construct(
         private ClassReviewAnswers $answers,
         private SettingsReader $settings,
+        private ClassReviewPictures $pictures,
     ) {}
 
     /**
@@ -59,6 +64,7 @@ final readonly class ClassReviewSummaries
         foreach (ClassReviewQuestion::query()->whereIn('class_review_id', $answeredKeys)->orderBy('class_review_id')->orderBy('position')->get()->all() as $question) {
             $questionsOf[$question->class_review_id][] = $question;
         }
+        $picturesOf = $this->pictures->of(array_map(static fn (ClassReview $review): int => $review->id, $reviews));
         $classes = [];
         $courseQuestions = [];
         $courseAnswered = 0;
@@ -76,10 +82,29 @@ final readonly class ClassReviewSummaries
                 $courseAnswered += count($answered);
                 array_push($courseQuestions, ...$questions);
             }
-            $classes[] = new ClassReviewSummaryClass($summaries[$event->id], count($asked), count($answered), $shown, $shown ? self::figuresOf($questions) : [], $shown ? self::commentsOf($questions) : []);
+            $classes[] = new ClassReviewSummaryClass($summaries[$event->id], count($asked), count($answered), $shown, $shown ? self::figuresOf($questions) : [], $shown ? self::commentsOf($questions) : [], $this->picturesOfClass($asked, $picturesOf));
         }
 
         return new ClassReviewSummary(Reference::of($course), $minimum, $courseAnswered, self::figuresOf($courseQuestions), $classes);
+    }
+
+    /**
+     * The pictures of a class's reviews, approved or not, the newest first, each at the URL of its own read, which names no
+     * review, so a picture tells nothing of which review it came with.
+     *
+     * @param  list<ClassReview>  $reviews  The class's reviews.
+     * @param  array<int, list<ClassReviewPicture>>  $picturesOf  The pictures of the course's reviews, by review row key.
+     * @return list<ClassReviewPictureAnswer>
+     */
+    private function picturesOfClass(array $reviews, array $picturesOf): array
+    {
+        $pictures = [];
+        foreach ($reviews as $review) {
+            array_push($pictures, ...($picturesOf[$review->id] ?? []));
+        }
+        usort($pictures, static fn (ClassReviewPicture $one, ClassReviewPicture $other): int => [$other->created_at, $other->id] <=> [$one->created_at, $one->id]);
+
+        return $this->answers->picturesOf($pictures);
     }
 
     /**

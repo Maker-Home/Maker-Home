@@ -297,7 +297,7 @@ Built: 19 of 19.
 | The treasurer approves, records payments, and reports what is owed, what was paid and each year's totals | Launch | Asked | INS-5, INS-6, INS-8 | ✓ |
 | Instructors see what they taught, earned and were paid | Launch | Asked | INS-7 | ✓ |
 | An instructor asks for a reimbursement on a class, with the receipt; the treasurer approves it and it is paid as a line of their pay, apart from earnings in every report | Launch | Asked | INS-9 to INS-13 | ✓ |
-| A course may ask its attendees for a review: when attendance is handed in, each person who came is sent the organization's questions by their chosen channels, and admins read the figures and the comments as reports | Launch | Asked | EVT-47 | ✓ |
+| A course may ask its attendees for a review: when attendance is handed in, each person who came is sent the organization's questions by their chosen channels, and admins read the figures and the comments as reports. With the review the person adds up to five pictures they took at the class; admins and the course's instructors see them, and the course's page shows those an admin approved | Launch | Asked | EVT-47 | ✓ |
 | A tip for the instructor on a person's review of a class, passed on to the instructor | Future | Asked | D274, `design.md` section 22.7 | |
 | An instructor marks a person who came as Did not complete, with a note for whoever teaches them next. They are granted no certification | Launch | Asked | EVT-10 | ✓ |
 

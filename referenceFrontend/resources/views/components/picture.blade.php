@@ -8,8 +8,9 @@
     `loading="lazy"` where `lazy` is set.
     The classes and other attributes given go on the `img`. Where the picture is null, or its URL is no picture
     read, it draws the kit's plain tile with `icon` where an icon is given (`tileClass` its class, `tileTestid` its
-    test id), and nothing otherwise. `src` stands in for the address only on the kit's component page, whose
-    samples have no picture at the API. `opens` draws the picture as a link to itself whole, opened in a new tab,
+    test id), and nothing otherwise. `src` stands in for the address on the kit's component page, whose
+    samples have no picture at the API, and on the page a class review's link opens, whose reader holds no
+    person's credentials, so its thumbnails are read with the link's token. `opens` draws the picture as a link to itself whole, opened in a new tab,
     framed as a picture to press, and `size` draws it small: `thumb`, a square that crops it, or `small`, a narrow
     column that keeps it whole, as a receipt is shown (INS-12).
 --}}

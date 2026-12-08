@@ -208,6 +208,7 @@ enum RefusalCode: string
     case AppealClosed = 'appealClosed';
     case AlreadyAnswered = 'alreadyAnswered';
     case ReviewClosed = 'reviewClosed';
+    case ClassReviewPictureLimitReached = 'classReviewPictureLimitReached';
     case NotTeachingTime = 'notTeachingTime';
     case SettingsNeeded = 'settingsNeeded';
     case NotRunnable = 'notRunnable';

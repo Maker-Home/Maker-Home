@@ -76,6 +76,12 @@ enum PermissionKey: string
     case EventsClassReviewMineSubmit = 'events.classReview.mine.submit';
     case EventsClassReviewMineView = 'events.classReview.mine.view';
     case EventsClassReviewView = 'events.classReview.view';
+    case EventsClassReviewPictureApprove = 'events.classReviewPicture.approve';
+    case EventsClassReviewPictureDelete = 'events.classReviewPicture.delete';
+    case EventsClassReviewPictureMineCreate = 'events.classReviewPicture.mine.create';
+    case EventsClassReviewPictureMineDelete = 'events.classReviewPicture.mine.delete';
+    case EventsClassReviewPictureMineView = 'events.classReviewPicture.mine.view';
+    case EventsClassReviewPictureView = 'events.classReviewPicture.view';
     case EventsClassReviewSummaryMineView = 'events.classReviewSummary.mine.view';
     case EventsClassReviewSummaryView = 'events.classReviewSummary.view';
     case EventsClassSchedulingMineView = 'events.classScheduling.mine.view';

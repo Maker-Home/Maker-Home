@@ -10,7 +10,8 @@
 // and shown at the size the camera made it: it is drawn upright, as the phone recorded it, on a canvas at
 // most LONGEST_SIDE pixels on its longer side (and never more than the field's own), and put back into
 // the field as a JPEG at QUALITY, so the form sends it exactly as it sends a file chosen there, in place
-// or not. A picture within both is left as it is, and so is a file that is no picture, or one the browser cannot draw (an old browser, a type it
+// or not. A field marked data-mh-picture-reencode draws every picture again so, whatever its size, and so
+// sends none with the metadata its camera wrote, such as where it was taken. Elsewhere a picture within both is left as it is, and so is a file that is no picture, or one the browser cannot draw (an old browser, a type it
 // cannot read): the original is sent, and the server's own answer stands, since the server still measures
 // and refuses. A press of the form while a picture is being made smaller waits for it, and is then sent.
 // A file field that is no picture field (a document's file, a signature's scan) is never touched.
@@ -146,7 +147,7 @@
         }
         try {
             const bytes = Number(field.dataset.mhPictureBytes);
-            const over = (bytes > 0 && file.size > bytes) || Math.max(bitmap.width, bitmap.height) > longestFor(field);
+            const over = 'mhPictureReencode' in field.dataset || (bytes > 0 && file.size > bytes) || Math.max(bitmap.width, bitmap.height) > longestFor(field);
             if (!over) {
                 return;
             }

@@ -16,6 +16,7 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Classes\CourseGallery;
 use App\Support\Portal\ClassRequestWords;
 use App\Support\Portal\CourseCard;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -116,6 +117,7 @@ final readonly class ShowCourse
             'text' => array_values(array_filter(array_map(trim(...), preg_split('/\R/', $course->description ?? '') ?: []), static fn (string $line): bool => $line !== '')),
             'facts' => self::facts($course),
             'reviews' => $summary instanceof ClassReviewSummary ? $summary : null,
+            'gallery' => CourseGallery::items($course, fn (string $pictureId): string => $this->urls->route('portal.classes.picture', ['courseId' => $course->id, 'classReviewPictureId' => $pictureId]), $zone),
             'nextClass' => $next === null ? null : [
                 'day' => $next->startsAt === null ? $next->title : $next->startsAt->setTimezone($zone)->format(CourseCard::DAY),
                 'href' => $this->urls->route('events.event', ['eventId' => $next->id]),

@@ -212,6 +212,24 @@ enum Permission: string
     /** View class reviews. */
     case EventsClassReviewView = 'events.classReview.view';
 
+    /** Approve pictures of class reviews. */
+    case EventsClassReviewPictureApprove = 'events.classReviewPicture.approve';
+
+    /** Delete pictures of class reviews. */
+    case EventsClassReviewPictureDelete = 'events.classReviewPicture.delete';
+
+    /** Add pictures to one's own class review. */
+    case EventsClassReviewPictureMineCreate = 'events.classReviewPicture.mine.create';
+
+    /** Remove pictures from one's own class review. */
+    case EventsClassReviewPictureMineDelete = 'events.classReviewPicture.mine.delete';
+
+    /** See the pictures of one's own class review, or of a course one teaches. */
+    case EventsClassReviewPictureMineView = 'events.classReviewPicture.mine.view';
+
+    /** View pictures of class reviews. */
+    case EventsClassReviewPictureView = 'events.classReviewPicture.view';
+
     /** Read the reviews of a course one teaches. */
     case EventsClassReviewSummaryMineView = 'events.classReviewSummary.mine.view';
 
@@ -1753,6 +1771,9 @@ enum Permission: string
             self::EventsClassReviewMineEdit => ['own'],
             self::EventsClassReviewMineSubmit => ['own', 'scopeSubject'],
             self::EventsClassReviewMineView => ['own', 'scopeSubject'],
+            self::EventsClassReviewPictureMineCreate => ['own', 'scopeSubject'],
+            self::EventsClassReviewPictureMineDelete => ['own', 'scopeSubject'],
+            self::EventsClassReviewPictureMineView => ['courseInstructor', 'own', 'scopeSubject'],
             self::EventsClassReviewSummaryMineView => ['courseInstructor'],
             self::EventsClassSchedulingMineView => ['own'],
             self::EventsCourseMineView => ['audience'],

@@ -29,9 +29,11 @@ final class FileUploadsTest extends TestCase
         'Admin/Violations/AddViolationFile.php',
         'Admin/Violations/RecordViolation.php',
         'Feedback/SendFeedback.php',
+        'Portal/ClassReviews/AddClassReviewPicture.php',
         'Portal/Onboarding/SetPrivatePhoto.php',
         'Portal/Profile/UpdateProfile.php',
         'Portal/Teaching/AskReimbursement.php',
+        'Public/ClassReviews/AddClassReviewLinkPicture.php',
     ];
 
     public function test_a_file_that_arrived_whole_is_its_bytes_and_its_name(): void

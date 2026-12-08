@@ -262,6 +262,7 @@ final class RefusalCodes
         // The class reviews part.
         'alreadyAnswered' => 409,
         'reviewClosed' => 422,
+        'classReviewPictureLimitReached' => 422,
 
         // The time entries part.
         'notTeachingTime' => 422,

@@ -858,8 +858,14 @@ enum RefusalCode: string
     /** The class review was answered already, and a review is answered once and never changed (EVT-47). */
     case AlreadyAnswered = 'alreadyAnswered';
 
-    /** The class review closed unanswered, the days a review stays open after it was asked (EVT-47). */
+    /**
+     * The class review is closed: the days a review stays open after it was asked have passed, so it is not
+     * answered and takes no picture (EVT-47).
+     */
     case ReviewClosed = 'reviewClosed';
+
+    /** The class review has as many pictures as a review may have, five. Remove one first (EVT-47). */
+    case ClassReviewPictureLimitReached = 'classReviewPictureLimitReached';
 
     // The time entries part.
 
@@ -1335,7 +1341,8 @@ enum RefusalCode: string
             self::AppealClosed => RefusalType::Conflict,
             // The class reviews part.
             self::AlreadyAnswered => RefusalType::Conflict,
-            self::ReviewClosed => RefusalType::Rule,
+            self::ReviewClosed,
+            self::ClassReviewPictureLimitReached => RefusalType::Rule,
             // The time entries part.
             self::NotTeachingTime => RefusalType::Rule,
             // The plugins part.

@@ -4,7 +4,9 @@
     open (data-mh-modal-address) and to draw in itself what follows a press of its forms
     (data-mh-modal-stays). Its close link leads to the page of classes ($back).
 
-    The top: the mark "Class", the name, the description as text ($text), under it the card Reviews where
+    The top: the mark "Class", the name, the description as text ($text), under it the card Pictures from
+    classes, the kit's gallery of the approved pictures of its classes' reviews ($gallery), left out where it has
+    none, then the card Reviews where
     the summary of the course's reviews is given ($reviews, portal.classes.reviews), the facts ($facts), and Next
     class, a link to that class's own page ($nextClass), drawn with the classes of <x-facts.fact>. The side,
     "I'm interested!", is one of four ($side): the form, with "Days that suit you", "Times that suit
@@ -29,6 +31,15 @@
         @foreach ($text as $paragraph)
             <p>{{ $paragraph }}</p>
         @endforeach
+        @if ($gallery !== [])
+            <x-card :title="\App\Support\Classes\CourseGallery::TITLE" id="coursePicturesTitle" testid="coursePictures" class="mb-3">
+                <x-gallery :label="\App\Support\Classes\CourseGallery::TITLE" testid="courseGallery">
+                    @foreach ($gallery as $item)
+                        <x-gallery.picture :picture="$item['picture']" :href="$item['href']" :alt="$item['alt']" />
+                    @endforeach
+                </x-gallery>
+            </x-card>
+        @endif
         @if ($reviews !== null)
             @include('portal.classes.reviews', ['summary' => $reviews])
         @endif

@@ -25,6 +25,7 @@ use App\Services\ClassDemand\ClassDemand;
 use App\Services\ClassRequests\CourseAsks;
 use App\Services\ClassRequests\LastClasses;
 use App\Services\ClassRequests\NextClasses;
+use App\Services\ClassReviews\ClassReviewAnswers;
 use App\Services\Documents\AttachedDocumentAnswers;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventAccessPlaces;
@@ -90,6 +91,7 @@ final readonly class CourseAnswers
      * @param  PricingLevels  $levels  Each one's pricing levels.
      * @param  ListedItems  $items  The Store items each lists.
      * @param  PictureAddresses  $addresses  The URL of each one's picture.
+     * @param  ClassReviewAnswers  $reviews  The approved pictures of each one's classes' reviews.
      */
     public function __construct(
         private Courses $courses,
@@ -116,6 +118,7 @@ final readonly class CourseAnswers
         private PricingLevels $levels,
         private ListedItems $items,
         private PictureAddresses $addresses,
+        private ClassReviewAnswers $reviews,
     ) {}
 
     /**
@@ -157,6 +160,7 @@ final readonly class CourseAnswers
         $taxShown = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyTaxTableView) === true
             || $this->permissions->holdsForEveryRecord($caller, Permission::MoneyTaxClassEdit) === true;
         $pictures = $this->pictures->of($keys);
+        $reviewPictures = $this->reviews->ofCourses($courses);
         // A course's documents are those the caller may read; whoever manages courses sets the list, and is given it whole.
         $documents = $this->documents->ofCourses($keys, $caller, $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseEdit) === true ? $keys : []);
         $levels = $this->levels->ofCourses($keys);
@@ -224,6 +228,7 @@ final readonly class CourseAnswers
                 itemIds: array_map(static fn (Item $item): string => $item->public_id, $items[$course->id] ?? []),
                 keepsMaterialsFee: $course->keeps_materials_fee,
                 classReviewsAsked: $signedIn ? $course->class_reviews_asked : null,
+                classReviewPictures: $reviewPictures[$course->id] ?? [],
             );
         }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Portal;
 
 use App\ApiClient\ClassReviewFigure;
+use App\ApiClient\ClassReviewPicture;
 use App\ApiClient\ClassReviewQuestionType;
 use App\ApiClient\ClassReviewSummary;
 use App\ApiClient\ClassReviewSummaryClass;
@@ -85,5 +86,15 @@ final class ClassReviewSummaryWords
         usort($classes, static fn (ClassReviewSummaryClass $one, ClassReviewSummaryClass $other): int => ($other->event->startsAt?->getTimestamp() ?? 0) <=> ($one->event->startsAt?->getTimestamp() ?? 0));
 
         return $classes;
+    }
+
+    /**
+     * The mark of a picture of a class: whether the course's page shows it.
+     *
+     * @param  ClassReviewPicture  $picture  The picture.
+     */
+    public static function pictureMark(ClassReviewPicture $picture): string
+    {
+        return $picture->approvedAt === null ? 'Waiting for approval' : 'On the website';
     }
 }

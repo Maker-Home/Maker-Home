@@ -40,7 +40,7 @@ final readonly class ClassReviewNotices
     public static function entries(): array
     {
         $subject = 'How was {class}?';
-        $long = 'Hello {name}. Thank you for coming to {class} on {day}. Please tell us how it went: {link} It takes a minute, every question is optional, and the review closes on {closesOn}.';
+        $long = 'Hello {name}. Thank you for coming to {class} on {day}. Please tell us how it went: {link} It takes a minute, every question is optional, and the review closes on {closesOn}. You can add up to five pictures you took at the class.';
         $short = 'How was {class} on {day}? Please tell us: {link}';
 
         return [new NotificationEntry(

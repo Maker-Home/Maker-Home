@@ -11395,6 +11395,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Read a picture of a class review, as the file.
+     *
+     * `GET /api/v1/classReviewPictures/{classReviewPictureId}`, permission events.classReviewPicture.view.
+     *
+     * @param  string  $classReviewPictureId  The class review picture's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readClassReviewPicture(string $classReviewPictureId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/classReviewPictures/{classReviewPictureId}', ['{classReviewPictureId}' => rawurlencode((string) $classReviewPictureId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
      * List class reviews, newest asked first.
      *
      * `GET /api/v1/classReviews`, permission events.classReview.view.
@@ -11404,6 +11423,7 @@ final readonly class ApiClient
      * @param  string|null  $instructorId  Only the reviews of the classes this person teaches, by their id.
      * @param  ClassReviewState|null  $state  Only the reviews that stand so now.
      * @param  bool|null  $quotable  `true` for only the reviews whose words the person lets the organization quote, `false` for only the others. Left out for both.
+     * @param  ClassReviewPictureStanding|null  $pictures  `waiting` for only the reviews with a picture not yet approved for the course's page, `approved` for only those with a picture approved. Left out for any.
      * @param  \DateTimeImmutable|null  $answeredFrom  Only the reviews answered at or after this moment.
      * @param  \DateTimeImmutable|null  $answeredBefore  Only the reviews answered before this moment.
      * @param  string|null  $answeredPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
@@ -11413,7 +11433,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listClassReviews(?string $eventId = null, ?string $courseId = null, ?string $instructorId = null, ?ClassReviewState $state = null, ?bool $quotable = null, ?\DateTimeImmutable $answeredFrom = null, ?\DateTimeImmutable $answeredBefore = null, ?string $answeredPreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ClassReviewList|Refusal
+    public function listClassReviews(?string $eventId = null, ?string $courseId = null, ?string $instructorId = null, ?ClassReviewState $state = null, ?bool $quotable = null, ?ClassReviewPictureStanding $pictures = null, ?\DateTimeImmutable $answeredFrom = null, ?\DateTimeImmutable $answeredBefore = null, ?string $answeredPreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ClassReviewList|Refusal
     {
         $query = [];
         if ($eventId !== null) {
@@ -11430,6 +11450,9 @@ final readonly class ApiClient
         }
         if ($quotable !== null) {
             $query['quotable'] = $quotable ? 'true' : 'false';
+        }
+        if ($pictures !== null) {
+            $query['pictures'] = $pictures->value;
         }
         if ($answeredFrom !== null) {
             $query['answeredFrom'] = Decode::moment($answeredFrom);
@@ -11500,6 +11523,77 @@ final readonly class ApiClient
     }
 
     /**
+     * Add a picture the person took at the class to their review.
+     *
+     * `POST /api/v1/classReviews/{classReviewId}/pictures`, built in for own and scopeSubject.
+     *
+     * @param  string  $classReviewId  The class review's id.
+     * @param  string  $file  The file's bytes, sent as they are.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function addClassReviewPicture(string $classReviewId, string $file, string $idempotencyKey): ClassReviewPicture|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('POST', strtr('/api/v1/classReviews/{classReviewId}/pictures', ['{classReviewId}' => rawurlencode((string) $classReviewId)]), [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ClassReviewPicture::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Remove a picture of a class review.
+     *
+     * `DELETE /api/v1/classReviews/{classReviewId}/pictures/{classReviewPictureId}`, permission events.classReviewPicture.delete.
+     *
+     * @param  string  $classReviewId  The class review's id.
+     * @param  string  $classReviewPictureId  The class review picture's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removeClassReviewPicture(string $classReviewId, string $classReviewPictureId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/classReviews/{classReviewId}/pictures/{classReviewPictureId}', ['{classReviewId}' => rawurlencode((string) $classReviewId), '{classReviewPictureId}' => rawurlencode((string) $classReviewPictureId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Approve a picture of a class review for the course's page.
+     *
+     * `POST /api/v1/classReviews/{classReviewId}/pictures/{classReviewPictureId}/approve`, permission events.classReviewPicture.approve.
+     *
+     * @param  string  $classReviewId  The class review's id.
+     * @param  string  $classReviewPictureId  The class review picture's id.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function approveClassReviewPicture(string $classReviewId, string $classReviewPictureId, string $ifMatch, ?string $idempotencyKey = null): ClassReviewPicture|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/classReviews/{classReviewId}/pictures/{classReviewPictureId}/approve', ['{classReviewId}' => rawurlencode((string) $classReviewId), '{classReviewPictureId}' => rawurlencode((string) $classReviewPictureId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ClassReviewPicture::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Answer a class review, once, while it is open.
      *
      * `POST /api/v1/classReviews/{classReviewId}/submit`, built in for own and scopeSubject.
@@ -11520,6 +11614,26 @@ final readonly class ApiClient
         }
 
         return ClassReview::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read an approved picture of a review of a class of a course, as the file.
+     *
+     * `GET /api/v1/courses/{courseId}/classReviewPictures/{classReviewPictureId}`, public.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  string  $classReviewPictureId  The class review picture's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readCourseClassReviewPicture(string $courseId, string $classReviewPictureId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/courses/{courseId}/classReviewPictures/{classReviewPictureId}', ['{courseId}' => rawurlencode((string) $courseId), '{classReviewPictureId}' => rawurlencode((string) $classReviewPictureId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
     }
 
     /**

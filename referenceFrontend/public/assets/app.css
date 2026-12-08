@@ -5373,6 +5373,57 @@ dialog.mh-badge-dialog::backdrop {
     display: contents;
 }
 
+/* The kit's gallery (<x-gallery>) and the rows of thumbnails of a class review's pictures: pictures at one
+   height in a row that wraps, each kept to its own shape, never wider than its column; what stands with a
+   thumbnail, a mark or its buttons, under it. The large picture of a gallery's own page fills its column at
+   most at its own width. */
+.mh-gallery {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mh-gallery__item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.375rem;
+    max-width: 100%;
+}
+
+.mh-gallery__link {
+    display: block;
+    border-radius: var(--mh-radius-control);
+    overflow: hidden;
+}
+
+.mh-gallery__link:focus-visible {
+    outline: 2px solid var(--tblr-primary);
+    outline-offset: 2px;
+}
+
+.mh-gallery__picture {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: 6rem;
+    object-fit: cover;
+    background: var(--mh-raised);
+    border-radius: var(--mh-radius-control);
+}
+
+.mh-gallery__large {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto 0.75rem;
+    background: var(--mh-raised);
+    border-radius: var(--mh-radius);
+}
+
 /* An item's page: the picture chosen large, the others small under it, each a link that chooses it. */
 .mh-item-pictures {
     margin-bottom: var(--mh-gutter);
