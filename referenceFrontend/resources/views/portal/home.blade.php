@@ -1,31 +1,24 @@
 {{--
     The member's home (App\Http\Controllers\Portal\Home\ShowHome): no title is drawn, and the page's one
     main heading, Home, is read only by a screen reader. The calendar stands at the centre with the cards
-    beside it on a wide screen, Utilities (portal.home.utilities), the membership and what is left to finish
-    at the top of the side column. On a phone, under 62rem, the page starts with Utilities, whose first tile
-    there is the membership's QR code, then what is left to finish, the calendar and the rest. There the
-    membership card is hidden by the stylesheet and stays in the markup for the portal's script; it is still
-    shown while it offers Become a member, Join again or Keep membership, which nothing else on the home
-    offers. Each card shows what one operation answered, or the API's refusal in its own words; a card with
+    beside it on a wide screen, Utilities (portal.home.utilities) and what is left to finish at the top of the
+    side column. On a phone, under 62rem, the page starts with Utilities, whose first tile there is the
+    membership's QR code, then what is left to finish, the calendar and the rest. The home has no membership
+    card: the membership's facts are on Billing (POR-19). Each card shows what one operation answered, or the API's refusal in its own words; a card with
     nothing to tell says so in a plain sentence, or is not drawn where the plan says it is not.
 
     The Announcements card ($announcements, announcements.card) stands at the top, over the calendar, and
     is not drawn where there is none.
 
-    The cards a person works from stand first with the membership and what is left to finish: the first cards later packages add (App\Support\Portal\PortalSlots::firstCards), as Teaching
+    The cards a person works from stand first with what is left to finish: the first cards later packages add (App\Support\Portal\PortalSlots::firstCards), as Teaching
     is. They are above the calendar on a phone and at the top of the side column on a wide
     screen. The other cards stand below the calendar on a phone and under the month on a wide screen.
 
     The calendar is what the server lists for the person ($calendar, App\Support\Calendar\CalendarShown),
     with its three views.
 
-    The membership card carries the name and the sentence for the portal's own script, which keeps them on
-    the phone for the offline page, with the moment they were read (POR-3); it carries them only when both
-    were read. $paidThrough is the last day paid for, and $endsOn the day it ends where it has one, in words.
-    $neverMember is whether no membership ever covered them, so the card offers to become a member, and
-    $lapsedOrEnded whether theirs lapsed or ended, so it offers to join again, as themselves
-    (App\Http\Controllers\Public\Join\ShowPlans). $membershipNotEnded leads, as Manage membership, to Billing, where the
-    membership's card is, for one that has not ended, and $toKeep is a membership canceled that the card offers to keep. $emailToConfirm is the address for messages
+    At the top, the standing (portal.home.standing, the part ShowHome::STANDING): a warning only where the
+    membership's standing asks something of the person or stops it counting. $emailToConfirm is the address for messages
     while it is not confirmed; $secondFactorMissing whether the person holds a role with no second factor;
     $agreementsDue the agreements they are not current in, each with the way to its signing page, which comes
     back to the home. What a person owes is on Billing, never here. $blockedUntil is the day a block from registering for missed classes ends, in words,
@@ -34,8 +27,7 @@
     ended, in words; beside Acknowledge, Appeal where $noShowAppealOffered, which opens the appeal's form in
     the modal (EVT-22), or the appeal's status in words ($noShowAppealStatus) once one is on file.
 
-    Every press acts in place (public/assets/parts.js). The membership's card is the part
-    ShowHome::STANDING, which Keep membership redraws; To finish is the part ShowHome::TO_FINISH, always
+    Every press acts in place (public/assets/parts.js). Keep membership redraws ShowHome::STANDING; To finish is the part ShowHome::TO_FINISH, always
     drawn and empty where nothing is left, which Acknowledge and Send the link again redraw, and Appeal and
     Sign now, which open their pages in the modal, redraw when they close. Each part is drawn as its contents,
     so the column's gaps are as before. An event of the calendar opens its panel in the modal, which runs no
@@ -46,14 +38,11 @@
 @use('App\Support\Admin\MoneyAmount')
 @use('App\Http\Controllers\Portal\Agreements\AgreementReturn')
 @use('App\Http\Controllers\Portal\Home\ShowHome')
-@use('App\Http\Controllers\Portal\Membership\ReactivateMembership')
-@use('App\Http\Controllers\Portal\Payments\ShowPayments')
 @inject('slots', 'App\Support\Portal\PortalSlots')
 @php
     $emailLinkRefused = $faults->refusalFor(ShowHome::EMAIL_LINK_FORM);
     $noShowRefused = $faults->refusalFor(ShowHome::NO_SHOW_FORM);
     $toFinish = $noShowWarning !== null || $noShowRefused !== null || $emailToConfirm !== null || $emailLinkRefused !== null || $secondFactorMissing || $agreementsDue !== [] || $agreementsRefused !== null;
-    $offersMembership = $neverMember || $lapsedOrEnded || $toKeep !== null;
 @endphp
 <x-layouts.portal title="Home">
     <x-slot:scripts>
@@ -63,57 +52,12 @@
     @if ($blockedUntil !== null)
         <x-alert tone="warning" data-testid="registrationBlocked">You can't register for classes until {{ $blockedUntil }}. The classes you're registered for are still yours.</x-alert>
     @endif
+    @include('portal.home.standing')
     @include('announcements.card', ['announcements' => $announcements])
 
     <x-calendar :feed="$calendar" id="calendar" title="Upcoming" testid="calendar" views>
         <x-slot:first>
             @include('portal.home.utilities')
-            <div id="homeStanding" data-mh-part>
-            @if ($recordRefused !== null)
-                <x-refusal :refusal="$recordRefused" />
-            @else
-                <section @class(['card', 'mh-card', 'mh-wide-only' => ! $offersMembership]) aria-labelledby="standingTitle" data-testid="standing"
-                         @if ($standing !== null) data-mh-keep data-name="{{ $person?->displayName }}" data-standing="{{ $standing }}" @endif>
-                    <div class="card-header"><h2 class="card-title" id="standingTitle">Your membership</h2></div>
-                    <div class="card-body">
-                        <p @class(['mb-0' => $planName === null]) data-testid="standingWords">{{ $standing }}</p>
-                        @if ($planName !== null)
-                            <p @class(['text-secondary', 'mb-0' => $paidThrough === null && $endsOn === null, 'mb-1' => $paidThrough !== null || $endsOn !== null])>Plan: {{ $planName }}</p>
-                            @if ($endsOn !== null)
-                                <p class="mb-0 text-secondary" data-testid="endsOn">Ends on {{ $endsOn }}</p>
-                            @elseif ($paidThrough !== null)
-                                <p class="mb-0 text-secondary" data-testid="paidThrough">Paid through {{ $paidThrough }}</p>
-                            @endif
-                        @endif
-                        @if ($faults->refusalFor(ShowPayments::MEMBERSHIP_FORM) !== null)
-                            <div class="mt-3"><x-refusal :refusal="$faults->refusalFor(ShowPayments::MEMBERSHIP_FORM)" /></div>
-                        @endif
-                        @if ($neverMember)
-                            <x-button variant="primary" :href="route('join')" testid="standingJoin" class="mt-3">Become a member</x-button>
-                        @elseif ($lapsedOrEnded)
-                            <x-button variant="primary" :href="route('join')" testid="standingJoin" class="mt-3">Join again</x-button>
-                        @endif
-                        @if ($toKeep !== null || $membershipNotEnded)
-                            <div class="d-flex flex-wrap gap-2 mt-3">
-                                @if ($toKeep !== null)
-                                    <form method="post" action="{{ route('portal.membership.keep', ['membershipId' => $toKeep->id]) }}" data-testid="standingKeep" data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::STANDING }}">
-                                        @csrf
-                                        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Payments\ShowPayments::MEMBERSHIP_FORM, $toKeep->etag)" />
-                                        @method('DELETE')
-                                        <input type="hidden" name="{{ ReactivateMembership::FROM_FIELD }}" value="{{ ReactivateMembership::FROM_HOME }}">
-                                        <x-button variant="primary">Keep membership</x-button>
-                                    </form>
-                                @endif
-                                @if ($membershipNotEnded)
-                                    <x-button :href="route('portal.payments')" testid="standingManage">Manage membership</x-button>
-                                @endif
-                            </div>
-                        @endif
-                    </div>
-                </section>
-            @endif
-            </div>
-
             <div id="homeToFinish" data-mh-part>
             @if ($toFinish)
                 <x-card title="To finish" id="toFinishTitle" testid="toFinish" flush>

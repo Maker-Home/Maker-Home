@@ -31,9 +31,6 @@ final readonly class EventAccessWords
     /** The hint of each tick that makes a place wait for an instructor. */
     public const string WAITS_HINT = 'Until instructors\' scans are recorded, a place that waits refuses every pass.';
 
-    /** What the course form says under its Access fields: a change of the course reaches no class made. */
-    public const string COURSE_KEEPS = 'Classes already scheduled keep the access they have.';
-
     /** What a list says under it where it draws a retired place still set. */
     public const string RETIRED_HINT = 'Remove a retired place to save.';
 

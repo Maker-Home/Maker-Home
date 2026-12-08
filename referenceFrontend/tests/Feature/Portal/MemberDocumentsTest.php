@@ -33,7 +33,7 @@ final class MemberDocumentsTest extends PortalTestCase
     private static function document(string $body): array
     {
         return ['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'body' => $body, 'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null,
-            'version' => 2, 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false],
+            'version' => 2, 'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false],
             'files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1200, 'putAt' => A::MOMENT],
                 ['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 900, 'putAt' => A::MOMENT]]];
     }
@@ -42,7 +42,7 @@ final class MemberDocumentsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
-            'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]]));
+            'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]]));
 
         $page = $this->get('/portal/documents');
 
@@ -109,9 +109,9 @@ final class MemberDocumentsTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([
             ['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
-                'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]],
+                'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]],
             ['id' => A::id('supplier'), 'etag' => '"r5f2a8c1d3e4b6a7980c1d2e3f4a5b6c7"', 'title' => 'Wood supplier', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
-                'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => 'https://wood.example.org/catalog', 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]],
+                'bodyFormat' => 'link', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => 'https://wood.example.org/catalog', 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]],
         ]));
 
         $html = (string) $this->get('/portal/documents')->assertOk()->getContent();
@@ -119,6 +119,20 @@ final class MemberDocumentsTest extends PortalTestCase
         $this->assertStringContainsString('<a href="'.url('/portal/documents/'.A::id('page')).'">Sample shop rules</a>', $html);
         $this->assertStringContainsString('<a href="https://wood.example.org/catalog" target="_blank" rel="noopener noreferrer" data-testid="pageLink">Wood supplier</a> <span class="text-secondary small" data-testid="externalLinkHost">wood.example.org, opens in a new tab</span>', $html);
         $this->assertStringNotContainsString('/portal/documents/'.A::id('supplier'), $html, 'A link leads to its address, not to a page of its own.');
+    }
+
+    public function test_a_document_given_as_a_pdf_is_listed_as_its_file_to_download(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([
+            ['id' => A::id('rules'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Shop rules', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 2,
+                'bodyFormat' => 'pdf', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]],
+        ]));
+
+        $html = (string) $this->get('/portal/documents')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<a href="/documents/'.A::id('rules').'/versions/2/pdf" data-testid="pageLink" download(="")?><svg[^>]*>.*?</svg>\s+Shop rules</a> <span class="text-secondary small" data-testid="downloadType">PDF</span>#s', $html);
+        $this->assertStringNotContainsString('/portal/documents/'.A::id('rules'), $html, 'A PDF leads to its file, not to a page with no text.');
     }
 
     public function test_a_links_own_page_draws_its_whole_address_and_open_link_in_place_of_a_text_and_files(): void

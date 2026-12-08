@@ -103,7 +103,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $this->assertSame([['toolId' => A::id('laser'), 'instructorFirst' => false, 'unlockSeconds' => 7200]], $body['access']['tools'] ?? null);
     }
 
-    public function test_an_untouched_course_with_a_window_of_seconds_sends_no_access_and_the_form_says_classes_keep_theirs(): void
+    public function test_an_untouched_course_with_a_window_of_seconds_sends_no_access(): void
     {
         $this->manageCourses(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->scriptPlaces();
@@ -113,7 +113,6 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-testid="eventAccessNote">'.e(EventAccessWords::COURSE_KEEPS).'</p>', $html);
         $this->assertSame(1, preg_match('#name="access\[drawn\]" value="([^"]*)"#', $html, $drawn));
         $this->assertStringContainsString('name="access[drawnSeconds][startsBeforeMinutes]" value="90"', $html);
         $this->patch('/admin/courses/'.self::COURSE, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'name' => 'Typed again', 'currency' => 'USD', 'drawn' => ['name' => 'Safety class one'], 'access' => [

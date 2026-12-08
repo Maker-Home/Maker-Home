@@ -743,7 +743,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         }
         $this->assertStringContainsString('src="/assets/recordHead.js?v=', $html);
         $page->assertDontSee('/edit"', false)->assertDontSee('data-testid="editCourse"', false);
-        $page->assertSee('What it is, who can attend, its prices, its duration and its seats apply to every class of it, those on the calendar included. A person already registered keeps their seat and what they paid.');
+        $page->assertSee('Changes reach every class of it, but scheduled classes keep their access and registered people their seat and price.');
         $this->assertStringContainsString('action="http://localhost/admin/courses/'.A::id('members').'" enctype="multipart/form-data"', $html);
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::COURSE_TAG).'">', $html);
         $this->assertStringContainsString('name="name" value="Safety class one"', $html);
@@ -1083,7 +1083,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $this->assertMatchesRegularExpression('/name="pricingLevels\[0\]\[memberPrice\]"\s+value="20.00"/', (string) $form->getContent());
         $form->assertSee('name="drawn[lengthMinutes]" value="90"', false);
-        $form->assertSee('A person already registered keeps their seat and what they paid.')->assertSee('<legend class="form-label">Pricing levels, in USD</legend>', false)->assertDontSee('Default prices')->assertDontSee('no default');
+        $form->assertSee('scheduled classes keep their access and registered people their seat and price.')->assertSee('<legend class="form-label">Pricing levels, in USD</legend>', false)->assertDontSee('Default prices')->assertDontSee('no default');
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $this->get($page, InPlace::read(ShowCourse::WHOLE))->assertOk()->assertSee('data-mh-notice data-testid="done">Course saved</div>', false);
         $this->assertSame([

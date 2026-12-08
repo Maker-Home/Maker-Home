@@ -351,7 +351,7 @@ final class KitSketchTest extends TestCase
         $badge = route('kit.sketch', ['sketch' => 'badge'], false);
 
         $this->assertSeeInOrderIn($html, ['<header class="mh-header">', 'data-testid="portalNavigation"', '<a class="mh-badge-button" href="'.$badge.'" aria-label="Show my membership QR code" data-testid="badgeButton">', 'data-testid="accountMenu"', '</header>']);
-        $this->assertSeeInOrderIn($html, ['data-testid="pageTitle"', 'class="mh-calendar__first"', '<a class="mh-badge-tile" href="'.$badge.'" data-testid="badgeTile">', '<section class="card mh-card mh-wide-only" aria-labelledby="sketchStandingTitle" data-testid="sketchStanding">', 'data-testid="sketchToFinish"', '<div class="mh-calendar__main">', 'class="mh-calendar__rest"', 'data-testid="sketchBalance"']);
+        $this->assertSeeInOrderIn($html, ['data-testid="pageTitle"', 'data-testid="sketchStanding"', 'Keep membership', 'class="mh-calendar__first"', '<a class="mh-badge-tile" href="'.$badge.'" data-testid="badgeTile">', 'data-testid="sketchToFinish"', '<div class="mh-calendar__main">', 'class="mh-calendar__rest"', 'data-testid="sketchBalance"']);
         $this->assertStringContainsString('<body class="mh-area-member" data-mh-layout="', $html);
     }
 

@@ -22,8 +22,8 @@ use App\Support\PublicId;
  * A document, as the API gives it (docs/design.md CNT-1, CNT-2, CNT-4, CNT-7): one shape for its read, a row of
  * its list and every write to it. Its title and its version are the version it stands at; who may read it and
  * whether it is listed are the document's own, and so is whether it must be signed. Its body and its files, and the
- * courses and certifications it goes with, are given by the read alone; a link's web address wherever the
- * document is given. The body
+ * courses and certifications it goes with, are given by the read alone; a link's web address and how its body is
+ * drawn wherever the document is given, so a list links a document given as a PDF straight to its file. The body
  * is Markdown, or plain text with marks in a version written before Markdown, exactly as the admin wrote it,
  * markup included: a client draws what its format defines as markup of its own and shows everything else as
  * the text it is, never as markup (SEC-19). Whether its audience can
@@ -53,13 +53,12 @@ final readonly class Document
      * @param  ?string  $linkAddress  The web address of a document that is a link, at the version it stands at:
      *                                http or https, written in ASCII; null for every other document. Nothing
      *                                fetches it.
+     * @param  DocumentBodyFormat  $bodyFormat  How its body is drawn, at the version it stands at: `markdown`, as
+     *                                          Markdown, which every text published now is, `marks`, with the marks
+     *                                          of a page, `plain`, exactly as typed, as a version of an agreement
+     *                                          from before agreements were documents is, or `pdf`, a version given
+     *                                          as a PDF, whose body is empty, or `link`, a link, whose body is empty.
      * @param  ?string  $body  Its body, in its format, every line ended by a line feed. Given by the read alone.
-     * @param  ?DocumentBodyFormat  $bodyFormat  How its body is drawn: `markdown`, as Markdown, which every text
-     *                                           published now is, `marks`, with the marks of a page, `plain`,
-     *                                           exactly as typed, as a version of an agreement from before
-     *                                           agreements were documents is, or `pdf`, a version of an agreement
-     *                                           given as a PDF, whose body is empty, or `link`, a link, whose body
-     *                                           is empty. Given by the read alone.
      * @param  ?DocumentVersionPdf  $pdf  The PDF of the version it stands at, where that is given as one; null for
      *                                    text. Given by the read alone.
      * @param  ?list<DocumentFile>  $files  Its files, in the order they were first put. Given by the read alone.
@@ -81,10 +80,9 @@ final readonly class Document
         public DocumentYours $yours,
         #[ShownWith(Permission::MessagesDocumentView, Permission::MessagesDocumentEdit)] #[MayBeLeftOut] #[Derived] public ?bool $audienceInUse,
         public ?string $linkAddress,
+        public DocumentBodyFormat $bodyFormat,
         /** @var string Its body, in its format, every line ended by a line feed. Given by the read alone. */
         #[ReadAlone] public ?string $body = null,
-        /** @var DocumentBodyFormat How its body is drawn: as Markdown, with the marks of a page, exactly as typed, `pdf`, given as a PDF with an empty body, or `link`, a link with an empty body. Given by the read alone. */
-        #[ReadAlone] public ?DocumentBodyFormat $bodyFormat = null,
         /** @var ?DocumentVersionPdf The PDF of the version it stands at, its size and digest, where that is given as one; null for text. Given by the read alone. */
         #[ReadAlone] public ?DocumentVersionPdf $pdf = null,
         /** @var list<DocumentFile> Its files, in the order they were first put. Given by the read alone. */

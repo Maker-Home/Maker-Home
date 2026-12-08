@@ -6,9 +6,7 @@
     fields in the operation's body ('access.' for an event and a course), so a refusal's field is drawn at
     its place; $access what is set now as the server answered it, or null for a new course;
     $accessChoices what App\Http\Controllers\Admin\Events\EventAccessChoices offers; $accessDrawn whether
-    the form carries what it drew, so a change sends the group only where it differs; $accessNote, where
-    given, a line the form says under the fields (the course's: classes already scheduled keep their
-    access).
+    the form carries what it drew, so a change sends the group only where it differs.
 
     One line of pills (<x-pills-field>), "During a class, also unlock an area or tool": the areas and the
     tools set, each pill saying which it is, "None" until one is added, and "+ Add", which searches the
@@ -236,7 +234,4 @@
             </fieldset>
         @endif
     </div>
-    @if (($accessNote ?? null) !== null)
-        <p class="form-hint mb-0" data-testid="eventAccessNote">{{ $accessNote }}</p>
-    @endif
 </div>

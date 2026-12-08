@@ -81,7 +81,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
 
-        $response->assertSeeInOrder(['data-testid="sectionSettings"', 'data-testid="sectionManifest"', 'data-testid="sectionFaults"', 'data-testid="sectionFacts"', 'Account', 'Number 4711', 'Key', 'Not saved yet'], false);
+        $response->assertSeeInOrder(['data-testid="sectionManifest"', 'data-testid="sectionSettings"', 'data-testid="sectionFaults"', 'data-testid="sectionFacts"', 'Account', 'Number 4711', 'Key', 'Not saved yet'], false);
         $response->assertSee('<dd class="mb-0 text-warning" data-testid="pluginFact">Not saved yet</dd>', false);
         $response->assertDontSee('Import runs');
     }

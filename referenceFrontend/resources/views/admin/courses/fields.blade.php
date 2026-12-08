@@ -159,7 +159,7 @@
 @endif
 @if ($shows('access'))
     @if ($course === null || $course->access !== null)
-        @include('admin.shared.eventAccessFields', ['accessForm' => $form, 'accessPrefix' => \App\Support\Admin\Events\EventAccessFields::GROUP.'.', 'access' => $course?->access, 'accessChoices' => $accessChoices, 'accessDrawn' => $course !== null, 'accessNote' => \App\Support\Admin\EventAccessWords::COURSE_KEEPS])
+        @include('admin.shared.eventAccessFields', ['accessForm' => $form, 'accessPrefix' => \App\Support\Admin\Events\EventAccessFields::GROUP.'.', 'access' => $course?->access, 'accessChoices' => $accessChoices, 'accessDrawn' => $course !== null])
     @else
         <fieldset class="mb-3" data-testid="eventAccessFields" disabled>
             <legend class="form-label">Access</legend>

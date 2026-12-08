@@ -67,7 +67,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
      */
     private static function heading(string $word, string $title, ?array $signing): array
     {
-        return ['id' => A::id($word), 'etag' => '"rdf045e42079d4d5d7987a94c99e66107"', 'title' => $title, 'audience' => null, 'audienceInUse' => true, 'inMenu' => false, 'signing' => $signing, 'version' => 1, 'changedAt' => A::MOMENT, 'retiredAt' => null,
+        return ['id' => A::id($word), 'etag' => '"rdf045e42079d4d5d7987a94c99e66107"', 'title' => $title, 'audience' => null, 'audienceInUse' => true, 'inMenu' => false, 'signing' => $signing, 'version' => 1, 'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null,
             'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true]];
     }
 

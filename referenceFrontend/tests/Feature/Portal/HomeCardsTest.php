@@ -13,39 +13,18 @@ use App\Services\Admin\AdminFeedback;
 use App\Support\Portal\AgreementTick;
 use App\Support\Portal\PortalSlots;
 use Illuminate\Support\Facades\View;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The cards of the member's home (App\Http\Controllers\Portal\Home\ShowHome): the membership with its
- * plan and the last day paid for, the calendar at the centre with its empty state, what is left to finish
- * with the way to send the confirming link again, what the person owes, their children, and for a person
- * with a role what waits for them. On a phone the badge tile leads, and the
- * membership card is hidden unless it offers to join or to keep the membership. Each card shows what one operation answers, says so plainly when it has
+ * The cards of the member's home (App\Http\Controllers\Portal\Home\ShowHome): the calendar at the centre
+ * with its empty state, what is left to finish with the way to send the confirming link again, what the
+ * person owes, their children, and for a person with a role what waits for them. On a phone the badge tile
+ * leads. Each card shows what one operation answers, says so plainly when it has
  * nothing, or is not drawn, and tells a refusal in the API's own words.
  */
 final class HomeCardsTest extends PortalTestCase
 {
-    public function test_the_membership_card_tells_the_plan_and_the_last_day_paid_for_in_words(): void
-    {
-        $membership = ['paidThrough' => '2030-02-15'] + self::membershipAnswer('good', 'Sample monthly');
-        $this->signInAsMember(['displayName' => 'Ada Sample'], [$membership]);
-
-        $response = $this->get('/portal');
-
-        self::assertPortalPage($response);
-        $response->assertSeeInOrder(['Your membership', 'Your membership is in good standing.', 'Plan: Sample monthly', 'Paid through 15 February 2030']);
-    }
-
-    public function test_a_membership_with_no_last_day_paid_for_says_none(): void
-    {
-        $membership = ['paidThrough' => null] + self::membershipAnswer('good', 'Sample free plan');
-        $this->signInAsMember([], [$membership]);
-
-        $this->get('/portal')->assertOk()->assertSee('Plan: Sample free plan')->assertDontSee('Paid through')->assertDontSee('data-testid="paidThrough"', false);
-    }
-
     public function test_the_calendar_stands_at_the_centre_as_the_server_lists_it_and_says_when_nothing_is_on(): void
     {
         $this->signInAsMember();
@@ -66,7 +45,7 @@ final class HomeCardsTest extends PortalTestCase
         $this->get('/portal?show=classes')->assertOk()->assertSee('No results.')->assertSee('Show everything');
     }
 
-    public function test_on_a_phone_the_membership_and_what_is_left_come_before_the_calendar_and_the_rest_after(): void
+    public function test_on_a_phone_the_standing_and_what_is_left_come_before_the_calendar_and_the_rest_after(): void
     {
         $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, [
@@ -81,7 +60,7 @@ final class HomeCardsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="pageTitle".*data-testid="standing".*data-testid="toFinish".*data-testid="calendarEmpty".*data-testid="children".*data-testid="firstCard"#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="pageTitle".*id="homeStanding".*data-testid="toFinish".*data-testid="calendarEmpty".*data-testid="children".*data-testid="firstCard"#s', $html);
         $this->assertMatchesRegularExpression('#class="mh-calendar__first">.*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main" id="calendarLines" data-mh-part >#s', $html);
     }
 
@@ -91,49 +70,8 @@ final class HomeCardsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="pageTitle".*<div class="mh-calendar__first">\s*<section class="mh-icon-tiles mh-icon-tiles--phone" aria-labelledby="utilitiesTitle" data-testid="utilitiesCard">.*<a class="mh-icon-tile mh-icon-tile--badge" href="http://localhost/portal/badge" title="Show my membership QR code\. Works with no signal\." data-testid="badgeTile">.*icon-tabler-qrcode.*<span>My QR code</span></a>\s*</div>\s*</section>.*data-testid="standing".*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main" id="calendarLines" data-mh-part >#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="pageTitle".*<div class="mh-calendar__first">\s*<section class="mh-icon-tiles mh-icon-tiles--phone" aria-labelledby="utilitiesTitle" data-testid="utilitiesCard">.*<a class="mh-icon-tile mh-icon-tile--badge" href="http://localhost/portal/badge" title="Show my membership QR code\. Works with no signal\." data-testid="badgeTile">.*icon-tabler-qrcode.*<span>My QR code</span></a>\s*</div>\s*</section>.*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main" id="calendarLines" data-mh-part >#s', $html);
         $this->assertSame(1, substr_count($html, 'data-testid="badgeTile"'));
-    }
-
-    public function test_on_a_phone_the_membership_card_is_hidden_and_stays_in_the_markup_for_the_offline_page(): void
-    {
-        $this->signInAsMember(['displayName' => 'Ada Sample'], [self::membershipAnswer('good')]);
-
-        $this->get('/portal')->assertOk()
-            ->assertSee('<section class="card mh-card mh-wide-only" aria-labelledby="standingTitle" data-testid="standing"', false)
-            ->assertSee('data-mh-keep data-name="Ada Sample"', false)
-            ->assertSee('data-testid="standingManage"', false);
-    }
-
-    /**
-     * The memberships whose card offers what nothing else on the home offers, and the button it offers.
-     *
-     * @return array<string, array{0: array<string, mixed>, 1: list<array<string, mixed>>, 2: string}>
-     */
-    public static function offers(): array
-    {
-        return [
-            'never a member' => [['standing' => null, 'plan' => null, 'paidThrough' => null], [], 'Become a member'],
-            'ended' => [['standing' => 'ended', 'plan' => ['id' => A::id('plan'), 'etag' => '"rbfa94dbf5ba8ed746824c2ba9838fbe0"', 'name' => 'Old plan'], 'paidThrough' => self::day('-40 days')], [], 'Join again'],
-            'lapsed' => [[], [self::membershipAnswer('lapsed')], 'Join again'],
-            'canceled' => [[], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipAnswer('good')], 'Keep membership'],
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $fields  The person's record, over the sample one.
-     * @param  list<array<string, mixed>>  $memberships  Their memberships.
-     * @param  string  $offered  The button the card offers.
-     */
-    #[DataProvider('offers')]
-    public function test_on_a_phone_the_membership_card_is_still_shown_while_it_offers_to_join_or_to_keep(array $fields, array $memberships, string $offered): void
-    {
-        $this->signInAsMember($fields, $memberships);
-
-        $this->get('/portal')->assertOk()
-            ->assertSee('<section class="card mh-card" aria-labelledby="standingTitle" data-testid="standing"', false)
-            ->assertSee($offered)
-            ->assertDontSee('mh-wide-only', false);
     }
 
     public function test_nothing_left_to_finish_draws_no_card(): void
@@ -312,7 +250,7 @@ final class HomeCardsTest extends PortalTestCase
         $response = $this->get('/portal');
 
         $response->assertOk()->assertSeeInOrder(['data-testid="toFinish"', 'The member system gave a response this page cannot read. Try again in a minute.'], false);
-        $response->assertSee('Your membership');
+        $response->assertSee('data-mh-keep', false);
         $this->assertSame([], $this->api->callsTo('GET', $this->path('agreements')));
     }
 

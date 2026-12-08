@@ -83,9 +83,6 @@
     whose section holds a change carries a dot with words for a screen reader, the page asks before it is
     left with changes not saved, and a field at fault is scrolled to. Save is disabled until a field changes
     only where the head draws Discard.
-
-    The head tells the sections drawn after it whether the page is one section (no `sections`), so that the
-    one section can leave out a heading its card already gives (<x-record-section>).
 --}}
 @props(['title', 'steps' => null, 'form' => null, 'save' => 'Save', 'saveWhyOff' => null, 'sections' => [], 'flags' => [], 'disabled' => [], 'discard' => null, 'redraw' => null, 'part' => 'recordHead', 'changed' => false, 'line' => null, 'tone' => \App\Enums\Tone::Neutral, 'actions' => null, 'act' => null, 'renews' => false, 'saves' => [], 'saveShownWhen' => null])
 @php
@@ -93,7 +90,6 @@
     $hasAct = $act !== null && trim((string) $act) !== '';
     $acts = $actions !== null && trim((string) $actions) !== '';
     $discards = $form !== null && $saveWhyOff === null && $discard !== null;
-    $__env->share('mhRecordOneSection', $sections === []);
 @endphp
 <div {{ $attributes->class(['mh-record-head']) }} id="{{ $part }}" data-mh-part data-mh-record-head @if ($form !== null) data-mh-record-form="{{ $form }}" @endif @if ($changed) data-mh-record-changed @endif @if ($renews && $form !== null) data-mh-record-renews @endif data-testid="recordHead">
     <div class="mh-record-head__row">

@@ -26,8 +26,8 @@ final readonly class Document
      * @param  DocumentYours  $yours  What the document is to the caller.
      * @param  bool|null  $audienceInUse  Whether its audience can still be chosen: false where it names a role since retired or a plan no longer on record, so the document is shown to nobody until its audience is changed. Given only to a caller who holds the permission to read every document or to manage documents.
      * @param  string|null  $linkAddress  The web address of a document that is a link, at the version it stands at: http or https, written in ASCII; null for every other document. Nothing fetches it.
+     * @param  DocumentBodyFormat|string  $bodyFormat  How its body is drawn, at the version it stands at: `markdown`, as Markdown, which every text published now is, `marks`, with the marks of a page, `plain`, exactly as typed, as a version of an agreement from before agreements were documents is, or `pdf`, a version given as a PDF, whose body is empty, or `link`, a link, whose body is empty.
      * @param  string|null  $body  Its body, in its format, every line ended by a line feed. Given by the read alone.
-     * @param  DocumentBodyFormat|string|null  $bodyFormat  How its body is drawn: as Markdown, with the marks of a page, exactly as typed, `pdf`, given as a PDF with an empty body, or `link`, a link with an empty body. Given by the read alone.
      * @param  DocumentVersionPdf|null  $pdf  The PDF of the version it stands at, its size and digest, where that is given as one; null for text. Given by the read alone.
      * @param  list<DocumentFile>|null  $files  Its files, in the order they were first put. Given by the read alone.
      * @param  list<Reference>|null  $courses  The courses it goes with, by name: a handout of a class goes with its course. Given by the read alone.
@@ -48,8 +48,8 @@ final readonly class Document
         public DocumentYours $yours,
         public ?bool $audienceInUse,
         public ?string $linkAddress,
+        public DocumentBodyFormat|string $bodyFormat,
         public ?string $body,
-        public DocumentBodyFormat|string|null $bodyFormat,
         public ?DocumentVersionPdf $pdf,
         public ?array $files,
         public ?array $courses,
@@ -81,8 +81,8 @@ final readonly class Document
             yours: DocumentYours::fromArray(Decode::asObject(Decode::field($data, 'yours'))),
             audienceInUse: ($data['audienceInUse'] ?? null) === null ? null : Decode::asBool($data['audienceInUse'] ?? null),
             linkAddress: (Decode::field($data, 'linkAddress')) === null ? null : Decode::asString(Decode::field($data, 'linkAddress')),
+            bodyFormat: Decode::caseOrValue(DocumentBodyFormat::class, Decode::asString(Decode::field($data, 'bodyFormat'))),
             body: ($data['body'] ?? null) === null ? null : Decode::asString($data['body'] ?? null),
-            bodyFormat: ($data['bodyFormat'] ?? null) === null ? null : Decode::caseOrValue(DocumentBodyFormat::class, Decode::asString($data['bodyFormat'] ?? null)),
             pdf: ($data['pdf'] ?? null) === null ? null : DocumentVersionPdf::fromArray(Decode::asObject($data['pdf'] ?? null)),
             files: ($data['files'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentFile => DocumentFile::fromArray(Decode::asObject($item)), Decode::asList($data['files'] ?? null)),
             courses: ($data['courses'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['courses'] ?? null)),
@@ -113,8 +113,8 @@ final readonly class Document
         $fields['yours'] = $this->yours->toArray();
         $fields['audienceInUse'] = $this->audienceInUse;
         $fields['linkAddress'] = $this->linkAddress;
+        $fields['bodyFormat'] = ($this->bodyFormat instanceof DocumentBodyFormat ? $this->bodyFormat->value : $this->bodyFormat);
         $fields['body'] = $this->body;
-        $fields['bodyFormat'] = $this->bodyFormat === null ? null : ($this->bodyFormat instanceof DocumentBodyFormat ? $this->bodyFormat->value : $this->bodyFormat);
         $fields['pdf'] = $this->pdf === null ? null : $this->pdf->toArray();
         $fields['files'] = $this->files === null ? null : array_map(static fn (DocumentFile $item): array => $item->toArray(), $this->files);
         $fields['courses'] = $this->courses === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->courses);

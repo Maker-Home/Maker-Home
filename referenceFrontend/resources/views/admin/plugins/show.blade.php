@@ -15,16 +15,15 @@
     is drawn no act, no Save and no setting.
 
     Then the problems with its settings the plugin reports, each a notice in the plugin's own words
-    (admin.plugins.sections.problems). Then the sections, the first the form's, the others in the order the
-    read gives them ($types, App\Support\Admin\PluginPage::types()), and the head's links in that same order,
+    (admin.plugins.sections.problems). Then the sections: about this plugin first (#pluginManifest,
+    admin.plugins.sections.manifest), then the form's, then the others in the order the read gives them ($types, App\Support\Admin\PluginPage::types()), and the head's links in that same order,
     a type this frontend does not know passed over. Settings and keys, in the part #pluginSettings: the
     form (#pluginSettingsForm, PATCH to the page's own address), with the version tag, its refusal, the place
     the page was opened from as a hidden field, the dev-mode line and the fields
     (admin.plugins.sections.settingsFields), inside a fieldset disabled with the kit's words where the person
     may not change them; a plugin with no setting an admin may change has no form, and says so. A form that
     holds a key's field is sent as a page (public/assets/parts.js), any other in place. After the form, at
-    the settings' place, as text: about this plugin (#pluginManifest, admin.plugins.sections.manifest) and its
-    recent problems (#faultsList, admin.plugins.sections.faults) a page at a time; at their own places, its
+    the settings' place, its recent problems (#faultsList, admin.plugins.sections.faults) a page at a time; at their own places, its
     facts (admin.plugins.sections.facts) and an import source's runs (admin.plugins.sections.importRuns). What a
     press did, and a refusal of an act of the head (Test the connection, Enable, Disable), is the page's
     notice (<x-notices>); a refused dry run is drawn in its form.
@@ -40,11 +39,12 @@
     use App\Support\Kit\NoPermission;
     $hasForm = $settings !== null && $changeable !== [];
     $saveRefusal = $formFaults->refusalFor(ChangePluginSettings::FORM);
-    // The settings, the record's form, are the first section; the others follow in the read's order.
-    $sections = $settings !== null ? ['pluginSettingsSection' => 'Settings and keys'] : [];
+    // About this plugin is the first section and the settings, the record's form, the next; the others follow in the read's order.
+    $hasManifest = $settings !== null && in_array(PluginSectionType::Settings, $types, true);
+    $sections = ($hasManifest ? ['pluginManifest' => 'About this plugin'] : []) + ($settings !== null ? ['pluginSettingsSection' => 'Settings and keys'] : []);
     foreach ($types as $type) {
         $sections += match (true) {
-            $type === PluginSectionType::Settings && $settings !== null => ['pluginManifest' => 'About this plugin', 'faultsList' => 'Recent problems'],
+            $type === PluginSectionType::Settings && $settings !== null => ['faultsList' => 'Recent problems'],
             $type === PluginSectionType::Facts && $facts !== [] => ['pluginFacts' => 'At a glance'],
             $type === PluginSectionType::ImportRuns && $importRuns !== null => ['pluginImportRuns' => 'Import runs'],
             default => [],
@@ -119,6 +119,9 @@
             @include('admin.plugins.sections.problems')
         @endif
 
+        @if ($hasManifest)
+            @include('admin.plugins.sections.manifest')
+        @endif
         @if ($settings !== null)
             @php($devModeWords = IntegrationWords::devModeWords($settings, $plugin->capability))
             <div id="pluginSettings" data-mh-part>
@@ -159,7 +162,6 @@
         @endif
         @foreach ($types as $type)
             @if ($type === PluginSectionType::Settings && $settings !== null)
-                @include('admin.plugins.sections.manifest')
                 @include('admin.plugins.sections.faults')
             @elseif ($type === PluginSectionType::Facts && $facts !== [])
                 @include('admin.plugins.sections.facts')

@@ -2,8 +2,9 @@
     The documents a course or a certification carries, as another record presents them to the reader
     (docs/design.md CNT-7): a class's page, a registration, a holding of a certification, and the
     instructor's card and the admin's attendance page. Each is a link to the document's own page in the
-    portal (portal.documents.show) by its title, and a document that is a link is drawn as one
-    (<x-external-link>): its title opens its address in a new tab, with the host beside it. Every document is one the server gave this reader, in its
+    portal (portal.documents.show) by its title, a document that is a link is drawn as one: its title opens
+    its address in a new tab, with the host beside it, and one given as a PDF links straight to its file,
+    downloaded (<x-document-link>). Every document is one the server gave this reader, in its
     order: the page draws what it is given and guesses nothing. Nothing is drawn where there is none.
 
     Given $documents, the list of App\ApiClient\DocumentSummary; $testid, what names the list for the
@@ -22,6 +23,7 @@
     (<x-external-link>), each named `{$testid}ClassLink`. Null or empty where the server gave none, as to a
     reader not registered, and then nothing of them is drawn: a class with neither draws nothing at all.
 --}}
+@use('App\Support\Portal\VersionPdf')
 @php
     $layout ??= 'list';
     $heading ??= null;
@@ -37,11 +39,11 @@
 @endphp
 @if ($documents !== [] || $links !== [])
     @if ($layout === 'inline')
-        <span data-testid="{{ $testid }}">Documents: @foreach ([...$documents, ...$links] as $item)@php($classLink = $item instanceof \App\ApiClient\EventLink)@if (! $loop->first), @endif<x-external-link :title="$item->title" :address="$classLink ? $item->address : $item->linkAddress" :testid="$testid.($classLink ? 'ClassLink' : 'Link')">@unless ($classLink)<a href="{{ route('portal.documents.show', ['documentId' => $item->id]) }}" data-testid="{{ $testid }}Link">{{ $item->title }}</a>@endunless</x-external-link>@endforeach</span>
+        <span data-testid="{{ $testid }}">Documents: @foreach ([...$documents, ...$links] as $item)@php($classLink = $item instanceof \App\ApiClient\EventLink)@if (! $loop->first), @endif<x-document-link :title="$item->title" :address="$classLink ? $item->address : $item->linkAddress" :pdf="$classLink ? null : VersionPdf::ofCurrent($item)" :testid="$testid.($classLink ? 'ClassLink' : 'Link')">@unless ($classLink)<a href="{{ route('portal.documents.show', ['documentId' => $item->id]) }}" data-testid="{{ $testid }}Link">{{ $item->title }}</a>@endunless</x-document-link>@endforeach</span>
     @elseif ($layout === 'lines')
         <div data-testid="{{ $testid }}">
             @foreach ($documents as $document)
-                <div class="small"><x-external-link :title="$document->title" :address="$document->linkAddress" :testid="$testid.'Link'"><a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a></x-external-link></div>
+                <div class="small"><x-document-link :title="$document->title" :address="$document->linkAddress" :pdf="VersionPdf::ofCurrent($document)" :testid="$testid.'Link'"><a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a></x-document-link></div>
             @endforeach
             @foreach ($links as $link)
                 <div class="small"><x-external-link :title="$link->title" :address="$link->address" :testid="$testid.'ClassLink'" /></div>
@@ -55,7 +57,7 @@
             <ul class="list-unstyled mb-0">
                 @foreach ($documents as $document)
                     <li data-testid="{{ $testid }}Item">
-                        <x-external-link :title="$document->title" :address="$document->linkAddress" :testid="$testid.'Link'"><a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a></x-external-link>
+                        <x-document-link :title="$document->title" :address="$document->linkAddress" :pdf="VersionPdf::ofCurrent($document)" :testid="$testid.'Link'"><a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a></x-document-link>
                         @if (isset($signs[$document->id]))
                             <span class="text-secondary">·</span>
                             @if ($inPanel)

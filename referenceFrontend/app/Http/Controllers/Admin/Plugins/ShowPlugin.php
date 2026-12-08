@@ -43,12 +43,12 @@ use Illuminate\Http\Response;
  * (readPluginNeighbors); opened from another page of the admin screens, Back alone leads there
  * ({@see OpenedFrom}); opened any other way, Back alone leads to Plugins.
  *
- * The problems with its settings the plugin reports lead, each a notice in the plugin's own words. Its
- * settings, the form the head's Save sends ({@see ChangePluginSettings}), each field drawn by the type its
- * manifest declares, a key never drawn back, are the first section, as a record's form is. The other sections
- * follow in the order the read gives them ({@see PluginPage::types()}), the head's links in that same order:
- * at the settings' place, about this plugin as text (its status, its type, the abilities it declares, the
- * least authority its key needs, its webhook address and its id) and its recent faults by `listPluginFaults`,
+ * The problems with its settings the plugin reports lead, each a notice in the plugin's own words. About this
+ * plugin is the first section, as text (its status, its type, the abilities it declares, the least authority
+ * its key needs, its webhook address and its id). Its settings, the form the head's Save sends
+ * ({@see ChangePluginSettings}), each field drawn by the type its manifest declares, a key never drawn back,
+ * are the next. The other sections follow in the order the read gives them ({@see PluginPage::types()}), the
+ * head's links in that same order: at the settings' place, its recent faults by `listPluginFaults`,
  * a page at a time; its facts, a short list of lines; and an import source's runs, by `listImportRuns` for
  * this source, filtered by status and a page at a time, with the form that starts a dry run where the section
  * says the person may. A type of section this frontend does not know is passed over. A plugin with no

@@ -115,7 +115,7 @@ final class KitRecordHeadTest extends TestCase
         $this->assertStringNotContainsString('card-subtitle', $without);
     }
 
-    public function test_a_section_whose_card_has_its_title_leaves_its_name_to_the_card_and_the_one_section_its_heading_too(): void
+    public function test_a_section_whose_card_has_its_title_leaves_its_name_and_its_heading_to_the_card(): void
     {
         $one = (string) $this->blade(<<<'BLADE'
             <x-record-head title="Door reader" />
@@ -136,7 +136,7 @@ final class KitRecordHeadTest extends TestCase
         $this->assertStringNotContainsString('mh-record-section__title', $one, 'One heading, the card\'s, not two.');
         $this->assertStringContainsString('<h2 class="mh-record-section__title" id="detailsTitle">Details</h2>', $other, 'A card of another title keeps the section\'s heading.');
         $this->assertStringContainsString('aria-labelledby="detailsTitle"', $other, 'And the section is named by it.');
-        $this->assertSame(2, substr_count($several, '<h2 class="mh-record-section__title"'), 'A page of several sections keeps each heading the head links to.');
+        $this->assertStringNotContainsString('mh-record-section__title', $several, 'A page of several sections draws each tab\'s words once, as its card\'s title.');
         $this->assertStringContainsString('<section class="mh-record-section" id="details" data-mh-record-section', $several, 'Each section whose card has its title leaves the name to the card.');
         $this->assertStringContainsString('<section class="mh-record-section" id="claims" data-mh-record-section', $several);
     }

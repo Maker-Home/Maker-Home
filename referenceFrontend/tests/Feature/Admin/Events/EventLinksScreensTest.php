@@ -368,7 +368,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
      */
     private static function handout(): array
     {
-        return ['id' => A::id('handout'), 'etag' => '"ra426f763c68a523455ca4e457d33e03c"', 'title' => 'Wood handout', 'mustBeSigned' => false, 'linkAddress' => null];
+        return ['id' => A::id('handout'), 'etag' => '"ra426f763c68a523455ca4e457d33e03c"', 'title' => 'Wood handout', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => false, 'linkAddress' => null];
     }
 
     /**

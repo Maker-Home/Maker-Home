@@ -100,7 +100,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->assertSame([[
             'certification' => ['id' => $id, 'name' => $name],
             'certifications' => [['id' => $id, 'name' => $name]],
-            'type' => 'agreement', 'document' => ['id' => $agreement->public_id, 'title' => $this->app->make(DocumentBook::class)->current($agreement)->title, 'mustBeSigned' => true, 'linkAddress' => null], 'accepts' => null, 'met' => true,
+            'type' => 'agreement', 'document' => ['id' => $agreement->public_id, 'title' => $this->app->make(DocumentBook::class)->current($agreement)->title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkAddress' => null], 'accepts' => null, 'met' => true,
             'from' => ['type' => 'certification', 'id' => $id, 'name' => $name],
         ]], self::withoutTags($answer->json('items')), 'Nothing of the record behind it.');
         $this->assertSame($signed->public_id, $answer->json('person.id'));

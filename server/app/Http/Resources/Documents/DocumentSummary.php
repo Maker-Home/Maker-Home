@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Documents;
 
+use App\Enums\Documents\DocumentBodyFormat;
 use App\Models\Documents\Document as DocumentRecord;
 use App\Models\Documents\DocumentVersion;
 use App\Support\PublicId;
@@ -11,15 +12,19 @@ use App\Support\PublicId;
 /**
  * A document named in another record's answer (docs/design.md CNT-7): one a course or a certification carries,
  * as the course, the certification, a class of the course, a registration for one or a holding of the
- * certification presents it. Its id, its title at the version it stands at, whether it must be signed, and the
- * web address of a link where the caller may read it; its
- * body and its files are read by its own operation, which asks who may read it.
+ * certification presents it. Its id, its title and the number of the version it stands at, how that version's body
+ * is drawn, so a client links one given as a PDF straight to its file, whether it must be signed, and the web
+ * address of a link where the caller may read it; its body and its files are read by its own operation, which
+ * asks who may read it.
  */
 final readonly class DocumentSummary
 {
     /**
      * @param  PublicId  $id  The document's id.
      * @param  string  $title  Its title, at the version it stands at.
+     * @param  int  $version  The number of the version it stands at, from 1.
+     * @param  DocumentBodyFormat  $bodyFormat  How the body of the version it stands at is drawn: `pdf` for one
+     *                                          given as a PDF, whose file is read by readDocumentVersionPdf.
      * @param  bool  $mustBeSigned  Whether it must be signed: an agreement.
      * @param  ?string  $linkAddress  The web address of a document that is a link, written in ASCII, where the
      *                                caller may read the document; null for every other document, and where the
@@ -28,6 +33,8 @@ final readonly class DocumentSummary
     public function __construct(
         public PublicId $id,
         public string $title,
+        public int $version,
+        public DocumentBodyFormat $bodyFormat,
         public bool $mustBeSigned,
         public ?string $linkAddress,
     ) {}
@@ -41,6 +48,6 @@ final readonly class DocumentSummary
      */
     public static function of(DocumentRecord $document, DocumentVersion $current, bool $readable): self
     {
-        return new self($document->publicId(), $current->title, $document->mustBeSigned(), $readable ? $current->link_address : null);
+        return new self($document->publicId(), $current->title, $current->number, $current->body_format, $document->mustBeSigned(), $readable ? $current->link_address : null);
     }
 }

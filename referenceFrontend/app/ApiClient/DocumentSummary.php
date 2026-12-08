@@ -17,6 +17,8 @@ final readonly class DocumentSummary
      * @param  string  $id  The document's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $title  Its title, at the version it stands at.
+     * @param  int  $version  The number of the version it stands at, from 1.
+     * @param  DocumentBodyFormat|string  $bodyFormat  How the body of the version it stands at is drawn: `pdf` for one given as a PDF, whose file is read by readDocumentVersionPdf.
      * @param  bool  $mustBeSigned  Whether it must be signed: an agreement.
      * @param  string|null  $linkAddress  The web address of a document that is a link, written in ASCII, where the caller may read the document; null for every other document, and where the caller may not read it.
      */
@@ -24,6 +26,8 @@ final readonly class DocumentSummary
         public string $id,
         public string $etag,
         public string $title,
+        public int $version,
+        public DocumentBodyFormat|string $bodyFormat,
         public bool $mustBeSigned,
         public ?string $linkAddress,
     ) {}
@@ -41,6 +45,8 @@ final readonly class DocumentSummary
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             title: Decode::asString(Decode::field($data, 'title')),
+            version: Decode::asInt(Decode::field($data, 'version')),
+            bodyFormat: Decode::caseOrValue(DocumentBodyFormat::class, Decode::asString(Decode::field($data, 'bodyFormat'))),
             mustBeSigned: Decode::asBool(Decode::field($data, 'mustBeSigned')),
             linkAddress: (Decode::field($data, 'linkAddress')) === null ? null : Decode::asString(Decode::field($data, 'linkAddress')),
         );
@@ -57,6 +63,8 @@ final readonly class DocumentSummary
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['title'] = $this->title;
+        $fields['version'] = $this->version;
+        $fields['bodyFormat'] = ($this->bodyFormat instanceof DocumentBodyFormat ? $this->bodyFormat->value : $this->bodyFormat);
         $fields['mustBeSigned'] = $this->mustBeSigned;
         $fields['linkAddress'] = $this->linkAddress;
 

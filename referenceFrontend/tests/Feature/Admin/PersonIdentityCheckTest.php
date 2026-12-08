@@ -42,7 +42,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
         $parts = InPlace::parts($html, ShowPerson::IDENTITY);
 
         $this->assertStringContainsString('data-testid="newestCheck">Driving license', $parts['identityChecks']);
-        $this->assertStringContainsString('data-testid="legalNameChecked">ID checked</span>', $parts['personHead']);
+        $this->assertStringContainsString('data-testid="legalNameLocked"', $parts['identityChecks']);
         $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
@@ -285,14 +285,15 @@ final class PersonIdentityCheckTest extends AdminTestCase
         $this->assertStringNotContainsString('name="drawn[legalName]"', $html);
     }
 
-    public function test_the_head_marks_a_locked_legal_name(): void
+    public function test_the_head_names_a_locked_legal_name_and_leaves_its_id_check_to_the_card(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Sam', 'legalName' => 'Samira Sample', 'legalNameLocked' => true]));
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Sam', 'legalName' => 'Samira Sample', 'legalNameLocked' => false]));
 
-        $this->get(self::PAGE)->assertOk()->assertSee('Legal name: Samira Sample <span class="badge bg-success-lt" data-testid="legalNameChecked">ID checked</span>', false);
-        $this->get(self::PAGE)->assertOk()->assertSee('Legal name: Samira Sample')->assertDontSee('legalNameChecked', false);
+        $head = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personHead');
+
+        $this->assertStringContainsString('data-testid="legalNameLine">Legal name: Samira Sample</span>', $head);
+        $this->assertStringNotContainsString('ID check', $head);
     }
 
     public function test_the_form_on_a_locked_name_asks_a_reason_and_sends_it_with_the_name(): void

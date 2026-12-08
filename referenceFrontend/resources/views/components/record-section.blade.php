@@ -15,17 +15,13 @@
 
     Where the first card of its slot has the section's title, the card is the landmark of that name and the
     section is given no name of its own, so the page holds no two landmarks named alike; with script on the
-    open section is named by its tab. Where the section is also the page's one section (its head, drawn
-    before it, was given no `sections`), the section's heading is not drawn either: the card's title stands.
-    A second section after it draws its heading as before.
+    open section is named by its tab. The section's heading is then not drawn either: the card's title
+    stands, so the tab's words are not said twice over one card.
 --}}
 @props(['id', 'title', 'side' => null, 'card' => false, 'flush' => false, 'testid' => null, 'reviewed' => false])
 @php
-    $alone = $__env->shared('mhRecordOneSection') === true;
-    $__env->share('mhRecordOneSection', false);
     $cardTitled = ! $card && preg_match('~<h([2-4]) class="(?:card-title|mh-card__title)" id="([^"]+)">(.*?)</h\1>~s', (string) $slot, $first) === 1
         && trim(html_entity_decode(strip_tags($first[3]), ENT_QUOTES | ENT_HTML5)) === (string) $title;
-    $cardTitleId = $alone && $cardTitled ? $first[2] : null;
 @endphp
 <section {{ $attributes->class(['mh-record-section']) }} id="{{ $id }}"@unless ($cardTitled) aria-labelledby="{{ $id }}Title"@endunless data-mh-record-section @if ($reviewed) data-mh-record-review @endif @if ($testid !== null) data-testid="{{ $testid }}" @endif>
     @if ($card)
@@ -40,9 +36,9 @@
             @endif
         </div>
     @else
-        @if ($cardTitleId === null)
+        @unless ($cardTitled)
             <h2 class="mh-record-section__title" id="{{ $id }}Title">{{ $title }}</h2>
-        @endif
+        @endunless
         @php($hasSide = $side !== null && trim((string) $side) !== '')
         <div @class(['mh-record-section__cards', 'mh-record-section__cards--two' => $hasSide])>
             <div class="mh-record-section__column">{{ $slot }}</div>

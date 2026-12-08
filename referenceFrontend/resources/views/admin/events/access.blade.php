@@ -11,7 +11,7 @@
 @use('App\ApiClient\EventRegistration')
 <div data-mh-shown-when="registration:{{ EventRegistration::Here->value }}" data-testid="eventEditAccess">
     <fieldset @disabled($accessWhyOff !== null || ($closed ?? false)) data-testid="eventAccessGroup">
-        @include('admin.shared.eventAccessFields', ['accessForm' => $form, 'accessPrefix' => \App\Support\Admin\Events\EventAccessFields::GROUP.'.', 'access' => $event->access, 'accessChoices' => $accessChoices, 'accessDrawn' => true, 'accessNote' => null])
+        @include('admin.shared.eventAccessFields', ['accessForm' => $form, 'accessPrefix' => \App\Support\Admin\Events\EventAccessFields::GROUP.'.', 'access' => $event->access, 'accessChoices' => $accessChoices, 'accessDrawn' => true])
         @if ($accessWhyOff !== null)
             <div class="form-hint mb-3" data-testid="eventAccessNoPermission">{{ $accessWhyOff }}</div>
         @endif

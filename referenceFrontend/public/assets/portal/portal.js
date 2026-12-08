@@ -134,8 +134,8 @@
         }
     }
 
-    // The membership's card is a part a press redraws in place (assets/parts.js), so the standing is
-    // kept again from the card as it is drawn after a press that redrew it, and after no other: a redraw
+    // The home's standing is a part a press redraws in place (assets/parts.js), so the standing is
+    // kept again from it as it is drawn after a press that redrew it, and after no other: a redraw
     // of another part has not read the standing again.
     document.addEventListener('mh:parts', function (event) {
         var ids = event.detail && Array.isArray(event.detail.ids) ? event.detail.ids : [];

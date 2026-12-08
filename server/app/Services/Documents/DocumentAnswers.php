@@ -71,7 +71,7 @@ final readonly class DocumentAnswers
         $inUse = $this->book->readsEvery($caller) ? $this->book->audienceInUse($audience) : null;
         $carriers = $this->attached->carriersOf($document);
 
-        return $this->answer($document, $current, $audience, $this->sets->recordNames($audience === null ? [] : [$audience]), $inUse, $this->yours($caller, $document), $current->body, $files, $current->body_format, [
+        return $this->answer($document, $current, $audience, $this->sets->recordNames($audience === null ? [] : [$audience]), $inUse, $this->yours($caller, $document), $current->body, $files, [
             array_values(array_filter(array_map(Reference::ofAny(...), $carriers['courses']))),
             array_map(Reference::of(...), $carriers['certifications']),
         ], $this->pdfsOf([$current])[$current->id] ?? null);
@@ -148,11 +148,10 @@ final readonly class DocumentAnswers
      * @param  DocumentYours  $yours  Which acts the caller may take on the document.
      * @param  ?string  $body  Its body; null for a row.
      * @param  ?list<DocumentFile>  $files  Its files; null for a row.
-     * @param  ?DocumentBodyFormat  $bodyFormat  How its body is drawn; null for a row.
      * @param  ?array{0: list<Reference>, 1: list<Reference>}  $carriers  The courses and the certifications it goes with; null for a row.
      * @param  ?DocumentVersionPdf  $pdf  The PDF of the version it stands at, where that is given as one; null for text and for a row.
      */
-    private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, array $names, ?bool $audienceInUse, DocumentYours $yours, ?string $body, ?array $files, ?DocumentBodyFormat $bodyFormat = null, ?array $carriers = null, ?DocumentVersionPdf $pdf = null): DocumentAnswer
+    private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, array $names, ?bool $audienceInUse, DocumentYours $yours, ?string $body, ?array $files, ?array $carriers = null, ?DocumentVersionPdf $pdf = null): DocumentAnswer
     {
         $retired = $document->retired_at !== null;
 
@@ -168,8 +167,8 @@ final readonly class DocumentAnswers
             $yours,
             $audienceInUse,
             $current->link_address,
+            $current->body_format,
             $body,
-            $bodyFormat,
             $pdf,
             $files,
             $carriers[0] ?? null,

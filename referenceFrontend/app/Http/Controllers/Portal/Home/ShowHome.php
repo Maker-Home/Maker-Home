@@ -36,16 +36,15 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /portal`: the member's home, made for a phone first (docs/design.md section 12, POR-1, POR-6).
- * The calendar stands at its centre, and the cards stand beside it on a wide screen; on a phone the
- * membership and what is left to finish come first, then the calendar, then the rest. Each card shows
- * what one operation answers:
+ * The calendar stands at its centre, and the cards stand beside it on a wide screen; on a phone what is
+ * left to finish comes first, then the calendar, then the rest. Each card shows what one operation answers:
  *
- * - **Your membership:** where it stands in plain words, its plan and the last day paid for, or the day it
- *   ends where it has one (`readPerson`, which carries the memberships not ended, and the standing, plan and
- *   paid-through day of a membership that has ended; a person no membership ever covered is told they have
- *   none), with "Manage membership", which opens Billing, for one that has not ended. One canceled offers "Keep membership"
- *   (`reactivateMembership`); one that lapsed or ended offers "Join again"; with none, "Become a member". The card hands the name and the standing to the portal's own
- *   script, which keeps them on the phone for the offline page (POR-3).
+ * - **The standing:** at the top, a warning only where the membership's standing asks something of the
+ *   person or stops it counting (`readPerson`, which carries the memberships not ended, and the standing of
+ *   one that has ended): none ever, with "Become a member"; lapsed or ended, with "Join again"; canceled,
+ *   with the day it ends and "Keep membership" (`reactivateMembership`); suspended. The membership's facts
+ *   are on Billing (POR-19). It hands the name and the standing to the portal's own script, which keeps
+ *   them on the phone for the offline page (POR-3).
  * - **Announcements:** at the top, the newest current announcements, read in one call
  *   ({@see HomeAnnouncements}); not drawn where there is none (MSG-12).
  * - **The calendar:** the events the server lists for the person, those for members among them, each
@@ -82,13 +81,13 @@ use Psr\Clock\ClockInterface;
  * list where the calendar could have held it and held fewer, a list's next page, and the agreements where
  * the record could not carry them. One refused or failed read costs only its own card.
  *
- * Every press acts in place (public/assets/parts.js): Keep membership redraws the membership's card
+ * Every press acts in place (public/assets/parts.js): Keep membership redraws the standing's warning
  * ({@see self::STANDING}), and Acknowledge, Send the link again, and Appeal and the signing page, which
  * open in the modal, redraw To finish ({@see self::TO_FINISH}), each with its refusal inside it.
  */
 final readonly class ShowHome
 {
-    /** The part Keep membership redraws: the membership's card, or the refusal of the person's record in its place. */
+    /** The part Keep membership redraws: the standing's warning, or the refusal of the person's record in its place. */
     public const string STANDING = 'homeStanding';
 
     /** The part a press of To finish, and the signing page opened from it, redraws: the card, drawn empty where nothing is left to finish. */
@@ -178,12 +177,9 @@ final readonly class ShowHome
             'recordRefused' => $record instanceof Refusal ? $this->refusals->forPerson($record, 'readPerson') : null,
             'told' => $told,
             'standing' => is_array($memberships) ? ($ended ? StandingWords::ENDED : StandingWords::sentence($told)) : null,
-            'planName' => $told?->plan->name ?? ($ended ? $person->plan?->name : null),
             'neverMember' => is_array($memberships) && $told === null && ! $ended,
             'lapsedOrEnded' => $ended || MembershipChoices::mayJoinAgain($told),
-            'paidThrough' => self::dayInWords($told !== null ? $told->paidThrough : ($ended ? $person->paidThrough : null)),
             'endsOn' => $told !== null && $told->standing !== Standing::Ended ? self::dayInWords($told->endsOn) : null,
-            'membershipNotEnded' => $told !== null && $told->standing !== Standing::Ended,
             'toKeep' => $told !== null && MembershipChoices::isCanceled($told) ? $told : null,
             'blockedUntil' => $person?->registrationBlockedUntil?->setTimezone($this->moments->zone())->format(self::DAY),
             'noShowWarning' => $person?->noShowWarning,

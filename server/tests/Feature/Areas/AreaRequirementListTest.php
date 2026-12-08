@@ -45,7 +45,7 @@ final class AreaRequirementListTest extends AreasTestCase
         $id = $this->area($admin['headers']);
         $agreement = $this->agreement();
         $expected = [
-            ['type' => 'agreement', 'document' => ['id' => $agreement->public_id, 'title' => $this->titleOf($agreement), 'mustBeSigned' => true, 'linkAddress' => null], 'from' => null],
+            ['type' => 'agreement', 'document' => ['id' => $agreement->public_id, 'title' => $this->titleOf($agreement), 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkAddress' => null], 'from' => null],
             ['type' => 'identityCheck', 'document' => null, 'from' => null],
         ];
 
@@ -110,7 +110,7 @@ final class AreaRequirementListTest extends AreasTestCase
             ['agreement', $houseRules->public_id, $shop],
             ['identityCheck', null, $top],
         ], $asked($inShop), 'A tool lists none of its own: every row names the area it comes from, the nearest first, each once.');
-        $this->assertSame(['id' => $houseRules->public_id, 'title' => $this->titleOf($houseRules), 'mustBeSigned' => true, 'linkAddress' => null], self::withoutTags($inShop->json('requirements.1.document')));
+        $this->assertSame(['id' => $houseRules->public_id, 'title' => $this->titleOf($houseRules), 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkAddress' => null], self::withoutTags($inShop->json('requirements.1.document')));
 
         $nowhere = $asked($this->callOperation('GET', '/api/v1/tools/'.$this->tool($admin['headers']), headers: $admin['headers'])->assertStatus(200));
         $ours = array_values(array_filter($nowhere, static fn (array $each): bool => in_array($each[1], [$houseRules->public_id, $shopRules->public_id, $otherSite->public_id], true)));

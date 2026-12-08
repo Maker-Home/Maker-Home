@@ -11,6 +11,7 @@ use Tests\TestCase;
  * as the link, opening in a new tab with nothing of this page given to the other site, the host the
  * browser goes to and the words "opens in a new tab"; the slot where there is no address; and the title as
  * text, never a link, for an address that is not http or https with a host and no user name or password.
+ * And a document's link (`<x-document-link>`): one given as a PDF downloads its file, with its type.
  */
 final class KitExternalLinkTest extends TestCase
 {
@@ -61,5 +62,17 @@ final class KitExternalLinkTest extends TestCase
         $this->assertStringContainsString('example.org, opens in a new tab', $html);
         $this->assertStringContainsString('https://someone@example.org/slides', $refused, 'The address is still shown as text.');
         $this->assertStringNotContainsString('data-testid="openLink"', $refused);
+    }
+
+    public function test_a_document_given_as_a_pdf_links_straight_to_its_file_to_download_and_any_other_draws_as_before(): void
+    {
+        $pdf = (string) $this->blade('<x-document-link title="Shop rules" :address="null" pdf="/documents/rules/versions/2/pdf" testid="rules"><a href="/portal/documents/rules">Shop rules</a></x-document-link>');
+        $page = trim((string) $this->blade('<x-document-link title="Shop rules" :address="null" :pdf="null"><a href="/portal/documents/rules">Shop rules</a></x-document-link>'));
+        $link = (string) $this->blade('<x-document-link title="Slides" address="https://slides.example.org/deck" :pdf="null" testid="slides" />');
+
+        $this->assertMatchesRegularExpression('#<a href="/documents/rules/versions/2/pdf" data-testid="rules" download><svg aria-hidden="true"[^>]*icon-tabler-download.*?</svg>\s+Shop rules</a> <span class="text-secondary small" data-testid="downloadType">PDF</span>#s', $pdf);
+        $this->assertStringNotContainsString('/portal/documents/rules', $pdf, 'Never the page that has no text.');
+        $this->assertSame('<a href="/portal/documents/rules">Shop rules</a>', $page);
+        $this->assertStringContainsString('<a href="https://slides.example.org/deck" target="_blank" rel="noopener noreferrer" data-testid="slides">Slides</a>', $link);
     }
 }

@@ -148,12 +148,22 @@ final readonly class ChangeRole
         if (! $request->request->has('name')) {
             return false;
         }
-        $differs = static fn (array $one, array $other): bool => array_diff($one, $other) !== [] || array_diff($other, $one) !== [];
         $needs = RoleNeeds::sent($request);
 
         return FormInput::text($request, 'name') !== FormInput::text($request, self::DRAWN_NAME)
-            || $differs(RoleForm::permissions($request), FormInput::values($request, self::DRAWN_PERMISSIONS))
-            || (! $needs instanceof Omitted && $differs($needs, FormInput::values($request, self::DRAWN_NEEDS)));
+            || self::differ(RoleForm::permissions($request), FormInput::values($request, self::DRAWN_PERMISSIONS))
+            || (! $needs instanceof Omitted && self::differ($needs, FormInput::values($request, self::DRAWN_NEEDS)));
+    }
+
+    /**
+     * Whether two lists differ as sets.
+     *
+     * @param  list<string>  $one  One list.
+     * @param  list<string>  $other  The other.
+     */
+    private static function differ(array $one, array $other): bool
+    {
+        return array_diff($one, $other) !== [] || array_diff($other, $one) !== [];
     }
 
     /**
@@ -216,6 +226,8 @@ final readonly class ChangeRole
             'holders' => $holders,
             'needsNow' => array_map(static fn (NeededCertification $one): string => $one->name, $role->needsCertifications),
             'needsAfter' => $needsSent instanceof Omitted ? null : array_values(array_intersect_key($needsNames, array_flip($needsSent))),
+            // Compared by the certifications' ids, as sets, so an order or a name drawn otherwise is no change.
+            'needsChanged' => ! $needsSent instanceof Omitted && self::differ($needsSent, array_map(static fn (NeededCertification $one): string => $one->certificationId, $role->needsCertifications)),
             'stopping' => $stopping,
             // The form alone: the place the page was opened from stays in the action's own query too.
             'typed' => array_diff_key($request->request->all(), array_flip(['_token', '_method', self::REVIEWED, self::BACK])),

@@ -100,7 +100,7 @@ final class RolePageTest extends AdminScreenTestCase
 
         self::assertAdminPage($review);
         $html = (string) preg_replace('/\s+/', ' ', (string) $review->getContent());
-        $this->assertStringContainsString('<td data-label="Now">Employee</td> <td data-label="After saving">Front of house <span class="badge bg-warning-lt">Changed</span></td>', $html);
+        $this->assertStringContainsString('<td data-label="Now">Employee</td> <td data-label="After saving">Front of house</td>', $html);
         $review->assertSeeInOrder(['data-testid="permissionsGained"', 'data-testid="permissionsGainedArea-events"', A::permission('events.event.publish')['words'], A::permission('events.event.cancel')['words']], false);
         $review->assertSeeInOrder(['data-testid="permissionsLost"', 'data-testid="permissionsLostArea-members"', A::permission('members.secondFactor.reset')['words']], false);
         preg_match('#data-testid="permissionsGained">(.*?)</section>#s', $html, $gained);
@@ -283,7 +283,7 @@ final class RolePageTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('PATCH', '/api/v1/roles/'.self::id()), 'Go back sends nothing.');
     }
 
-    public function test_the_review_of_a_role_nobody_holds_says_the_change_reaches_nobody_and_unchanged_permissions_say_so(): void
+    public function test_the_review_of_a_role_nobody_holds_says_the_change_reaches_nobody_and_lists_only_what_changes(): void
     {
         $this->signInHolding(self::ADMIN);
         $this->script(self::role());
@@ -291,7 +291,11 @@ final class RolePageTest extends AdminScreenTestCase
         $review = $this->from(self::page())->patch(self::page(), self::form(['name' => 'Front of house']))->assertOk();
 
         $review->assertSee('Nobody has this role, so the change affects nobody now.')
-            ->assertSee('data-testid="permissionsUnchanged">No change.</p>', false)
+            ->assertSee('data-testid="changedName"', false)
+            ->assertDontSee('data-testid="changedNeeds"', false)
+            ->assertDontSee('data-testid="permissionsUnchanged"', false)
+            ->assertDontSee('data-testid="permissionsGained"', false)
+            ->assertDontSee('data-testid="permissionsLost"', false)
             ->assertDontSee('data-testid="roleChangeReachesMore"', false);
     }
 
@@ -340,9 +344,9 @@ final class RolePageTest extends AdminScreenTestCase
         $this->assertIsArray($body['permissions'] ?? null);
         $this->assertSame($listed, self::sorted($body['permissions']), 'What is sent is the role as it stood with what the review listed as added and taken away.');
         $this->assertSame('Front of house', $body['name'] ?? null);
-        $this->assertMatchesRegularExpression('#<th scope="row" data-label="What">Name</th>\s*<td data-label="Now">Employee</td>\s*<td data-label="After saving">Front of house #', $review, 'The name sent is the review\'s After saving.');
+        $this->assertMatchesRegularExpression('#<th scope="row" data-label="What">Name</th>\s*<td data-label="Now">Employee</td>\s*<td data-label="After saving">Front of house</td>#', $review, 'The name sent is the review\'s After saving.');
         $this->assertSame([A::id('laser')], $body['needsCertifications'] ?? null);
-        $this->assertMatchesRegularExpression('#<th scope="row" data-label="What">Needs</th>\s*<td data-label="Now">Laser cutter</td>\s*<td data-label="After saving">Laser cutter #', $review, 'What it needs sent is the review\'s After saving.');
+        $this->assertStringNotContainsString('data-testid="changedNeeds"', $review, 'What it needs is sent as it stood, and is not listed as a change.');
         $this->assertSame(self::TAG, $sent[0]['headers']['If-Match'] ?? null, 'With the tag the page was drawn with.');
 
         // The review's list is what the person reads, and its Save sends the fields it carries: a person who

@@ -974,7 +974,7 @@ final class MemberRegisterTest extends PortalTestCase
      */
     private static function document(string $word, string $title, bool $mustBeSigned): array
     {
-        return ['id' => A::id($word), 'etag' => '"r238c9084bd9777dbe25caaff9c4d0403"', 'title' => $title, 'mustBeSigned' => $mustBeSigned, 'linkAddress' => null];
+        return ['id' => A::id($word), 'etag' => '"r238c9084bd9777dbe25caaff9c4d0403"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => $mustBeSigned, 'linkAddress' => null];
     }
 
     /**

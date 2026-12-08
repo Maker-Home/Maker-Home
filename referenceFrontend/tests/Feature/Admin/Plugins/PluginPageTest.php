@@ -63,13 +63,13 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->assertStringContainsString('2 of 3', $head);
         $this->assertStringContainsString('data-mh-record-form="'.ShowPlugin::FORM_ID.'"', $head);
         $this->assertSame(1, substr_count($html, 'data-testid="pluginState"'), 'The status is said once, in the head.');
-        $this->assertSeeInOrderOf($head, ['data-testid="sectionLinks"', '#pluginSettingsSection', '#pluginManifest', '#faultsList']);
+        $this->assertSeeInOrderOf($head, ['data-testid="sectionLinks"', '#pluginManifest', '#pluginSettingsSection', '#faultsList']);
         $form = InPlace::part($html, ShowPlugin::FORM_PART);
         $this->assertMatchesRegularExpression('#<form id="'.ShowPlugin::FORM_ID.'" class="mh-record__form" method="post" action="'.preg_quote(url(self::PAGE).'?'.$kept, '#').'"\s+data-mh-target="'.ShowPlugin::STATE.'"#', $form, 'Save is sent to the page\'s own address, keeping where it was opened from.');
         $this->assertStringContainsString('<input type="hidden" name="'.ListAddress::FIELD.'" value="'.self::FROM.'">', $form, 'The form carries where it was opened from, for the dialog.');
         $this->assertStringContainsString('name="etag" value="'.e(self::TAG).'"', $form);
         $this->assertSeeInOrderOf($form, ['data-testid="sectionSettings"', 'name="settings[senderAddress]"', 'name="settings[apiKey]" value=""', 'You will be asked to confirm it is you.']);
-        $this->assertSeeInOrderOf($html, ['id="'.ShowPlugin::FORM_ID.'"', 'data-testid="sectionSettings"', '</form>', 'data-testid="sectionManifest"', 'data-testid="sectionFaults"']);
+        $this->assertSeeInOrderOf($html, ['data-testid="sectionManifest"', 'id="'.ShowPlugin::FORM_ID.'"', 'data-testid="sectionSettings"', '</form>', 'data-testid="sectionFaults"']);
         $this->assertDoesNotMatchRegularExpression('#>\s*Edit\b#', $html, 'No Edit: the page is the form.');
         $this->assertStringNotContainsString('data-testid="settingsRead"', $html, 'No read-only copy of the fields.');
         foreach (['testForm', 'switchOffForm'] as $press) {
@@ -244,7 +244,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->assertDoesNotMatchRegularExpression('#<(input(?![^>]*type="hidden")|select|textarea)\b#', InPlace::part($none, 'pluginHead'), 'No act holds a field Enter could be pressed in.');
     }
 
-    public function test_the_sections_are_drawn_and_linked_in_the_order_the_read_gives_them_after_the_form(): void
+    public function test_the_sections_are_drawn_and_linked_in_the_order_the_read_gives_them_after_about_this_plugin_and_the_form(): void
     {
         $this->holding(...[...self::MANAGES, PermissionKey::SystemImportRunView]);
         $answer = self::plugin();
@@ -259,8 +259,8 @@ final class PluginPageTest extends IntegrationScreenTestCase
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $this->assertSeeInOrderOf(InPlace::part($html, 'pluginHead'), ['data-testid="sectionLinks"', '#pluginSettingsSection', '#pluginImportRuns', '#pluginFacts', '#pluginManifest', '#faultsList']);
-        $this->assertSeeInOrderOf($html, ['data-testid="sectionSettings"', '</form>', 'data-testid="sectionImportRuns"', 'data-testid="sectionFacts"', 'data-testid="sectionManifest"', 'data-testid="sectionFaults"']);
+        $this->assertSeeInOrderOf(InPlace::part($html, 'pluginHead'), ['data-testid="sectionLinks"', '#pluginManifest', '#pluginSettingsSection', '#pluginImportRuns', '#pluginFacts', '#faultsList']);
+        $this->assertSeeInOrderOf($html, ['data-testid="sectionManifest"', 'data-testid="sectionSettings"', '</form>', 'data-testid="sectionImportRuns"', 'data-testid="sectionFacts"', 'data-testid="sectionFaults"']);
     }
 
     public function test_a_plugin_with_no_setting_to_change_and_a_person_shown_no_settings_have_no_form_and_no_save(): void

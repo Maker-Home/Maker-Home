@@ -21,8 +21,8 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The portal's home (App\Http\Controllers\Portal\Home\ShowHome): the person's name, their standing in
- * plain words, a block from registering for missed classes with the day it ends, the warning for a missed
+ * The portal's home (App\Http\Controllers\Portal\Home\ShowHome): no membership card, and a warning of
+ * the standing only where it asks something of the person or stops the membership counting, a block from registering for missed classes with the day it ends, the warning for a missed
  * class with Acknowledge, the cards and banners later packages add, and what the page hands the portal's script to
  * keep for the offline page; and the member's shell every portal page is drawn in: the bar and its groups,
  * the account menu under the person's name, and the switch to the admin pages for a person with a role.
@@ -47,7 +47,7 @@ final class HomeTest extends PortalTestCase
         $this->assertSame([], $this->api->calls);
     }
 
-    public function test_the_home_has_one_hidden_main_heading_and_says_where_the_membership_stands(): void
+    public function test_the_home_has_one_hidden_main_heading_no_membership_card_and_keeps_the_standing_for_the_offline_page(): void
     {
         $this->signInAsMember(['displayName' => 'Ada Sample'], [self::membershipAnswer('good', 'Sample monthly')]);
 
@@ -59,23 +59,22 @@ final class HomeTest extends PortalTestCase
         $html = (string) $response->getContent();
         $this->assertSame(1, substr_count($html, '<h1'));
         $this->assertStringContainsString('<h1 class="visually-hidden" data-testid="pageTitle">Home</h1>', $html);
-        $response->assertSee('Your membership is in good standing.');
-        $response->assertSee('Plan: Sample monthly');
-        $response->assertSee('data-mh-keep data-name="Ada Sample" data-standing="Your membership is in good standing."', false);
+        $response->assertDontSee('Plan: Sample monthly')->assertDontSee('data-testid="standing"', false);
+        $response->assertSee('<span hidden data-mh-keep data-name="Ada Sample" data-standing="Your membership is in good standing."></span>', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.$this->personId));
     }
 
     /**
-     * Each standing the API derives, and the sentence the home says for it.
+     * Each standing the API derives, and the warning the home draws for it, or null for none.
      *
-     * @return array<string, array{0: string, 1: string}>
+     * @return array<string, array{0: string, 1: ?string}>
      */
     public static function standings(): array
     {
         return [
-            'good' => ['good', 'Your membership is in good standing.'],
-            'grace' => ['grace', 'A payment is late. Your membership is in its grace period and still counts until the grace period ends.'],
-            'pending' => ['pending', 'Your membership has not started yet.'],
+            'good' => ['good', null],
+            'grace' => ['grace', null],
+            'pending' => ['pending', null],
             'lapsed' => ['lapsed', 'Your membership has lapsed: it is no longer paid for.'],
             'suspended' => ['suspended', 'Your membership is suspended.'],
             'ended' => ['ended', 'Your membership has ended.'],
@@ -84,14 +83,20 @@ final class HomeTest extends PortalTestCase
 
     /**
      * @param  string  $standing  The standing the API answers.
-     * @param  string  $sentence  What the home says.
+     * @param  ?string  $warning  What the home warns of; null where it draws no warning.
      */
     #[DataProvider('standings')]
-    public function test_each_standing_is_told_in_plain_words(string $standing, string $sentence): void
+    public function test_a_standing_is_warned_of_only_where_it_asks_something_or_stops_the_membership_counting(string $standing, ?string $warning): void
     {
         $this->signInAsMember([], [self::membershipAnswer($standing)]);
 
-        $this->get('/portal')->assertOk()->assertSee($sentence);
+        $response = $this->get('/portal')->assertOk();
+
+        if ($warning === null) {
+            $response->assertDontSee('data-testid="standing"', false);
+        } else {
+            $response->assertSee('data-testid="standingWords">'.$warning.'</p>', false);
+        }
     }
 
     public function test_the_members_header_draws_the_organizations_logo_beside_the_name_and_the_mark_where_it_has_none(): void
@@ -107,70 +112,40 @@ final class HomeTest extends PortalTestCase
         $withoutLogo->assertDontSee('mh-header__logo', false)->assertSee('<span class="mh-header__mark" aria-hidden="true"></span><span class="mh-header__name">Sample organization</span>', false);
     }
 
-    public function test_the_newest_membership_that_has_not_ended_is_the_one_told(): void
+    public function test_the_newest_membership_that_has_not_ended_is_the_one_kept_for_the_offline_page(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('ended', 'Old plan'), self::membershipAnswer('grace', 'Current plan')]);
 
-        $this->get('/portal')->assertOk()->assertSee('Plan: Current plan')->assertSee('grace period')->assertDontSee('Old plan');
+        $this->get('/portal')->assertOk()->assertSee('data-standing="A payment is late.', false)->assertDontSee('data-testid="standing"', false);
     }
 
     public function test_a_person_whose_membership_is_in_force_is_told_its_standing_from_their_record_alone(): void
     {
         $this->signInAsMember(['standing' => 'good', 'plan' => ['id' => A::id('plan'), 'etag' => '"rfc27062dd2afa8b578f4dd48edfdf6c9"', 'name' => 'Sample plan'], 'paidThrough' => self::day('+20 days')], [self::membershipAnswer('good')]);
 
-        $response = $this->get('/portal')->assertOk();
-
-        $response->assertSee('Your membership is in good standing.')->assertSee('Plan: Sample plan')->assertSee('data-testid="paidThrough"', false);
+        $this->get('/portal')->assertOk()->assertSee('data-standing="Your membership is in good standing."', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/memberships'), 'The record carries the memberships not ended.');
     }
 
-    public function test_a_person_whose_memberships_have_all_ended_is_told_it_has_ended_and_not_that_they_have_none(): void
+    public function test_a_person_whose_memberships_all_ended_is_told_so_and_offered_to_join_again_as_themselves(): void
     {
         $this->signInAsMember(['standing' => 'ended', 'plan' => ['id' => A::id('plan'), 'etag' => '"rfc27062dd2afa8b578f4dd48edfdf6c9"', 'name' => 'Old plan'], 'paidThrough' => self::day('-40 days')], []);
 
         $response = $this->get('/portal')->assertOk();
 
-        $response->assertSee('Your membership has ended.')->assertDontSee('You have no membership.')->assertSee('Plan: Old plan')->assertSee('data-testid="paidThrough"', false);
+        $response->assertSee('data-testid="standingWords">Your membership has ended.</p>', false)->assertDontSee('You have no membership.');
+        $this->assertMatchesRegularExpression('#href="http://localhost/join" data-testid="standingJoin">Join again</a>#', (string) $response->getContent());
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/memberships'), 'The record\'s standing tells it, with no other call.');
     }
 
-    public function test_a_person_no_membership_ever_covered_is_told_they_have_none(): void
+    public function test_a_person_no_membership_ever_covered_is_told_they_have_none_and_offered_to_become_a_member(): void
     {
         $this->signInAsMember(['standing' => null, 'plan' => null, 'paidThrough' => null], []);
 
-        $this->get('/portal')->assertOk()->assertSee('You have no membership.')->assertDontSee('has ended')->assertDontSee('Plan:');
-    }
+        $response = $this->get('/portal')->assertOk();
 
-    public function test_a_person_no_membership_ever_covered_is_offered_to_become_a_member(): void
-    {
-        $this->signInAsMember(['standing' => null, 'plan' => null, 'paidThrough' => null], []);
-
-        $this->get('/portal')->assertOk()->assertSee('<a class="btn btn-primary mt-3" href="http://localhost/join" data-testid="standingJoin">Become a member</a>', false)
-            ->assertDontSee('data-testid="standingManage"', false);
-    }
-
-    public function test_a_person_whose_memberships_all_ended_is_offered_to_join_again_as_themselves(): void
-    {
-        $this->signInAsMember(['standing' => 'ended', 'plan' => ['id' => A::id('plan'), 'etag' => '"rfc27062dd2afa8b578f4dd48edfdf6c9"', 'name' => 'Old plan'], 'paidThrough' => self::day('-40 days')], []);
-
-        $this->get('/portal')->assertOk()->assertSee('<a class="btn btn-primary mt-3" href="http://localhost/join" data-testid="standingJoin">Join again</a>', false)
-            ->assertDontSee('data-testid="standingManage"', false);
-    }
-
-    public function test_a_member_whose_membership_lapsed_is_offered_to_join_again_and_to_manage_it(): void
-    {
-        $this->signInAsMember([], [self::membershipAnswer('lapsed')]);
-
-        $this->get('/portal')->assertOk()->assertSee('data-testid="standingJoin">Join again</a>', false)->assertSee('data-testid="standingManage"', false);
-    }
-
-    public function test_a_member_in_good_standing_is_not_offered_to_join_and_is_led_to_manage_their_membership_on_payments(): void
-    {
-        $this->signInAsMember([], [self::membershipAnswer('good')]);
-
-        $this->get('/portal')->assertOk()->assertDontSee('data-testid="standingJoin"', false)->assertSeeText('Paid through')
-            ->assertSee('<a class="btn btn-outline-primary" href="http://localhost/portal/payments" data-testid="standingManage">Manage membership</a>', false)
-            ->assertDontSee('data-testid="standingKeep"', false);
+        $response->assertSee('data-testid="standingWords">You have no membership.</p>', false)->assertDontSee('has ended');
+        $this->assertMatchesRegularExpression('#href="http://localhost/join" data-testid="standingJoin">Become a member</a>#', (string) $response->getContent());
     }
 
     public function test_a_canceled_membership_says_the_day_it_ends_and_offers_to_keep_it(): void
@@ -179,7 +154,7 @@ final class HomeTest extends PortalTestCase
 
         $page = $this->get('/portal')->assertOk();
 
-        $page->assertSee('data-testid="endsOn">Ends on '.CarbonImmutable::now('UTC')->modify('+20 days')->format('j F Y').'</p>', false)->assertDontSee('data-testid="paidThrough"', false);
+        $page->assertSee('data-testid="standingWords">Your membership is canceled. It ends on '.CarbonImmutable::now('UTC')->modify('+20 days')->format('j F Y').'.</p>', false);
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/memberships/'.A::id('membershipgood').'/cancellation" data-testid="standingKeep" data-mh-target="homeStanding">.*name="_method" value="DELETE".*name="from" value="home".*Keep membership</button>#s', $html);
     }
@@ -196,7 +171,7 @@ final class HomeTest extends PortalTestCase
         $this->get('/portal')->assertSeeText('Membership kept');
     }
 
-    public function test_keep_membership_acts_in_place_redrawing_the_membership_card_and_saying_so(): void
+    public function test_keep_membership_acts_in_place_redrawing_the_standing_and_saying_so(): void
     {
         $this->signInAsMember([], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipAnswer('good')]);
         $path = '/api/v1/memberships/'.A::id('membershipgood').'/reactivate';
@@ -209,7 +184,7 @@ final class HomeTest extends PortalTestCase
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::STANDING))->assertOk()->getContent();
 
         $standing = InPlace::part($html, ShowHome::STANDING);
-        $this->assertStringContainsString('data-testid="standingWords"', $standing);
+        $this->assertStringContainsString('data-mh-keep', $standing);
         $this->assertStringNotContainsString('data-testid="standingKeep"', $standing);
         $this->assertStringContainsString('data-mh-notice data-testid="done">Membership kept</div>', $html);
     }
@@ -468,7 +443,7 @@ final class HomeTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="testBanner".*data-testid="standing".*data-testid="firstCard".*data-testid="secondCard"#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="testBanner".*id="homeStanding".*data-testid="firstCard".*data-testid="secondCard"#s', $html);
     }
 
     /**

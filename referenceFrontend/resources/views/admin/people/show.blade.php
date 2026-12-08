@@ -15,7 +15,7 @@
     that page; otherwise Back alone to People with nothing set); the display
     name; and beside it, which a narrow screen keeps behind the mark in the tone of the person's standing, red
     while they are suspended: "Legal name:" and the legal name where the read gave it and the two differ
-    (MEM-13), marked "ID checked" where an ID check accepted it; the standing; "Suspended" while they are; the
+    (MEM-13), whose ID check stands on the ID check card and not in the head; the standing; "Suspended" while they are; the
     plan with the day it is paid through; and while they are suspended, when and why, and who suspended them,
     a link to their page, where the read names them (MEM-10). More holds Merge, which opens Merge records, the
     search for the record to merge into this one, in a modal, whose Review leads on to the page that compares
@@ -95,7 +95,7 @@
                    :form="ShowPerson::FORM_ID" :save-why-off="$saveWhyOff" :discard="route(ShowPerson::ROUTE, ['personId' => $person->id, ...$fromList])" :redraw="ShowPerson::DETAILS" :changed="$faults->form === 'details'">
         <x-slot:line>
             @if ($person->legalName !== null && $person->legalName !== $person->displayName)
-                <span data-testid="legalNameLine">Legal name: {{ $person->legalName }}@if ($person->legalNameLocked === true) <x-status tone="success" data-testid="legalNameChecked">ID checked</x-status>@endif</span>
+                <span data-testid="legalNameLine">Legal name: {{ $person->legalName }}</span>
             @endif
             @if ($person->standing !== null)
                 @include('admin.people.standing', ['standing' => $person->standing])

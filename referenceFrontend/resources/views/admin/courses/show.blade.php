@@ -154,7 +154,7 @@
             @elseif ($course->retiredAt !== null)
                 It is offered to no new class. The classes created from it keep its name.
             @else
-                What it is, who can attend, its prices, its duration and its seats apply to every class of it, those on the calendar included. A person already registered keeps their seat and what they paid.
+                Changes reach every class of it, but scheduled classes keep their access and registered people their seat and price.
             @endif
         </p>
         <form id="{{ ShowCourse::FORM_ID }}" class="mh-record__form" method="post" action="{{ $new ? route('admin.courses.store') : route('admin.courses.change', ['courseId' => $course->id, ...$fromList]) }}" enctype="multipart/form-data"

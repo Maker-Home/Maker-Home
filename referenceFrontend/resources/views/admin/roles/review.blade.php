@@ -1,41 +1,50 @@
 {{--
     The review a role's page's Save leads to, before anything is saved (App\Http\Controllers\Admin\Roles\ChangeRole,
     PRM-7, W-88): a step of the save drawn as a page of its own, answered at the role page's own address. $role is
-    the role as it is stored. What changes: its name now and after saving ($name, as typed); where the form drew
-    what the role needs, $needsNow and $needsAfter, the certifications' names now and after saving, otherwise
-    $needsAfter null; and what is $gained and $lost, by area, row and single permission in the catalogue's words
-    from $grid (admin.roles.permissionsChange). Who this affects: $holders, the first page of who holds the role,
+    the role as it is stored. What changes, each only where it changes: its name now and after saving ($name, as
+    typed); where the form drew what the role needs and it changes ($needsChanged), $needsNow and $needsAfter, the
+    certifications' names now and after saving; and what is $gained and $lost, by area, row and single permission
+    in the catalogue's words from $grid (admin.roles.permissionsChange). "No change." where nothing differs from
+    the role as stored. Who this affects: $holders, the first page of who holds the role,
     and $stopping, the server's preview of who would stop now in words, null where nobody would. Its one form
     carries the whole of the page's form as it was typed ($typed, <x-kept-fields>), the role's version tag as the
     page read it among it, and the mark that it was reviewed, back to the page's own address ($action): Save
     sends the change and may ask the person to confirm it is them; Go back without saving draws the page again
     with what was typed, and saves nothing.
 --}}
+@php($nameChanged = $name !== $role->name)
 <x-layouts.admin :title="'Save '.$role->name.'?'">
     <x-page-header :title="'Save '.$role->name.'?'">Nothing is saved yet. Check the change, then save.</x-page-header>
     <div class="row row-cards">
         <div class="col-12 col-lg-7">
             <section class="card" aria-labelledby="roleChangeTitle" data-testid="roleChange">
                 <div class="card-header"><h2 class="card-title" id="roleChangeTitle">What changes</h2></div>
-                <x-table label="The change" :headings="['What', 'Now', 'After saving']">
-                    <tr @if ($name !== $role->name) data-testid="changedName" @endif>
-                        <th scope="row">Name</th>
-                        <td>{{ $role->name }}</td>
-                        <td>{{ $name }} @if ($name !== $role->name) <x-status tone="warning">Changed</x-status>@endif</td>
-                    </tr>
-                    @if ($needsAfter !== null)
-                        @php($needsChanged = array_diff($needsNow, $needsAfter) !== [] || array_diff($needsAfter, $needsNow) !== [])
-                        <tr @if ($needsChanged) data-testid="changedNeeds" @endif>
-                            <th scope="row">Needs</th>
-                            <td>{{ $needsNow === [] ? 'Nothing' : implode(', ', $needsNow) }}</td>
-                            <td>{{ $needsAfter === [] ? 'Nothing' : implode(', ', $needsAfter) }} @if ($needsChanged) <x-status tone="warning">Changed</x-status>@endif</td>
-                        </tr>
-                    @endif
-                </x-table>
-                <div class="card-body">
-                    <h3 class="h4 visually-hidden">Permissions</h3>
-                    @include('admin.roles.permissionsChange', ['grid' => $grid, 'gained' => $gained, 'lost' => $lost])
-                </div>
+                @if ($nameChanged || $needsChanged)
+                    <x-table label="The change" :headings="['What', 'Now', 'After saving']">
+                        @if ($nameChanged)
+                            <tr data-testid="changedName">
+                                <th scope="row">Name</th>
+                                <td>{{ $role->name }}</td>
+                                <td>{{ $name }}</td>
+                            </tr>
+                        @endif
+                        @if ($needsChanged)
+                            <tr data-testid="changedNeeds">
+                                <th scope="row">Needs</th>
+                                <td>{{ $needsNow === [] ? 'Nothing' : implode(', ', $needsNow) }}</td>
+                                <td>{{ $needsAfter === [] ? 'Nothing' : implode(', ', $needsAfter) }}</td>
+                            </tr>
+                        @endif
+                    </x-table>
+                @endif
+                @if ($gained !== [] || $lost !== [])
+                    <div class="card-body">
+                        <h3 class="h4 visually-hidden">Permissions</h3>
+                        @include('admin.roles.permissionsChange', ['grid' => $grid, 'gained' => $gained, 'lost' => $lost])
+                    </div>
+                @elseif (! $nameChanged && ! $needsChanged)
+                    <div class="card-body"><p class="mb-0" data-testid="roleUnchanged">No change.</p></div>
+                @endif
             </section>
         </div>
         <div class="col-12 col-lg-5">

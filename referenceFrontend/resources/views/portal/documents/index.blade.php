@@ -5,8 +5,8 @@
     - The search by title, where the page holds more than ShowDocuments::SEARCH_FROM documents and links: a
       GET form that reloads the page with the term, and Clear search while a term is set.
     - Documents for you: the documents in the menu, a table that stacks on a phone, each title a link to its
-      document, or for a document that is a link its address opening in a new tab with its host
-      (<x-external-link>), with when it last changed; the pager (<x-admin.pager>) under them.
+      document, for a document that is a link its address opening in a new tab with its host, and for one
+      given as a PDF its file, downloaded (<x-document-link>), with when it last changed; the pager (<x-admin.pager>) under them.
     - A card for each course the person took ($courses, App\Http\Controllers\Portal\Documents\DocumentsForYou),
       each a <details> with the course's name, the first ShowDocuments::OPEN open, every one while a term is
       set: the course's documents, with Sign it beside one still to sign (portal.documents.carried), then
@@ -48,7 +48,7 @@
                     <x-table :headings="['Document', 'Last updated']" label="Documents for you">
                         @foreach ($documents as $heading)
                             <tr data-testid="pageLine">
-                                <td><x-external-link :title="$heading->title" :address="$heading->linkAddress" testid="pageLink"><a href="{{ route('portal.documents.show', ['documentId' => $heading->id]) }}">{{ $heading->title }}</a></x-external-link></td>
+                                <td><x-document-link :title="$heading->title" :address="$heading->linkAddress" :pdf="\App\Support\Portal\VersionPdf::ofCurrent($heading)" testid="pageLink"><a href="{{ route('portal.documents.show', ['documentId' => $heading->id]) }}">{{ $heading->title }}</a></x-document-link></td>
                                 <td><x-moment :at="$heading->changedAt" day /></td>
                             </tr>
                         @endforeach
