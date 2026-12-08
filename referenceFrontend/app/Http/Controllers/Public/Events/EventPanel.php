@@ -18,20 +18,23 @@ use App\ApiClient\Money;
 use App\ApiClient\PricingLevel;
 use App\ApiClient\WaitlistMode;
 use App\Enums\CalendarTone;
+use App\Http\Controllers\Admin\Courses\CourseWords;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Events\PricingLevelChoices;
+use App\Support\Portal\ClassRequestWords;
 
 /**
  * What one event's page shows (docs/design.md EVT-2, EVT-12, EVT-28), put in words from what readEvent
- * answers, for public/events/panel.blade.php to draw in <x-event-panel>. It works nothing out that the
- * answer does not hold: the seats are the server's limit and seats left, the prices are the server's, and
- * which price the caller pays is the server's `priceFor`. It holds the words and decides nothing else.
+ * answers, for public/events/panel.blade.php to draw. It works nothing out that the answer does not
+ * hold but the length of a meeting, from its start and its end: the seats are the server's limit and
+ * seats left, the prices are the server's, and which price the caller pays is the server's `priceFor`. It
+ * holds the words and decides nothing else.
  *
  * The first mark says how the event stands: "Drop-in" for one nobody registers for; for an event of
  * several meetings its type and the count ("Class · 4 Wednesdays", or "Class · 3 meetings" where they
  * fall on different weekdays); otherwise its first category, or its type where it names none. Its other
- * categories follow as plain marks, two at most. A course is the definition of a class, so the mark says
- * Class and never Course.
+ * categories follow as plain marks, two at most, then who can come, as the course's page says it. A course
+ * is the definition of a class, so the mark says Class and never Course.
  *
  * Under the top, the panel draws the two sides only where people register here and the event is neither
  * canceled nor over; one line in place of them for an event nobody registers for; and nothing for one that is canceled or over, whose sentence stands in the top. What the
@@ -72,8 +75,10 @@ final readonly class EventPanel
      * @param  string  $mark  The first mark's words.
      * @param  CalendarTone  $tone  The first mark's colour.
      * @param  list<string>  $marks  The categories drawn after it, as plain marks.
+     * @param  list<string>  $who  Who can come, each a plain mark after the categories; none where the
+     *                             event is open to everyone of every age.
      * @param  list<string>  $text  The description, one paragraph a line, as plain text.
-     * @param  list<array{label: string, value: string|list<string>, attention: bool, instructors?: list<CalendarInstructor>}>  $facts  The facts across the top ({@see self::facts()}).
+     * @param  list<array{label: string, value: string|list<string>, attention: bool, instructors?: list<CalendarInstructor>}>  $facts  The facts under the picture ({@see self::facts()}).
      * @param  ?string  $meetingDays  For an event of several meetings, the line that names each one's day.
      * @param  ?string  $asks  What the event asks, in the server's words; null for nothing.
      * @param  ?string  $notice  A move or a canceling, as one sentence; that it is over; null for none.
@@ -92,6 +97,7 @@ final readonly class EventPanel
         public string $mark,
         public CalendarTone $tone,
         public array $marks,
+        public array $who,
         public array $text,
         public array $facts,
         public ?string $meetingDays,
@@ -131,6 +137,7 @@ final readonly class EventPanel
             mark: $mark,
             tone: $tone,
             marks: $marks,
+            who: ClassRequestWords::whoCanCome($event->whoCanCome),
             text: self::paragraphs($event->description ?? ''),
             facts: self::facts($event, $meetings),
             meetingDays: self::meetingDays($meetings),
@@ -172,7 +179,7 @@ final readonly class EventPanel
         $drawn = $seat === null ? null : self::price($seat);
 
         return new self(
-            mark: $this->mark, tone: $this->tone, marks: $this->marks, text: $this->text, facts: $this->facts,
+            mark: $this->mark, tone: $this->tone, marks: $this->marks, who: $this->who, text: $this->text, facts: $this->facts,
             meetingDays: $this->meetingDays, asks: $this->asks,
             notice: $event->cancellation === null && $event->over === true ? null : $this->notice,
             sides: $sides, line: $sides ? null : $this->line,
@@ -232,6 +239,7 @@ final readonly class EventPanel
             mark: self::FOR_MEMBERS,
             tone: CalendarTone::Plain,
             marks: [],
+            who: array_values(array_diff(ClassRequestWords::whoCanCome($event->whoCanCome), [self::FOR_MEMBERS])),
             text: [],
             facts: $when === null ? [] : [$when],
             meetingDays: self::meetingDays($meetings),
@@ -323,9 +331,9 @@ final readonly class EventPanel
     }
 
     /**
-     * The facts across the top: when, where, who teaches it, by name in the order answered, with each
-     * instructor as answered so the page can draw the photo they gave, the seats and the materials fee,
-     * each where the answer holds it.
+     * The facts under the picture: when, where, how long a meeting lasts, the price and the member's price
+     * of an event people register for, who can come, who teaches it, by name in the order answered, with each instructor as answered so the
+     * page can draw the photo they gave, the seats and the materials fee, each where the answer holds it.
      *
      * @param  CalendarEvent  $event  The answer.
      * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings, in the organization's zone.
@@ -341,6 +349,26 @@ final readonly class EventPanel
         $where = self::where($event);
         if ($where !== null) {
             $facts[] = ['label' => 'Location', 'value' => $where, 'attention' => false];
+        }
+        $length = self::length($meetings);
+        if ($length !== null) {
+            $facts[] = ['label' => 'Length', 'value' => $length, 'attention' => false];
+        }
+        $several = PricingLevelChoices::several($event);
+        $level = PricingLevelChoices::first($event);
+        // An event nobody registers for has no price to pay.
+        $registers = $event->registration !== EventRegistration::None;
+        $price = $several ? self::fromLeast($event, 'nonmemberPrice') : self::price($level?->nonmemberPrice);
+        if ($registers && $price !== null) {
+            $facts[] = ['label' => 'Price', 'value' => $price, 'attention' => false];
+        }
+        $memberPrice = $several ? self::fromLeast($event, 'memberPrice') : self::price($level?->memberPrice);
+        if ($registers && $memberPrice !== null) {
+            $facts[] = ['label' => 'Member price', 'value' => $memberPrice, 'attention' => false];
+        }
+        $who = ClassRequestWords::whoCanCome($event->whoCanCome);
+        if ($who !== []) {
+            $facts[] = ['label' => 'Who can come', 'value' => $who, 'attention' => false];
         }
         $instructors = $event->instructors ?? [];
         if ($instructors !== []) {
@@ -363,7 +391,7 @@ final readonly class EventPanel
             ];
         }
         // A materials fee is a fact of an event with one level; with several, each choice says its own.
-        $fee = PricingLevelChoices::several($event) ? null : PricingLevelChoices::first($event)?->materialsFee;
+        $fee = $several ? null : $level?->materialsFee;
         if ($fee !== null && $fee->amount !== 0) {
             $facts[] = ['label' => 'Materials', 'value' => MoneyAmount::shown($fee->amount, $fee->currency), 'attention' => false];
         }
@@ -388,6 +416,22 @@ final readonly class EventPanel
             (count($meetings) > 1 ? 'From ' : '').$starts->format(self::DAY),
             $starts->format(self::TIME).' to '.$ends->format(self::TIME),
         ], 'attention' => false];
+    }
+
+    /**
+     * How long a meeting lasts, from its start and its end, "each" where there are several; null where
+     * there is none, or where its meetings last differently.
+     *
+     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings, in the organization's zone.
+     */
+    private static function length(array $meetings): ?string
+    {
+        $lengths = array_unique(array_map(static fn (array $meeting): int => $meeting[1]->getTimestamp() - $meeting[0]->getTimestamp(), $meetings));
+        if (count($lengths) !== 1 || reset($lengths) <= 0) {
+            return null;
+        }
+
+        return CourseWords::length(reset($lengths)).(count($meetings) > 1 ? ' each' : '');
     }
 
     /**

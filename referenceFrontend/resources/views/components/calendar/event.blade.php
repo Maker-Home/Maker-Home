@@ -3,19 +3,17 @@
     the left: its marks (the first, which says how it stands, then up to two more categories and a move
     or a canceling), its title, when and where, and what it asks in the server's words. On the right,
     past a rule: the price, the other price small under it, how the seats stand with a dot, and its one
-    button. The whole card is one link to the event's own page, marked `data-mh-modal` so that with script
-    the page opens over the calendar; the button is drawn as a button and is part of the link, so the card
-    has one place to press. An event the person is registered for says so. `target`, given where the
-    calendar is a part of its page, is what the link names: the calendar's parts, and on the event's own
-    page the panel's too, which are redrawn when the modal closes after a press in it (<x-calendar>).
+    button. The whole card is one link to the event's own page, a page of its own (`data-mh-page`); the
+    button is drawn as a button and is part of the link, so the card has one place to press. An event the
+    person is registered for says so.
     `picture`, given by the List view, draws the event's picture small before its facts where it has one,
     with no words of its own, since the title beside it names the event.
 --}}
-@props(['event', 'target' => null, 'picture' => false])
+@props(['event', 'picture' => false])
 @php
     $shownPicture = $picture ? $event->picture : null;
 @endphp
-<a {{ $attributes->class(['mh-event', 'mh-event--mine' => $event->mine, 'mh-event--picture' => $shownPicture !== null]) }} href="{{ $event->href }}"@if ($target !== null) data-mh-target="{{ $target }}"@endif data-mh-modal>
+<a {{ $attributes->class(['mh-event', 'mh-event--mine' => $event->mine, 'mh-event--picture' => $shownPicture !== null]) }} href="{{ $event->href }}" data-mh-page>
     @if ($shownPicture !== null)
         <x-picture class="mh-event__picture" :picture="$shownPicture" :public="$event->publicPicture" lazy testid="calendarEventPicture" />
     @endif

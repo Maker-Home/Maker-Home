@@ -392,7 +392,7 @@ final class KitTest extends TestCase
         $html = (string) $view;
         $view->assertSeeInOrder([$first->format('D'), 'Class', 'Moved', 'First class', '6:30 pm to 8:30 pm · Room one', '40.00 USD', 'members free', '5 seats left', 'Details', 'Second class', 'Third class', 'Show the next month']);
         $this->assertSame(2, substr_count($html, '<div class="mh-day" id="cal-day-'));
-        $this->assertStringContainsString('<a class="mh-event" href="/events/1" data-mh-modal>', $html);
+        $this->assertStringContainsString('<a class="mh-event" href="/events/1" data-mh-page>', $html);
         $this->assertStringContainsString('mh-seats mh-seats--few', $html);
         $this->assertStringContainsString('<span class="btn btn-sm btn-outline-secondary">Details</span>', $html);
         $this->assertStringContainsString('<p class="mh-calendar__more" data-testid="calendarMore"><a href="/events?month=sample" data-mh-target="calendarWhole">Show the next month</a></p>', $html);
@@ -413,7 +413,7 @@ final class KitTest extends TestCase
         foreach ($meets as $day) {
             $this->assertMatchesRegularExpression('#mh-month__day--on[^>]*>'.(int) substr($day, 8).'<#', $list);
         }
-        $this->assertSame(3, substr_count($month, '<a class="mh-month__event" href="/events/series" data-mh-modal>A class of three</a>'));
+        $this->assertSame(3, substr_count($month, '<a class="mh-month__event" href="/events/series" data-mh-page>A class of three</a>'));
     }
 
     public function test_the_events_page_offers_list_month_and_week_and_draws_the_month_big(): void
@@ -426,7 +426,7 @@ final class KitTest extends TestCase
         $this->assertStringContainsString('<a href="/events?view=month" data-mh-target="calendarWhole"  aria-current="true" >Month</a>', $html);
         $this->assertStringContainsString('<a href="/events?view=week" data-mh-target="calendarWhole" >Week</a>', $html);
         $this->assertStringContainsString('mh-month--big', $html);
-        $this->assertStringContainsString('<a class="mh-month__event" href="/events/0" data-mh-modal>A class today</a>', $html);
+        $this->assertStringContainsString('<a class="mh-month__event" href="/events/0" data-mh-page>A class today</a>', $html);
         $this->assertStringContainsString('mh-calendar__phone-only', $html);
         $this->assertStringNotContainsString('mh-calendar__month', $html);
     }

@@ -42,7 +42,7 @@
                         <div class="mh-fact">
                             <dt class="mh-fact__label">Next class</dt>
                             <dd class="mh-fact__value">
-                                <a class="mh-fact__line" href="{{ $nextClass['href'] }}" data-mh-modal data-mh-page data-testid="courseNextClass">{{ $nextClass['day'] }}</a>
+                                <a class="mh-fact__line" href="{{ $nextClass['href'] }}" data-mh-page data-testid="courseNextClass">{{ $nextClass['day'] }}</a>
                             </dd>
                         </div>
                     @endif
@@ -77,7 +77,7 @@
                         @elseif ($side === ShowCourse::SCHEDULED && $nextClass !== null)
                             <p class="fw-bold mb-1" data-testid="courseScheduled">A class is scheduled</p>
                             <p class="text-secondary">{{ $nextClass['day'] }}</p>
-                            <x-button variant="primary" :href="$nextClass['href']" modal testid="courseScheduledDetails" data-mh-page>Details</x-button>
+                            <x-button variant="primary" :href="$nextClass['href']" testid="courseScheduledDetails" data-mh-page>Details</x-button>
                         @elseif ($missing !== null)
                             <p class="mb-0" data-testid="courseMissing">{{ $missing }}</p>
                         @endif

@@ -34,7 +34,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * `readDocumentVersion`). The whole text of the version it asks, drawn as that version is drawn, and at its foot the name
  * typed as it is signed and one button. The buyer signs for themselves, and for each child as their
  * parent or guardian, so the page says for whom. Where it is signed already it says so and draws no form.
- * It comes back to the event's panel, in the panel's own window over the calendar.
+ * It comes back to the event's own page, over which it opens in the dialog.
  *
  * Where this browser holds no such purchase, or the purchase is no longer open, it goes back to the
  * event's page, which says how it stands. An agreement the purchase does not ask, and a version that is

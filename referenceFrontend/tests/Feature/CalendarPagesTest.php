@@ -134,7 +134,7 @@ final class CalendarPagesTest extends PortalTestCase
         $response->assertSee('mh-seats mh-seats--few', false);
         $html = (string) $response->getContent();
         $this->assertSame(7, substr_count($html, '>Details</span>'), 'Every card has its one button, and it reads Details.');
-        $this->assertSame(7, substr_count($html, 'data-mh-modal>'));
+        $this->assertSame(7, substr_count($html, 'data-mh-page>'));
         foreach (['Register', 'Join the waitlist', 'Mine', 'Ones I can take', 'Course', 'Safety class one', 'Nothing is on the calendar yet.'] as $absent) {
             $this->assertStringNotContainsString($absent, $html);
         }
@@ -295,7 +295,7 @@ final class CalendarPagesTest extends PortalTestCase
         $this->assertStringContainsString('<span class="mh-month__event mh-month__event--busy" title="9:00 am to 12:00 pm · Wood shop" data-testid="calendarMonthBusy">Private event<span class="visually-hidden"> 9:00 am to 12:00 pm · Wood shop</span></span>', $html);
         $this->assertSame(1, substr_count($html, 'data-testid="calendarBusy"'), 'The list on a phone draws it too.');
         $this->assertDoesNotMatchRegularExpression('#<a[^>]*>\s*Private event#', $html, 'It is no link.');
-        $this->assertSame(1, substr_count($html, 'data-mh-modal>A sample class</a>'));
+        $this->assertSame(1, substr_count($html, 'data-mh-page>A sample class</a>'));
     }
 
     public function test_the_week_draws_the_block_with_its_time_and_area_not_a_link_among_the_days_events_in_order_of_start(): void

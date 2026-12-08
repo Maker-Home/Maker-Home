@@ -924,7 +924,7 @@ A private use of an area is W-54. The first slice of events builds steps 1 to 6,
 2. Where the place the event is held in requires an agreement and they are not current in it, they are offered to sign it then, on its own page, which brings them back, or later (AGR-5, ACC-30). Where there is a fee they may apply a discount code and add a donation, and the panel shows the total with both before they pay. They confirm. A saved method is charged if there is a fee. A member on a family account ticks who is attending, themselves or not, and pays once for everyone ticked. Each adult signs their own agreements.
 3. They get a confirmation with a calendar entry. It carries no code: on the day the member shows their own badge, at check-in and at the class's doors and tools (W-45).
 
-On the reference frontend the event opens as a panel over the calendar. Registering, the wait for a charge, a card that was not charged, signing and canceling all stay in that panel, and the calendar under it is not loaded again (`design.md` section 5.4).
+On the reference frontend the event opens as a page of its own, with the registration panel beside its facts. Registering, the wait for a charge, a card that was not charged, signing and canceling are all drawn on that page (`design.md` section 5.4).
 
 A member with no saved card, or who wants to use another, pays for the seat as a nonmember does, at the member's price (W-41). On the member's panel the saved card and another card are two rows, and another card leads to the checkout page and back to the event (W-122), with the code and the donation set on that purchase. That is built (EVT-3, PAY-17, PAY-18).
 

@@ -19,7 +19,7 @@
     - the held seats, for a buyer who comes back without having paid: the title says the seat is held, with until when under it, and the total on the
       right; the email address the confirmation goes to, with "Edit"; each agreement asked, for whom, signed or with "Sign it now", or, for a buyer under 18, that a
       parent or guardian signs it and comes with them, with no button; "Sign it now" opens its own page in the
-      panel's window (never a tick), and that it can be signed later; each priced line a rule changed,
+      dialog over the page (never a tick), and that it can be signed later; each priced line a rule changed,
       with its discounts by the server's words, and a donation added as "Donation: {item name}"; while no
       payment is under way, the discount code (<x-discount-code>) and under it the donation line
       (<x-donation-line>), whose choices and "No donation" act in place as the code does; then "Pay" with the amount, with the ways to pay offered for the
@@ -28,7 +28,7 @@
       "Let my seat go";
     - the payment still going through, or the seats that cannot be read now: so, with a link that checks
       again; the side is then a part of the page that assets/parts.js reads again by itself after a few
-      seconds, a set number of times, and in the panel's modal assets/modal.js reads the panel again;
+      seconds, a set number of times;
     - registered: so, what the email holds, and "Register someone else";
     - paid and not given: the server's words, and "Done";
     - the event's waiting list open: "This class is full." where its seats stand full, the email address
@@ -40,14 +40,12 @@
 
     Holding the seats, paying, finishing, letting them go, changing the address, signing an agreement the
     seats ask and starting again are steps of registering and paying, each a page of its own
-    (data-mh-page), sent once by the visitor's own press; over the calendar the panel's modal draws their
-    answers itself. "Join the waiting list" acts in place on the event's own page: it redraws this side
+    (data-mh-page), sent once by the visitor's own press, which loads the event's own page again. "Join the waiting list" acts in place on the event's own page: it redraws this side
     (ShowEvent::NONMEMBER_WAITLIST), whose line of what was done then says they are on it, and never
     repeats the address typed. That line is the side's only word that they are on it, so it stays drawn in
     the side and is not marked as the notice, which would take it out of the side; the side is a polite
     live region, which stays across a redraw, so a screen reader hears the line when it is drawn. The
-    discount code's Apply and Remove act in place too, on the event's own page and in the calendar's
-    panel, redrawing this side (NonmemberSide::PART), whose head then shows the server's new total and
+    discount code's Apply and Remove act in place too, on the event's own page, redrawing this side (NonmemberSide::PART), whose head then shows the server's new total and
     whose Pay button its amount; their line of what was done is the notice, and a refusal is drawn
     beside the press.
 

@@ -26,14 +26,9 @@
     at the top of the side column on a wide screen (a member's membership, what is left to finish); the
     slot stands below the calendar on a phone and under the month on a wide screen.
 
-    Given a `feed`, as a page's one calendar is, its list and its small month are parts of the page
-    (public/assets/parts.js, App\Support\Calendar\CalendarShown::MAIN and MONTH), the month drawn empty and
-    hidden in the Month view so it is always there to redraw; each line then names them, so the event's
-    panel it opens redraws the calendar's marks when it closes after a press in it. `target` names the
-    parts a line names in their place, where the page has more to redraw (the event's own page, whose
-    panel stands above it: App\Http\Controllers\Public\Events\ShowEvent::CALENDAR_YOURS).
+    Each line is a link to the event's own page, a page of its own (public/events/show.blade.php).
 
-    Given a `feed`, the whole calendar is a part of its page too (CalendarShown::WHOLE), and its own links,
+    Given a `feed`, the whole calendar is a part of its page (CalendarShown::WHOLE), and its own links,
     the chips, the views, the months' arrows, the month after the list and Show everything, redraw it in
     place, with the address and the history following (public/assets/parts.js). Without one they are
     plain links.
@@ -48,7 +43,7 @@
     chosen on the calendar. It is inside the whole calendar, so a press that redraws it in place carries the
     category it now shows. Where the organization's read did not answer, the line is not drawn.
 --}}
-@props(['target' => null, 'feed' => null, 'events' => [], 'categories' => [], 'unavailable' => null, 'more' => null, 'title' => 'Upcoming', 'id' => 'calendar', 'views' => false, 'today' => null, 'query' => null, 'page' => null, 'first' => null, 'testid' => 'calendar', 'signedIn' => false, 'feedLine' => false, 'busyTimes' => []])
+@props(['feed' => null, 'events' => [], 'categories' => [], 'unavailable' => null, 'more' => null, 'title' => 'Upcoming', 'id' => 'calendar', 'views' => false, 'today' => null, 'query' => null, 'page' => null, 'first' => null, 'testid' => 'calendar', 'signedIn' => false, 'feedLine' => false, 'busyTimes' => []])
 @inject('clock', 'Psr\Clock\ClockInterface')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
@@ -89,7 +84,6 @@
         ...array_map($wordChip, array_values(array_filter($words, static fn (\App\Enums\CalendarShow $word): bool => ! $word->beforeCategories()))),
     ];
     $part = $feed instanceof \App\Support\Calendar\CalendarShown;
-    $target = $part ? ($target ?? \App\Support\Calendar\CalendarShown::PARTS) : null;
     $hasFirst = $first !== null && trim((string) $first) !== '';
     $hasRest = trim((string) $slot) !== '';
     $feedAddress = $feedLine ? $organization->organization()?->calendarFeedAddress : null;
@@ -98,7 +92,7 @@
     @if ($hasFirst)
         <div class="mh-calendar__first">{{ $first }}</div>
     @endif
-    <div class="mh-calendar__main"@if ($part) id="{{ \App\Support\Calendar\CalendarShown::MAIN }}" data-mh-part @endif>
+    <div class="mh-calendar__main">
         <div class="mh-calendar__title">
             <h2 id="{{ $id }}Title">{{ $title }}</h2>
             @if ($views)
@@ -117,7 +111,7 @@
             </x-empty>
         @else
             @if ($view === \App\Enums\CalendarView::Month)
-                <x-calendar.month :month="$month" :id="$id.'Month'" :events="$events" :busy-times="$busyTimes" big :target="$target" :step-target="\App\Support\Calendar\CalendarShown::WHOLE"
+                <x-calendar.month :month="$month" :id="$id.'Month'" :events="$events" :busy-times="$busyTimes" big :step-target="\App\Support\Calendar\CalendarShown::WHOLE"
                     :previous-href="$query->inMonth($month->previous())->link($page)" :next-href="$query->inMonth($month->next())->link($page)" />
             @endif
 
@@ -131,9 +125,9 @@
                     <x-empty icon="calendar-event" testid="calendarEmpty">Nothing is on the calendar yet.</x-empty>
                 @endif
             @elseif ($view === \App\Enums\CalendarView::Week)
-                <x-calendar.list :events="$events" :busy-times="$busyTimes" :prefix="$id" :days="$month->currentWeek()" :target="$target" />
+                <x-calendar.list :events="$events" :busy-times="$busyTimes" :prefix="$id" :days="$month->currentWeek()" />
             @else
-                <x-calendar.list :class="$view === \App\Enums\CalendarView::Month ? 'mh-calendar__phone-only' : ''" :events="$events" :busy-times="$busyTimes" :prefix="$id" :target="$target" :pictures="$view === \App\Enums\CalendarView::List" />
+                <x-calendar.list :class="$view === \App\Enums\CalendarView::Month ? 'mh-calendar__phone-only' : ''" :events="$events" :busy-times="$busyTimes" :prefix="$id" :pictures="$view === \App\Enums\CalendarView::List" />
             @endif
             @if ($view === \App\Enums\CalendarView::List && $more !== null)
                 <p class="mh-calendar__more" data-testid="{{ $testid }}More"><a href="{{ $more['href'] }}" data-mh-target="{{ \App\Support\Calendar\CalendarShown::WHOLE }}">{{ $more['label'] }}</a></p>
@@ -143,12 +137,10 @@
             @include('public.calendarFeedLine', ['href' => \App\Support\Calendar\CalendarFeedLine::href($feedAddress, $query)])
         @endif
     </div>
-    @if ($view !== \App\Enums\CalendarView::Month || $part)
-        <div class="mh-calendar__month"@if ($part) id="{{ \App\Support\Calendar\CalendarShown::MONTH }}" data-mh-part @if ($view === \App\Enums\CalendarView::Month) hidden @endif @endif>
-            @if ($view !== \App\Enums\CalendarView::Month)
-                <x-calendar.month :month="$month" :id="$id.'Month'" :prefix="$id" :step-target="\App\Support\Calendar\CalendarShown::WHOLE" :linked="$linkedDays"
-                    :previous-href="$query->inMonth($month->previous())->link($page)" :next-href="$query->inMonth($month->next())->link($page)" />
-            @endif
+    @if ($view !== \App\Enums\CalendarView::Month)
+        <div class="mh-calendar__month">
+            <x-calendar.month :month="$month" :id="$id.'Month'" :prefix="$id" :step-target="\App\Support\Calendar\CalendarShown::WHOLE" :linked="$linkedDays"
+                :previous-href="$query->inMonth($month->previous())->link($page)" :next-href="$query->inMonth($month->next())->link($page)" />
         </div>
     @endif
     @if ($hasRest)

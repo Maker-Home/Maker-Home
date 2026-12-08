@@ -19,8 +19,7 @@
 
     Join and Leave act in place (public/assets/parts.js): on the event's page they redraw the member's side
     and the facts (ShowEvent::WAITLIST) and come back to it; on the page of registrations Leave redraws its
-    part "Waiting lists" (WaitlistsReader::PART) and comes back to that page. Over the calendar the panel's
-    modal draws their answers itself. "Take the seat" registers, and may go on to pay: it is a page of its
+    part "Waiting lists" (WaitlistsReader::PART) and comes back to that page. "Take the seat" registers, and may go on to pay: it is a page of its
     own (data-mh-page), sent once by the person's own press.
 --}}
 @use('App\Http\Controllers\Public\Events\WaitlistWords')

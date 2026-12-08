@@ -178,7 +178,7 @@ final class MemberRegisterTest extends PortalTestCase
         $listed = self::part($page, 'eventDocuments');
         $still = self::part($page, 'eventStillToSign');
 
-        $this->assertInOrder($page, ['Learn the laser.', 'data-testid="eventDocuments"', 'data-testid="eventFacts"']);
+        $this->assertInOrder($page, ['data-testid="eventFacts"', 'Learn the laser.', 'data-testid="eventDocuments"']);
         $sign = 'href="/portal/agreements/'.A::id('shopRules').'/versions/1?event='.$this->eventId.'" data-mh-modal="" data-mh-target="eventYours eventDocumentsPart"';
         $this->assertInOrder($listed, ['Documents', '>Laser handout</a>', '>Laser safety rules</a>', '>Shop rules</a>', $sign.' data-testid="eventDocumentsSign">Sign it before the class']);
         $this->assertSame(1, substr_count($listed, 'data-testid="eventDocumentsSign"'), 'The one they signed is not marked; only the one still theirs is.');

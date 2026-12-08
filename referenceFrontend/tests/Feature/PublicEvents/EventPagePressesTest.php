@@ -14,7 +14,6 @@ use App\Support\Portal\AgreementTick;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Illuminate\Testing\TestResponse;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -25,18 +24,13 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * Everything that follows a press on an event's panel stays in the panel (docs/design.md EVT-3, EVT-7,
- * AGR-5): over the calendar, where public/assets/modal.js shows the panel as a modal, and on the event's
- * own page with script off, alike. A press sent from the modal is answered either with the event's page
- * to draw in the modal (a 204 naming it, which the script reads into the modal because the panel marks
- * itself as one that stays) or with the redirect the script follows into the modal (a refusal); the
- * event's page fetched for the modal then draws, inside the panel, what the press came to: registered,
- * the card not charged, the wait for the charge with the link the script reads again, canceled, and the
- * agreement signed on its own page, which also opens in the modal. Without the header the same press goes
- * back to the event's page, which draws the same words in the same panel. Nothing is drawn at the top of
- * the page outside the panel.
+ * Everything that follows a press on an event's own page is drawn on that page (docs/design.md EVT-3,
+ * EVT-7, AGR-5): a press goes back to the event's page, which draws what it came to in the registration
+ * panel: registered, the card not charged, the wait for the charge with the link the part reads again,
+ * canceled, and the agreement signed on its own page, which opens in the modal over the page. What a
+ * press did is said once.
  */
-final class PanelInModalTest extends PortalTestCase
+final class EventPagePressesTest extends PortalTestCase
 {
     /** The event's id. */
     private string $eventId;
@@ -53,65 +47,53 @@ final class PanelInModalTest extends PortalTestCase
         $this->chargeId = A::id('charge');
     }
 
-    /**
-     * @return array<string, array{0: bool}>
-     */
-    public static function ways(): array
-    {
-        return ['in the modal' => [true], 'with script off' => [false]];
-    }
-
-    #[DataProvider('ways')]
-    public function test_registering_is_answered_in_the_panel(bool $modal): void
+    public function test_registering_is_answered_in_the_panel(): void
     {
         $this->signInAsMember();
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
         $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('succeeded'));
 
-        $this->assertBackToThePanel($this->press($modal, '/events/'.$this->eventId.'/registrations'), $modal);
+        $this->assertBackToThePanel($this->press('/events/'.$this->eventId.'/registrations'));
 
         $this->scriptEvent('confirmed');
-        $panel = $this->panel($modal);
+        $panel = $this->panel();
         $this->assertStringContainsString('data-testid="eventYoursMark">You are registered</span>', $panel);
         $this->assertStringContainsString('Your registration</h2>', $panel);
         $this->assertSame(1, substr_count($panel, 'data-testid="eventYoursMark">You are registered'), 'After paying, the panel says it once in its mark.');
         $this->assertSame(1, substr_count($panel, 'data-testid="done">'.RegisterForEvent::DONE), 'What the press did is the panel\'s notice, once.');
     }
 
-    #[DataProvider('ways')]
-    public function test_a_card_not_charged_is_drawn_in_the_panel_with_the_form_to_try_again(bool $modal): void
+    public function test_a_card_not_charged_is_drawn_in_the_panel_with_the_form_to_try_again(): void
     {
         $this->signInAsMember();
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
         $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('failed', 'neverWorks'));
 
-        $this->press($modal, '/events/'.$this->eventId.'/registrations')->assertStatus(303)->assertRedirect('http://localhost/events/'.$this->eventId);
+        $this->press('/events/'.$this->eventId.'/registrations')->assertStatus(303)->assertRedirect('http://localhost/events/'.$this->eventId);
 
         $this->scriptEvent(null);
-        $panel = $this->panel($modal);
+        $panel = $this->panel();
         $this->assertStringContainsString('data-code="'.RegisterForEvent::NOT_CHARGED.'"', $panel);
         $this->assertStringContainsString(e(ChargeOutcome::DECLINED), $panel);
         $this->assertStringContainsString('data-testid="eventRegisterForm"', $panel);
     }
 
-    #[DataProvider('ways')]
-    public function test_the_wait_for_the_charge_is_drawn_in_the_panel_with_a_link_back_to_the_panel(bool $modal): void
+    public function test_the_wait_for_the_charge_is_drawn_in_the_panel_with_a_link_back_to_the_panel(): void
     {
         $this->signInAsMember();
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
         $this->api->fallback('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('sending'));
 
-        $this->assertBackToThePanel($this->press($modal, '/events/'.$this->eventId.'/registrations'), $modal);
+        $this->assertBackToThePanel($this->press('/events/'.$this->eventId.'/registrations'));
 
         $this->scriptEvent('awaitingPayment');
-        $panel = $this->panel($modal);
+        $panel = $this->panel();
         $this->assertStringContainsString(e(ChargeOutcome::WAITING), $panel);
         $this->assertStringContainsString('data-mh-read-again-for="'.$this->chargeId.'"', $panel);
-        $this->assertStringContainsString('href="/events/'.$this->eventId.'" data-testid="eventCheckAgain">Check again</a>', $panel, 'The link is the panel\'s own page, which the modal reads again in itself.');
+        $this->assertStringContainsString('href="/events/'.$this->eventId.'" data-testid="eventCheckAgain">Check again</a>', $panel, 'The link reads the event\'s own page again.');
     }
 
-    #[DataProvider('ways')]
-    public function test_canceling_is_answered_in_the_panel(bool $modal): void
+    public function test_canceling_is_answered_in_the_panel(): void
     {
         $this->signInAsMember();
         $registrationId = A::id('registration');
@@ -119,44 +101,42 @@ final class PanelInModalTest extends PortalTestCase
             'registration' => $this->made('ordered')['registrations'][0], 'givenBack' => C::money(2000), 'refundOrderId' => A::id('refund'),
         ]);
 
-        $this->assertBackToThePanel($this->press($modal, '/events/'.$this->eventId.'/registrations/'.$registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"']), $modal);
+        $this->assertBackToThePanel($this->press('/events/'.$this->eventId.'/registrations/'.$registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"']));
 
         $this->scriptEvent(null);
-        $this->assertStringContainsString('$20.00 is being refunded to the payment method you used.', $this->panel($modal), 'The side drawn again says what is refunded and how.');
+        $this->assertStringContainsString('$20.00 is being refunded to the payment method you used.', $this->panel(), 'The side drawn again says what is refunded and how.');
     }
 
-    #[DataProvider('ways')]
-    public function test_the_panel_offers_the_agreement_by_a_link_that_opens_in_the_same_modal(bool $modal): void
+    public function test_the_panel_offers_the_agreement_by_a_link_that_opens_in_the_modal_and_redraws_the_members_side(): void
     {
         $this->signInAsMember();
         $this->scriptEvent(null, toSign: true);
 
-        $this->assertStringContainsString('href="/portal/agreements/liabilityWaiverxxxxxxx/versions/3?event='.$this->eventId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>', $this->panel($modal));
+        $this->assertStringContainsString('href="/portal/agreements/liabilityWaiverxxxxxxx/versions/3?event='.$this->eventId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>', $this->panel());
     }
 
-    #[DataProvider('ways')]
-    public function test_the_agreement_page_opens_in_the_modal_and_signing_it_comes_back_to_the_panel(bool $modal): void
+    public function test_the_agreement_page_opens_in_the_modal_and_signing_it_comes_back_to_the_panel(): void
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 3));
         $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, 'You take part at your own risk.'));
 
-        $page = HTMLDocument::createFromString((string) $this->get('/portal/agreements/liabilityWaiverxxxxxxx/versions/3?event='.$this->eventId, $modal ? [AnswerModal::HEADER => '1'] : [])->assertOk()->getContent(), LIBXML_NOERROR);
+        $page = HTMLDocument::createFromString((string) $this->get('/portal/agreements/liabilityWaiverxxxxxxx/versions/3?event='.$this->eventId, [])->assertOk()->getContent(), LIBXML_NOERROR);
         $body = $page->querySelector('[data-mh-modal-body]');
         $this->assertNotNull($body, 'The signing page is one part the modal takes.');
         $this->assertSame('agreementTitle', $body->getAttribute('data-mh-modal-title-id'));
         $this->assertNotNull($body->querySelector('#agreementTitle'), 'Its title is in it, named by the id the modal reads.');
         $this->assertNotNull($body->querySelector('[data-testid="agreementSignForm"]'));
-        $this->assertNotNull($body->querySelector('a[href="http://localhost/events/'.$this->eventId.'"]'), 'Its way back is the panel\'s page, which the modal reads in itself.');
+        $this->assertNotNull($body->querySelector('a[href="http://localhost/events/'.$this->eventId.'"]'), 'Its way back is the event\'s page.');
 
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, [
             'id' => A::id('signature'),
             'etag' => '"rbcaee50794805fb0b6df2fc6eb605aea"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
         ]);
-        $this->assertBackToThePanel($this->press($modal, '/portal/agreements/liabilityWaiverxxxxxxx/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'event' => $this->eventId]), $modal);
+        $this->assertBackToThePanel($this->press('/portal/agreements/liabilityWaiverxxxxxxx/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'event' => $this->eventId]));
 
         $this->scriptEvent(null);
-        $panel = $this->panel($modal);
+        $panel = $this->panel();
         $this->assertStringContainsString('data-testid="done">'.SignAgreement::DONE.'</div>', $panel);
         $this->assertStringNotContainsString('Sign it now', $panel);
     }
@@ -181,62 +161,41 @@ final class PanelInModalTest extends PortalTestCase
     }
 
     /**
-     * Send a form of the panel, with the modal's header or without it.
+     * Send a form of the page.
      *
-     * @param  bool  $modal  Whether it is sent from the modal.
      * @param  string  $path  The form's address.
      * @param  array<string, string>  $fields  Its fields beside the idempotency key.
      * @return TestResponse<Response>
      */
-    private function press(bool $modal, string $path, array $fields = []): TestResponse
+    private function press(string $path, array $fields = []): TestResponse
     {
-        return $this->from('/events/'.$this->eventId)->post($path, ['idempotencyKey' => str_repeat('ab', 16), ...$fields], $modal ? [AnswerModal::HEADER => '1'] : []);
+        return $this->from('/events/'.$this->eventId)->post($path, ['idempotencyKey' => str_repeat('ab', 16), ...$fields], []);
     }
 
     /**
-     * Assert that the answer sends the browser back to the event's page: from the modal, a 204 that names
-     * it, which the script reads into the modal; with script off, a 303 to it.
+     * Assert that the answer sends the browser back to the event's page.
      *
      * @param  TestResponse<Response>  $answer  The answer of the press.
-     * @param  bool  $modal  Whether it was sent from the modal.
      */
-    private function assertBackToThePanel(TestResponse $answer, bool $modal): void
+    private function assertBackToThePanel(TestResponse $answer): void
     {
-        $page = 'http://localhost/events/'.$this->eventId;
-        if ($modal) {
-            $answer->assertStatus(204)->assertHeader(AnswerModal::GO_HEADER, $page)->assertHeaderMissing('Location');
-
-            return;
-        }
-        $answer->assertStatus(303)->assertRedirect($page);
+        $answer->assertStatus(303)->assertRedirect('http://localhost/events/'.$this->eventId);
     }
 
     /**
-     * The event's panel as the page draws it, fetched for the modal or opened by its address: the one
-     * part the modal takes, which marks itself as one that stays. Nothing of what a press did is drawn
-     * outside it, and fetched for the modal no calendar is read.
-     *
-     * @param  bool  $modal  Whether it is fetched for the modal.
+     * The event's own page as it is drawn, the registration panel and the facts in it. What a press did
+     * is said once.
      */
-    private function panel(bool $modal): string
+    private function panel(): string
     {
-        $before = count($this->api->callsTo('GET', '/api/v1/events'));
-        $html = (string) $this->get('/events/'.$this->eventId, $modal ? [AnswerModal::HEADER => '1'] : [])->assertOk()->getContent();
+        $html = (string) $this->get('/events/'.$this->eventId)->assertOk()->getContent();
         $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
-        $bodies = $document->querySelectorAll('[data-mh-modal-body]');
-        $this->assertCount(1, $bodies);
-        $body = $bodies->item(0);
-        $this->assertNotNull($body);
-        $this->assertSame('eventPanel', $body->getAttribute('id'));
-        $this->assertTrue($body->hasAttribute('data-mh-modal-stays'), 'The panel draws the answers of its forms in itself.');
-        $done = $document->querySelectorAll('[data-testid="done"]');
-        $this->assertLessThanOrEqual(1, $done->length, 'What a press did is said once.');
-        $this->assertTrue($done->length === 0 || $body->contains($done->item(0)), 'What a press did is said in the panel, never outside it.');
-        if ($modal) {
-            $this->assertCount($before, $this->api->callsTo('GET', '/api/v1/events'), 'Fetched for the modal, no calendar is read.');
-        }
+        $page = $document->getElementById('eventPanel');
+        $this->assertNotNull($page);
+        $this->assertNull($document->querySelector('[data-mh-modal-body]'), 'The event\'s page is a page of its own, never a modal\'s body.');
+        $this->assertLessThanOrEqual(1, $document->querySelectorAll('[data-testid="done"]')->length, 'What a press did is said once.');
 
-        return $document->saveHtml($body);
+        return (string) $document->saveHtml();
     }
 
     /**

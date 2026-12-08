@@ -303,8 +303,8 @@ final class ClassesTest extends PortalTestCase
         self::assertPortalPage($page);
         $day = $this->now->addDay()->format('D j F');
         $page->assertSeeTextInOrder(['Next class', $day, 'I\'m interested!', 'A class is scheduled', $day, 'Details']);
-        $page->assertSee('href="'.url('/events/'.A::id('nextClass')).'" data-mh-modal data-mh-page data-testid="courseNextClass">'.$day.'</a>', false)
-            ->assertSee('href="'.url('/events/'.A::id('nextClass')).'" data-mh-modal data-mh-page data-testid="courseScheduledDetails">Details</a>', false)
+        $page->assertSee('href="'.url('/events/'.A::id('nextClass')).'" data-mh-page data-testid="courseNextClass">'.$day.'</a>', false)
+            ->assertSee('href="'.url('/events/'.A::id('nextClass')).'" data-mh-page data-testid="courseScheduledDetails">Details</a>', false)
             ->assertDontSee('data-testid="courseAskForm"', false)
             ->assertDontSeeText('A class is coming. Register for it.');
     }

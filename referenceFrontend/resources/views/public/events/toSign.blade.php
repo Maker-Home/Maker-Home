@@ -3,8 +3,7 @@
     $side->toSign, each agreement the server names as still to sign, in its order
     (App\Http\Controllers\Public\Events\MemberSide). One alone is drawn as an offer of its own
     (<x-register.to-sign>), in words that name it by its title. More than one: "Before the class, sign:" and each by its title with Sign it, each opening its own page, which
-    comes back to this side, in the panel's modal over the calendar and in the modal over the event's own
-    page (ShowEvent::YOURS), as the nonmember's side draws the agreements of a purchase. Nothing is ever a
+    comes back to this side, in the modal over the event's own page (ShowEvent::SIGNED), as the nonmember's side draws the agreements of a purchase. Nothing is ever a
     tick, and the side's button that registers does not depend on it (docs/design.md AGR-5). $reminder is
     true for the confirmation's reminder, which offers the links alone, with no line on signing later.
 --}}

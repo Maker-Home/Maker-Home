@@ -64,7 +64,7 @@ final class EventPicturePageTest extends PortalTestCase
         $response = $this->get('/events/'.A::id('openNight'))->assertOk();
 
         $html = (string) $response->getContent();
-        $this->assertMatchesRegularExpression('#id="eventPanelTitle">Open night</h1>.*<img class="mh-event-picture mb-3" src="'.preg_quote(self::address(), '#').'" width="640" height="360" alt="" data-testid="eventPicture">#s', $html);
+        $this->assertMatchesRegularExpression('#id="eventPanelTitle">Open night</h1>.*<img class="mh-event-picture mh-event-page__picture" src="'.preg_quote(self::address(), '#').'" width="640" height="360" alt="" data-testid="eventPicture">#s', $html);
         $head = (string) strstr($html, '</head>', true);
         $this->assertStringContainsString('<meta property="og:title" content="Open night">', $head);
         $this->assertStringContainsString('<meta property="og:type" content="website">', $head);
@@ -100,7 +100,7 @@ final class EventPicturePageTest extends PortalTestCase
 
         $response = $this->get('/events/'.A::id('openNight'))->assertOk();
 
-        $response->assertSee('<img class="mh-event-picture mb-3" src="'.self::sessionAddress().'" width="640" height="360" alt="" data-testid="eventPicture">', false);
+        $response->assertSee('<img class="mh-event-picture mh-event-page__picture" src="'.self::sessionAddress().'" width="640" height="360" alt="" data-testid="eventPicture">', false);
         $response->assertDontSee('og:image', false)->assertDontSee('src="'.self::address().'"', false);
     }
 

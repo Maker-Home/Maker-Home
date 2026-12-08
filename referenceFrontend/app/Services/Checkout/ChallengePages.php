@@ -28,9 +28,7 @@ use Illuminate\Http\Request;
  * and the token the widget gave, in the field {@see FIELD}.
  *
  * The page's content security policy allows the script's host, over HTTPS, for scripts and frames, on
- * those pages alone and only on an answer for a caller who is asked one ({@see policyFor()}); the
- * visitor's home and an event's page, which open an event's panel in the dialog, allow it the same way
- * ({@see allowFor()}). A script address that is not an https address of a host's name, with no port, user
+ * those pages alone and only on an answer for a caller who is asked one ({@see policyFor()}). A script address that is not an https address of a host's name, with no port, user
  * or fragment, or a class, a function or a parameter name not of its form, is not drawn, and the page then
  * says what it says where no check can be drawn.
  */
@@ -46,7 +44,7 @@ final class ChallengePages
     public const string ATTRIBUTE = 'mh.challengeHost';
 
     /** The paths of the paying pages whose answers may allow a check's host. */
-    public const array PATHS = ['/', 'pay/*', 'donate', 'donate/*', 'join/purchases/*', 'events/*', 'waitlist/*', 'optionPayment/*', 'checkout/*'];
+    public const array PATHS = ['pay/*', 'donate', 'donate/*', 'join/purchases/*', 'events/*', 'waitlist/*', 'optionPayment/*', 'checkout/*'];
 
     /** The parameter that names the widget's script. */
     public const string SCRIPT_PARAMETER = 'scriptUrl';
@@ -125,19 +123,6 @@ final class ChallengePages
     public static function asked(?Organization $organization): bool
     {
         return $organization?->checkoutChallengeRequired === true;
-    }
-
-    /**
-     * Allow the widget's host on the answer to a page that can open a paying panel in the dialog (the
-     * visitor's home, an event's page), where public checkout asks a check of this caller that a page can
-     * draw: the dialog's widget is drawn by this page's script, under this page's policy. Nothing otherwise.
-     *
-     * @param  Request  $request  The page's request.
-     * @param  CheckoutState|Refusal|null  $guard  How public checkout stands for this caller; null where it was not read.
-     */
-    public static function allowFor(Request $request, CheckoutState|Refusal|null $guard): void
-    {
-        self::shown($request, $guard);
     }
 
     /**

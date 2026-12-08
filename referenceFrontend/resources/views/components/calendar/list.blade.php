@@ -5,11 +5,11 @@
     default. `days`, for the week, are the days to draw whether or not anything is on, and a day with
     nothing says so. Each day's heading has the id the
     month's day links to (App\Support\Calendar\CalendarDay::anchorOf()), made with the calendar's `prefix`.
-    `target` is what each line names, where the calendar is a part of its page; null for none. `pictures`
+    `pictures`
     draws each event's picture small beside its line, as the List view does; the week and the month's list
     on a phone draw none.
 --}}
-@props(['events', 'busyTimes' => [], 'prefix' => 'calendar', 'days' => null, 'target' => null, 'pictures' => false])
+@props(['events', 'busyTimes' => [], 'prefix' => 'calendar', 'days' => null, 'pictures' => false])
 @php
     $byDay = [];
     foreach ([...$events, ...$busyTimes] as $line) {
@@ -46,7 +46,7 @@
                     @if ($line instanceof \App\Support\Calendar\CalendarBusyTime)
                         <x-calendar.busy :busy="$line" />
                     @else
-                        <x-calendar.event :event="$line" :target="$target" :picture="$pictures" />
+                        <x-calendar.event :event="$line" :picture="$pictures" />
                     @endif
                 @empty
                     <p class="mh-day__nothing">Nothing on.</p>

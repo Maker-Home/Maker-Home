@@ -4,7 +4,7 @@
 // test fields there, where the page waits for the charge, and is sent back to the event's page, which says they are registered and what the email holds. A decline offers
 // another try at the checkout page, and its way back finds the seat still held with Pay again. A member
 // signed in with no saved card pays the member's price by the same path. The checkout page is a page of
-// its own, so the press leaves the panel's window over the calendar, and the way back opens the event.
+// its own, and the way back opens the event.
 
 import { PASSWORD } from '../../admin/adminSession.js';
 import { checkAccessibility } from '../../helpers/accessibility.js';

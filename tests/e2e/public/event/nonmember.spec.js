@@ -5,8 +5,8 @@
 // child", which draws a child's fields with "Remove" and "+ Add child". Pressing "Continue to
 // payment" holds the seat and lands on the checkout page; coming back unpaid, the panel says the seat is
 // held, until when, with Pay; letting the seat go draws the form again. A press with nothing typed comes
-// back in the server's words. Each is done at 360 pixels and on a wide screen, over the calendar, and with
-// script off on the event's own page. Paying for the seat is nonmemberPay.spec.js.
+// back in the server's words. Each is done at 360 pixels and on a wide screen, from a line of the calendar,
+// and with script off on the event's own page. Paying for the seat is nonmemberPay.spec.js.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
@@ -155,22 +155,21 @@ test('a parent adds a child, then a second, and removes one, with what was typed
     await expect(side.getByLabel('Child\'s name')).toHaveValue('');
 });
 
-test('over the calendar the press leaves the panel\'s window for the checkout page, and letting the seat go stays in it', async ({ page, request }) => {
+test('from a line of the calendar the press goes on to the checkout page, and letting the seat go draws the form again', async ({ page, request }) => {
     const events = await makeEvents(request);
     await openPage(page, '/');
     await page.locator(`a[href$="${pathOf(events.twoPriceClass)}"]`).first().click();
-    const modal = page.locator('dialog.mh-modal');
-    const side = modal.getByTestId('eventRegisterNonmember');
+    const side = page.getByTestId('eventRegisterNonmember');
     await expect(side).toBeVisible();
 
     await holdASeat(page, side);
 
     await openPage(page, '/');
     await page.locator(`a[href$="${pathOf(events.twoPriceClass)}"]`).first().click();
-    await expect(modal.getByRole('heading', { name: 'Your seat is held', level: 2 })).toBeVisible();
+    await expect(side.getByRole('heading', { name: 'Your seat is held', level: 2 })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}$`));
-    await modal.getByTestId('eventPurchaseLetGoButton').click();
-    await expect(modal.getByTestId('eventPurchaseButton')).toBeVisible();
+    await side.getByTestId('eventPurchaseLetGoButton').click();
+    await expect(side.getByTestId('eventPurchaseButton')).toBeVisible();
 });
 
 test.describe('with script off', () => {

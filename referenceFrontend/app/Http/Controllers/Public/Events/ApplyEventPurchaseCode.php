@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
  * nonmember's side (docs/design.md PAY-17, R622, `setPurchaseDiscountCode`). The code typed is sent once,
  * with the purchase's secret this browser keeps ({@see HeldPurchases::secretOf()}), never from the
  * request; the server prices every line again, and the side then draws the total and the discounts it
- * answered. It acts in place on the event's page and in the calendar's panel alike, redrawing the side
+ * answered. It acts in place on the event's page, redrawing the side
  * ({@see NonmemberSide::PART}). Whether the code can be used is the server's: a refusal, a guess past the
  * server's limit among them, is drawn beside the field in the server's words, with what was typed put
  * back. A purchase this browser does not hold sends nothing and goes back to the event's page, as the

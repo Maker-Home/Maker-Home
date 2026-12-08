@@ -206,7 +206,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
         $side = self::part($html, 'eventRegisterNonmember');
         $this->assertInOrder($side, ['data-mh-challenge="aChallengeId"', '&quot;siteKey&quot;:&quot;aSiteKey&quot;', 'disabled="" data-mh-challenge-pay="" data-testid="eventPurchaseButton"']);
-        $this->assertStringContainsString('data-mh-modal-body', $html, 'The panel opens in the dialog as ever: the page that opens it draws the check there.');
+        $this->assertStringNotContainsString('data-mh-modal-body', $html, 'The event\'s page is a page of its own and draws the check itself.');
         $this->assertStringContainsString("script-src 'self' https://checks.example.net", (string) $page->headers->get('Content-Security-Policy'));
         $this->assertSame('aChallengeId.aToken', $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']['challengeAnswer'] ?? null);
     }

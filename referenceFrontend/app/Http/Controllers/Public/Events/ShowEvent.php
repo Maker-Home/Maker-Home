@@ -10,17 +10,13 @@ use App\ApiClient\EventWalkInCodeStatus;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Calendar\CalendarFeed;
-use App\Services\Checkout\ChallengePages;
 use App\Services\Portal\PortalPerson;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Admin\FormFaults;
 use App\Support\Api\ShownRefusal;
-use App\Support\Calendar\CalendarShown;
 use App\Support\Events\PricingLevelChoices;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
@@ -31,22 +27,18 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /events/{eventId}`: one event's own page (docs/design.md EVT-2, EVT-12, EVT-28), from readEvent,
- * drawn as one <x-event-panel> that public/assets/modal.js shows over the calendar when a line of it is
- * pressed, and that stands as a page of its own when opened by its address, with script off too. A
- * visitor sees it in the public layout, a person signed in in the member's.
+ * a page of its own, which a line of the calendar, on the home and on the member's home, and a coming
+ * class of a course's page lead to. A visitor sees it in the public layout, a person signed in in the
+ * member's.
  *
- * Across the top: the first mark, the title, the description as plain text, the facts, what it asks in
- * the server's words, and a move or a canceling. Under it, for a visitor where people register here, the
+ * The head: the way back to the home, whose calendar it is, the title, and the marks. The main column:
+ * the picture, the facts, the description as plain text, what it asks in the server's words, and a move
+ * or a canceling. The side, for a visitor where people register here, the
  * two sides: the nonmember's, with its price, its short form and the steps after it, as the seats this
  * browser holds stand ({@see NonmemberSides}), and the member's price with the frontend's own sign-in
  * form, which comes back to this page (SEC-16, SEC-19); under both, the closing line. For a person signed in, one side with the price the server says
  * they pay, and what registering takes, or that they are registered with the way to cancel, as the server
  * answers it ({@see MemberSides}); the refusal of the last press, or what it did, is drawn on that side.
- *
- * Opened by its address, the page draws the calendar under the panel, the span and filters `/events`
- * would show for the same address, so a shared link opens the event over the calendar it belongs to
- * (App\Services\Calendar\CalendarFeed); fetched for the modal, over a calendar already drawn, it reads
- * no calendar.
  *
  * An id that names nothing is the not-found page. A draft or a private event, which the server refuses a
  * caller without the permission to view every event, is the refused page in the server's words: in the
@@ -67,7 +59,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * ({@see EventPanel::forWalkIn()}); the member's side takes what the code is to them from the same read. A
  * visitor, whom the read never gives a code paying or used, keeps theirs while this browser holds the
  * purchase they made with it, and the page is drawn from readEvent as before. While the code is open or a
- * payment with it goes through, one line above the panel says until when the person may register and pay.
+ * payment with it goes through, one line above the page's head says until when the person may register and pay.
  * Once the person holds a registration of the event, the line says they are on the roster, and the code is
  * forgotten once that page is drawn. A code the server says is not there, or that is neither open nor
  * this person's, is forgotten and the page drawn as it is for anybody. Where the read fails for any other
@@ -76,28 +68,24 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Where a refusal forgot the code and the event is drawn in its short form, the refusal's words are drawn
  * at the top of that page.
  *
- * Opened by its address, the page is the panel, and a press on it is a step of registering or paying
- * and loads it again, but for the presses of the waiting list, which act in place (public/assets/parts.js):
- * the member's Join and Leave redraw the member's side and the facts ({@see self::WAITLIST}), a visitor's
- * Join the nonmember's side ({@see self::NONMEMBER_WAITLIST}), and signing an agreement from the member's
- * side, in the modal over the page, redraws that side ({@see self::YOURS}). The calendar under the panel
- * names the panel's side and facts beside its own parts ({@see self::CALENDAR_YOURS},
- * {@see self::CALENDAR_NONMEMBER}), so closing a modal opened from it after a press redraws the panel
- * too; where the panel draws no such side, the close loads the page whole. Over the calendar the panel is
- * the modal's, which draws its own answers.
+ * A press on the page that is a step of registering or paying loads it again. The others act in place
+ * (public/assets/parts.js): the member's Join and Leave of the waiting list redraw the member's side and
+ * the facts ({@see self::WAITLIST}), a visitor's Join the nonmember's side ({@see self::NONMEMBER_WAITLIST}),
+ * the discount code and the donation the side they stand on, and signing an agreement from the member's
+ * side, in the modal over the page, redraws that side and the documents ({@see self::SIGNED}).
  */
 final readonly class ShowEvent
 {
-    /** The line above the panel while an event walk-in code is open, before the time it runs out. */
+    /** The line above the page's head while an event walk-in code is open, before the time it runs out. */
     public const string WALK_IN_LINE = 'The instructor is letting you in. Register and pay by';
 
-    /** The line above the panel once the person let in holds a registration of the event. */
+    /** The line above the page's head once the person let in holds a registration of the event. */
     public const string ON_ROSTER = 'You are on the roster. Tell the instructor.';
 
     /** What the page says where the event walk-in code kept for the event could not be read. */
     public const string NOT_LOADED = 'This page could not be loaded. Try again.';
 
-    /** The panel's facts, the line of how its waiting list gives a seat out among them: a part of the page (public/assets/parts.js). */
+    /** The page's facts, the line of how its waiting list gives a seat out among them: a part of the page (public/assets/parts.js). */
     public const string ABOUT = 'eventAbout';
 
     /**
@@ -109,26 +97,13 @@ final readonly class ShowEvent
     /** What a visitor's press that joins the waiting list redraws on the event's own page: the nonmember's side. */
     public const string NONMEMBER_WAITLIST = NonmemberSide::PART;
 
-    /** The panel's mark "You are registered", for a person signed in: a part, empty where they are not. */
-    public const string MARK = 'eventPanelMark';
-
-    /**
-     * What a line of the calendar under the panel names on the event's own page for a person signed in:
-     * the calendar's parts, and the panel's member's side, facts and mark "You are registered", which a press in the modal it opens
-     * may change, since the modal may hold this same event.
-     */
-    public const string CALENDAR_YOURS = CalendarShown::PARTS.' '.self::WAITLIST.' '.self::MARK;
-
-    /** The same for a visitor: the calendar's parts, and the panel's nonmember's side and facts. */
-    public const string CALENDAR_NONMEMBER = CalendarShown::PARTS.' '.self::NONMEMBER_WAITLIST.' '.self::ABOUT;
-
     /** The member's side, which signing an agreement from it redraws on the event's own page. */
     public const string YOURS = 'eventYours';
 
-    /** The panel's documents, whose marks say what is still the person's to sign: a part, always drawn, empty where there are none. */
+    /** The page's documents, whose marks say what is still the person's to sign: a part, always drawn, empty where there are none. */
     public const string DOCUMENTS = 'eventDocumentsPart';
 
-    /** What signing an agreement from the panel redraws on the event's own page: the member's side and the documents. */
+    /** What signing an agreement from the member's side or the documents redraws on the event's own page: the member's side and the documents. */
     public const string SIGNED = self::YOURS.' '.self::DOCUMENTS;
 
     /** How the time an event walk-in code runs out is written. */
@@ -142,7 +117,6 @@ final readonly class ShowEvent
      * @param  PortalPerson  $person  The signed-in person's own record, for their name.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what a person sees.
      * @param  UrlGenerator  $urls  The frontend's addresses.
-     * @param  CalendarFeed  $calendar  The calendar drawn under the panel.
      * @param  MemberSides  $sides  The member's side, for a person signed in.
      * @param  NonmemberSides  $nonmembers  The nonmember's side, for a visitor.
      * @param  Session  $flashed  What the last press left.
@@ -157,7 +131,6 @@ final readonly class ShowEvent
         private PortalPerson $person,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
-        private CalendarFeed $calendar,
         private MemberSides $sides,
         private NonmemberSides $nonmembers,
         private Session $flashed,
@@ -168,8 +141,7 @@ final readonly class ShowEvent
     /**
      * The page.
      *
-     * @param  Request  $request  The request: its query asks the calendar under the panel for a view,
-     *                            a month and a filter, and the modal's header says no calendar is drawn.
+     * @param  Request  $request  The request.
      * @param  string  $eventId  The event's id, from the path.
      *
      * @throws NotFoundHttpException When the API answers that there is no such event.
@@ -221,10 +193,6 @@ final readonly class ShowEvent
         $side = $signedIn && $panel->sides ? $this->sides->of($request, $answer, $panel, $faults, $code) : null;
         $nonmember = ! $signedIn && $panel->sides ? $this->nonmembers->of($request, $answer, $faults, $code !== null, $amount) : null;
         $onRoster = $code !== null && ($side?->state === MemberSide::REGISTERED || $nonmember?->state === NonmemberSide::DONE);
-        if (! $signedIn && ! $request->headers->has(AnswerModal::HEADER) && $request->attributes->get(ChallengePages::ATTRIBUTE) === null && ChallengePages::asked($this->organization->organization())) {
-            // The calendar under the panel opens other events' panels in the dialog, whose check this page draws.
-            ChallengePages::allowFor($request, $this->pool->readCheckoutState()->answer());
-        }
         $drawn = new Response($this->views->make('public.events.show', [
             ...$page,
             'event' => $answer,
@@ -239,7 +207,6 @@ final readonly class ShowEvent
                 default => null,
             },
             'faults' => $faults,
-            'calendar' => $request->headers->has(AnswerModal::HEADER) ? null : $this->calendar->shown($request->query(), $page['home']),
         ])->render());
         if ($onRoster) {
             $this->walkIns->forget($eventId);

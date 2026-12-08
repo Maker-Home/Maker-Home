@@ -61,7 +61,7 @@ final class HomeCardsTest extends PortalTestCase
         $html = (string) $this->get('/portal')->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="pageTitle".*id="homeStanding".*data-testid="toFinish".*data-testid="calendarEmpty".*data-testid="children".*data-testid="firstCard"#s', $html);
-        $this->assertMatchesRegularExpression('#class="mh-calendar__first">.*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main" id="calendarLines" data-mh-part >#s', $html);
+        $this->assertMatchesRegularExpression('#class="mh-calendar__first">.*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main">#s', $html);
     }
 
     public function test_the_badge_tile_stands_first_on_the_page_in_utilities_and_leads_to_the_badge_page(): void
@@ -70,7 +70,7 @@ final class HomeCardsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="pageTitle".*<div class="mh-calendar__first">\s*<section class="mh-icon-tiles mh-icon-tiles--phone" aria-labelledby="utilitiesTitle" data-testid="utilitiesCard">.*<a class="mh-icon-tile mh-icon-tile--badge" href="http://localhost/portal/badge" title="Show my membership QR code\. Works with no signal\." data-testid="badgeTile">.*icon-tabler-qrcode.*<span>My QR code</span></a>\s*</div>\s*</section>.*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main" id="calendarLines" data-mh-part >#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="pageTitle".*<div class="mh-calendar__first">\s*<section class="mh-icon-tiles mh-icon-tiles--phone" aria-labelledby="utilitiesTitle" data-testid="utilitiesCard">.*<a class="mh-icon-tile mh-icon-tile--badge" href="http://localhost/portal/badge" title="Show my membership QR code\. Works with no signal\." data-testid="badgeTile">.*icon-tabler-qrcode.*<span>My QR code</span></a>\s*</div>\s*</section>.*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main">#s', $html);
         $this->assertSame(1, substr_count($html, 'data-testid="badgeTile"'));
     }
 

@@ -116,9 +116,8 @@ final class InPlaceDeclaredTest extends TestCase
 
     /**
      * @var list<string> The kit parts that draw a link to a modal where they are given a target, which is then read where the part is drawn.
-     *                   A calendar given a feed and no target names its own parts (App\Support\Calendar\CalendarShown::PARTS).
      */
-    private const array MODAL_LINK_PARTS = ['x-calendar', 'x-onboarding.step'];
+    private const array MODAL_LINK_PARTS = ['x-onboarding.step'];
 
     /** @var array<string, int> The views of PRESS_PARTS that draw links to a modal naming the target the page gives the part, with how many. */
     private const array MODAL_LINKS_BY_PROPERTY = ['resources/views/components/recurring.blade.php' => 1];

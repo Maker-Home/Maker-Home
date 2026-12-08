@@ -1445,6 +1445,10 @@ details[open] > .btn.mh-account__toggle {
         grid-column: 2;
         align-self: start;
     }
+
+    .mh-split--scrolls .mh-split__side {
+        position: static;
+    }
 }
 
 /* ---------- Figure tiles ---------- */
@@ -3396,7 +3400,7 @@ dialog.mh-confirm .modal-content {
 }
 
 /*
- * ---------- An event's page as one box, and the modal that shows it over the calendar ----------
+ * ---------- A page about one event or course as one box, and the modal that shows it ----------
  *
  * <x-event-panel> writes the box (`.mh-event-panel`, the element marked data-mh-modal-body): a round
  * close link, the top (`.mh-modal__event`: the marks, the title, the text, the facts, a notice, the jump
@@ -5217,21 +5221,26 @@ dialog.mh-badge-dialog::backdrop {
     min-width: 10rem;
 }
 
-/* A course's page for a visitor: the marks in the head's line, the main column stacked, the picture or the
-   plain tile at the column's width at sixteen to nine, and the description at reading width. */
-.mh-course-page__marks {
+/* A course's page for a visitor and an event's own page: the marks in the head's line, the main column
+   stacked, the picture at the column's width at sixteen to nine (a course's plain tile too), and the
+   description at reading width. On the event's page a part of the main column that shows nothing takes no
+   gap, and the lines under the facts stand close under them. */
+.mh-course-page__marks,
+.mh-event-page__marks {
     display: flex;
     flex-wrap: wrap;
     gap: 0.375rem;
 }
 
-.mh-course-page .mh-split__main {
+.mh-course-page .mh-split__main,
+.mh-event-page .mh-split__main {
     display: flex;
     flex-direction: column;
     gap: var(--mh-gutter);
 }
 
-.mh-course-page .mh-course-page__picture {
+.mh-course-page .mh-course-page__picture,
+.mh-event-page .mh-event-page__picture {
     width: 100%;
     max-width: 100%;
     height: auto;
@@ -5241,12 +5250,27 @@ dialog.mh-badge-dialog::backdrop {
     overflow: hidden;
 }
 
-.mh-course-page__text {
+.mh-course-page__text,
+.mh-event-page__text {
     max-width: 62ch;
 }
 
-.mh-course-page__text > :last-child {
+.mh-course-page__text > :last-child,
+.mh-event-page__text > :last-child {
     margin-bottom: 0;
+}
+
+.mh-event-page .mh-split__main > [data-mh-part]:not(:has(*)) {
+    display: none;
+}
+
+.mh-event-page .mh-facts {
+    margin-top: 0;
+}
+
+.mh-event-page__line {
+    margin: 1rem 0 0;
+    font-size: 0.9rem;
 }
 
 /* The admin's page of an item: a part that a press redraws (public/assets/parts.js) and that wraps a card

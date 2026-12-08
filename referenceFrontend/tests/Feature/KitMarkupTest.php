@@ -165,8 +165,6 @@ final class KitMarkupTest extends TestCase
             'kit/sketches/badge.blade.php',
             'portal/badge/show.blade.php',
             'portal/classes/course.blade.php',
-            'public/events/members.blade.php',
-            'public/events/show.blade.php',
             'public/home.blade.php',
         ],
         // A row of links that unfolds its own fields, a row of <x-repeater>: no list drops from it.

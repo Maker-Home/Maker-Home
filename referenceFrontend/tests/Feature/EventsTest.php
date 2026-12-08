@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Support\Calendar\CalendarShown;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
-use Tests\Support\InPlace;
 
 /**
  * The home covers classes and events: `/events`, the old address of the calendar's own page, leads a
@@ -73,29 +71,25 @@ final class EventsTest extends PortalTestCase
         }
     }
 
-    public function test_a_line_of_the_calendar_opens_the_events_own_page_in_the_modal(): void
+    public function test_a_line_of_the_calendar_opens_the_events_own_page_as_a_page_of_its_own(): void
     {
         $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('opened', 'A sample class', new \DateTimeImmutable('+1 day 18:00', new \DateTimeZone('UTC')))]));
 
         $response = $this->get('/');
 
-        $response->assertSee('<a class="mh-event" href="http://localhost/events/'.A::id('opened').'" data-mh-target="calendarLines calendarDays" data-mh-modal>', false);
+        $response->assertSee('<a class="mh-event" href="http://localhost/events/'.A::id('opened').'" data-mh-page>', false);
+        $response->assertDontSee('data-mh-modal>', false);
     }
 
-    public function test_the_calendars_list_and_month_are_parts_drawn_again_from_the_page_and_the_month_is_always_there(): void
+    public function test_in_the_month_view_each_line_of_the_big_month_opens_its_event_as_a_page_and_no_small_month_is_drawn(): void
     {
         $this->signInAsMember();
         $starts = new \DateTimeImmutable('+1 day 18:00', new \DateTimeZone('UTC'));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('mine', 'A class of theirs', $starts, ['priceFor' => 'member', 'yours' => ['registration' => C::yoursRegistration(A::id('registration')), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]])]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('mine', 'A class of theirs', $starts)]));
 
-        $parts = InPlace::parts((string) $this->get('/portal', InPlace::read(CalendarShown::PARTS))->assertOk()->getContent(), CalendarShown::PARTS);
+        $html = (string) $this->get('/portal?view=month')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-mh-target="'.CalendarShown::PARTS.'" data-mh-modal="">.*You are registered</span>.*A class of theirs#s', $parts[CalendarShown::MAIN], 'The mark a press in the panel changes is in the list it redraws.');
-        $this->assertStringContainsString('mh-month__day--on', $parts[CalendarShown::MONTH]);
-
-        $this->asANewRequest();
-        $month = InPlace::part((string) $this->get('/portal?view=month')->assertOk()->getContent(), CalendarShown::MONTH);
-        $this->assertStringContainsString('hidden', explode('>', $month)[0], 'In the Month view the small month is drawn hidden, so it can be drawn again.');
-        $this->assertStringNotContainsString('mh-month__day', $month);
+        $this->assertStringContainsString('<a class="mh-month__event" href="http://localhost/events/'.A::id('mine').'" data-mh-page>A class of theirs</a>', $html);
+        $this->assertStringNotContainsString('mh-calendar__month', $html);
     }
 }

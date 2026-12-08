@@ -34,9 +34,8 @@
       this side when it closes, while it may be appealed and no appeal is on file, or the appeal's status;
     - the charge of the last press still being settled: that it is taking longer than usual and nothing
       needs paying again, with a link that checks again; the side is then a part of the page that
-      assets/parts.js reads again by itself after a few seconds, a set number of times for the charge,
-      and in the panel's modal assets/modal.js reads the panel again; with script off the link is
-      pressed by hand;
+      assets/parts.js reads again by itself after a few seconds, a set number of times for the charge;
+      with script off the link is pressed by hand;
     - the event full with its waiting list open to them: "This class is full." where its seats stand full,
       and "Join the waiting list" (public/events/waitlistButtons.blade.php), or at an event that waits by
       pricing level one "Join the waiting list for" each sold-out level with a number (EVT-31); where the
@@ -54,8 +53,7 @@
 
     Registering, which may charge the saved card or go on to the checkout, and canceling, which may give
     money back and changes the panel's mark, facts and side, are pages of their own (data-mh-page): each
-    is sent once by the person's own press, and on the event's own page it loads the page again. Over the
-    calendar the panel's modal draws their answers itself. The buttons of the waiting list act in place
+    is sent once by the person's own press, and it loads the event's own page again. The buttons of the waiting list act in place
     (public/events/waitlistButtons.blade.php), and so does signing an agreement from here.
 
     The refusal of the last press is drawn at the top of the side in the server's words, and what the

@@ -10,6 +10,7 @@ use App\Services\Purchases\KeptPurchase;
 use App\Services\Purchases\PurchaseSessions;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ScriptedApi;
 use Tests\TestCase;
@@ -39,29 +40,22 @@ final class PublicHomeTest extends TestCase
         $this->app->instance(ApiTransport::class, $this->api);
     }
 
-    public function test_while_a_check_is_asked_of_a_visitor_the_home_allows_its_host_and_loads_the_widget_mechanism(): void
+    /**
+     * @return array<string, array{0: bool}>
+     */
+    public static function checks(): array
     {
-        $this->api->always('GET', '/api/v1/organization', 200, self::organization(true));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"ref3f63c32fe386c53546ccce0936d578"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
-            'scriptUrl' => 'https://checks.example.net/api.js?render=explicit', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
-        ]], 'pausedAt' => null, 'pauseCause' => null]);
-
-        $asked = $this->get('/')->assertOk()->assertSee('assets/widgets.js', false)->assertSee('assets/challenge.js', false)->assertDontSee('data-mh-challenge=', false);
-        $this->assertMatchesRegularExpression('#<body [^>]*data-mh-widgets[ >]#', (string) $asked->getContent(), 'The page says it can draw a widget in the dialog.');
-
-        $policy = (string) $asked->headers->get('Content-Security-Policy');
-        $this->assertStringContainsString("script-src 'self' https://checks.example.net;", $policy);
-        $this->assertStringContainsString("frame-src 'self' https://checks.example.net;", $policy);
-        $this->assertStringNotContainsString('unsafe', $policy);
+        return ['with a check asked' => [true], 'with none asked' => [false]];
     }
 
-    public function test_while_no_check_is_asked_the_home_reads_nothing_more_and_its_policy_stays_strict(): void
+    #[DataProvider('checks')]
+    public function test_the_home_reads_nothing_of_public_checkout_and_its_policy_stays_strict(bool $checkAsked): void
     {
-        $this->api->always('GET', '/api/v1/organization', 200, self::organization(false));
+        $this->api->always('GET', '/api/v1/organization', 200, self::organization($checkAsked));
 
         $page = $this->get('/')->assertOk()->assertDontSee('assets/widgets.js', false)->assertDontSee('data-mh-widgets', false);
 
-        $this->assertSame(ContentSecurityHeaders::POLICY, $page->headers->get('Content-Security-Policy'));
+        $this->assertSame(ContentSecurityHeaders::POLICY, $page->headers->get('Content-Security-Policy'), 'The home opens no event over itself, so it draws no check.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/checkoutState'));
     }
 

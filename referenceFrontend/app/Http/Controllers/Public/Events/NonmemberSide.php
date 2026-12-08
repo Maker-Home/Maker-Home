@@ -74,7 +74,7 @@ final readonly class NonmemberSide
     /** The event's waiting list is open, and the side joins it. */
     public const string WAITLIST = 'waitlist';
 
-    /** The side as a part of the event's page and of the calendar's panel, which its presses in place redraw. */
+    /** The side as a part of the event's page, which its presses in place redraw. */
     public const string PART = 'eventNonmember';
 
     /** The side's title (D214: never "guest"). */

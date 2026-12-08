@@ -47,7 +47,8 @@ final class EventPanelTest extends TestCase
         $panel = self::panel(['registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'categories' => self::categories('One', 'Two', 'Three')]);
 
         $this->assertSame(['Drop-in', CalendarTone::Open, ['One', 'Two']], [$panel->mark, $panel->tone, $panel->marks]);
-        $this->assertSame(['label' => 'Seats', 'value' => 'No sign-up needed', 'attention' => false], $panel->facts[2]);
+        $this->assertSame(['label' => 'Seats', 'value' => 'No sign-up needed', 'attention' => false], self::fact($panel, 'Seats'));
+        $this->assertNotContains('Price', array_column($panel->facts, 'label'), 'An event nobody registers for has no price to pay.');
         $this->assertFalse($panel->sides);
         $this->assertSame(EventPanel::JUST_COME, $panel->line);
     }
@@ -75,15 +76,26 @@ final class EventPanelTest extends TestCase
 
     public function test_seats_are_the_servers_left_and_limit_amber_when_few_full_when_full_and_absent_with_no_limit(): void
     {
-        $this->assertSame(['label' => 'Seats', 'value' => '8 of 8 left', 'attention' => false], self::panel()->facts[2]);
-        $this->assertSame(['label' => 'Seats', 'value' => '2 of 8 left', 'attention' => true], self::panel(['seats' => ['limit' => 8, 'left' => 2, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]])->facts[2]);
-        $this->assertSame(['label' => 'Seats', 'value' => 'Full', 'attention' => true], self::panel(['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]])->facts[2]);
-        $this->assertSame(['When', 'Location'], array_column(self::panel(['seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]])->facts, 'label'));
+        $this->assertSame(['label' => 'Seats', 'value' => '8 of 8 left', 'attention' => false], self::fact(self::panel(), 'Seats'));
+        $this->assertSame(['label' => 'Seats', 'value' => '2 of 8 left', 'attention' => true], self::fact(self::panel(['seats' => ['limit' => 8, 'left' => 2, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]), 'Seats'));
+        $this->assertSame(['label' => 'Seats', 'value' => 'Full', 'attention' => true], self::fact(self::panel(['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]), 'Seats'));
+        $this->assertNotContains('Seats', array_column(self::panel(['seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]])->facts, 'label'));
+    }
+
+    public function test_the_facts_say_when_where_how_long_both_prices_and_who_can_come_in_that_order(): void
+    {
+        $panel = self::panel(['pricingLevels' => self::prices(2000, 3500, 0)]);
+
+        $this->assertSame(['When', 'Location', 'Length', 'Price', 'Member price', 'Seats'], array_column($panel->facts, 'label'));
+        $this->assertSame('3 hours', self::fact($panel, 'Length')['value']);
+        $this->assertSame(['$35.00', '$20.00'], [self::fact($panel, 'Price')['value'], self::fact($panel, 'Member price')['value']]);
+        $series = self::panel(['meetings' => [self::meeting('2030-01-02T18:00:00Z'), self::meeting('2030-01-09T18:00:00Z')]]);
+        $this->assertSame('3 hours each', self::fact($series, 'Length')['value']);
     }
 
     public function test_a_materials_fee_is_a_fact_only_where_one_is_stated_and_is_not_nothing(): void
     {
-        $this->assertSame(['label' => 'Materials', 'value' => '$15.00', 'attention' => false], self::panel(['pricingLevels' => self::prices(0, 4000, 1500)])->facts[3]);
+        $this->assertSame(['label' => 'Materials', 'value' => '$15.00', 'attention' => false], self::fact(self::panel(['pricingLevels' => self::prices(0, 4000, 1500)]), 'Materials'));
         $this->assertNotContains('Materials', array_column(self::panel(['pricingLevels' => self::prices(0, 4000, 0)])->facts, 'label'));
         $this->assertNotContains('Materials', array_column(self::panel()->facts, 'label'));
     }
@@ -225,5 +237,22 @@ final class EventPanelTest extends TestCase
         $money = static fn (?int $amount): ?array => $amount === null ? null : ['amount' => $amount, 'currency' => 'USD'];
 
         return PricingLevelAnswers::one($money($member), $money($nonmember), $money($materialsFee));
+    }
+
+    /**
+     * The panel's fact of this label.
+     *
+     * @param  EventPanel  $panel  The panel.
+     * @param  string  $label  The fact's label.
+     * @return array<string, mixed>
+     */
+    private static function fact(EventPanel $panel, string $label): array
+    {
+        foreach ($panel->facts as $fact) {
+            if ($fact['label'] === $label) {
+                return $fact;
+            }
+        }
+        self::fail('No fact '.$label.'.');
     }
 }

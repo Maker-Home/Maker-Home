@@ -8,7 +8,6 @@ use App\Http\Controllers\Public\Events\EventPanel;
 use App\Http\Controllers\Public\Events\JoinSide;
 use App\Http\Controllers\Public\Events\MemberSide;
 use App\Http\Controllers\Public\Events\NonmemberSide;
-use App\Http\Controllers\Public\Events\ShowEvent;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Illuminate\Testing\TestResponse;
@@ -16,7 +15,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
-use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
@@ -46,19 +44,19 @@ final class EventPageTest extends PortalTestCase
 
         $response->assertSee('<title>Sample class · Sample organization</title>', false);
         $this->assertSeeInOrder($panel, [
-            'data-mh-modal-address', 'data-mh-modal-body',
-            'href="http://localhost/" data-mh-modal-close="" aria-label="Close"',
+            'class="mh-page-header__back" href="http://localhost/"', 'Calendar</a>',
+            '<h1 class="page-title" id="eventPanelTitle">Sample class</h1>',
             'badge bg-primary-lt">Sample category</span>',
-            '<h1 class="mh-modal__heading" id="eventPanelTitle">Sample class</h1>',
-            '<p>Three hours at the bench.</p>', '<p>Bring closed shoes.</p>',
-            'When', 'Location', 'Area one', 'Seats', '8 of 8 left', 'Materials', '$15.00',
-            'href="#eventRegisterMember" data-testid="eventPanelJump">I am a member: sign in</a>',
+            'href="#eventRegisterMember" data-testid="eventRegisterJump">I am a member: sign in</a>',
             'data-testid="eventRegisterNonmember"', NonmemberSide::TITLE, NonmemberSide::LINE, '$35.00',
             'action="http://localhost/events/'.$this->eventId.'/purchases"', 'Your name', '>Email</label>', '>Confirm email</label>', NonmemberSide::CONTINUE_PAID, NonmemberSide::AFTER_PAID,
             'data-testid="eventRegisterRule"', 'id="eventRegisterMember"', 'I am a member', 'Members pay the member price.', '$20.00',
             'Email address', 'Password', 'Sign in', 'Send me a sign-in link', 'Forgot your password?',
             'data-testid="eventPanelFoot">Cancel up to a day before for a full refund.',
+            'When', 'Location', 'Area one', 'Length', '3 hours', 'Price', '$35.00', 'Member price', '$20.00', 'Seats', '8 of 8 left', 'Materials', '$15.00',
+            '<p>Three hours at the bench.</p>', '<p>Bring closed shoes.</p>',
         ]);
+        $this->assertStringNotContainsString('data-mh-modal', $panel, 'The event\'s page is a page of its own, never a modal\'s.');
         $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/signIn/password" data-testid="eventSignIn">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="returnTo" value="'.preg_quote($this->path(), '#').'">#', $panel);
         $this->assertStringContainsString('href="/signIn?returnTo='.rawurlencode($this->path()).'#withLinkTitle"', $panel);
         $this->assertStringContainsString('href="http://localhost/signIn?returnTo='.rawurlencode($this->path()).'"', $html, 'The header\'s sign-in comes back here too.');
@@ -94,7 +92,7 @@ final class EventPageTest extends PortalTestCase
 
         $this->assertSeeInOrder($panel, ['Sample class', 'data-testid="eventRegisterMember"', '<h2 class="mh-register__title" id="eventYoursTitle">Register</h2>', 'As Sample Member', '$160.00', '<small>member price</small>', MemberSide::UNKNOWN_WORDS]);
         $this->assertStringContainsString('mh-register--one', $panel);
-        $this->assertStringNotContainsString('$220.00', $panel);
+        $this->assertStringNotContainsString('$220.00', self::part((string) $response->getContent(), 'eventRegister'), 'The side draws the price they pay; the facts draw both.');
         $this->assertStringNotContainsString(NonmemberSide::TITLE, $panel);
         $this->assertStringNotContainsString('mh-register__rule', $panel);
         $this->assertStringNotContainsString('I am a member', $panel);
@@ -125,7 +123,7 @@ final class EventPageTest extends PortalTestCase
 
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
-        $this->assertStringContainsString('<ul class="list-unstyled mb-2" data-testid="eventMeetingAreas">', $panel);
+        $this->assertStringContainsString('<ul class="list-unstyled mh-event-page__line" data-testid="eventMeetingAreas">', $panel);
         $this->assertStringContainsString('<li>Area one 2:00–3:00 pm, then Wood shop 3:00–5:00 pm</li>', $panel);
     }
 
@@ -140,7 +138,7 @@ final class EventPageTest extends PortalTestCase
 
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
-        $this->assertSeeInOrder($panel, ['badge bg-success-lt">Drop-in</span>', 'badge bg-secondary-lt">Sample category</span>', 'Open night', 'Seats', 'No sign-up needed', '<p data-testid="eventWay">No sign-up needed. Just come.</p>']);
+        $this->assertSeeInOrder($panel, ['badge bg-success-lt">Drop-in</span>', 'badge bg-secondary-lt">Sample category</span>', '<p class="card-body mb-0" data-testid="eventWay">No sign-up needed. Just come.</p>', 'Seats', 'No sign-up needed']);
         $this->assertStringNotContainsString('data-testid="eventRegister"', $panel);
         $this->assertStringNotContainsString('<form', $panel);
         $this->assertStringNotContainsString('I am a member', $panel);
@@ -160,7 +158,7 @@ final class EventPageTest extends PortalTestCase
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
         $this->assertStringContainsString('The &lt;b&gt;parking&lt;/b&gt; lot', $panel);
-        $this->assertStringContainsString('<p data-testid="eventWay">No sign-up needed. Just come.</p>', $panel);
+        $this->assertStringContainsString('<p class="card-body mb-0" data-testid="eventWay">No sign-up needed. Just come.</p>', $panel);
         $this->assertStringNotContainsString('data-testid="eventRegister"', $panel);
         $this->assertStringNotContainsString('<form', $panel);
     }
@@ -191,7 +189,7 @@ final class EventPageTest extends PortalTestCase
         $this->assertStringContainsString('badge bg-secondary-lt">Sample category</span>', $panel, 'Its category follows the first mark.');
         $this->assertStringContainsString('<span class="mh-fact__line">From '.$days[0].'</span>', $panel);
         $this->assertStringContainsString('<span class="mh-fact__line">'.$local->format('g:i a').' to '.$local->addMinutes(150)->format('g:i a').'</span>', $panel);
-        $this->assertStringContainsString('<p class="mh-modal__notice" data-testid="eventMeetings">Meets on '.$days[0].', '.$days[1].' and '.$days[2].'.</p>', $panel);
+        $this->assertStringContainsString('<p class="mh-event-page__line" data-testid="eventMeetings">Meets on '.$days[0].', '.$days[1].' and '.$days[2].'.</p>', $panel);
         $this->assertNotSame($first->format('D j F'), $days[0], 'The evening\'s day where the organization is, which is already the next day in UTC.');
     }
 
@@ -263,9 +261,9 @@ final class EventPageTest extends PortalTestCase
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
         $this->assertSeeInOrder($panel, [
-            '<p class="mh-modal__notice" data-testid="eventAsks">Ages 16 and up. Ages 16 and 17 come with a guardian. You sign the liability waiver first.</p>',
-            '<p class="mh-modal__notice" data-testid="eventPanelNotice">Moved: The room is being painted.</p>',
             NonmemberSide::TITLE,
+            '<p class="mh-event-page__line" data-testid="eventAsks">Ages 16 and up. Ages 16 and 17 come with a guardian. You sign the liability waiver first.</p>',
+            '<p class="fw-medium mb-0" data-testid="eventPanelNotice">Moved: The room is being painted.</p>',
         ]);
     }
 
@@ -275,7 +273,7 @@ final class EventPageTest extends PortalTestCase
 
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
-        $this->assertSeeInOrder($panel, ['data-testid="eventFacts"', '<p class="mh-modal__notice" data-testid="eventRequires">Requires: Laser cutter safety, Shop safety.</p>']);
+        $this->assertSeeInOrder($panel, ['data-testid="eventFacts"', '<p class="mh-event-page__line" data-testid="eventRequires">Requires: Laser cutter safety, Shop safety.</p>']);
     }
 
     public function test_a_class_that_grants_certifications_names_them_beside_what_it_requires(): void
@@ -287,7 +285,7 @@ final class EventPageTest extends PortalTestCase
 
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
-        $this->assertSeeInOrder($panel, ['data-testid="eventRequires">Requires: Shop safety.</p>', '<p class="mh-modal__notice" data-testid="eventGrants">Grants: Router table, Table saw.</p>']);
+        $this->assertSeeInOrder($panel, ['data-testid="eventRequires">Requires: Shop safety.</p>', '<p class="mh-event-page__line" data-testid="eventGrants">Grants: Router table, Table saw.</p>']);
     }
 
     public function test_a_canceled_event_says_so_with_its_reason_and_draws_no_sides(): void
@@ -322,15 +320,15 @@ final class EventPageTest extends PortalTestCase
 
         $response->assertSee('<title>Members night · Sample organization</title>', false);
         $this->assertSeeInOrder($panel, [
-            'data-mh-modal-address', 'data-mh-modal-body', 'badge bg-secondary-lt">'.EventPanel::FOR_MEMBERS.'</span>',
-            '<h1 class="mh-modal__heading" id="eventPanelTitle">Members night</h1>',
-            'data-testid="eventFacts"', 'When', '6:30 pm to 9:00 pm',
-            'data-testid="eventPanelNotice">This is for members.</p>',
+            '<h1 class="page-title" id="eventPanelTitle">Members night</h1>', 'badge bg-secondary-lt">'.EventPanel::FOR_MEMBERS.'</span>',
             'data-testid="eventRegisterNonmember"', JoinSide::TITLE, JoinSide::LINE, 'Sample monthly plan', '$50.00 a month', 'Sample yearly plan', '$500.00 a year',
             'href="/join" data-testid="eventJoinButton">'.JoinSide::BUTTON.'</a>',
             'data-testid="eventRegisterRule"',
             'data-testid="eventRegisterMember"', 'I am a member', 'Email address', 'Password', 'Sign in', 'Send me a sign-in link', 'Forgot your password?',
+            'data-testid="eventFacts"', 'When', '6:30 pm to 9:00 pm',
+            'data-testid="eventPanelNotice">This is for members.</p>',
         ]);
+        $this->assertSame(1, substr_count(strip_tags($panel), EventPanel::FOR_MEMBERS), 'Who can come does not say "For members" again beside the mark.');
         $this->assertStringContainsString('name="returnTo" value="'.$this->path().'"', $panel, 'The sign-in comes back to this event.');
         foreach (['Location', 'Seats', NonmemberSide::TITLE, 'Sample approved plan', 'Sample desk plan', 'eventJoinReasons'] as $absent) {
             $this->assertStringNotContainsString($absent, $panel);
@@ -385,7 +383,7 @@ final class EventPageTest extends PortalTestCase
         self::assertPortalPage($response);
         $panel = self::part((string) $response->getContent(), 'eventPanel');
 
-        $this->assertSeeInOrder($panel, ['Members night', 'When', 'This is for members.', JoinSide::TITLE, 'Sample monthly plan', '$50.00 a month', JoinSide::BUTTON]);
+        $this->assertSeeInOrder($panel, ['Members night', JoinSide::TITLE, 'Sample monthly plan', '$50.00 a month', JoinSide::BUTTON, 'When', 'This is for members.']);
         $this->assertStringNotContainsString('<form', $panel);
         foreach (['I am a member', 'Password', 'mh-register__rule', 'eventRegisterNonmember'] as $absent) {
             $this->assertStringNotContainsString($absent, $panel, 'The left side alone: '.$absent);
@@ -451,59 +449,18 @@ final class EventPageTest extends PortalTestCase
         $response->assertDontSee('data-mh-modal-body', false);
     }
 
-    public function test_the_modal_is_given_the_same_page_and_the_home_entry_is_marked_on_it(): void
+    public function test_the_page_is_a_page_of_its_own_with_no_calendar_under_it_and_the_home_entry_marked(): void
     {
         $this->scriptEvent();
-
-        $plain = (string) $this->get($this->path())->assertOk()->getContent();
-        $modal = (string) $this->get($this->path(), ['MH-Modal' => '1'])->assertOk()->getContent();
-
-        $sameKeys = static fn (string $html): string => (string) preg_replace('#name="idempotencyKey" value="[0-9a-f]{32}"#', 'name="idempotencyKey" value=""', $html);
-        $this->assertSame($sameKeys(self::part($plain, 'eventPanel')), $sameKeys((string) preg_replace('#name="_token" value="[^"]+"#', 'name="_token" value="'.self::tokenOf($plain).'"', self::part($modal, 'eventPanel'))));
-        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost"\s+aria-current="page"\s*>\s*<span class="nav-link-title">Home</span>#', $plain);
-    }
-
-    public function test_opened_by_its_address_the_page_draws_the_calendar_under_the_panel_and_each_line_opens_its_event_in_the_modal(): void
-    {
-        $this->scriptEvent();
-        $other = A::id('otherEvent');
-        $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([C::category('category', 'Sample category')]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('otherEvent', 'Another sample class', CarbonImmutable::now('UTC')->startOfDay()->addDays(3)->setTime(18, 0))]));
 
         $html = self::assertPublicEventPage($this->get($this->path()));
 
-        $this->assertSeeInOrder($html, ['data-testid="eventPanel"', 'Sample class', 'Upcoming', 'Another sample class']);
-        $this->assertMatchesRegularExpression('#<a class="mh-event"[^>]*href="http://localhost/events/'.$other.'" data-mh-target="'.ShowEvent::CALENDAR_NONMEMBER.'" data-mh-modal>#', $html, 'A line of the calendar is one link to its event, marked to open in the modal and to redraw the calendar and the panel\'s side and facts when it closes.');
-        $this->assertCount(4, InPlace::parts($html, ShowEvent::CALENDAR_NONMEMBER), 'The page draws every part a line names.');
-        $this->assertStringContainsString('href="http://localhost/?', $html, 'The calendar\'s links lead to the home, whose calendar it is.');
-        $this->assertStringNotContainsString('href="http://localhost/events?', $html);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events'), 'The calendar is read once.');
-    }
-
-    public function test_for_a_person_signed_in_a_line_of_the_calendar_under_the_panel_names_the_members_side_and_the_facts(): void
-    {
-        $this->signInAsMember();
-        $this->scriptEvent();
-        $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([C::category('category', 'Sample category')]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('otherEvent', 'Another sample class', CarbonImmutable::now('UTC')->startOfDay()->addDays(3)->setTime(18, 0))]));
-
-        $html = (string) $this->get($this->path(), InPlace::read(ShowEvent::CALENDAR_YOURS))->assertOk()->getContent();
-
-        $this->assertMatchesRegularExpression('#href="http://localhost/events/'.A::id('otherEvent').'" data-mh-target="'.ShowEvent::CALENDAR_YOURS.'" data-mh-modal>#', $html);
-        $this->assertArrayHasKey(ShowEvent::MARK, InPlace::parts($html, ShowEvent::CALENDAR_YOURS), 'The mark "You are registered" is redrawn with them, drawn empty where the person is not registered.');
-        $this->assertCount(5, InPlace::parts($html, ShowEvent::CALENDAR_YOURS), 'Closing a modal opened from the calendar redraws the panel\'s side and facts with the calendar, so the panel never keeps a press already made.');
-    }
-
-    public function test_fetched_for_the_modal_the_page_reads_no_calendar(): void
-    {
-        $this->scriptEvent();
-
-        $modal = (string) $this->get($this->path(), ['MH-Modal' => '1'])->assertOk()->getContent();
-
-        $this->assertStringContainsString('data-testid="eventPanel"', $modal);
-        $this->assertStringNotContainsString('Upcoming', $modal);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events'));
+        $this->assertStringNotContainsString('data-mh-modal-body', $html, 'The page is never a modal\'s body.');
+        $this->assertStringNotContainsString('data-mh-modal-close', $html);
+        $this->assertStringNotContainsString('Upcoming', $html);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events'), 'No calendar is read.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventCategories'));
+        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost"\s+aria-current="page"\s*>\s*<span class="nav-link-title">Home</span>#', $html);
     }
 
     /**
@@ -686,19 +643,5 @@ final class EventPageTest extends PortalTestCase
         self::assertNotNull($element, 'The page draws '.$id.'.');
 
         return $document->saveHtml($element);
-    }
-
-    /**
-     * The forgery token a page's forms carry.
-     *
-     * @param  string  $html  The page.
-     */
-    private static function tokenOf(string $html): string
-    {
-        if (preg_match('#name="_token" value="([^"]+)"#', $html, $token) !== 1) {
-            self::fail('The page\'s forms carry the forgery token.');
-        }
-
-        return $token[1];
     }
 }

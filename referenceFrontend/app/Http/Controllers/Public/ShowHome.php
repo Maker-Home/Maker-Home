@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public;
 
-use App\ApiClient\ApiClient;
 use App\Http\Controllers\Public\Lists\JoinCard;
 use App\Http\Controllers\Public\Lists\JoinCards;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Announcements\HomeAnnouncements;
 use App\Services\Calendar\CalendarFeed;
-use App\Services\Checkout\ChallengePages;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Calendar\CalendarHeadline;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -28,9 +26,8 @@ use Illuminate\Http\Response;
  * a card that leads members in, and under it the card a visitor joins a mailing list from (MSG-3,
  * {@see JoinCards}), where a list is open to the public and its read was answered. Now that it shows
  * seats it may be kept for a minute at most. A person signed in here is sent on to the member's home,
- * which has the same calendar and what is theirs beside it. While public checkout asks a check of the
- * visitor, as the organization's answer says, the page reads it and its policy allows the check's host, since an event's panel the calendar opens in the
- * dialog draws it ({@see ChallengePages::allowFor()}).
+ * which has the same calendar and what is theirs beside it. Each line of the calendar leads to the
+ * event's own page, a page of its own.
  */
 final readonly class ShowHome
 {
@@ -44,7 +41,6 @@ final readonly class ShowHome
      * @param  UrlGenerator  $urls  The frontend's addresses.
      * @param  CalendarFeed  $calendar  The calendar.
      * @param  JoinCards  $lists  The card a visitor joins a mailing list from.
-     * @param  ApiClient  $api  How public checkout stands, for the check an event's panel draws in the dialog.
      * @param  HomeAnnouncements  $announcements  The Announcements card.
      */
     public function __construct(
@@ -54,7 +50,6 @@ final readonly class ShowHome
         private UrlGenerator $urls,
         private CalendarFeed $calendar,
         private JoinCards $lists,
-        private ApiClient $api,
         private HomeAnnouncements $announcements,
     ) {}
 
@@ -74,10 +69,6 @@ final readonly class ShowHome
         $this->announcements->ask();
         $this->lists->ask();
         $this->calendar->ask($request->query());
-        // The calendar opens an event's panel in the dialog, whose check this page draws where one is asked.
-        if (ChallengePages::asked($this->organization->organization())) {
-            ChallengePages::allowFor($request, $this->api->readCheckoutState());
-        }
         $name = $this->organization->name();
         $lists = $this->lists->lists();
 

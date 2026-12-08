@@ -6,9 +6,8 @@
     signed and one button. For a child it says it is signed as their parent or guardian. It is a plain
     form, so it works with script off. Where it is signed already ($signed) it says so and draws no form.
     A refusal of the form is drawn above the name, in the server's words, with the name typed put back.
-    The page is one element marked data-mh-modal-body, so that, opened from the event's panel over the
-    calendar, public/assets/modal.js shows it in the panel's window, and signing, or the way back, draws
-    the panel there again.
+    The page is one element marked data-mh-modal-body, so that, opened from the event's own page,
+    public/assets/modal.js shows it in the dialog over that page, and signing loads the event's page again.
 --}}
 @use('App\Http\Controllers\Public\Events\SignPurchaseAgreement')
 @use('App\Support\Admin\IdempotencyKeys')
