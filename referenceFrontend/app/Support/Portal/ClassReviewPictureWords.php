@@ -51,7 +51,7 @@ final class ClassReviewPictureWords
      */
     public static function grant(string $organization): string
     {
-        return 'Add pictures you took at the class. By adding one you let '.$organization.' show it on its website and in its publicity. You can remove it at any time.';
+        return 'Add pictures you took at the class. By adding one you grant '.$organization.' the right to use it for marketing and promotional purposes in any form. You can remove it at any time.';
     }
 
     /**

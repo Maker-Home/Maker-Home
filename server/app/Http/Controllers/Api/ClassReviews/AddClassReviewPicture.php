@@ -17,7 +17,7 @@ use App\Support\Refusal;
  * of the review's page, in the portal while the review is open, answered or not, and through the link its
  * notice carries until it is sent. A review takes five at most. Its type is read from its bytes, whatever it is
  * said to be, and its width and height from its own header; it is never decoded. Adding it lets the
- * organization show it on its website and in its publicity once an admin approves it.
+ * organization use it for marketing and promotional purposes in any form once an admin approves it.
  */
 final readonly class AddClassReviewPicture
 {
