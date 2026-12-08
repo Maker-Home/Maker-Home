@@ -200,7 +200,7 @@
         @if ($side->blockedWords() !== null)
             <p class="mh-register__after" data-testid="eventBlocked">{{ $side->blockedWords() }}</p>
         @endif
-    @elseif ($side->state === MemberSide::CERTIFICATION_MISSING)
+    @elseif ($side->state === MemberSide::REFUSED)
         <x-button variant="primary" testid="eventRegisterButton" class="w-100" type="button" disabled>Register</x-button>
         <p class="mh-register__after" data-testid="eventMissing">{{ $side->sentence() }}</p>
     @else

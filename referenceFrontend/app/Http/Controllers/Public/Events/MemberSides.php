@@ -533,9 +533,9 @@ final readonly class MemberSides
 
     /**
      * The state of a side that may not register: {@see MemberSide::BLOCKED} where what is missing is a
-     * block from registering, {@see MemberSide::CERTIFICATION_MISSING} where it is a certification the
-     * class's course requires, so Register is drawn disabled with the server's words (D312), and
-     * {@see MemberSide::MISSING} for anything else.
+     * block from registering, {@see MemberSide::REFUSED} where it is who the person is, a certification
+     * the class's course requires, their age or an event for members, so Register is drawn disabled with
+     * the server's words (D312), and {@see MemberSide::MISSING} for anything else.
      *
      * @param  ?CalendarMissing  $missing  What is missing, as the server answers it; null where it says nothing.
      */
@@ -543,7 +543,7 @@ final readonly class MemberSides
     {
         return match ($missing->code ?? null) {
             RefusalCode::RegistrationBlocked->value => MemberSide::BLOCKED,
-            RefusalCode::CertificationRequired->value => MemberSide::CERTIFICATION_MISSING,
+            RefusalCode::CertificationRequired->value, RefusalCode::AgeLineExcludes->value, RefusalCode::GuardianNeeded->value, RefusalCode::AudienceExcludes->value => MemberSide::REFUSED,
             default => MemberSide::MISSING,
         };
     }

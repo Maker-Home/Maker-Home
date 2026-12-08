@@ -151,6 +151,7 @@ Members are not asked to sign in during the mirror: they are told how in stage 4
 | 3.10 | Identity documents: confirm whether any copies exist today, and where. The member system keeps no image of an identity document, so no copy is brought in. | Membership, system admin | MEM-18; gap 28 |
 | 3.11 | Produce the monthly reports the board and the treasurer use from the mirror, and compare them with Wild Apricot's. Waits for the reports: phase 2 builds the money reports and phase 3 the rest (MIG-6). | Treasurer, board | MIG-6, REP-1; question 36; gap 37 |
 | 3.12 | Give each admin who works in the member system during the mirror their role, once they have a first sign-in. Each sets up a second factor before the admin's powers start. This is done before the first real import (step 3.3) and before any step here that a role other than the system admin carries out. | System admin | ADM-3, PRM-7, SEC-2, MIG-4, MIG-30, W-65; question 52 |
+| 3.13 | Name, in the Wild Apricot plugin's field map, the agreement here that each of the account's waiver and agreement fields stands for, under `signatures`, once the agreements are written here. The next run records each member whom the account holds as having signed as having signed it here, on the day they joined, of the version in force that day; a dry run counts them first. A person who signed here already is left as they are. | System admin | MIG-2, AGR-2, MIG-24 |
 
 ### Stage 4. Sign-in and billing
 

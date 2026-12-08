@@ -124,6 +124,7 @@ final class OnboardingWords
             AgreementSigningPlace::Registering => 'when they registered',
             AgreementSigningPlace::HandOver => 'on a shared screen',
             AgreementSigningPlace::Paper => 'on paper',
+            AgreementSigningPlace::Imported => 'brought in by the import',
             null => Words::of($place),
         };
     }

@@ -47,7 +47,7 @@ use Psr\Log\LoggerInterface;
  * source declares it reads (people, and the households they name; then memberships; then, for a whole
  * run, the groups people are in and the source's plans; then invoices and payments; then, for a whole run, events), a page at a time and outside any transaction, keeping one record for each source id. Only
  * then does it place them, through {@see PeopleImport}, {@see PlanImport} and {@see MembershipImport}, {@see ImportedLegacySubscriptions},
- * {@see ImportedCertifications}, {@see EventImport}, {@see MoneyImport} and, last, {@see ImportedTerms},
+ * {@see ImportedCertifications}, {@see ImportedSignatures}, {@see EventImport}, {@see MoneyImport} and, last, {@see ImportedTerms},
  * and end the run with its counts, what it could not place and its comparison; a run that wrote and made
  * plans or certifications then tells the Membership role ({@see ImportRecordsMadeNotices}). So the calls to
  * the source, which are paced and take minutes, hold no transaction and no lock on a record.
@@ -158,6 +158,7 @@ final readonly class ImportEngine
      * @param  ImportedChatAccounts  $chatAccounts  The chat transport of the source's chat accounts.
      * @param  ImportedLegacySubscriptions  $legacySubscriptions  Records the subscriptions the people's records name.
      * @param  ImportedCertifications  $certifications  Grants the certifications the people's groups stand for.
+     * @param  ImportedSignatures  $signatures  Records the signatures the people's records name.
      * @param  EventImport  $events  Places events.
      * @param  Households  $households  The household of a person refreshed, whose payer's records come too.
      * @param  ImportedDocuments  $documents  What was read in full before, from a source that gives outlines.
@@ -184,6 +185,7 @@ final readonly class ImportEngine
         private ImportedLegacySubscriptions $legacySubscriptions,
         private ImportedCertifications $certifications,
         private EventImport $events,
+        private ImportedSignatures $signatures,
         private Households $households,
         private ImportedDocuments $documents,
         private ReadPause $pause,
@@ -809,6 +811,7 @@ final readonly class ImportEngine
             // After the memberships, since a subscription pays for the membership in force that covers its person.
             $this->legacySubscriptions->placeAll($pluginId, $people, $tally);
             $this->certifications->placeAll($pluginId, $plugin->name(), $people, $groups, $tally, $wholeSource);
+            $this->signatures->placeAll($pluginId, $people, $memberships, $tally);
             $unread = $tally->whyGroupsUnread();
             if ($unread !== null) {
                 $tally->difference(ImportTally::GROUP_TYPE, '', $unread);

@@ -32,6 +32,7 @@
         'handOver' => 'Handed over',
         'registering' => 'Registering',
         'paper' => 'Paper',
+        'imported' => 'Imported',
         'checkInTablet' => ucfirst(OnboardingWords::CHECK_IN_TABLET),
         default => Words::of($where),
     };

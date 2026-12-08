@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 334 of 384. Partly built: 14. Not started: 36.
+In the whole section, built: 335 of 385. Partly built: 14. Not started: 36.
 
 ### Members and plans
 Built: 33 of 36.
@@ -58,11 +58,11 @@ Built: 33 of 36.
 | An admin assigns a membership: sponsored, without charge, or to be paid, which the person pays by invoice | Launch | Asked | MEM-11 | ✓ |
 | An admin ends a membership, paid or sponsored, at once or from a later last day, with a reason that only admins read. Ending moves no money: a refund is an act of its own | Launch | Useful | MEM-9, MEM-11 | ✓ |
 | Duplicate warning and merge | Launch | WA | MEM-14 | ✓ |
-| Age bands (under 16, 16 to 17, 18 and over) worked out from date of birth; an account is the same at any age | Launch | Asked | AGE-1 to AGE-3 | ✓ |
+| Age bands (under 16, 16 to 17, 18 and over) worked out from date of birth; on the site a person with no date of birth on record is an adult; an account is the same at any age | Launch | Asked | AGE-1 to AGE-3 | ✓ |
 | A guardian on record for a person under 18, who signs each agreement with them | Launch | Asked | AGE-8, AGR-8 | ✓ |
 | A child sees who their guardians are, with each one's name and contact details. A person under 18 on a family account sees who is on it, who pays and which plan it is, and nothing more of the account | Launch | Asked | PRM-15 | ✓ |
 | Age rules set on each tool, area and class: alone, with a guardian present, or not at all | Launch | Asked | AGE-4, PRM-13 | ✓ |
-| Age and guardian presence enforced at doors, tools and registration | Launch | Asked | AGE-5, AGE-6, AGE-10 | ✓ |
+| Age and guardian presence enforced at doors, tools and registration; a door or tool with an age line asks for a date of birth, and registration takes a person with none on record as an adult | Launch | Asked | AGE-5, AGE-6, AGE-10 | ✓ |
 | Rules change by themselves on a sixteenth and eighteenth birthday | Launch | Asked | AGE-7 | ✓ |
 | The voting roll for any date | Launch | Hand | MEM-17 | ✓ |
 | Running board elections | Future | WA | `design.md` section 22.1 | |
@@ -253,7 +253,7 @@ Built: 32 of 40.
 | First come, first served on a waiting list: when a person leaves a class that has one, everyone waiting is told at once and asked to sign up, and whoever signs up first has the seat, which is for those waiting alone for a set time, 30 minutes to start with, before anyone may take it. Each event says which way its list works, this one or the offer in turn, and the organization's default, a setting, is this one | Launch | Asked | EVT-31 | ✓ |
 | Cancellation deadline and refund policy per event. A person cancels their own registration until the event starts, and an admin at any time. Where the money cannot go back to the method that paid (cash, a check, a payment recorded by hand, or a company that refunds only whole charges), or its refund fails later, the person's own cancel still goes through and the money becomes credit on their Billing that they can spend at once | Launch | WA | EVT-7, PAY-32 | ✓ |
 | A canceled event cancels and refunds every registration in full. Every registration is canceled whatever becomes of its refund: money that cannot go back stays on the registration and waits on the treasurer's list until it is refunded. A moved event tells everyone registered and keeps their seats, and whoever cannot make the new time cancels for a full refund until it starts | Launch | Asked | EVT-8, EVT-7 | ✓ |
-| Requirements checked at registration, with the way forward | Launch | Asked | EVT-12 | ✓ |
+| Requirements checked at registration, with the way forward; where a certification, age or members-only setting stops a person, Register is drawn disabled with the reason | Launch | Asked | EVT-12 | ✓ |
 | Series and repeating events, and an event started from an earlier one, which is how every event is made today | Launch | WA | EVT-15 | ✓ |
 | An event recurs as on a standard calendar: daily, weekly on chosen days, monthly or yearly, ending on a date, after a count or never. The day, the times and how it repeats are one form. An admin cancels, reschedules or changes this event, this and following events, or all events | Launch | Asked | EVT-15 | ✓ |
 | Drop-in events with no registration | Launch | WA | EVT-28 | ✓ |
@@ -504,12 +504,13 @@ Built: 16 of 16.
 | An integration key does whatever its permissions allow, money included, never more than its maker holds when it is made, with an end date or none, keeps what it was given when its maker leaves, and stands for proving again who it is; it is closed only to making a token or a key. Where an act records who did it, it records the key. A key given the permission registers people for an event, and the registration shows the key as who registered it | Launch | Asked | API-22, PRM-12, PRM-14, EVT-3 | ✓ |
 
 ### Leaving Wild Apricot
-Built: 20 of 29.
+Built: 21 of 30.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | A repeatable import with a comparison against Wild Apricot, Wild Apricot's refunds brought marked as its word | Launch | Asked | MIG-2, MIG-3 | ✓ |
 | The import matches a person by their email address, and the name and the date of birth need not agree | Launch | Asked | MIG-3 | ✓ |
+| A member Wild Apricot holds as having signed the waiver or the member agreement comes across having signed it here, on the day they joined, of the version in force that day. Which agreement each Wild Apricot field stands for is a setting, and a person who signed here already is left as they are | Launch | Asked | MIG-2, AGR-2 | ✓ |
 | The import brings the fields the hackerspace keeps on each Wild Apricot contact for its other systems: access card numbers, the Slack account id, and a legacy subscriber's PayPal address and subscription id. A new card number there replaces the card the import brought before, and a card an admin assigned or changed by hand is never touched | Launch | Asked | MIG-2 | ✓ |
 | The copy of Wild Apricot's data grows with the phases: people, households, plans and memberships after the first, and each other type of record once its phase has built it | Launch | Asked | MIG-6 | ✓ |
 | The mirror keeps itself current: every few minutes an incremental run brings what changed at Wild Apricot since the last run, and every few days a full run reads everything again and compares, each paced to Wild Apricot's limit on requests a minute. Both intervals are settings, and the schedule runs for every import source that is on | Launch | Asked | MIG-6, MIG-3, MIG-29 | ✓ |

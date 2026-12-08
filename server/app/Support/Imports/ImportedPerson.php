@@ -40,6 +40,9 @@ final readonly class ImportedPerson
      *                                                        second of the same number as the first is left out.
      * @param  list<string>  $unreadableAccessCards  The import's fields that gave a value that is not a card
      *                                               number's shape, so gave no card.
+     * @param  array<string, ?string>  $signatures  This system's id of each agreement the source holds their
+     *                                              signature of, with the day it says it was signed, not yet
+     *                                              checked, or null where it gives none.
      */
     public function __construct(
         public string $outsideId,
@@ -57,6 +60,7 @@ final readonly class ImportedPerson
         public array $groups = [],
         public array $accessCards = [],
         public array $unreadableAccessCards = [],
+        public array $signatures = [],
     ) {}
 
     /**
@@ -100,6 +104,7 @@ final readonly class ImportedPerson
             ImportFields::text($fields, ImportFields::SUBSCRIPTION_PAYER_EMAIL),
             self::groupsOf($fields),
             ...self::accessCardsOf($fields),
+            signatures: self::signaturesOf($fields),
         );
     }
 
@@ -136,6 +141,27 @@ final readonly class ImportedPerson
         }
 
         return ['accessCards' => $cards, 'unreadableAccessCards' => $unreadable];
+    }
+
+    /**
+     * The agreements a record says the source holds the person's signature of, each once, from
+     * `signatures.0` to the first gap, at most {@see ImportFields::MOST_ITEMS}, with the day given for the
+     * first of each.
+     *
+     * @param  array<string, string|int|float|bool|null>  $fields  The record's fields.
+     * @return array<string, ?string>
+     */
+    private static function signaturesOf(array $fields): array
+    {
+        $signatures = [];
+        for ($index = 0; $index < ImportFields::MOST_ITEMS && array_key_exists(ImportFields::signatureField($index), $fields); $index++) {
+            $agreement = ImportFields::text($fields, ImportFields::signatureField($index));
+            if ($agreement !== null && ! array_key_exists($agreement, $signatures)) {
+                $signatures[$agreement] = ImportFields::text($fields, ImportFields::signatureDayField($index));
+            }
+        }
+
+        return $signatures;
     }
 
     /**

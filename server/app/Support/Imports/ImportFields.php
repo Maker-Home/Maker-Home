@@ -25,7 +25,9 @@ use App\Support\AccessCards\AccessCardNumber;
  * person is in there, each under `groups.<n>` from 0 with no gap, with the first day they were in it under
  * `groups.<n>.since` (`Y-m-d`) where the source gives one, and the numbers of the first and the second
  * access card the person carries, which are secrets: read only as an {@see AccessCardNumber}, never
- * logged, listed or shown. A record that gives the group's field empty puts the person in no household; one that
+ * logged, listed or shown, and each agreement the source holds the person's signature of, by this
+ * system's id for the agreement, each under `signatures.<n>` from 0 with no gap, with the day the source
+ * says it was signed under `signatures.<n>.signedOn` (`Y-m-d`) where it gives one. A record that gives the group's field empty puts the person in no household; one that
  * does not carry the field says nothing of a household, and the person stays where they are. A record of
  * memberships: the source's
  * id for the person who holds it and for its plan, both required, the first day of its paid span and its
@@ -113,6 +115,9 @@ final readonly class ImportFields
 
     /** The number of the second access card a person carries: a secret, as {@see ACCESS_CARD} is. */
     public const string SECOND_ACCESS_CARD = 'secondAccessCard';
+
+    /** The agreements the source holds a person's signature of, each under {@see signatureField()}, with its day under {@see signatureDayField()} (MIG-2). */
+    public const string SIGNATURES = 'signatures';
 
     public const string PERSON_REFERENCE = 'personRef';
 
@@ -302,8 +307,8 @@ final readonly class ImportFields
     /** The most lines, taxes on a line, or invoices a payment pays, that a record is read for. */
     public const int MOST_ITEMS = 200;
 
-    /** Every name a record of people may carry: its groups each under {@see groupField()}. */
-    public const array PEOPLE = [self::NAME, self::EMAIL, self::PHONE, self::DATE_OF_BIRTH, self::HOUSEHOLD_REFERENCE, self::HOUSEHOLD_PAYER, self::HOUSEHOLD_SINCE, self::CHAT_ACCOUNT, self::SUBSCRIPTION_REFERENCE, self::SUBSCRIPTION_PAYER_EMAIL, self::GROUPS, self::ACCESS_CARD, self::SECOND_ACCESS_CARD];
+    /** Every name a record of people may carry: its groups each under {@see groupField()}, its signatures each under {@see signatureField()}. */
+    public const array PEOPLE = [self::NAME, self::EMAIL, self::PHONE, self::DATE_OF_BIRTH, self::HOUSEHOLD_REFERENCE, self::HOUSEHOLD_PAYER, self::HOUSEHOLD_SINCE, self::CHAT_ACCOUNT, self::SUBSCRIPTION_REFERENCE, self::SUBSCRIPTION_PAYER_EMAIL, self::GROUPS, self::ACCESS_CARD, self::SECOND_ACCESS_CARD, self::SIGNATURES];
 
     /** The fields of a record of people that hold an access card's number, the first then the second. */
     public const array ACCESS_CARDS = [self::ACCESS_CARD, self::SECOND_ACCESS_CARD];
@@ -422,6 +427,28 @@ final readonly class ImportFields
     public static function groupSinceField(int $index): string
     {
         return self::GROUPS.".{$index}.since";
+    }
+
+    /**
+     * The name of the field that holds this system's id of an agreement the source holds a person's
+     * signature of: `signatures.<n>`.
+     *
+     * @param  int  $index  Its place among them, from 0.
+     */
+    public static function signatureField(int $index): string
+    {
+        return self::SIGNATURES.".{$index}";
+    }
+
+    /**
+     * The name of the field that holds the day the source says that agreement was signed, `Y-m-d`:
+     * `signatures.<n>.signedOn`.
+     *
+     * @param  int  $index  Its place among them, from 0.
+     */
+    public static function signatureDayField(int $index): string
+    {
+        return self::SIGNATURES.".{$index}.signedOn";
     }
 
     /**

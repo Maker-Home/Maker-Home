@@ -571,7 +571,7 @@ final class WalkInTest extends PortalTestCase
         $this->assertNotNull(session(WalkInCodes::SESSION)[$this->eventId] ?? null, 'A refusal of something else keeps the code.');
     }
 
-    public function test_what_the_server_says_is_missing_stands_in_place_of_the_button(): void
+    public function test_an_age_line_the_code_does_not_lift_draws_register_disabled_with_the_servers_words_under_it(): void
     {
         $this->signInAsMember();
         $this->keepCode();
@@ -580,8 +580,8 @@ final class WalkInTest extends PortalTestCase
 
         $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
 
-        $this->assertStringContainsString('A parent or guardian registers you for this class.', $side);
-        $this->assertStringNotContainsString('<button', $side);
+        $this->assertInOrder($side, ['<button type="button" class="btn btn-primary w-100" disabled="" data-testid="eventRegisterButton">Register</button>', 'data-testid="eventMissing"', 'A parent or guardian registers you for this class.']);
+        $this->assertStringNotContainsString('<form', $side);
     }
 
     public function test_a_block_the_code_does_not_lift_draws_register_disabled_with_the_servers_words_under_it(): void

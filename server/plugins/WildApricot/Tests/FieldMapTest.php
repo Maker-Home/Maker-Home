@@ -131,6 +131,36 @@ final class FieldMapTest extends TestCase
     }
 
     /**
+     * Each agreement the map names by its id here is given for a contact whose field says they signed it: a
+     * yes, a text that equals the word that makes it yes, or a day, given as the day signed; a no, an empty
+     * field or another text gives none. An entry it cannot read, or one that reads an admin's note, is
+     * refused.
+     */
+    public function test_the_agreements_a_contact_signed_are_given_by_the_ids_the_map_names(): void
+    {
+        $map = FieldMap::read('{"people": {"name": "DisplayName", "signatures": {"waiver-id": "Sample waiver", "agreement-id": {"from": "Sample agreement", "equals": "Signed"}, "dated-id": "Sample signed on"}}}');
+        $this->assertInstanceOf(FieldMap::class, $map);
+        $contact = static fn (bool|string|null $waiver, ?string $agreement, ?string $day): array => ['DisplayName' => 'Sample, Wren', 'FieldValues' => [
+            ['FieldName' => 'Sample waiver', 'SystemCode' => 'custom-50000001', 'Value' => $waiver],
+            ['FieldName' => 'Sample agreement', 'SystemCode' => 'custom-50000002', 'Value' => $agreement],
+            ['FieldName' => 'Sample signed on', 'SystemCode' => 'custom-50000003', 'Value' => $day],
+        ]];
+
+        $this->assertSame([
+            ImportFields::signatureField(0) => 'waiver-id',
+            ImportFields::signatureField(1) => 'agreement-id',
+            ImportFields::signatureField(2) => 'dated-id',
+            ImportFields::signatureDayField(2) => '2019-04-02',
+        ], array_intersect_key($map->person($contact(true, 'Signed', '2019-04-02T00:00:00-04:00')), array_flip([ImportFields::signatureField(0), ImportFields::signatureField(1), ImportFields::signatureField(2), ImportFields::signatureDayField(2)])));
+        $none = $map->person($contact(false, 'Not yet', ''));
+        $this->assertArrayNotHasKey(ImportFields::signatureField(0), $none, 'A no, another text and an empty field say nothing was signed.');
+        $this->assertSame([ImportFields::signatureField(0) => 'agreement-id'], array_intersect_key($map->person($contact(null, 'Signed', null)), array_flip([ImportFields::signatureField(0), ImportFields::signatureField(1)])), 'The agreements signed are numbered from 0 with no gap.');
+        $this->assertSame('The field map\'s people says where signatures come from as an object of each agreement\'s id here to the field that says a contact signed it.', FieldMap::read('{"people": {"name": "N", "signatures": ["Sample waiver"]}}'));
+        $this->assertSame("The field map's people says where the signature of waiver-id comes from in a way it cannot read: one field, taken as it is or with equals.", FieldMap::read('{"people": {"name": "N", "signatures": {"waiver-id": {"from": "Sample waiver", "values": {"Yes": "good"}}}}}'));
+        $this->assertSame("The field map's people reads Notes for the signature of waiver-id, which is an admin's own note at the account and is never shown to the person it is about, so it is never read.", FieldMap::read('{"people": {"name": "N", "signatures": {"waiver-id": "Notes"}}}'));
+    }
+
+    /**
      * A card's entry that reads more than one place, or makes anything of its value, is refused, and so is
      * any other entry of any section that reads the place a card's number is in: the words name the entry,
      * never a value.

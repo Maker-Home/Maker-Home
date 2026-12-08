@@ -26,7 +26,8 @@ use App\Support\Imports\ImportFields;
  *         "subscriptionPayerEmail": "<the field that holds the payer's email address there>",
  *         "groups": "Group participation",
  *         "accessCard": "<the field that holds the first card's number>",
- *         "secondAccessCard": "<the field that holds the second card's number>"
+ *         "secondAccessCard": "<the field that holds the second card's number>",
+ *         "signatures": {"<the agreement's id here>": "<the field that says the contact signed it>"}
  *       },
  *       "memberships": {
  *         "planRef": "MembershipLevel.Id",
@@ -87,6 +88,11 @@ use App\Support\Imports\ImportFields;
  * `accessCard` and `secondAccessCard` name the fields that hold the numbers of the first and the second
  * access card a contact carries (ACC-6), which are the contact's secret: each is read from one place alone,
  * as it is, and no other entry may read that place, so the number goes nowhere but to the card.
+ * `signatures` names, for each agreement here by its id, the one field that says the contact signed it:
+ * a yes or no field that is yes, a text that `equals` makes yes, or a field that holds a day, which is
+ * given as the day it was signed. Each is given, in the map's order, as `signatures.<n>` with the
+ * agreement's id, and its day as `signatures.<n>.signedOn`; a field that is no, empty or any other text
+ * gives none. Which agreement a field stands for is the organization's to say, and is never in the code.
  *
  * The account gives a membership record for every contact that carries a level, and says whether it is
  * switched on: the source counts a membership as held only while it is (`inForce`). A contact whose
@@ -183,6 +189,7 @@ final readonly class FieldMap
      * @param  array<string, FieldSource>  $invoiceLines  Where each field of a line comes from in each of the invoice's lines.
      * @param  array<string, FieldSource>  $payments  Where each field of a payment comes from in the payment; empty when the map reads none.
      * @param  ?FieldSource  $groups  Where the list of the member groups a contact is in comes from; null when the map reads none.
+     * @param  array<string, FieldSource>  $signatures  Where it is said that a contact signed each agreement here, by the agreement's id; empty when the map reads none.
      */
     public function __construct(
         public array $people,
@@ -191,6 +198,7 @@ final readonly class FieldMap
         public array $invoiceLines = [],
         public array $payments = [],
         public ?FieldSource $groups = null,
+        public array $signatures = [],
     ) {}
 
     /**
@@ -211,6 +219,13 @@ final readonly class FieldMap
         }
         if (! is_array($data) || array_diff(array_keys($data), ['people', 'memberships', 'invoices', 'invoiceLines', 'payments']) !== []) {
             return 'The field map is an object of people and, where each is read, memberships, invoices with invoiceLines, and payments.';
+        }
+        $signatures = is_array($data['people'] ?? null) ? self::signaturesOf($data['people'][ImportFields::SIGNATURES] ?? null) : [];
+        if (is_string($signatures)) {
+            return $signatures;
+        }
+        if (is_array($data['people'] ?? null)) {
+            unset($data['people'][ImportFields::SIGNATURES]);
         }
         $people = self::section($data['people'] ?? null, ImportFields::PEOPLE, 'people');
         $memberships = array_key_exists('memberships', $data)
@@ -263,12 +278,12 @@ final readonly class FieldMap
                 return "The field map's payments reads where a card's digits are written for {$name}: nothing of that text but the four digits is taken.";
             }
         }
-        $accessCards = self::accessCardsRead($people, ['people' => [...$people, ...($groups === null ? [] : [ImportFields::GROUPS => $groups])], 'memberships' => $memberships, 'invoices' => $invoices, 'invoiceLines' => $invoiceLines, 'payments' => $payments]);
+        $accessCards = self::accessCardsRead($people, ['people' => [...$people, ...($groups === null ? [] : [ImportFields::GROUPS => $groups]), ...self::signatureEntries($signatures)], 'memberships' => $memberships, 'invoices' => $invoices, 'invoiceLines' => $invoiceLines, 'payments' => $payments]);
         if ($accessCards !== null) {
             return $accessCards;
         }
 
-        return new self($people, $memberships, $invoices, $invoiceLines, $payments, $groups);
+        return new self($people, $memberships, $invoices, $invoiceLines, $payments, $groups, $signatures);
     }
 
     /**
@@ -284,6 +299,18 @@ final readonly class FieldMap
             // A membership switched off is paid for by nobody: its bundle is given as empty, so the person is in no household.
             unset($fields[ImportFields::HOUSEHOLD_PAYER], $fields[ImportFields::HOUSEHOLD_SINCE]);
             $fields[ImportFields::HOUSEHOLD_REFERENCE] = null;
+        }
+        $signed = 0;
+        foreach ($this->signatures as $agreementId => $source) {
+            $value = $source->carriedBy($contact) ? $source->valueIn($contact) : null;
+            $day = is_string($value) && preg_match('/^(\d{4}-\d{2}-\d{2})/', $value, $found) === 1 ? $found[1] : null;
+            if (($value === true || $day !== null) && $signed < ImportFields::MOST_ITEMS) {
+                $fields[ImportFields::signatureField($signed)] = (string) $agreementId;
+                if ($day !== null) {
+                    $fields[ImportFields::signatureDayField($signed)] = $day;
+                }
+                $signed++;
+            }
         }
         $index = 0;
         foreach ($this->groups?->listIn($contact) ?? [] as $group) {
@@ -459,7 +486,7 @@ final readonly class FieldMap
     public function unknownNames(array $fieldNames): array
     {
         $unknown = [];
-        foreach ([...array_values($this->people), ...array_values($this->memberships), ...($this->groups === null ? [] : [$this->groups])] as $source) {
+        foreach ([...array_values($this->people), ...array_values($this->memberships), ...($this->groups === null ? [] : [$this->groups]), ...array_values($this->signatures)] as $source) {
             foreach ($source->paths as $path) {
                 $first = explode('.', $path)[0];
                 if (! in_array($first, self::PROPERTIES, true) && ! in_array($path, $fieldNames, true)) {
@@ -481,7 +508,7 @@ final readonly class FieldMap
     public function adminNotesRead(array $fieldNames): array
     {
         $read = [];
-        foreach ([...array_values($this->people), ...array_values($this->memberships), ...($this->groups === null ? [] : [$this->groups])] as $source) {
+        foreach ([...array_values($this->people), ...array_values($this->memberships), ...($this->groups === null ? [] : [$this->groups]), ...array_values($this->signatures)] as $source) {
             foreach ($source->paths as $path) {
                 if (in_array($fieldNames[$path] ?? $path, self::ADMIN_NOTES['people'], true)) {
                     $read[] = $path;
@@ -534,7 +561,7 @@ final readonly class FieldMap
     public function accessCardFieldsReadElsewhere(array $fieldNames): array
     {
         $field = static fn (string $path): string => $fieldNames[$path] ?? $path;
-        $sections = ['people' => [...$this->people, ...($this->groups === null ? [] : [ImportFields::GROUPS => $this->groups])], 'memberships' => $this->memberships, 'invoices' => $this->invoices, 'invoiceLines' => $this->invoiceLines, 'payments' => $this->payments];
+        $sections = ['people' => [...$this->people, ...($this->groups === null ? [] : [ImportFields::GROUPS => $this->groups]), ...self::signatureEntries($this->signatures)], 'memberships' => $this->memberships, 'invoices' => $this->invoices, 'invoiceLines' => $this->invoiceLines, 'payments' => $this->payments];
         $found = [];
         foreach (ImportFields::ACCESS_CARDS as $cardField) {
             $card = $this->people[$cardField] ?? null;
@@ -552,6 +579,58 @@ final readonly class FieldMap
         }
 
         return array_values(array_unique($found));
+    }
+
+    /**
+     * Where the map says a contact signed each agreement here, or what is wrong with it: an object of the
+     * agreement's id here to one field, taken as it is or made a yes or no by `equals`. No entry reads
+     * into the contact's own list of fields, nor an admin's own note.
+     *
+     * @param  string|int|float|bool|array<array-key, mixed>|null  $value  The entry as decoded; null where the map has none.
+     * @return array<string, FieldSource>|string By the agreement's id.
+     */
+    private static function signaturesOf(mixed $value): array|string
+    {
+        if ($value === null) {
+            return [];
+        }
+        if (! is_array($value) || $value === [] || array_is_list($value)) {
+            return 'The field map\'s people says where signatures come from as an object of each agreement\'s id here to the field that says a contact signed it.';
+        }
+        $sources = [];
+        foreach ($value as $agreementId => $entry) {
+            $agreementId = (string) $agreementId;
+            $source = FieldSource::read($entry);
+            if (trim($agreementId) === '' || strlen($agreementId) > 64 || $source === null || count($source->paths) !== 1 || $source->values !== null || $source->matches !== null) {
+                return "The field map's people says where the signature of {$agreementId} comes from in a way it cannot read: one field, taken as it is or with equals.";
+            }
+            $path = $source->paths[0];
+            if ($path === self::RAW_FIELDS || str_starts_with($path, self::RAW_FIELDS.'.')) {
+                return "The field map's people reads the signature of {$agreementId} from inside ".self::RAW_FIELDS.', the contact\'s own list of fields: a field is named by its name or its system code, and no other way.';
+            }
+            if (in_array($path, self::ADMIN_NOTES['people'], true)) {
+                return "The field map's people reads {$path} for the signature of {$agreementId}, which is an admin's own note at the account and is never shown to the person it is about, so it is never read.";
+            }
+            $sources[$agreementId] = $source;
+        }
+
+        return $sources;
+    }
+
+    /**
+     * The entries of signatures, each named as the checks of every section name one.
+     *
+     * @param  array<string, FieldSource>  $signatures  By the agreement's id.
+     * @return array<string, FieldSource>
+     */
+    private static function signatureEntries(array $signatures): array
+    {
+        $entries = [];
+        foreach ($signatures as $agreementId => $source) {
+            $entries[ImportFields::SIGNATURES.' '.$agreementId] = $source;
+        }
+
+        return $entries;
     }
 
     /**

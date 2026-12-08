@@ -418,7 +418,8 @@ final readonly class AgreementSignatures implements Agreements
     /**
      * Record a signature, inside the caller's transaction: now, or at the moment it was signed where it
      * carries one, held to the version current at that moment. One signed on paper is held to no version:
-     * an admin records it against the version on the paper, whichever that is (AGR-7).
+     * an admin records it against the version on the paper, whichever that is (AGR-7). Nor is one an import
+     * brings, which names the version its source's day was in force on (MIG-2).
      *
      * @param  SignatureToRecord  $signature  What is signed, for whom and by whom.
      * @return AgreementSignature|Refusal A refusal: `unknownReference` naming `documentId` for a document
@@ -446,8 +447,8 @@ final readonly class AgreementSignatures implements Agreements
             return new Refusal(RefusalCode::UnknownReference, 'There is no agreement with that id.', 'The document is no longer one that must be signed, or it is retired.', ['documentId' => 'No agreement has this id.']);
         }
         $current = match (true) {
-            // The paper is the evidence of what was signed, so one on paper is held to no version (AGR-7).
-            $signature->place === AgreementSigningPlace::Paper => $signature->version,
+            // The paper, or the source an import read, is the evidence of what was signed, so either is held to no version (AGR-7, MIG-2).
+            $signature->place === AgreementSigningPlace::Paper, $signature->place === AgreementSigningPlace::Imported => $signature->version,
             $signature->signedAt === null => $this->book->currentVersions([$agreement])[$agreement->id],
             default => $this->currentAt($signature->version, $signature->signedAt),
         };

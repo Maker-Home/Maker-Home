@@ -8,6 +8,7 @@ use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\NoShows\RegistrationBlocks;
 use App\Contracts\People\AddressOnFile;
 use App\Contracts\People\Guardianships;
+use App\Contracts\People\Minors;
 use App\Contracts\People\PersonAges;
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\RefusalCode;
@@ -52,7 +53,9 @@ use App\Support\Registrations\TypedAttendee;
  * The checks of registering for an event (docs/design.md EVT-3, EVT-6, EVT-12, AGE-6, AGR-4; proposal N5
  * of the plan), in their order, each refusing in plain words with what is missing and how to get it: that
  * people register for the event here and registration is open; the audience, for an event for members;
- * the age line of each person's band on the day of the first meeting, a person who comes with a guardian
+ * the age line of each person's band on the day of the first meeting, a person with no date of birth on
+ * record taken as in the oldest band unless an age saved in its place, or the band a plan added them as, says they are under
+ * 18, a person who comes with a guardian
  * coming with one registered in the same call; the certifications a class's course requires before
  * registering, each person judged by their own holdings and registrations, a certification on its way
  * counting as held (CERT-5), and at a class of a refresher course the certifications it refreshes, each
@@ -115,6 +118,7 @@ final readonly class RegistrationChecks
      * @param  AskedAgreements  $askedOfPeople  Which of what an event asks is asked of each person.
      * @param  Suspensions  $suspensions  Who of the people asked of is suspended now, and until when.
      * @param  MembershipStandings  $standings  Where each of the people asked of stands now, read for them all at once.
+     * @param  Minors  $minors  Whether a person with no date of birth is under 18 by an age saved in its place.
      */
     public function __construct(
         private EventBook $events,
@@ -137,6 +141,7 @@ final readonly class RegistrationChecks
         private AskedAgreements $askedOfPeople,
         private Suspensions $suspensions,
         private MembershipStandings $standings,
+        private Minors $minors,
     ) {}
 
     /**
@@ -175,7 +180,7 @@ final readonly class RegistrationChecks
         }
         $lines = $this->rulesIn($reads, $event)->whoCanCome->ageLines;
         foreach ($people as $place => $person) {
-            $refusal = $this->ageLine($lines, $lines->lineFor($this->bandStart($person, $meetings) ?? -1), $person, $registrar, $people, $place, $meetings, $reads);
+            $refusal = $this->ageLine($lines, $this->bandStart($person, $meetings, $reads), $person, $registrar, $people, $place, $meetings, $reads);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -284,8 +289,9 @@ final readonly class RegistrationChecks
         $lines = $this->events->rulesOf($event)->whoCanCome->ageLines;
         foreach ($attendees as $attendee) {
             $typed = $attendee->asTyped();
-            $line = $lines->lineFor($this->bandStart($typed, $meetings) ?? -1);
-            $refusal = $this->ageRefusal($lines, $line, $typed, $attendee->isBuyer, ! $attendee->isBuyer && $buyerAttends, [$attendee->field => self::why($line)], $meetings);
+            $from = $this->bandStart($typed, $meetings);
+            $line = $lines->lineFor($from ?? -1);
+            $refusal = $this->ageRefusal($lines, $line, $from !== null, $typed, $attendee->isBuyer, ! $attendee->isBuyer && $buyerAttends, [$attendee->field => self::why($line)], $meetings);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -689,7 +695,8 @@ final readonly class RegistrationChecks
     /**
      * Read ahead, for some people at once, what the checks would otherwise read person by person when
      * each is asked alone with the same reads (EVT-12, `yours.others`): the block that holds for each, the
-     * events each holds a registration for, and each one's guardians on record; at an event for members,
+     * events each holds a registration for, each one's guardians on record, and what is on record of the
+     * age of each who has no date of birth; at an event for members,
      * whether each is a member now, by the standing the set of members reads; and at a class, what its
      * course requires that each neither holds nor has on its way, and what each holds that it refreshes; so
      * asking the checks of each costs the same statements however many people there are.
@@ -706,6 +713,7 @@ final readonly class RegistrationChecks
         $holding = $this->blocks->holdingOf($keys, $this->days->now());
         $held = $this->registrations->liveEventKeysOfEach($keys, $reads->eventKeys());
         $guardians = $this->guardians->guardiansOfEach($people);
+        $reads->ages += $this->minors->agesOnRecord(array_values(array_filter($people, static fn (Person $person): bool => $person->date_of_birth === null)));
         $this->readSuspended($people, $reads);
         foreach ($keys as $key) {
             $reads->blocks[$key] = $holding[$key] ?? null;
@@ -921,10 +929,10 @@ final readonly class RegistrationChecks
 
     /**
      * Whether a person's age line lets them come: alone, with a guardian registered in the same call, or
-     * not at all; a person whose age is not known is refused where the event asks an age.
+     * not at all; a person whose band is not known is refused where the event asks an age.
      *
      * @param  AgeLines  $lines  The event's age lines.
-     * @param  AgeLine  $line  The line of the person's band on the day of the first meeting, or the line of an unknown age.
+     * @param  ?int  $from  The age the person's band starts at on the day of the first meeting ({@see bandStart()}); null for a band not known.
      * @param  Person  $person  The person.
      * @param  ?Person  $registrar  Who registers them; null for an integration key.
      * @param  list<Person>  $people  Everyone registered together.
@@ -932,8 +940,9 @@ final readonly class RegistrationChecks
      * @param  list<EventMeeting>  $meetings  The event's meetings, the first first.
      * @param  RegistrationCheckReads  $reads  The reads of the call, which keep each person's guardians once read.
      */
-    private function ageLine(AgeLines $lines, AgeLine $line, Person $person, ?Person $registrar, array $people, int $place, array $meetings, RegistrationCheckReads $reads): ?Refusal
+    private function ageLine(AgeLines $lines, ?int $from, Person $person, ?Person $registrar, array $people, int $place, array $meetings, RegistrationCheckReads $reads): ?Refusal
     {
+        $line = $lines->lineFor($from ?? -1);
         $guardianComes = false;
         if ($line === AgeLine::WithGuardian) {
             $together = array_map(static fn (Person $other): int => $other->id, $people);
@@ -945,32 +954,32 @@ final readonly class RegistrationChecks
             }
         }
 
-        return $this->ageRefusal($lines, $line, $person, $person->id === $registrar?->id, $guardianComes, self::field($place, self::why($line)), $meetings);
+        return $this->ageRefusal($lines, $line, $from !== null, $person, $person->id === $registrar?->id, $guardianComes, self::field($place, self::why($line)), $meetings);
     }
 
     /**
-     * The refusal of a person's age line, where it refuses: an age not known where the event asks one; a
-     * line that does not let them come; a line that asks a guardian, where none comes with them.
+     * The refusal of a person's age line, where it refuses: a band not known where the event asks an age;
+     * a line that does not let them come; a line that asks a guardian, where none comes with them.
      *
      * @param  AgeLines  $lines  The event's age lines.
      * @param  AgeLine  $line  The line of the person's band on the day of the first meeting, or the line of an unknown age.
+     * @param  bool  $known  Whether the person's band is known ({@see bandStart()}).
      * @param  Person  $person  The person, on record or as typed.
      * @param  bool  $self  Whether the person is the one who registers.
      * @param  bool  $guardianComes  Whether a guardian of theirs is registered in the same call.
      * @param  array<string, string>  $field  The field the refusal names.
      * @param  list<EventMeeting>  $meetings  The event's meetings, the first first.
      */
-    private function ageRefusal(AgeLines $lines, AgeLine $line, Person $person, bool $self, bool $guardianComes, array $field, array $meetings): ?Refusal
+    private function ageRefusal(AgeLines $lines, AgeLine $line, bool $known, Person $person, bool $self, bool $guardianComes, array $field, array $meetings): ?Refusal
     {
-        $start = $meetings[0]->starts_at->toDateTimeImmutable();
-        if ($this->ages->ageOn($person, $start) === null) {
+        if (! $known) {
             if ($this->everyBandAlone($lines)) {
                 return null;
             }
 
             return new Refusal(RefusalCode::AgeLineExcludes, $self
                 ? 'This event depends on age, and your date of birth is not on record. Add it to your profile, then register.'
-                : "This event depends on age, and the date of birth of {$person->display_name} is not on record. Add it to their profile, then register them.", 'The person has no date of birth, and the event has a line that is not alone.', array_map(static fn (string $why): string => 'No date of birth on record.', $field));
+                : "This event depends on age, and the date of birth of {$person->display_name} is not on record. Add it to their profile, then register them.", 'The person has no date of birth, an age saved in its place, or the band a plan added them as, says they are under 18, and the event has a line that is not alone.', array_map(static fn (string $why): string => 'No date of birth on record.', $field));
         }
         if ($line === AgeLine::NotAtAll) {
             return new Refusal(RefusalCode::AgeLineExcludes, $self
@@ -1232,14 +1241,26 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * The age a person's band starts at on the day of the first meeting; null for an age not known.
+     * The age a person's band starts at on the day of the first meeting (AGE-1, AGE-6): the band of their
+     * date of birth; with none on record, the oldest band, as an adult, unless an age saved in its place,
+     * or the band a plan added them as, says they are under 18 (AGR-8), whose band is then not known, so null.
      *
-     * @param  Person  $person  The person.
+     * @param  Person  $person  The person, on record or as typed.
      * @param  list<EventMeeting>  $meetings  The event's meetings, the first first; at least one.
+     * @param  ?RegistrationCheckReads  $reads  The reads of the call, which keep what is on record of each person's age once read; null for a person as typed.
      */
-    private function bandStart(Person $person, array $meetings): ?int
+    private function bandStart(Person $person, array $meetings, ?RegistrationCheckReads $reads = null): ?int
     {
-        return $this->ages->bandOn($person, $meetings[0]->starts_at->toDateTimeImmutable())?->from;
+        $start = $meetings[0]->starts_at->toDateTimeImmutable();
+        if ($person->date_of_birth !== null) {
+            return $this->ages->bandOn($person, $start)?->from;
+        }
+        if ($person->exists && $this->minors->isUnder18On($reads === null ? $this->minors->ageOnRecord($person) : ($reads->ages[$person->id] ??= $this->minors->ageOnRecord($person)), $start)) {
+            return null;
+        }
+        $bands = $this->ages->bands();
+
+        return $bands[count($bands) - 1]->from;
     }
 
     /**

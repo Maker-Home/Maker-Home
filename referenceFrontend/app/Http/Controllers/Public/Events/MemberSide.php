@@ -36,6 +36,8 @@ use App\Support\Portal\NoShowAppealWords;
  * - {@see BLOCKED}: the server says a block from registering for missed classes holds for them
  *   (`registrationBlocked`, EVT-21): "Register" drawn disabled, and the server's words under it, unless
  *   the refusal of the last press already says them at the top of the side.
+ * - {@see REFUSED}: the server refuses them for who they are: a certification the course requires, their
+ *   age, or an event for members. "Register" drawn disabled, and the server's words under it (D312).
  * - {@see REGISTERED}: they are registered: so, when and where, and "Cancel my registration" behind a box
  *   that says what is given back, nothing given back included. Where the server says they may cancel no
  *   more (`yours.registration.mayCancel`), one sentence says it is too late in place of the button. The
@@ -68,8 +70,12 @@ final readonly class MemberSide
     /** The server says a block from registering for missed classes holds for the person. */
     public const string BLOCKED = 'blocked';
 
-    /** The server says the class's course requires a certification the person neither holds nor has on its way (CERT-5, EVT-12). */
-    public const string CERTIFICATION_MISSING = 'certificationMissing';
+    /**
+     * The server refuses the person for who they are, so Register is drawn disabled with its words (D312):
+     * a certification the class's course requires that they neither hold nor have on its way (CERT-5,
+     * EVT-12), their age on the day (AGE-6), or an event for members (EVT-3).
+     */
+    public const string REFUSED = 'refused';
 
     /** The person is registered, and it is confirmed. */
     public const string REGISTERED = 'registered';
@@ -394,7 +400,7 @@ final readonly class MemberSide
     public function sentence(): ?string
     {
         return match ($this->state) {
-            self::MISSING, self::CERTIFICATION_MISSING => $this->missing,
+            self::MISSING, self::REFUSED => $this->missing,
             self::PAYING => self::PAYING_WORDS,
             self::UNKNOWN => self::UNKNOWN_WORDS,
             self::WAITING => ChargeOutcome::WAITING,

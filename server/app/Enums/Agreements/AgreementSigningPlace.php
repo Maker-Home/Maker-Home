@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Agreements;
 
 /**
- * Where a signature was given (docs/design.md AGR-2, AGR-5, AGR-7).
+ * Where a signature was given (docs/design.md AGR-2, AGR-5, AGR-7, MIG-2).
  */
 enum AgreementSigningPlace: string
 {
@@ -32,4 +32,10 @@ enum AgreementSigningPlace: string
 
     /** At onboarding, on the person's own phone, through a signature request made for them by an admin who brings them on (MEM-22). */
     case Onboarding = 'onboarding';
+
+    /**
+     * Brought by an import from the signature its source holds (MIG-2): the source is the way it was
+     * signed, and no person's act here, so no admin, key or tablet is named.
+     */
+    case Imported = 'imported';
 }

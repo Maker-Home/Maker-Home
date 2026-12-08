@@ -12,6 +12,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\Registrations\RegistrationFactsReader;
 use App\Support\Events\EventRuleSet;
+use App\Support\People\AgeOnRecord;
 
 /**
  * What the checks of registering read about some events and some people, each fact read the first time a
@@ -58,6 +59,9 @@ final class RegistrationCheckReads
 
     /** @var array<int, list<Person>> The guardians on record of each person asked of, by their row key; none for a person who has none or is not under 18. */
     public array $guardians = [];
+
+    /** @var array<int, AgeOnRecord> What is on record of the age of each person asked of who has no date of birth, by their row key. */
+    public array $ages = [];
 
     /** @var array<int, array<int, EventWaitlistEntry>> The place not ended each person asked of holds at each event, by their row key, then by the event's. */
     public array $standing = [];

@@ -449,9 +449,31 @@ final class MemberRegisterTest extends PortalTestCase
         return [
             'full' => ['eventFull', 'This event is full.'],
             'closed' => ['registrationClosed', 'Registration for this event has closed.'],
-            'age' => ['ageLineExcludes', 'This event is for ages 16 and up.'],
-            'guardian' => ['guardianNeeded', 'At your age this event is attended with a guardian. Your guardian registers you together with themselves.'],
         ];
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function refused(): array
+    {
+        return [
+            'age' => ['ageLineExcludes', 'This event is not open to people of your age on the day it starts.'],
+            'guardian' => ['guardianNeeded', 'At your age this event is attended with a guardian. Your guardian registers you together with themselves.'],
+            'members only' => ['audienceExcludes', 'This event is for members in good standing, and you are not one now. A membership in good standing opens it.'],
+        ];
+    }
+
+    #[DataProvider('refused')]
+    public function test_an_age_or_members_only_refusal_draws_register_disabled_with_the_servers_words_under_it(string $code, string $words): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['yours' => self::yours(false, $code, $words)]);
+
+        $side = $this->side();
+
+        $this->assertInOrder($side, ['<button type="button" class="btn btn-primary w-100" disabled="" data-testid="eventRegisterButton">Register</button>', '<p class="mh-register__after" data-testid="eventMissing">'.e($words).'</p>']);
+        $this->assertStringNotContainsString('<form', $side);
     }
 
     #[DataProvider('missing')]
