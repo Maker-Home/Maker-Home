@@ -13,8 +13,8 @@ use App\Support\Api\RecordTag;
  *
  * The answer writer leaves a marked field out of the record's version tag ({@see RecordTag}) and nowhere
  * else: it is written as any other field, and the contract describes it as any other. So a record's tag
- * moves when what was saved moves, and not when the clock or another record does. No save sets or undoes
- * such a field.
+ * moves when what was saved moves, and not when the clock or another record does. No save a caller makes
+ * sets or undoes such a field; a stamp the system writes on its own, a last use or a pass issued, may.
  */
 #[\Attribute(\Attribute::TARGET_PROPERTY)]
 final readonly class Derived {}
