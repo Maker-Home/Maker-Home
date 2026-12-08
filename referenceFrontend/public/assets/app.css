@@ -1391,6 +1391,13 @@ details[open] > .btn.mh-account__toggle {
     margin: 0;
 }
 
+/* Two cards side by side, each half the width, from the kit's medium breakpoint (<x-grid two>). */
+@media (min-width: 48rem) {
+    .mh-grid--two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 /* A page's cards and grids stand one under another with the grid's gap between them, in a form that holds
    several cards too, and in a part of the page a press redraws (public/assets/parts.js), and where such a
    part stands after a card or before one. */
@@ -3489,16 +3496,19 @@ dialog.mh-confirm .modal-content {
 }
 
 /*
- * ---------- A page about one event or course as one box, and the modal that shows it ----------
+ * ---------- A course's page as one box, and the modal that shows it ----------
  *
  * <x-event-panel> writes the box (`.mh-event-panel`, the element marked data-mh-modal-body): a round
  * close link, the top (`.mh-modal__event`: the marks, the title, the text, the facts, a notice, the jump
- * to the member's side), the sides and the closing line. Opened by its own address it is the box at the
- * top of the page. assets/modal.js moves the same nodes into the dialog's frame, so the rules below are
- * written for both places: the box itself, and the frame that holds a panel's top. The dialog takes its
- * width from what it holds, by these rules and no script: 58rem with two sides, 34rem with one or none.
- * It scrolls as one, and below 36rem, a phone, it fills the screen. The panel is a container, so the jump
- * to the member's side is hidden once the two sides stand side by side.
+ * to the member's side), the sides and the closing line. It is the member's page of a course, which the
+ * page of classes opens in the dialog, and the kit's approved sketches of a panel with one side and with
+ * two, which the components page opens there. An event's own page is no panel: its registration stands in
+ * a card beside its facts (`.mh-event-page`). Opened by its own address the box stands at the top of the
+ * page. assets/modal.js moves the same nodes into the dialog's frame, so the rules below are written for
+ * both places: the box itself, and the frame that holds a panel's top. The dialog takes its width from
+ * what it holds, by these rules and no script: 58rem with two sides, 34rem with one or none. It scrolls as
+ * one, and below 36rem, a phone, it fills the screen. The panel is a container, so the jump to the
+ * member's side is hidden once the two sides stand side by side.
  */
 .mh-event-panel {
     position: relative;
@@ -3577,12 +3587,6 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     flex-wrap: wrap;
     gap: 0.35rem;
     padding-right: 2.5rem;
-}
-
-/* The mark "You are registered" is a part of the page (public/assets/parts.js), drawn as its contents so
-   the marks' gaps are the same as without it. */
-.mh-modal__marks > [data-mh-part] {
-    display: contents;
 }
 
 .mh-modal__heading {

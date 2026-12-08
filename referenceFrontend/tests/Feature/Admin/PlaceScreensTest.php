@@ -139,6 +139,8 @@ final class PlaceScreensTest extends AdminScreenTestCase
             ['etag' => '"r1c1fcee11929c9928e3f0cfd69804305"', 'person' => A::personSummary('sam', 'Sam Steward'), 'roles' => [A::roleSummary('steward', 'Shop steward')], 'certifications' => [], 'limitedTo' => [['type' => 'area', 'recordId' => A::id('main')]]],
         ]));
 
+        $this->answerNoStewardRoles();
+
         $page = $this->get('/admin/areas/'.$id);
 
         self::assertAdminPage($page);
@@ -147,6 +149,90 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $page->assertDontSee('Bench')->assertDontSee('Planer');
         $page->assertDontSee('data-testid="returnToService"', false)->assertSee('data-testid="takeOutOfService"', false);
         $this->assertSame($id, $this->api->callsTo('GET', '/api/v1/tools')[0]['query']['areaId']);
+    }
+
+    public function test_an_areas_stewards_are_the_roles_held_limited_to_it_each_with_remove_and_what_the_role_lets_them_do_there(): void
+    {
+        $this->signInHolding(['access.area.view', 'system.role.view', 'system.globalAdmin', 'members.personList.view']);
+        $id = A::id('wood');
+        $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['hardware' => []] + self::area('wood', 'Wood shop'));
+        $this->api->answer('GET', '/api/v1/areas', 200, A::list([self::area('wood', 'Wood shop')]));
+        $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/permissions/access.area.edit/holders', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([
+            ['limit' => ['type' => 'area', 'recordId' => $id]] + A::givenRole('holding', 'sam', 'Sam Steward', 'steward', 'Shop steward'),
+            ['limit' => ['type' => 'area', 'recordId' => A::id('metal')]] + A::givenRole('elsewhere', 'max', 'Max Metal', 'steward', 'Shop steward'),
+            A::givenRole('everywhere', 'ada', 'Ada Admin', 'admin', 'System admin'),
+        ]));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('steward', 'Shop steward', ['access.area.edit', 'access.tool.edit', 'members.person.view']), A::role('treasurer', 'Treasurer', ['money.invoice.view'])]));
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+
+        $card = InPlace::part((string) $this->get('/admin/areas/'.$id)->assertOk()->getContent(), ShowPlace::STEWARDS);
+
+        $this->assertStringContainsString('Sam Steward', $card);
+        $this->assertStringNotContainsString('Max Metal', $card, 'A holding limited to another area is not this one\'s.');
+        $this->assertStringNotContainsString('Ada Admin', $card, 'A holding with no limit is no steward of the area.');
+        $this->assertStringContainsString('action="http://localhost/admin/areas/'.$id.'/stewards/'.A::id('sam').'/'.A::id('holding').'"', $card);
+        $this->assertStringContainsString('href="http://localhost/admin/areas/'.$id.'/stewards/new" data-mh-modal="" data-mh-target="placeStewards"', $card);
+        $this->assertMatchesRegularExpression('#What Shop steward lets a steward do here and in every area inside it: Access [0-9]+ of [0-9]+\.#', $card, 'The role is worded as the Roles page words it, over what a holding limited to an area carries.');
+        $this->assertStringNotContainsString('Members', $card, 'What the role holds that an area cannot limit is not said.');
+    }
+
+    public function test_add_steward_and_remove_are_drawn_disabled_for_a_person_who_may_see_the_roles_but_not_give_them(): void
+    {
+        $this->signInHolding(['access.area.view', 'system.role.view']);
+        $id = A::id('wood');
+        $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['hardware' => []] + self::area('wood', 'Wood shop'));
+        $this->api->answer('GET', '/api/v1/areas', 200, A::list([self::area('wood', 'Wood shop')]));
+        $this->api->answer('GET', '/api/v1/permissions/access.area.edit/holders', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([['limit' => ['type' => 'area', 'recordId' => $id]] + A::givenRole('holding', 'sam', 'Sam Steward', 'steward', 'Shop steward')]));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('steward', 'Shop steward', ['access.area.edit'])]));
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+
+        $page = $this->get('/admin/areas/'.$id)->assertOk();
+
+        self::assertDrawnDisabled($page, 'addSteward');
+        self::assertDrawnDisabled($page, 'removeSteward');
+    }
+
+    public function test_the_form_add_steward_offers_the_roles_an_area_can_limit_and_with_script_off_finds_people_each_with_add(): void
+    {
+        $this->signInHolding(['access.area.view', 'system.role.view', 'system.globalAdmin', 'members.personList.view']);
+        $id = A::id('wood');
+        $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['hardware' => []] + self::area('wood', 'Wood shop'));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('steward', 'Shop steward', ['access.area.edit']), A::role('treasurer', 'Treasurer', ['money.invoice.view'])]));
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('sam', 'Sam Steward')]));
+
+        $html = (string) $this->get('/admin/areas/'.$id.'/stewards/new?search=Sam&roleId='.A::id('steward'))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<option value="'.A::id('steward').'" selected(="selected")?>Shop steward: Access [0-9]+ of [0-9]+</option>#', $html);
+        $this->assertStringNotContainsString('Treasurer', $html, 'A role that holds nothing an area can limit is not offered.');
+        $this->assertStringContainsString('limited to Wood shop and every area inside it', $html);
+        $this->assertMatchesRegularExpression('#name="pickedPersonId" value="'.A::id('sam').'"#', $html);
+        $this->assertSame('Sam', $this->api->callsTo('GET', '/api/v1/people')[0]['query']['search'] ?? null);
+    }
+
+    public function test_add_steward_gives_the_role_chosen_limited_to_the_area_and_redraws_the_card(): void
+    {
+        $this->signInHolding(['access.area.view', 'system.role.view', 'system.globalAdmin', 'members.personList.view']);
+        $id = A::id('wood');
+        $this->api->answer('POST', '/api/v1/people/'.A::id('sam').'/givenRoles', 201, ['limit' => ['type' => 'area', 'recordId' => $id]] + A::givenRole('holding', 'sam', 'Sam Steward', 'steward', 'Shop steward'));
+
+        $this->call('POST', '/admin/areas/'.$id.'/stewards', ['personId' => A::id('sam'), 'roleId' => A::id('steward')], [], [], InPlace::pressed(ShowPlace::STEWARDS, 'http://localhost/admin/areas/'.$id))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/areas/'.$id);
+
+        $this->assertSame(['roleId' => A::id('steward'), 'limit' => ['type' => 'area', 'recordId' => $id]], $this->api->callsTo('POST', '/api/v1/people/'.A::id('sam').'/givenRoles')[0]['body']);
+    }
+
+    /**
+     * Answer an area's page's reads of the holdings of roles, the roles and the catalogue, with no steward.
+     */
+    private function answerNoStewardRoles(): void
+    {
+        $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
     }
 
     public function test_a_tools_page_shows_its_hardware_and_offers_add_hardware_here(): void
@@ -202,12 +288,16 @@ final class PlaceScreensTest extends AdminScreenTestCase
             $this->api->fallback('GET', '/api/v1/areas/'.A::id('wood'), 200, ['hardware' => []] + self::area('wood', 'Wood shop', parent: 'main'));
             $this->api->fallback('GET', '/api/v1/permissions/access.area.edit/holders', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/toolSessions', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([['limit' => ['type' => 'area', 'recordId' => A::id('wood')]] + A::givenRole('holding', 'sam', 'Sam Steward', 'steward', 'Shop steward')]));
+            $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('steward', 'Shop steward', ['access.area.edit', 'access.tool.edit'])]));
+            $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         };
 
         $this->assertControlsDisabledNotLeftOut('/admin/tools', [PermissionKey::AccessToolView], $script);
         $this->assertControlsDisabledNotLeftOut('/admin/areas', [PermissionKey::AccessAreaView], $script);
         $this->assertControlsDisabledNotLeftOut('/admin/tools/'.A::id('laser'), [PermissionKey::AccessToolView], $script, ['discard', 'discardItem']);
-        $this->assertControlsDisabledNotLeftOut('/admin/areas/'.A::id('wood'), [PermissionKey::AccessAreaView], $script, ['discard', 'discardItem']);
+        // The stewards are holdings of roles, a record a person who may not see the roles is not drawn (SEC-10).
+        $this->assertControlsDisabledNotLeftOut('/admin/areas/'.A::id('wood'), [PermissionKey::AccessAreaView], $script, ['discard', 'discardItem', 'addSteward', 'removeSteward']);
     }
 
     public function test_adding_a_tool_sends_its_name_and_area_and_editing_sends_none_for_none(): void

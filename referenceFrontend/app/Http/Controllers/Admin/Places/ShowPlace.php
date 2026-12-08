@@ -10,6 +10,7 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Certifications\RequirementRows;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\AreaStewardRoles;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Places;
 use App\Services\Api\RefusalsForPeople;
@@ -51,7 +52,9 @@ use Psr\Clock\ClockInterface;
  * Save, no More and every field disabled. After the form stand the cards of other records: the
  * certifications it requires, with Add and Remove; an area's areas inside and its tools, each a link to its
  * page; the hardware located there, each a link to its page, with Add hardware here; a tool's sessions; and
- * an area's stewards, where the person may see who holds roles. An area's Delete is drawn disabled, saying
+ * an area's stewards, where the person may see who holds roles: the holdings of roles limited to the area,
+ * each with Remove, Add steward, and what each role held there lets a steward do, in the Roles page's words
+ * ({@see AreaStewardRoles}); where none is held here, who looks after it from above. An area's Delete is drawn disabled, saying
  * what the person lacks, where moving what is inside asks a permission they do not hold (ACC-29, PRM-7).
  *
  * A new one's page has the head with Back alone to the list, Create, no More and no Discard, and its Details
@@ -79,6 +82,9 @@ final readonly class ShowPlace
      */
     public const string REQUIRES = self::HEAD.' placeRequires';
 
+    /** The Stewards card, which its Add and Remove redraw. */
+    public const string STEWARDS = 'placeStewards';
+
     /** How many agreements are offered: the largest page the API gives. */
     private const int AGREEMENTS_READ = 200;
 
@@ -95,6 +101,7 @@ final readonly class ShowPlace
      * @param  ToolSessions  $sessions  A tool's Sessions card.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
      * @param  Factory  $views  Blade.
+     * @param  AreaStewardRoles  $stewardRoles  An area's stewards as holdings of roles limited to it.
      */
     public function __construct(
         private ApiPool $pool,
@@ -109,6 +116,7 @@ final readonly class ShowPlace
         private ToolSessions $sessions,
         private UrlGenerator $urls,
         private Factory $views,
+        private AreaStewardRoles $stewardRoles,
     ) {}
 
     /**
@@ -143,6 +151,9 @@ final readonly class ShowPlace
         $askedAreas = ! $area && ! $this->access->mayCall('listAreas') ? null : Places::askAreas($this->pool);
         $askedSessions = $area ? null : $this->sessions->ask($place->id, $request);
         $askedStewards = $area && $this->access->mayCall('listPermissionHolders') ? $this->places->askStewards() : null;
+        if ($area) {
+            $this->stewardRoles->ask();
+        }
         $askedAgreements = $area && $fieldsOpen && $place->areaRequirements !== null ? $this->pool->listDocuments(signing: true, limit: self::AGREEMENTS_READ) : null;
         $areas = $askedAreas === null ? null : $this->places->allFrom(HardwareLocationType::Area, $askedAreas->answer());
         if ($areas instanceof Refusal) {
@@ -151,7 +162,12 @@ final readonly class ShowPlace
         $tree = $areas === null ? null : AreaTree::of($areas);
         $tools = [];
         $stewards = null;
+        $stewardRoles = null;
         if ($area) {
+            $stewardRoles = $this->stewardRoles->of($place->id);
+            if ($stewardRoles instanceof Refusal) {
+                return $this->pages->refusedPage($stewardRoles, 'listGivenRoles', $place->name);
+            }
             $tools = $this->access->mayCall('listTools') ? $this->places->toolsIn($place->id) : [];
             if ($tools instanceof Refusal) {
                 return $this->pages->refusedPage($tools, 'listTools', $place->name);
@@ -209,6 +225,7 @@ final readonly class ShowPlace
             'retireWords' => $area && $this->access->mayCall('retireArea') ? PlaceWords::retireLacking(array_filter($areaTools, static fn (PlaceShown $tool): bool => ! $tool->retired) !== [], ($place->hardware ?? []) !== [], $this->access->mayCall('changeTool'), $this->access->mayCall('setHardwareLocation')) : null,
             'tree' => $tree,
             'stewards' => $stewards?->of($place, $tree ?? AreaTree::of([])),
+            'stewardRoles' => $stewardRoles,
             'now' => $this->clock->now(),
             'sessions' => $sessions,
         ])->render());

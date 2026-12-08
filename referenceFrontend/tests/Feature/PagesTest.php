@@ -34,11 +34,11 @@ use Tests\TestCase;
  */
 final class PagesTest extends TestCase
 {
-    /** The routes whose form always signs this browser out: the sign-out, and signing out everywhere on either face. */
-    private const array SIGNS_OUT_EVERY_TIME = ['signOut', 'admin.sessions.endAll', 'portal.security.endAll'];
+    /** The routes whose form always signs this browser out: the sign-out, and signing out everywhere. */
+    private const array SIGNS_OUT_EVERY_TIME = ['signOut', 'portal.security.endAll'];
 
     /** The routes that end one session, which signs this browser out where the session is its own, so its row's form is marked. */
-    private const array SIGNS_OUT_ITS_OWN = ['admin.sessions.end', 'portal.security.end'];
+    private const array SIGNS_OUT_ITS_OWN = ['portal.security.end'];
 
     /**
      * Every page a browser can open now, and whether it needs a person signed in.
@@ -162,7 +162,7 @@ final class PagesTest extends TestCase
             }
         }
 
-        foreach (['components/account-menu.blade.php signOut', 'admin/sessions/index.blade.php admin.sessions.endAll', 'admin/sessions/index.blade.php admin.sessions.end', 'portal/security/show.blade.php portal.security.endAll', 'portal/security/show.blade.php portal.security.end'] as $expected) {
+        foreach (['components/account-menu.blade.php signOut', 'portal/security/show.blade.php portal.security.endAll', 'portal/security/show.blade.php portal.security.end'] as $expected) {
             $this->assertContains($expected, $found, 'The walk finds '.$expected.'.');
         }
         $this->assertSame([], $unmarked, 'Every form that signs this browser out is marked data-mh-sign-out (a box by `sign-out`).');

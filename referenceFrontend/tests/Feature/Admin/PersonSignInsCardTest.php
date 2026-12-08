@@ -244,7 +244,7 @@ final class PersonSignInsCardTest extends AdminTestCase
 
         $card = InPlace::part((string) $this->get('/admin/people/'.self::ME)->assertOk()->getContent(), ShowPerson::SIGN_INS);
 
-        $this->assertStringContainsString('These are your own sign-ins and tokens. <a href="http://localhost/admin/sessions" data-testid="yourSignIns">Your sign-ins</a>', $card);
+        $this->assertStringContainsString('These are your own sign-ins and tokens. <a href="http://localhost/portal/security" data-testid="yourSignIns">Where you are signed in</a>', $card);
         $this->assertStringNotContainsString('endAllSignIns', $card);
         $this->assertStringNotContainsString('Revoke', $card);
         $this->assertStringNotContainsString('>End<', $card);

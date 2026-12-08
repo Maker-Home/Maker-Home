@@ -694,7 +694,7 @@ An area is marked and returned in the same way. The mark, the refusal and what t
 **Needs:** ACC-19, ACC-12, SLK-5, SLK-8, QUE-3.
 
 ### W-32 Putting a new reader into service
-**Who:** the shop steward of the area the tool or area is inside, or a system admin. An area at the top, such as the building with its front door, and what is in no area are a system admin's. A system admin makes each area at the top on the Areas page, and gives a shop steward a role limited to their area (W-65).
+**Who:** the shop steward of the area the tool or area is inside, or a system admin. An area at the top, such as the building with its front door, and what is in no area are a system admin's. A system admin makes each area at the top on the Areas page, and gives a shop steward a role limited to their area, with Add steward on the area's page or from the person's roles (W-65).
 1. Before the first hardware, a system admin sets the building's network: the list of network ranges the hackerspace counts as its own. The list starts empty, and while it is empty Set up is drawn disabled, with "Set the building network first".
 2. The steward or the system admin sets up the tool or area on the Tools page or the Areas page, a door to the shop included: its name, the shop it belongs to, the certifications attached to it and, for an area, which of them it marks as required (CERT-2). An area also lists what a person must have to be there, agreements signed and the ID check, which every area and tool inside it then asks too, and which are saved with a reauthentication (ACC-30). A tool also names the area it stands in. Which credentials are read there is the reader's own matter, and no area is marked as an outside door (`design.md` ACC-4, EVT-34).
 3. On the Hardware page they press Add hardware, or Add hardware here on the tool's or the area's own page, and give, with a reauthentication (W-108), the reader's type, its name and its location.
@@ -1592,14 +1592,14 @@ Getting a copy off the premises is left to how that folder is set up (OPS-34). W
 ### W-65 Giving a person a role
 1. A system admin opens the person and adds a role. The system admin role carries the global admin permission, and only its holder gives, changes or ends a role. They can give any role.
 2. The screen shows what the role allows: a card for each area, with a row for each of the API's groups and its ticks (ADM-3).
-3. They limit it to one shop, course or mailing list if that is all it is for, and give it an end if it is temporary. Later, the holding's Change changes the limit or the end in place (PRM-5, PRM-6).
+3. They limit it to one shop, course or mailing list if that is all it is for, and give it an end if it is temporary. Later, the holding's Change changes the limit or the end in place (PRM-5, PRM-6). A steward is also given from the area's page: Add steward finds the person and gives the role chosen limited to that area, and Remove on a steward's row ends that holding (ACC-29).
 4. They reauthenticate (W-108). The role is given at once and recorded. When the role is system admin, the board is told afterwards.
 5. The person sets up a second factor before the admin's powers start: a code from an authenticator app, or a passkey or security key, whichever they choose (W-109).
 
 When a role ends or its holder is suspended, an integration key they made keeps what it was given, and the report of who may do what lists it. A system admin who holds those permissions replaces the key to take it over (PRM-12). The person's own personal tokens hold only what the person may still do.
 
 **Goes wrong:** someone without the global admin permission tries to give, change or end a role (refused); the admin tries to change their own roles (refused); the role is to be limited to a type of record that none of its permissions can be limited to (refused); a role held with a limit is taken for the role itself (it never counts as the role held: it gives only the permissions that can be limited to that type of record, on the records under its limit, and it makes nobody a system admin).
-**Needs:** PRM-3 to PRM-7, PRM-12, ADM-3, SEC-2, SEC-3, SEC-11, SEC-59.
+**Needs:** PRM-3 to PRM-7, PRM-12, ACC-29, ADM-3, SEC-2, SEC-3, SEC-11, SEC-59.
 
 ### W-88 Changing what a role or an age band may do
 **Who:** a system admin. **Starts when:** the board changes who is permitted what.

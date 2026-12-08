@@ -10,7 +10,7 @@
     withdraw violations (withdrawViolation). A withdrawn or expired row is greyed. Its pager keeps the page's
     other cursors (ShowPerson::KEPT) and redraws every paged card (ShowPerson::PAGED).
 
-    Under it, side by side where there is room (<x-grid>): the card Tally (the part #personViolationTally), from
+    Under it, side by side from the medium breakpoint (<x-grid two>): the card Tally (the part #personViolationTally), from
     the person's read ($person->violations): the points now, the suspension and ending thresholds ($suspendAt,
     $endAt, "Not shown" where the settings could not be read), how many count, and a badge where a threshold is
     reached; Review in its head opens the form of a review of the newest counting violation, for the board,
@@ -77,7 +77,7 @@
                            :next="$violations->nextCursor !== null ? route(ShowPerson::ROUTE, ['personId' => $person->id, ...ShowPerson::kept(request(), [PersonViolationsReader::CURSOR => $violations->nextCursor])]) : null" label="Pages of the violations" />
         @endif
     </x-card>
-    <x-grid class="mt-3">
+    <x-grid class="mt-3" two>
         <x-card title="Tally" id="personViolationTallyTitle" part="personViolationTally" testid="violationTally" :level="3">
             @if ($tally !== null && $tally->counting > 0)
                 <x-slot:actions>

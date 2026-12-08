@@ -42,7 +42,7 @@
         </div>
         @if ($ownRecord)
             <div class="card-body">
-                <p class="mb-0" data-testid="ownSignIns">These are your own sign-ins and tokens. <a href="{{ route('admin.sessions.index') }}" data-testid="yourSignIns">Your sign-ins</a></p>
+                <p class="mb-0" data-testid="ownSignIns">These are your own sign-ins and tokens. <a href="{{ route('portal.security') }}" data-testid="yourSignIns">Where you are signed in</a></p>
             </div>
         @elseif ($signIns !== null)
             @if ($faults->refusalFor(PersonSignIns::FORM) !== null)

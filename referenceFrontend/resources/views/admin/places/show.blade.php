@@ -47,7 +47,8 @@
     each name a link to its page; Hardware, each piece located there with its status,
     its name a link to its page, where the API gave the person the hardware, and Add hardware here, which leads
     to a page that shows the new hardware's set-up once; for a tool, Sessions (admin.places.sessionsCard, from
-    $sessions); for an area, Stewards, where $stewards is given. $now is the moment each piece's last seen is
+    $sessions); for an area, Stewards (admin.places.stewardsCard), where $stewards is given, with $stewardRoles, the
+    holdings of roles limited to the area, Add steward and Remove. $now is the moment each piece's last seen is
     counted from. Every address of the page that comes back to it keeps the list it was opened from ($kept).
 
     A new one's page has the head with Back alone to the list, Create where Save stands, and no More and no
@@ -475,8 +476,8 @@
                     @include('admin.places.sessionsCard', ['place' => $place, 'sessions' => $sessions, 'kept' => $kept])
                 </x-record-section>
             @elseif ($stewards !== null)
-                <x-record-section id="placeStewardsSection" title="Stewards" card testid="sectionStewards">
-                    <div data-testid="placeStewards">@include('admin.places.stewards', ['stewards' => $stewards])</div>
+                <x-record-section id="placeStewardsSection" title="Stewards" testid="sectionStewards">
+                    @include('admin.places.stewardsCard', ['place' => $place, 'stewards' => $stewards, 'stewardRoles' => $stewardRoles, 'kept' => $kept])
                 </x-record-section>
             @endif
         @endunless

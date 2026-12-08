@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Referrals;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -18,7 +19,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/referrals`: every referral (docs/design.md REF-1 to REF-4, ADM-1, `listReferrals`), the newest
+ * `GET /admin/referrals`: the referral program and every referral (docs/design.md REF-1 to REF-4, ADM-1,
+ * `listReferrals`). Above the list stands the card Referral program, the settings that run it read together with
+ * the bar's reads ({@see ReferralProgram}): whether referrals are offered and the reward a referral gives, with
+ * Edit, which opens its form in a modal ({@see ShowReferralProgram}). The referrals are the newest
  * first, a page of the API's list at a time: the member who referred, the person who joined, each leading
  * to their page, the day joined, the status, why it earned no reward, the day it qualifies while it is
  * pending, and the reward it gave. It is drawn from what the list declares ({@see ReferralsList}): its address
@@ -32,6 +36,9 @@ final readonly class ListReferrals
     /** The page's title. */
     public const string TITLE = 'Referrals';
 
+    /** The card Referral program, a part of the page that its form's Save redraws. */
+    public const string PROGRAM = 'referralProgram';
+
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ReferralsList  $referrals  The list's calls to the API.
@@ -39,6 +46,8 @@ final readonly class ListReferrals
      * @param  ListBars  $bars  The list's bar.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
+     * @param  ReferralProgram  $program  The settings of the referral program.
+     * @param  OrganizationTime  $organization  The organization's currency, which the credit is in.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -47,6 +56,8 @@ final readonly class ListReferrals
         private ListBars $bars,
         private AdminAnswers $pages,
         private Factory $views,
+        private ReferralProgram $program,
+        private OrganizationTime $organization,
     ) {}
 
     /**
@@ -67,6 +78,7 @@ final readonly class ListReferrals
         }
         // What the bar reads goes in the first round; the list itself once the address stands.
         $this->bars->ask($list, $query);
+        $this->program->ask();
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
             return new RedirectResponse($this->bars->address($list, $query, null), 303);
@@ -82,6 +94,8 @@ final readonly class ListReferrals
             'bar' => $bar,
             'filtered' => $filters !== [],
             'kept' => $filters,
+            'program' => $this->program->settings(),
+            'currency' => $this->organization->currency(),
         ])->render());
     }
 }

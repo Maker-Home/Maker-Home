@@ -26,9 +26,9 @@ import { frontendAddress, serverVisits, startsWith } from './frontendSignInPages
 const MAKE_A_TOKEN = 'Make a personal token';
 
 /**
- * Ask for a personal token on the admin screens' sessions page, which asks a reauthentication each time.
+ * Ask for a personal token on the portal's Security page, which asks a reauthentication each time.
  *
- * @param {import('@playwright/test').Page} page The page, on the sessions page.
+ * @param {import('@playwright/test').Page} page The page, on the Security page.
  * @param {string} name What the token is for.
  */
 async function askForAToken(page, name) {
@@ -37,7 +37,7 @@ async function askForAToken(page, name) {
 }
 
 /**
- * Assert the token is shown once on the page the action landed on, and that the sessions page lists it,
+ * Assert the token is shown once on the page the action landed on, and that the Security page lists it,
  * as the API read it back.
  *
  * @param {import('@playwright/test').Page} page The page.
@@ -52,7 +52,7 @@ async function expectTheToken(page, name, listedAt) {
 }
 
 test('one dialog, one answer, and the action is done', async ({ page, context, request }) => {
-    const admin = await signInAsAdmin(page, request, { path: '/admin/sessions' });
+    const admin = await signInAsAdmin(page, request, { path: '/portal/security' });
     const visits = serverVisits(context);
     const name = `Dialog script ${Date.now()}`;
 
@@ -65,12 +65,12 @@ test('one dialog, one answer, and the action is done', async ({ page, context, r
     await checkAccessibility(page);
     await giveSecondFactor(page, admin);
 
-    await expectTheToken(page, name, '/admin/sessions');
+    await expectTheToken(page, name, '/portal/security');
     expect(visits, 'the browser never went to the server').toEqual([]);
 });
 
 test('a wrong code is drawn back in the dialog with the form still kept, and the right one then sends it', async ({ page, request }) => {
-    const admin = await signInAsAdmin(page, request, { path: '/admin/sessions' });
+    const admin = await signInAsAdmin(page, request, { path: '/portal/security' });
     const name = `Retried script ${Date.now()}`;
     await askForAToken(page, name);
     const dialog = page.getByTestId('confirmDialog');
@@ -86,11 +86,11 @@ test('a wrong code is drawn back in the dialog with the form still kept, and the
     await expect(page.getByTestId('confirmDialog').getByLabel('The code your app shows now')).toHaveValue('');
     await answerReauthentication(page, admin);
 
-    await expectTheToken(page, name, '/admin/sessions');
+    await expectTheToken(page, name, '/portal/security');
 });
 
 test('with the role\'s powers lapsed, an action that also asks a reauthentication is asked once and one answer does both', async ({ page, request }) => {
-    const admin = await signInAsAdmin(page, request, { path: '/admin/sessions' });
+    const admin = await signInAsAdmin(page, request, { path: '/portal/security' });
     const name = `Lapsed script ${Date.now()}`;
     expect(await runFixture(request, 'secondFactorPages', 'lapseRolePowers', { address: admin.address })).toBe(1);
 
@@ -101,7 +101,7 @@ test('with the role\'s powers lapsed, an action that also asks a reauthenticatio
     await expect(page.getByLabel('The token')).toHaveValue(/.{21,}/);
     await expect(page.getByTestId('confirmDialog'), 'nothing more is asked').toHaveCount(0);
     expect(await runFixture(request, 'secondFactorPages', 'rolePowersLive', { address: admin.address })).toBe(true);
-    await expectTheToken(page, name, '/admin/sessions');
+    await expectTheToken(page, name, '/portal/security');
 });
 
 test('a form sent while the role\'s powers are lapsed is sent once the second factor is given again', async ({ page, request }) => {
@@ -200,7 +200,7 @@ test('a person with no password confirms by an emailed link, which works in the 
 
 test('a reload draws the dialog again while the form waits, and its Cancel still drops the form', async ({ page, request }) => {
     const admin = await makeAdmin(request, 'securityScreens', 'systemAdmin');
-    await signIn(page, admin, '/admin/sessions');
+    await signIn(page, admin, '/portal/security');
     const name = `Reloaded script ${Date.now()}`;
 
     await askForAToken(page, name);
@@ -216,7 +216,7 @@ test('a reload draws the dialog again while the form waits, and its Cancel still
 
 test('Cancel drops the kept form, and the action pressed again is asked anew', async ({ page, request }) => {
     const admin = await makeAdmin(request, 'securityScreens', 'systemAdmin');
-    await signIn(page, admin, '/admin/sessions');
+    await signIn(page, admin, '/portal/security');
     const name = `Cancelled script ${Date.now()}`;
 
     await askForAToken(page, name);
@@ -224,16 +224,16 @@ test('Cancel drops the kept form, and the action pressed again is asked anew', a
     await page.getByTestId('confirmDialog').getByRole('link', { name: 'Cancel' }).click();
 
     await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
-    await expect(page).toHaveURL(startsWith(frontendAddress('/admin/sessions')));
+    await expect(page).toHaveURL(startsWith(frontendAddress('/portal/security')));
     await expect(page.getByTestId('personalTokens')).not.toContainText(name);
     await askForAToken(page, name);
     const region = await fillSecondFactor(page.getByTestId('confirmDialog'), admin);
     await region.getByRole('button', { name: 'Confirm' }).click();
-    await expectTheToken(page, name, '/admin/sessions');
+    await expectTheToken(page, name, '/portal/security');
 });
 
 test('a browser whose sign-in the server no longer knows signs in again, and the kept form is offered again', async ({ page, context, request }) => {
-    const admin = await signInAsAdmin(page, request, { path: '/admin/sessions' });
+    const admin = await signInAsAdmin(page, request, { path: '/portal/security' });
     const name = `Kept script ${Date.now()}`;
     // As a browser signed in before its handle was kept: the token still works, and the handle names nothing.
     await context.clearCookies({ name: BROWSER_COOKIE });
@@ -250,8 +250,8 @@ test('a browser whose sign-in the server no longer knows signs in again, and the
 
     // Signed in again, the browser comes back by /confirm/again to the page the form was sent from, with
     // the dialog asked anew over it; its one answer sends the form as it was typed.
-    await expect(page).toHaveURL(startsWith(frontendAddress('/admin/sessions')));
+    await expect(page).toHaveURL(startsWith(frontendAddress('/portal/security')));
     await expect(page.getByTestId('confirmDialog').getByTestId('reauthentication-action')).toContainText(MAKE_A_TOKEN);
     await answerReauthentication(page, admin);
-    await expectTheToken(page, name, '/admin/sessions');
+    await expectTheToken(page, name, '/portal/security');
 });

@@ -174,6 +174,14 @@ final class KitTest extends TestCase
         $view->assertSeeInOrder(['data-testid="empty"', 'No job has failed.'], false);
     }
 
+    public function test_a_grid_drawn_two_up_stands_its_cards_in_two_halves_by_the_stylesheet(): void
+    {
+        $html = (string) $this->blade('<x-grid class="mt-3" two><x-card title="Tally" id="tallyCard"><p>3</p></x-card><x-card title="Last review" id="reviewCard"><p>None</p></x-card></x-grid>');
+
+        $this->assertStringContainsString('<div class="mh-grid mh-grid--two mt-3">', $html);
+        $this->assertMatchesRegularExpression('#@media \(min-width: 48rem\) \{\s*\.mh-grid--two \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);#', (string) file_get_contents(public_path('assets/app.css')));
+    }
+
     public function test_a_tile_names_what_it_counts_before_the_figure_as_one_link(): void
     {
         $view = $this->blade('<x-tiles label="Your lists"><x-tile href="/admin/taskLists/a" label="System faults" figure="18" attention testid="taskList-systemFaults" /><x-tile href="/admin/taskLists/b" label="Gone quiet" figure="0" /></x-tiles>');
