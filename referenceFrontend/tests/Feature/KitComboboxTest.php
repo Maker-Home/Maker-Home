@@ -35,7 +35,7 @@ final class KitComboboxTest extends TestCase
 
     public function test_a_value_picker_shows_the_name_chosen_holds_its_id_and_draws_clear_and_after_a_refusal_shows_what_was_sent(): void
     {
-        $chosen = ['id' => 'personSam', 'name' => 'Sample Membership'];
+        $chosen = ['id' => 'personSam', 'etag' => '"r41a5117b6db277dd9ce843b22447a9ca"', 'name' => 'Sample Membership'];
         $html = (string) $this->blade('<x-combobox source="/admin/picks/people" value="payerPersonId" :chosen="$chosen" label="Payer" form="invoice" field="payerPersonId" :faults="$faults" testid="payer" />', ['chosen' => $chosen, 'faults' => new FormFaults]);
 
         $this->assertStringNotContainsString('<form', $html, 'A value is a field of its form, holding no form of its own.');
