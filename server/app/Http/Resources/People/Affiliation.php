@@ -22,7 +22,7 @@ use App\Support\PublicId;
 
 /**
  * An affiliation for a lower price, as the API gives it (docs/design.md MEM-23, SEC-10): its type, the day it
- * runs out, whether it holds today, when it was recorded and, once ended early, when. Nothing of the
+ * expires, whether it holds today, when it was recorded and, once ended early, when. Nothing of the
  * document. It belongs to the person who holds it, and is given whole to a caller who may see that
  * person's name, or not at all. Who recorded it, who ended it and why are given only to a caller who
  * reads people's affiliations, so a person reading their own is not given them.
@@ -33,8 +33,8 @@ final readonly class Affiliation implements PersonRecordAnswer, ShownForRecord
      * @param  PublicId  $id  The affiliation's id.
      * @param  PublicId  $personId  Who holds it.
      * @param  Reference  $affiliationType  Its type, by id and name.
-     * @param  string  $runsOutOn  The last day it holds, in the organization's time zone.
-     * @param  bool  $holds  Whether it holds today: not ended, and today is on or before the day it runs out.
+     * @param  string  $expiresOn  The last day it holds, in the organization's time zone.
+     * @param  bool  $holds  Whether it holds today: not ended, and today is on or before the day it expires.
      * @param  \DateTimeInterface  $recordedAt  When it was recorded.
      * @param  ?\DateTimeInterface  $endedAt  When it was ended early; null while it is not.
      * @param  ?Reference  $recordedBy  Who recorded it; null where an integration key did.
@@ -48,7 +48,7 @@ final readonly class Affiliation implements PersonRecordAnswer, ShownForRecord
         #[AlwaysPresent] public PublicId $id,
         #[AlwaysPresent] public PublicId $personId,
         #[AlwaysPresent] #[References('affiliationType')] public Reference $affiliationType,
-        #[AlwaysPresent] #[Format(StringFormat::Date)] public string $runsOutOn,
+        #[AlwaysPresent] #[Format(StringFormat::Date)] public string $expiresOn,
         #[AlwaysPresent] #[Derived] public bool $holds,
         #[AlwaysPresent] public \DateTimeInterface $recordedAt,
         public ?\DateTimeInterface $endedAt,
@@ -78,7 +78,7 @@ final readonly class Affiliation implements PersonRecordAnswer, ShownForRecord
             $affiliation->publicId(),
             $person->publicId(),
             Reference::byId($type->publicId(), $type->name),
-            substr($affiliation->runs_out_on, 0, 10),
+            substr($affiliation->expires_on, 0, 10),
             Affiliations::holds($affiliation, $today),
             $affiliation->recorded_at,
             $affiliation->ended_at,

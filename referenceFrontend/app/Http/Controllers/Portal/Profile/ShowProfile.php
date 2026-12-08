@@ -79,7 +79,7 @@ use Illuminate\Http\Response;
  * newest first, as a link to the page that shows the text of the version signed and when (POR-9, D297);
  * the certifications they hold (POR-9, the record's include of `listPersonCertificationHoldings`), each with when it ends, those
  * that have stopped counting below, muted, a link to the refresher course where one may be renewed now and
- * what the person also loses when it runs out ({@see CertificationLines}); their guardians; their children.
+ * what the person also loses when it expires ({@see CertificationLines}); their guardians; their children.
  * Where a list is refused, its section says so in the server's words.
  *
  * Every press acts in place (public/assets/parts.js). Save and Discard, the date of birth's form, and the

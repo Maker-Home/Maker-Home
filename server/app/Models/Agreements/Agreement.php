@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $key Chosen by an admin, lowerCamelCase, never changed.
  * @property string $name
  * @property ?string $holds_memberships_from `Y-m-d`; null for an agreement that holds no membership.
- * @property ?int $signature_lifetime_days Whole days a signature counts; null for one that never runs out.
+ * @property ?int $signature_lifetime_days Whole days a signature counts; null for one that never expires.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

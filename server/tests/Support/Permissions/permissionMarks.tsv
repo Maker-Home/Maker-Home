@@ -245,6 +245,8 @@ members.person.suspend
 members.person.view	
 members.personList.mine.view	
 members.personList.view	
+members.personNote.edit	
+members.personNote.view	
 members.personPhoto.mine.view	
 members.personPhoto.view	
 members.personReferral.mine.view	

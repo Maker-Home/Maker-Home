@@ -17,7 +17,7 @@ use App\Support\PublicId;
 
 /**
  * A person's saved payment method, as the API gives it (docs/design.md PAY-3, PAY-20, PAY-32, INT-13): the
- * plugin of the payment company that keeps it, by its id and its name, and the hints that company gave, and whether it runs out before the next renewal it would
+ * plugin of the payment company that keeps it, by its id and its name, and the hints that company gave, and whether it expires before the next renewal it would
  * pay. Never its token, and never more of a card than its brand, its last four digits and when it
  * expires (PAY-1). Every field is the person's money (D187).
  */
@@ -33,7 +33,7 @@ final readonly class PaymentsSavedMethod implements PersonRecordAnswer
      * @param  ?int  $expiryMonth  The month it expires, 1 to 12; null for one that does not.
      * @param  ?int  $expiryYear  The year it expires; null for one that does not.
      * @param  \DateTimeInterface  $savedAt  When it became the saved one.
-     * @param  bool  $runsOutBeforeNextRenewal  Whether it expires before the next day a membership the person pays for here renews; false where none renews.
+     * @param  bool  $expiresBeforeNextRenewal  Whether it expires before the next day a membership the person pays for here renews; false where none renews.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
@@ -45,13 +45,13 @@ final readonly class PaymentsSavedMethod implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?int $expiryMonth,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?int $expiryYear,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $savedAt,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public bool $runsOutBeforeNextRenewal,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public bool $expiresBeforeNextRenewal,
     ) {}
 
     /**
      * The answer for a saved method as read.
      *
-     * @param  SavedMethodView  $view  The method with whose it is and whether it runs out.
+     * @param  SavedMethodView  $view  The method with whose it is and whether it expires.
      */
     public static function of(SavedMethodView $view): self
     {
@@ -67,7 +67,7 @@ final readonly class PaymentsSavedMethod implements PersonRecordAnswer
             $method->expiry_month,
             $method->expiry_year,
             $method->saved_at ?? $method->created_at,
-            $view->runsOutBeforeNextRenewal,
+            $view->expiresBeforeNextRenewal,
         );
     }
 

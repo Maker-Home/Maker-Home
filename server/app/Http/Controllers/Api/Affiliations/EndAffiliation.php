@@ -39,7 +39,7 @@ final readonly class EndAffiliation
      * @param  EndAffiliationRequest  $request  Why.
      * @param  Person  $personId  The person the path named.
      * @param  AffiliationRecord  $affiliationId  The affiliation the path named, of that person.
-     * @return Affiliation|Refusal A refusal with code `alreadyEnded` for an affiliation ended already or run out.
+     * @return Affiliation|Refusal A refusal with code `alreadyEnded` for an affiliation ended already or expired.
      */
     public function __invoke(EndAffiliationRequest $request, Person $personId, AffiliationRecord $affiliationId): Affiliation|Refusal
     {

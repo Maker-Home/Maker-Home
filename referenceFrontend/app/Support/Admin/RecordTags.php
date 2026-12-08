@@ -32,7 +32,9 @@ use Illuminate\Http\Request;
  * with the field empty, and the empty tag is sent: the server asks none of such a caller.
  *
  * A form that saves several records at once, one call each, carries one tag for each, under the record's id
- * (`etag[<id>]`, `<x-record-tag>` given `of`), and the controller sends each record's own back.
+ * (`etag[<id>]`, `<x-record-tag>` given `of`), and the controller sends each record's own back. A form that saves
+ * one record of another type beside its own, as a person's form saves the note admins keep on them, carries
+ * that record's tag in a field of its own, which {@see sent()} is given.
  */
 final readonly class RecordTags
 {
@@ -94,12 +96,14 @@ final readonly class RecordTags
      *
      * @param  Request  $request  The form.
      * @param  ?string  $of  The record's id, in a form that saves several records; null for a form of one.
+     * @param  string  $field  The form's field of the tag: {@see FIELD}, or the field of a second record of
+     *                         another type that the form saves beside its own, which carries its tag apart.
      * @return ?string Null where the form carries no such field, a fault of the page: then nothing is sent,
      *                 and the form is refused with {@see NEEDED}. Empty for a record drawn with no tag.
      */
-    public static function sent(Request $request, ?string $of = null): ?string
+    public static function sent(Request $request, ?string $of = null, string $field = self::FIELD): ?string
     {
-        $field = $of === null ? self::FIELD : self::FIELD.'.'.$of;
+        $field = $of === null ? $field : $field.'.'.$of;
         if (! $request->exists($field)) {
             return null;
         }

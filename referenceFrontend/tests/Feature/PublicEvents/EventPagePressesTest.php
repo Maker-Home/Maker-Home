@@ -220,7 +220,7 @@ final class EventPagePressesTest extends PortalTestCase
                 'id' => A::id('method'),
                 'etag' => '"rc334dc48534c9eaeacbe0a8bd45fc752"', 'personId' => $this->personId, 'plugin' => ['id' => 'samplePayments', 'etag' => '"rf33d8524da6518cc0d6e7f5fddafdbd3"', 'name' => 'samplePayments'], 'type' => 'card',
                 'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => (int) CarbonImmutable::now()->addYears(3)->format('Y'), 'savedAt' => A::MOMENT,
-                'runsOutBeforeNextRenewal' => false,
+                'expiresBeforeNextRenewal' => false,
             ]]));
             $money = C::money(2000);
             $this->api->answer('POST', '/api/v1/quotePrice', 200, CreditAnswers::off($money, [

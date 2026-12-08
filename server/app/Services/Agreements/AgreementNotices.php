@@ -18,10 +18,10 @@ use App\Support\Notifications\Wording;
  * again 7 days before it, by email or a chat direct message, with a link to sign the current version. A
  * person under 18 is told with words of their own, that they and a parent or guardian sign it, while
  * their own part is still to sign; and each guardian on record of theirs is told, with a link to sign it
- * for them, while the guardian's part is. A person whose signature of an agreement runs out is told
+ * for them, while the guardian's part is. A person whose signature of an agreement expires is told
  * ahead, with a link to sign it again, while the agreements part's setting says so (AGR-10): an adult, a
  * person under 18 and each guardian on record of theirs, each with words of their own and only for the
- * part that runs out. Each is about a person's own agreement, so none can be turned
+ * part that expires. Each is about a person's own agreement, so none can be turned
  * off.
  */
 final class AgreementNotices
@@ -35,13 +35,13 @@ final class AgreementNotices
     /** A person under 18 is asked to sign the new version of an agreement, with a parent or guardian, by a day. */
     public const string SIGN_AGAIN_DUE_MINOR = 'agreements.signAgainDueMinor';
 
-    /** A person is told their signature of an agreement runs out on a day. */
+    /** A person is told their signature of an agreement expires on a day. */
     public const string SIGNATURE_EXPIRING = 'agreements.signatureExpiring';
 
-    /** A person under 18 is told their signature of an agreement runs out on a day, and to sign it again with a parent or guardian. */
+    /** A person under 18 is told their signature of an agreement expires on a day, and to sign it again with a parent or guardian. */
     public const string SIGNATURE_EXPIRING_MINOR = 'agreements.signatureExpiringMinor';
 
-    /** A guardian on record is told the signature of an agreement for a person under 18 runs out on a day. */
+    /** A guardian on record is told the signature of an agreement for a person under 18 expires on a day. */
     public const string SIGNATURE_EXPIRING_GUARDIAN = 'agreements.signatureExpiringGuardian';
 
     /** The made-up values a preview and a test send are filled with. */
@@ -62,10 +62,10 @@ final class AgreementNotices
         $body = 'Hello {name}. There is a new version of {agreement} at {organization}, and everyone who signed an earlier one is asked to sign it by {signAgainBy}. Your signature counts until then. Sign it here: {signLink}';
         $under18 = 'Hello {name}. There is a new version of {agreement}. You and a parent or guardian are asked to sign it by {signAgainBy}.{noGuardian} Sign it here: {signLink}';
         $guardian = 'Hello {name}. There is a new version of {agreement}. You and {child} are asked to sign it by {signAgainBy}. Sign for {child} here: {signLink}';
-        $expiring = 'Hello {name}. Your signature of {agreement} at {organization} runs out on {expiresOn}. Sign it again here: {signLink}';
-        $expiringUnder18 = 'Hello {name}. Your signature of {agreement} runs out on {expiresOn}. You and a parent or guardian sign it again.{noGuardian} Sign it here: {signLink}';
-        $expiringGuardian = 'Hello {name}. The signature of {agreement} for {child} runs out on {expiresOn}. Sign it again for {child} here: {signLink}';
-        $expiringSamples = [...array_diff_key(self::SAMPLES, [SignerOfSignAgainDue::SIGN_AGAIN_BY => true]), SignerOfSignatureExpiring::EXPIRES_ON => 'the day it runs out'];
+        $expiring = 'Hello {name}. Your signature of {agreement} at {organization} expires on {expiresOn}. Sign it again here: {signLink}';
+        $expiringUnder18 = 'Hello {name}. Your signature of {agreement} expires on {expiresOn}. You and a parent or guardian sign it again.{noGuardian} Sign it here: {signLink}';
+        $expiringGuardian = 'Hello {name}. The signature of {agreement} for {child} expires on {expiresOn}. Sign it again for {child} here: {signLink}';
+        $expiringSamples = [...array_diff_key(self::SAMPLES, [SignerOfSignAgainDue::SIGN_AGAIN_BY => true]), SignerOfSignatureExpiring::EXPIRES_ON => 'the day it expires'];
 
         return [
             new NotificationEntry(
@@ -113,7 +113,7 @@ final class AgreementNotices
                 canBeTurnedOff: false,
                 everywhere: false,
                 timing: Timing::AtOnce,
-                defaults: [Wording::long('Your signature of {agreement} runs out on {expiresOn}', $expiring), Wording::short($expiring)],
+                defaults: [Wording::long('Your signature of {agreement} expires on {expiresOn}', $expiring), Wording::short($expiring)],
                 samples: $expiringSamples,
             ),
             new NotificationEntry(
@@ -125,7 +125,7 @@ final class AgreementNotices
                 canBeTurnedOff: false,
                 everywhere: false,
                 timing: Timing::AtOnce,
-                defaults: [Wording::long('Your signature of {agreement} runs out on {expiresOn}', $expiringUnder18), Wording::short($expiringUnder18)],
+                defaults: [Wording::long('Your signature of {agreement} expires on {expiresOn}', $expiringUnder18), Wording::short($expiringUnder18)],
                 samples: [...$expiringSamples, PersonUnder18OfSignAgainDue::NO_GUARDIAN => PersonUnder18OfSignAgainDue::NO_GUARDIAN_WORDS],
             ),
             new NotificationEntry(
@@ -137,7 +137,7 @@ final class AgreementNotices
                 canBeTurnedOff: false,
                 everywhere: false,
                 timing: Timing::AtOnce,
-                defaults: [Wording::long('The signature of {agreement} for {child} runs out on {expiresOn}', $expiringGuardian), Wording::short($expiringGuardian)],
+                defaults: [Wording::long('The signature of {agreement} for {child} expires on {expiresOn}', $expiringGuardian), Wording::short($expiringGuardian)],
                 samples: [...$expiringSamples, GuardiansOfSignAgainDue::CHILD => 'Sample Child', SignerOfSignAgainDue::SIGN_LINK => 'https://members.example.org/portal/profile/children/sampleChild/agreements/3vQ8mW2pK7rT1xY5zB9nC4/versions/2'],
             ),
         ];

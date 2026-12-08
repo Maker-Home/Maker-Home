@@ -131,13 +131,13 @@ final class AgreementReportsTest extends AgreementReportsTestCase
         $people = [$runningOut, $fresh, $unsigned];
 
         $rows = $this->rowsOf($this->runReport('agreementSignaturesExpiring', ['parameters' => ['documentId' => $lasting->public_id]], $viewer), $people);
-        $this->assertSame([[$runningOut->public_id, $this->day(10), 'none']], array_map(static fn (array $row): array => [$row['personId'], $row['runsOutOn'], $row['standing']], $rows), 'Its lifetime ends inside the window; one signed yesterday runs out after it, and one who never signed is not current now.');
+        $this->assertSame([[$runningOut->public_id, $this->day(10), 'none']], array_map(static fn (array $row): array => [$row['personId'], $row['expiresOn'], $row['standing']], $rows), 'Its lifetime ends inside the window; one signed yesterday runs out after it, and one who never signed is not current now.');
         $this->assertSame([], $this->rowsOf($this->runReport('agreementSignaturesExpiring', ['parameters' => ['documentId' => $lasting->public_id, 'withinDays' => '7']], $viewer), $people), 'Nobody stops within seven days.');
 
         $again = $this->agreement();
         $this->signed($again, $fresh);
         $this->app->make(TestAgreements::class)->publish($again, 'The second text.', $this->day(5));
-        $this->assertSame([[$fresh->public_id, $this->day(5)]], array_map(static fn (array $row): array => [$row['personId'], $row['runsOutOn']], $this->rowsOf($this->runReport('agreementSignaturesExpiring', ['parameters' => ['documentId' => $again->public_id, 'withinDays' => '7']], $viewer), $people)), 'A day to sign again by ends it on that day.');
+        $this->assertSame([[$fresh->public_id, $this->day(5)]], array_map(static fn (array $row): array => [$row['personId'], $row['expiresOn']], $this->rowsOf($this->runReport('agreementSignaturesExpiring', ['parameters' => ['documentId' => $again->public_id, 'withinDays' => '7']], $viewer), $people)), 'A day to sign again by ends it on that day.');
     }
 
     public function test_a_person_the_agreement_is_not_asked_of_has_no_row_of_status_or_expiry_and_their_signature_is_listed(): void
@@ -208,7 +208,7 @@ final class AgreementReportsTest extends AgreementReportsTestCase
         $viewer = $this->viewer();
 
         $rows = $this->listedAtTheTop(fn (): array => $this->rowsOf($this->runReport('agreementSignaturesExpiring', [], $viewer), [$person]), $longer, $lasting);
-        $this->assertSame([[$this->titleOf($lasting), $this->day(10)], [$this->titleOf($longer), $this->day(20)]], array_map(static fn (array $row): array => [$row['agreement'], $row['runsOutOn']], $rows), 'A row for each agreement, by the day each runs out.');
+        $this->assertSame([[$this->titleOf($lasting), $this->day(10)], [$this->titleOf($longer), $this->day(20)]], array_map(static fn (array $row): array => [$row['agreement'], $row['expiresOn']], $rows), 'A row for each agreement, by the day each runs out.');
         $named = $this->rowsOf($this->runReport('agreementSignaturesExpiring', ['parameters' => ['documentId' => $longer->public_id]], $viewer), [$person]);
         $this->assertSame([$this->titleOf($longer)], array_column($named, 'agreement'));
     }

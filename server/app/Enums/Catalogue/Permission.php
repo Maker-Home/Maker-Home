@@ -779,6 +779,12 @@ enum Permission: string
     /** View the list of people. */
     case MembersPersonListView = 'members.personList.view';
 
+    /** Edit notes on people. */
+    case MembersPersonNoteEdit = 'members.personNote.edit';
+
+    /** View notes on people. */
+    case MembersPersonNoteView = 'members.personNote.view';
+
     /** View people's photos. */
     case MembersPersonPhotoMineView = 'members.personPhoto.mine.view';
 

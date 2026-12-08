@@ -680,9 +680,9 @@ final class ProfileTest extends PortalTestCase
 
     public function test_the_profile_says_each_held_until_when_and_each_ended_one_and_nothing_of_who_or_why(): void
     {
-        $held = static fn (string $id, string $runsOutOn, bool $holds, ?string $endedAt): array => [
+        $held = static fn (string $id, string $expiresOn, bool $holds, ?string $endedAt): array => [
             'id' => A::id($id), 'etag' => '"r2829bdf15c43f83d237ba36e9d60c846"', 'personId' => A::id('signedIn'), 'affiliationType' => ['id' => A::id('student'), 'etag' => '"r2829bdf15c43f83d237ba36e9d60c846"', 'name' => 'Student'],
-            'runsOutOn' => $runsOutOn, 'holds' => $holds, 'recordedAt' => A::MOMENT, 'endedAt' => $endedAt,
+            'expiresOn' => $expiresOn, 'holds' => $holds, 'recordedAt' => A::MOMENT, 'endedAt' => $endedAt,
         ];
         $this->signInReadEveryTime(['included' => ['affiliations' => A::list([$held('held', '2099-06-14', true, null), $held('ended', '2099-03-01', false, '2030-01-15T12:00:00Z')])], 'includable' => ['affiliations'], 'includeWaiting' => []]);
 

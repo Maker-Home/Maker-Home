@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/people/{personId}/affiliations/new`: Record an affiliation, the form that records an affiliation for a lower
  * price on a person (docs/design.md MEM-23, recordAffiliation), opened in a modal from the Affiliations card of the
- * person's page: the type, from the types not retired, and the day it runs out. The person and the types
+ * person's page: the type, from the types not retired, and the day it expires. The person and the types
  * are read together. The form carries an idempotency key ({@see IdempotencyKeys}), so a press after an
  * unsure answer records no second affiliation.
  */

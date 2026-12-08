@@ -438,6 +438,48 @@ final readonly class ApiClient
     }
 
     /**
+     * Read an admin's note on a person.
+     *
+     * `GET /api/v1/people/{personId}/note`, permission members.personNote.view.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPersonNote(string $personId): PersonNote|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/note', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PersonNote::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Set an admin's note on a person whole, from the Save of the person's page in the admin screens.
+     *
+     * `PUT /api/v1/people/{personId}/note`, permission members.personNote.edit.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  SetPersonNoteRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPersonNote(string $personId, SetPersonNoteRequest $body, string $ifMatch): PersonNote|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/note', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PersonNote::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read a person's photo, as the file.
      *
      * `GET /api/v1/people/{personId}/photo`, permission members.personPhoto.view.

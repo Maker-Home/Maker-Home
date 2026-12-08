@@ -15,7 +15,7 @@ final readonly class SetDocumentSigningRequest
      * The fields, as the contract names them.
      *
      * @param  bool  $holdsMemberships  True to hold a membership whose cover begins from tomorrow, in the organization's days, at pending until this is signed; false to hold none. Already true, it keeps the day it holds them from. False gives that day up, so switched on again it holds only covers that begin after that.
-     * @param  int|null  $signatureLifetimeDays  Whole days a signature counts, from 1 to 36,525; null for signatures that never run out.
+     * @param  int|null  $signatureLifetimeDays  Whole days a signature counts, from 1 to 36,525; null for signatures that never expire.
      */
     public function __construct(
         public bool $holdsMemberships,

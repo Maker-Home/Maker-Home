@@ -35,6 +35,9 @@ enum VisibilityClass: string
     /** What admins record about a person for their own work. */
     case Admin = 'admin';
 
+    /** An admin's note on the person (ADM-2), seen only with the note's own permission and never by the person. */
+    case Note = 'note';
+
     // The ledger part.
 
     /**
@@ -57,6 +60,7 @@ enum VisibilityClass: string
             self::Roles => [Relationship::Own],
             self::Messages => [Relationship::Own],
             self::Admin => [],
+            self::Note => [],
             // The ledger part.
             self::Money => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
         };
@@ -66,7 +70,7 @@ enum VisibilityClass: string
      * The permission by which a caller sees the class for any person. Every admin who can look a person
      * up sees the whole of that person's record (D219): the profile, the private class and what admins
      * record for their own work are all seen with the one permission to view people. The account, the
-     * roles, the messages and the money are other records, and keep permissions of their own.
+     * roles, the messages, an admin's note and the money are other records, and keep permissions of their own.
      */
     public function seenWith(): Permission
     {
@@ -77,6 +81,7 @@ enum VisibilityClass: string
             self::Roles => Permission::SystemRoleView,
             self::Messages => Permission::MessagesMessageView,
             self::Admin => Permission::MembersPersonView,
+            self::Note => Permission::MembersPersonNoteView,
             // The ledger part.
             self::Money => Permission::MoneyAccountView,
         };

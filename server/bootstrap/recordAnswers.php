@@ -159,6 +159,7 @@ return [
     'App\\Http\\Resources\\People\\AffiliationType' => null,
     'App\\Http\\Resources\\People\\Household' => null,
     'App\\Http\\Resources\\People\\Person' => null,
+    'App\\Http\\Resources\\People\\PersonNote' => 'personId',
     'App\\Http\\Resources\\People\\ProfileField' => null,
     'App\\Http\\Resources\\People\\ProfileFieldList' => null,
     'App\\Http\\Resources\\Plugins\\Plugin' => null,

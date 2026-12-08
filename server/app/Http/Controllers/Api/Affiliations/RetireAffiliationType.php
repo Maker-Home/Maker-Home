@@ -12,7 +12,7 @@ use App\Support\Refusal;
 /**
  * Retire an affiliation type for a lower price (docs/design.md MEM-23): from now on it is offered to no
  * new affiliation or discount. It is kept, and the affiliations and discounts that name it keep it, so an affiliation of it goes
- * on holding until it runs out or is ended, and a discount limited to it goes on applying to its holders.
+ * on holding until it expires or is ended, and a discount limited to it goes on applying to its holders.
  */
 final readonly class RetireAffiliationType
 {

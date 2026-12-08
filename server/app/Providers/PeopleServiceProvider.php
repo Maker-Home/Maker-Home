@@ -27,12 +27,15 @@ use App\Contracts\Search\SearchSource;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TaskListKey;
+use App\Http\Controllers\Api\People\ReadPersonNote;
+use App\Http\Resources\People\PersonNote as PersonNoteAnswer;
 use App\Jobs\People\AnnounceAgeBandChanges;
 use App\Models\People\ContactPoint;
 use App\Models\People\Guardianship;
 use App\Models\People\Household;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
+use App\Models\People\PersonNote;
 use App\Models\People\Suspension;
 use App\Services\People\AgeBandNotices;
 use App\Services\People\GuardianshipService;
@@ -48,6 +51,8 @@ use App\Services\People\PeopleSearchSource;
 use App\Services\People\PersonAgeService;
 use App\Services\People\PersonMergeAnswer;
 use App\Services\People\PersonMergeService;
+use App\Services\People\PersonNoteReferenceHolder;
+use App\Services\People\PersonNotes;
 use App\Services\People\PersonPathResolver;
 use App\Services\People\PersonReadAnswer;
 use App\Services\People\PersonRecordService;
@@ -60,7 +65,9 @@ use App\Services\People\SuspensionService;
 use App\Services\People\UnavailableSignInAddressConfirmations;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Services\Tasks\Facts\GuardianMissing;
+use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
+use App\Support\Api\ReadPermission;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
 use App\Support\Events\RosterType;
@@ -118,6 +125,7 @@ final class PeopleServiceProvider extends ServiceProvider
         $this->app->singleton(PersonRelationships::class, PersonRelationshipReader::class);
         $this->app->singleton(PersonReferenceHolders::class);
         $this->app->singleton(LegalNameChangeReasonColumn::class);
+        $this->app->singleton(PersonNotes::class);
         // Stand-ins for what other parts keep, each replaced by that part's own binding.
         $this->app->singletonIf(ChatAccounts::class, NoChatAccounts::class);
         $this->app->singletonIf(ContactDetailsCharge::class, NoContactDetailsCharge::class);
@@ -126,8 +134,8 @@ final class PeopleServiceProvider extends ServiceProvider
 
     /**
      * Declare the settings and their checks, resolve the part's path parameters and register the answers a
-     * write's If-Match is compared with (the person's, and the person a merge keeps), register the part's own
-     * holder, name the records whose kept-apart values in the trail are a person's fields, offer the people to
+     * write's If-Match is compared with (the person's, the person a merge keeps, and an admin's note on the person),
+     * register the part's own holders, name the records whose kept-apart values in the trail are a person's fields, offer the people to
      * search, declare and schedule the notice ahead of a change of age band, and declare the onboarding tool's
      * roster type, whose reads the part owns.
      */
@@ -147,13 +155,16 @@ final class PeopleServiceProvider extends ServiceProvider
         $paths->register('personId', fn (): PathRecordResolver => $this->app->make(PersonPathResolver::class));
         $paths->registerAnswer(PersonReadAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(PersonReadAnswer::class));
         $paths->registerAnswer(PersonMergeAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(PersonMergeAnswer::class));
+        // A person's note is named by nothing of its own, and is answered under its type, held by the person's row.
+        $paths->registerAnswer('personNote', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'personId', Person::class, ReadPersonNote::class, fn (Person $person): PersonNoteAnswer => PersonNoteAnswer::read($person, $this->app->make(PersonNotes::class))));
         $paths->register('guardianPersonId', fn (): PathRecordResolver => $this->app->make(PersonPathResolver::class));
         $paths->register('householdId', fn (): PathRecordResolver => $this->app->make(HouseholdPathResolver::class));
 
-        $this->app->make(PersonFieldRecords::class)->add(Person::class, ContactPoint::class, Suspension::class);
+        $this->app->make(PersonFieldRecords::class)->add(Person::class, ContactPoint::class, Suspension::class, PersonNote::class);
         $this->app->make(PersonRecordReferences::class)->add(Household::class, Guardianship::class, HouseholdMember::class);
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PeopleReferenceHolder::class));
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PersonNoteReferenceHolder::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::People, fn (): SearchSource => $this->app->make(PeopleSearchSource::class));
 
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::GuardianMissing, 'Guardian missing', [TaskListKey::GuardianMissing->startingRole()], fn (): TaskListReader => $this->app->make(GuardianMissing::class)));

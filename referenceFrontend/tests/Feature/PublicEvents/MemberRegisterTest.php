@@ -1038,7 +1038,7 @@ final class MemberRegisterTest extends PortalTestCase
             'id' => A::id('method'),
             'etag' => '"rf13cc6191e59b377f29526fb44504541"', 'personId' => A::id('signedIn'), 'plugin' => ['id' => 'samplePayments', 'etag' => '"rb25c6b60edd8127b9ff7e37e551b5c17"', 'name' => 'samplePayments'], 'type' => 'card',
             'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => 2040, 'savedAt' => A::MOMENT,
-            'runsOutBeforeNextRenewal' => false, ...$fields,
+            'expiresBeforeNextRenewal' => false, ...$fields,
         ];
     }
 

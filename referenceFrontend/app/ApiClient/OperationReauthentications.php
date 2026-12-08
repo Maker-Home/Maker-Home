@@ -28,6 +28,8 @@ final class OperationReauthentications
         'mergePeople' => Reauthentication::None,
         'mergePeopleWithSignIn' => Reauthentication::Recent,
         'readPersonNeighbors' => Reauthentication::None,
+        'readPersonNote' => Reauthentication::None,
+        'setPersonNote' => Reauthentication::None,
         'readPersonPhoto' => Reauthentication::None,
         'setPersonPhoto' => Reauthentication::None,
         'removePersonPhoto' => Reauthentication::None,

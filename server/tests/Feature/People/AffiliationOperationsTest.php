@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The operations of a person's affiliations for a lower price (docs/design.md MEM-23, SEC-10, PRM-10, AUD-1): an
- * admin who records affiliations records one by its type and the day it runs out, as the one who recorded it now,
+ * admin who records affiliations records one by its type and the day it expires, as the one who recorded it now,
  * and the trail says so; nobody records their
  * own, whatever they hold; a retired type and a day before today are refused. An admin ends one with a
  * reason, once. A person lists their own without who recorded or ended each, or why, and an admin who
@@ -24,10 +24,10 @@ final class AffiliationOperationsTest extends AffiliationsTestCase
         $admin = $this->staff(self::RECORDER);
         $type = $this->affiliationType();
 
-        $response = $this->callOperation('POST', $this->affiliationsOf($person), ['affiliationTypeId' => $type->public_id, 'runsOutOn' => $this->dayIn(90)], $this->signedIn($admin));
+        $response = $this->callOperation('POST', $this->affiliationsOf($person), ['affiliationTypeId' => $type->public_id, 'expiresOn' => $this->dayIn(90)], $this->signedIn($admin));
 
         $response->assertStatus(201)->assertJsonPath('personId', $person->public_id)->assertJsonPath('affiliationType.id', $type->public_id)
-            ->assertJsonPath('affiliationType.name', $type->name)->assertJsonPath('runsOutOn', $this->dayIn(90))->assertJsonPath('holds', true)
+            ->assertJsonPath('affiliationType.name', $type->name)->assertJsonPath('expiresOn', $this->dayIn(90))->assertJsonPath('holds', true)
             ->assertJsonPath('recordedBy.id', $admin->public_id)->assertJsonPath('endedAt', null);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $stored = $this->stored(Affiliation::class)->where('public_id', $response->json('id'))->sole();
@@ -40,7 +40,7 @@ final class AffiliationOperationsTest extends AffiliationsTestCase
     {
         $type = $this->affiliationType();
         $admin = $this->admin();
-        $body = ['affiliationTypeId' => $type->public_id, 'runsOutOn' => $this->dayIn(30)];
+        $body = ['affiliationTypeId' => $type->public_id, 'expiresOn' => $this->dayIn(30)];
 
         $this->callOperation('POST', $this->affiliationsOf($admin), $body, $this->signedIn($admin))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord')
             ->assertJsonPath('error.message', 'You can\'t record your own affiliation. Another person records it.');
@@ -55,7 +55,7 @@ final class AffiliationOperationsTest extends AffiliationsTestCase
         $person = $this->person();
         $type = $this->affiliationType();
 
-        $this->callOperation('POST', $this->affiliationsOf($person), ['affiliationTypeId' => $type->public_id, 'runsOutOn' => $this->dayIn(30)], $this->key([Permission::MembersPersonView, Permission::MembersAffiliationCreate]))
+        $this->callOperation('POST', $this->affiliationsOf($person), ['affiliationTypeId' => $type->public_id, 'expiresOn' => $this->dayIn(30)], $this->key([Permission::MembersPersonView, Permission::MembersAffiliationCreate]))
             ->assertStatus(201);
 
         $stored = $this->stored(Affiliation::class)->where('person_id', $person->id)->sole();
@@ -70,10 +70,10 @@ final class AffiliationOperationsTest extends AffiliationsTestCase
         $retired = $this->affiliationType();
         $this->callOperationFromRead('DELETE', '/api/v1/affiliationTypes/'.$retired->public_id, null, $this->signedIn($this->staff(self::NAMER)))->assertStatus(200);
 
-        $this->callOperation('POST', $this->affiliationsOf($person), ['affiliationTypeId' => $retired->public_id, 'runsOutOn' => $this->dayIn(30)], $admin)
+        $this->callOperation('POST', $this->affiliationsOf($person), ['affiliationTypeId' => $retired->public_id, 'expiresOn' => $this->dayIn(30)], $admin)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', $this->affiliationsOf($person), ['affiliationTypeId' => $this->affiliationType()->public_id, 'runsOutOn' => $this->dayIn(-1)], $admin)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['runsOutOn']]]);
+        $this->callOperation('POST', $this->affiliationsOf($person), ['affiliationTypeId' => $this->affiliationType()->public_id, 'expiresOn' => $this->dayIn(-1)], $admin)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['expiresOn']]]);
 
         $this->assertSame(0, $this->stored(Affiliation::class)->where('person_id', $person->id)->count());
     }
@@ -100,7 +100,7 @@ final class AffiliationOperationsTest extends AffiliationsTestCase
         $affiliation = $this->affiliationOf($person, $type = $this->affiliationType(), $this->admin());
         $reader = $this->signedIn($this->staff([Permission::MembersPersonView, Permission::MembersAffiliationView]));
 
-        $this->callOperation('POST', $this->affiliationsOf($person), ['affiliationTypeId' => $type->public_id, 'runsOutOn' => $this->dayIn(30)], $reader)
+        $this->callOperation('POST', $this->affiliationsOf($person), ['affiliationTypeId' => $type->public_id, 'expiresOn' => $this->dayIn(30)], $reader)
             ->assertStatus(403)->assertJsonPath('error.permission', 'members.affiliation.create');
         $this->callOperationFromRead('POST', $this->affiliationsOf($person).'/'.$affiliation->public_id.'/end', ['reason' => 'Gone'], $reader)
             ->assertStatus(403)->assertJsonPath('error.permission', 'members.affiliation.end');
@@ -119,7 +119,7 @@ final class AffiliationOperationsTest extends AffiliationsTestCase
         $own = $this->callOperation('GET', $this->affiliationsOf($person), headers: $this->signedIn($person))->assertStatus(200);
 
         $this->assertSame([$newer->public_id, $older->public_id], array_column((array) $own->json('items'), 'id'));
-        $this->assertSame(['id', 'etag', 'personId', 'affiliationType', 'runsOutOn', 'holds', 'recordedAt', 'endedAt'], array_keys((array) $own->json('items.0')));
+        $this->assertSame(['id', 'etag', 'personId', 'affiliationType', 'expiresOn', 'holds', 'recordedAt', 'endedAt'], array_keys((array) $own->json('items.0')));
         $this->assertSame('no-store', $own->headers->get('Cache-Control'));
         $this->callOperation('GET', $this->affiliationsOf($person), headers: $this->signedIn($this->staff([Permission::MembersPersonView, Permission::MembersAffiliationView])))
             ->assertStatus(200)->assertJsonPath('items.0.recordedBy.id', $admin->public_id)->assertJsonPath('items.0.endReason', null);

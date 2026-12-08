@@ -24,6 +24,7 @@ final class PathCensus
         '/people/*/courseFields' => ['PATCH'],
         '/people/*/dateOfBirth' => ['PUT'],
         '/people/*/legalName' => ['PUT'],
+        '/people/*/note' => ['PUT'],
         '/people/*/photo' => ['PUT', 'DELETE'],
         '/people/*/privatePhoto' => ['PUT'],
         '/people/*/profileFields' => ['PUT'],

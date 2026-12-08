@@ -128,7 +128,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
 
         $this->set($certification, [Permission::SystemGlobalAdmin], 'everywhere', $as)->assertStatus(422)
             ->assertJsonPath('error.code', 'globalAdminOnCertification')
-            ->assertJsonPath('error.message', "A certification can't carry the global admin permission, because a certification can run out. Give it with a role.");
+            ->assertJsonPath('error.message', "A certification can't carry the global admin permission, because a certification can expire. Give it with a role.");
 
         $this->assertSame([], $this->carried($certification));
     }

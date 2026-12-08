@@ -36,7 +36,7 @@ final readonly class AnnounceStoppedSystemAdmins implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Tells the board and the other system admins, once a day, of each system admin whose certification their role needs has run out.';
+        return 'Tells the board and the other system admins, once a day, of each system admin whose certification their role needs has expired.';
     }
 
     /**

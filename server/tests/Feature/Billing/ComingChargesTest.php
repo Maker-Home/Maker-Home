@@ -32,7 +32,7 @@ use Tests\Support\FakeActorContext;
 
 /**
  * What is told ahead of a renewal (docs/design.md PAY-20, MSG-2, NTF-4): a yearly renewal coming, and a
- * saved card that runs out before a renewal, each once for that renewal however often the job runs, each
+ * saved card that expires before a renewal, each once for that renewal however often the job runs, each
  * with its reason checked when it is sent; a monthly renewal is not told; and a saved card that has run
  * out, once, where something would still be charged to it and its plugin can still charge it, and never
  * for a renewal by invoice. And the billing part's two jobs
@@ -79,12 +79,12 @@ final class ComingChargesTest extends BillingTestCase
     }
 
     #[Group('slow')]
-    public function test_a_saved_card_that_runs_out_before_a_renewal_is_announced_and_told_once(): void
+    public function test_a_saved_card_that_expires_before_a_renewal_is_announced_and_told_once(): void
     {
         $today = $this->billingToday();
         $payer = $this->payer(null);
-        $runsOut = CarbonImmutable::parse($today);
-        $method = $this->payments->savedMethod($payer, $this->plugin, $this->fakeMethod('succeeded', (int) $runsOut->format('Y'), (int) $runsOut->format('n')));
+        $expiring = CarbonImmutable::parse($today);
+        $method = $this->payments->savedMethod($payer, $this->plugin, $this->fakeMethod('succeeded', (int) $expiring->format('Y'), (int) $expiring->format('n')));
         $due = MembershipTermDays::after($today, 20);
         $this->settings->set(BillingSettings::CARD_EXPIRY_NOTICE_DAYS, 25);
         $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1));
@@ -96,7 +96,7 @@ final class ComingChargesTest extends BillingTestCase
         $this->announce();
 
         $this->assertSame(1, $this->hooksAbout('paymentMethod.expiring', 'paymentMethodId', $method->public_id));
-        $this->assertSame([[BillingNotices::CARD_EXPIRING, $method->public_id, $due]], $this->noticesFor([$payer->public_id, $method->public_id]), 'A card that still works and runs out before a renewal charged to it is told of, and nothing else is.');
+        $this->assertSame([[BillingNotices::CARD_EXPIRING, $method->public_id, $due]], $this->noticesFor([$payer->public_id, $method->public_id]), 'A card that still works and expires before a renewal charged to it is told of, and nothing else is.');
         $this->assertSame(1, DB::table('coming_charge_announcements')->where('subject_id', $method->public_id)->count());
         $this->assertSame(0, DB::table('coming_charge_announcements')->whereIn('subject_id', [$this->app->make(PaymentMethods::class)->savedFor($later)?->public_id])->count(), 'A card that lasts past the renewal is not told.');
 

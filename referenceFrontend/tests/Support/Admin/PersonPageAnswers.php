@@ -12,7 +12,7 @@ use Tests\Support\RequirementAnswers;
  * may open (App\Support\Admin\PersonSections), and a test scripts what its own section shows and gives the
  * rest these, each where nothing else is scripted for it. Billing's account is answered with nothing
  * billed and its five lists empty; Access, Registrations and Activity with empty lists; and what entering
- * requires, nothing, which the Getting started card's orientation line reads. The Overview's
+ * requires, nothing, which the Getting started card's orientation line reads; and the Details section's note, none. The Overview's
  * items are among them, since Billing reads the same list, and its sign-ins and tokens. A test that holds which reads are made scripts
  * them itself.
  */
@@ -46,6 +46,7 @@ final class PersonPageAnswers
             ['/api/v1/registrationBlocks', 200, $empty],
             [$person.'/activity', 200, [...$empty, 'offeredTypes' => [], 'waitingOnReauthentication' => []]],
             [$person.'/requirements', 200, RequirementAnswers::list($personId, [], [])],
+            [$person.'/note', 200, ['personId' => $personId, 'etag' => '"r6f1ed002ab5595859014ebf0951522d9"', 'text' => null, 'updatedAt' => null]],
         ];
     }
 

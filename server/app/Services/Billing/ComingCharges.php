@@ -28,7 +28,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 /**
  * Heads off what a renewal would meet (docs/design.md PAY-20, R669, MSG-2): a yearly renewal coming within
  * a setting's days is told to its payer, since the amount is large and long forgotten; a saved card that
- * still works today and runs out before the next renewal within a setting's days that would be charged to
+ * still works today and expires before the next renewal within a setting's days that would be charged to
  * it, its plugin able to charge it, is announced as `paymentMethod.expiring` and told to its holder; a saved card whose last month has ended is told to its holder once, where something billed
  * here would next be charged to it and its plugin can still charge it, and a card that nothing would
  * charge tells nothing; and a payer who
@@ -37,8 +37,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * told before the first renewal past the free months left, and a card or a missing method before the first
  * renewal that would be charged. Only what this system bills is asked about, so a member the
  * import source bills is told nothing. A renewal held, and one that renews by invoice and so is never
- * charged, are not told of a missing method or of a card run out. Each is claimed once, for that renewal
- * or, for a card run out, for the last day it worked, in the working table
+ * charged, are not told of a missing method or of a card expired. Each is claimed once, for that renewal
+ * or, for a card expired, for the last day it worked, in the working table
  * `coming_charge_announcements`, in the transaction that announces any hook and pushes the notice's job,
  * so a run made twice tells nobody twice. It reads when a renewal falls from the billing schedule, and
  * decides nothing of its own.
@@ -48,10 +48,10 @@ final readonly class ComingCharges
     /** The claim of a yearly renewal told. */
     private const string RENEWAL = 'renewalComing';
 
-    /** The claim of a card that runs out before a renewal. */
+    /** The claim of a card that expires before a renewal. */
     private const string CARD = 'cardExpiring';
 
-    /** The claim of a card that has run out. */
+    /** The claim of a card that has expired. */
     private const string CARD_EXPIRED = 'cardExpired';
 
     /** The claim of a payer with no saved method that can be charged before a renewal. */
@@ -66,7 +66,7 @@ final readonly class ComingCharges
      * @param  PaymentMethods  $methods  Each payer's saved method.
      * @param  WorkingStore  $store  The claims.
      * @param  ConnectionResolverInterface  $connections  The transaction a claim, its hook and its job are written in. Its default connection is asked at each call.
-     * @param  HookAnnouncer  $hooks  Announces a card that runs out.
+     * @param  HookAnnouncer  $hooks  Announces a card that expires.
      * @param  Dispatcher  $jobs  Pushes each notice's job.
      * @param  MembershipDays  $days  Today.
      * @param  SettingsReader  $settings  How many days ahead.
@@ -121,7 +121,7 @@ final readonly class ComingCharges
             }
             $method = $this->methods->savedFor($payer);
             $renewsOn = $this->nextChargedDay($payer, $today, $through);
-            if ($method === null || $renewsOn === null || ! self::runsOutBetween($method, $today, $renewsOn)) {
+            if ($method === null || $renewsOn === null || ! self::expiresBetween($method, $today, $renewsOn)) {
                 continue;
             }
             $cards += $this->once(self::CARD, $method->public_id, $renewsOn, function () use ($method, $payer, $renewsOn): void {
@@ -273,14 +273,14 @@ final readonly class ComingCharges
     }
 
     /**
-     * Whether a method still works today and runs out before a day: it works through the last day of the
+     * Whether a method still works today and expires before a day: it works through the last day of the
      * month it expires in.
      *
      * @param  PaymentMethod  $method  The method.
      * @param  string  $today  Today, `Y-m-d`.
      * @param  string  $day  The day, `Y-m-d`.
      */
-    private static function runsOutBetween(PaymentMethod $method, string $today, string $day): bool
+    private static function expiresBetween(PaymentMethod $method, string $today, string $day): bool
     {
         if ($method->expiry_month === null || $method->expiry_year === null) {
             return false;

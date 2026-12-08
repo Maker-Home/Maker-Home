@@ -14,7 +14,7 @@ final class AgreementWordsTest extends TestCase
 {
     public function test_an_agreements_lifetime_hold_and_paragraphs_are_said_plainly(): void
     {
-        $this->assertSame('A signature never runs out.', AgreementWords::lifetime(null));
+        $this->assertSame('A signature never expires.', AgreementWords::lifetime(null));
         $this->assertSame('A signature counts for 1 day.', AgreementWords::lifetime(1));
         $this->assertSame('A signature counts for 30 days.', AgreementWords::lifetime(30));
         $this->assertSame('Holds no membership.', AgreementWords::holds(null));

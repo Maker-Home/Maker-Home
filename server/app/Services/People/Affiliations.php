@@ -29,8 +29,8 @@ use Psr\Log\LoggerInterface;
  *
  * An affiliation records that the organization confirmed a person holds an affiliation of a type, such as student, until the day it runs
  * out, who recorded it and when; nothing of the document. It holds on a day while it is not ended and the
- * day is on or before the day it runs out. That is worked out here alone ({@see self::heldOn()}): the price
- * rule of a discount for an affiliation, the judge of a code's limits, the notice before an affiliation runs out and
+ * day is on or before the day it expires. That is worked out here alone ({@see self::heldOn()}): the price
+ * rule of a discount for an affiliation, the judge of a code's limits, the notice before an affiliation expires and
  * every screen ask it, so none of them disagrees. Nothing stored says an affiliation holds. The log names an
  * affiliation by its id alone.
  */
@@ -63,7 +63,7 @@ final readonly class Affiliations
 
     /**
      * Whether a person holds an affiliation of a type on a day: an affiliation of theirs of that type that is not ended
-     * and runs out on or after the day. The one home of the check.
+     * and expires on or after the day. The one home of the check.
      *
      * @param  int  $personKey  The person's row key.
      * @param  int  $affiliationTypeKey  The type's row key.
@@ -101,7 +101,7 @@ final readonly class Affiliations
      */
     public static function holds(Affiliation $affiliation, string $day): bool
     {
-        return $affiliation->ended_at === null && substr($affiliation->runs_out_on, 0, 10) >= $day;
+        return $affiliation->ended_at === null && substr($affiliation->expires_on, 0, 10) >= $day;
     }
 
     /**
@@ -110,16 +110,16 @@ final readonly class Affiliations
      *
      * @param  Person  $person  Who holds it.
      * @param  AffiliationType  $type  Its type.
-     * @param  string  $runsOutOn  The last day it holds, `Y-m-d`.
+     * @param  string  $expiresOn  The last day it holds, `Y-m-d`.
      * @param  ActedBy  $recordedBy  Who records it: an admin, or an integration key.
      */
-    public function record(Person $person, AffiliationType $type, string $runsOutOn, ActedBy $recordedBy): Affiliation
+    public function record(Person $person, AffiliationType $type, string $expiresOn, ActedBy $recordedBy): Affiliation
     {
-        return $this->connections->connection()->transaction(function () use ($person, $type, $runsOutOn, $recordedBy): Affiliation {
+        return $this->connections->connection()->transaction(function () use ($person, $type, $expiresOn, $recordedBy): Affiliation {
             $affiliation = new Affiliation([
                 'person_id' => $person->id,
                 'affiliation_type_id' => $type->id,
-                'runs_out_on' => $runsOutOn,
+                'expires_on' => $expiresOn,
                 ...$this->keyColumns->columns($recordedBy, 'affiliations', 'recorded'),
                 'recorded_at' => CarbonImmutable::instance($this->clock->now())->utc(),
             ]);
@@ -136,7 +136,7 @@ final readonly class Affiliations
      * @param  Affiliation  $affiliation  The affiliation; it is given the stored values after the change.
      * @param  string  $reason  Why.
      * @param  ActedBy  $endedBy  Who ends it: an admin, or an integration key.
-     * @return Affiliation|Refusal A refusal with code `alreadyEnded` for an affiliation ended already or run out, which
+     * @return Affiliation|Refusal A refusal with code `alreadyEnded` for an affiliation ended already or expired, which
      *                             stays as it is.
      */
     public function end(Affiliation $affiliation, string $reason, ActedBy $endedBy): Affiliation|Refusal
@@ -144,7 +144,7 @@ final readonly class Affiliations
         return $this->connections->connection()->transaction(function () use ($affiliation, $reason, $endedBy): Affiliation|Refusal {
             $stored = Affiliation::query()->whereKey($affiliation->id)->lockForUpdate()->firstOrFail();
             if (! self::holds($stored, $this->today())) {
-                return new Refusal(RefusalCode::AlreadyEnded, 'This affiliation has ended already.', 'The affiliation was ended already, or has run out, and stays as it is.');
+                return new Refusal(RefusalCode::AlreadyEnded, 'This affiliation has ended already.', 'The affiliation was ended already, or has expired, and stays as it is.');
             }
             $stored->fill([
                 'ended_at' => CarbonImmutable::instance($this->clock->now())->utc(),
@@ -210,8 +210,8 @@ final readonly class Affiliations
     }
 
     /**
-     * The affiliations that hold today and run out on or before a day, the soonest first, as the notice before an
-     * affiliation runs out reads them.
+     * The affiliations that hold today and expire on or before a day, the soonest first, as the notice before an
+     * affiliation expires reads them.
      *
      * @param  string  $today  Today, `Y-m-d`.
      * @param  string  $through  The last day, `Y-m-d`.
@@ -219,7 +219,7 @@ final readonly class Affiliations
      */
     public function runningOutBy(string $today, string $through): array
     {
-        return array_values(self::holding(Affiliation::query(), $today)->where('runs_out_on', '<=', $through)->orderBy('runs_out_on')->orderBy('id')->get()->all());
+        return array_values(self::holding(Affiliation::query(), $today)->where('expires_on', '<=', $through)->orderBy('expires_on')->orderBy('id')->get()->all());
     }
 
     /**
@@ -266,7 +266,7 @@ final readonly class Affiliations
     }
 
     /**
-     * A query held to the affiliations that hold on a day: not ended, and running out on or after it.
+     * A query held to the affiliations that hold on a day: not ended, and expiring on or after it.
      *
      * @param  Builder<Affiliation>  $query  The query.
      * @param  string  $day  The day, `Y-m-d`.
@@ -274,6 +274,6 @@ final readonly class Affiliations
      */
     private static function holding(Builder $query, string $day): Builder
     {
-        return $query->whereNull('ended_at')->where('runs_out_on', '>=', $day);
+        return $query->whereNull('ended_at')->where('expires_on', '>=', $day);
     }
 }

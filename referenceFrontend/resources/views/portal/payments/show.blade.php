@@ -108,8 +108,8 @@
                 @if ($method->expiryMonth !== null && $method->expiryYear !== null)
                     <p class="mb-1 text-secondary">Expires {{ sprintf('%02d/%d', $method->expiryMonth, $method->expiryYear) }}</p>
                 @endif
-                @if ($method->runsOutBeforeNextRenewal)
-                    <p class="text-warning" data-testid="paymentsMethodRunsOut">This card expires before your next renewal. Replace it so the renewal goes through.</p>
+                @if ($method->expiresBeforeNextRenewal)
+                    <p class="text-warning" data-testid="paymentsMethodExpires">This card expires before your next renewal. Replace it so the renewal goes through.</p>
                 @endif
                 <div class="d-flex flex-wrap gap-2 mt-3">
                     <form method="post" action="{{ route('portal.payments.replaceMethod') }}" data-testid="replaceMethodForm" data-mh-page>

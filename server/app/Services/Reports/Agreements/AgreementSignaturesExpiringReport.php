@@ -25,7 +25,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Whose signature runs out soon, for a day (docs/design.md AGR-9, AGR-3, AGR-8, REP-4): each person on file
+ * Whose signature expires soon, for a day (docs/design.md AGR-9, AGR-3, AGR-8, REP-4): each person on file
  * who is current in an agreement at the day's end and is not current any more at the end of the day some
  * days on, a row for each such agreement, with the first day they are not. The agreement is the one its
  * parameter names, or each agreement the areas at the top list as the lists stand when it is run
@@ -110,7 +110,7 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
         return [
             new ReportNumber('Agreement', 'The agreement chosen, or each agreement the areas at the top list as the lists stand when the report is run, by its title now; a row for each person and each agreement they stop being current in.'),
             new ReportNumber('Current', 'Whether every part the agreement takes of the person was signed and still counted at the end of a day, or now for today: their own signature for an adult, and their own and a parent\'s or guardian\'s for a person under 18.'),
-            new ReportNumber('Runs out on', 'The first day after the day of the run at whose end the person is no longer current, by the signatures on file now, those given after a past day of the run among them: a signature running out, a day everyone must sign a newer version by, or turning 18, whichever comes first.'),
+            new ReportNumber('Expires on', 'The first day after the day of the run at whose end the person is no longer current, by the signatures on file now, those given after a past day of the run among them: a signature expiring, a day everyone must sign a newer version by, or turning 18, whichever comes first.'),
             new ReportNumber('Standing', 'Where the person stood at the end of the day, or now for today, from the memberships that covered them then and any suspension: the best of them, or none where nothing covered them.'),
         ];
     }
@@ -142,7 +142,7 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
             new ReportColumn('person', 'Person', ReportColumnType::Text),
             new ReportColumn('standing', 'Standing', ReportColumnType::Text, VisibilityClass::Account),
             ReportAgreements::column(),
-            new ReportColumn('runsOutOn', 'Runs out on', ReportColumnType::Date),
+            new ReportColumn('expiresOn', 'Expires on', ReportColumnType::Date),
         ];
     }
 
@@ -270,7 +270,7 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
                     'person' => $person->display_name,
                     'standing' => $standing,
                     ReportAgreements::COLUMN => $titles[$agreement->id],
-                    'runsOutOn' => $day,
+                    'expiresOn' => $day,
                 ])];
             }
         }

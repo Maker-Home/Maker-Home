@@ -7,7 +7,7 @@
     row's presses carry (App\Support\Admin\RecordTags), null where it was not read. The saved card stands in the section's side column
     (admin.money.billing.payerSummary), and the summary of their money, which leads to their account, in the page's At a glance column
     (admin.people.summaryCard). The saved card ($method): the hints the payment company gave, the payment company that keeps it,
-    when it expires and whether it runs out before the next renewal, or that none is saved. Each thing billed
+    when it expires and whether that is before the next renewal, or that none is saved. Each thing billed
     to them is a row: what it is, its term, the
     last day paid for, the next day it falls due, how it is billed and how it stands. A membership
     offers Bill by invoice, one press that the row's other press undoes, or Charge the saved method, an

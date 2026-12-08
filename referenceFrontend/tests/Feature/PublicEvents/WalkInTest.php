@@ -833,7 +833,7 @@ final class WalkInTest extends PortalTestCase
             'id' => A::id('method'),
             'etag' => '"r0ce2fac7cc2be23f3376edbc82bfbd6c"', 'personId' => $this->personId, 'plugin' => ['id' => 'samplePayments', 'etag' => '"rf07b3a1be91d40d61bf863e1770efadb"', 'name' => 'samplePayments'], 'type' => 'card',
             'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => 2040, 'savedAt' => A::MOMENT,
-            'runsOutBeforeNextRenewal' => false,
+            'expiresBeforeNextRenewal' => false,
         ]]));
     }
 

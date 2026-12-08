@@ -15,7 +15,7 @@ use Tests\Support\InPlace;
  * POR-9, CERT-7): each certification held that counts now with when it ends, those that have stopped
  * counting below them, muted, the refresher course's page where one may be renewed now, and a sentence with
  * the Classes page where none is held, every state as `listPersonCertificationHoldings` answers it; under
- * one that counts and carries permissions, what else the person loses when it runs out (CERT-8).
+ * one that counts and carries permissions, what else the person loses when it expires (CERT-8).
  */
 final class ProfileCertificationsTest extends PortalTestCase
 {
@@ -103,7 +103,7 @@ final class ProfileCertificationsTest extends PortalTestCase
         $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::CERTIFICATIONS);
 
         $this->assertSame(1, substr_count($card, 'data-testid="certificationLoses"'), 'Only the one that counts and carries permissions says it.');
-        $this->assertStringContainsString('When it runs out you also lose:', $card);
+        $this->assertStringContainsString('When it expires you also lose:', $card);
         $this->assertSame(1, preg_match('#<li>List people</li>\s*<li>See the roles</li>#', $card), 'Each permission stands on a line of its own, in the server\'s words.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/permissions'), 'The holding\'s own words are drawn, and the catalogue is not read.');
     }
@@ -136,8 +136,8 @@ final class ProfileCertificationsTest extends PortalTestCase
         $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::CERTIFICATIONS);
 
         $this->assertSame(2, substr_count($card, 'data-testid="certificationStopsRole"'), 'Nothing is said where the server leaves the roles out.');
-        $this->assertStringContainsString('Your role Shop steward stops working when it runs out.', $card);
-        $this->assertStringContainsString('Your role Keyholder stops working when it runs out.', $card);
+        $this->assertStringContainsString('Your role Shop steward stops working when it expires.', $card);
+        $this->assertStringContainsString('Your role Keyholder stops working when it expires.', $card);
     }
 
     public function test_under_each_certification_its_documents_are_links_to_their_pages_and_nothing_where_it_has_none(): void

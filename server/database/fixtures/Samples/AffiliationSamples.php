@@ -17,7 +17,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * The sample affiliations for a lower price (docs/design.md MEM-23, PAY-17), made at the end of a load: the
- * types "Student" and "Educator", three people with the student affiliation, one of whose affiliations runs out inside
+ * types "Student" and "Educator", three people with the student affiliation, one of whose affiliations expires inside
  * the notice's days and one of which was ended early, each recorded by the sample admin, and the discount
  * "Student price", a fifth off, limited to the student affiliation, that applies by itself. Each type
  * and the discount are made where none has the name, and the affiliations where no student affiliation is on
@@ -37,7 +37,7 @@ final readonly class AffiliationSamples
     /** The share the discount takes off, in millionths: a fifth. */
     private const int SHARE = 200_000;
 
-    /** The holders' affiliations, in roster order: how many days from today each runs out, and why it was ended, or null. */
+    /** The holders' affiliations, in roster order: how many days from today each expires, and why it was ended, or null. */
     private const array HELD = [[200, null], [10, null], [300, 'No longer enrolled']];
 
     /**

@@ -15,12 +15,12 @@ final readonly class AgreementWords
     /**
      * How long a signature counts, as a sentence.
      *
-     * @param  ?int  $days  Whole days a signature counts; null for signatures that never run out.
+     * @param  ?int  $days  Whole days a signature counts; null for signatures that never expire.
      */
     public static function lifetime(?int $days): string
     {
         return match (true) {
-            $days === null => 'A signature never runs out.',
+            $days === null => 'A signature never expires.',
             $days === 1 => 'A signature counts for 1 day.',
             default => 'A signature counts for '.$days.' days.',
         };

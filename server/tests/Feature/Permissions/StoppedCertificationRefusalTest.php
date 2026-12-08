@@ -28,9 +28,9 @@ final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
         $start = now()->toImmutable();
         $expired = $this->people->person();
         $revoked = $this->people->person();
-        $runsOut = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: self::VALIDITY_DAYS);
+        $expiring = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: self::VALIDITY_DAYS);
         $forever = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        $this->grantTo($expired, $runsOut);
+        $this->grantTo($expired, $expiring);
         $this->revoke($this->grantTo($revoked, $forever));
 
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
@@ -40,14 +40,14 @@ final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $expiredHeaders)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')
             ->assertJsonPath('error.permission', Permission::MembersPersonListView->value)
-            ->assertJsonPath('error.message', "You can't do this while {$runsOut->name} has run out. Renew it to carry on.");
+            ->assertJsonPath('error.message', "You can't do this while {$expiring->name} has expired. Renew it to carry on.");
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $revokedHeaders)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')
             ->assertJsonPath('error.permission', Permission::MembersPersonListView->value)
             ->assertJsonPath('error.message', "You can't do this since {$forever->name} was revoked.");
 
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + self::RENEWABLE_DAYS + 1));
-        $this->assertWords("You can't do this while {$runsOut->name} has run out. Renew it to carry on.", $expired, 'A lapsed holding has run out as well.');
+        $this->assertWords("You can't do this while {$expiring->name} has expired. Renew it to carry on.", $expired, 'A lapsed holding has run out as well.');
     }
 
     public function test_of_several_the_holding_that_stopped_last_is_named(): void
@@ -55,18 +55,18 @@ final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
         $start = now()->toImmutable();
         $expiredFirst = $this->people->person();
         $revokedFirst = $this->people->person();
-        $runsOut = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: self::VALIDITY_DAYS);
+        $expiring = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: self::VALIDITY_DAYS);
         $forever = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        $this->grantTo($expiredFirst, $runsOut);
+        $this->grantTo($expiredFirst, $expiring);
         $later = $this->grantTo($expiredFirst, $forever);
-        $this->grantTo($revokedFirst, $runsOut);
+        $this->grantTo($revokedFirst, $expiring);
         $this->revoke($this->grantTo($revokedFirst, $forever));
 
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 5));
         $this->revoke($later);
 
         $this->assertWords("You can't do this since {$forever->name} was revoked.", $expiredFirst);
-        $this->assertWords("You can't do this while {$runsOut->name} has run out. Renew it to carry on.", $revokedFirst);
+        $this->assertWords("You can't do this while {$expiring->name} has expired. Renew it to carry on.", $revokedFirst);
     }
 
     public function test_a_person_who_never_held_one_and_one_whose_certification_gives_another_permission_are_given_the_standard_words(): void

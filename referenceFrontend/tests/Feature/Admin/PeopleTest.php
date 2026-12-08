@@ -431,9 +431,10 @@ final class PeopleTest extends AdminTestCase
 
     public function test_the_details_section_is_the_pages_one_form_with_the_two_names_the_date_of_birth_and_the_contact_details_and_what_it_was_drawn_with(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit);
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit, PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersLegalNameEdit, PermissionKey::MembersPersonNoteView, PermissionKey::MembersPersonNoteEdit);
         $contact = ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => 'Sister'];
         $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['emergencyContact' => $contact]));
+        $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER.'/note', 200, ['personId' => self::OTHER, 'etag' => '"r6f1ed002ab5595859014ebf0951522d9"', 'text' => null, 'updatedAt' => null]);
 
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
 

@@ -9,9 +9,9 @@ use App\Http\Controllers\Admin\People\ShowPerson;
 
 /**
  * A person's affiliations for a lower price on their admin page (docs/design.md MEM-23): the Affiliations card, read
- * with the person, lists each affiliation with its type, the day it runs out and who recorded it, an ended one
+ * with the person, lists each affiliation with its type, the day it expires and who recorded it, an ended one
  * greyed with its day and reason; Record an affiliation opens its form in a modal, which offers the types not
- * retired and the day it runs out, and sends both with its key; End opens a form that asks the reason and
+ * retired and the day it expires, and sends both with its key; End opens a form that asks the reason and
  * sends it with the affiliation's tag. Record an affiliation is drawn disabled without its permission and on the
  * caller's own record, and End without its permission.
  */
@@ -31,7 +31,7 @@ final class PersonAffiliationsCardTest extends AdminTestCase
         $card = self::card((string) $this->get(self::PAGE)->assertOk()->getContent());
 
         $this->assertStringContainsString('<h2 class="card-title" id="affiliationsTitle">Affiliations</h2>', $card);
-        $this->assertStringContainsString('data-testid="affiliationLine">Student · runs out 14 Jun 2099</span>', $card);
+        $this->assertStringContainsString('data-testid="affiliationLine">Student · expires 14 Jun 2099</span>', $card);
         $this->assertStringContainsString('Recorded by Sample Recorder', $card);
         $this->assertStringContainsString('No longer enrolled', $card);
         $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/affiliations/new" data-mh-modal data-mh-target="'.ShowPerson::AFFILIATIONS.'" data-testid="recordAffiliation">Record an affiliation</a>', $card);
@@ -60,14 +60,14 @@ final class PersonAffiliationsCardTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Sam Sample']));
         $this->api->answer('GET', '/api/v1/affiliationTypes', 200, self::page([['id' => 'TypeStudentStudentSt01', 'etag' => self::TAG, 'name' => 'Student', 'retiredAt' => null, 'createdAt' => self::at('-9 days'), 'updatedAt' => self::at('-9 days')]]));
 
-        $this->get(self::PAGE.'/affiliations/new')->assertOk()->assertSee('Record an affiliation for Sam Sample')->assertSee('>Student</option>', false)->assertSee('name="runsOutOn"', false);
+        $this->get(self::PAGE.'/affiliations/new')->assertOk()->assertSee('Record an affiliation for Sam Sample')->assertSee('>Student</option>', false)->assertSee('name="expiresOn"', false);
 
         $this->api->answer('POST', self::PERSON.'/affiliations', 201, self::affiliation('AffilHoldsHoldsHolds01', '2099-06-14', true));
         $key = str_repeat('a', 32);
-        $this->post(self::PAGE.'/affiliations', ['affiliationTypeId' => 'TypeStudentStudentSt01', 'runsOutOn' => '2099-06-14', 'idempotencyKey' => $key])
+        $this->post(self::PAGE.'/affiliations', ['affiliationTypeId' => 'TypeStudentStudentSt01', 'expiresOn' => '2099-06-14', 'idempotencyKey' => $key])
             ->assertRedirect('http://localhost'.self::PAGE)->assertSessionMissing('admin.done');
         $sent = $this->api->callsTo('POST', self::PERSON.'/affiliations');
-        $this->assertSame([['affiliationTypeId' => 'TypeStudentStudentSt01', 'runsOutOn' => '2099-06-14']], array_column($sent, 'body'));
+        $this->assertSame([['affiliationTypeId' => 'TypeStudentStudentSt01', 'expiresOn' => '2099-06-14']], array_column($sent, 'body'));
         $this->assertSame($key, $sent[0]['headers']['Idempotency-Key']);
     }
 
@@ -106,19 +106,19 @@ final class PersonAffiliationsCardTest extends AdminTestCase
      * One affiliation as the API answers it to an admin who reads affiliations.
      *
      * @param  string  $id  Its id.
-     * @param  string  $runsOutOn  The day it runs out.
+     * @param  string  $expiresOn  The day it expires.
      * @param  bool  $holds  Whether it holds.
      * @param  ?string  $endReason  Why it was ended; null for one not ended.
      * @return array<string, mixed>
      */
-    private static function affiliation(string $id, string $runsOutOn, bool $holds, ?string $endReason = null): array
+    private static function affiliation(string $id, string $expiresOn, bool $holds, ?string $endReason = null): array
     {
         return [
             'id' => $id,
             'etag' => self::TAG,
             'personId' => self::OTHER,
             'affiliationType' => ['id' => 'TypeStudentStudentSt01', 'etag' => self::TAG, 'name' => 'Student'],
-            'runsOutOn' => $runsOutOn,
+            'expiresOn' => $expiresOn,
             'holds' => $holds,
             'recordedAt' => self::at('-3 days'),
             'endedAt' => $endReason === null ? null : self::at('-1 day'),

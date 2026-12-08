@@ -19,7 +19,7 @@ use Database\Fixtures\PricingFixture;
  * A member's dues and an affiliation for a lower price (docs/design.md PAY-17, MEM-23): the next charge is today's
  * reading, priced as it would be charged today, so a payer who holds the affiliation sees the discount with its
  * words; on the billing day the term is priced again, by whether the payer holds the affiliation on that day,
- * so an affiliation that has run out by then leaves the plan's price. Dues are untaxed here; the class of the
+ * so an affiliation that has expired by then leaves the plan's price. Dues are untaxed here; the class of the
  * type is put back after.
  */
 final class AffiliationDiscountBillingTest extends BillingTestCase

@@ -19,7 +19,7 @@ use App\Support\System\SystemSettings;
  * that change to be confirmed (MEM-21, D119), at least ten minutes, by default two days, which outlasts
  * the confirming link. `ageBandNoticeDays` is how many days ahead of a birthday that moves a person into
  * another band the person and their guardians are told of it (AGE-7), at least one, by default thirty.
- * `affiliationExpiringNoticeDays` is how many days ahead of the day an affiliation for a lower price runs out its
+ * `affiliationExpiringNoticeDays` is how many days ahead of the day an affiliation for a lower price expires its
  * person is told of it (MEM-23), at least one, by default thirty, since an affiliation is renewed at a school.
  * The organization's time zone is the system part's setting and only read here.
  */
@@ -34,7 +34,7 @@ final class PeopleSettings
     /** How many days ahead a birthday that moves a person into another age band is told. */
     public const string AGE_BAND_NOTICE_DAYS = 'ageBandNoticeDays';
 
-    /** How many days ahead an affiliation for a lower price that runs out is told. */
+    /** How many days ahead an affiliation for a lower price that expires is told. */
     public const string AFFILIATION_EXPIRING_NOTICE_DAYS = 'affiliationExpiringNoticeDays';
 
     /** The organization's time zone, an IANA name, declared by the system part. */

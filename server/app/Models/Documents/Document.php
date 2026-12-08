@@ -41,7 +41,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $signing Whether it must be signed: an agreement.
  * @property ?string $signing_holds_memberships_from `Y-m-d`, the first day it holds a membership at pending
  *                                                   until it is signed; null for none, and for a document that need not be signed.
- * @property ?int $signing_lifetime_days Whole days a signature counts; null for one that never runs out, and for a
+ * @property ?int $signing_lifetime_days Whole days a signature counts; null for one that never expires, and for a
  *                                       document that need not be signed.
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is shown.
  * @property CarbonImmutable $created_at

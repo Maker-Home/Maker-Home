@@ -13,11 +13,11 @@ final readonly class RecordAffiliationRequest
      * The fields, as the contract names them.
      *
      * @param  string  $affiliationTypeId  The affiliation type shown. A retired type is refused as unknownReference.
-     * @param  string  $runsOutOn  The last day the affiliation holds, as the document shows it, in the organization's time zone: today or later.
+     * @param  string  $expiresOn  The last day the affiliation holds, as the document shows it, in the organization's time zone: today or later.
      */
     public function __construct(
         public string $affiliationTypeId,
-        public string $runsOutOn,
+        public string $expiresOn,
     ) {}
 
     /**
@@ -31,7 +31,7 @@ final readonly class RecordAffiliationRequest
     {
         return new self(
             affiliationTypeId: Decode::asString(Decode::field($data, 'affiliationTypeId')),
-            runsOutOn: Decode::asString(Decode::field($data, 'runsOutOn')),
+            expiresOn: Decode::asString(Decode::field($data, 'expiresOn')),
         );
     }
 
@@ -44,7 +44,7 @@ final readonly class RecordAffiliationRequest
     {
         $fields = [];
         $fields['affiliationTypeId'] = $this->affiliationTypeId;
-        $fields['runsOutOn'] = $this->runsOutOn;
+        $fields['expiresOn'] = $this->expiresOn;
 
         return $fields;
     }

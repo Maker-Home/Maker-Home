@@ -34,12 +34,12 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The affiliations for a lower price (docs/design.md MEM-23, PAY-17, MEM-14): the affiliation types the
- * organization names, and the record that a person holds one, until the day it runs out, which a
+ * organization names, and the record that a person holds one, until the day it expires, which a
  * discount limited to it reads.
  *
  * It resolves `affiliationTypeId` and `affiliationId` in a path, adds the include `affiliations` to a person's read,
  * registers its holder of references to people, so a merge moves the affiliations that name a person, and
- * declares and schedules the notice before an affiliation runs out. Its setting is the people part's.
+ * declares and schedules the notice before an affiliation expires. Its setting is the people part's.
  */
 final class AffiliationsServiceProvider extends ServiceProvider
 {

@@ -17,8 +17,8 @@
         @if ($method->expiryMonth !== null && $method->expiryYear !== null)
             <p class="mb-1 text-secondary">Expires {{ sprintf('%02d/%d', $method->expiryMonth, $method->expiryYear) }}</p>
         @endif
-        @if ($method->runsOutBeforeNextRenewal)
-            <p class="mb-0 text-warning" data-testid="savedCardRunsOut">Runs out before the next renewal.</p>
+        @if ($method->expiresBeforeNextRenewal)
+            <p class="mb-0 text-warning" data-testid="savedCardExpires">Expires before the next renewal.</p>
         @endif
     @endif
 </x-card>

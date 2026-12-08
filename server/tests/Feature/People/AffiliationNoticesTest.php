@@ -20,8 +20,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * The notice before an affiliation for a lower price runs out (docs/design.md MEM-23, NTF-3, NTF-4): an affiliation that
- * holds and runs out within the setting's days is told once to the person who holds it, however often the
+ * The notice before an affiliation for a lower price expires (docs/design.md MEM-23, NTF-3, NTF-4): an affiliation that
+ * holds and expires within the setting's days is told once to the person who holds it, however often the
  * job runs; one further off is not; one ended since it was claimed tells nobody; a person may switch it
  * off; the job is schedulable, daily.
  */

@@ -30,9 +30,9 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * What the payments part's answers read (docs/design.md PAY-3, PAY-16, PAY-20): a charge with what it pays
- * and the payment it made, and a person's saved methods, each with whether it runs out before the next
+ * and the payment it made, and a person's saved methods, each with whether it expires before the next
  * renewal it would pay. Nothing here is stored: the next renewal is the day after the last day paid for
- * of each live membership the person pays for here, and a method runs out on the last day of the month
+ * of each live membership the person pays for here, and a method expires on the last day of the month
  * it expires in.
  */
 final readonly class PaymentsReader
@@ -162,7 +162,7 @@ final readonly class PaymentsReader
         $views = [];
         foreach ($methods as $method) {
             $plugin = $plugins[$method->plugin_id];
-            $views[] = new SavedMethodView($method, $person->publicId(), $plugin->publicId(), $plugin->name, self::runsOutBefore($method, $nextRenewal));
+            $views[] = new SavedMethodView($method, $person->publicId(), $plugin->publicId(), $plugin->name, self::expiresBefore($method, $nextRenewal));
         }
 
         return $found->withItems($views);
@@ -198,7 +198,7 @@ final readonly class PaymentsReader
      * @param  PaymentMethod  $method  The method.
      * @param  ?string  $day  The day, `Y-m-d`; null for none.
      */
-    private static function runsOutBefore(PaymentMethod $method, ?string $day): bool
+    private static function expiresBefore(PaymentMethod $method, ?string $day): bool
     {
         if ($day === null || $method->expiry_month === null || $method->expiry_year === null) {
             return false;

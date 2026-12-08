@@ -193,7 +193,7 @@ enum RefusalCode: string
     /** The person is suspended already, and the suspension that holds stays as it is (MEM-10, R77). */
     case AlreadySuspended = 'alreadySuspended';
 
-    /** The affiliation was ended already, or has run out, and stays as it is (MEM-23). */
+    /** The affiliation was ended already, or has expired, and stays as it is (MEM-23). */
     case AlreadyEnded = 'alreadyEnded';
 
     /** The affiliation type was retired already, and stays as it is (MEM-23). */
@@ -471,7 +471,7 @@ enum RefusalCode: string
     case RoleHasAllPermissions = 'roleHasAllPermissions';
 
     /**
-     * A certification never carries the global admin permission, since a certification can run out: it is
+     * A certification never carries the global admin permission, since a certification can expire: it is
      * given with a role (PRM-3, PRM-7).
      */
     case GlobalAdminOnCertification = 'globalAdminOnCertification';

@@ -18,7 +18,7 @@ use App\Support\Refusal;
 
 /**
  * Record an affiliation for a lower price (docs/design.md MEM-23, PRM-10): an admin's page of a person calls it
- * once the organization has confirmed the person holds an affiliation of a type, such as student, with the day it runs out. Nothing of
+ * once the organization has confirmed the person holds an affiliation of a type, such as student, with the day it expires. Nothing of
  * the document is kept. Nobody records their own: another person looks at the document, so nobody gives
  * themselves a lower price. An integration key given the permission records one, which names the key as
  * who recorded it (API-22), and a key never records its maker's. A repeat sent with the same idempotency
@@ -40,7 +40,7 @@ final readonly class RecordAffiliation
     /**
      * Record it.
      *
-     * @param  RecordAffiliationRequest  $request  The type and the day it runs out.
+     * @param  RecordAffiliationRequest  $request  The type and the day it expires.
      * @param  Person  $personId  The person the path named, who holds it.
      * @return Affiliation|Refusal A refusal with code `ownRecord` for the caller's own, or a key's maker's;
      *                             `unknownReference` for a type retired; `malformed` for a day before today.
@@ -62,10 +62,10 @@ final readonly class RecordAffiliation
         if ($type === null || $type->retired_at !== null) {
             return new Refusal(RefusalCode::UnknownReference, 'Choose an affiliation type from the list.', 'The affiliation type is unknown or retired.', ['affiliationTypeId' => 'Choose an affiliation type from the list.']);
         }
-        if ($request->runsOutOn() < $this->affiliations->today()) {
-            return StandardRefusals::malformed(['runsOutOn' => 'An affiliation runs out today or later.'], 'The day it runs out is before today.');
+        if ($request->expiresOn() < $this->affiliations->today()) {
+            return StandardRefusals::malformed(['expiresOn' => 'An affiliation expires today or later.'], 'The day it expires is before today.');
         }
-        $affiliation = $this->affiliations->record($personId, $type, $request->runsOutOn(), $recordedBy);
+        $affiliation = $this->affiliations->record($personId, $type, $request->expiresOn(), $recordedBy);
 
         return Affiliation::of($affiliation, $personId, $type, $this->affiliations->today(), $recordedBy->person, Reference::ofAny($recordedBy->key));
     }

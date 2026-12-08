@@ -27,8 +27,8 @@ use App\Support\System\SystemSettings;
 /**
  * The billing schedule's four notices to a payer, sent ahead of a renewal (docs/design.md PAY-20, R669,
  * MSG-2, NTF-9): a yearly renewal coming, with the day and the amount, since the amount is large and long
- * forgotten; a saved card that runs out before the next renewal, with the way to save another; a saved card
- * that has run out, with the next day something would be charged to it and the way to save another; and a
+ * forgotten; a saved card that expires before the next renewal, with the way to save another; a saved card
+ * that has expired, with the next day something would be charged to it and the way to save another; and a
  * payer who holds no saved method that can be charged, with the way to save one. Each is sent by a job the
  * announcer pushes once, and checks its reason when it is sent: a renewal that will not fall on that day
  * after all, a card no longer the saved one, and a payer who saved a method meanwhile, tell nothing. None
@@ -42,10 +42,10 @@ final readonly class BillingNotices
     /** A yearly renewal coming. */
     public const string RENEWAL_COMING = 'billing.renewalComing';
 
-    /** A saved card that runs out before the next renewal. */
+    /** A saved card that expires before the next renewal. */
     public const string CARD_EXPIRING = 'billing.cardExpiring';
 
-    /** A saved card that has run out, with something still to be charged to it. */
+    /** A saved card that has expired, with something still to be charged to it. */
     public const string CARD_EXPIRED = 'billing.cardExpired';
 
     /** A payer who holds no saved method that can be charged before the next renewal. */
@@ -95,7 +95,7 @@ final readonly class BillingNotices
      *
      * @param  string  $key  One of the four keys.
      * @param  string  $subjectId  The public id of the membership that renews, of the saved card, or of the payer with none that can be charged.
-     * @param  string  $renewsOn  The day it renews, `Y-m-d`: for a card that has run out, the next day something would be charged to it.
+     * @param  string  $renewsOn  The day it renews, `Y-m-d`: for a card that has expired, the next day something would be charged to it.
      * @return bool Whether it was handed to the notifier: false for a record gone.
      *
      * @throws \LogicException For a key that is not one of the four, or a transaction open.

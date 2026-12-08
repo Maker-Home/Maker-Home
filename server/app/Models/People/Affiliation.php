@@ -19,16 +19,16 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An affiliation for a lower price (docs/design.md MEM-23): that the organization confirmed a person holds an affiliation of a type, such as
- * student, until the day it runs out, who recorded it and when, and, where it was ended early, who
+ * student, until the day it expires, who recorded it and when, and, where it was ended early, who
  * ended it, when and why. Nothing of the document is kept. An affiliation holds on a day while it is not ended
- * and the day is on or before the day it runs out, worked out at each read ({@see Affiliations::heldOn()}),
+ * and the day is on or before the day it expires, worked out at each read ({@see Affiliations::heldOn()}),
  * never stored. It changes only by its end and a merge. Written only through {@see Affiliations}.
  *
  * @property int $id
  * @property string $public_id
  * @property int $person_id Who holds it.
  * @property int $affiliation_type_id Its type.
- * @property string $runs_out_on The last day it holds, `Y-m-d`.
+ * @property string $expires_on The last day it holds, `Y-m-d`.
  * @property ?int $recorded_by_person_id Who recorded it; null where an integration key did.
  * @property ?int $recorded_by_integration_key_id The integration key that recorded it; null where an admin did.
  * @property CarbonImmutable $recorded_at When it was recorded.
@@ -40,7 +40,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('affiliations')]
-#[Fillable(['person_id', 'affiliation_type_id', 'runs_out_on', 'recorded_by_person_id', 'recorded_by_integration_key_id', 'recorded_at', 'ended_at', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason'])]
+#[Fillable(['person_id', 'affiliation_type_id', 'expires_on', 'recorded_by_person_id', 'recorded_by_integration_key_id', 'recorded_at', 'ended_at', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason'])]
 final class Affiliation extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -59,7 +59,7 @@ final class Affiliation extends Model implements AuditedRecord, RecordOfPerson
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'affiliation_type_id' => AuditClass::Ordinary,
-            'runs_out_on' => AuditClass::Ordinary,
+            'expires_on' => AuditClass::Ordinary,
             'recorded_by_person_id' => AuditClass::Ordinary,
             'recorded_by_integration_key_id' => AuditClass::Ordinary,
             'recorded_at' => AuditClass::Ordinary,

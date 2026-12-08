@@ -20,7 +20,7 @@ final readonly class BillingSettings
     /** How many days before a yearly membership renews its payer is told what it will charge (PAY-20). */
     public const string YEARLY_RENEWAL_NOTICE_DAYS = 'billingYearlyRenewalNoticeDays';
 
-    /** How many days before a renewal its payer is told that their saved card runs out before it (PAY-20). */
+    /** How many days before a renewal its payer is told that their saved card expires before it (PAY-20). */
     public const string CARD_EXPIRY_NOTICE_DAYS = 'billingCardExpiryNoticeDays';
 
     /** The default hour: nine in the morning. */

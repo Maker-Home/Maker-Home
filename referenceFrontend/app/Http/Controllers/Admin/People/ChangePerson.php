@@ -8,9 +8,11 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangePersonDateOfBirthRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Person;
+use App\ApiClient\PersonNote;
 use App\ApiClient\Refusal;
 use App\ApiClient\Relationship;
 use App\ApiClient\SetPersonLegalNameRequest;
+use App\ApiClient\SetPersonNoteRequest;
 use App\ApiClient\SetPersonProfileFieldsRequest;
 use App\ApiClient\SetPersonProfileFieldsRequestValues;
 use App\Services\Admin\CurrentPerson;
@@ -42,7 +44,10 @@ use Illuminate\Http\Request;
  * A group the caller may not change is drawn disabled, so nothing of it arrives; a photo, its removal or a
  * private photo posted anyway by a caller known not to be allowed it is answered as its disabled control would
  * be, and nothing is sent ({@see FormOutcome::notPermitted()}). A file that did not arrive, and a photo chosen with its removal ticked, are refused before anything
- * is sent.
+ * is sent. Last of all the note admins keep on the person (setPersonNote, ADM-2), where it was typed otherwise
+ * than drawn: emptied, it is sent as none. The note is a record of its own, so it goes with its own version tag
+ * as the form was drawn with it ({@see PersonDetailsReader::NOTE_TAG}), never the person's, and coming last no
+ * call after it takes the tag it answers.
  *
  * The calls go as {@see SeveralCallSave} says: the first with the person's version tag the form was drawn
  * with ({@see RecordTags}), so a person changed since the form was opened is refused in the server's words
@@ -112,7 +117,8 @@ final readonly class ChangePerson
         $birth = $input->changed('dateOfBirth') ? new ChangePersonDateOfBirthRequest($input->textOrNone('dateOfBirth')) : null;
         $change = $input->detailsChange();
         $values = $input->profileFieldsChange();
-        $calls = count(array_filter([$name, $birth, $change], static fn (?object $body): bool => $body !== null)) + ($values === [] ? 0 : 1);
+        $note = self::noteChange($request, $input);
+        $calls = count(array_filter([$name, $birth, $change, $note], static fn (?object $body): bool => $body !== null)) + ($values === [] ? 0 : 1);
         $save = new SeveralCallSave($etag, $calls, count(array_filter($photos, static fn (PersonPhotoInput $photo): bool => $photo->toSend())));
         if ($name !== null) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setPersonLegalName($personId, $name, $tag)));
@@ -150,6 +156,16 @@ final readonly class ChangePerson
             if ($sent !== null) {
                 $save->fileSaved($sent['etag']);
                 $done[] = $sent['words'];
+            }
+        }
+        if ($note !== null) {
+            $noteTag = RecordTags::sent($request, field: PersonDetailsReader::NOTE_TAG);
+            if ($noteTag === null) {
+                return $this->outcome->untagged($request, 'setPersonNote', self::FORM, $form);
+            }
+            $refused = $save->madeOutside(self::noteTagOf($this->api->setPersonNote($personId, $note, $noteTag)));
+            if ($refused !== null) {
+                return $this->refusedLater($request, $save, $refused, 'setPersonNote', $form, []);
             }
         }
 
@@ -244,6 +260,38 @@ final readonly class ChangePerson
         }
 
         return $answer->etag;
+    }
+
+    /**
+     * The note to send, where the form sent it typed otherwise than drawn, its ends of line as line feeds, since
+     * a browser sends a box's as a carriage return and a line feed: blank, as none. Null where it was not sent
+     * or is as drawn.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  PersonInput  $input  What was typed.
+     */
+    private static function noteChange(Request $request, PersonInput $input): ?SetPersonNoteRequest
+    {
+        if (! array_key_exists(PersonDetailsReader::NOTE, $request->request->all())) {
+            return null;
+        }
+        $lines = static fn (string $text): string => str_replace(["\r\n", "\r"], "\n", $text);
+        $typed = $lines($input->text(PersonDetailsReader::NOTE));
+        if ($typed === $lines($input->text(PersonInput::DRAWN.'.'.PersonDetailsReader::NOTE))) {
+            return null;
+        }
+
+        return new SetPersonNoteRequest(trim($typed) === '' ? null : $typed);
+    }
+
+    /**
+     * The note's version tag its answer carries, or its refusal.
+     *
+     * @param  PersonNote|Refusal  $answer  The API's answer.
+     */
+    private static function noteTagOf(PersonNote|Refusal $answer): Refusal|string
+    {
+        return $answer instanceof Refusal ? $answer : $answer->etag;
     }
 
     /**

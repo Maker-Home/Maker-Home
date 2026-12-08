@@ -186,7 +186,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 Steps 1 to 4 are built, on the server and on the join pages, and the last page says that the access card comes at orientation (`design.md` MEM-4). Not built yet: the offer of orientation sessions in step 5. Approval of a plan is not built, since no plan of the hackerspace needs it: a person is a member as soon as they have paid, and the orientation is for access (MEM-5).
 
 **Ends with:** a member in good standing who does not yet have access, and a seat at orientation.
-**Goes wrong:** the payment is declined (they try again at the same checkout; nothing is created twice, and nothing of them is on record); the form is filled in and left (nothing of them is on record, and what they typed is purged a day after the join runs out); the form is abused by a script (SEC-12, SEC-15); the email address is already on file (the form stops before payment, says that an account exists and offers to sign them in, and they join as themselves, MEM-4); they are under 18 (the form says to come with a parent or guardian, and they join at the desk); they already hold a membership that is pending, good or in grace (the form says so; one whose membership has lapsed or ended joins again, W-12).
+**Goes wrong:** the payment is declined (they try again at the same checkout; nothing is created twice, and nothing of them is on record); the form is filled in and left (nothing of them is on record, and what they typed is purged a day after the join expires); the form is abused by a script (SEC-12, SEC-15); the email address is already on file (the form stops before payment, says that an account exists and offers to sign them in, and they join as themselves, MEM-4); they are under 18 (the form says to come with a parent or guardian, and they join at the desk); they already hold a membership that is pending, good or in grace (the form says so; one whose membership has lapsed or ended joins again, W-12).
 **Needs:** MEM-3, MEM-4, MEM-5, AGR-1 to AGR-5, PAY-1 to PAY-5, PAY-16, SLK-3, MIG-42. **Open:** question 8.
 
 ### W-3 Orientation, the access card and first entry
@@ -271,7 +271,7 @@ While a payment is still due, every portal page shows a banner for it, with what
 **Needs:** PAY-8, PAY-9, PAY-12, PAY-13, PAY-20 to PAY-27, PAY-31, PAY-34, MIG-27, NTF-3, NTF-4, NTF-6, MSG-9, SEC-12, SEC-32, QUE-3, SLK-6, SLK-9.
 
 ### W-7 A renewal fails and is never fixed
-**Who:** the system and admins. **Starts when:** the grace period runs out with the case still open (W-6).
+**Who:** the system and admins. **Starts when:** the grace period expires with the case still open (W-6).
 1. Before the end, the member gets a final notice, by email and direct message, and by text where the setting for it is on and they agreed to texts; outside the decent hours the text waits for them and goes once. On a Family plan every person on it is told, by email and direct message, never by text, even while the payer's text waits (PAY-23, PAY-28).
 2. The grace period ends. Standing is **lapsed** by the date alone. Readers refuse with `membershipLapsed`. What is left of the unpaid term's bill is dropped: the invoice stays on the ledger and is voided by an entry of its own (PAY-29). While Wild Apricot is still used, their membership there is ended the same day, so the card system stops their card (MIG-42).
 3. What the member holds beside the membership, a tote or a monthly donation, is not touched: each goes on by its own payments (SVC-5).
@@ -331,9 +331,9 @@ The member's own cancel in the portal is built. An admin ending a membership is 
 
 ### W-137 A student or an educator gets the lower price
 **Who:** a person with a student ID or an educator's ID, and whoever checks IDs. **Starts when:** the person shows the document, at the desk, at orientation or at a class.
-1. The person who checks IDs opens the person's page and records the affiliation: which one, and the day it runs out. Nothing of the document is kept.
+1. The person who checks IDs opens the person's page and records the affiliation: which one, and the day it expires. Nothing of the document is kept.
 2. From then on the person sees the lower price wherever a discount for that affiliation applies, with its name: on a class's page as they register, and on their membership's next charge. They type no code.
-3. A set time before the affiliation runs out the person is told, so that they show the document again. Where they do not, the next term is charged at the plan's price and a class at its own.
+3. A set time before the affiliation expires the person is told, so that they show the document again. Where they do not, the next term is charged at the plan's price and a class at its own.
 
 **Ends with:** a lower price given to the people it is meant for, by a record that says until when.
 **Goes wrong:** an affiliation was recorded by mistake (whoever records one ends it, with a reason; what was already paid stands); a code is typed as well (the one that takes more off applies, and not both).
@@ -524,7 +524,7 @@ Where an agreement is set to hold a membership's standing until it is signed, a 
 
 Where the board member ticks "Require everyone to sign again" and gives the day, each person who signed only an earlier version is told, with a link to sign, and reminded from seven days before the day. Their profile shows the day. A person who has not signed the new version by then is no longer current (AGR-3). A member among them stays in good standing, and is refused by each thing that asks for the agreement, at a class's check-in, a door or a tool, until they sign (AGR-4). A person under 18 is told as well, and each guardian on record, each while their own part is missing (AGR-3, AGR-8). This is built.
 
-Where signatures expire with time, a person whose signature is about to run out is told ahead, by email or chat message, with a link to sign it again, within the days ahead an admin sets, once an admin turns the notices on. A person under 18 and each guardian on record are told for their own part (AGR-10). This is built.
+Where signatures expire with time, a person whose signature is about to expire is told ahead, by email or chat message, with a link to sign it again, within the days ahead an admin sets, once an admin turns the notices on. A person under 18 and each guardian on record are told for their own part (AGR-10). This is built.
 
 This is built on the documents' screens: the list shows and filters Signing, a document's Signing card holds whether it must be signed and its terms, and an agreement's Text card publishes its next version and shows any version whole (`design.md` AGR-1, CNT-7). A save sent again after a lost answer makes no second version: the first answer comes back.
 
@@ -545,7 +545,7 @@ This is built on the documents' screens: the list shows and filters Signing, a d
 4. The person is checked in the moment they are current in the last document the class asks: for a person under 18, once both have signed. Each code or link asks one document: the person's sheet offers a code and a Send for each document still to sign, and after one is signed the code's panel, drawn again by a reload or the next press, says what is left. The instructor goes on to the next person meanwhile, and a reload of the card shows them under Here.
 
 **Ends with:** the person checked in, with a signature that names the signature request it was given through, who made it and, for a link, where it was sent.
-**Goes wrong:** the code runs out after its ten minutes, or a newer one is shown (the phone says it no longer works and to ask for a new code); the link is sent three times to one person or to one of their guardians, or too many links go out for the class in an hour (refused: show the code instead); the registration is canceled, or the day of the meeting ends at midnight (the request ends, and a link opened afterwards says it no longer works); no address is on record (the instructor types one); the person signs some other way meanwhile (the request ends, and they are checked in all the same); the class's attendance is submitted or the class is canceled (the request ends); the document is retired after the request was made (the request ends, and asks nothing).
+**Goes wrong:** the code expires after its ten minutes, or a newer one is shown (the phone says it no longer works and to ask for a new code); the link is sent three times to one person or to one of their guardians, or too many links go out for the class in an hour (refused: show the code instead); the registration is canceled, or the day of the meeting ends at midnight (the request ends, and a link opened afterwards says it no longer works); no address is on record (the instructor types one); the person signs some other way meanwhile (the request ends, and they are checked in all the same); the class's attendance is submitted or the class is canceled (the request ends); the document is retired after the request was made (the request ends, and asks nothing).
 
 Built, on the server and on the reference frontend: the code and the link, the page on the person's phone, the controls on the instructor's card and on the admin's attendance page, and a guardian's signature for a person under 18 in any name typed (`design.md` AGR-6, AGR-8). The phone's page takes the child's own part and the guardian's, in either order, and says who signs next, and the card says which part is missing. The practice class shows each of them and sends nothing. The card and the attendance page show the class's documents at the top (AGR-6).
 
@@ -604,7 +604,7 @@ Built.
 
 ### W-23 A tote that comes with a plan, a role or a certification
 1. A member moves to a plan that includes totes, or is given a role or a certification that does. A role held for one area counts. They can take that many units without charge. A plan's units are for the membership as a whole: any person on the plan takes one until all are taken, so a Family plan's household shares them.
-2. A plan's included units stop when the membership's paid time on that plan runs out, then have the item's usual grace. A role's end when the role is no longer held, and a certification's when it stops counting. The holder is told before the unit can expire. The member can keep one by renewing it, which charges it.
+2. A plan's included units stop when the membership's paid time on that plan expires, then have the item's usual grace. A role's end when the role is no longer held, and a certification's when it stops counting. The holder is told before the unit can expire. The member can keep one by renewing it, which charges it.
 
 Built, on the server: a plan's, a role's and a certification's included units, the take that charges nothing, the term, the notice when one is no longer included, and keeping one by renewing it. On the screens: the rows of plans, roles and certifications on the item's page, what each holding is included with, and Keep it, which charges the total it showed (`design.md` SVC-4, SVC-11).
 
@@ -624,7 +624,7 @@ Built, on the server: a plan's, a role's and a certification's included units, t
 3. When they open the badge, from the button in the header or the tile on the home, it appears with no network needed, even at the first tap, and changes every few seconds. From then on it works without signal, however long the phone stays offline.
 4. The member is told on every channel they have that a new phone was enrolled, and the reader's display says so at their next badge-in.
 
-**Ends with:** a phone that is a badge, and stays one when its sign-in session runs out.
+**Ends with:** a phone that is a badge, and stays one when its sign-in session expires.
 **Goes wrong:** the phone cannot make the key (the portal says so and asks them to update the browser, and they use the access card meanwhile); the phone's clock is wrong (the portal says so); the member already has the set number of phones enrolled (they revoke one first, W-30); it is tried from a link in a message (it cannot be done there, since the member is not signed in); the member did not enroll that phone (the notices tell them, and they revoke it, W-30); they sign out on the phone (its key is discarded and the enrollment revoked, and they enroll again after signing in).
 **Needs:** ACC-5, ACC-26, ACC-28, NTF-9, POR-2 to POR-5.
 
@@ -743,7 +743,7 @@ This is built: the wall display on the server, its screen chosen on the Hardware
 **Needs:** HW-10, HW-9, HW-14, ACC-13, ACC-29, SEC-60, SEC-67, PRM-14.
 
 ### W-120 A person signs at the entrance tablet
-**Who:** a member, or a nonmember with a class pass, with no admin. **Starts when:** a person arrives who has not signed what the building requires, or whose signature has run out.
+**Who:** a member, or a nonmember with a class pass, with no admin. **Starts when:** a person arrives who has not signed what the building requires, or whose signature has expired.
 1. They scan a badge or a class pass at a check-in tablet that is not pointed at a class.
 2. The tablet opens the first agreement its place requires of them that they have not signed, whole, on its own page (`design.md` AGR-4).
 3. They sign. A parent or guardian signs with a person under 18.
@@ -889,11 +889,11 @@ Not built: earning a certification from an online course is Next (CERT-14). What
 2. A holder of the Membership role opens the orientation course and adds the person to its instructors, which grants the certification (CERT-11). Anyone who does not hold the steps through a role is refused, and so is the person adding themselves (PRM-7).
 3. The person sets up a second factor before those permissions start (SEC-2).
 4. The person onboards the course's students, the members who have not completed it, at a class of the orientation course or with the tool started by itself (W-3).
-5. Before the certification runs out, the person is told what stops with it (CERT-8), and renews it as any certification is renewed (W-36).
-6. If it runs out, the steps are refused to them at the next call, in words that say so, and come back when it is renewed (CERT-6). Taking them off the course's instructors ends it at once (CERT-11).
+5. Before the certification expires, the person is told what stops with it (CERT-8), and renews it as any certification is renewed (W-36).
+6. If it expires, the steps are refused to them at the next call, in words that say so, and come back when it is renewed (CERT-6). Taking them off the course's instructors ends it at once (CERT-11).
 
 **Ends with:** an instructor who onboards the course's students for as long as the certification counts.
-**Goes wrong:** the instructor tries to add another instructor to the course (refused: they hold the steps only through the certification, PRM-7); the global admin permission is to be attached (refused: a certification can run out, PRM-7); a scheduled class's instructor's certification runs out (the class keeps them, and its page says they are not certified to teach the course now, CERT-11).
+**Goes wrong:** the instructor tries to add another instructor to the course (refused: they hold the steps only through the certification, PRM-7); the global admin permission is to be attached (refused: a certification can expire, PRM-7); a scheduled class's instructor's certification expires (the class keeps them, and its page says they are not certified to teach the course now, CERT-11).
 
 A certification that carries permissions, and the guards on it, are built on the server (PRM-3, PRM-7). A course's roster scope and a certification's permissions reaching the course's students are built on the server (EVT-1, PRM-5, MEM-22). The editable fields are built on the server, with `members.courseField.edit`, and the roster scope and the editable fields are set on the course's page (EVT-1). The certification's page shows what it carries and a system admin sets it there, in a modal, as step 1 does (CERT-2), and a class's instructors mark one who is no longer certified to teach its course. Not built yet: the course's page saying that an instructor is no longer certified (CERT-11).
 
@@ -985,7 +985,7 @@ Built.
 6. The instructor checks them in as anyone is: a tap on the name, or a scan of their badge or their pass (W-95).
 
 **Ends with:** a registration like any other, paid, and a person checked in. The instructor typed nothing and looked nobody up.
-**Goes wrong:** the person does not pay (the code runs out, they are not on the roster and cannot be checked in, and nothing is owed); the payment is refused (they try another method, as at any checkout); another person scans the code first (that person has the code, the instructor sees whose names came onto the roster, and presses again for a second code); a guardian already on the roster brings a child (a code does not add to a registration: an admin registers the child); the person has no phone, or no way to pay online (they are not let in this way: an instructor takes no money); the person is under 18 and what a guardian must do is not done, or the person is suspended (refused, as any registration is); the person is blocked for no-shows (a code does not lift a block: signed in they are refused as at any registration, and not signed in the form refuses their address on the page as it does without a code, EVT-21); attendance is already handed in (no code is given).
+**Goes wrong:** the person does not pay (the code expires, they are not on the roster and cannot be checked in, and nothing is owed); the payment is refused (they try another method, as at any checkout); another person scans the code first (that person has the code, the instructor sees whose names came onto the roster, and presses again for a second code); a guardian already on the roster brings a child (a code does not add to a registration: an admin registers the child); the person has no phone, or no way to pay online (they are not let in this way: an instructor takes no money); the person is under 18 and what a guardian must do is not done, or the person is suspended (refused, as any registration is); the person is blocked for no-shows (a code does not lift a block: signed in they are refused as at any registration, and not signed in the form refuses their address on the page as it does without a code, EVT-21); attendance is already handed in (no code is given).
 
 Built, on the server, on the teacher card and on the pages the code opens, the check of a block included (EVT-40, EVT-21).
 
@@ -1009,7 +1009,7 @@ The event says which way its waiting list works (EVT-31). Where everyone is told
 1. The person joins the waitlist and sees their place. No payment is taken. Where a pricing level of the event has a number of its own, they name the level they wait for, and their place is among the people waiting for that level: a level that is sold out has a waitlist of its own, also while the event still has seats at another level (EVT-31, EVT-43).
 2. A seat frees. The first person waiting is told at once, on the channels they chose, how long they have to confirm. The seat is held for them.
 3. They confirm, paying if there is a fee, and the seat is theirs. Or they decline, and it passes on at once. Each is a press on the page the message opens: opening the link does neither. A link that works once is used up by the act and never by an opening, so a mail scanner that opens it first spends nothing (SEC-32).
-4. If they do neither, they are reminded before the time runs out. When it does, the seat is offered to the next person. The first person is told it has passed and keeps their place for the next opening.
+4. If they do neither, they are reminded before the time expires. When it does, the seat is offered to the next person. The first person is told it has passed and keeps their place for the next opening.
 5. Close to the start, everyone still waiting is offered the seat together and the first to confirm has it.
 
 **Ends with:** every freed seat filled by someone who said yes, never by someone assumed to have seen a message.
@@ -1107,7 +1107,7 @@ This is built, on the server and on the teacher card (EVT-11, POR-12).
 
 An instructor who opens the roster page on a tablet of their own is signed in as themselves. That is the roster page of step 1, and the tablet is not hardware.
 
-The check-in tablet is built, on the server and as pages of the reference frontend, with Point here and Release on the teaching card and the event's page (`design.md` HW-11). The line that offers to sign stays 15 seconds and is cleared by any new scan, search or press. A signing page left with no input for 60 seconds goes back to check-in. The 60 seconds are not counted while the page is hidden, and a page hidden ten minutes in one stretch goes back as well. The code the tablet keeps for the signing lives while the signing page is shown and read, and a hidden page keeps it at most ten minutes from when it was hidden. With script off it runs out 60 seconds after it was made or after the last Sign. A tablet is set never to sleep while it is in use, since a screen that sleeps hides the page. A person who comes too early is told when check-in opens. A person who is not there for the class signs what the building requires at the class screen's own Sign an agreement, which goes back to the class after a minute untouched (W-120). A signature made at the tablet records the type of credential the person was checked in by, or none, and who pointed the tablet, and the admin's Agreements card of the person says both (`design.md` AGR-2).
+The check-in tablet is built, on the server and as pages of the reference frontend, with Point here and Release on the teaching card and the event's page (`design.md` HW-11). The line that offers to sign stays 15 seconds and is cleared by any new scan, search or press. A signing page left with no input for 60 seconds goes back to check-in. The 60 seconds are not counted while the page is hidden, and a page hidden ten minutes in one stretch goes back as well. The code the tablet keeps for the signing lives while the signing page is shown and read, and a hidden page keeps it at most ten minutes from when it was hidden. With script off it expires 60 seconds after it was made or after the last Sign. A tablet is set never to sleep while it is in use, since a screen that sleeps hides the page. A person who comes too early is told when check-in opens. A person who is not there for the class signs what the building requires at the class screen's own Sign an agreement, which goes back to the class after a minute untouched (W-120). A signature made at the tablet records the type of credential the person was checked in by, or none, and who pointed the tablet, and the admin's Agreements card of the person says both (`design.md` AGR-2).
 
 The teacher card, with its roster and marks, is W-95.
 

@@ -180,7 +180,7 @@ final class ChargeWaitTest extends PortalTestCase
                 'id' => A::id('method'),
                 'etag' => '"r15a923cbaeafc4b8552144fbcaadc2fa"', 'personId' => $this->personId, 'plugin' => ['id' => 'samplePayments', 'etag' => '"re41d9d73cb49a8fd822c15ecd99ee07b"', 'name' => 'samplePayments'], 'type' => 'card',
                 'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => (int) CarbonImmutable::now()->addYears(3)->format('Y'), 'savedAt' => A::MOMENT,
-                'runsOutBeforeNextRenewal' => false,
+                'expiresBeforeNextRenewal' => false,
             ]]));
             $money = C::money(2000);
             $this->api->answer('POST', '/api/v1/quotePrice', 200, CreditAnswers::off($money, [

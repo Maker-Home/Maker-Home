@@ -33,6 +33,8 @@ final class OperationPermissions
         'mergePeople' => ['permission' => PermissionKey::MembersPersonMerge, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'mergePeopleWithSignIn' => ['permission' => PermissionKey::MembersPersonMergeWithSignIn, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readPersonNeighbors' => ['permission' => PermissionKey::MembersPersonListView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'readPersonNote' => ['permission' => PermissionKey::MembersPersonNoteView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'setPersonNote' => ['permission' => PermissionKey::MembersPersonNoteEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readPersonPhoto' => ['permission' => PermissionKey::MembersPersonPhotoView, 'public' => false, 'for' => [Relationship::Guardian, Relationship::Own, Relationship::Student], 'forEach' => [], 'alsoAsks' => []],
         'setPersonPhoto' => ['permission' => PermissionKey::MembersPersonEdit, 'public' => false, 'for' => [Relationship::Guardian, Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'removePersonPhoto' => ['permission' => PermissionKey::MembersPersonEdit, 'public' => false, 'for' => [Relationship::Guardian, Relationship::Own], 'forEach' => [], 'alsoAsks' => []],

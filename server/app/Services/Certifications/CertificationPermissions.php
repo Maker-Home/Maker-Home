@@ -244,7 +244,7 @@ final readonly class CertificationPermissions
         if (in_array(Permission::SystemGlobalAdmin, $set->permissions, true)) {
             return new Refusal(
                 RefusalCode::GlobalAdminOnCertification,
-                "A certification can't carry the global admin permission, because a certification can run out. Give it with a role.",
+                "A certification can't carry the global admin permission, because a certification can expire. Give it with a role.",
                 'permissions names '.Permission::SystemGlobalAdmin->value.', which a certification never holds.',
                 ['permissions' => 'A certification cannot hold this permission.'],
             );

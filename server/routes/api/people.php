@@ -6,7 +6,7 @@
  * suspension and the household; a person brought up to date from the old member system and how
  * that went (MIG-6), what a person still needs before a certification is granted to them (CERT-15), and the
  * link that confirms the address a person's messages go to (MEM-21), and the messages an admin writes to a
- * person from their page (ADM-2), each of which reads a person. Loaded
+ * person from their page (ADM-2), and an admin's note on a person (ADM-2), each of which reads a person. Loaded
  * under /api/v1 in the api group.
  */
 
@@ -30,12 +30,14 @@ use App\Http\Controllers\Api\People\MergePeopleWithSignIn;
 use App\Http\Controllers\Api\People\ReadPerson;
 use App\Http\Controllers\Api\People\ReadPersonImportRefresh;
 use App\Http\Controllers\Api\People\ReadPersonNeighbors;
+use App\Http\Controllers\Api\People\ReadPersonNote;
 use App\Http\Controllers\Api\People\RefreshPersonFromImport;
 use App\Http\Controllers\Api\People\ReinstatePerson;
 use App\Http\Controllers\Api\People\SendAdminMessage;
 use App\Http\Controllers\Api\People\SendEmailConfirmationLink;
 use App\Http\Controllers\Api\People\SetPersonCourseFields;
 use App\Http\Controllers\Api\People\SetPersonLegalName;
+use App\Http\Controllers\Api\People\SetPersonNote;
 use App\Http\Controllers\Api\People\SuspendPerson;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\AnswerStatus;
@@ -93,6 +95,13 @@ Route::put('/people/{personId}/legalName', [SetPersonLegalName::class, '__invoke
     ...$admin(CheckPermission::byPath()),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::OwnRecord),
     RequireIfMatch::of('personId'),
+]);
+// An admin's note on a person (ADM-2): its own permissions, given by a role alone, so no relationship reads it and
+// the person is never given their own note.
+Route::get('/people/{personId}/note', [ReadPersonNote::class, '__invoke'])->middleware([...$admin(CheckPermission::byPath(resource: 'personNote'))]);
+Route::put('/people/{personId}/note', [SetPersonNote::class, '__invoke'])->middleware([
+    ...$admin(CheckPermission::byPath(resource: 'personNote')),
+    RequireIfMatch::of('personNote'),
 ]);
 // A person gives their own date of birth once, where none is on record; nobody gives it for them (PRM-10).
 Route::put('/people/{personId}/dateOfBirth', [ChangePersonDateOfBirth::class, '__invoke'])->middleware([

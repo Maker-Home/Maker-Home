@@ -21,11 +21,11 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * the day it was revoked its revocation's. Where the state says it may be renewed now, due for renewal or
  * expired and still within the time it can be renewed, and the certification has a refresher course, the
  * line links that course's page. Under one that counts and carries permissions, as its
- * `carriedPermissions` says, the line says what stops with it (CERT-8): "When it runs out you also lose:",
+ * `carriedPermissions` says, the line says what stops with it (CERT-8): "When it expires you also lose:",
  * then each permission to a line by the short words the server gives, as the server's own warning lists
  * them; nothing where the server gives no `carriedPermissions`, as it gives a guardian none. Under one that counts and that roles the person holds need,
  * as its `neededBy` says where the server gives it (PRM-7), one line for each: "Your role {role} stops
- * working when it runs out."; nothing where the server leaves `neededBy` out. Each line carries the
+ * working when it expires."; nothing where the server leaves `neededBy` out. Each line carries the
  * documents its certification carries as the holding gives them (CNT-7), which the server gives only
  * while the certification can still be the person's, so the card draws each it is given.
  */
@@ -58,7 +58,7 @@ final readonly class CertificationLines
                 ] : null,
                 'loses' => $counts && ($holding->carriedPermissions ?? []) !== [] ? self::loses($holding->carriedPermissions ?? []) : null,
                 'documents' => $holding->documents,
-                'roles' => $counts ? array_map(static fn (CertificationNeededBy $role): string => 'Your role '.$role->name.' stops working when it runs out.', $holding->neededBy ?? []) : [],
+                'roles' => $counts ? array_map(static fn (CertificationNeededBy $role): string => 'Your role '.$role->name.' stops working when it expires.', $holding->neededBy ?? []) : [],
             ];
             if ($counts) {
                 $counting[] = $line;
@@ -90,8 +90,8 @@ final readonly class CertificationLines
     }
 
     /**
-     * What a holding that counts takes with it when it runs out: each permission's short words as the
-     * server gives them, one to a line under "When it runs out you also lose:".
+     * What a holding that counts takes with it when it expires: each permission's short words as the
+     * server gives them, one to a line under "When it expires you also lose:".
      *
      * @param  list<CarriedPermission>  $carried  The permissions it carries, each with its short words.
      * @return list<string>

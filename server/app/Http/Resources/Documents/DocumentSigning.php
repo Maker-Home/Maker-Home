@@ -20,7 +20,7 @@ final readonly class DocumentSigning
      * @param  ?string  $holdsMembershipsFrom  The first day, in the organization's time zone, from which a
      *                                         membership whose cover begins is held at pending until this is
      *                                         signed for the person; null where it holds none.
-     * @param  ?int  $signatureLifetimeDays  Whole days a signature counts; null where signatures never run out.
+     * @param  ?int  $signatureLifetimeDays  Whole days a signature counts; null where signatures never expire.
      * @param  bool  $holding  Whether it holds memberships now: true where `holdsMembershipsFrom` is set and the
      *                         document is for everyone. A document for a set holds nobody, whatever
      *                         `holdsMembershipsFrom` says, since a membership's hold judges a person as they stand

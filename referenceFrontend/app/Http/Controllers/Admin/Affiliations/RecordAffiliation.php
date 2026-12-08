@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/people/{personId}/affiliations`: record an affiliation for a lower price on a person (docs/design.md
- * MEM-23, recordAffiliation): its type and the day it runs out. Nothing of the document is sent. The affiliation is
+ * MEM-23, recordAffiliation): its type and the day it expires. Nothing of the document is sent. The affiliation is
  * sent with the idempotency key the form's page drew, so a second press records no second affiliation (API-4). A
  * refusal goes back to the form, in the server's words at the field it names; a save redraws the Affiliations
  * card of the person's page.
@@ -48,7 +48,7 @@ final readonly class RecordAffiliation
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.people.affiliations.create', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]);
-        $made = $this->api->recordAffiliation($personId, new RecordAffiliationRequest(FormInput::text($request, 'affiliationTypeId'), FormInput::text($request, 'runsOutOn')), FormInput::filled($request, IdempotencyKeys::FIELD));
+        $made = $this->api->recordAffiliation($personId, new RecordAffiliationRequest(FormInput::text($request, 'affiliationTypeId'), FormInput::text($request, 'expiresOn')), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'recordAffiliation', self::FORM, $backTo);
         }

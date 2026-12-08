@@ -14,7 +14,7 @@ enum CertificationState: string
     /** Inside its validity period, or with none. */
     case Current = 'current';
 
-    /** Still current, and inside the time before it runs out when renewal is open. */
+    /** Still current, and inside the time before it expires when renewal is open. */
     case DueForRenewal = 'dueForRenewal';
 
     /** Past its validity period, and still within the time it can be renewed. */

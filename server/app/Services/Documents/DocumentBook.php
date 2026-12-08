@@ -500,7 +500,7 @@ final readonly class DocumentBook
      *
      * @param  Document  $document  The document; it is given the stored values after the change.
      * @param  bool  $holdsMemberships  Whether it holds a membership at pending until it is signed.
-     * @param  ?int  $signatureLifetimeDays  Whole days a signature counts; null for signatures that never run out.
+     * @param  ?int  $signatureLifetimeDays  Whole days a signature counts; null for signatures that never expire.
      * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
      * @return Document|Refusal The document; the permission function's refusal where the caller may not set it
      *                          now, or its refusal to read the document where the caller may not read it, since

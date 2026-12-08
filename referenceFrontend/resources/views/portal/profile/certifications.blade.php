@@ -4,8 +4,8 @@
     (<x-record-section card flush>), as the part $part: one line for each certification held that
     counts now, with "Expires {day}" or "Does not expire", then each that has stopped counting, muted, with
     "Expired {day}" or "Revoked {day}". Where it may be renewed now, the line links its refresher course's
-    page, and under one that carries permissions what the person also loses when it runs out, one to a line; on the
-    reader's own card, under one that a role of theirs needs, that the role stops working when it runs out; and each document it carries that the server gives,
+    page, and under one that carries permissions what the person also loses when it expires, one to a line; on the
+    reader's own card, under one that a role of theirs needs, that the role stops working when it expires; and each document it carries that the server gives,
     a link to its page by its title (portal.documents.carried), while the certification can still be
     theirs. With none, a sentence and a link to the Classes page. Given $certifications, the lines; $own,
     whether they are the reader's own; $name, whose they are otherwise; $part, the card's part; and
@@ -26,7 +26,7 @@
                     <span class="fw-bold">{{ $certification['name'] }}</span>@if ($certification['when'] !== ''): {{ $certification['when'] }}@endif
                     @if (($certification['loses'] ?? null) !== null)
                         <div class="small" data-testid="certificationLoses">
-                            When it runs out you also lose:
+                            When it expires you also lose:
                             <ul class="mb-0">
                                 @foreach ($certification['loses'] as $lost)
                                     <li>{{ $lost }}</li>

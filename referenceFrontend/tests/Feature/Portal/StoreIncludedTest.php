@@ -80,7 +80,7 @@ final class StoreIncludedTest extends CheckoutTestCase
     private function method(): array
     {
         return ['id' => A::id('method'), 'etag' => '"r89216edfb40e14624bd6dc22f7c809bf"', 'personId' => $this->personId, 'plugin' => ['id' => $this->pluginId, 'etag' => '"r05cbd28c37264b92ba145ca9625688dd"', 'name' => 'samplePay'], 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
-            'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false];
+            'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'expiresBeforeNextRenewal' => false];
     }
 
     /**

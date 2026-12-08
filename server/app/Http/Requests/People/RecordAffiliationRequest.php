@@ -16,8 +16,8 @@ use App\Support\Contract\Example;
  * out. Who recorded it is the caller, and when is now. Nothing of the document is sent.
  */
 #[Describes('The affiliation type shown. A retired type is refused as unknownReference.', field: 'affiliationTypeId')]
-#[Describes('The last day the affiliation holds, as the document shows it, in the organization\'s time zone: today or later.', field: 'runsOutOn')]
-#[Example(['affiliationTypeId' => 'Ab3dEf6hIj9kLm2nOp5qRs', 'runsOutOn' => '2099-06-14'])]
+#[Describes('The last day the affiliation holds, as the document shows it, in the organization\'s time zone: today or later.', field: 'expiresOn')]
+#[Example(['affiliationTypeId' => 'Ab3dEf6hIj9kLm2nOp5qRs', 'expiresOn' => '2099-06-14'])]
 final class RecordAffiliationRequest extends ApiRequest
 {
     /**
@@ -30,7 +30,7 @@ final class RecordAffiliationRequest extends ApiRequest
     {
         return [
             'affiliationTypeId' => ['required', 'string', PlanFields::ID_PATTERN],
-            'runsOutOn' => ['required', 'string', PlanFields::DAY_FORMAT],
+            'expiresOn' => ['required', 'string', PlanFields::DAY_FORMAT],
         ];
     }
 
@@ -43,10 +43,10 @@ final class RecordAffiliationRequest extends ApiRequest
     }
 
     /**
-     * The day it runs out, `Y-m-d`.
+     * The day it expires, `Y-m-d`.
      */
-    public function runsOutOn(): string
+    public function expiresOn(): string
     {
-        return (string) $this->validated('runsOutOn');
+        return (string) $this->validated('expiresOn');
     }
 }

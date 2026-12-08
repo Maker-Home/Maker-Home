@@ -25,7 +25,7 @@ use App\Support\Refusal;
  * for themselves, in the portal or on a screen handed over to them, or a guardian on record for a child
  * under 18, who is named on the signature. A person under 18 signs their own part and a guardian signs
  * theirs. A second signature of a part, of the version that part already counts by, is refused where the
- * agreement's signatures never run out, since it would change nothing. The signature is announced once
+ * agreement's signatures never expire, since it would change nothing. The signature is announced once
  * it commits.
  *
  * Who signs is read from the relationship through which the permission function says the caller reached
@@ -60,7 +60,7 @@ final readonly class SignAgreement
      *                                    `guardianNeeded` for a guardian not on record for the person;
      *                                    `alreadySigned` for a part, the person's own or a guardian's,
      *                                    that counts already by this version of an agreement whose
-     *                                    signatures never run out.
+     *                                    signatures never expire.
      *
      * @throws \LogicException When the caller reached the person through no relationship, which the
      *                         permission's catalogue row never lets through but for a key's grant.

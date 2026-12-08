@@ -243,6 +243,7 @@ final class PersonMergeCensusTest extends HolderWorldTestCase
             'outside_sales' => ['public_id' => $public(), 'plugin_id' => $plugin, 'person_id' => $id, 'company_reference' => 'census', 'sold_at' => $at, 'sold_on' => $day, 'currency' => 'USD', 'amount' => 100, 'channel' => 'register'],
             'passkeys' => ['public_id' => $public(), 'person_id' => $id, 'name' => 'Phone', 'credential_id' => 'census', 'credential' => ['type' => 'public-key'], 'origin' => 'https://server.localhost'],
             'person_gravatars' => ['public_id' => $public(), 'person_id' => $id, 'address_hash' => $fingerprint('gravatar'), 'checked_at' => $at],
+            'person_notes' => ['public_id' => $public(), 'person_id' => $id, 'text' => 'Census.'],
             'phone_confirmation_codes' => ['public_id' => $public(), 'person_id' => $id, 'number_fingerprint' => $fingerprint('phone'), 'asked_at' => $at, 'expires_at' => $later, 'wrong_answers' => 0],
             'purchase_lines' => ['public_id' => $public(), 'purchase_id' => $purchase, 'person_id' => $id, 'position' => 1, 'type' => 'fee', 'for_reference' => 'census', 'words' => 'Fee', 'list_amount' => 0, 'adjustments' => [], 'taxes' => [], 'discountable' => false],
             'task_notes' => ['public_id' => $public(), 'task_list_key' => 'goneQuiet', 'record_type' => 'person', 'record_reference' => $person->public_id, 'person_id' => $id, 'text' => 'Called.'],

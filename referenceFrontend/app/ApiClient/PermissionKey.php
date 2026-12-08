@@ -265,6 +265,8 @@ enum PermissionKey: string
     case MembersPersonView = 'members.person.view';
     case MembersPersonListMineView = 'members.personList.mine.view';
     case MembersPersonListView = 'members.personList.view';
+    case MembersPersonNoteEdit = 'members.personNote.edit';
+    case MembersPersonNoteView = 'members.personNote.view';
     case MembersPersonPhotoMineView = 'members.personPhoto.mine.view';
     case MembersPersonPhotoView = 'members.personPhoto.view';
     case MembersPersonReferralMineView = 'members.personReferral.mine.view';

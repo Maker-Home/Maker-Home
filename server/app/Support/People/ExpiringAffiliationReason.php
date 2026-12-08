@@ -10,8 +10,8 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * Whether an affiliation for a lower price announced as running out still holds (docs/design.md MEM-23, NTF-4):
- * an affiliation ended meanwhile, or run out already, tells nothing.
+ * Whether an affiliation for a lower price announced as expiring still holds (docs/design.md MEM-23, NTF-4):
+ * an affiliation ended meanwhile, or expired already, tells nothing.
  */
 final readonly class ExpiringAffiliationReason implements NotificationReason
 {

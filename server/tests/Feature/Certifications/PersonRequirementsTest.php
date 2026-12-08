@@ -71,17 +71,17 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->agreements = $this->app->make(TestAgreements::class);
     }
 
-    public function test_an_agreement_is_met_while_current_and_not_when_never_signed_run_out_or_a_minor_has_one_part(): void
+    public function test_an_agreement_is_met_while_current_and_not_when_never_signed_expired_or_a_minor_has_one_part(): void
     {
         $admin = $this->keeper();
         $agreement = $this->agreements->create('Agreement '.$this->ids->next()->value, 'The text.', false, 30);
         $id = $this->certification($admin['headers'], ['requirements' => [['type' => 'agreement', 'documentId' => $agreement->public_id]]]);
         $signed = $this->people->person();
         $never = $this->people->person();
-        $runsOut = $this->people->person();
+        $expired = $this->people->person();
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
         ['guardian' => $otherGuardian, 'minor' => $both] = $this->people->guardianAndMinor(15);
-        $this->sign($agreement, $runsOut);
+        $this->sign($agreement, $expired);
         $this->travel(31)->days();
         $admin = $this->keeper();
         $this->sign($agreement, $signed);
@@ -90,11 +90,11 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->sign($agreement, $both);
 
         $met = [];
-        foreach (['signed' => $signed, 'never' => $never, 'run out' => $runsOut, 'one part' => $minor, 'both parts' => $both] as $who => $person) {
+        foreach (['signed' => $signed, 'never' => $never, 'expired' => $expired, 'one part' => $minor, 'both parts' => $both] as $who => $person) {
             $met[$who] = $this->metOf($admin['headers'], $person, [$id])[0];
         }
 
-        $this->assertSame(['signed' => [true], 'never' => [false], 'run out' => [false], 'one part' => [false], 'both parts' => [true]], $met);
+        $this->assertSame(['signed' => [true], 'never' => [false], 'expired' => [false], 'one part' => [false], 'both parts' => [true]], $met);
         $answer = $this->read($admin['headers'], $signed, [$id])->assertStatus(200);
         $name = $this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $admin['headers'])->json('name');
         $this->assertSame([[

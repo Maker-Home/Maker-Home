@@ -217,7 +217,7 @@ final readonly class AgreementSignatures implements Agreements
 
     /**
      * Which of a person's signatures of one agreement count toward their being current at a moment, by
-     * the rule {@see isCurrent()} keeps: not voided, of a version that still counts, not run out, and given
+     * the rule {@see isCurrent()} keeps: not voided, of a version that still counts, not expired, and given
      * as the part their age at the moment takes.
      *
      * @param  Person  $person  The person.
@@ -349,13 +349,13 @@ final readonly class AgreementSignatures implements Agreements
     }
 
     /**
-     * Who of some people stops being current in an agreement by a day because a signature runs out, at a
+     * Who of some people stops being current in an agreement by a day because a signature expires, at a
      * moment (AGR-10): each who is current in it then, as {@see currentOfEach()} judges them, and is no
      * longer current from a day after the moment's and on or before the last day, in the organization's
      * days, because a signature that counts for them reaches the end of the agreement's lifetime. For an
-     * agreement whose signatures never run out it answers nobody. Each is given that day, the first on which
+     * agreement whose signatures never expire it answers nobody. Each is given that day, the first on which
      * they are no longer current, the number of the version current now, whether they are under 18 then,
-     * and the parts whose counting signature runs out by the last day: for anyone not under 18 the person
+     * and the parts whose counting signature expires by the last day: for anyone not under 18 the person
      * alone; for a person under 18 their own part, a parent or guardian's, or both (AGR-8). A person is left
      * out where something else ends their being current on or before that day: a day to sign again by
      * (AGR-3), or turning 18 (AGE-7), and so is one the agreement is not asked of ({@see AskedAgreements}).
@@ -383,18 +383,18 @@ final readonly class AgreementSignatures implements Agreements
             }
             $under18 = $this->isMinor($age, $at);
             // The moment each part stops counting: the latest end among its signatures that count now.
-            $runsOut = [];
+            $expiry = [];
             foreach ($this->counting($age, $agreement, $theirs, $at, $under18) as $signature) {
                 $end = $signature->signed_at->addDays($lifetime)->toDateTimeImmutable();
                 $part = $signature->signer()->value;
-                if (! isset($runsOut[$part]) || $end > $runsOut[$part]) {
-                    $runsOut[$part] = $end;
+                if (! isset($expiry[$part]) || $end > $expiry[$part]) {
+                    $expiry[$part] = $end;
                 }
             }
-            if ($runsOut === []) {
+            if ($expiry === []) {
                 continue;
             }
-            $expiresOn = $this->days->dayOf(min($runsOut));
+            $expiresOn = $this->days->dayOf(min($expiry));
             if ($expiresOn <= $today || $expiresOn > $lastDay) {
                 continue;
             }
@@ -405,7 +405,7 @@ final readonly class AgreementSignatures implements Agreements
             if ($under18 && ! $this->isMinor($age, $this->days->startOf($expiresOn))) {
                 continue;
             }
-            $toSign = array_values(array_filter($this->signersOf($age, $at), fn (AgreementSigner $part): bool => isset($runsOut[$part->value]) && $this->days->dayOf($runsOut[$part->value]) <= $lastDay));
+            $toSign = array_values(array_filter($this->signersOf($age, $at), fn (AgreementSigner $part): bool => isset($expiry[$part->value]) && $this->days->dayOf($expiry[$part->value]) <= $lastDay));
             if ($toSign === [] || $theirs['numbers'] === []) {
                 continue;
             }
@@ -505,9 +505,9 @@ final readonly class AgreementSignatures implements Agreements
     /**
      * The refusal of a signature that would change nothing (AGR-8): a second signature of the same part,
      * the person's own or a guardian's, of the same version, where one of that part and version counts
-     * now, as {@see stillToSignOf()} counts it, and the agreement's signatures never run out. Every other
+     * now, as {@see stillToSignOf()} counts it, and the agreement's signatures never expire. Every other
      * signature is taken as before: one of a newer version, signed ahead of a day to sign again (AGR-3),
-     * and a renewal of an agreement whose signatures run out, whenever it is made.
+     * and a renewal of an agreement whose signatures expire, whenever it is made.
      *
      * @param  SignatureToRecord  $signature  What is to be signed, now.
      * @return ?Refusal A refusal with code `alreadySigned`, naming who signed the part only where the
@@ -535,7 +535,7 @@ final readonly class AgreementSignatures implements Agreements
                 default => 'A parent or guardian',
             };
 
-            return new Refusal(RefusalCode::AlreadySigned, "{$name} has signed this already.", "A signature of the {$part->value}'s part of this version counts already, and the agreement's signatures never run out.");
+            return new Refusal(RefusalCode::AlreadySigned, "{$name} has signed this already.", "A signature of the {$part->value}'s part of this version counts already, and the agreement's signatures never expire.");
         }
 
         return null;
@@ -654,7 +654,7 @@ final readonly class AgreementSignatures implements Agreements
 
     /**
      * Who still signs each agreement for a person at a moment, from their signatures of it (AGR-3, AGR-8,
-     * AGE-7). A signature counts that has not run out, where the agreement's signatures run out, and that
+     * AGE-7). A signature counts that has not expired, where the agreement's signatures expire, and that
      * is of a version no version numbered above it has required everyone to sign again by the moment's
      * day, in the organization's days, or an earlier one. A person known to be under 18 then needs two
      * that count, in any order and of any versions: a guardian's, on record or not, and their own, given

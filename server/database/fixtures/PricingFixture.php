@@ -61,16 +61,16 @@ final readonly class PricingFixture
     }
 
     /**
-     * An affiliation of a type recorded for a person, running out on a day, recorded by another person.
+     * An affiliation of a type recorded for a person, expiring on a day, recorded by another person.
      *
      * @param  Person  $holder  Who holds it.
      * @param  AffiliationType  $type  Its type.
      * @param  Person  $recordedBy  Who records it.
-     * @param  ?string  $runsOutOn  The last day it holds, `Y-m-d`; null for a year from today.
+     * @param  ?string  $expiresOn  The last day it holds, `Y-m-d`; null for a year from today.
      */
-    public function recordAffiliation(Person $holder, AffiliationType $type, Person $recordedBy, ?string $runsOutOn = null): Affiliation
+    public function recordAffiliation(Person $holder, AffiliationType $type, Person $recordedBy, ?string $expiresOn = null): Affiliation
     {
-        return $this->affiliations->record($holder, $type, $runsOutOn ?? CarbonImmutable::parse($this->days->today())->addYear()->format('Y-m-d'), ActedBy::person($recordedBy));
+        return $this->affiliations->record($holder, $type, $expiresOn ?? CarbonImmutable::parse($this->days->today())->addYear()->format('Y-m-d'), ActedBy::person($recordedBy));
     }
 
     /**

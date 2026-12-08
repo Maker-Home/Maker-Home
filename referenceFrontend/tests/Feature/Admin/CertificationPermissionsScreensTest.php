@@ -61,7 +61,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $card = InPlace::part((string) $page->getContent(), ShowCertification::FORM_PART);
         $this->assertStringContainsString('What it gives', $card);
         $this->assertStringContainsString('Opens: Laser cutter, Wood shop.', $card);
-        $this->assertStringContainsString('Permissions: Members 3 of 72, within its course.', $card);
+        $this->assertStringContainsString('Permissions: Members 3 of 74, within its course.', $card);
         $this->assertTrue(self::permissionBoxes($card)['members.identityCheck.view']['checked'], 'What it carries is ticked in the group of the form.');
         $this->assertStringContainsString('Who may grant it: people who hold these permissions by a role.', $card);
         $page->assertDontSee('editCertificationPermissions', false);

@@ -149,7 +149,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->assertSame(0, $this->waiting());
     }
 
-    public function test_a_person_reads_their_saved_method_s_hints_alone_and_whether_it_runs_out_before_it_renews(): void
+    public function test_a_person_reads_their_saved_method_s_hints_alone_and_whether_it_expires_before_it_renews(): void
     {
         $plugin = $this->fakePlugin();
         $membership = $this->fixture->inGoodStanding();
@@ -160,13 +160,13 @@ final class PaymentOperationsTest extends PaymentsTestCase
 
         $response = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/paymentMethods', headers: $own)->assertStatus(200)
             ->assertJsonPath('items.0.id', $method->public_id)->assertJsonPath('items.0.lastFour', '4242')->assertJsonPath('items.0.brand', 'Fake')
-            ->assertJsonPath('items.0.plugin.id', $plugin->id->value)->assertJsonPath('items.0.runsOutBeforeNextRenewal', true)
+            ->assertJsonPath('items.0.plugin.id', $plugin->id->value)->assertJsonPath('items.0.expiresBeforeNextRenewal', true)
             ->assertHeader('Cache-Control', 'no-store');
 
         $this->assertStringNotContainsString($saved->token, (string) $response->getContent());
         $later = $this->payments->savedMethod($payer, $plugin, $this->fakeMethod());
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/paymentMethods', headers: $own)->assertStatus(200)
-            ->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $later->public_id)->assertJsonPath('items.0.runsOutBeforeNextRenewal', false);
+            ->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $later->public_id)->assertJsonPath('items.0.expiresBeforeNextRenewal', false);
     }
 
     public function test_a_person_removes_their_own_saved_method_behind_a_standing_reauthentication_and_its_removal_is_carried_out(): void

@@ -13,7 +13,7 @@ enum CertificationState: string
     /** Inside its validity period, before renewal opens; or with no validity period, which is always current. It counts. */
     case Current = 'current';
 
-    /** Still current, and inside the window before it runs out in which it may be renewed. It counts, with a reminder. */
+    /** Still current, and inside the window before it expires in which it may be renewed. It counts, with a reminder. */
     case DueForRenewal = 'dueForRenewal';
 
     /** Past its validity period, but still within the time after it in which it can be renewed. It does not count. */

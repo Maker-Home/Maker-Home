@@ -2,8 +2,8 @@
     The Affiliations card of a person's page (App\Http\Controllers\Admin\People\ShowPerson, MEM-23), in its side
     column under the ID check: $affiliations is the include `affiliations` of the person's read, newest first; null where
     the caller may not be given it, which draws no card; an IncludeStatus where it waits or could not be
-    read. Each affiliation is a line, its type and the day it runs out, with who recorded it under it; one ended
-    early is greyed with the day and the reason, and one run out is greyed. "No affiliations." where none. Record an
+    read. Each affiliation is a line, its type and the day it expires, with who recorded it under it; one ended
+    early is greyed with the day and the reason, and one expired is greyed. "No affiliations." where none. Record an
     affiliation opens its form in a modal, drawn disabled without recordAffiliation, and on the caller's own record
     ($own), where the card says that nobody records their own. End is drawn on each affiliation that holds, disabled
     without endAffiliation. The card is the part affiliations, and each save redraws it (ShowPerson::AFFILIATIONS).
@@ -35,7 +35,7 @@
                     @foreach ($affiliations->items as $affiliation)
                         <li @class(['mb-2', 'text-secondary' => ! $affiliation->holds]) data-testid="affiliation">
                             <div class="d-flex align-items-start justify-content-between gap-2">
-                                <span data-testid="affiliationLine">{{ $affiliation->affiliationType->name }} · runs out {{ MembershipWords::day(substr($affiliation->runsOutOn, 0, 10)) }}</span>
+                                <span data-testid="affiliationLine">{{ $affiliation->affiliationType->name }} · expires {{ MembershipWords::day(substr($affiliation->expiresOn, 0, 10)) }}</span>
                                 @if ($affiliation->holds)
                                     <x-button small :href="route('admin.people.affiliations.end', ['personId' => $person->id, 'affiliationId' => $affiliation->id, ...$list])" modal :target="\App\Http\Controllers\Admin\People\ShowPerson::AFFILIATIONS" testid="endAffiliation" operation="endAffiliation">End</x-button>
                                 @endif

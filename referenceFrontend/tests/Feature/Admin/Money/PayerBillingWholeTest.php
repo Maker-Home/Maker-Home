@@ -83,14 +83,14 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $this->tab()->assertSee('<dd data-testid="inCredit"><a href="#billing">$20.00</a></dd>', false);
     }
 
-    public function test_the_saved_card_shows_its_hints_and_that_it_runs_out_before_the_next_renewal(): void
+    public function test_the_saved_card_shows_its_hints_and_that_it_expires_before_the_next_renewal(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->scriptPayer(lists: ['paymentMethods' => [self::method(['runsOutBeforeNextRenewal' => true])]]);
+        $this->scriptPayer(lists: ['paymentMethods' => [self::method(['expiresBeforeNextRenewal' => true])]]);
 
         $page = $this->tab();
 
-        $page->assertSeeInOrder(['Saved card', 'Visa ending in 4242', 'Saved with samplePay', 'Expires 08/2099', 'Runs out before the next renewal.']);
+        $page->assertSeeInOrder(['Saved card', 'Visa ending in 4242', 'Saved with samplePay', 'Expires 08/2099', 'Expires before the next renewal.']);
         $page->assertDontSee('No saved card.')->assertDontSee(A::id('method'));
     }
 
@@ -98,7 +98,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer(lists: ['paymentMethods' => [self::method()]]);
-        $this->tab()->assertSee('Visa ending in 4242')->assertDontSee('Runs out before the next renewal.');
+        $this->tab()->assertSee('Visa ending in 4242')->assertDontSee('Expires before the next renewal.');
 
         $this->scriptPayer();
         $this->tab()->assertSee('No saved card.');
@@ -449,6 +449,6 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
     private static function method(array $fields = []): array
     {
         return ['id' => A::id('method'), 'etag' => '"ra5b2c7d17d467cda89ee16d5783053f9"', 'personId' => A::id('payer'), 'plugin' => ['id' => 'samplePay', 'etag' => '"rc4efb7e785badabb7f70137fe9339638"', 'name' => 'samplePay'], 'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242',
-            'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false, ...$fields];
+            'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'expiresBeforeNextRenewal' => false, ...$fields];
     }
 }

@@ -41,12 +41,12 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
- * Telling a person ahead that their signature of an agreement runs out (docs/design.md AGR-10, AGR-8,
+ * Telling a person ahead that their signature of an agreement expires (docs/design.md AGR-10, AGR-8,
  * NTF-4, P6), with the clock stopped, in a time zone behind UTC: while the setting is off, as it starts, a
- * run reads nobody and sends nothing; on, each person whose signature runs out within the days ahead is
+ * run reads nobody and sends nothing; on, each person whose signature expires within the days ahead is
  * announced `agreement.signatureExpiring` once, and told with a link to sign it again; one outside the days
- * is told once inside them; an agreement whose signatures never run out tells nobody; a person under 18 and
- * each guardian on record are told by their own notices, only for the part that runs out; a day to sign
+ * is told once inside them; an agreement whose signatures never expire tells nobody; a person under 18 and
+ * each guardian on record are told by their own notices, only for the part that expires; a day to sign
  * again by that comes first is left to its own notice; the notice checks again at sending, so one who
  * signed again since, or a setting turned off since, sends nothing; the days ahead take 1 to 90; and the
  * reading of who is due does not grow with the people.
@@ -97,25 +97,25 @@ final class ExpiringSignatureNoticesTest extends AgreementsTestCase
         $agreement = $this->agreement(lifetimeDays: self::LIFETIME);
         $person = $this->people->person();
         $this->sign($agreement, $person);
-        $runsOut = $this->dayOf($start->addDays(self::LIFETIME));
+        $expiry = $this->dayOf($start->addDays(self::LIFETIME));
 
         $this->runAt($start->addDays(20));
         $hooks = $this->hooksOf($person, $agreement);
         $this->assertCount(1, $hooks);
         $this->assertSame(['personId' => $person->public_id, 'documentId' => $agreement->public_id], $hooks[0]['ids']);
-        $this->assertSame(['expiresOn' => $runsOut, 'versionNumber' => 1], $hooks[0]['facts']);
+        $this->assertSame(['expiresOn' => $expiry, 'versionNumber' => 1], $hooks[0]['facts']);
 
         $told = $this->handOut($hooks[0]['id']);
         $this->assertCount(1, $told);
         $this->assertSame($person->id, $told[0]->recipient->person?->id);
-        $date = CarbonImmutable::createFromFormat('!Y-m-d', $runsOut)?->format('l, F j, Y');
+        $date = CarbonImmutable::createFromFormat('!Y-m-d', $expiry)?->format('l, F j, Y');
         $link = self::FRONTEND.'/portal/agreements/'.$agreement->public_id.'/versions/1';
         $title = $this->currentOf($agreement)->title;
         $entry = $this->app->make(NotificationCatalogue::class)->find(AgreementNotices::SIGNATURE_EXPIRING);
         $this->assertNotNull($entry);
         $this->assertFalse($entry->canBeTurnedOff);
-        $this->assertSame("Your signature of {$title} runs out on {$date}", $this->filledSubject(AgreementNotices::SIGNATURE_EXPIRING, $told[0]));
-        $this->assertSame("Hello {$person->display_name}. Your signature of {$title} at {$told[0]->values()['organization']} runs out on {$date}. Sign it again here: {$link}", $this->filled(AgreementNotices::SIGNATURE_EXPIRING, $told[0]));
+        $this->assertSame("Your signature of {$title} expires on {$date}", $this->filledSubject(AgreementNotices::SIGNATURE_EXPIRING, $told[0]));
+        $this->assertSame("Hello {$person->display_name}. Your signature of {$title} at {$told[0]->values()['organization']} expires on {$date}. Sign it again here: {$link}", $this->filled(AgreementNotices::SIGNATURE_EXPIRING, $told[0]));
 
         $this->runAt($start->addDays(21));
         $this->runAt($start->addDays(29));
@@ -191,17 +191,17 @@ final class ExpiringSignatureNoticesTest extends AgreementsTestCase
         $this->assertSame($minor->id, $toMinor[0]->recipient->person?->id);
         $date = CarbonImmutable::createFromFormat('!Y-m-d', $this->dayOf($start->addDays(self::LIFETIME)))?->format('l, F j, Y');
         $title = $this->currentOf($agreement)->title;
-        $this->assertSame("Hello {$minor->display_name}. Your signature of {$title} runs out on {$date}. You and a parent or guardian sign it again. Sign it here: ".self::FRONTEND.'/portal/agreements/'.$agreement->public_id.'/versions/1', $this->filled(AgreementNotices::SIGNATURE_EXPIRING_MINOR, $toMinor[0]));
-        $this->assertSame([], $this->handOut($own[0]['id'], AgreementNotices::SIGNATURE_EXPIRING_GUARDIAN), "The guardian's part runs out later.");
+        $this->assertSame("Hello {$minor->display_name}. Your signature of {$title} expires on {$date}. You and a parent or guardian sign it again. Sign it here: ".self::FRONTEND.'/portal/agreements/'.$agreement->public_id.'/versions/1', $this->filled(AgreementNotices::SIGNATURE_EXPIRING_MINOR, $toMinor[0]));
+        $this->assertSame([], $this->handOut($own[0]['id'], AgreementNotices::SIGNATURE_EXPIRING_GUARDIAN), "The guardian's part expires later.");
 
         $other = $this->hooksOf($otherMinor, $agreement);
         $this->assertCount(1, $other);
-        $this->assertSame([], $this->handOut($other[0]['id'], AgreementNotices::SIGNATURE_EXPIRING_MINOR), 'Their own part runs out later.');
+        $this->assertSame([], $this->handOut($other[0]['id'], AgreementNotices::SIGNATURE_EXPIRING_MINOR), 'Their own part expires later.');
         $toGuardian = $this->handOut($other[0]['id'], AgreementNotices::SIGNATURE_EXPIRING_GUARDIAN);
         $this->assertCount(1, $toGuardian);
         $this->assertSame($otherGuardian->id, $toGuardian[0]->recipient->person?->id);
         $link = self::FRONTEND.'/portal/profile/children/'.$otherMinor->public_id.'/agreements/'.$agreement->public_id.'/versions/1';
-        $this->assertSame("Hello {$otherGuardian->display_name}. The signature of {$title} for {$otherMinor->display_name} runs out on {$date}. Sign it again for {$otherMinor->display_name} here: {$link}", $this->filled(AgreementNotices::SIGNATURE_EXPIRING_GUARDIAN, $toGuardian[0]));
+        $this->assertSame("Hello {$otherGuardian->display_name}. The signature of {$title} for {$otherMinor->display_name} expires on {$date}. Sign it again for {$otherMinor->display_name} here: {$link}", $this->filled(AgreementNotices::SIGNATURE_EXPIRING_GUARDIAN, $toGuardian[0]));
     }
 
     public function test_a_person_whose_day_to_sign_again_by_comes_first_is_left_to_that_notice(): void

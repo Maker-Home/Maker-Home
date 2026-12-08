@@ -225,6 +225,20 @@ final class ApiPool
     }
 
     /**
+     * Read an admin's note on a person.
+     *
+     * `GET /api/v1/people/{personId}/note`, permission members.personNote.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @return PendingCall<PersonNote>
+     */
+    public function readPersonNote(string $personId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readPersonNote', strtr('/api/v1/people/{personId}/note', ['{personId}' => rawurlencode((string) $personId)]), [], [],
+            static fn (Response $response): PersonNote => PersonNote::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * Read a person's photo, as the file.
      *
      * `GET /api/v1/people/{personId}/photo`, permission members.personPhoto.view.

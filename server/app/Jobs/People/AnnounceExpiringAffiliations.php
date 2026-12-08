@@ -11,7 +11,7 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Every day, tells each affiliation for a lower price that holds and runs out within the setting's days to the
+ * Every day, tells each affiliation for a lower price that holds and expires within the setting's days to the
  * person who holds it, once for each affiliation (docs/design.md MEM-23). It decides nothing derived: an affiliation
  * holds or not by its day whenever it is asked, whether or not this has run. Safe to run twice. The people
  * part's affiliations schedule it daily; it takes no parameters, so a person may also schedule it.
@@ -33,7 +33,7 @@ final readonly class AnnounceExpiringAffiliations implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Tells each person whose affiliation for a lower price runs out soon, once for each affiliation.';
+        return 'Tells each person whose affiliation for a lower price expires soon, once for each affiliation.';
     }
 
     /**
@@ -68,7 +68,7 @@ final readonly class AnnounceExpiringAffiliations implements SchedulableJob
     {
         $claimed = $notices->announce();
         if ($claimed > 0) {
-            $log->info('Affiliations running out announced', ['notices' => $claimed]);
+            $log->info('Affiliations expiring announced', ['notices' => $claimed]);
         }
     }
 }

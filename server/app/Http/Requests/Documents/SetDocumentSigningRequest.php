@@ -17,7 +17,7 @@ use App\Support\Contract\Example;
  */
 #[Describes('The terms on which the document must be signed, whole: both are sent.')]
 #[Describes('True to hold a membership whose cover begins from tomorrow, in the organization\'s days, at pending until this is signed; false to hold none. Already true, it keeps the day it holds them from. False gives that day up, so switched on again it holds only covers that begin after that.', field: 'holdsMemberships')]
-#[Describes('Whole days a signature counts, from 1 to 36,525; null for signatures that never run out.', field: 'signatureLifetimeDays')]
+#[Describes('Whole days a signature counts, from 1 to 36,525; null for signatures that never expire.', field: 'signatureLifetimeDays')]
 #[Example(['holdsMemberships' => true, 'signatureLifetimeDays' => 365])]
 final class SetDocumentSigningRequest extends ApiRequest
 {
@@ -44,7 +44,7 @@ final class SetDocumentSigningRequest extends ApiRequest
     }
 
     /**
-     * Whole days a signature counts; null for signatures that never run out.
+     * Whole days a signature counts; null for signatures that never expire.
      */
     public function signatureLifetimeDays(): ?int
     {

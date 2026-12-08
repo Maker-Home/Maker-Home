@@ -153,7 +153,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $headers)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')
             ->assertJsonPath('error.permission', Permission::MembersPersonListView->value)
-            ->assertJsonPath('error.message', "You can't do this while your {$needed->name} has run out. Renew it to carry on.");
+            ->assertJsonPath('error.message', "You can't do this while your {$needed->name} has expired. Renew it to carry on.");
         $this->grantTo($holder, $needed);
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $headers)->assertStatus(200);
 
@@ -213,7 +213,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $this->assertCount(2, $this->stoppedAnnounced($holder), 'Again the next day.');
 
         $told = $this->toldOf($holder, $role, $needed);
-        $this->assertSame(['has run out'], array_values(array_unique(array_column($this->toldOf($holder, $role, $needed, true), 'standing'))), 'The words say it has run out.');
+        $this->assertSame(['has expired'], array_values(array_unique(array_column($this->toldOf($holder, $role, $needed, true), 'standing'))), 'The words say it has expired.');
         $this->assertContains($boardMember->id, $told, 'The board is told.');
         $this->assertContains($otherAdmin->id, $told, 'Every other system admin is told.');
         $this->assertNotContains($holder->id, $told, 'The holder is never told by it.');
@@ -254,7 +254,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $expired = $this->entry(CertificationNotices::EXPIRED);
 
         $this->travelTo($start->addDays(self::VALIDITY_DAYS - 2));
-        $this->assertSame("Your role {$role->name} stops working when it runs out.", $this->targetOf($expiring, HookName::CertificationExpiring, $holder, $holding)['roles'], 'A role that carries the global admin permission keeps working, so it is not named.');
+        $this->assertSame("Your role {$role->name} stops working when it expires.", $this->targetOf($expiring, HookName::CertificationExpiring, $holder, $holding)['roles'], 'A role that carries the global admin permission keeps working, so it is not named.');
         $this->assertSame('', $this->targetOf($expiring, HookName::CertificationExpiring, $holder, $plain)['roles'], 'None for a certification no role of theirs needs.');
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
         $this->assertSame("Your role {$role->name} has stopped working.", $this->targetOf($expired, HookName::CertificationExpired, $holder, $holding)['roles']);

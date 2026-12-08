@@ -26,7 +26,7 @@ use App\Support\Refusal;
  * applies by itself comes off each line whose person holds its affiliation on the day, named with its words; a
  * typed code and such a discount never add up, the one that takes more off applies and a tie goes to the
  * typed code; a typed code limited to holders is refused in the one wording where no line's person holds
- * it, and applies only to the lines of those who do; an affiliation ended, or run out, gives nothing; a line that
+ * it, and applies only to the lines of those who do; an affiliation ended, or expired, gives nothing; a line that
  * may not be discounted takes nothing. The discount code's operations take the affiliation type and whether it
  * applies by itself, and refuse one that applies by itself without a type or with a number of uses.
  */
@@ -93,14 +93,14 @@ final class AffiliationDiscountRuleTest extends PricingTestCase
     {
         $this->pricing->affiliationDiscount($this->type);
         [$ended] = $this->signedIn();
-        [$runOut] = $this->signedIn();
+        [$expired] = $this->signedIn();
         $affiliation = $this->pricing->recordAffiliation($ended, $this->type, $this->recorder);
         $this->app->make(Affiliations::class)->end($affiliation, 'No longer enrolled', ActedBy::person($this->recorder));
-        $this->pricing->recordAffiliation($runOut, $this->type, $this->recorder, $this->fixture->day(3));
+        $this->pricing->recordAffiliation($expired, $this->type, $this->recorder, $this->fixture->day(3));
 
         $this->assertSame([], $this->quote([$this->item(2000)], $ended)[0]->adjustments);
-        $this->assertCount(1, $this->quote([$this->item(2000)], $runOut, null, $this->fixture->day(3))[0]->adjustments, 'It holds on the day it runs out.');
-        $this->assertSame([], $this->quote([$this->item(2000)], $runOut, null, $this->fixture->day(4))[0]->adjustments);
+        $this->assertCount(1, $this->quote([$this->item(2000)], $expired, null, $this->fixture->day(3))[0]->adjustments, 'It holds on the day it expires.');
+        $this->assertSame([], $this->quote([$this->item(2000)], $expired, null, $this->fixture->day(4))[0]->adjustments);
     }
 
     public function test_a_line_that_may_not_be_discounted_takes_nothing(): void

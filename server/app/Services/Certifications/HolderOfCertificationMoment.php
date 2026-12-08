@@ -128,7 +128,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
      * last line ends the text, so what follows starts a line of its own. Empty for a certification that carries none.
      *
      * @param  Certification  $certification  The certification.
-     * @param  CertificationState  $stands  Due for renewal, for the notice that it runs out soon, or expired.
+     * @param  CertificationState  $stands  Due for renewal, for the notice that it expires soon, or expired.
      */
     private function carriesWords(Certification $certification, CertificationState $stands): string
     {
@@ -141,7 +141,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
             return '';
         }
 
-        return "\n".($stands === CertificationState::Expired ? 'You have also lost:' : 'When it runs out you also lose:')."\n".implode("\n", $lines)."\n";
+        return "\n".($stands === CertificationState::Expired ? 'You have also lost:' : 'When it expires you also lose:')."\n".implode("\n", $lines)."\n";
     }
 
     /**
@@ -150,7 +150,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
      * working, so it is left out.
      *
      * @param  CertificationHolding  $holding  The holding.
-     * @param  CertificationState  $stands  Due for renewal, for the notice that it runs out soon, or expired.
+     * @param  CertificationState  $stands  Due for renewal, for the notice that it expires soon, or expired.
      */
     private function rolesWords(CertificationHolding $holding, CertificationState $stands): string
     {
@@ -159,7 +159,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
             if ($this->roles->keepsWorking($role)) {
                 continue;
             }
-            $words[] = $stands === CertificationState::Expired ? "Your role {$role->name} has stopped working." : "Your role {$role->name} stops working when it runs out.";
+            $words[] = $stands === CertificationState::Expired ? "Your role {$role->name} has stopped working." : "Your role {$role->name} stops working when it expires.";
         }
 
         return implode(' ', $words);

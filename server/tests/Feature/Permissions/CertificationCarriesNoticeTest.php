@@ -19,7 +19,7 @@ use App\Support\Notifications\WordingRenderer;
 use App\Support\PublicIdGenerator;
 
 /**
- * The warnings that a certification runs out say what stops with it (docs/design.md CERT-8, PRM-3): the
+ * The warnings that a certification expires say what stops with it (docs/design.md CERT-8, PRM-3): the
  * notice that it expires soon says what the holder will also lose, and the notice that it has expired what
  * they have also lost, the permissions it carries one to a line in the catalogue's order, each by its summary; a certification that
  * carries nothing adds nothing; and a wording an admin has edited without the parameter still works. The
@@ -41,7 +41,7 @@ final class CertificationCarriesNoticeTest extends CertificationSourcesTestCase
 
         $this->travelTo($start->addDays(self::VALIDITY_DAYS - 2));
         $soon = $this->targetOf($expiring, HookName::CertificationExpiring, $holder, $carried);
-        $this->assertSame("\nWhen it runs out you also lose:\nRevoke a phone enrolled for a badge\nSee who is in the building\nReinstate a person\nSuspend a person\nClear a class's own pay arrangement\nSet what instructors are paid\n", $soon['carries'], 'One to a line in the catalogue\'s order, each by its short words for a member.');
+        $this->assertSame("\nWhen it expires you also lose:\nRevoke a phone enrolled for a badge\nSee who is in the building\nReinstate a person\nSuspend a person\nClear a class's own pay arrangement\nSet what instructors are paid\n", $soon['carries'], 'One to a line in the catalogue\'s order, each by its short words for a member.');
         $this->assertSame('', $this->targetOf($expiring, HookName::CertificationExpiring, $holder, $plain)['carries']);
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
         $this->assertSame("\nYou have also lost:\nRevoke a phone enrolled for a badge\nSee who is in the building\nReinstate a person\nSuspend a person\nClear a class's own pay arrangement\nSet what instructors are paid\n", $this->targetOf($expired, HookName::CertificationExpired, $holder, $carried)['carries']);

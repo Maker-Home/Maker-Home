@@ -27,7 +27,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * The notice before an affiliation for a lower price runs out (docs/design.md MEM-23, NTF-3, NTF-4): the setting
+ * The notice before an affiliation for a lower price expires (docs/design.md MEM-23, NTF-3, NTF-4): the setting
  * `affiliationExpiringNoticeDays` before the day, the person who holds it is told the type and the day, so they
  * show it again in time to keep their lower price. A person may switch it off.
  *
@@ -37,7 +37,7 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class AffiliationNotices
 {
-    /** An affiliation that runs out soon. */
+    /** An affiliation that expires soon. */
     public const string EXPIRING = 'affiliation.expiring';
 
     /** How a moment is given to the database. */
@@ -47,11 +47,11 @@ final readonly class AffiliationNotices
     private const string DAY_WORDS = 'j F Y';
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'affiliationType' => 'Student', 'runsOutOn' => 'the day it runs out'];
+    private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'affiliationType' => 'Student', 'expiresOn' => 'the day it expires'];
 
     /**
      * @param  Notifier  $notifier  Sends it.
-     * @param  Affiliations  $affiliations  The affiliations that run out soon, and whether one holds.
+     * @param  Affiliations  $affiliations  The affiliations that expire soon, and whether one holds.
      * @param  WorkingStore  $store  The claims.
      * @param  ConnectionResolverInterface  $connections  The transaction a claim and its job are written in. Its default connection is asked at each call.
      * @param  Dispatcher  $jobs  Pushes each notice's job.
@@ -75,8 +75,8 @@ final readonly class AffiliationNotices
      */
     public static function entries(): array
     {
-        $subject = 'Your {affiliationType} affiliation runs out on {runsOutOn}';
-        $body = 'Hello {name}. Your {affiliationType} affiliation at {organization} runs out on {runsOutOn}. Show that it still holds before then to keep your lower price.';
+        $subject = 'Your {affiliationType} affiliation expires on {expiresOn}';
+        $body = 'Hello {name}. Your {affiliationType} affiliation at {organization} expires on {expiresOn}. Show that it still holds before then to keep your lower price.';
 
         return [new NotificationEntry(
             key: self::EXPIRING,
@@ -94,7 +94,7 @@ final readonly class AffiliationNotices
     }
 
     /**
-     * Claim and push the notice of every affiliation that holds today and runs out within the setting's days, each once.
+     * Claim and push the notice of every affiliation that holds today and expires within the setting's days, each once.
      *
      * @return int How many were claimed now.
      */
@@ -111,10 +111,10 @@ final readonly class AffiliationNotices
     }
 
     /**
-     * Send the notice of an affiliation running out to the person who holds it.
+     * Send the notice of an affiliation expiring to the person who holds it.
      *
      * @param  string  $affiliationId  The affiliation's public id.
-     * @return bool Whether it was handed to the notifier: false for an affiliation gone, ended or run out
+     * @return bool Whether it was handed to the notifier: false for an affiliation gone, ended or expired
      *              meanwhile, or its person merged away.
      *
      * @throws \LogicException When a transaction is open.
@@ -127,12 +127,12 @@ final readonly class AffiliationNotices
         if ($affiliation === null || $person === null || $person->isMerged() || $type === null || ! Affiliations::holds($affiliation, $this->affiliations->today())) {
             return false;
         }
-        $runsOutOn = CarbonImmutable::createFromFormat('!Y-m-d', substr($affiliation->runs_out_on, 0, 10));
+        $expiresOn = CarbonImmutable::createFromFormat('!Y-m-d', substr($affiliation->expires_on, 0, 10));
         $this->notifier->send(self::EXPIRING, new NotificationTarget(Recipient::person($person), [
             'name' => $person->display_name,
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'affiliationType' => $type->name,
-            'runsOutOn' => $runsOutOn === null ? $affiliation->runs_out_on : $runsOutOn->format(self::DAY_WORDS),
+            'expiresOn' => $expiresOn === null ? $affiliation->expires_on : $expiresOn->format(self::DAY_WORDS),
             'subjectId' => $affiliation->public_id,
         ]), self::EXPIRING.'.'.$affiliation->public_id);
 

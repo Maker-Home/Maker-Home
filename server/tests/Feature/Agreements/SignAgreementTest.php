@@ -36,7 +36,7 @@ use Tests\Support\Permissions\FixedScopeSubjects;
  * AGE-7): a person signs the current version for themselves, a guardian on record and the child each sign
  * their part and nobody else does, a version that is not the current one is refused, and a signature rolled
  * back leaves no row and no hook. Being current is derived: a guardian's signature stops counting on the
- * eighteenth birthday, and one that runs out stops counting when it does.
+ * eighteenth birthday, and one that expires stops counting when it does.
  */
 final class SignAgreementTest extends AgreementsTestCase
 {
@@ -353,7 +353,7 @@ final class SignAgreementTest extends AgreementsTestCase
         $this->assertSame(1, $this->stored(AgreementSignature::class)->where('person_id', $child->id)->count(), 'The signature stays on record.');
     }
 
-    public function test_a_signature_runs_out_only_where_the_agreement_says_so(): void
+    public function test_a_signature_expires_only_where_the_agreement_says_so(): void
     {
         $lasting = $this->agreement();
         $expiring = $this->agreement(lifetimeDays: 30);

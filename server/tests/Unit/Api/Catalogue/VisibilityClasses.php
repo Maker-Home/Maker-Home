@@ -19,6 +19,7 @@ final class VisibilityClasses
         'roles' => ['relationships' => ['own'], 'permission' => 'system.role.view'],
         'messages' => ['relationships' => ['own'], 'permission' => 'messages.message.view'],
         'admin' => ['relationships' => [], 'permission' => 'members.person.view'],
+        'note' => ['relationships' => [], 'permission' => 'members.personNote.view'],
         'money' => ['relationships' => ['own', 'payer', 'householdAdult'], 'permission' => 'money.account.view'],
     ];
 }

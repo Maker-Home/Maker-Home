@@ -22,7 +22,8 @@
     record ($ownRecord) the locked name, the date of birth and the private photo are drawn disabled, since the
     server lets another admin alone change them. Then, where the read gave the contact details, How to reach
     them, the email address with whether it is confirmed, the phone and the address, and Emergency contact
-    (admin.people.detailsFields), drawn disabled without $mayChangeContact. The side holds the Photo and
+    (admin.people.detailsFields), drawn disabled without $mayChangeContact; then Notes, the note admins keep
+    on the person (admin.people.noteCard). The side holds the Photo and
     Private photo cards (admin.people.photoFields). No other form stands inside this one: Resend confirmation
     email is in the head's More.
 
@@ -128,6 +129,7 @@
                 @if ($person->contactPoints !== null)
                     @include('admin.people.detailsFields', ['form' => 'details', 'imported' => $imported, 'drawn' => $mayChangeContact, 'noPermission' => ! $mayChangeContact, 'confirmation' => true])
                 @endif
+                @include('admin.people.noteCard')
                 <x-slot:side>
                     @include('admin.people.photoFields')
                 </x-slot:side>

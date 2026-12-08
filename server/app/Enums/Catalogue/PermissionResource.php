@@ -158,6 +158,8 @@ enum PermissionResource: string
 
     case MembersPersonList = 'members.personList';
 
+    case MembersPersonNote = 'members.personNote';
+
     case MembersPersonPhoto = 'members.personPhoto';
 
     case MembersPersonReferral = 'members.personReferral';
@@ -425,6 +427,7 @@ enum PermissionResource: string
             self::MembersPaperSignature => 'agreements',
             self::MembersPerson => 'people',
             self::MembersPersonList => 'people',
+            self::MembersPersonNote => 'people',
             self::MembersPersonPhoto => 'people',
             self::MembersPersonReferral => 'referrals',
             self::MembersPersonalToken => 'signIn',

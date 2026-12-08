@@ -33,7 +33,7 @@ final readonly class NeededCertificationStoppedReceivers implements Notification
     /** The parameter that names the role. */
     public const string ROLE = 'role';
 
-    /** The parameter that says what became of the certification, after "which": it was revoked, it has run out, or they do not hold it. */
+    /** The parameter that says what became of the certification, after "which": it was revoked, it has expired, or they do not hold it. */
     public const string STANDING = 'standing';
 
     /**
@@ -96,7 +96,7 @@ final readonly class NeededCertificationStoppedReceivers implements Notification
         return match (true) {
             $standing === null => 'they do not hold',
             $standing->revoked => 'was revoked',
-            default => 'has run out',
+            default => 'has expired',
         };
     }
 }

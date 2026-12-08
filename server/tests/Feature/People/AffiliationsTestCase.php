@@ -49,7 +49,7 @@ abstract class AffiliationsTestCase extends PeopleOperationsTestCase
      * @param  Person  $person  Who holds it.
      * @param  AffiliationType  $type  Its type.
      * @param  Person  $recordedBy  Who recorded it.
-     * @param  int  $days  How many days from today it runs out.
+     * @param  int  $days  How many days from today it expires.
      */
     protected function affiliationOf(Person $person, AffiliationType $type, Person $recordedBy, int $days = 200): Affiliation
     {
