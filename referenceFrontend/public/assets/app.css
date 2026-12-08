@@ -6652,11 +6652,21 @@ body.mh-devbar-on .mh-up {
     gap: 0.5rem;
     max-width: 100%;
     vertical-align: middle;
-    /* A name stays on one line beside its picture; the column grows for it, as a name column does. */
+}
+
+/* A name too long for its place, as a fact's value at 360 pixels, wraps beside its picture. */
+.mh-person > :not(.avatar) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* In a table a name stays on one line beside its picture; the column grows for it, as a name column does. */
+.table .mh-person {
     white-space: nowrap;
 }
 
 .mh-person > .avatar {
+    flex-shrink: 0;
     margin-inline-end: 0;
 }
 
@@ -6786,6 +6796,20 @@ img.avatar {
     min-width: 0;
     padding: 0.5rem 0.75rem;
     border-top: 1px solid var(--mh-line);
+}
+
+/*
+ * A row's own link or button, held while the row stands in the list (public/assets/combobox.js), is drawn as
+ * before, and a press on it reaches the row, which presses it.
+ */
+.mh-combobox__list a[data-mh-combobox-href] {
+    color: var(--tblr-link-color);
+    pointer-events: none;
+}
+
+.mh-combobox__list [data-mh-combobox-held]:disabled {
+    opacity: 1;
+    pointer-events: none;
 }
 
 .mh-combobox__row:first-child {

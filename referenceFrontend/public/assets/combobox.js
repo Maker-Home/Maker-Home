@@ -21,8 +21,10 @@
 // The list then sends mh:combobox-rows, which bubbles, so a line of pills hides what it holds already, and the
 // status says how many rows can be picked, or, with none, the source's own line for no match.
 //
-// The focus stays in the field: Down and Up move the highlight through the rows and wrap, and the field names it
-// (aria-activedescendant); Alt with Down opens the list without moving. Enter presses the highlighted row's own
+// A row's own links and buttons are held while it stands in the list, since an option's children are presentational:
+// a link keeps its address aside and a button is disabled, drawn as before, and a press of the row gives the one
+// it presses back. The focus stays in the field: Down and Up move the highlight through the rows and wrap, and the field names it
+// (aria-activedescendant); Alt with Down opens the list without moving. Enter, or a press on the row, presses the highlighted row's own
 // control (the one marked data-mh-combobox-act, else its first link or button, a hidden one passed over, as a
 // button that follows a choice of its form is hidden by assets/formFits.js), or, for a combobox that holds a
 // value, writes the row's id to the hidden field and its name in the box; with nothing highlighted Enter does
@@ -236,6 +238,39 @@
     };
 
     /**
+     * Make a control inside a row of the list no control (the WAI-ARIA combobox pattern: an option's
+     * children are presentational, and the focus stays in the field): a link keeps its address in
+     * data-mh-combobox-href and loses its href, and any other control is disabled and marked
+     * data-mh-combobox-held, which assets/app.css draws as before. The row presses it ({@see release}).
+     *
+     * @param {Element} control
+     */
+    const hold = (control) => {
+        if (control instanceof HTMLAnchorElement) {
+            control.setAttribute('data-mh-combobox-href', control.getAttribute('href') || '');
+            control.removeAttribute('href');
+        } else if (control instanceof HTMLButtonElement || control instanceof HTMLInputElement || control instanceof HTMLSelectElement || control instanceof HTMLTextAreaElement) {
+            control.disabled = true;
+            control.setAttribute('data-mh-combobox-held', '');
+        }
+    };
+
+    /**
+     * Give a held control back its href or its use, so the row can press it.
+     *
+     * @param {Element} control
+     */
+    const release = (control) => {
+        if (control.hasAttribute('data-mh-combobox-href')) {
+            control.setAttribute('href', control.getAttribute('data-mh-combobox-href') || '');
+            control.removeAttribute('data-mh-combobox-href');
+        } else if (control.hasAttribute('data-mh-combobox-held')) {
+            control.removeAttribute('data-mh-combobox-held');
+            control.disabled = false;
+        }
+    };
+
+    /**
      * Move the rows a source answered into a combobox's list, and open it.
      *
      * @param {HTMLElement} box
@@ -292,10 +327,11 @@
             at += 1;
             if (row.hasAttribute('data-mh-combobox-option')) {
                 row.setAttribute('aria-selected', 'false');
-                for (const control of [row, ...row.querySelectorAll('a[href], button, input, select, textarea')]) {
-                    if (control instanceof HTMLElement && control.matches('a[href], button, input, select, textarea')) {
-                        control.tabIndex = -1;
-                    }
+                if (row.matches('a[href]')) {
+                    row.tabIndex = -1;
+                }
+                for (const control of row.querySelectorAll('a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])')) {
+                    hold(control);
                 }
             } else {
                 row.setAttribute('aria-disabled', 'true');
@@ -416,8 +452,10 @@
             pick(box, row);
             return;
         }
-        const control = row.querySelector('[data-mh-combobox-act]:not([hidden])') || (row.matches('a[href]') ? row : null) || row.querySelector('a[href]:not([hidden]), button:not([disabled]):not([hidden])');
+        const control = row.querySelector('[data-mh-combobox-act]:not([hidden])') || (row.matches('a[href]') ? row : null)
+            || row.querySelector('a[href]:not([hidden]), a[data-mh-combobox-href]:not([hidden]), button:not([disabled]):not([hidden]), button[data-mh-combobox-held]:not([hidden])');
         if (control instanceof HTMLElement) {
+            release(control);
             control.click();
         }
     };
@@ -622,6 +660,14 @@
                 event.preventDefault();
                 pick(box, row);
                 partsOf(box)?.field.focus();
+            }
+        } else if (box !== null && event.isTrusted) {
+            // A row whose controls are held is pressed as Enter presses it; a control given back by an earlier press acts by itself.
+            const row = target?.closest('[data-mh-combobox-option]');
+            const own = target?.closest('a[href], button:not([disabled])');
+            if (row instanceof HTMLElement && row.closest('[data-mh-combobox-list]') !== null && (own === null || own === row || !row.contains(own))) {
+                event.preventDefault();
+                press(box, row);
             }
         }
         for (const open of document.querySelectorAll('[data-mh-combobox] [data-mh-combobox-popup]:not([hidden])')) {

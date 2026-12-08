@@ -56,7 +56,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->assertStringContainsString('<img class="mh-organization-logo" '.$logo.'>', $card);
         $this->assertStringContainsString('action="http://localhost/admin/organization/logo" enctype="multipart/form-data"', $card);
         $this->assertStringContainsString('data-mh-target="organizationCard siteBrand"', $card);
-        $this->assertMatchesRegularExpression('#<input type="file" class="form-control w-auto" id="organization-logo" name="logo"\s+accept="image/png,image/jpeg,image/webp"#', $card);
+        $this->assertMatchesRegularExpression('#<input type="file" class="form-control w-auto mw-100" id="organization-logo" name="logo"\s+accept="image/png,image/jpeg,image/webp"#', $card);
         $this->assertStringNotContainsString('data-mh-picture', $card, 'The logo is sent as chosen, never redrawn.');
         $this->assertStringContainsString('<button type="submit" class="btn btn-primary" data-testid="uploadLogo">Upload</button>', $card);
         $this->assertStringContainsString('PNG, JPEG or WebP, up to 1 MB. Shown in every page\'s header and on the sign-in pages.</div>', $card);
@@ -125,7 +125,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
         $card = InPlace::part($html, 'organizationCard');
         $this->assertStringContainsString('That file is not a PNG, JPEG or WebP picture.', $card);
-        $this->assertMatchesRegularExpression('#class="form-control w-auto is-invalid" id="organization-logo"#', $card);
+        $this->assertMatchesRegularExpression('#class="form-control w-auto mw-100 is-invalid" id="organization-logo"#', $card);
         $this->assertStringContainsString('<dt class="col-sm-3">Name</dt>', $card);
         $this->assertStringNotContainsString('For the developer only', $html);
     }

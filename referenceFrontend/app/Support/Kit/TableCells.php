@@ -18,6 +18,9 @@ use Dom\HTMLDocument;
  */
 final readonly class TableCells
 {
+    /** The actions column's heading where the page gives it none, which a screen reader alone reads: no table header is empty. */
+    public const string ACTIONS = 'Actions';
+
     /**
      * The rows, with each cell given its column's heading.
      *

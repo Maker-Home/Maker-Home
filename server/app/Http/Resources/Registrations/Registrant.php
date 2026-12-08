@@ -74,7 +74,7 @@ final readonly class Registrant implements ShownForRecord
         #[Derived] public array $toSign,
         #[MayBeLeftOut] public ?\DateTimeInterface $createdAt,
         public int $guestCount,
-        public ?\DateTimeInterface $passIssuedAt,
+        #[Derived] public ?\DateTimeInterface $passIssuedAt,
         #[Format(StringFormat::Uri)] public ?string $photoUrl,
         public ?Attendance $attendance,
         public ?\DateTimeInterface $checkedInAt,

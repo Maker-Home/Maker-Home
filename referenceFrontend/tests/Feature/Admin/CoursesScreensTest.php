@@ -738,7 +738,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertGreaterThan(0, $moreAt);
         foreach (['courseDetails' => 'Details', 'coursePrices' => 'Prices and seats', 'courseAccess' => 'Access overrides', 'courseRoster' => 'Roster and documents', 'coursePay' => 'Instructor pay', 'courseClasses' => 'Classes and instructors'] as $id => $words) {
             $this->assertMatchesRegularExpression('#<a href="\#'.$id.'" id="'.$id.'Tab" role="tab" aria-controls="'.$id.'" aria-selected="(true|false)" data-mh-record-link="'.$id.'">'.$words.'<span class="mh-record-head__dot" data-mh-record-dot(="")? hidden(="")?>#', $head);
-            $this->assertStringContainsString('<section class="mh-record-section" id="'.$id.'" aria-labelledby="'.$id.'Title" data-mh-record-section', $html);
+            // A section whose first card has its title leaves its name to that card (<x-record-section>).
+            $this->assertStringContainsString('<section class="mh-record-section" id="'.$id.'"'.($id === 'courseAccess' ? '' : ' aria-labelledby="'.$id.'Title"').' data-mh-record-section', $html);
         }
         $this->assertStringContainsString('src="/assets/recordHead.js?v=', $html);
         $page->assertDontSee('/edit"', false)->assertDontSee('data-testid="editCourse"', false);

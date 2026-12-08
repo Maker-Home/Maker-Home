@@ -208,7 +208,7 @@
                 <input type="hidden" name="{{ ChangeHardware::DRAWN_READS }}" value="{{ implode(' ', $reads) }}">
                 <input type="hidden" name="{{ ChangeHardware::DRAWN_SCREEN }}" value="{{ ChangeHardware::screenDrawn($piece->screen->layout, $piece->screen->values, $piece->screen->url) }}">
                 <x-record-section id="hardwareDetailsSection" title="Details" testid="sectionDetails">
-                    <x-card title="Details" id="hardwareFieldsTitle" testid="hardwareFields" :level="3">
+                    <x-card title="Details" id="hardwareFieldsTitle" testid="hardwareFields">
                         <p class="text-secondary">Its key does not change. Changing its location or what it reads may ask you to confirm it is you.</p>
                         <fieldset class="mb-3" @disabled(! $fieldsOpen) data-testid="hardwareNameGroup">
                             <x-field field="name" id="hardwareEditName" label="Name" width="medium" :value="$typed ? old('name', $piece->name) : $piece->name" :required="$fieldsOpen" maxlength="100" :hint="$whyOff" :error="$refused?->fields['name'] ?? null" />
@@ -272,7 +272,7 @@
                         @endif
                     </x-card>
                     @if ($settings !== [])
-                        <x-card title="Settings" id="hardwareSettingsTitle" testid="hardwareSettings" :level="3">
+                        <x-card title="Settings" id="hardwareSettingsTitle" testid="hardwareSettings">
                             <input type="hidden" name="{{ HardwareSettingFields::DRAWN }}" value="{{ HardwareSettingFields::drawn($settingValues) }}">
                             <input type="hidden" name="{{ HardwareSettingFields::DRAWN_TYPE }}" value="{{ $piece->type instanceof \App\ApiClient\HardwareType ? $piece->type->value : '' }}">
                             <p class="text-secondary">The hardware reads these with its key, and hears of a change at once.</p>
@@ -330,7 +330,7 @@
                     @endif
                     <x-slot:side>
                         @php($session = HardwareWords::session($piece, $moments->zone()))
-                        <x-card title="About it" id="hardwareFactsTitle" testid="hardwareFacts" :level="3">
+                        <x-card title="About it" id="hardwareFactsTitle" testid="hardwareFacts">
                             <dl class="mb-0">
                                 @if ($session !== null || $piece->faults !== [] || HardwareWords::plainHttp($piece))
                                     <dt>Status</dt>

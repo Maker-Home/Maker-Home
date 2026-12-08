@@ -4,7 +4,8 @@
     `data-minor` is left out, and the row's actions come last, as buttons. The component writes the
     headings: `headings` are the columns' headings in order, and each cell of the rows (the slot, `<tr>`
     elements) is given its column's (App\Support\Kit\TableCells). `actions` says the last column holds
-    the row's actions; its heading is read by a screen reader alone. Between a phone and a wide desktop
+    the row's actions; its heading is read by a screen reader alone, and is Actions where the page gives
+    it none. Between a phone and a wide desktop
     (62rem to 90rem) the table shrinks to fit its card, with tighter, smaller cells and headings and
     statuses that wrap, and leaves nothing out; a cell marked `data-break` holds one long string, an email
     address, and breaks inside it where it must.
@@ -32,7 +33,7 @@
         <tr>
             @foreach (array_values($headings) as $index => $heading)
                 @if ($actions && $index === $last)
-                    <th scope="col"><span class="visually-hidden">{{ $heading }}</span></th>
+                    <th scope="col"><span class="visually-hidden">{{ $heading === '' ? \App\Support\Kit\TableCells::ACTIONS : $heading }}</span></th>
                 @else
                     <th scope="col">{{ $heading }}</th>
                 @endif

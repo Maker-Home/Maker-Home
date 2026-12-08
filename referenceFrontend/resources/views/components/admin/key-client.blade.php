@@ -13,7 +13,7 @@
         @if ($key->clientId !== null)
             for
             @if ($name !== null)
-                <a href="{{ route('admin.clients.show', ['clientId' => $key->clientId]) }}">{{ $name }}</a>
+                <a class="text-decoration-underline" href="{{ route('admin.clients.show', ['clientId' => $key->clientId]) }}">{{ $name }}</a>
             @else
                 the client <code>{{ $key->clientId }}</code>
             @endif

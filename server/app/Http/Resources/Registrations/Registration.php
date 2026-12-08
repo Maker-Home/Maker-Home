@@ -105,7 +105,7 @@ final readonly class Registration implements BilledRecordAnswer, ShownForRecord
         #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $mayCancelUntil,
         #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $fullRefundUntil,
         #[AlwaysPresent] public int $guestCount,
-        #[AlwaysPresent] public ?\DateTimeInterface $passIssuedAt,
+        #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $passIssuedAt,
         #[AlwaysPresent] public ?\DateTimeInterface $checkedInAt,
         #[AlwaysPresent] public ?Attendance $attendance,
         #[AlwaysPresent] public ?\DateTimeInterface $completedAt,

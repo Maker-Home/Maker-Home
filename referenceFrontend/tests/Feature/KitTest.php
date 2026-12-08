@@ -301,6 +301,13 @@ final class KitTest extends TestCase
         $this->assertStringNotContainsString('mh-table-box', $html);
     }
 
+    public function test_an_actions_column_given_no_heading_is_headed_actions_for_a_screen_reader(): void
+    {
+        $html = (string) $this->blade('<x-table label="Cases" :headings="[\'Payer\', \'\']" actions><tr><td>Sample Person</td><td><a href="/x">Open</a></td></tr></x-table>');
+
+        $this->assertStringContainsString('<th scope="col"><span class="visually-hidden">Actions</span></th>', $html);
+    }
+
     public function test_a_table_that_cannot_stack_scrolls_in_a_box_the_keyboard_reaches(): void
     {
         $html = (string) $this->blade('<x-table label="Roles against areas" :headings="[\'Role\', \'Room one\']" scroll><tr><th scope="row">Employee</th><td>Opens</td></tr></x-table>');

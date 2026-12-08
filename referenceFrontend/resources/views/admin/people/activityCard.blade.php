@@ -68,7 +68,7 @@
                                 {{ ActivityWords::sentence($line, $moments->zone()) }}
                                 @if ($link !== null)
                                     <x-permitted-action :operation="$link['operation']" :relationships="$link['relationships']" :label="$link['label']" testid="activityLink" small class="ms-1">
-                                        <a class="ms-1" href="{{ route($link['route'], $link['parameters']) }}" data-testid="activityLink">{{ $link['label'] }}</a>
+                                        <a class="ms-1 text-decoration-underline" href="{{ route($link['route'], $link['parameters']) }}" data-testid="activityLink">{{ $link['label'] }}</a>
                                     </x-permitted-action>
                                 @endif
                             </div>

@@ -13,21 +13,21 @@
     permissions): where it holds a change, or the head is drawn back from a refusal, the head's Save sends the
     form as a page and not in place, so its answer, the review, is drawn whole (public/assets/recordHead.js).
 
-    Where the section is the page's one section (its head, drawn before it, was given no `sections`) and the
-    first card of its slot has the section's title, the section's heading is not drawn: the card's title
-    stands, and labels the section. A second section after it draws its heading as before.
+    Where the first card of its slot has the section's title, the card is the landmark of that name and the
+    section is given no name of its own, so the page holds no two landmarks named alike; with script on the
+    open section is named by its tab. Where the section is also the page's one section (its head, drawn
+    before it, was given no `sections`), the section's heading is not drawn either: the card's title stands.
+    A second section after it draws its heading as before.
 --}}
 @props(['id', 'title', 'side' => null, 'card' => false, 'flush' => false, 'testid' => null, 'reviewed' => false])
 @php
     $alone = $__env->shared('mhRecordOneSection') === true;
     $__env->share('mhRecordOneSection', false);
-    $cardTitleId = null;
-    if ($alone && ! $card && preg_match('~<h([2-4]) class="(?:card-title|mh-card__title)" id="([^"]+)">(.*?)</h\1>~s', (string) $slot, $first) === 1
-        && trim(html_entity_decode(strip_tags($first[3]), ENT_QUOTES | ENT_HTML5)) === (string) $title) {
-        $cardTitleId = $first[2];
-    }
+    $cardTitled = ! $card && preg_match('~<h([2-4]) class="(?:card-title|mh-card__title)" id="([^"]+)">(.*?)</h\1>~s', (string) $slot, $first) === 1
+        && trim(html_entity_decode(strip_tags($first[3]), ENT_QUOTES | ENT_HTML5)) === (string) $title;
+    $cardTitleId = $alone && $cardTitled ? $first[2] : null;
 @endphp
-<section {{ $attributes->class(['mh-record-section']) }} id="{{ $id }}" aria-labelledby="{{ $cardTitleId ?? $id.'Title' }}" data-mh-record-section @if ($reviewed) data-mh-record-review @endif @if ($testid !== null) data-testid="{{ $testid }}" @endif>
+<section {{ $attributes->class(['mh-record-section']) }} id="{{ $id }}"@unless ($cardTitled) aria-labelledby="{{ $id }}Title"@endunless data-mh-record-section @if ($reviewed) data-mh-record-review @endif @if ($testid !== null) data-testid="{{ $testid }}" @endif>
     @if ($card)
         <div class="card mh-card">
             <div class="card-header">

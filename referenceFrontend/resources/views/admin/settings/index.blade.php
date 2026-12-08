@@ -48,7 +48,7 @@
                 <fieldset {{ $mayUploadLogo ? '' : 'disabled' }}>
                     <label class="form-label" for="organization-logo">Logo</label>
                     <div class="d-flex flex-wrap gap-2">
-                        <input type="file" @class(['form-control', 'w-auto', 'is-invalid' => $logoRefusal !== null]) id="organization-logo" name="{{ SetOrganizationLogo::FILE_FIELD }}"
+                        <input type="file" @class(['form-control', 'w-auto', 'mw-100', 'is-invalid' => $logoRefusal !== null]) id="organization-logo" name="{{ SetOrganizationLogo::FILE_FIELD }}"
                                accept="image/png,image/jpeg,image/webp" aria-describedby="organization-logo-hint" required data-testid="logoFile">
                         <x-button variant="primary" testid="uploadLogo" operation="setOrganizationLogo">Upload</x-button>
                     </div>

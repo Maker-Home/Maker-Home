@@ -6,6 +6,7 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\Access\AccessRegistrations;
 use App\Enums\Catalogue\Permission;
+use App\Http\Middleware\RequireIfMatch;
 use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
 use App\Jobs\Registrations\SendNewClassPass;
 use App\Jobs\Registrations\SendRegistrationNotice;
@@ -19,6 +20,7 @@ use App\Services\Registrations\EventPurchaseNotices;
 use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\RegistrationNotices;
+use App\Support\Api\EntityTagHeader;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\RateLimits\RateLimitSettings;
 use Carbon\CarbonImmutable;
@@ -222,6 +224,21 @@ final class ClassPassTest extends EventPurchasesTestCase
         $sent = $this->sentOf(ClassPassNotices::REISSUED, null);
         $this->assertSame($person->id, $sent->recipient->person?->id, 'A seat registered signed in is told as its confirmation was, to the person.');
         $this->assertCount(1, array_filter($this->passesOf($mine), static fn (ClassPass $pass): bool => $pass->replaced_at === null));
+    }
+
+    public function test_a_pass_the_worker_issues_after_the_page_was_drawn_leaves_the_registrations_tag_so_a_cancel_from_it_goes_through(): void
+    {
+        $person = $this->people->withSignIn();
+        $registration = $this->registrations->registered($this->twoPriceClass(0, 0, 0), $person)->registrations[0];
+        [, $as] = $this->signedIn(person: $person);
+        $path = '/api/v1/eventRegistrations/'.$registration->public_id;
+        $read = $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonPath('passIssuedAt', null);
+        $tag = (string) $read->headers->get(EntityTagHeader::HEADER);
+
+        $this->assertCount(1, $this->runJobs(SendRegistrationNotice::class, $registration->public_id));
+        $this->assertCount(1, $this->passesOf($registration), 'The worker issued the pass after the read.');
+
+        $this->callOperation('POST', $path.'/cancel', [], [...$as, RequireIfMatch::HEADER => $tag, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(200);
     }
 
     public function test_each_new_pass_is_counted_against_the_mail_to_its_address(): void

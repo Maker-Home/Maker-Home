@@ -77,7 +77,7 @@
         <x-record-section id="requestSection" title="Request" testid="requestSection">
             @if ($rows !== [])
                 <x-card title="Move" id="requestMove" testid="requestMove" flush :level="3">
-                    <x-table label="The move" :headings="['', 'Now', 'Asked']">
+                    <x-table label="The move" :headings="['Field', 'Now', 'Asked']">
                         @foreach ($rows as $row)
                             <tr data-testid="moveRow">
                                 <td>{{ $row['label'] }}</td>
