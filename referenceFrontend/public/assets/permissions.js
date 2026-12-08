@@ -1,14 +1,14 @@
 // The permissions component, in place (docs/design.md PRM-3; resources/views/components/permissions.blade.php),
 // loaded by the scripts slot of each page that draws it or opens a modal that does. It starts each component
 // drawn with the page, in a modal (mh:modal-shown) or in a part redrawn in place (mh:parts), once. For each component marked data-mh-perms it shows the
-// toolbar, the cards' All and None and the rows' names as buttons, which work by script alone, and closes
-// every row. On a form it enables each cell's and tick's box, but those the maker can't use, and keeps
+// toolbar, the cards' All and None, and the cards' titles and the rows' names as buttons, which work by
+// script alone, and closes every row. On a form it enables each cell's and tick's box, but those the maker can't use, and keeps
 // them true to the single boxes under them: ticked when all are ticked, half-ticked when some are. A box
 // sets every single box under it that can be used; the tick before a row's name sets its four cells and
 // none of its extra ticks; All and None on a card set every single box of its rows, and are disabled while
 // a search or Given only narrows the card; All permissions ticks and disables every box while it is
-// ticked, and puts each back as it was when it is taken off. Each card's count follows. A row's name opens
-// it in place; Expand all opens every row. The search keeps a row where its name, a tick's label or
+// ticked, and puts each back as it was when it is taken off. Each card's count follows. A card's title
+// opens and closes it, and a row's name opens the row, in place; Expand all opens every card and row. The search keeps a row where its name, a tick's label or
 // sentence, or a single permission's words or key match, opens a row whose match is a single permission,
 // and closes a card with nothing left, which then says "No match"; Given only does the same for what is
 // ticked or half-ticked, and hides the built-in blocks. While Advanced is closed the search does not look
@@ -200,6 +200,28 @@
     };
 
     /**
+     * Open or close a card: its title's button says which, and its body is hidden while it is closed.
+     *
+     * @param {Element} card The card.
+     * @param {boolean} open Whether to open it.
+     */
+    const openCard = (card, open) => {
+        card.querySelector('[data-mh-perms-card-open]')?.setAttribute('aria-expanded', open ? 'true' : 'false');
+        const body = card.querySelector('[data-mh-perms-card-body]');
+        if (body instanceof HTMLElement) {
+            body.hidden = !open;
+        }
+    };
+
+    /**
+     * Whether a card is open.
+     *
+     * @param {Element} card The card.
+     * @returns {boolean} Whether it is open.
+     */
+    const cardOpen = (card) => card.querySelector('[data-mh-perms-card-open]')?.getAttribute('aria-expanded') !== 'false';
+
+    /**
      * Whether an element's text for the search holds the words searched for.
      *
      * @param {Element} element The element.
@@ -266,14 +288,14 @@
             if (noMatch instanceof HTMLElement) {
                 noMatch.hidden = !narrowing || left > 0;
             }
-            if (card instanceof HTMLDetailsElement && narrowing) {
-                if (left === 0 && card.open) {
+            if (narrowing) {
+                if (left === 0 && cardOpen(card)) {
                     card.setAttribute('data-mh-perms-shut', '');
                 }
-                card.open = left > 0;
-            } else if (card instanceof HTMLDetailsElement && card.hasAttribute('data-mh-perms-shut')) {
+                openCard(card, left > 0);
+            } else if (card.hasAttribute('data-mh-perms-shut')) {
                 card.removeAttribute('data-mh-perms-shut');
-                card.open = true;
+                openCard(card, true);
             }
             const narrowedWords = card.querySelector('[data-mh-perms-narrowed]');
             if (narrowedWords instanceof HTMLElement) {
@@ -300,10 +322,10 @@
     const start = (component) => {
         const form = component.getAttribute('data-mh-perms-mode') === 'form';
         component.classList.add(SCRIPTED);
-        for (const hidden of all(component, '[data-mh-perms-tools], [data-mh-perms-links], [data-mh-perms-open]')) {
+        for (const hidden of all(component, '[data-mh-perms-tools], [data-mh-perms-links], [data-mh-perms-open], [data-mh-perms-card-open]')) {
             hidden.hidden = false;
         }
-        for (const name of all(component, '[data-mh-perms-name]')) {
+        for (const name of all(component, '[data-mh-perms-name], [data-mh-perms-card-name]')) {
             name.hidden = true;
         }
         for (const row of all(component, '[data-mh-perms-row]')) {
@@ -360,6 +382,7 @@
         component.addEventListener('click', (event) => {
             const target = event.target instanceof Element ? event.target : null;
             const opener = target?.closest('[data-mh-perms-open]');
+            const cardOpener = target?.closest('[data-mh-perms-card-open]');
             const set = target?.closest('[data-mh-perms-card-set]');
             const expand = target?.closest('[data-mh-perms-expand]');
             if (opener) {
@@ -368,8 +391,13 @@
                     openRow(row, !(row.classList.contains(OPEN) || row.classList.contains(FOUND)));
                     row.classList.remove(FOUND);
                 }
+            } else if (cardOpener) {
+                const card = cardOpener.closest('[data-mh-perms-card]');
+                if (card) {
+                    card.removeAttribute('data-mh-perms-shut');
+                    openCard(card, !cardOpen(card));
+                }
             } else if (set instanceof HTMLButtonElement) {
-                event.preventDefault();
                 const card = set.closest('[data-mh-perms-card]');
                 if (card instanceof HTMLElement && !set.disabled) {
                     setSingles(component, all(card, '[data-mh-perms-row] input[data-mh-perms-single]').filter((input) => input instanceof HTMLInputElement), set.getAttribute('data-mh-perms-card-set') === 'all');
@@ -382,8 +410,8 @@
                     openRow(row, opening);
                 }
                 for (const card of all(component, '[data-mh-perms-card]')) {
-                    if (opening && card instanceof HTMLDetailsElement && !card.classList.contains(OUT)) {
-                        card.open = true;
+                    if (opening && !card.classList.contains(OUT)) {
+                        openCard(card, true);
                     }
                 }
             }

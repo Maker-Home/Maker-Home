@@ -5593,7 +5593,11 @@ dialog.mh-badge-dialog::backdrop {
     font-size: 0.8125rem;
 }
 
-/* A card opens and closes by its band. */
+/* A card opens and closes by its band's heading. The band is a row: the area's title, a heading whose one
+   button fills the row's left, then beside it and outside it "No match", All and None, and the count. The
+   button has the kit's control height, the raised tint under the pointer and the focus ring inside the
+   band. Without script the title stands as words and the body stays open. On a phone the heading takes
+   the first line and the rest stands on the line under it, at the right. */
 .mh-perms__card {
     min-width: 0;
     background: var(--tblr-bg-surface);
@@ -5605,17 +5609,61 @@ dialog.mh-badge-dialog::backdrop {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.25rem 0.75rem;
+    gap: 0 0.5rem;
+    padding-right: 0.75rem;
+}
+
+.mh-perms__area {
+    flex: 1 1 12rem;
+    min-width: 0;
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: inherit;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.mh-perms__band-button,
+.mh-perms__area-name {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 2.75rem;
     padding: 0.5rem 0.75rem;
-    list-style: none;
+}
+
+/* The kit's link button, drawn as the band's left: the heading's own letters, no underline. */
+.btn.mh-perms__band-button {
+    justify-content: flex-start;
+    font: inherit;
+    letter-spacing: inherit;
+    text-decoration: none;
+    text-transform: inherit;
+    text-align: left;
+    white-space: normal;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: var(--mh-radius) 0 0 0;
+    box-shadow: none;
     cursor: pointer;
 }
 
-.mh-perms__band::-webkit-details-marker {
-    display: none;
+.btn.mh-perms__band-button:hover {
+    color: inherit;
+    text-decoration: none;
+    background: var(--mh-raised);
 }
 
-.mh-perms__band::before {
+.btn.mh-perms__band-button:focus-visible {
+    outline: 2px solid var(--tblr-primary);
+    outline-offset: -2px;
+    box-shadow: none;
+}
+
+.mh-perms__band-button::before {
     content: "";
     flex: none;
     width: 0.45rem;
@@ -5626,15 +5674,17 @@ dialog.mh-badge-dialog::backdrop {
     transition: transform 0.15s ease;
 }
 
-.mh-perms__card[open] > .mh-perms__band::before {
+.mh-perms__band-button[aria-expanded="true"]::before {
     transform: rotate(45deg);
 }
 
-.mh-perms__area {
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+.mh-perms__band-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0 0.5rem;
+    min-width: 0;
 }
 
 .mh-perms__no-match {
@@ -5647,7 +5697,6 @@ dialog.mh-badge-dialog::backdrop {
     flex-wrap: wrap;
     align-items: center;
     gap: 0 0.25rem;
-    margin-left: auto;
 }
 
 .mh-perms__link {
@@ -5658,12 +5707,35 @@ dialog.mh-badge-dialog::backdrop {
     color: var(--mh-muted);
 }
 
-.mh-perms__count {
-    margin-left: auto;
-}
+@media (width < 36rem) {
+    .mh-perms__band {
+        padding-right: 0;
+    }
 
-.mh-perms__links + .mh-perms__count {
-    margin-left: 0;
+    .mh-perms__area {
+        flex-basis: 100%;
+    }
+
+    .mh-perms__band-actions {
+        display: flex;
+        flex: 1 1 100%;
+        gap: 0 0.25rem;
+        padding: 0 0.75rem 0.5rem;
+    }
+
+    .mh-perms__links {
+        display: contents;
+    }
+
+    .mh-perms__narrowed {
+        flex-basis: 100%;
+        order: 1;
+        text-align: right;
+    }
+
+    .mh-perms__band-actions:not(:has(> :not([hidden]))) {
+        display: none;
+    }
 }
 
 /* A row: the tick and the name, the four cells, then the extra ticks after a thin rule. */

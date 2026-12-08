@@ -4,8 +4,10 @@
     with Advanced, for a maker who holds $maker, sending to $send, whose answer redraws the list sent
     (#permissionsSent) with what it was sent ($sent, null before a send); the list of permissions, read
     only, with "Who has it" ($whoHasIt); a person's holding, "From Treasurer" ($from); a key's page, with
-    $unusable given and not usable now ($notUsable); and a certification's form within an area. Its script
-    is public/assets/permissions.js. $components is the component page in the admin's layout.
+    $unusable given and not usable now ($notUsable); and a certification's form within an area. Each part
+    stands under its own second-level heading, so each area's title is a third-level heading whose button
+    opens and closes its card, with All, None and the count beside it. Its script is
+    public/assets/permissions.js. $components is the component page in the admin's layout.
 --}}
 <x-layouts.admin title="Permission parts" width="full">
     <x-slot:scripts>
@@ -17,7 +19,7 @@
 
     <section class="mh-kit-part" aria-labelledby="permissionsFormTitle" data-testid="permissionsFormPart">
         <h2 class="mh-kit-part__title" id="permissionsFormTitle">A role's form</h2>
-        <p class="mh-kit-part__line">The Events role's permissions, for a maker whose roles give neither All permissions, nor a permission of Money, nor a date of birth.</p>
+        <p class="mh-kit-part__line">The Events role's permissions, for a maker whose roles give neither All permissions, nor a permission of Money, nor a date of birth. An area's title opens and closes its card; All and None beside it set the card whole, open or closed.</p>
         <form method="post" action="{{ $send }}" data-mh-target="{{ \App\Http\Controllers\Kit\ShowPermissionParts::SENT }}" data-testid="permissionsForm">
             @csrf
             <x-permissions :grid="$grid" id="permsForm" :given="$role" :holds="$maker" :advanced="true" :name="\App\Http\Controllers\Kit\ShowPermissionParts::FIELD" testid="permsForm" />

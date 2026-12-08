@@ -18,7 +18,8 @@ use Tests\TestCase;
  * The permissions component (<x-permissions>) and the grid it draws (PermissionGrid), from a catalogue in
  * the contract's shape made here: cells ticked, half-ticked and clear, the grey dash, the extra ticks after
  * the four, the row tick, each disabled state with its words, All permissions, the counts, an opened row,
- * the built-in blocks, "Also", the inputs' values and words, and the page without script.
+ * the built-in blocks, "Also", the card's band and its heading levels, the inputs' values and words, and
+ * the page without script.
  */
 final class PermissionsComponentTest extends TestCase
 {
@@ -203,10 +204,34 @@ final class PermissionsComponentTest extends TestCase
 
         $this->assertSame(16, preg_match_all('/<input type="checkbox"[^>]* name="permissions\[\]"/', $html));
         $this->assertSame(0, preg_match_all('/data-mh-perms-body[^>]*hidden/', $html));
-        $this->assertSame(2, preg_match_all('/<details class="mh-perms__card" open/', $html));
+        $this->assertSame(2, preg_match_all('/<div class="mh-perms__card-body" id="[^"]+" data-mh-perms-card-body>/', $html), 'No card\'s body is drawn hidden.');
+        $this->assertStringContainsString('data-mh-perms-card-open hidden>Members</button> <span class="mh-perms__area-name" data-mh-perms-card-name>Members</span>', $html);
         $this->assertSame(0, preg_match_all('/data-mh-perms-box [^>]*name=/', $html), 'A cell\'s or a tick\'s box is never sent.');
         $this->assertStringContainsString('<div class="mh-perms__tools" data-mh-perms-tools hidden>', $html);
         $this->assertStringContainsString('data-mh-perms-open hidden>People</button>', $html);
+    }
+
+    public function test_a_cards_band_is_a_heading_whose_one_button_opens_the_card_with_all_none_and_the_count_beside_it(): void
+    {
+        $html = $this->draw();
+
+        $this->assertSeeInOrderIn($html, ['data-testid="pCard-members"', '<div class="mh-perms__band">', '<h3 class="mh-perms__area">',
+            '<button type="button" class="btn btn-link mh-perms__band-button" aria-expanded="true" aria-controls="p-members-cardBody" aria-describedby="p-members-count" data-mh-perms-card-open hidden>Members</button>',
+            '</h3>', 'data-testid="pCardAll-members"', 'data-testid="pCardNone-members"', 'id="p-members-count"', '<div class="mh-perms__card-body" id="p-members-cardBody"', 'data-testid="pRow-people"']);
+        $heading = substr($html, (int) strpos($html, '<h3 class="mh-perms__area">'), (int) strpos($html, '</h3>') - (int) strpos($html, '<h3 class="mh-perms__area">'));
+        $this->assertSame(1, substr_count($heading, '<button'), 'The heading holds the one button and nothing else that acts.');
+        $this->assertStringContainsString('<h4 class="mh-perms__also-title">Also</h4>', $html);
+        $this->assertStringNotContainsString('<details class="mh-perms__card"', $html);
+    }
+
+    public function test_the_areas_take_the_level_the_screen_gives_and_what_is_under_them_the_next(): void
+    {
+        $html = (string) preg_replace('/\s+/', ' ', (string) $this->blade('<x-permissions :grid="$grid" id="p" :mode="$mode" :advanced="true" :level="2" />', ['grid' => $this->grid(), 'mode' => PermissionsMode::Catalogue]));
+
+        $this->assertSame(2, substr_count($html, '<h2 class="mh-perms__area">'));
+        $this->assertStringContainsString('<h3 class="mh-perms__also-title">Also</h3>', $html);
+        $this->assertStringContainsString('<h3 class="mh-perms__built-in-group">Courses</h3>', $html);
+        $this->assertStringNotContainsString('data-mh-perms-card-set', $html, 'A screen that sets nothing has no All or None.');
     }
 
     public function test_the_read_only_modes_draw_marks_and_no_input(): void

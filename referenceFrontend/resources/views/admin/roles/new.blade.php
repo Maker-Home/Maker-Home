@@ -15,7 +15,7 @@
                   :refusal="app(\App\Services\Admin\AdminFeedback::class)->refusal()">
         <x-slot:line>You may be asked to confirm it is you.</x-slot:line>
         <div>
-            @include('admin.roles.fields', ['role' => null, 'grid' => $grid, 'chips' => $chips, 'needChoices' => $needChoices])
+            @include('admin.roles.fields', ['role' => null, 'grid' => $grid, 'chips' => $chips, 'needChoices' => $needChoices, 'level' => 2])
         </div>
     </x-modal-page>
 </x-layouts.admin>

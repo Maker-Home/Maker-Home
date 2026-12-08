@@ -8,7 +8,8 @@
     shown only on a first view. Under them, Needs: a tick for each certification in use ($needChoices, each
     name by its id), with a mark that the ticks were drawn (App\Support\Admin\Roles\RoleNeeds); where the
     certifications could not be read, their refusal in place of the ticks, and the role keeps what it
-    needs. Included with $role (null for a new one), $grid, $chips and $needChoices.
+    needs. Included with $role (null for a new one), $grid, $chips and $needChoices, and $level, the heading
+    level of the cards' titles: 3 under the role's section, 2 straight under a new role's title.
 --}}
 @use('App\Support\Admin\Roles\RoleForm')
 @use('App\Support\Admin\Roles\RoleNeeds')
@@ -23,7 +24,7 @@
 <x-field field="name" id="roleName" label="Name" width="long" :value="old('name', $role?->name ?? '')" required maxlength="100" hint="At most 100 characters." :error="$refused?->fields['name'] ?? null" />
 <x-admin.field-error field="name" id="roleNameError" />
 <div class="mb-3">
-    <x-permissions :grid="$grid" id="rolePermissions" :given="$given" :aside="$chips" :advanced="true" :name="RoleForm::PERMISSIONS" testid="rolePermissions" />
+    <x-permissions :grid="$grid" id="rolePermissions" :given="$given" :aside="$chips" :advanced="true" :name="RoleForm::PERMISSIONS" :level="$level ?? 3" testid="rolePermissions" />
     <x-admin.field-error :field="RoleForm::PERMISSIONS" id="rolePermissionsError" />
 </div>
 <fieldset class="mb-3" aria-describedby="needsCertificationsHint needsCertificationsError" data-testid="roleNeeds">
