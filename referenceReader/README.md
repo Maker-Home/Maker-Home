@@ -19,7 +19,7 @@ go test ./...
 GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags "-X main.version=0.3.0" -o bin/ ./cmd/...
 ```
 
-Give each build a version of numbers with dots, higher than the last; updates are ordered by it. Copy `bin/reader`, `bin/update`, `bin/wifi` and everything in `etc/` into one folder on the Pi, add your `settings.json`, the reader's `key` if it doesn't have one yet, and `release.pub` if it will be updated from the server, and run:
+Give each build a version of numbers with dots, higher than the last; updates are ordered by it. On the server host `mh update` builds it again into the checkout's `bin/` whenever this folder changes, stamped with the commit, so a release, which takes a numbered version, is still built by hand. Copy `bin/reader`, `bin/update`, `bin/wifi` and everything in `etc/` into one folder on the Pi, add your `settings.json`, the reader's `key` if it doesn't have one yet, and `release.pub` if it will be updated from the server, and run:
 
 ```sh
 sudo sh install.sh

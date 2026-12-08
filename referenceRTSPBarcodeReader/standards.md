@@ -5,11 +5,11 @@ How the reference camera barcode reader is written. It is a Go program, as the r
 ## What holds as the reader's
 - **What still comes from the project**, **Go**, **Logging** and the rules under **Tests** that are not about hardware hold as written, with "the camera barcode reader" for "the reader".
 - **Setting up with the server's key** holds as `referenceWallDisplay/standards.md` has it for the display, with these changes:
-  - The program serves any number of cameras, each a piece of hardware with its own key. `makerhome-rtsp-barcode-reader -setUp` takes one key at a time, the key alone or the key, one space and the server's address, typed on standard input, quietly, never an argument.
+  - The program serves any number of cameras, each a piece of hardware with its own key. `rtspBarcodeReader -setUp`, run as the service account, takes one key at a time, the key alone or the key, one space and the server's address, typed on standard input, quietly, never an argument.
   - The key typed is checked first with `GET /api/v1/integrationKeys/current`, since the answer names the hardware it is for. It is saved on a 200 as `keys/<hardware id>`, mode 0400. An id that is not 1 to 64 letters and digits is refused as a key that cannot be served, so no answer of the server names a file of its choosing.
   - Where that hardware already has a key, the key held is then checked. One that works is kept and the key typed is not saved; one that cannot reach its server is kept and nothing changes; one the server refuses is replaced.
   - The first key names the program's server, where its settings fix none. A key for another server is refused until a reset.
-- **What is kept** holds, on the server host and with the program's own names: the user `makerhome-rtsp-barcode-reader`, `/etc/makerhome-rtsp-barcode-reader/settings.json`, and the keys and the server set-up learned in `/var/lib/makerhome-rtsp-barcode-reader`. The settings hold nothing about a camera: its type, address, user, password, door and words are its hardware's settings on the server (`docs/design.md` HW-17), read with its own key at each heartbeat and held in memory alone.
+- **What is kept** holds, on the server host, in the service account's own folders and with the program's own name: the program runs as that account's user service, its settings are `~/.config/makerhome-rtsp-barcode-reader/settings.json`, and the keys and the server set-up learned are in `~/.local/state/makerhome-rtsp-barcode-reader`. The settings hold nothing about a camera: its type, address, user, password, door and words are its hardware's settings on the server (`docs/design.md` HW-17), read with its own key at each heartbeat and held in memory alone.
 - **The server's refusals** hold for the calls the camera barcode reader makes. A 401, or hardware revoked or retired, ends that camera's loop and removes its key, where the file still holds it. The program looks in its folder every 10 seconds, so a camera set up again starts by itself.
 - **Hearing the server's hook** holds as `referenceWallDisplay/standards.md` has it, with these changes:
   - One port serves every camera. A hook passes where it is signed with the secret of any key the program holds. The body is never read, so a hook that passes makes every camera read its state.
@@ -69,11 +69,11 @@ How the reference camera barcode reader is written. It is a Go program, as the r
 | `internal/loop/` | One camera's loop |
 | `internal/settings/` | Reads the settings |
 | `internal/apitest/` | A stand-in for the API and a stand-in camera type, whose frames are pictures with codes in them, for tests alone |
-| `etc/` | The install script, the service, the reset command and the example settings |
+| `etc/` | The install script, the user service, the reset command and the example settings |
 | `docs/` | The sources the program is built on, with their versions and the parts used |
 
 ## What does not apply
-Pins, latches, scanners, inputs and outputs as plugins, screens and layouts, Wi-Fi from a key, the first hour, sessions at a tool, the stand-in server and updates from the server. The camera barcode reader holds no latch: a door opens by the server's unlock of the door's own hardware. It is installed and updated by hand.
+Pins, latches, scanners, inputs and outputs as plugins, screens and layouts, Wi-Fi from a key, the first hour, sessions at a tool, the stand-in server and updates from the server. The camera barcode reader holds no latch: a door opens by the server's unlock of the door's own hardware. It is installed by hand, and `mh update` builds it again on the host and restarts it (`docs/design.md` OPS-5).
 
 ## Tests
 - `go test ./...` passes on any machine, with no camera, no ffmpeg, no speech engine and no network, against the stand-in API over TLS and the stand-in camera type. ffprobe, ffmpeg and the speech command are stood in for by short scripts, an RTSP server on the loopback address stands in for a camera's back channel, and an HTTP server for the doorbell's API.

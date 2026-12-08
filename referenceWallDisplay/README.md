@@ -16,6 +16,8 @@ go test ./...
 GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags "-X main.version=0.1.0" -o bin/ ./cmd/...
 ```
 
+On the server host `mh update` builds it again into the checkout's `bin/` whenever this folder changes.
+
 Copy `bin/wallDisplay` and everything in `etc/` into one folder on the Pi, add your `settings.json` if you have one, and run:
 
 ```sh

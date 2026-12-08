@@ -1,18 +1,16 @@
-# The MakerHome camera barcode reader, run as a service of its own user on the server host. It holds each
-# camera's key, calls the server, reads each camera's video through ffmpeg, speaks through each camera,
-# and takes the server's hook on its hookPort. etc/install.sh puts it in place.
+# The MakerHome camera barcode reader, run as a user service of the service account, makerhome, on the
+# server host. It holds each camera's key, calls the server, reads each camera's video through ffmpeg,
+# speaks through each camera, and takes the server's hook on its hookPort. etc/install.sh writes it into
+# the account's ~/.config/systemd/user/, with @PROGRAM@ the program the checkout's bin/ holds, which
+# mh update builds again and restarts it on. %E is the account's ~/.config and %S its ~/.local/state.
 [Unit]
 Description=MakerHome camera barcode reader
-Wants=network-online.target time-sync.target
-After=network-online.target time-sync.target
 # Keep restarting however often it exits.
 StartLimitIntervalSec=0
 
 [Service]
 Type=notify
-User=makerhome-rtsp-barcode-reader
-Group=makerhome-rtsp-barcode-reader
-ExecStart=/usr/local/bin/makerhome-rtsp-barcode-reader -settings /etc/makerhome-rtsp-barcode-reader/settings.json -state /var/lib/makerhome-rtsp-barcode-reader
+ExecStart=@PROGRAM@ -settings %E/makerhome-rtsp-barcode-reader/settings.json -state %S/makerhome-rtsp-barcode-reader
 Restart=always
 RestartSec=5
 # The watchdog: the program says it is ready once its cameras' loops and the hook's listener are up, then
@@ -28,23 +26,25 @@ UMask=0077
 StateDirectory=makerhome-rtsp-barcode-reader
 StateDirectoryMode=0700
 
-# Hardening. ffmpeg and the speech command run as its children, under the same rules: they need no
-# device but /dev/null, which PrivateDevices keeps, and write only to the private /tmp.
+# Hardening. ffmpeg and the speech command run as its children, under the same rules, and write only to
+# the private /tmp. The account runs Docker and reads the system's environment file, so both are hidden
+# from the program, and so is its own service manager's control socket and bus, through which it could
+# start a unit with none of these rules; the manager's notify socket, which the watchdog needs, stays. The
+# system calls are those of a service, with no debugging, so the program cannot trace the account's other
+# processes. A user service manager cannot drop capabilities, so the settings that do
+# (PrivateDevices, ProtectKernelModules, ProtectKernelLogs, ProtectClock, CapabilityBoundingSet) are left
+# out: the account holds none to drop. The folders' settings take a user namespace of their own, which the
+# user service manager makes by itself.
 NoNewPrivileges=yes
-CapabilityBoundingSet=
 ProtectSystem=strict
-ReadWritePaths=/var/lib/makerhome-rtsp-barcode-reader
-ReadOnlyPaths=/etc/makerhome-rtsp-barcode-reader
-ProtectHome=yes
+ProtectHome=read-only
+InaccessiblePaths=-/run/docker.sock -/var/run/docker.sock -/etc/makerhome
+InaccessiblePaths=-%t/systemd/private -%t/bus
 PrivateTmp=yes
-PrivateDevices=yes
 ProtectProc=invisible
 ProtectControlGroups=yes
-ProtectKernelModules=yes
 ProtectKernelTunables=yes
-ProtectKernelLogs=yes
 ProtectHostname=yes
-ProtectClock=yes
 RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes
@@ -52,6 +52,8 @@ LockPersonality=yes
 MemoryDenyWriteExecute=yes
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@debug
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=default.target

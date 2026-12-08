@@ -146,6 +146,16 @@ func TestSetUpGivesAServerNotTrustedNothing(t *testing.T) {
 	}
 }
 
+func TestTheFoldersAreTheAccountsOwnAsItsUserServiceManagerNamesThem(t *testing.T) {
+	t.Setenv("HOME", "/home/makerhome")
+	t.Setenv("XDG_CONFIG_HOME", "")
+	t.Setenv("XDG_STATE_HOME", "/run/state")
+	o, err := parseOptions(nil, &bytes.Buffer{})
+	if err != nil || o.settings != "/home/makerhome/.config/makerhome-rtsp-barcode-reader/settings.json" || o.state != "/run/state/makerhome-rtsp-barcode-reader" {
+		t.Fatalf("%+v %v", o, err)
+	}
+}
+
 func TestTheCommandLineNeverTakesAKey(t *testing.T) {
 	for _, args := range [][]string{{frontKey}, {"-setUp", frontKey}, {"-key=" + frontKey}} {
 		_, err := parseOptions(args, &bytes.Buffer{})

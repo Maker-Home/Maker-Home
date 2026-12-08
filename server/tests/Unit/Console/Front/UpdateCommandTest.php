@@ -11,6 +11,7 @@ use App\Console\Front\Workplace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 use Tests\Support\FixedHostFacts;
+use Tests\Support\GoBuildingProcessRunner;
 use Tests\Support\MemoryTerminal;
 use Tests\Support\RecordingProcessRunner;
 use Tests\Support\SnapshottingProcessRunner;
@@ -463,6 +464,85 @@ final class UpdateCommandTest extends TestCase
         ], $processes->commandLines());
     }
 
+    public function test_the_update_builds_each_go_program_the_pull_changed_into_its_bin_and_restarts_the_camera_barcode_readers_user_service(): void
+    {
+        $this->goPrograms(withBin: true);
+        $unit = $this->checkout.'/makerhome-rtsp-barcode-reader.service';
+        touch($unit);
+        $processes = $this->goRun("referenceRTSPBarcodeReader/internal/loop/loop.go\n", 0);
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(0, $this->update($processes, self::host(['pdo_pgsql']), $terminal, false, null, $unit)->run());
+        $lines = $processes->commandLines();
+        $install = array_search('composer install --no-dev --no-interaction', $lines, true);
+        $this->assertSame([
+            'git diff --name-only '.self::LEFT.' '.self::REACHED.' -- referenceReader referenceWallDisplay referenceRTSPBarcodeReader',
+            'go version',
+            'go build -ldflags -X main.version='.substr(self::REACHED, 0, 12).' -o bin/.building/ ./cmd/...',
+            'systemctl --user restart makerhome-rtsp-barcode-reader',
+        ], array_slice($lines, (int) $install + 1, 4), 'After the packages, before the routes: only the program whose folder changed is built.');
+        $build = $processes->runs()[(int) $install + 3];
+        $this->assertSame($this->checkout.'/referenceRTSPBarcodeReader', $build['workingDirectory']);
+        $this->assertSame(['GOOS' => 'linux', 'GOARCH' => 'amd64', 'CGO_ENABLED' => '0'], $build['environment']);
+        $this->assertSame(['XDG_RUNTIME_DIR' => '/run/user/1000'], $processes->runs()[(int) $install + 4]['environment'], 'A shell opened by sudo has no runtime folder, which systemctl --user needs.');
+        $this->assertSame('built', file_get_contents($this->checkout.'/referenceRTSPBarcodeReader/bin/rtspBarcodeReader'), 'The program is moved into bin/.');
+        $this->assertDirectoryDoesNotExist($this->checkout.'/referenceRTSPBarcodeReader/bin/.building');
+    }
+
+    public function test_a_go_program_whose_bin_holds_only_a_leftover_build_is_built_for_its_board_and_left_there(): void
+    {
+        $this->goPrograms(withBin: true);
+        unlink($this->checkout.'/referenceWallDisplay/bin/program');
+        mkdir($this->checkout.'/referenceWallDisplay/bin/.building');
+        $processes = $this->goRun('', 0);
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(0, $this->update($processes, self::host(['pdo_pgsql']), $terminal, false, null, $this->checkout.'/none.service')->run());
+        $builds = array_values(array_filter($processes->runs(), static fn (array $run): bool => $run['command'][0] === 'go' && $run['command'][1] === 'build'));
+        $this->assertCount(1, $builds);
+        $this->assertSame($this->checkout.'/referenceWallDisplay', $builds[0]['workingDirectory']);
+        $this->assertSame('arm64', $builds[0]['environment']['GOARCH']);
+        $this->assertNotContains('systemctl --user restart makerhome-rtsp-barcode-reader', $processes->commandLines());
+        $this->assertStringContainsString('uploaded on the Hardware page', $terminal->output());
+    }
+
+    public function test_nothing_is_built_where_no_go_program_changed_and_the_camera_reader_not_installed_is_said(): void
+    {
+        $this->goPrograms(withBin: true);
+        $quiet = $this->goRun('', 0);
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(0, $this->update($quiet, self::host(['pdo_pgsql']), $terminal, false, null, $this->checkout.'/none.service')->run());
+        $this->assertSame(['go version'], array_values(array_filter($quiet->commandLines(), static fn (string $line): bool => str_starts_with($line, 'go '))), 'Go is asked for before anything stops, and nothing is built.');
+        $this->assertStringContainsString('No Go program changed; none was built.', $terminal->output());
+
+        $changed = $this->goRun("referenceRTSPBarcodeReader/go.mod\n", 0);
+        $said = new MemoryTerminal;
+        $this->assertSame(0, $this->update($changed, self::host(['pdo_pgsql']), $said, false, null, $this->checkout.'/none.service')->run());
+        $this->assertNotContains('systemctl --user restart makerhome-rtsp-barcode-reader', $changed->commandLines());
+        $this->assertStringContainsString('service is not installed for this account', $said->output());
+    }
+
+    public function test_a_host_with_no_go_is_refused_before_anything_stops_and_a_go_gone_later_fails_before_the_migrations(): void
+    {
+        $this->goPrograms(withBin: true);
+        $processes = $this->goRun('', 127);
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(1, $this->update($processes, self::host(['pdo_pgsql']), $terminal)->run());
+        $this->assertSame('go version', array_slice($processes->commandLines(), -1)[0], 'Nothing after: no backup, no stop, no pull.');
+        $this->assertStringContainsString('Nothing was stopped or changed. Install it with sudo apt-get install -y golang-go', $terminal->errors());
+        $this->assertFileDoesNotExist($this->checkout.'/'.UpdateCommand::HISTORY_FILE);
+
+        $gone = $this->goRun("referenceReader/cmd/reader/main.go\n", 0, 127);
+        $failed = new MemoryTerminal;
+        $this->assertSame(1, $this->update($gone, self::host(['pdo_pgsql']), $failed)->run());
+        $lines = $gone->commandLines();
+        $this->assertSame('go version', end($lines), 'Nothing after: no build, no migration.');
+        $this->assertStringContainsString('The version left is '.self::LEFT, $failed->errors());
+        $this->assertStringContainsString('unfinished', (string) file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'mh update run again resumes it.');
+    }
+
     public function test_an_argument_it_does_not_take_does_nothing(): void
     {
         $processes = new RecordingProcessRunner;
@@ -595,6 +675,36 @@ final class UpdateCommandTest extends TestCase
     }
 
     /**
+     * The three Go programs in the pretend checkout, each with its go.mod, and with a program in its bin/ where asked.
+     *
+     * @param  bool  $withBin  Whether each has its bin/ already.
+     */
+    private function goPrograms(bool $withBin): void
+    {
+        foreach (['referenceReader', 'referenceWallDisplay', 'referenceRTSPBarcodeReader'] as $folder) {
+            mkdir($this->checkout.'/'.$folder.($withBin ? '/bin' : ''), 0700, true);
+            touch($this->checkout.'/'.$folder.'/go.mod');
+            if ($withBin) {
+                touch($this->checkout.'/'.$folder.'/bin/program');
+            }
+        }
+    }
+
+    /**
+     * A pretend run of a production update where the server runs on the host, in which git diff names the
+     * files given and `go version` answers the exit code given. A pretend `go build` writes the camera
+     * barcode reader's program into the folder it is told to, as the real one does.
+     *
+     * @param  string  $changed  What git diff lists between the two versions.
+     * @param  int  $go  The exit code of `go version` before anything stops: 127 where Go is not installed.
+     * @param  ?int  $goAtTheBuild  Its exit code at the build; the same when null.
+     */
+    private function goRun(string $changed, int $go, ?int $goAtTheBuild = null): GoBuildingProcessRunner
+    {
+        return new GoBuildingProcessRunner(new RecordingProcessRunner([], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput($go, ''), new ProcessOutput(0, self::LEFT."\n"), new ProcessOutput(0, self::REACHED."\n"), new ProcessOutput(0, $changed), new ProcessOutput($goAtTheBuild ?? $go, '')]));
+    }
+
+    /**
      * A pretend runner that also keeps the record's last line as it stood when each command ran, to see
      * what a kill at that command would leave.
      *
@@ -626,11 +736,12 @@ final class UpdateCommandTest extends TestCase
      * @param  ?MemoryTerminal  $terminal  Where it writes.
      * @param  bool  $productionHost  Whether the pretend host runs production's containers.
      * @param  ?string  $environmentFile  The pretend host's environment file; the checkout's, which says production, when null.
+     * @param  ?string  $cameraReaderUnit  The camera barcode reader's pretend user unit; one never there when null.
      */
-    private function update(ProcessRunner $processes, FixedHostFacts $host, ?MemoryTerminal $terminal = null, bool $productionHost = false, ?string $environmentFile = null): UpdateCommand
+    private function update(ProcessRunner $processes, FixedHostFacts $host, ?MemoryTerminal $terminal = null, bool $productionHost = false, ?string $environmentFile = null, ?string $cameraReaderUnit = null): UpdateCommand
     {
         $workplace = new Workplace($host, $processes, $this->checkout, $productionHost, $environmentFile ?? $this->checkout.'/makerhome.env');
 
-        return new UpdateCommand($workplace, $processes, ($terminal ?? new MemoryTerminal)->terminal, new MockClock('2030-06-01 12:30:00', 'UTC'));
+        return new UpdateCommand($workplace, $processes, ($terminal ?? new MemoryTerminal)->terminal, new MockClock('2030-06-01 12:30:00', 'UTC'), $cameraReaderUnit ?? $this->checkout.'/none.service', '/run/user/1000');
     }
 }

@@ -1,20 +1,26 @@
 #!/bin/sh
 # Resets the MakerHome camera barcode reader on the server host, so its cameras can be set up again with their
 # keys: it stops the program, clears every camera's key set-up saved and the server it learned, and
-# starts it again. Nothing else is touched: not the settings. etc/install.sh puts it in place. Run it as
-# root:
+# starts it again. Nothing else is touched: not the settings. Run it as the service account, makerhome,
+# whose user service the program is:
 #
-#   sudo makerhome-rtsp-barcode-reader-reset
+#   sudo -iu makerhome sh /opt/makerhome/referenceRTSPBarcodeReader/etc/makerhome-rtsp-barcode-reader-reset
 #
 # Nothing the server sends resets the program. This is the one way.
 set -eu
 
-[ "$(id -u)" = 0 ] || { echo "reset: run it as root, with sudo" >&2; exit 1; }
+name=makerhome-rtsp-barcode-reader
+program="$(cd "$(dirname "$0")/.." && pwd)/bin/rtspBarcodeReader"
+# A shell opened by sudo has no runtime folder, where the account's service manager listens.
+XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export XDG_RUNTIME_DIR
 
-systemctl stop makerhome-rtsp-barcode-reader
+[ "$(id -u)" != 0 ] || { echo "reset: run it as the service account, not as root: sudo -iu makerhome sh $0" >&2; exit 1; }
+
+systemctl --user stop "$name"
 echo "reset: stopped the camera barcode reader"
 status=0
-/usr/local/bin/makerhome-rtsp-barcode-reader -reset -state /var/lib/makerhome-rtsp-barcode-reader || status=$?
-systemctl start makerhome-rtsp-barcode-reader
+"$program" -reset || status=$?
+systemctl --user start "$name"
 echo "reset: started the camera barcode reader again"
 exit "$status"

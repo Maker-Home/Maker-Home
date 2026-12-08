@@ -22,8 +22,9 @@ func readQuietly(in *os.File) (string, error) {
 	return readLine(in)
 }
 
-// ownLikeFolder gives a file the owner and group of the folder it is in, where the program runs as
-// root, so a key saved by sudo is the program's user's and only that user can read it.
+// ownLikeFolder gives a file the owner and group of the folder it is in, the account the service runs
+// as, so a key saved by an admin who ran set-up with more rights than that account still belongs to it,
+// and only it can read it. Run as the account, as it is meant to be, it changes nothing.
 func ownLikeFolder(path, folder string) error {
 	if os.Geteuid() != 0 {
 		return nil

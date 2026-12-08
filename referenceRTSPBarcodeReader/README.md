@@ -10,28 +10,37 @@ It's one small Go program on the server host. It serves any number of cameras. E
 
 - Any RTSP camera on the building's network. Speaking needs one with an ONVIF audio back channel.
 - The Reolink wired Video Doorbell is the one it was first run on. It also plays the doorbell's recorded quick replies.
-- The server host, with ffmpeg and espeak-ng. The install puts both in.
+- The server host, with ffmpeg, espeak-ng and Go. The install step below names them.
 
 ## Build and install
+
+It runs as a user service of the service account, `makerhome`, from the checkout's `bin/`. As root, once:
+
+```sh
+apt-get install -y --no-install-recommends ffmpeg espeak-ng
+loginctl enable-linger makerhome
+```
+
+Go is installed as [`production/README.md`](../production/README.md) step 14 says. Then, as the account:
+
+```sh
+sudo -iu makerhome sh /opt/makerhome/referenceRTSPBarcodeReader/etc/install.sh
+```
+
+Read it first; it's short. It builds the program into `bin/` if it isn't there, writes the service and starts it. It never overwrites the settings or a key. `mh update` builds the program again whenever this folder changes, and restarts the service. `journalctl --user -u makerhome-rtsp-barcode-reader -f`, as the account, shows what it's doing.
+
+To build it by hand:
 
 ```sh
 go test ./...
 GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-X main.version=0.1.0" -o bin/ ./cmd/...
 ```
 
-On the server host, with the program built into `bin/` of the checkout (or copied with everything in `etc/` into one folder), run:
-
-```sh
-sudo sh etc/install.sh
-```
-
-Read it first; it's short. Run it again to update. It never overwrites the settings or a key. `journalctl -u makerhome-rtsp-barcode-reader -f` shows what it's doing.
-
 The program restarts a camera's stuck loop by itself. systemd restarts the whole program if it stops, or stops telling systemd it's well for 30 seconds.
 
 ## Settings
 
-`/etc/makerhome-rtsp-barcode-reader/settings.json`, from [`etc/settings.example.json`](etc/settings.example.json). Every field is optional, and `{}` works. Nothing about a camera goes here.
+`~/.config/makerhome-rtsp-barcode-reader/settings.json` of the account, from [`etc/settings.example.json`](etc/settings.example.json). Every field is optional, and `{}` works. Nothing about a camera goes here.
 
 | Field | What it does |
 |---|---|
@@ -45,15 +54,15 @@ The program restarts a camera's stuck loop by itself. systemd restarts the whole
 1. On the Hardware page, add a Camera barcode reader at the door's area.
 2. Fill its settings: the camera type, its address, user and password, the door to open, and what it says. Frames per second and key frames only tune how much video it decodes.
 3. Set it up. The page shows its key once.
-4. On the host:
+4. On the host, as the account:
 
 ```sh
-sudo makerhome-rtsp-barcode-reader -setUp
+sudo -iu makerhome /opt/makerhome/referenceRTSPBarcodeReader/bin/rtspBarcodeReader -setUp
 ```
 
 At "Key:", type the key, or the key with the server's address after it. It isn't shown as you type. The camera starts within ten seconds.
 
-Do the same for each camera. `sudo makerhome-rtsp-barcode-reader-reset` clears every key.
+Do the same for each camera. `sudo -iu makerhome sh /opt/makerhome/referenceRTSPBarcodeReader/etc/makerhome-rtsp-barcode-reader-reset` clears every key.
 
 ## On the bench
 
@@ -62,4 +71,5 @@ There's no stand-in program. The tests run the whole loop against a stand-in API
 - Hold a badge up to the camera. The door opens and the camera speaks.
 - Hold up a pass that isn't good now. Nothing opens and it says the refusal.
 - Change the words on the Hardware page. The next code uses them.
+- Run it as its user service once: ffmpeg reads the video and espeak-ng speaks under the unit's system call filter.
 - Pull the camera's cable. The Hardware page shows its stream fault within half a minute.

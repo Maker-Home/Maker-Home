@@ -63,7 +63,16 @@ $front = new Front(
     $catalogue,
     $workplace,
     new Menu(new PromptsPrompter),
-    new UpdateCommand($workplace, $processes, $terminal, new CarbonClock),
+    new UpdateCommand(
+        $workplace,
+        $processes,
+        $terminal,
+        new CarbonClock,
+        // The camera barcode reader's user unit, in the account's own folder of user units (referenceRTSPBarcodeReader/etc/install.sh).
+        (($environment['XDG_CONFIG_HOME'] ?? '') !== '' ? $environment['XDG_CONFIG_HOME'] : ($environment['HOME'] ?? '').'/.config').'/systemd/user/makerhome-rtsp-barcode-reader.service',
+        // The account's runtime folder, which lingering keeps, since a shell opened by sudo names none.
+        ($environment['XDG_RUNTIME_DIR'] ?? '') !== '' ? $environment['XDG_RUNTIME_DIR'] : (function_exists('posix_geteuid') ? '/run/user/'.posix_geteuid() : ''),
+    ),
     new TestCommand($workplace, $host, $terminal, $browserTests),
     $host,
     $terminal,

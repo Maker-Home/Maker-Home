@@ -44,6 +44,19 @@ const callTimeout = 10 * time.Second
 // keysEvery is how often the program looks in its folder for a camera set up or taken away.
 const keysEvery = 10 * time.Second
 
+// name is the program's name on the host: its service's, and its folders' under the account's own.
+const name = "makerhome-rtsp-barcode-reader"
+
+// userFolder is one of the account's own folders by the XDG base directory rules, as its user service
+// manager names them: the variable where it is set, and otherwise the folder under the account's home.
+func userFolder(variable, underHome string) string {
+	if folder := os.Getenv(variable); filepath.IsAbs(folder) {
+		return folder
+	}
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, underHome)
+}
+
 // options are what the command line asks for. None of them is a key: a key is read from standard
 // input alone.
 type options struct {
@@ -62,12 +75,12 @@ var errArguments = errors.New("the options are -settings, -state, -setUp, -reset
 // was typed is never printed or put in the error, so a key typed on the command line goes nowhere.
 func parseOptions(args []string, help io.Writer) (options, error) {
 	var o options
-	set := flag.NewFlagSet("makerhome-rtsp-barcode-reader", flag.ContinueOnError)
+	set := flag.NewFlagSet(name, flag.ContinueOnError)
 	set.SetOutput(io.Discard)
-	set.StringVar(&o.settings, "settings", "/etc/makerhome-rtsp-barcode-reader/settings.json", "the settings file")
-	set.StringVar(&o.state, "state", "/var/lib/makerhome-rtsp-barcode-reader", "the program's own folder, for the cameras' keys set-up saves and the server it learns")
+	set.StringVar(&o.settings, "settings", filepath.Join(userFolder("XDG_CONFIG_HOME", ".config"), name, "settings.json"), "the settings file")
+	set.StringVar(&o.state, "state", filepath.Join(userFolder("XDG_STATE_HOME", ".local/state"), name), "the program's own folder, for the cameras' keys set-up saves and the server it learns")
 	set.BoolVar(&o.setUp, "setUp", false, "read a camera's key and the server's address from standard input, check the key with the server, save it, and stop")
-	set.BoolVar(&o.reset, "reset", false, "clear every camera's key and the server set-up learned, say what was cleared, and stop; run it as root with the service stopped")
+	set.BoolVar(&o.reset, "reset", false, "clear every camera's key and the server set-up learned, say what was cleared, and stop; run it as the service's account with the service stopped")
 	set.BoolVar(&o.showVersion, "version", false, "print the version and stop")
 	err := set.Parse(args)
 	if errors.Is(err, flag.ErrHelp) {
@@ -173,7 +186,7 @@ func run(ctx context.Context, s settings.Settings, state string, client *http.Cl
 			log.Error("the server set-up learned cannot be read", "error", err)
 		case address == "":
 			if !saidNoServer {
-				log.Info("no camera is set up yet: run makerhome-rtsp-barcode-reader -setUp")
+				log.Info("no camera is set up yet: run the program with -setUp as the service's account")
 				saidNoServer = true
 			}
 		default:
@@ -577,9 +590,9 @@ const (
 	saidNotTaken      = "The server did not take the key. Ask for the key to be shown again on the Hardware page."
 	saidNotReached    = "The server could not be reached. Check the network, then try again."
 	saidHeldUnreached = "This camera's key cannot reach its server, so nothing was changed. Check the network, or reset the program to set it up again."
-	saidNotSaved      = "The key could not be saved. Run it as root, with sudo."
+	saidNotSaved      = "The key could not be saved. Run it as the account the service runs as."
 	saidRedirected    = "The server answered from another address, so the key was not sent again. Check the server's address."
-	saidNotRoot       = "The program's folder could not be read. Run it as root, with sudo."
+	saidNotReadable   = "The program's folder could not be read. Run it as the account the service runs as."
 )
 
 // setUp takes one camera's key typed at the host. line is what was typed: the key alone, or the key, one
@@ -593,7 +606,7 @@ func setUp(line string, s settings.Settings, state string, client *http.Client, 
 	h := home{fixed: s.Server, state: state}
 	held, err := h.keys()
 	if err != nil {
-		return say(saidNotRoot)
+		return say(saidNotReadable)
 	}
 	key, named, err := server.ReadKey(strings.TrimSpace(line))
 	if err != nil {
@@ -602,7 +615,7 @@ func setUp(line string, s settings.Settings, state string, client *http.Client, 
 	own, err := h.server()
 	switch {
 	case errors.Is(err, fs.ErrPermission):
-		return say(saidNotRoot)
+		return say(saidNotReadable)
 	case err != nil:
 		return say(saidWrongServer)
 	}
@@ -683,7 +696,7 @@ func reset(state string, out io.Writer) error {
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 	case errors.Is(err, fs.ErrPermission):
-		return fmt.Errorf("%s could not be read: run it as root, with sudo", folder)
+		return fmt.Errorf("%s could not be read: run it as the account the service runs as", folder)
 	case err != nil:
 		return fmt.Errorf("reading %s: %w", folder, err)
 	}
@@ -691,7 +704,7 @@ func reset(state string, out io.Writer) error {
 	for _, entry := range entries {
 		path := filepath.Join(folder, entry.Name())
 		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return fmt.Errorf("%s could not be removed: run it as root, with sudo", path)
+			return fmt.Errorf("%s could not be removed: run it as the account the service runs as", path)
 		}
 		if !strings.HasSuffix(entry.Name(), ".new") {
 			cleared++
@@ -709,7 +722,7 @@ func reset(state string, out io.Writer) error {
 			found = true
 		case errors.Is(err, fs.ErrNotExist):
 		case errors.Is(err, fs.ErrPermission):
-			return fmt.Errorf("%s could not be removed: run it as root, with sudo", path)
+			return fmt.Errorf("%s could not be removed: run it as the account the service runs as", path)
 		default:
 			return fmt.Errorf("removing %s: %w", path, err)
 		}

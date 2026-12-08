@@ -79,6 +79,12 @@ use Psr\Clock\ClockInterface;
  * rerun resumes. A failure before the pull starts the stopped services again, since nothing changed; a
  * failure at or after it leaves them stopped, and says so with the version left.
  *
+ * Once the packages are installed, each Go program whose folder the pull changed, or whose `bin/` is
+ * missing, is built again with the host's `go` into its own `bin/`, and the camera barcode reader's user
+ * service is restarted where the service account has it ({@see buildGoPrograms()}). A host whose checkout
+ * holds a Go program and has no Go is refused before anything stops, saying how to install it; the step
+ * asks again before it builds.
+ *
  * On a host that runs the server's PHP itself, packages are installed and the routes and views built
  * here, and the workers are told to restart (`queue:restart`; each exits after its job and its restart
  * rule starts it again). PHP-FPM there reads the new files on its next request, since only production's
@@ -98,6 +104,18 @@ final readonly class UpdateCommand
 
     /** The file a production update holds its lock on, beside the record and kept out of git with it. */
     public const string LOCK_FILE = 'production/updateHistory.lock';
+
+    /**
+     * The architecture each Go program is built for on Linux, as its README names it: the reader and the
+     * wall display for their boards, the camera barcode reader for the server host.
+     */
+    private const array GO_TARGETS = ['referenceReader' => 'arm64', 'referenceWallDisplay' => 'arm64', 'referenceRTSPBarcodeReader' => 'amd64'];
+
+    /** The camera barcode reader's folder, the one Go program that runs on the server host. */
+    private const string CAMERA_READER = 'referenceRTSPBarcodeReader';
+
+    /** The camera barcode reader's user service of the service account. */
+    private const string CAMERA_READER_SERVICE = 'makerhome-rtsp-barcode-reader';
 
     /** The PHP that says which environment the server's PHP runs in. */
     private const string ASK_ENVIRONMENT = 'echo (string) getenv("MH_ENVIRONMENT");';
@@ -161,12 +179,19 @@ final readonly class UpdateCommand
      * @param  ProcessRunner  $processes  How git and docker compose are run.
      * @param  Terminal  $terminal  Where the front writes.
      * @param  ClockInterface  $clock  The time written in the record of an update.
+     * @param  string  $cameraReaderUnit  The camera barcode reader's user unit in the service account's own
+     *                                    folder of user units, where its install writes it; empty for none.
+     * @param  string  $runtimeFolder  The account's runtime folder, where its user service manager listens,
+     *                                 which `systemctl --user` needs and a shell opened by sudo lacks; empty
+     *                                 to leave the environment as it is.
      */
     public function __construct(
         private Workplace $workplace,
         private ProcessRunner $processes,
         private Terminal $terminal,
         private ClockInterface $clock,
+        private string $cameraReaderUnit = '',
+        private string $runtimeFolder = '',
     ) {}
 
     /**
@@ -351,6 +376,10 @@ final readonly class UpdateCommand
                 return $this->failedAfterPull("composer install failed in {$project}/; the migrations were not run.", $left);
             }
         }
+        $unbuilt = $this->buildGoPrograms($left, $reached);
+        if ($unbuilt !== null) {
+            return $this->failedAfterPull($unbuilt, $left);
+        }
         if ($this->workplace->productionHost) {
             $this->terminal->line('Finding the packages again in the running apps.');
             if ($this->workplace->artisan(['package:discover']) !== 0
@@ -405,8 +434,140 @@ final readonly class UpdateCommand
     }
 
     /**
+     * Build again each Go program whose folder the pull changed, or whose `bin/` is missing, with the host's
+     * `go`, for the target its README names ({@see GO_TARGETS}), into its own `bin/`, each file replaced in
+     * one step; then restart the camera barcode reader's user service where the service account has it
+     * (docs/design.md OPS-5, HW-18). The reader's and the wall display's programs are left in their `bin/`:
+     * a reader's release is uploaded on the Hardware page (HW-15), and a wall display is installed by hand.
+     *
+     * @param  string  $left  The commit the update left.
+     * @param  string  $reached  The commit the pull reached.
+     * @return ?string What failed and what was not done; null when every step worked.
+     */
+    private function buildGoPrograms(string $left, string $reached): ?string
+    {
+        $folders = $this->goFolders();
+        if ($folders === []) {
+            return null;
+        }
+        $diff = $this->processes->capture(['git', 'diff', '--name-only', $left, $reached, '--', ...$folders], $this->workplace->root);
+        $changed = array_map(static fn (string $path): string => explode('/', $path)[0], preg_split('/\R/', trim($diff->output), -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        $toBuild = array_values(array_filter($folders, fn (string $folder): bool => $diff->exitCode !== 0
+            || in_array($folder, $changed, true)
+            || ! $this->built($folder)));
+        if ($toBuild === []) {
+            $this->terminal->line('No Go program changed; none was built.');
+
+            return null;
+        }
+        if ($this->processes->capture(['go', 'version'], $this->workplace->root)->exitCode !== 0) {
+            return 'Go is not installed on this host, and '.implode(', ', $toBuild).' must be built: install it with sudo apt-get install -y golang-go (production/README.md, step 14); the migrations were not run.';
+        }
+        $version = '-X main.version='.substr($reached, 0, 12);
+        foreach ($toBuild as $folder) {
+            $architecture = self::GO_TARGETS[$folder];
+            $this->terminal->line("Building {$folder}/ for linux/{$architecture} into its bin/.");
+            if (! $this->buildGoProgram($folder, $architecture, $version)) {
+                return "go build failed in {$folder}/, or its programs could not be put in its bin/; the migrations were not run.";
+            }
+        }
+        if (in_array(self::CAMERA_READER, $toBuild, true)) {
+            if ($this->cameraReaderUnit === '' || ! is_file($this->cameraReaderUnit)) {
+                $this->terminal->line('The camera barcode reader\'s service is not installed for this account; its program is left in its bin/.');
+            } else {
+                $this->terminal->line('Restarting the camera barcode reader on its new program.');
+                if ($this->processes->run(['systemctl', '--user', 'restart', self::CAMERA_READER_SERVICE], $this->workplace->root, $this->runtimeFolder === '' ? [] : ['XDG_RUNTIME_DIR' => $this->runtimeFolder]) !== 0) {
+                    return 'The camera barcode reader could not be restarted (systemctl --user restart '.self::CAMERA_READER_SERVICE.'; is lingering on for the account?); the migrations were not run.';
+                }
+            }
+        }
+        $others = array_values(array_diff($toBuild, [self::CAMERA_READER]));
+        if ($others !== []) {
+            $this->terminal->line('Built '.implode(' and ', $others).' into their bin/: a reader\'s release takes a numbered version and is uploaded on the Hardware page (HW-15), and a wall display is installed by hand, as their READMEs say.');
+        }
+
+        return null;
+    }
+
+    /**
+     * The Go programs of this checkout: the folders with a `go.mod`.
+     *
+     * @return list<string>
+     */
+    private function goFolders(): array
+    {
+        return array_values(array_filter(TestCommand::GO_PROGRAMS, fn (string $folder): bool => is_file($this->workplace->root.'/'.$folder.'/go.mod')));
+    }
+
+    /**
+     * Whether a Go program's `bin/` holds a program: anything but a `.building/` an earlier build left.
+     *
+     * @param  string  $folder  The program's folder, from the checkout's root.
+     */
+    private function built(string $folder): bool
+    {
+        $files = @scandir($this->workplace->root.'/'.$folder.'/bin');
+
+        return is_array($files) && array_diff($files, ['.', '..', '.building']) !== [];
+    }
+
+    /**
+     * Build one Go program's commands into a folder beside its `bin/`, then move each into `bin/`, so a
+     * program is never seen half written.
+     *
+     * @param  string  $folder  The program's folder, from the checkout's root.
+     * @param  string  $architecture  The `GOARCH` it is built for.
+     * @param  string  $version  The linker's flag that sets its version.
+     * @return bool Whether it built and every file was moved into place.
+     */
+    private function buildGoProgram(string $folder, string $architecture, string $version): bool
+    {
+        $bin = $this->workplace->root.'/'.$folder.'/bin';
+        $building = $bin.'/.building';
+        if ((! is_dir($bin) && ! @mkdir($bin, 0755, true)) || ! self::emptyFolder($building)) {
+            return false;
+        }
+        $built = $this->processes->run(
+            ['go', 'build', '-ldflags', $version, '-o', 'bin/.building/', './cmd/...'],
+            $this->workplace->root.'/'.$folder,
+            ['GOOS' => 'linux', 'GOARCH' => $architecture, 'CGO_ENABLED' => '0'],
+        );
+        if ($built !== 0) {
+            return false;
+        }
+        foreach (scandir($building) ?: [] as $file) {
+            if ($file !== '.' && $file !== '..' && ! @rename($building.'/'.$file, $bin.'/'.$file)) {
+                return false;
+            }
+        }
+
+        return @rmdir($building);
+    }
+
+    /**
+     * Make a folder that is there and empty: remove what an earlier build left in it.
+     *
+     * @param  string  $folder  The folder.
+     * @return bool Whether it is there and empty.
+     */
+    private static function emptyFolder(string $folder): bool
+    {
+        if (! is_dir($folder)) {
+            return @mkdir($folder, 0755);
+        }
+        foreach (scandir($folder) ?: [] as $file) {
+            if ($file !== '.' && $file !== '..' && ! @unlink($folder.'/'.$file)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Why a production update would fail at a step that can be checked before anything is stopped: a
-     * checkout that git can pull, on a branch with an upstream.
+     * checkout that git can pull, on a branch with an upstream, and Go on a host whose checkout holds a Go
+     * program, which the update may build ({@see buildGoPrograms()}).
      *
      * @return ?string What to do instead; null when the update may go on.
      */
@@ -417,6 +578,9 @@ final readonly class UpdateCommand
         }
         if ($this->processes->capture(['git', 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'], $this->workplace->root)->exitCode !== 0) {
             return 'The checkout\'s branch follows no upstream, so git pull cannot work. Nothing was stopped or changed. Set it, git branch --set-upstream-to=<the remote>/<its branch>, then run mh update again.';
+        }
+        if ($this->goFolders() !== [] && $this->processes->capture(['go', 'version'], $this->workplace->root)->exitCode !== 0) {
+            return 'Go is not installed on this host, and the update builds the Go programs with it. Nothing was stopped or changed. Install it with sudo apt-get install -y golang-go (production/README.md, step 14), then run mh update again.';
         }
 
         return null;

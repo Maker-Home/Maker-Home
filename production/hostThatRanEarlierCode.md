@@ -29,3 +29,8 @@ Some changes came with no conversion of rows in the earlier form. A host install
 - Run `./mh update` again, with no `--for`. The new code reads the earlier code's unfinished line and resumes that update: it takes no second backup, keeps the version left, installs the packages at the new path, migrates, and starts the connector again at its end where the line says it was stopped. The finished line keeps the person's id where the account would now stand.
 - Going back to a version from before this change, then updating from it, runs that earlier code: its `mh update` needs `--for=<person id>` again, and runs only as the service account (`sudo -iu makerhome`).
 - Moving the checkout on the host itself is its own procedure, [movingTheCheckout.md](movingTheCheckout.md), done before or after this update, never during it.
+
+## Go on the host (OPS-5)
+
+- Before the update that brings it, install Go as [README.md](README.md) step 14 says. Without it the update refuses before it stops anything.
+- That update builds all three Go programs, since no `bin/` holds one yet, and fetches the toolchain their `go.mod` asks for. It needs the network, and takes a few minutes with the door stopped.

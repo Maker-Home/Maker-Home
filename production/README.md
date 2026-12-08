@@ -46,6 +46,7 @@ Each system admin has a login of their own on the host, with their own key, and 
 
 - Linux, with Docker Engine started at boot and the Compose plugin at 2.24.4 or later.
 - git and openssl.
+- Go, from Debian's package, which `mh update` builds the Go programs with (step 14).
 - PHP's command line program, at the release `server/composer.json` requires, with the posix extension. `mh` uses it to hand each command to the server's container. The shell that runs `mh` must not hold `MH_ENCRYPTION_KEY`.
 - The backup drive.
 - Two host names, the server's (the API and the sign-in pages) and the frontend's, with a certificate for each (SEC-19).
@@ -235,6 +236,17 @@ docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhom
 
 `mh search status` fails while the copy differs from the records. No backup carries the copy: if the engine will not start on its old data, remove its volume and rebuild.
 
+### 14. Go
+
+`mh update` builds each Go program of the checkout again with the host's Go whenever its folder changes: the camera barcode reader, which runs on this host, and the reader and the wall display, left in their `bin/` (OPS-5). As root:
+
+```
+sudo apt-get install -y golang-go
+sudo -iu makerhome go version
+```
+
+Debian 13's package stays on Go 1.24, and each program's `go.mod` asks for a newer one (1.26). Go fetches the toolchain a `go.mod` asks for by itself (`GOTOOLCHAIN=auto`, its default) into the account's module cache, so the first build needs the network, and that is how Go is updated: a `go.mod` that asks for a newer one is followed at the next build. The camera barcode reader is installed as its own README says ([`referenceRTSPBarcodeReader/README.md`](../referenceRTSPBarcodeReader/README.md)).
+
 ## Running
 
 - Every service restarts `unless-stopped`, and Docker starts at boot, so everything comes back after a power cut (OPS-23).
@@ -267,7 +279,7 @@ The Hardware page shows a red banner from step 3 on. Revoking or retiring the la
 ./mh update
 ```
 
-It names no person, from the menu or the terminal: its line in `production/updateHistory` names who ran it, as the account at the terminal and the host. It stops the connector, the door, the scheduler and the workers, takes a backup, pulls, builds, installs the packages, builds both apps' routes and views, migrates, runs `mh plugins waiting`, restarts the server and the frontend on the new code, and brings everything back up (OPS-5).
+It names no person, from the menu or the terminal: its line in `production/updateHistory` names who ran it, as the account at the terminal and the host. It stops the connector, the door, the scheduler and the workers, takes a backup, pulls, builds, installs the packages, builds again each Go program whose folder changed and restarts the camera barcode reader where it is installed, builds both apps' routes and views, migrates, runs `mh plugins waiting`, restarts the server and the frontend on the new code, and brings everything back up (OPS-5).
 
 One update runs at a time. Start it when no import or backup is running: a job still running 90 seconds after the stop is ended.
 
