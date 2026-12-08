@@ -48,7 +48,7 @@ final class JobWords
     }
 
     /**
-     * When a built-in job runs: "Every Sunday at 3:00 am (UTC)"; "On its own schedule" where the API
+     * When a built-in job runs: "Every Sunday at 3:00 am (UTC)", "Every hour at 30 minutes past"; "On its own schedule" where the API
      * gives no timing or one this client does not know.
      *
      * @param  ?ScheduledJobTiming  $timing  The job's timing, or null where the API gives none.
@@ -63,10 +63,11 @@ final class JobWords
         $declared = $timing->time === null ? false : \DateTimeImmutable::createFromFormat('!H:i', $timing->time);
         $at = $declared === false ? (string) ($timing->time ?? '') : $declared->format(self::TIME);
         $day = $timing->dayOfWeek === null ? '' : (['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][$timing->dayOfWeek] ?? '');
+        $pastTheHour = preg_match('/^:([0-5][0-9])$/', (string) ($timing->time ?? ''), $minute) === 1 ? (int) $minute[1] : 0;
         $words = match ($frequency) {
             'everyMinute' => 'Every minute',
             'everyTenMinutes' => 'Every ten minutes',
-            'hourly' => 'Every hour',
+            'hourly' => $pastTheHour === 0 ? 'Every hour' : 'Every hour at '.$pastTheHour.' minutes past',
             'daily' => 'Every day at '.$at,
             'weekly' => 'Every '.$day.' at '.$at,
             default => 'On its own schedule',

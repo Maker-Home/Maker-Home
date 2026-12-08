@@ -6,6 +6,7 @@ namespace Tests\Feature\Scheduling;
 
 use App\Enums\Catalogue\Permission;
 use App\Jobs\Backups\TestRestore;
+use App\Jobs\BillingSwitch\SwitchReadyMemberships;
 use App\Jobs\Certifications\AnnounceCertificationMoments;
 use App\Jobs\DirectorySyncs\RunDirectorySyncs;
 use App\Jobs\Search\CatchUpSearch;
@@ -95,6 +96,7 @@ final class ListScheduledJobsTest extends JobsTestCase
         $this->assertSame(['frequency' => 'everyMinute', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey['jobQueue.stuckJobWatch']['timing']);
         $this->assertSame(['frequency' => 'everyTenMinutes', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey[RunDirectorySyncs::key()]['timing']);
         $this->assertSame(['frequency' => 'hourly', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey[CatchUpSearch::key()]['timing']);
+        $this->assertSame(['frequency' => 'hourly', 'time' => ':30', 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey[SwitchReadyMemberships::key()]['timing']);
         $this->assertSame(['frequency' => 'daily', 'time' => '00:00', 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey['App\Jobs\RateLimits\PurgeSecurityEvents']['timing']);
         $this->assertNull($byKey[TestRestore::key()]['schedule']);
     }

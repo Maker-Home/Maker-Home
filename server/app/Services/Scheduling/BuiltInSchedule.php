@@ -79,8 +79,9 @@ final readonly class BuiltInSchedule
 
     /**
      * When an event runs, from its cron expression and time zone: every minute (`* * * * *`), every ten
-     * minutes (a step of 10 in the minute), hourly (`0 * * * *`), daily at a time (`M H * * *`) or weekly on one day
-     * at a time (`M H * * D`); null for any other expression.
+     * minutes (a step of 10 in the minute), hourly (`M * * * *`, with the minute past the hour as `:MM` where it
+     * is not the hour itself), daily at a time (`M H * * *`) or weekly on one day at a time (`M H * * D`); null
+     * for any other expression.
      *
      * @param  Event  $event  An event of the schedule.
      */
@@ -101,6 +102,9 @@ final readonly class BuiltInSchedule
         };
         if ($fixed !== null) {
             return new ScheduledJobTiming($fixed, null, null, $zoneName);
+        }
+        if (preg_match('/^([0-9]{1,2}) \* \* \* \*$/', $expression, $parts) === 1 && (int) $parts[1] <= 59) {
+            return new ScheduledJobTiming(ScheduleFrequency::Hourly, sprintf(':%02d', (int) $parts[1]), null, $zoneName);
         }
         if (preg_match('/^([0-9]{1,2}) ([0-9]{1,2}) \* \* (\*|[0-6])$/', $expression, $parts) !== 1) {
             return null;
