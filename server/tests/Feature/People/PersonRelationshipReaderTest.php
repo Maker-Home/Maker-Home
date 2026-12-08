@@ -56,12 +56,12 @@ final class PersonRelationshipReaderTest extends PeopleTestCase
         $this->assertSame([Relationship::HouseholdUnder18], $this->between($minor, $adult));
     }
 
-    public function test_a_person_of_the_household_with_no_date_of_birth_is_on_it_as_one_under_18(): void
+    public function test_a_person_of_the_household_with_no_date_of_birth_is_on_it_as_an_adult(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->fixture->household();
         $this->app->make(PersonRecords::class)->correctDateOfBirth($adult, null);
 
-        $this->assertSame([Relationship::HouseholdUnder18], $this->between($adult, $payer));
+        $this->assertSame([Relationship::HouseholdAdult], $this->between($adult, $payer));
         $this->assertSame([Relationship::Payer], $this->between($payer, $adult));
     }
 

@@ -29,8 +29,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * place in a household on the day, its payer among them, with the household, named by its payer, whether
  * the person is its payer, the plan of the membership that covers the household that day, and whether a
  * date of birth is on record for the person. Kept to the people with none on record, it is the list of
- * the people on a household's account with no date of birth on record: until one is recorded they are not
- * known to be adults, and see of the account what a person under 18 sees (PRM-15).
+ * the people on a household's account with no date of birth on record (PRM-15).
  *
  * The membership that covers a household on the day is, of the household's memberships made by the
  * run's moment, the best that stands good or in grace on that day by its own facts, the newest of equals,
@@ -119,7 +118,7 @@ final readonly class HouseholdsReport implements PeopleRows, ReportDefinition
             new ReportNumber('Household', 'The household, named by the display name of the person who pays for it now.'),
             new ReportNumber('Payer', 'Whether the person pays for the household now.'),
             new ReportNumber('Plan', 'The plan, on the day, of the membership that covers the household that day: of its memberships, the best that stands good or in grace on the day by its own standing, the newest of equals. Named as it is now. Empty where none covers it that day.'),
-            new ReportNumber('Date of birth on record', 'Whether a date of birth is on record for the person when the report is run. Kept to those with none, it is the list of the people on a household\'s account with no date of birth on record: until one is recorded they are not known to be adults, and see what a person under 18 sees of the account.'),
+            new ReportNumber('Date of birth on record', 'Whether a date of birth is on record for the person when the report is run. Kept to those with none, it is the list of the people on a household\'s account with no date of birth on record.'),
         ];
     }
 

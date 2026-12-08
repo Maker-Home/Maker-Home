@@ -19,7 +19,7 @@
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $asked->amount->currency }}">
         <input type="hidden" name="{{ ApproveReimbursement::ASKED }}" value="{{ $asked->amount->amount }}">
         @include('admin.instructorPay.reimbursementFacts')
-        <x-field :form="$form" :faults="$faults" field="amount" label="Amount" width="short" :value="$typedAmount" required autocomplete="off" :api-field="$amountField" :hint="'What is paid back, in '.$asked->amount->currency.': at most what was asked.'" testid="amount" />
+        <x-field :form="$form" :faults="$faults" field="amount" label="Amount" width="short" :value="$typedAmount" required autocomplete="off" :api-field="$amountField" :hint="'What is paid back, in '.$asked->amount->currency.'.'" testid="amount" />
         <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" hint="Needed where you change the amount. The instructor is told." testid="reason" />
     </x-modal-page>
 </x-layouts.admin>

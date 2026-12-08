@@ -61,7 +61,7 @@ final readonly class ApproveReimbursement
         $reason = FormInput::text($request, 'reason');
         $changed = $amount !== null && $amount !== $asked;
         $faults = array_filter([
-            'amount' => $amount === null ? 'Enter an amount of 0 or more, no more than was asked.' : null,
+            'amount' => $amount === null ? 'Enter an amount of 0 or more.' : null,
             'reason' => $changed && $reason === '' ? 'Say why the amount is changed.' : null,
         ]);
         if ($faults !== [] || $amount === null) {

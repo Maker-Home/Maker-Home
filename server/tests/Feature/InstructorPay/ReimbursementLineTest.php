@@ -20,7 +20,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 /**
  * The step from a reimbursement request to a line of pay (docs/design.md INS-10, INS-11, INS-13, P6, P7), in
  * full, since it moves money: an approval writes one `reimbursement` line, approved as made, for the amount asked
- * or less with a reason, never above and never below nothing, in the same transaction; a request answered once is
+ * or another amount not below nothing with a reason, in the same transaction; a request answered once is
  * refused every other answer; the working out of what an instructor earned, and the treasurer's figure, read pay
  * alone and leave a reimbursement line as it is; a payment covers reimbursement lines beside pay; a void writes
  * the negating line, refused while the line is paid; a key acts as the treasurer does; the treasurer approves
@@ -45,13 +45,14 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
         $this->assertSame('reimbursement', $this->readLine($line)['type'], 'The line reads its type.');
     }
 
-    public function test_less_than_was_asked_is_approved_with_a_reason_and_more_or_below_nothing_or_without_a_reason_is_refused(): void
+    public function test_another_amount_than_was_asked_is_approved_with_a_reason_and_below_nothing_or_without_a_reason_is_refused(): void
     {
         [$event, $teacher] = $this->teachingClass();
         $request = $this->asked($event, $teacher, 4250);
+        $more = $this->asked($event, $teacher, 4250);
         [, $as] = $this->treasurer();
 
-        $this->approve($request, ['amount' => $this->amount(4251)], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->approve($request, ['amount' => $this->amount(4251)], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->approve($request, ['amount' => $this->amount(-1)], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->approve($request, ['amount' => $this->amount(2000)], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->approve($request, ['amount' => ['amount' => 2000, 'currency' => 'EUR'], 'reason' => 'Half.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -60,6 +61,9 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
         $this->approve($request, ['amount' => $this->amount(2000), 'reason' => 'Half the plywood went to another class.'], $as)->assertStatus(200)
             ->assertJsonPath('approvedAmount.amount', 2000)->assertJsonPath('amount.amount', 4250)->assertJsonPath('reason', 'Half the plywood went to another class.');
         $this->assertSame(2000, $this->stored(InstructorEarning::class)->whereKey($this->request($request->public_id)->earning_id)->sole()->amount);
+        $this->approve($more, ['amount' => $this->amount(5240), 'reason' => 'The receipt says 52.40; the ask had a typo.'], $as)->assertStatus(200)
+            ->assertJsonPath('approvedAmount.amount', 5240)->assertJsonPath('reason', 'The receipt says 52.40; the ask had a typo.');
+        $this->assertSame(5240, $this->stored(InstructorEarning::class)->whereKey($this->request($more->public_id)->earning_id)->sole()->amount, 'More than was asked is approved, as a typo is corrected.');
     }
 
     public function test_a_request_answered_once_is_refused_every_other_answer(): void

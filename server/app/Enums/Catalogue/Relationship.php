@@ -25,8 +25,8 @@ enum Relationship: string
     case HouseholdAdult = 'householdAdult';
 
     /**
-     * The caller is on the account of the household the record's person is in and is not known to be an
-     * adult: under 18, or with no date of birth on record (PRM-15, D187, R75).
+     * The caller is on the account of the household the record's person is in and is under 18: by the date
+     * of birth, else the age saved on them, else the band a plan added them as (PRM-15, AGE-1, D187, R75).
      */
     case HouseholdUnder18 = 'householdUnder18';
 
@@ -109,10 +109,10 @@ enum Relationship: string
     case Student = 'student';
 
     /**
-     * Whether the relationship holds only while a person is not known to be an adult (PRM-15, AGE-8,
-     * D187): the catalogue's `onlyUnder18`, so no screen works it out. It ends by itself on the
-     * eighteenth birthday where a date of birth is on record; `householdUnder18` also holds while none
-     * is, and so ends only once one is recorded that shows the person is 18 or over.
+     * Whether the relationship holds only while a person is under 18 (PRM-15, AGE-1, AGE-8, D187): the
+     * catalogue's `onlyUnder18`, so no screen works it out. It ends by itself on the eighteenth birthday
+     * where a date of birth is on record; where only a saved age or a plan's band says so, it ends once a
+     * date of birth or another age is recorded.
      */
     public function onlyUnder18(): bool
     {

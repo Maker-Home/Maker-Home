@@ -130,6 +130,18 @@ final class ViolationOperationsTest extends ViolationsTestCase
         $this->assertSame(1, count($this->announced(HookName::ViolationWithdrawn)));
     }
 
+    public function test_the_trail_shows_a_changes_words_to_a_reader_of_violations_and_withholds_them_from_anyone_else(): void
+    {
+        $violation = $this->violationOf($this->person(), $this->violationType());
+        $this->callOperationFromRead('PATCH', '/api/v1/violations/'.$violation->public_id, ['happened' => 'Left the lathe running twice.'], $this->signedIn($this->staff(self::BOARD)))->assertStatus(200);
+
+        $holder = $this->happenedInTrail($violation, [Permission::SystemAuditEntryView, Permission::MembersViolationView]);
+        $other = $this->happenedInTrail($violation, [Permission::SystemAuditEntryView, Permission::MembersPersonView]);
+
+        $this->assertSame(['Left the lathe running unattended.', 'Left the lathe running twice.'], [$holder['before'], $holder['after']]);
+        $this->assertSame(['sensitive', null, null], [$other['auditClass'], $other['before'], $other['after']], 'The line names the field without its values.');
+    }
+
     public function test_the_board_reviews_a_counting_violation_once(): void
     {
         $board = $this->staff(self::BOARD);
@@ -159,5 +171,21 @@ final class ViolationOperationsTest extends ViolationsTestCase
         $this->assertSame([$expired->public_id], array_column((array) $this->callOperation('GET', '/api/v1/violations?violationTypeId='.$type->public_id.'&status=expired', headers: $admin)->json('items'), 'id'));
         $this->callOperation('GET', '/api/v1/violations/'.$counting->public_id.'/neighbors?violationTypeId='.$type->public_id, headers: $admin)
             ->assertStatus(200)->assertJsonPath('next.id', $expired->public_id)->assertJsonPath('previous', null);
+    }
+
+    /**
+     * The change of what happened in a violation's latest audit entry, as the trail gives it to a reader who
+     * holds some permissions.
+     *
+     * @param  Violation  $violation  The violation.
+     * @param  list<Permission>  $permissions  What the reader holds.
+     * @return array{field: string, auditClass: string, before: mixed, after: mixed}
+     */
+    private function happenedInTrail(Violation $violation, array $permissions): array
+    {
+        /** @var list<array{changes: list<array{field: string, auditClass: string, before: mixed, after: mixed}>}> $items */
+        $items = (array) $this->callOperation('GET', '/api/v1/auditEntries?recordType=violation&recordId='.$violation->public_id, headers: $this->signedIn($this->staff($permissions)))->assertStatus(200)->json('items');
+
+        return array_values(array_filter($items[0]['changes'], static fn (array $change): bool => $change['field'] === 'happened'))[0];
     }
 }

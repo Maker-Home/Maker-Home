@@ -34,6 +34,7 @@ use App\Services\Violations\ViolationTypePathResolver;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
+use App\Support\Audit\PersonFieldRecords;
 use App\Support\Files\FilePurposes;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
@@ -63,6 +64,7 @@ final class ViolationsServiceProvider extends ServiceProvider
         $paths->registerAnswer('violationTypeId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'violationTypeId', ViolationType::class, ReadViolationType::class, static fn (ViolationType $type): ViolationTypeAnswer => ViolationTypeAnswer::of($type)));
         $paths->registerAnswer('violationId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'violationId', Violation::class, ReadViolation::class, fn (Violation $violation): ViolationAnswer => $this->app->make(ViolationAnswers::class)->one($violation)));
         $this->app->make(FilePurposes::class)->declare(ViolationFiles::purpose());
+        $this->app->make(PersonFieldRecords::class)->add(Violation::class);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ViolationReferenceHolder::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Violation, fn (): ActivitySource => $this->app->make(ViolationActivitySource::class));
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::ViolationsToReview, 'Violations to review', [TaskListKey::ViolationsToReview->startingRole()], fn (): TaskListReader => $this->app->make(ViolationsTaskList::class)));

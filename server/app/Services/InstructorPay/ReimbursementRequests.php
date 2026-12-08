@@ -120,17 +120,18 @@ final readonly class ReimbursementRequests
     }
 
     /**
-     * Approve a request that waits, for the amount asked or, with a reason, for less: one `reimbursement` line
-     * of the instructor's pay for the class is written for the amount approved, in the same transaction.
+     * Approve a request that waits, for the amount asked or, with a reason, for any other amount not below
+     * nothing: one `reimbursement` line of the instructor's pay for the class is written for the amount
+     * approved, in the same transaction.
      *
      * @param  ReimbursementRequest  $request  The request.
      * @param  ?Money  $amount  What is approved, in the request's currency; null for the amount asked.
-     * @param  ?string  $reason  Why less was approved; null where the amount asked is approved.
+     * @param  ?string  $reason  Why the amount approved differs from what was asked; null where the amount asked is approved.
      * @param  ActedBy  $by  Who approves it: a person or a key.
      * @return ReimbursementRequest|Refusal A refusal: `reimbursementRequestEnded` for a request that no longer
-     *                                      waits; `malformed` naming `amount` for an amount above what was asked
-     *                                      or below nothing, or in another currency, or naming `reason` for a
-     *                                      lesser amount with no reason.
+     *                                      waits; `malformed` naming `amount` for an amount below nothing or in
+     *                                      another currency, or naming `reason` for an amount that differs from
+     *                                      what was asked with no reason.
      */
     public function approve(ReimbursementRequest $request, ?Money $amount, ?string $reason, ActedBy $by): ReimbursementRequest|Refusal
     {
@@ -138,15 +139,15 @@ final readonly class ReimbursementRequests
         if ($approved->currency !== $request->currency) {
             return StandardRefusals::malformed(['amount.currency' => "The request is in {$request->currency}."]);
         }
-        if ($approved->amount < 0 || $approved->amount > $request->amount) {
-            return StandardRefusals::malformed(['amount.amount' => 'Approve at most what was asked, and not below nothing.']);
+        if ($approved->amount < 0) {
+            return StandardRefusals::malformed(['amount.amount' => 'Approve nothing or more.']);
         }
-        $lesser = $approved->amount < $request->amount;
-        if ($lesser && ($reason === null || trim($reason) === '')) {
-            return StandardRefusals::malformed(['reason' => 'Say why less than was asked is approved.']);
+        $differs = $approved->amount !== $request->amount;
+        if ($differs && ($reason === null || trim($reason) === '')) {
+            return StandardRefusals::malformed(['reason' => 'Say why the amount differs from what was asked.']);
         }
 
-        return $this->connections->connection()->transaction(function () use ($request, $approved, $lesser, $reason, $by): ReimbursementRequest|Refusal {
+        return $this->connections->connection()->transaction(function () use ($request, $approved, $differs, $reason, $by): ReimbursementRequest|Refusal {
             $locked = ReimbursementRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
             if ($locked->ended_as !== null) {
                 return self::ended('approve', $locked->ended_as->value);
@@ -154,7 +155,7 @@ final readonly class ReimbursementRequests
             $line = $this->earnings->reimburse($locked, $approved, $by);
             $locked->approved_amount = $approved->amount;
             $locked->earning_id = $line->id;
-            $this->end($locked, ReimbursementRequestEnd::Approved, $by, $lesser ? $reason : null);
+            $this->end($locked, ReimbursementRequestEnd::Approved, $by, $differs ? $reason : null);
             $this->announceEnd(HookName::ReimbursementRequestApproved, $locked);
 
             return $locked;

@@ -28,7 +28,7 @@ final readonly class ReimbursementRequest
      * @param  ReimbursementRequestState  $state  Waiting, approved, declined, withdrawn, or voided where its approval was voided.
      * @param  \DateTimeInterface  $createdAt  When it was asked.
      * @param  ?\DateTimeInterface  $endedAt  When it was approved, declined or withdrawn; null while it waits.
-     * @param  ?string  $reason  The treasurer's reason: of a decline, of approving less than was asked, or of a void where it is voided; null where none was given.
+     * @param  ?string  $reason  The treasurer's reason: of a decline, of approving an amount other than was asked, or of a void where it is voided; null where none was given.
      * @param  ?Money  $approvedAmount  What was approved; null but for one approved or voided.
      * @param  ?PublicId  $earning  The line of the instructor's pay the approval wrote, of the type `reimbursement`; null but for one approved or voided.
      * @param  ?Reference  $endedByIntegrationKey  The integration key that approved or declined it, where a key did; null otherwise.

@@ -164,9 +164,6 @@ final readonly class MemberSide
     /** What the side says under who may attend where it lists another adult and the event asks something to be signed. */
     public const string ADULTS_SIGN = 'Each adult signs their own agreements. They get a link by email and can sign at check-in.';
 
-    /** What the side says to a person on a family account whose date of birth is not on record. */
-    public const string ADD_DATE_OF_BIRTH = 'Add your date of birth to your profile to register other people on your family account.';
-
     /** What the side says under a child's name. */
     public const string UNDER_18 = 'Under 18';
 
@@ -242,9 +239,6 @@ final readonly class MemberSide
      * @param  bool  $adultsSign  Whether the side says under who may attend that each adult signs their own
      *                            agreements ({@see ADULTS_SIGN}): the list holds another adult and the
      *                            event asks something to be signed.
-     * @param  bool  $askDateOfBirth  Whether the side asks the person to add their date of birth to their
-     *                                profile ({@see ADD_DATE_OF_BIRTH}): they are on a family account, their
-     *                                record has none, and the server names nobody else they may register.
      * @param  ?string  $joinKey  The idempotency key of "Join the waiting list for" a sold-out pricing level,
      *                            where the side registers at an event that waits by level and the person
      *                            holds no place (docs/design.md EVT-31); null otherwise.
@@ -292,7 +286,6 @@ final readonly class MemberSide
         public ?string $waitlistEntryTag = null,
         public ?string $registrationTag = null,
         public bool $adultsSign = false,
-        public bool $askDateOfBirth = false,
         public ?string $joinKey = null,
         public ?string $waitlistLevelId = null,
         public ?string $priceNote = null,

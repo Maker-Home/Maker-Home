@@ -7,8 +7,7 @@
 
     - to register: one form, sent once, with who is attending wherever the server names other people the person may register,
       and where the event offers several pricing levels the option each of them registers as (public.events.levelChoice)
-      (public/events/attendees.blade.php), or, for a person on a family account with no date of birth on record, a line asking
-      them to add it on their profile, the saved card as the chosen
+      (public/events/attendees.blade.php), the saved card as the chosen
       row and "Another card" under it, or "Another card" alone where none is saved (typed at the checkout
       page, which comes back here), under it, while "Another card" is chosen, the ways to pay offered for the
       seats' checkout where there is more than one ($side->payChoice, <x-pay-with>, data-mh-shown-when,
@@ -116,8 +115,6 @@
             <div role="group" aria-labelledby="eventYoursTitle">
                 @if ($side->who !== [])
                     @include('public.events.attendees', ['who' => $side->who, 'adultsSign' => $side->adultsSign])
-                @elseif ($side->askDateOfBirth)
-                    <p class="form-hint" data-testid="eventAddDateOfBirth">{{ \Illuminate\Support\Str::before(MemberSide::ADD_DATE_OF_BIRTH, 'your profile') }}<a href="{{ route('portal.profile') }}">your profile</a>{{ \Illuminate\Support\Str::after(MemberSide::ADD_DATE_OF_BIRTH, 'your profile') }}</p>
                 @endif
                 @if (! ($walkIn ?? false) && ($event->guestLimit ?? 0) > 0)
                     @include('public.events.guestsField', ['limit' => $event->guestLimit, 'id' => 'eventGuestCount'])

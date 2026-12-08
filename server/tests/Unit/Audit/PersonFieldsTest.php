@@ -55,14 +55,6 @@ final class PersonFieldsTest extends TestCase
             'area_id' => 'where a check was, read as the person is',
             'class_pass_id' => 'the class pass shown, which names its registration and so the person, read as the person is',
         ],
-        'App\Models\Violations\Violation' => [
-            'happened' => 'the admins\' words of what happened, which only a caller who reads violations for this one is given, never the person',
-            'words_for_person' => 'the words for the person, given with the violation under its permission and to the person only where its type tells them',
-            'consequence' => 'what follows, which only a caller who reads violations for this one is given',
-            'links' => 'the evidence\'s addresses, which only a caller who reads violations for this one is given',
-            'withdraw_reason' => 'an admin\'s words when a violation was withdrawn, which only a caller who reads violations for this one is given',
-            'review' => 'the board\'s words, which only a caller who reads violations for this one is given',
-        ],
         'App\Models\Access\ToolSession' => [
             'person_id' => 'who used a tool, which only the tool sessions\' own list gives, under the access record\'s permission, a recent reauthentication and the steward\'s limit',
             'tool_id' => 'which tool a session was at, read as the person is',

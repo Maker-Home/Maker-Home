@@ -38,7 +38,7 @@ enum VisibilityClass: string
     /** An admin's note on the person (ADM-2), seen only with the note's own permission and never by the person. */
     case Note = 'note';
 
-    /** A person's tally of violations (VIO-3, VIO-7), seen only with the permission to read violations and never through a relationship. */
+    /** A person's tally of violations (VIO-3, VIO-7) and, in the audit trail, the texts of their violations (AUD-7, VIO-8), seen only with the permission to read violations for every person and never through a relationship. */
     case Violations = 'violations';
 
     // The ledger part.

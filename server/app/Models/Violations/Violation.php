@@ -8,6 +8,8 @@ use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\LimitedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Resources\Violations\Violation as ViolationAnswer;
 use App\Models\Areas\Area;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -18,6 +20,8 @@ use App\Models\People\WritesMoments;
 use App\Models\Tools\Tool;
 use App\Services\Violations\Violations;
 use App\Support\Audit\AuditReference;
+use App\Support\Audit\PersonField;
+use App\Support\Audit\PersonFields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -135,6 +139,29 @@ final class Violation extends Model implements AuditedRecord, LimitedRecord, Rec
             'reviewed_by_person_id' => AuditReference::toRecord(Person::class),
             'reviewed_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The words written about the person are fields of that person, read in the trail under the violations
+     * class by whoever reads violations for every person (AUD-7, VIO-8). A holding limited to an area reads
+     * them on the violation alone, so the trail shows it none.
+     */
+    #[\Override]
+    public static function auditPersonFields(): PersonFields
+    {
+        $read = static fn (string $property): array => [new PersonField(ViolationAnswer::class, $property, readAs: VisibilityClass::Violations)];
+
+        return new PersonFields(
+            [
+                'happened' => $read('happened'),
+                'words_for_person' => $read('wordsForPerson'),
+                'consequence' => $read('consequence'),
+                'links' => $read('links'),
+                'withdraw_reason' => $read('withdrawReason'),
+                'review' => $read('review'),
+            ],
+            'person_id',
+        );
     }
 
     /**

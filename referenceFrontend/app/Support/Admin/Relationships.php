@@ -24,7 +24,7 @@ final class Relationships
      * What the signed-in person is to a person whose record the page read, as the server works it out: the
      * person themselves and nothing else; or one of their guardians (the read lists guardians only while
      * the person is under 18), the payer of their household, or another of its people, an adult of it
-     * only where the signed-in person's recorded date of birth says so ({@see CurrentPerson::householdRelationship()}).
+     * unless the signed-in person's record says they are under 18 ({@see CurrentPerson::householdRelationship()}).
      *
      * @param  Person  $person  The person, as the page read them.
      * @param  CurrentPerson  $caller  The signed-in person.

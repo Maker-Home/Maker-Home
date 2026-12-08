@@ -94,9 +94,7 @@ use Psr\Clock\ClockInterface;
  *   server's order, adults first: a child with "Under 18", or "Under 18. Comes with a guardian." where the
  *   event takes them only with one (`guardianNeeded`, which keeps the tick); anyone else the server says
  *   cannot be registered now drawn disabled with its words, never left out. Under the list, where it holds
- *   another adult and the event asks something to be signed, that each adult signs their own. Where it
- *   names nobody and the person is on a family account with no date of birth on record, the side asks them
- *   to add it to their profile.
+ *   another adult and the event asks something to be signed, that each adult signs their own.
  * - **The waiting list:** `yours.waitlistEntry` and the event's `seats` (EVT-31): a place with a seat
  *   offered, a place still waiting, or, where everyone waiting is told and the server says they may
  *   register, the seat open to them. Where they hold no place, the server says registering is refused as
@@ -283,7 +281,7 @@ final readonly class MemberSides
                 return self::side(MemberSide::UNKNOWN, '', $closing, $refusal, $done);
             }
 
-            return $this->registering($event, $key, $closing, $refusal, $done, $paid, $toSign, [], walkInAmount: $amount, walkInCredit: $credit, askDateOfBirth: $this->asksDateOfBirth($walkIn->others));
+            return $this->registering($event, $key, $closing, $refusal, $done, $paid, $toSign, [], walkInAmount: $amount, walkInCredit: $credit);
         }
         $entry = WaitlistWords::standing($yours->waitlistEntry) ? $yours->waitlistEntry : null;
         if ($entry !== null && ($entry->state === WaitlistEntryState::Offered || ! $yours->mayRegister)) {
@@ -313,7 +311,7 @@ final readonly class MemberSides
         return $this->registering($event, $key, $closing, $refusal, $done, $paid, $toSign, $who, $entry?->id, people: $who !== [] ? self::party($request, $who) : null,
             waitlistEntryTag: $entry?->etag, choosing: $request, waitlistPlace: $entry,
             joinKey: $entry === null && PricingLevelChoices::waitable($event) !== [] ? $this->keys->forForm($request, MemberSide::WAITLIST_FORM) : null, codeRefusal: $faults->refusalFor(MemberSide::CODE_FORM), donationRefusal: $faults->refusalFor(MemberSide::DONATION_FORM),
-            adultsSign: self::adultsSign($event, $others), askDateOfBirth: $this->asksDateOfBirth($others), levelsSent: $request->old(PricingLevelChoices::OF_FIELD));
+            adultsSign: self::adultsSign($event, $others), levelsSent: $request->old(PricingLevelChoices::OF_FIELD));
     }
 
     /**
@@ -350,12 +348,11 @@ final readonly class MemberSides
      *                             refused draws the press to the checkout, which shows its own total, in
      *                             place of the server's words.
      * @param  bool  $adultsSign  Whether the side says that each adult signs their own agreements ({@see adultsSign()}).
-     * @param  bool  $askDateOfBirth  Whether the side asks the person to add their date of birth ({@see asksDateOfBirth()}).
      * @param  array<array-key, mixed>|string|null  $levelsSent  What the last press chose of each person's pricing level, by key; null where nothing was sent back (EVT-43).
      * @param  ?WaitlistEntry  $waitlistPlace  Their place on a waiting list, where they hold one; a place in a pricing level's list is said with its level and position (EVT-31).
      * @param  ?string  $joinKey  The idempotency key of joining a sold-out pricing level's waiting list; null where none is offered.
      */
-    private function registering(CalendarEvent $event, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, bool $paid, array $toSign, array $who, ?string $waitlistEntryId = null, ?Money $walkInAmount = null, ?array $walkInCredit = null, ?array $people = null, ?Request $choosing = null, ?ShownRefusal $codeRefusal = null, ?ShownRefusal $donationRefusal = null, ?string $waitlistEntryTag = null, bool $walkInParty = false, bool $adultsSign = false, bool $askDateOfBirth = false, mixed $levelsSent = null, ?WaitlistEntry $waitlistPlace = null, ?string $joinKey = null): MemberSide
+    private function registering(CalendarEvent $event, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, bool $paid, array $toSign, array $who, ?string $waitlistEntryId = null, ?Money $walkInAmount = null, ?array $walkInCredit = null, ?array $people = null, ?Request $choosing = null, ?ShownRefusal $codeRefusal = null, ?ShownRefusal $donationRefusal = null, ?string $waitlistEntryTag = null, bool $walkInParty = false, bool $adultsSign = false, mixed $levelsSent = null, ?WaitlistEntry $waitlistPlace = null, ?string $joinKey = null): MemberSide
     {
         $method = null;
         $button = 'Register';
@@ -414,7 +411,7 @@ final readonly class MemberSides
             waitlistWords: $waitlistEntryId === null ? null : ($waitlistPlace?->pricingLevel !== null ? WaitlistWords::place($waitlistPlace, $this->organization->zone(), \DateTimeImmutable::createFromInterface($this->clock->now())) : WaitlistWords::OPEN), waitlistEntryId: $waitlistEntryId, waitlistEntryTag: $waitlistEntryTag, walkInAmount: $walkInAmount === null ? null : WalkInCodes::shownAs($walkInAmount),
             walkInCredit: $walkInCredit ?? ($quoted['credit'] ?? null), shown: $quotedDue === null ? null : AmountShown::field($quotedDue), shownFor: implode(',', $party),
             code: $code, donation: $donation, quote: $lines, party: $party, payChoice: $paid ? $this->payChoice($event, true) : PaymentChoice::none(),
-            adultsSign: $adultsSign, askDateOfBirth: $askDateOfBirth, joinKey: $joinKey, priceNote: $byItself);
+            adultsSign: $adultsSign, joinKey: $joinKey, priceNote: $byItself);
     }
 
     /**
@@ -585,16 +582,15 @@ final readonly class MemberSides
      * @param  ?string  $waitlistEntryTag  The version tag of their place on the waiting list; null for none.
      * @param  ?string  $registrationTag  The version tag of their registration, as `yours` gives it; null for none.
      * @param  bool  $adultsSign  Whether the side says that each adult signs their own agreements.
-     * @param  bool  $askDateOfBirth  Whether the side asks the person to add their date of birth.
      * @param  ?string  $joinKey  The idempotency key of joining a sold-out pricing level's waiting list; null where none is offered.
      * @param  ?string  $priceNote  The words of a discount that applied by itself, drawn under the price in place of "member price"; null for none.
      */
-    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, array $toSign = [], bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $linked = [], array $linkedCancel = ['linked' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null, ?RegistrationNoShow $noShow = null, ?\DateTimeImmutable $now = null, ?array $walkInCredit = null, ?string $shown = null, string $shownFor = '', ?DiscountCodePart $code = null, ?DonationLinePart $donation = null, ?PricingQuoteWithCredit $quote = null, array $party = [], PaymentChoice $payChoice = new PaymentChoice([]), ?string $waitlistEntryTag = null, ?string $registrationTag = null, bool $adultsSign = false, bool $askDateOfBirth = false, ?string $joinKey = null, ?string $priceNote = null): MemberSide
+    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, array $toSign = [], bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $linked = [], array $linkedCancel = ['linked' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null, ?RegistrationNoShow $noShow = null, ?\DateTimeImmutable $now = null, ?array $walkInCredit = null, ?string $shown = null, string $shownFor = '', ?DiscountCodePart $code = null, ?DonationLinePart $donation = null, ?PricingQuoteWithCredit $quote = null, array $party = [], PaymentChoice $payChoice = new PaymentChoice([]), ?string $waitlistEntryTag = null, ?string $registrationTag = null, bool $adultsSign = false, ?string $joinKey = null, ?string $priceNote = null): MemberSide
     {
         return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, linked: $linked, linkedCancel: $linkedCancel, waitlistWords: $waitlistWords, waitlistEntryId: $waitlistEntryId, waitlistEntryTag: $waitlistEntryTag, registrationTag: $registrationTag, walkInAmount: $walkInAmount, walkInCredit: $walkInCredit, shown: $shown, shownFor: $shownFor,
             code: $code, donation: $donation, quote: $quote, party: $party, payChoice: $payChoice,
             noShowWords: $noShow === null ? null : AttendanceWords::noShow($noShow), appealOffered: $now !== null && NoShowAppealWords::offered($noShow, $now), appealStatus: NoShowAppealWords::status($noShow),
-            adultsSign: $adultsSign, askDateOfBirth: $askDateOfBirth, joinKey: $joinKey, priceNote: $priceNote);
+            adultsSign: $adultsSign, joinKey: $joinKey, priceNote: $priceNote);
     }
 
     /**
@@ -926,23 +922,5 @@ final readonly class MemberSides
     private static function adultsSign(CalendarEvent $event, array $others): bool
     {
         return ($event->agreements ?? []) !== [] && array_any($others, static fn (CalendarOther $other): bool => ! $other->under18);
-    }
-
-    /**
-     * Whether the side asks the person to add their date of birth to register others: the server names
-     * nobody else they may register, they are on a family account, and their record has no date of birth
-     * (docs/design.md PRM-15).
-     *
-     * @param  list<CalendarOther>  $others  The other people the server names.
-     */
-    private function asksDateOfBirth(array $others): bool
-    {
-        if ($others !== []) {
-            return false;
-        }
-        $token = $this->person->token();
-        $record = $this->person->record();
-
-        return $token instanceof CurrentToken && $token->onFamilyAccount && $record instanceof Person && $record->dateOfBirth === null;
     }
 }

@@ -824,17 +824,6 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertInOrder($this->side(), ['Sample Partner', MemberSide::ADULTS_SIGN, 'eventRegisterButton']);
     }
 
-    public function test_a_member_on_a_family_account_with_no_date_of_birth_is_asked_to_add_it_to_their_profile(): void
-    {
-        $this->signInAsMember(['dateOfBirth' => null], token: ['onFamilyAccount' => true]);
-        $this->scriptEvent();
-
-        $side = $this->side();
-
-        $this->assertStringContainsString('Add your date of birth to <a href="http://localhost/portal/profile">your profile</a> to register other people on your family account.', $side);
-        $this->assertStringNotContainsString('Attendees', $side);
-    }
-
     public function test_a_guardian_who_ticks_a_child_too_is_shown_the_amount_for_both_before_the_saved_card_is_charged_it(): void
     {
         $child = A::personSummary('child', 'Sample Child');

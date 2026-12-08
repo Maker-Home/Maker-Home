@@ -1211,7 +1211,7 @@ Built, every step.
 1. The instructor opens the class's card, from Classes you teach, or from Your pay for a class already taught, and presses Ask for a reimbursement.
 2. They type the amount and what it was for, and take a picture of the receipt or choose a screenshot of it, up to three pages, and send it. The request waits, listed on the card with Withdraw.
 3. The treasurer's role is told. The treasurer opens the Waiting tab of Instructor pay, or the task, and reads the request with its receipt.
-4. The treasurer approves it, for the amount asked or for less with a reason, or declines it with a reason. An approval is a line of the instructor's pay of the type reimbursement, owed on the Approved tab and paid with their pay (W-97). The instructor is told either way.
+4. The treasurer approves it, for the amount asked or for another amount with a reason, or declines it with a reason. An approval is a line of the instructor's pay of the type reimbursement, owed on the Approved tab and paid with their pay (W-97). The instructor is told either way.
 5. An approval made by mistake is voided on the Approved tab with a reason while its line is not paid; a second line takes the amount off.
 
 **Ends with:** the supplies paid back with the instructor's pay, kept apart from their earnings in Your pay and in every report.

@@ -12,7 +12,7 @@ use App\Support\Admin\Words;
 
 /**
  * What a page says of a reimbursement request (docs/design.md INS-9 to INS-12): where it stands in a word, and
- * its amount, the amount approved beside it where that is less than was asked. Nothing here works anything out
+ * its amount, the amount approved beside it where that differs from what was asked. Nothing here works anything out
  * beyond the words.
  */
 final class ReimbursementWords

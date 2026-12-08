@@ -12,8 +12,8 @@ final readonly class ApproveReimbursementRequestRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  ApproveReimbursementRequestRequestAmount|Omitted  $amount  What is approved, never above what was asked and never below nothing, in the request's currency. Left out for the amount asked.
-     * @param  string|Omitted  $reason  Why less than was asked is approved, as the instructor reads it. Required where the amount is less than was asked, or it is refused with malformed.
+     * @param  ApproveReimbursementRequestRequestAmount|Omitted  $amount  What is approved, any amount not below nothing, in the request's currency. Left out for the amount asked.
+     * @param  string|Omitted  $reason  Why the amount approved differs from what was asked, as the instructor reads it. Required where it differs, or it is refused with malformed.
      */
     public function __construct(
         public ApproveReimbursementRequestRequestAmount|Omitted $amount = Omitted::Field,

@@ -107,7 +107,7 @@ use Psr\Clock\ClockInterface;
  *   not a missing permission apply to it as to any other role.
  * - A relationship to the record gives what the permission's catalogue row names (PRM-15), read from
  *   the people part's records when asked ({@see PersonRelationships}): own, payer, another adult of the
- *   household, a person on it not known to be an adult, a guardian of a person under 18 and that
+ *   household, a person on it under 18, a guardian of a person under 18 and that
  *   person to their guardian, which end on the eighteenth birthday by themselves. A household is the
  *   account of the people on it: it is reached as payer or as another adult of it, and as one's own by
  *   each person on it, so a person under 18 on it reads who is on it and who pays (D187), while what

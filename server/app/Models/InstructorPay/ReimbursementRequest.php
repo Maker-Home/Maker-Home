@@ -44,7 +44,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?ReimbursementRequestEnd $ended_as How it ended; null while it waits.
  * @property ?int $ended_by_person_id Who ended it; null while it waits, or for one a key ended.
  * @property ?int $ended_by_integration_key_id The integration key that ended it, where a key called alone; null otherwise.
- * @property ?string $end_reason Why the treasurer declined it, or approved less than was asked; null otherwise.
+ * @property ?string $end_reason Why the treasurer declined it, or approved an amount other than was asked; null otherwise.
  * @property ?int $approved_amount What was approved, in minor units; null but for an approval.
  * @property ?int $earning_id The line of pay the approval wrote; null but for an approval.
  * @property CarbonImmutable $created_at

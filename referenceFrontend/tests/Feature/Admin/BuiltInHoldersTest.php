@@ -17,8 +17,8 @@ use Tests\Support\InPlace;
  * enabled for whoever the page's read shows stands in it, as the server would answer them, and disabled
  * for anyone else without the permission: on a person's page, Save of their details for the person
  * themselves and for their guardian; the Billing section, and the links to the household's people, for an
- * adult of the household, and not for one under 18 or whose date of birth is not on record, whom the
- * server refuses.
+ * adult of the household, a person with no date of birth on record among them, and not for one under 18,
+ * whom the server refuses.
  */
 final class BuiltInHoldersTest extends AdminTestCase
 {
@@ -45,30 +45,45 @@ final class BuiltInHoldersTest extends AdminTestCase
         $this->assertStringContainsString('data-mh-record-save="" data-testid="save">Save</button>', $child, 'A guardian saves their child\'s details.');
     }
 
-    public function test_a_household_adult_is_offered_the_billing_section_and_the_households_people(): void
+    /**
+     * The ages of a person of a household whom the server counts as an adult of it.
+     *
+     * @return array<string, array{array<string, mixed>}>
+     */
+    public static function adults(): array
     {
-        $page = $this->householdPage(['dateOfBirth' => self::on('-34 years'), 'under18' => false]);
+        return [
+            'a date of birth 18 or more years ago' => [['dateOfBirth' => self::on('-34 years'), 'under18' => false]],
+            'no date of birth on record' => [['dateOfBirth' => null, 'under18' => null]],
+        ];
+    }
+
+    /** @param array<string, mixed> $age */
+    #[DataProvider('adults')]
+    public function test_a_household_adult_is_offered_the_billing_section_and_the_households_people(array $age): void
+    {
+        $page = $this->householdPage($age);
 
         $this->assertStringContainsString('data-testid="billedThings"', PersonPageAnswers::section($page, PersonSections::BILLING), 'An adult of the household reads its people\'s billing.');
         $this->assertStringContainsString('<a href="http://localhost/admin/people/'.self::THIRD.'">The Payer</a>', $page, 'An adult of the household opens its payer\'s page.');
     }
 
     /**
-     * The ages of a person of a household whom the server does not count as an adult of it.
+     * The ages of a person of a household whom the server counts as under 18.
      *
      * @return array<string, array{array<string, mixed>}>
      */
-    public static function notKnownAdults(): array
+    public static function under18(): array
     {
         return [
-            'under 18' => [['dateOfBirth' => self::on('-15 years'), 'under18' => true]],
-            'no date of birth on record' => [['dateOfBirth' => null, 'statedAge' => 'adult', 'under18' => false]],
+            'a date of birth under 18 years ago' => [['dateOfBirth' => self::on('-15 years'), 'under18' => true]],
+            'an age saved as under 18' => [['dateOfBirth' => null, 'statedAge' => 'under18', 'under18' => true]],
         ];
     }
 
     /** @param array<string, mixed> $age */
-    #[DataProvider('notKnownAdults')]
-    public function test_a_person_of_the_household_not_known_to_be_an_adult_is_not_offered_what_the_server_refuses_them(array $age): void
+    #[DataProvider('under18')]
+    public function test_a_person_of_the_household_under_18_is_not_offered_what_the_server_refuses_them(array $age): void
     {
         $page = $this->householdPage($age);
 

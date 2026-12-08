@@ -71,7 +71,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
 
     }
 
-    public function test_approve_sends_no_amount_where_it_is_the_one_asked_and_the_amount_with_the_reason_where_less(): void
+    public function test_approve_sends_no_amount_where_it_is_the_one_asked_and_the_amount_with_the_reason_where_it_differs(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', self::REQUESTS.'/'.A::id('asked'), 200, self::request('asked'));
@@ -88,7 +88,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         $this->post('/admin/instructorPay/reimbursements/'.A::id('asked').'/approve', ['etag' => self::TAG, 'currency' => 'USD', 'asked' => '4250', 'amount' => '20', 'reason' => 'Half went to another class.'])->assertRedirect('/admin/instructorPay');
 
         $sent = $this->api->callsTo('POST', $path);
-        $this->assertCount(2, $sent, 'A lesser amount with no reason is not sent.');
+        $this->assertCount(2, $sent, 'A changed amount with no reason is not sent.');
         $this->assertSame([], $sent[0]['body'] ?? []);
         $this->assertSame(['amount' => ['amount' => 2000, 'currency' => 'USD'], 'reason' => 'Half went to another class.'], $sent[1]['body']);
         $this->assertSame(self::TAG, $sent[0]['headers']['If-Match'] ?? null);

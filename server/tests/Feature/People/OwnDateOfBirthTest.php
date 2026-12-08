@@ -223,9 +223,9 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
     {
         $family = $this->family();
         $read = fn (): TestResponse => $this->callOperation('GET', '/api/v1/people/'.$family['payer']->public_id, headers: $this->headersOf($family['adult']));
-        $this->assertNotSame(200, $read()->status(), 'Until their date of birth is recorded they see what a person under 18 sees.');
-        $this->send($family['adult'], $this->day(30), $this->headersOf($family['adult']))->assertStatus(200);
         $read()->assertStatus(200);
+        $this->send($family['adult'], $this->day(15), $this->headersOf($family['adult']))->assertStatus(200);
+        $this->assertNotSame(200, $read()->status(), 'A date of birth under 18 recorded, they see what a person under 18 sees.');
 
         $young = $this->noAge();
         $this->fixture->inGoodStanding(null, $young);

@@ -111,7 +111,15 @@ final class PeopleReadOnceTest extends PermissionsTestCase
         $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(HouseholdService::class)->add($household, $member)));
         $caller = $this->callerOf($member);
 
-        $this->assertNotContains(VisibilityClass::Account, $this->seenOf($caller, $payer), 'With no date of birth on record they are not known to be an adult of the household.');
+        $this->assertContains(VisibilityClass::Account, $this->seenOf($caller, $payer), 'With no date of birth on record they are an adult of the household, as the oldest band.');
+        $this->asSomeone(static function () use ($member): void {
+            DB::transaction(static function () use ($member): void {
+                $member->setAttribute('stated_age', 'under18');
+                $member->save();
+            });
+        });
+
+        $this->assertNotContains(VisibilityClass::Account, $this->seenOf($caller, $payer), 'An age saved as under 18 makes them a person under 18 of it.');
         $this->asSomeone(fn (): Person => $records->correctDateOfBirth($member, $this->fixture->bornYearsAgo(30)));
 
         $this->assertContains(VisibilityClass::Account, $this->seenOf($caller, $payer), 'Their date of birth given, they are an adult of it.');

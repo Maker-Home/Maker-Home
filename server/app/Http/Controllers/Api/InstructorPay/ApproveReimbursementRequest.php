@@ -15,8 +15,8 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Approve a reimbursement request (docs/design.md INS-10): for the amount asked, or for less with a reason the
- * instructor reads, never below nothing and never above what was asked. The approval writes one line of the
+ * Approve a reimbursement request (docs/design.md INS-10): for the amount asked, or for any other amount not
+ * below nothing with a reason the instructor reads. The approval writes one line of the
  * instructor's pay for the class, of the type `reimbursement`, for the amount approved, approved as it is
  * written, in the same transaction, so the request's approval and the line cannot part. The line is owed and
  * paid as any approved line is, and is never corrected by the working out of what the instructor earned. The
@@ -40,13 +40,13 @@ final readonly class ApproveReimbursementRequest
     /**
      * Approve it.
      *
-     * @param  ApproveReimbursementRequestRequest  $request  The amount approved, where less, and why.
+     * @param  ApproveReimbursementRequestRequest  $request  The amount approved, where it differs, and why.
      * @param  ReimbursementRequestRecord  $reimbursementRequestId  The request the path names.
      * @return ReimbursementRequest|Refusal A refusal: `noCredential` for a caller who is neither a person on
      *                                      record nor an integration key; `reimbursementRequestEnded` for a
-     *                                      request that no longer waits; `malformed` for an amount above what
-     *                                      was asked, below nothing or in another currency, or a lesser amount
-     *                                      with no reason.
+     *                                      request that no longer waits; `malformed` for an amount below
+     *                                      nothing or in another currency, or one that differs from what was
+     *                                      asked with no reason.
      */
     public function __invoke(ApproveReimbursementRequestRequest $request, ReimbursementRequestRecord $reimbursementRequestId): ReimbursementRequest|Refusal
     {

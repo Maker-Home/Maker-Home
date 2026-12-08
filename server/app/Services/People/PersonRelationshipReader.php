@@ -25,10 +25,10 @@ use Psr\Clock\ClockInterface;
  * reaches.
  *
  * It is the one place a person's place on a household's account is judged by their age: another person
- * on the account who is 18 or more by a recorded date of birth is a household adult to the others, and
- * one who is under 18, or whose date of birth is not on record, is not known to be an adult and sees
- * what a person under 18 sees (D187, R75). A guardian and their child each hold a relationship to the
- * other while the child is under 18 as {@see Minors} decides it, by the date of birth, else the age saved
+ * on the account is a household adult to the others unless {@see Minors} says they are under 18, by the
+ * date of birth, else the age saved on them, else the band a plan added them as, so one with none of the
+ * three on record is an adult; one under 18 sees what a person under 18 sees (D187, R75, AGE-1). A
+ * guardian and their child each hold a relationship to the other while the child is under 18 as {@see Minors} decides it, by the date of birth, else the age saved
  * on them, else the band a plan added them as, and neither after (AGE-7).
  *
  * Within a request that only reads ({@see RequestMemo}), the relationships between two people are read once:
@@ -42,8 +42,8 @@ final readonly class PersonRelationshipReader implements PersonRelationships
 
     /**
      * @param  PersonRecords  $people  Finds the caller's person.
-     * @param  PersonAges  $ages  Who is an adult on a household's account, by a recorded date of birth.
-     * @param  Minors  $minors  Who is under 18, for a guardian's tie.
+     * @param  PersonAges  $ages  Who is 18 or more by a recorded date of birth, who needs no guardian's tie looked for.
+     * @param  Minors  $minors  Who is under 18, for a place on a household's account and a guardian's tie.
      * @param  ClockInterface  $clock  The time now.
      * @param  RequestMemo  $memo  Keeps the relationships read within a request that only reads.
      */
@@ -90,7 +90,7 @@ final readonly class PersonRelationshipReader implements PersonRelationships
             $relationships[] = Relationship::Payer;
         }
         if ($household !== null && $household->payer_person_id !== $caller->id) {
-            $relationships[] = $this->ages->isKnownAdult($caller) ? Relationship::HouseholdAdult : Relationship::HouseholdUnder18;
+            $relationships[] = $this->minors->isUnder18($caller) ? Relationship::HouseholdUnder18 : Relationship::HouseholdAdult;
         }
         // A person who is 18 or more by a recorded date of birth is under 18 by nothing else, since the date
         // of birth is read first (Minors): no tie is looked for on their side. Where either may be
@@ -133,11 +133,10 @@ final readonly class PersonRelationshipReader implements PersonRelationships
         $household = $callerPlace === null ? null : Household::query()->whereKey($callerPlace)->first();
         $guardianOf = $keys === [] ? [] : Guardianship::query()->where('guardian_person_id', $caller->id)->whereIn('person_id', $keys)->pluck('person_id')->all();
         $childOf = $keys === [] ? [] : Guardianship::query()->where('person_id', $caller->id)->whereIn('guardian_person_id', $keys)->pluck('guardian_person_id')->all();
-        $callerAdult = $this->ages->isKnownAdult($caller);
         $tied = array_values(array_filter($subjects, static fn (Person $subject): bool => in_array($subject->id, $guardianOf, true)));
-        $ages = $this->minors->agesOnRecord($childOf === [] ? $tied : [$caller, ...$tied]);
+        $ages = $this->minors->agesOnRecord([$caller, ...$tied]);
         $now = $this->clock->now();
-        $callerUnder18 = $childOf !== [] && $this->minors->isUnder18On($ages[$caller->id], $now);
+        $callerUnder18 = $this->minors->isUnder18On($ages[$caller->id], $now);
         foreach ($subjects as $subject) {
             if ($subject->isMerged()) {
                 continue;
@@ -149,7 +148,7 @@ final readonly class PersonRelationshipReader implements PersonRelationships
             }
             $relationships = [];
             if ($household !== null && ($places[$subject->id] ?? null) === $household->id) {
-                $relationships[] = $household->payer_person_id === $caller->id ? Relationship::Payer : ($callerAdult ? Relationship::HouseholdAdult : Relationship::HouseholdUnder18);
+                $relationships[] = $household->payer_person_id === $caller->id ? Relationship::Payer : ($callerUnder18 ? Relationship::HouseholdUnder18 : Relationship::HouseholdAdult);
             }
             if (in_array($subject->id, $guardianOf, true) && $this->minors->isUnder18On($ages[$subject->id], $now)) {
                 $relationships[] = Relationship::Guardian;

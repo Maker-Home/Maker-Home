@@ -34,9 +34,8 @@ final readonly class Permission
      * @param  ?bool  $heldInGoodStanding  True where good standing gives it; left out otherwise.
      * @param  ?list<HoldingLimitType>  $mayBeLimitedTo  The types of record a holding of it may be limited to (PRM-5).
      * @param  ?list<Relationship>  $relationshipsUnder18  Of the relationships a built-in permission is built in for, those
-     *                                                     that hold only while a person is not known to be an adult. Each
-     *                                                     ends by itself on the eighteenth birthday where a date of birth is
-     *                                                     on record.
+     *                                                     that hold only while a person is under 18. Each ends by itself
+     *                                                     on the eighteenth birthday where a date of birth is on record.
      */
     public function __construct(
         public PermissionKey $key,

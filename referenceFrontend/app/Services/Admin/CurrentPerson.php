@@ -311,8 +311,8 @@ final class CurrentPerson
     /**
      * What the signed-in person is to another person known only by id, as the server works it out
      * (docs/design.md PRM-15): the person themselves; the guardian of a child under 18; the payer of
-     * their household; or one of its other people, an adult of it only where a recorded date of birth
-     * says they are 18 or more. All but the first are read from the person's own record, once in a
+     * their household; or one of its other people, an adult of it unless their record says they are
+     * under 18. All but the first are read from the person's own record, once in a
      * request and only when asked.
      *
      * @param  string  $personId  The other person's id.
@@ -345,9 +345,10 @@ final class CurrentPerson
     }
 
     /**
-     * What the signed-in person is to another person of a household they share: its payer, else an adult
-     * of it where a recorded date of birth says they are 18 or more, else one under 18, as the server
-     * counts them (a person whose date of birth is not on record is not known to be an adult).
+     * What the signed-in person is to another person of a household they share: its payer, else one under
+     * 18 where their record says so, else an adult of it, as the server counts them (a person with no date
+     * of birth, saved age or plan's child band on record is an adult); one whose own record cannot be read
+     * is counted under 18.
      *
      * @param  string  $payerId  The household's payer's id.
      */
@@ -358,7 +359,7 @@ final class CurrentPerson
         }
         $own = $this->ownRecord();
 
-        return $own !== null && $own->dateOfBirth !== null && $own->under18 === false ? Relationship::HouseholdAdult : Relationship::HouseholdUnder18;
+        return $own !== null && $own->under18 !== true ? Relationship::HouseholdAdult : Relationship::HouseholdUnder18;
     }
 
     /**
