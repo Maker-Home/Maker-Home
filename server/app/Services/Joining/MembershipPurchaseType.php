@@ -30,14 +30,14 @@ use App\Models\Purchases\Purchase;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementHolds;
 use App\Services\Agreements\AskedAgreements;
+use App\Services\Memberships\FirstTerms;
+use App\Services\Memberships\FirstTermStarts;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Purchases\Purchases;
 use App\Services\Purchases\SignInGivingPurchases;
-use App\Support\Billing\BillingDay;
 use App\Support\Billing\Term;
 use App\Support\Ledger\DueItem;
-use App\Support\Ledger\LineTerm;
 use App\Support\Memberships\NewMembership;
 use App\Support\People\EmergencyContact;
 use App\Support\People\NewPerson;
@@ -98,6 +98,8 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * @param  LoggerInterface  $log  The log.
      * @param  AskedAgreements  $asked  Which of the agreements kept when the join started are still asked of the buyer.
      * @param  AgreementHolds  $holds  Which of them still hold a membership.
+     * @param  FirstTerms  $firstTerms  The first term a plan bills.
+     * @param  FirstTermStarts  $firstTermStarts  Whether the first term waits for the plan's course.
      */
     public function __construct(
         private Purchases $purchases,
@@ -118,7 +120,26 @@ final readonly class MembershipPurchaseType implements PurchaseType
         private LoggerInterface $log,
         private AskedAgreements $asked,
         private AgreementHolds $holds,
+        private FirstTerms $firstTerms,
+        private FirstTermStarts $firstTermStarts,
     ) {}
+
+    /**
+     * The line of a plan's first term, from a day (MEM-4, MEM-24): a whole term from that day, or, where the
+     * plan names a course its first term starts after and the person who will hold it has not completed it, that
+     * day with no last day, the term starting when they complete it.
+     *
+     * @param  Plan  $plan  The plan.
+     * @param  string  $forId  The public id the line is for: the membership, or the plan before one is made.
+     * @param  ?Person  $holder  Who will hold it; null for a visitor not on record yet.
+     * @param  string  $firstDay  The first day of cover, `Y-m-d`.
+     */
+    public function firstTermItem(Plan $plan, string $forId, ?Person $holder, string $firstDay): DueItem
+    {
+        $term = $this->firstTerms->firstTerm($plan, $firstDay, $this->firstTermStarts->waitsFor($plan, $holder));
+
+        return new DueItem(InvoiceLineType::MembershipTerm, $forId, $this->firstTerms->words($plan, $term), $plan->price(), $term);
+    }
 
     /**
      * Whether the membership can be given now: asked when the checkout is begun and again in the
@@ -245,9 +266,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
 
             return new PurchaseNotGiven($person, 'The membership could not be opened: '.$membership->message);
         }
-        $today = $this->days->today();
-        $term = new Term(new BillingDay($today), $plan->term, $today);
-        $item = new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, "{$plan->name} membership, {$today} to {$term->lastDay}", $plan->price(), new LineTerm($today, $term->lastDay));
+        $item = $this->firstTermItem($plan, $membership->public_id, $person, $this->days->today());
         $this->log->info('A membership was opened for a purchase', ['purchaseId' => $purchase->purchase->public_id, 'membershipId' => $membership->public_id]);
         $code = $purchase->typed()[self::REFERRAL_CODE] ?? null;
         $this->referrals->recordJoin($person, $membership, is_string($code) ? $code : null, $purchase->buyer === null, $purchase->purchase->public_id);

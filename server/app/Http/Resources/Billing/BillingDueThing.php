@@ -22,7 +22,7 @@ final readonly class BillingDueThing
      * @param  string  $words  What it says, for the payer.
      * @param  Money  $listPrice  Its list price, before any discount or tax.
      * @param  ?string  $termStartsOn  The first day it pays for, `Y-m-d`; null for none.
-     * @param  ?string  $termEndsOn  The last day it pays for, `Y-m-d`; null for none.
+     * @param  ?string  $termEndsOn  The last day it pays for, `Y-m-d`; null for none, and for a membership's first term that waits for a course, whose days count from the day it starts (MEM-24).
      * @param  bool  $freeMonth  Whether a free month covers it: it is invoiced at nothing, and is not in the renewal's total.
      * @param  bool  $renewsByInvoice  Whether it is invoiced on that day and paid by hand, never charged to the saved method.
      * @param  list<RenewalHoldReason>  $renewalHoldReasons  Why the billing schedule will not renew it by itself on that day, each reason that holds it; empty where nothing does. A held thing is not in the renewal's total.

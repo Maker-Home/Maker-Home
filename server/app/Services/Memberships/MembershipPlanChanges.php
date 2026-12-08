@@ -138,6 +138,7 @@ final readonly class MembershipPlanChanges
      * @param  RefundsUnderWay  $underWay  Whether a refund of the present term's line is under way.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      * @param  PresentTerms  $terms  The present term's line, what it stands at, and the term it pays for.
+     * @param  FirstTerms  $firstTerms  Whether its first term waits for a course.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -159,6 +160,7 @@ final readonly class MembershipPlanChanges
         private RefundsUnderWay $underWay,
         private KeyColumns $keyColumns,
         private PresentTerms $terms,
+        private FirstTerms $firstTerms,
     ) {}
 
     /**
@@ -567,7 +569,7 @@ final readonly class MembershipPlanChanges
 
     /**
      * Why a membership's plan is not changed to a plan now, if it is not: the biller, an end, a cancel or an
-     * assignment, its own standing, a change waiting, then the plan.
+     * assignment, its own standing, a first term not started (MEM-24), a change waiting, then the plan.
      *
      * @param  Membership  $membership  The membership.
      * @param  Plan  $to  The plan asked.
@@ -592,6 +594,9 @@ final readonly class MembershipPlanChanges
         }
         if ($standing !== Standing::Good) {
             return new Refusal(RefusalCode::NotInGoodStanding, 'A plan is changed while the membership is paid up. Pay what is owed first.', 'The membership\'s own standing is not good (MEM-7).');
+        }
+        if ($this->firstTerms->waitingOf([$membership]) !== []) {
+            return new Refusal(RefusalCode::TermNotStarted, 'Your plan can change once your first term has started.', 'The membership\'s first term waits for the course its plan names, so it has no days to prorate (MEM-24).');
         }
         if ($this->plans->waiting([$membership], $today) !== []) {
             return new Refusal(RefusalCode::PlanChangeWaiting, 'A change of plan is waiting to take effect already, so another cannot be asked for yet.', 'A pending or scheduled change of this membership exists (MEM-7).');

@@ -7,11 +7,13 @@ namespace App\Http\Requests\Memberships;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Places\PlaceFields;
 use App\Services\Memberships\PlanAccessLimits;
+use App\Services\Memberships\PlanService;
 
 /**
  * What the input of the memberships operations shares: what a public id, a currency code and a day are,
- * how many people a plan covers at most, what a plan's description is, and the areas a plan grants
- * (docs/design.md MEM-3), which making a plan and changing one take alike.
+ * how many people a plan covers at most, what a plan's description is, and the areas a plan grants and
+ * the course its first term starts after (docs/design.md MEM-3, MEM-24), which making a plan and changing
+ * one take alike.
  */
 final class PlanFields
 {
@@ -20,6 +22,12 @@ final class PlanFields
 
     /** The words of one area the plan grants. */
     public const string AREA_ID_WORDS = 'An area\'s id.';
+
+    /** The field of the course a plan's first term starts after. */
+    public const string FIRST_TERM_COURSE_FIELD = PlanService::FIRST_TERM_COURSE_FIELD;
+
+    /** The words of the course a plan's first term starts after. */
+    public const string FIRST_TERM_COURSE_WORDS = 'The course a new member\'s first term starts after (MEM-24): their first term, and the day they are paid through, count from the day they complete it, that is hold every certification it grants. Until then they are a member in good standing and nothing more is charged; the term starts anyway once the days the setting firstTermStartsWithinDays gives have run from their first day of cover. Null for none. An id that is no course, or a retired course the plan does not name already, is refused with unknownReference, and a course that grants no certification with courseGrantsNothing.';
 
     /** A public id. */
     public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
@@ -51,6 +59,38 @@ final class PlanFields
             PlanAccessLimits::AREAS_FIELD => [$optional ? 'sometimes' : 'present', 'list', 'max:'.PlanAccessLimits::MOST_AREAS],
             PlanAccessLimits::AREAS_FIELD.'.*' => ['required', 'string', PlaceFields::ID_PATTERN],
         ];
+    }
+
+    /**
+     * The rules of the course a plan's first term starts after.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function firstTermCourseRules(): array
+    {
+        return [self::FIRST_TERM_COURSE_FIELD => ['sometimes', 'nullable', 'string', self::ID_PATTERN]];
+    }
+
+    /**
+     * Whether the course a plan's first term starts after was sent, to a course or to none.
+     *
+     * @param  ApiRequest  $request  The request, validated by {@see firstTermCourseRules()}.
+     */
+    public static function sendsFirstTermCourse(ApiRequest $request): bool
+    {
+        return array_key_exists(self::FIRST_TERM_COURSE_FIELD, $request->validated());
+    }
+
+    /**
+     * The id of the course a plan's first term starts after, as sent; null for none, or where it was not sent.
+     *
+     * @param  ApiRequest  $request  The request, validated by {@see firstTermCourseRules()}.
+     */
+    public static function firstTermCourseId(ApiRequest $request): ?string
+    {
+        $id = $request->validated(self::FIRST_TERM_COURSE_FIELD);
+
+        return is_string($id) ? $id : null;
     }
 
     /**

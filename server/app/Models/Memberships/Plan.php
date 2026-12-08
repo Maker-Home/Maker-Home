@@ -10,8 +10,10 @@ use App\Enums\AuditClass;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Courses\Course;
 use App\Models\People\WritesMoments;
 use App\Services\Memberships\PlanService;
+use App\Support\Audit\AuditReference;
 use App\Support\Memberships\GracePeriods;
 use App\Support\Memberships\Money;
 use App\Support\PublicId;
@@ -24,7 +26,8 @@ use Illuminate\Database\Eloquent\Model;
  * A type of membership (docs/design.md MEM-3, MEM-17): its name, its price for one term in minor
  * units of a currency, never below nothing, its term, how many people it covers, its grace period with
  * the day it began to apply, whether a membership on it needs an admin's approval before it starts,
- * whether the public can buy it, and a description in plain text, which may be none. Each grace period it had
+ * whether the public can buy it, a description in plain text, which may be none, and the course a new
+ * member's first term starts after, which may be none (MEM-24). Each grace period it had
  * before is a {@see PlanGracePeriod}. A plan's name is data, never code. What a plan grants in another
  * part is added with that part. Made and changed only through {@see PlanService}.
  *
@@ -40,11 +43,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $needs_approval
  * @property bool $public_can_buy
  * @property ?string $description What it is and who it is for, as plain text; null for none.
+ * @property ?int $first_term_course_id The course a new member's first term starts after, which they complete first (MEM-24); null for none.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('plans')]
-#[Fillable(['name', 'price_amount', 'price_currency', 'term', 'people_covered', 'grace_period_seconds', 'grace_applies_from', 'needs_approval', 'public_can_buy', 'description'])]
+#[Fillable(['name', 'price_amount', 'price_currency', 'term', 'people_covered', 'grace_period_seconds', 'grace_applies_from', 'needs_approval', 'public_can_buy', 'description', 'first_term_course_id'])]
 final class Plan extends Model implements AuditedRecord, Referable
 {
     use Audited;
@@ -74,9 +78,21 @@ final class Plan extends Model implements AuditedRecord, Referable
             'needs_approval' => AuditClass::Ordinary,
             'public_can_buy' => AuditClass::Ordinary,
             'description' => AuditClass::Ordinary,
+            'first_term_course_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
+    }
+
+    /**
+     * What each reference column refers to.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return ['first_term_course_id' => AuditReference::toRecord(Course::class)];
     }
 
     /**
@@ -119,6 +135,7 @@ final class Plan extends Model implements AuditedRecord, Referable
             'grace_period_seconds' => 'integer',
             'needs_approval' => 'boolean',
             'public_can_buy' => 'boolean',
+            'first_term_course_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

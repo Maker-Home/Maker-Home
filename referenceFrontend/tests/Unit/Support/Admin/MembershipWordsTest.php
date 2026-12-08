@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Support\Admin;
 
+use App\ApiClient\Membership;
 use App\ApiClient\Money;
+use App\ApiClient\PersonReference;
 use App\ApiClient\PlanTerm;
+use App\ApiClient\Reference;
 use App\ApiClient\Standing;
 use App\Enums\Tone;
 use App\Support\Admin\MembershipWords;
@@ -64,5 +67,35 @@ final class MembershipWordsTest extends TestCase
         $this->assertSame(['Lapsed', Tone::Danger], [MembershipWords::standing(Standing::Lapsed), MembershipWords::standingTone(Standing::Lapsed)]);
         $this->assertSame(['Ended', Tone::Neutral], [MembershipWords::standing(Standing::Ended), MembershipWords::standingTone(Standing::Ended)]);
         $this->assertSame(['On hold', Tone::Neutral], [MembershipWords::standing('onHold'), MembershipWords::standingTone('onHold')]);
+    }
+
+    public function test_a_first_term_that_waits_for_a_course_is_said_where_a_plan_is_chosen_on_billing_and_in_an_admins_cells(): void
+    {
+        $course = new Reference(str_pad('course', 22, 'x'), '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'Sample orientation');
+        $latest = (new \DateTimeImmutable('today'))->modify('+50 days');
+        $waiting = self::membership($course, $latest->format('Y-m-d'));
+        $started = self::membership(null, null, $latest->format('Y-m-d'));
+
+        $this->assertSame('Starts when you complete Sample orientation, or on '.$latest->format('j M Y').' at the latest', MembershipWords::firstTermStarts($waiting));
+        $this->assertSame('', MembershipWords::firstTermStarts($started));
+        $this->assertSame('After Sample orientation', MembershipWords::paidThrough($waiting));
+        $this->assertSame('Starts on '.$latest->format('j M Y').' at the latest', MembershipWords::firstTermLatest($waiting));
+        $this->assertSame($latest->format('j M Y'), MembershipWords::paidThrough($started));
+        $this->assertNull(MembershipWords::firstTermLatest($started));
+        $this->assertSame(['month', 'year'], [MembershipWords::termWord(PlanTerm::Monthly), MembershipWords::termWord(PlanTerm::Yearly)]);
+    }
+
+    /**
+     * A membership, its first term waiting for a course or paid through a day.
+     *
+     * @param  ?Reference  $course  The course its first term waits for; null for none.
+     * @param  ?string  $startsBy  The day its first term starts at the latest; null for one that does not wait.
+     * @param  ?string  $paidThrough  The day it is paid through.
+     */
+    private static function membership(?Reference $course, ?string $startsBy, ?string $paidThrough = null): Membership
+    {
+        $moment = new \DateTimeImmutable('now');
+
+        return new Membership(str_pad('membership', 22, 'x'), '"r6f96ca44544be5941c670d54a1eaaf04"', new PersonReference(str_pad('person', 22, 'x'), '"r83d65b779d0aaf8d69b301dc102bcbd6"', 'Sample Member', null), new Reference(str_pad('plan', 22, 'x'), '"r2b481bba2b6995cd7f8edb4ec6e6ae19"', 'Sample plan'), null, null, $paidThrough, $course, $startsBy, null, null, Standing::Good, false, null, null, null, false, null, null, null, 0, null, null, null, $moment, $moment);
     }
 }

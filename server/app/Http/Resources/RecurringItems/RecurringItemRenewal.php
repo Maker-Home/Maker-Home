@@ -55,7 +55,7 @@ final readonly class RecurringItemRenewal
 
         return new self(
             $days->startsOn,
-            $days->endsOn,
+            $days->lastDay(),
             Money::of($included ? new MoneyAmount(0, $price->line->total()->currency) : $price->line->total()),
             $price->charges(),
             $price->includedWith === null ? null : IncludedWith::of($price->includedWith),

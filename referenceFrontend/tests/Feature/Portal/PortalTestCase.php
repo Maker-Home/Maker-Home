@@ -232,7 +232,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
             'endsOn' => null,
             'canceledAt' => null,
             'standing' => $standing,
-            'assignedWithoutCharge' => false,
+            'firstTermStartsAfterCourse' => null, 'firstTermStartsBy' => null, 'assignedWithoutCharge' => false,
             'assignment' => null,
             'inChargeElsewhere' => false,
             'lastBroughtAt' => null,

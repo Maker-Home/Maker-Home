@@ -8,7 +8,7 @@ use App\Enums\Memberships\PlanTerm;
 use App\Support\Hours\WeeklyHours;
 
 /**
- * The facts of a plan to be made (docs/design.md MEM-3).
+ * The facts of a plan to be made (docs/design.md MEM-3, MEM-24).
  */
 final readonly class NewPlan
 {
@@ -23,6 +23,7 @@ final readonly class NewPlan
      * @param  ?string  $description  What it is and who it is for, as plain text; null for none.
      * @param  list<string>  $areaIds  The public ids of the areas it grants; none for every area (ACC-16).
      * @param  ?WeeklyHours  $hours  Its hours, checked; null, or none, for every hour.
+     * @param  ?string  $firstTermCourseId  The public id of the course its first term starts after, as sent; null for none (MEM-24).
      */
     public function __construct(
         public string $name,
@@ -35,5 +36,6 @@ final readonly class NewPlan
         public ?string $description = null,
         public array $areaIds = [],
         public ?WeeklyHours $hours = null,
+        public ?string $firstTermCourseId = null,
     ) {}
 }

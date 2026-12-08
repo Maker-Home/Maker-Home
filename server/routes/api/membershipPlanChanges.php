@@ -37,7 +37,7 @@ Route::post('/memberships/{membershipId}/planChanges', [ChangeMembershipPlan::cl
     // notFound is the charger's, for a payer merged away while the charge was on its way.
     // refundUnderWay, refundTooLarge, paymentDisputed and partRefundNotOffered are the refund's, for a move down made now (PAY-41).
     // priceChanged: what the change would charge is not expectedTotal (PAY-16).
-    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotRenewing, RefusalCode::NotInGoodStanding, RefusalCode::PlanChangeWaiting, RefusalCode::UnknownReference, RefusalCode::StillDependedOn, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound, RefusalCode::RefundUnderWay, RefusalCode::RefundTooLarge, RefusalCode::PaymentDisputed, RefusalCode::PartRefundNotOffered, RefusalCode::Unavailable, RefusalCode::PriceChanged),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotRenewing, RefusalCode::NotInGoodStanding, RefusalCode::PlanChangeWaiting, RefusalCode::UnknownReference, RefusalCode::StillDependedOn, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound, RefusalCode::RefundUnderWay, RefusalCode::RefundTooLarge, RefusalCode::PaymentDisputed, RefusalCode::PartRefundNotOffered, RefusalCode::Unavailable, RefusalCode::PriceChanged, RefusalCode::TermNotStarted),
     KeepIdempotency::class,
     // A repeat sent without a key would change the plan, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,
@@ -55,7 +55,7 @@ Route::post('/memberships/{membershipId}/planChanges/preview', [PreviewMembershi
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotRenewing, RefusalCode::NotInGoodStanding, RefusalCode::PlanChangeWaiting, RefusalCode::UnknownReference, RefusalCode::StillDependedOn, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotRenewing, RefusalCode::NotInGoodStanding, RefusalCode::PlanChangeWaiting, RefusalCode::UnknownReference, RefusalCode::StillDependedOn, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::TermNotStarted),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::delete('/memberships/{membershipId}/planChanges/{planChangeId}', [RemoveMembershipPlanChange::class, '__invoke'])->middleware([

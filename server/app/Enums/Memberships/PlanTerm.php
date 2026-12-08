@@ -14,4 +14,15 @@ enum PlanTerm: string
 
     /** A term of one year. */
     case Yearly = 'yearly';
+
+    /**
+     * The word for one term, as a sentence says it: "month" or "year".
+     */
+    public function word(): string
+    {
+        return match ($this) {
+            self::Monthly => 'month',
+            self::Yearly => 'year',
+        };
+    }
 }

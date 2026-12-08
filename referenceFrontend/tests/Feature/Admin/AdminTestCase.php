@@ -60,7 +60,7 @@ abstract class AdminTestCase extends TestCase
     private function freshApi(): void
     {
         $this->api = new ScriptedApi;
-        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r2075fba10ea7ead977323eb1dde1b2bf"', 'name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r2075fba10ea7ead977323eb1dde1b2bf"', 'name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
         // Every person keeps saved views of what they may open, so a list or a report reads them.
         $this->api->always('GET', '/api/v1/savedViews', 200, self::page([]));
         // A list's Export asks the catalogue of the reports the person may run; refused, it is drawn as the
@@ -130,7 +130,7 @@ abstract class AdminTestCase extends TestCase
             'schedulesClasses' => false,
             'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
         ]);
-        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"rc68adfd60457f1654d92cd8696bc7432"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"rc68adfd60457f1654d92cd8696bc7432"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
     }
 
     /**
@@ -276,7 +276,7 @@ abstract class AdminTestCase extends TestCase
             'term' => 'monthly',
             'peopleCovered' => 1,
             'gracePeriodSeconds' => 1209600,
-            'needsApproval' => false,
+            'firstTermStartsAfterCourse' => null, 'needsApproval' => false,
             'publicCanBuy' => true,
             'description' => null,
             'createdAt' => self::at('-10 days'),
@@ -307,7 +307,7 @@ abstract class AdminTestCase extends TestCase
             'endsOn' => null,
             'canceledAt' => null,
             'standing' => 'good',
-            'assignedWithoutCharge' => false,
+            'firstTermStartsAfterCourse' => null, 'firstTermStartsBy' => null, 'assignedWithoutCharge' => false,
             'assignment' => null,
             'inChargeElsewhere' => false,
             'lastBroughtAt' => null,

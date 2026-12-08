@@ -19,7 +19,9 @@ use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PeriodSource;
 use App\Enums\Memberships\Standing;
+use App\Http\Resources\Reference;
 use App\Jobs\Memberships\SendMembershipNotice;
+use App\Models\Courses\Course;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
@@ -44,6 +46,7 @@ use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\MembershipFilter;
 use App\Support\Memberships\MembershipView;
 use App\Support\Memberships\NewMembership;
+use App\Support\Memberships\WaitingFirstTerm;
 use App\Support\Refusal;
 use App\Support\Seams\RenewalHolds;
 use Carbon\CarbonImmutable;
@@ -117,6 +120,7 @@ final readonly class MembershipService implements Memberships
      * @param  RenewalsByInvoice  $byInvoice  Which memberships renew by invoice.
      * @param  FreeMonthCounts  $freeMonths  The free months each membership has left.
      * @param  StandingCandidates  $candidates  The memberships a standing could hold for.
+     * @param  FirstTerms  $firstTermsWaiting  The first terms that wait for a course, as the answer gives them.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -147,6 +151,7 @@ final readonly class MembershipService implements Memberships
         private RenewalsByInvoice $byInvoice,
         private FreeMonthCounts $freeMonths,
         private StandingCandidates $candidates,
+        private FirstTerms $firstTermsWaiting,
     ) {}
 
     /**
@@ -759,6 +764,14 @@ final readonly class MembershipService implements Memberships
         $extensions = $this->graceExtensions->inForceOn($facts, $today);
         $byInvoice = array_flip($this->byInvoice->byInvoiceOf($memberships));
         $freeMonthsLeft = $this->freeMonths->leftOf($memberships);
+        $firstTerms = $this->firstTermsWaiting->waitingOf($memberships);
+        $firstTermCourses = [];
+        $courseKeys = array_values(array_unique(array_filter(array_map(static fn (WaitingFirstTerm $waiting): ?int => $waiting->courseKey, $firstTerms), static fn (?int $key): bool => $key !== null)));
+        if ($courseKeys !== []) {
+            foreach (Course::query()->whereIn('id', $courseKeys)->get() as $course) {
+                $firstTermCourses[$course->id] = Reference::of($course);
+            }
+        }
         // The renewal holds are asked once for the memberships that renew, each on today.
         $renewing = array_values(array_filter($memberships, fn (Membership $membership): bool => $this->renews($membership, $standings[$membership->id])));
         $held = [];
@@ -793,10 +806,24 @@ final readonly class MembershipService implements Memberships
                 $extensions[$membership->id] ?? null,
                 isset($byInvoice[$membership->public_id]),
                 $freeMonthsLeft[$membership->id] ?? 0,
+                $firstTerms[$membership->id] ?? null,
+                self::firstTermCourse($firstTerms[$membership->id] ?? null, $firstTermCourses),
             );
         }
 
         return $views;
+    }
+
+    /**
+     * The course a waiting first term starts after, as the answer names it; null where none waits, or the plan
+     * names no course now.
+     *
+     * @param  ?WaitingFirstTerm  $waiting  The first term that waits; null for none.
+     * @param  array<int, Reference>  $courses  The courses named, by row key.
+     */
+    private static function firstTermCourse(?WaitingFirstTerm $waiting, array $courses): ?Reference
+    {
+        return $waiting?->courseKey === null ? null : ($courses[$waiting->courseKey] ?? null);
     }
 
     /**

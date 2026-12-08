@@ -53,6 +53,17 @@ final class MembershipChoices
     }
 
     /**
+     * Whether a membership's first term waits for the course its plan names (MEM-24), so its plan does not
+     * change until the term starts: the server gives the day it starts at the latest only while it waits.
+     *
+     * @param  Membership  $membership  The membership as read.
+     */
+    public static function firstTermWaits(Membership $membership): bool
+    {
+        return $membership->firstTermStartsBy !== null;
+    }
+
+    /**
      * Whether a membership's first term is still to be paid, so the person is offered to pay it: one that is
      * pending and has not started, is not sponsored and is not canceled. Its invoice is among the person's
      * invoices.

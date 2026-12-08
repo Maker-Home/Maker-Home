@@ -72,6 +72,7 @@ final class ReadOrganizationTest extends SystemTestCase
             'feedbackButton' => true,
             'adminMessageSender' => 'The front desk',
             'adminMessageSentAs' => 'admin',
+            'firstTermStartsWithinDays' => 60,
         ], ApiTestCase::withoutTags($answer));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }

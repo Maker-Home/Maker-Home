@@ -24,7 +24,7 @@
         <x-facts testid="personFacts">
             <x-facts.fact label="Standing" :value="$shown->standing !== null ? MembershipWords::standing($shown->standing) : 'No membership'" data-testid="personStanding" />
             <x-facts.fact label="Plan" :value="$shown->plan?->name ?? '—'" data-testid="personPlan" />
-            <x-facts.fact label="Paid through" :value="MembershipWords::day($shown->paidThrough)" data-testid="personPaidThrough" />
+            <x-facts.fact label="Paid through" :value="MembershipWords::personPaidThrough($shown)" data-testid="personPaidThrough" />
         </x-facts>
     </x-card>
 

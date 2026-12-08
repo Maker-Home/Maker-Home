@@ -70,6 +70,8 @@
                         </p>
                     @endif
                     <p class="mb-0 fw-bold d-flex justify-content-between"><span>Total, tax included</span><span data-testid="paymentsNextChargeTotal">{{ $money($account->nextCharge->total) }}</span></p>
+                @elseif ($canceled === null && $membership !== null && \App\Support\Portal\MembershipChoices::firstTermWaits($membership))
+                    <p class="text-secondary mt-3 mb-0" data-testid="paymentsNoNextCharge">Nothing is due until your first term starts.</p>
                 @elseif ($canceled === null)
                     <p class="text-secondary mt-3 mb-0" data-testid="paymentsNoNextCharge">Nothing is due to be charged next.</p>
                 @endif

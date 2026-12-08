@@ -1049,7 +1049,7 @@ final readonly class Purchases
      */
     private static function pricedOf(PurchaseLine $row, string $currency, ?string $personId): PricedLine
     {
-        $term = $row->starts_on === null || $row->ends_on === null ? null : new LineTerm(substr($row->starts_on, 0, 10), substr($row->ends_on, 0, 10));
+        $term = $row->starts_on === null ? null : new LineTerm(substr($row->starts_on, 0, 10), $row->ends_on === null ? null : substr($row->ends_on, 0, 10));
         // The line keeps the class it was priced in, its person and whether a discount may come off it, so
         // pricing it again, as a code does, taxes and discounts it the same.
         $item = new DueItem($row->type, $row->for_reference, $row->words, new Money($row->list_amount, $currency), $term, $row->tax_class_key, personId: $personId, discountable: $row->discountable);

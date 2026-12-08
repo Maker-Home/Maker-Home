@@ -11,7 +11,6 @@ use App\Contracts\RateLimits\TargetLimit;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Purchases\PurchaseSubjectType;
 use App\Enums\Purchases\PurchaseType;
 use App\Models\Documents\DocumentVersion;
@@ -25,13 +24,10 @@ use App\Services\Purchases\Purchases;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
-use App\Support\Billing\BillingDay;
 use App\Support\Billing\Term;
 use App\Support\Joining\JoiningRefused;
 use App\Support\Joining\JoiningSettings;
 use App\Support\Joining\VisitorDetails;
-use App\Support\Ledger\DueItem;
-use App\Support\Ledger\LineTerm;
 use App\Support\Purchases\NewPurchase;
 use App\Support\Purchases\PurchaseSubject;
 use App\Support\Purchases\StartedPurchase;
@@ -172,9 +168,7 @@ final readonly class MembershipJoins
         if ($refused !== null) {
             return $undo($refused);
         }
-        $today = $this->days->today();
-        $term = new Term(new BillingDay($today), $plan->term, $today);
-        $item = new DueItem(InvoiceLineType::MembershipTerm, $plan->public_id, "{$plan->name} membership, {$today} to {$term->lastDay}", $plan->price(), new LineTerm($today, $term->lastDay));
+        $item = $this->type->firstTermItem($plan, $plan->public_id, $buyer, $this->days->today());
         $now = $this->days->now();
         $typed = $visitor !== null ? $visitor->typed() : ($buyerDateOfBirth === null ? [] : ['dateOfBirth' => $buyerDateOfBirth->format('Y-m-d')]);
         if ($referralCode !== null) {

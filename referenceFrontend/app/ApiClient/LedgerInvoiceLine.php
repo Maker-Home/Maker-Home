@@ -23,7 +23,7 @@ final readonly class LedgerInvoiceLine
      * @param  list<LedgerPriceChange>  $priceChanges  How its price was reached, in the order the rules ran.
      * @param  list<LedgerLineTax>  $taxes  Its taxes.
      * @param  string|null  $termStartsOn  The first day it pays for; null for a line that pays for no days.
-     * @param  string|null  $termEndsOn  The last day it pays for; null for a line that pays for no days.
+     * @param  string|null  $termEndsOn  The last day it pays for; null for a line that pays for no days, and for a membership's first term that waits for a course, whose days count from the day it starts (MEM-24).
      * @param  Money  $total  Its price and its taxes.
      * @param  Money  $adjusted  What voids and amounts waived took off it.
      * @param  list<LedgerAdjustment>  $adjustments  Its voids and amounts waived, the oldest first.

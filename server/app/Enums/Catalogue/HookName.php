@@ -29,6 +29,13 @@ enum HookName: string
     /** A membership was paid for another term. */
     case MembershipRenewed = 'membership.renewed';
 
+    /**
+     * The first term of a membership whose plan names a course started: its holder completed the course, or
+     * the limit on the first term's start ran out (MEM-24). It carries the membership's id, the holder's, the
+     * term's first day, the day it is paid through and what started it, `courseCompleted` or `limitReached`.
+     */
+    case MembershipFirstTermStarted = 'membership.firstTermStarted';
+
     /** A membership moved to another plan (MEM-7). */
     case MembershipPlanChanged = 'membership.planChanged';
 
@@ -473,6 +480,7 @@ enum HookName: string
             self::PersonMerged => HookArea::People,
             self::MembershipStarted,
             self::MembershipRenewed,
+            self::MembershipFirstTermStarted,
             self::MembershipPlanChanged,
             self::MembershipGraceStarted,
             self::MembershipLapsed,

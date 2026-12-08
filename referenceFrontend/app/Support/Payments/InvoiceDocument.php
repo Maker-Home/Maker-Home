@@ -120,7 +120,7 @@ final readonly class InvoiceDocument
             'line' => $line,
             'words' => $line->words,
             'details' => $this->details($line),
-            'period' => $line->termStartsOn === null ? null : MembershipWords::day($line->termStartsOn).' to '.MembershipWords::day($line->termEndsOn),
+            'period' => MembershipWords::period($line->termStartsOn, $line->termEndsOn),
             'amount' => self::signed($line->amount),
         ], $this->invoice->lines);
     }

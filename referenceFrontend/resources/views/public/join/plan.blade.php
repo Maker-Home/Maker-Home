@@ -1,7 +1,8 @@
 {{--
     The plan chosen and the form that starts joining on it (App\Http\Controllers\Public\Join\ShowPlan), at
     the reading width, under the organization's name: the way back to the plans, the plan's price as money
-    is written and how many it covers, what it grants where it is limited (public.join.planLimits), its description as text with its line breaks, then the form. A visitor types the
+    is written and how many it covers, what it grants where it is limited (public.join.planLimits), when its first term starts where it names a
+    course (public.join.planFirstTerm), its description as text with its line breaks, then the form. A visitor types the
     three things asked (the legal name, the email and the date of birth), the email address twice ("Email" and "Confirm email", which must match), and may
     add the rest now or later on their profile. A display name left empty is the legal name. The inputs are named as
     startMembershipPurchase names its fields (App\Http\Controllers\Public\Join\JoinInput), so a field the
@@ -34,6 +35,7 @@
     <x-page-header :title="$title" :back="route('join', $referralCode === null ? [] : [JoinReferral::QUERY => $referralCode], false)" back-label="All plans">{{ $priceLine }}</x-page-header>
     @if ($plan !== null)
         @include('public.join.planLimits', ['plan' => $plan])
+        @include('public.join.planFirstTerm', ['plan' => $plan])
     @endif
     @if ($descriptionLines !== [])
         <p data-testid="planDescription">@foreach ($descriptionLines as $line){{ $line }}@if (! $loop->last)<br>@endif @endforeach</p>

@@ -47,7 +47,7 @@
                 <tr data-testid="billedThing">
                     <td>
                         <div>@if ($isMembership)<a href="{{ route('admin.memberships.show', ['membershipId' => $thing->forId]) }}">{{ $thing->words }}</a>@else{{ $thing->words }}@endif</div>
-                        <div class="text-secondary small">{{ MoneyWords::lineType($thing->type) }}@if ($thing->termStartsOn !== null), this term {{ MembershipWords::day($thing->termStartsOn) }} to {{ MembershipWords::day($thing->termEndsOn) }}@endif</div>
+                        <div class="text-secondary small">{{ MoneyWords::lineType($thing->type) }}@if ($thing->termStartsOn !== null), this term {{ lcfirst((string) MembershipWords::period($thing->termStartsOn, $thing->termEndsOn)) }}@endif</div>
                         @if (($freeMonths[$thing->forId] ?? 0) > 0)
                             <div class="small" data-testid="freeMonthsLeft"><a href="{{ route('admin.memberships.show', ['membershipId' => $thing->forId]) }}">{{ \App\Support\Portal\FreeMonthWords::left($freeMonths[$thing->forId], $terms[$thing->forId] ?? null, $thing->nextChargedOn, 'their') }}</a></div>
                         @endif
@@ -55,8 +55,13 @@
                             <div class="text-warning small" data-testid="holdReason">{{ BillingWords::holdReason($reason) }}</div>
                         @endforeach
                     </td>
-                    <td>{{ MembershipWords::day($thing->paidThrough, 'Nothing yet') }}</td>
-                    <td>{{ MembershipWords::day($thing->nextDueOn, 'No more') }}</td>
+                    @if (isset($firstTerms[$thing->forId]))
+                        <td data-testid="firstTermAfter">{{ $firstTerms[$thing->forId] }}</td>
+                        <td>—</td>
+                    @else
+                        <td>{{ MembershipWords::day($thing->paidThrough, 'Nothing yet') }}</td>
+                        <td>{{ MembershipWords::day($thing->nextDueOn, 'No more') }}</td>
+                    @endif
                     <td data-testid="billedBy">{{ $thing->renewsByInvoice ? 'Invoice, paid by hand' : 'Saved payment method' }}</td>
                     <td>{{ $thing->state }}</td>
                     <td>

@@ -68,7 +68,7 @@
                         </td>
                         <td>@include('admin.people.standing', ['standing' => $membership->standing])</td>
                         <td>{{ MembershipWords::day($membership->startedOn) }}</td>
-                        <td>{{ MembershipWords::day($membership->paidThrough) }}</td>
+                        <td @if (MembershipWords::firstTermLatest($membership) !== null) title="{{ MembershipWords::firstTermLatest($membership) }}" data-testid="firstTermAfter" @endif>{{ MembershipWords::paidThrough($membership) }}</td>
                         <td>{{ MembershipWords::day($membership->endsOn) }}</td>
                     </tr>
                 @endforeach

@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\Membership;
 use App\ApiClient\Money;
+use App\ApiClient\Person;
+use App\ApiClient\Plan;
 use App\ApiClient\PlanTerm;
 use App\ApiClient\Standing;
 use App\Enums\Tone;
+use Carbon\CarbonImmutable;
 
 /**
  * A plan and a membership in the words a treasurer would use, as the admin screens show them: what a plan
@@ -69,6 +73,132 @@ final class MembershipWords
             PlanTerm::Yearly => $shown.' a year',
             default => $shown.' a term',
         };
+    }
+
+    /**
+     * The word for one term of a plan, as a sentence says it: `month`.
+     *
+     * @param  PlanTerm|string  $term  The term, or the text of one this client does not know.
+     */
+    public static function termWord(PlanTerm|string $term): string
+    {
+        return match ($term) {
+            PlanTerm::Monthly => 'month',
+            PlanTerm::Yearly => 'year',
+            default => 'term',
+        };
+    }
+
+    /**
+     * Under a plan whose first term starts after a course, on the join pages (MEM-24): when the first term
+     * starts and that the person is a member from payment. Null for a plan that names no course.
+     *
+     * @param  Plan  $plan  The plan as the API answered it.
+     * @param  ?int  $limitDays  The limit on the first term's start, as the organization's read gives it; null where it could not be read.
+     */
+    public static function planFirstTerm(Plan $plan, ?int $limitDays): ?string
+    {
+        if ($plan->firstTermStartsAfterCourse === null) {
+            return null;
+        }
+        $term = self::termWord($plan->term);
+
+        $latest = $limitDays === null ? '' : ", or {$limitDays} days after you join at the latest";
+
+        return "Your first {$term} starts when you complete {$plan->firstTermStartsAfterCourse->name}{$latest}. You are a member from the day you pay.";
+    }
+
+    /**
+     * When a membership's first term that waits for a course starts, for its member (MEM-24): `Starts when
+     * you complete Orientation, or on 4 Nov 2026 at the latest`. Empty for one whose first term does not wait.
+     *
+     * @param  Membership  $membership  The membership as the API answered it.
+     */
+    public static function firstTermStarts(Membership $membership): string
+    {
+        if ($membership->firstTermStartsBy === null) {
+            return '';
+        }
+        $latest = self::day($membership->firstTermStartsBy);
+
+        return $membership->firstTermStartsAfterCourse === null
+            ? "Starts on {$latest} at the latest"
+            : "Starts when you complete {$membership->firstTermStartsAfterCourse->name}, or on {$latest} at the latest";
+    }
+
+    /**
+     * A membership's paid-through day as an admin's cell shows it (MEM-24): `After Orientation` for a first term
+     * that waits for a course, and the day otherwise.
+     *
+     * @param  Membership  $membership  The membership as the API answered it.
+     * @param  string  $none  What is shown for no day.
+     */
+    public static function paidThrough(Membership $membership, string $none = '—'): string
+    {
+        if ($membership->firstTermStartsBy !== null) {
+            return 'After '.($membership->firstTermStartsAfterCourse === null ? 'the first term starts' : $membership->firstTermStartsAfterCourse->name);
+        }
+
+        return self::day($membership->paidThrough, $none);
+    }
+
+    /**
+     * The days a line pays for, as a line of an invoice or a bill says them: `4 Nov 2026 to 3 Dec 2026`, or
+     * `From 4 Nov 2026` for a membership's first term that waits for a course, whose last day is not fixed
+     * yet (MEM-24). Null for a line that pays for no days.
+     *
+     * @param  ?string  $startsOn  Its first day.
+     * @param  ?string  $endsOn  Its last day, or null for none yet.
+     */
+    public static function period(?string $startsOn, ?string $endsOn): ?string
+    {
+        if ($startsOn === null) {
+            return null;
+        }
+
+        return $endsOn === null ? 'From '.self::day($startsOn) : self::day($startsOn).' to '.self::day($endsOn);
+    }
+
+    /**
+     * The last day of a term of a plan started on a day, as the server counts a term from a billing day: the
+     * same day a month or a year on, or that month's last day where it has none, less a day.
+     *
+     * @param  PlanTerm|string  $term  The plan's term, or the text of one this client does not know, read as a month.
+     * @param  string  $startsOn  The day it starts, `Y-m-d`.
+     */
+    public static function termLastDay(PlanTerm|string $term, string $startsOn): string
+    {
+        $day = CarbonImmutable::createFromFormat('!Y-m-d', $startsOn, 'UTC');
+        if (! $day instanceof CarbonImmutable) {
+            return $startsOn;
+        }
+
+        return ($term === PlanTerm::Yearly ? $day->addYearNoOverflow() : $day->addMonthNoOverflow())->subDay()->format('Y-m-d');
+    }
+
+    /**
+     * A person's paid-through day as their record answers it, or, where it gives none and a membership that
+     * covers them waits for its first term, when that term starts, as Billing says it (MEM-24).
+     *
+     * @param  Person  $person  The person as the API answered them.
+     * @param  string  $none  What is shown for no day.
+     */
+    public static function personPaidThrough(Person $person, string $none = '—'): string
+    {
+        $waiting = $person->paidThrough === null ? array_find($person->memberships ?? [], static fn (Membership $membership): bool => $membership->firstTermStartsBy !== null) : null;
+
+        return $waiting !== null ? self::firstTermStarts($waiting) : self::day($person->paidThrough, $none);
+    }
+
+    /**
+     * The title of an admin's cell of a first term that waits: the day it starts at the latest. Null for one
+     * that does not wait.
+     *
+     * @param  Membership  $membership  The membership as the API answered it.
+     */
+    public static function firstTermLatest(Membership $membership): ?string
+    {
+        return $membership->firstTermStartsBy === null ? null : 'Starts on '.self::day($membership->firstTermStartsBy).' at the latest';
     }
 
     /**

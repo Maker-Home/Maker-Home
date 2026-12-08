@@ -16,6 +16,7 @@ enum TaskListKey: string
     case GoneQuiet = 'goneQuiet';
     case SystemFaults = 'systemFaults';
     case SecurityEvents = 'securityEvents';
+    case MembersWithoutAccessYet = 'membersWithoutAccessYet';
     case PaymentsToRecover = 'paymentsToRecover';
     case SourceOutOfStep = 'sourceOutOfStep';
     case ExpiredItems = 'expiredItems';

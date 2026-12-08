@@ -160,7 +160,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     private static function item(string $taskList, string $type, string $id, array $fields = []): array
     {
         return ['id' => $id, 'etag' => '"ree92976912a7a644cb84eccb07b391d5"', 'taskListKey' => $taskList, 'record' => ['type' => $type, 'id' => $id, 'etag' => '"ree92976912a7a644cb84eccb07b391d5"'], 'person' => null, 'since' => self::at('-1 day'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null,
-            'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null, 'unitToClear' => null, ...$fields];
+            'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null, ...$fields];
     }
 
     public function test_the_demand_tab_draws_each_course_with_its_numbers_and_status_and_the_menu_offers_it(): void

@@ -950,6 +950,9 @@ enum RefusalCode: string
     /** The person holds a membership that has not ended, so they do not join again (MEM-4). */
     case AlreadyMember = 'alreadyMember';
 
+    /** The membership's first term starts when its holder completes the course its plan names, so its plan does not change until then (MEM-24). */
+    case TermNotStarted = 'termNotStarted';
+
     // The money fixes to the ledger.
 
     /** A refund of this is on its way at the payment company, so it is not voided or decided now. Wait until the refund is settled (PAY-10). */
@@ -1337,6 +1340,7 @@ enum RefusalCode: string
             // The joining part.
             self::AccountExists,
             self::AlreadyMember => RefusalType::Conflict,
+            self::TermNotStarted => RefusalType::Conflict,
             // The money fixes to billing.
             self::TermEnded => RefusalType::Conflict,
             self::CheckoutExpired => RefusalType::Conflict,

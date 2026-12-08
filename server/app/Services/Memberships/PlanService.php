@@ -7,6 +7,9 @@ namespace App\Services\Memberships;
 use App\Contracts\People\Households;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\Standing;
+use App\Http\Middleware\ResolveInputIds;
+use App\Models\Certifications\Certification;
+use App\Models\Courses\Course;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\Memberships\PlanGracePeriod;
@@ -42,10 +45,14 @@ use Illuminate\Database\Eloquent\Model;
  * The areas a plan grants and its hours are facts of the plan, each given whole where sent, written by
  * {@see PlanAccessLimits} in the same transaction and under the same lock as its other facts, each a line
  * of its own in the audit trail; one refusal of any part writes nothing. A change judges only what it sends:
- * the facts stored are not judged again.
+ * the facts stored are not judged again. A plan may name the course its first term starts after (MEM-24): a
+ * course not retired that grants a certification, and a plan that names one keeps it when it is retired.
  */
 final readonly class PlanService
 {
+    /** The field that names the course a plan's first term starts after. */
+    public const string FIRST_TERM_COURSE_FIELD = 'firstTermStartsAfterCourseId';
+
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
@@ -80,8 +87,12 @@ final readonly class PlanService
         if ($refusal !== null) {
             return $refusal;
         }
+        $course = self::firstTermCourse($plan->firstTermCourseId, null);
+        if ($course instanceof Refusal) {
+            return $course;
+        }
 
-        return $this->refusedInside(fn (): Plan => $this->connections->connection()->transaction(function () use ($plan): Plan {
+        return $this->refusedInside(fn (): Plan => $this->connections->connection()->transaction(function () use ($plan, $course): Plan {
             $record = new Plan([
                 'name' => $plan->name,
                 'price_amount' => $plan->price->amount,
@@ -93,6 +104,7 @@ final readonly class PlanService
                 'needs_approval' => $plan->needsApproval,
                 'public_can_buy' => $plan->publicCanBuy,
                 'description' => $plan->description,
+                'first_term_course_id' => $course?->id,
             ]);
             $record->save();
             $this->writeLimits($record, $plan->areaIds, $plan->hours);
@@ -119,8 +131,12 @@ final readonly class PlanService
         if ($refusal !== null) {
             return $refusal;
         }
+        $course = $change->changesFirstTermCourse ? self::firstTermCourse($change->firstTermCourseId, $plan) : null;
+        if ($course instanceof Refusal) {
+            return $course;
+        }
 
-        return $this->refusedInside(fn (): Plan => $this->connections->connection()->transaction(function () use ($plan, $change): Plan {
+        return $this->refusedInside(fn (): Plan => $this->connections->connection()->transaction(function () use ($plan, $change, $course): Plan {
             $stored = Plan::query()->whereKey($plan->id)->lockForUpdate()->firstOrFail();
             if ($change->peopleCovered !== null && $change->peopleCovered < $stored->people_covered) {
                 $largest = $this->largestHouseholdCovered($stored);
@@ -143,6 +159,9 @@ final readonly class PlanService
             $stored->fill($values);
             if ($change->changesDescription) {
                 $stored->description = $change->description;
+            }
+            if ($change->changesFirstTermCourse) {
+                $stored->first_term_course_id = $course?->id;
             }
             if ($stored->isDirty('grace_period_seconds')) {
                 (new PlanGracePeriod(['plan_id' => $stored->id, 'grace_period_seconds' => $graceBefore, 'applies_from' => $graceFrom]))->save();
@@ -282,6 +301,38 @@ final readonly class PlanService
         }
 
         return $largest;
+    }
+
+    /**
+     * The course a plan's first term is to start after, as sent (MEM-24): a course not retired, or the one the
+     * plan names already, retired or not, that grants a certification not deleted, since completing a course is
+     * holding what it grants.
+     *
+     * @param  ?string  $courseId  The course's public id as sent; null for none.
+     * @param  ?Plan  $plan  The plan changed; null for one being made.
+     * @return Course|Refusal|null Null for none. A refusal with code `unknownReference` naming the field for an id
+     *                             that is no course, or a retired course the plan does not name; `courseGrantsNothing`
+     *                             for a course that grants no certification.
+     */
+    private static function firstTermCourse(?string $courseId, ?Plan $plan): Course|Refusal|null
+    {
+        if ($courseId === null) {
+            return null;
+        }
+        $course = Course::query()->where('public_id', $courseId)->first();
+        if ($course === null || ($course->retired_at !== null && $course->id !== $plan?->first_term_course_id)) {
+            return ResolveInputIds::unknown(self::FIRST_TERM_COURSE_FIELD);
+        }
+        if (! Certification::query()->where('course_id', $course->id)->whereNull('retired_at')->exists()) {
+            return new Refusal(
+                RefusalCode::CourseGrantsNothing,
+                'A first term can\'t start after a course that grants no certification, since nobody could complete it.',
+                'firstTermStartsAfterCourseId names a course that grants a certification not deleted (MEM-24).',
+                [self::FIRST_TERM_COURSE_FIELD => 'The course grants no certification.'],
+            );
+        }
+
+        return $course;
     }
 
     /**

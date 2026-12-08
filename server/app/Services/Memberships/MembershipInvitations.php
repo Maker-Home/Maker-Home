@@ -127,6 +127,7 @@ final readonly class MembershipInvitations
      * @param  ChargesUnderWay  $charges  Whether a charge of the membership is still going through.
      * @param  RefundsUnderWay  $underWay  Whether a refund of its present term is still going through.
      * @param  EndedMembershipColumn  $columns  Whether an invitation keeps the membership an accept ended yet.
+     * @param  FirstTerms  $firstTerms  Whether the person's own membership's first term waits for a course.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -154,6 +155,7 @@ final readonly class MembershipInvitations
         private ChargesUnderWay $charges,
         private RefundsUnderWay $underWay,
         private EndedMembershipColumn $columns,
+        private FirstTerms $firstTerms,
     ) {}
 
     /**
@@ -895,6 +897,9 @@ final readonly class MembershipInvitations
             if ($membership->isInChargeElsewhere()) {
                 return new Refusal(RefusalCode::InChargeElsewhere, 'You can\'t take this place yet. Your membership is still billed in the old member system, so end it there first.', 'While the import source bills the person\'s own membership, it is not ended here (MIG-25).');
             }
+        }
+        if ($this->firstTerms->waitingOf($inForce) !== []) {
+            return new Refusal(RefusalCode::TermNotStarted, 'You can take this place once the first term of your own membership has started.', 'The person\'s own membership\'s first term waits for the course its plan names, so it has no days to settle (MEM-2, MEM-24).');
         }
 
         return $inForce[0];

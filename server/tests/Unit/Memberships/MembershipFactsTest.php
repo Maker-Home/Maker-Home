@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The one function that derives standing (docs/design.md MEM-6, MEM-10): each standing, and each
+ * The one function that derives standing (docs/design.md MEM-6, MEM-10, MEM-24): each standing, and each
  * day on either side of every boundary, from the facts alone.
  */
 final class MembershipFactsTest extends TestCase
@@ -109,6 +109,22 @@ final class MembershipFactsTest extends TestCase
         $this->assertSame(Standing::Good, $facts->standingOn($this->day(10000), false));
         $this->assertSame($this->day(0), $facts->startedOn());
         $this->assertNull($facts->paidThrough());
+    }
+
+    public function test_a_first_term_that_waits_is_good_every_day_paid_through_none_and_then_reads_as_its_correction_gives_it(): void
+    {
+        $waiting = new MembershipFacts([new PaidSpan($this->day(0), null)], GracePeriods::always(14));
+        foreach ([0, 59, 60, 400] as $day) {
+            $this->assertSame(Standing::Good, $waiting->standingOn($this->day($day), false));
+        }
+        $this->assertNull($waiting->paidThrough());
+        $this->assertNull($waiting->lastDay(), 'It ends on no day.');
+
+        // Started on day 60, the correction ends the span a month on.
+        $started = new MembershipFacts([new PaidSpan($this->day(0), $this->day(90))], GracePeriods::always(14));
+        $this->assertSame(Standing::Good, $started->standingOn($this->day(90), false));
+        $this->assertSame(Standing::Grace, $started->standingOn($this->day(91), false));
+        $this->assertSame([$this->day(0), $this->day(90)], [$started->startedOn(), $started->paidThrough()]);
     }
 
     public function test_a_later_span_after_a_gap_is_good_again_and_the_gap_follows_the_earlier_span(): void

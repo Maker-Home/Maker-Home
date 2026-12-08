@@ -19,11 +19,16 @@ interface TermsGivenBack
      * The terms given back of each of some memberships, once for each line given back.
      *
      * @param  list<Membership>  $memberships  The memberships.
-     * @return array<int, list<array{startsOn: string, paidThrough: string}>> Each term's first and last
-     *                                                                        day, `Y-m-d`, by the
-     *                                                                        membership's row key; a
-     *                                                                        membership with none is
-     *                                                                        left out.
+     * @return array<int, list<array{startsOn: string, paidThrough: ?string}>> Each term's first and last
+     *                                                                         day, `Y-m-d`, as its line
+     *                                                                         holds them: no last day for
+     *                                                                         a first term that waited for
+     *                                                                         a course (MEM-24), which
+     *                                                                         matches the span its payment
+     *                                                                         recorded with no end; by the
+     *                                                                         membership's row key; a
+     *                                                                         membership with none is left
+     *                                                                         out.
      */
     public function of(array $memberships): array;
 }

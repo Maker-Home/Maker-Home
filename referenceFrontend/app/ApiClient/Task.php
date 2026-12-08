@@ -38,6 +38,7 @@ final readonly class Task
      * @param  \DateTimeImmutable|null  $lastSeenAt  For a task of a task list that counts repeats, when its newest occurrence was; its first is `since`; null for any other task. Derived.
      * @param  TaskResolution|null  $lastResolution  For a task of a task list that counts repeats that came back after a resolution, who resolved it last and when; null where it was never resolved, and for any other task. Derived.
      * @param  string|null  $fingerprint  For a task of logged errors, what its lines share, by which listLogEntries lists them; null for any other task.
+     * @param  TaskFirstTerm|null  $firstTerm  For a task of the list of members without access yet, the membership whose first term started at the limit, its plan, the course not completed and the day the term started (MEM-24); null for any other task. Derived.
      */
     public function __construct(
         public string $id,
@@ -64,6 +65,7 @@ final readonly class Task
         public ?\DateTimeImmutable $lastSeenAt,
         public ?TaskResolution $lastResolution,
         public ?string $fingerprint,
+        public ?TaskFirstTerm $firstTerm,
     ) {}
 
     /**
@@ -100,6 +102,7 @@ final readonly class Task
             lastSeenAt: (Decode::field($data, 'lastSeenAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastSeenAt')),
             lastResolution: (Decode::field($data, 'lastResolution')) === null ? null : TaskResolution::fromArray(Decode::asObject(Decode::field($data, 'lastResolution'))),
             fingerprint: (Decode::field($data, 'fingerprint')) === null ? null : Decode::asString(Decode::field($data, 'fingerprint')),
+            firstTerm: (Decode::field($data, 'firstTerm')) === null ? null : TaskFirstTerm::fromArray(Decode::asObject(Decode::field($data, 'firstTerm'))),
         );
     }
 
@@ -135,6 +138,7 @@ final readonly class Task
         $fields['lastSeenAt'] = $this->lastSeenAt === null ? null : Decode::moment($this->lastSeenAt);
         $fields['lastResolution'] = $this->lastResolution === null ? null : $this->lastResolution->toArray();
         $fields['fingerprint'] = $this->fingerprint;
+        $fields['firstTerm'] = $this->firstTerm === null ? null : $this->firstTerm->toArray();
 
         return $fields;
     }

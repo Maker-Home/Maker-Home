@@ -21,7 +21,7 @@
                 <x-facts.fact label="Paid by" :value="$household->payer->name" data-testid="householdPayer" />
                 @if ($account !== null)
                     <x-facts.fact label="Standing" :value="$membership !== null ? MembershipWords::standing($membership->standing) : '—'" data-testid="householdStanding" />
-                    <x-facts.fact label="Paid through" :value="MembershipWords::day($membership?->paidThrough)" data-testid="householdPaidThrough" />
+                    <x-facts.fact :label="$membership !== null && \App\Support\Portal\MembershipChoices::firstTermWaits($membership) ? 'First term' : 'Paid through'" :value="$membership !== null && \App\Support\Portal\MembershipChoices::firstTermWaits($membership) ? MembershipWords::firstTermStarts($membership) : MembershipWords::day($membership?->paidThrough)" data-testid="householdPaidThrough" />
                     <x-facts.fact label="Owed" :value="MembershipWords::money($account->owed)" :attention="$account->overdue->amount > 0" data-testid="householdOwed" />
                     <x-facts.fact label="Next charge" :value="$account->nextCharge === null ? 'None' : [MembershipWords::money($account->nextCharge->total), MembershipWords::day($account->nextCharge->dueOn)]" data-testid="householdNextCharge" />
                 @endif

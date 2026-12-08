@@ -28,6 +28,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PaymentProblems;
 use App\Support\Admin\IncludeStatus;
+use App\Support\Admin\MembershipWords;
 use App\Support\Admin\Relationships;
 use App\Support\Api\ShownRefusal;
 
@@ -185,13 +186,14 @@ final class PayerBillingReader implements PooledReader
     /**
      * What the section draws from these reads, by the names its view takes, once the account was given.
      *
-     * @return array{holds: array<string, ?list<RenewalHoldReason|string>>, tags: array<string, ?string>, freeMonths: array<string, int>, terms: array<string, PlanTerm|string|null>, method: mixed, methodsRefused: ShownRefusal|string|null, recurring: list<mixed>, moreRecurring: bool, recurringRefused: ShownRefusal|string|null, invoices: list<mixed>, moreInvoices: bool, invoicesRefused: ShownRefusal|string|null, payments: list<mixed>, morePayments: bool, paymentsRefused: ShownRefusal|string|null, cases: list<mixed>, casesRefused: ShownRefusal|string|null}
+     * @return array{holds: array<string, ?list<RenewalHoldReason|string>>, tags: array<string, ?string>, freeMonths: array<string, int>, firstTerms: array<string, string>, terms: array<string, PlanTerm|string|null>, method: mixed, methodsRefused: ShownRefusal|string|null, recurring: list<mixed>, moreRecurring: bool, recurringRefused: ShownRefusal|string|null, invoices: list<mixed>, moreInvoices: bool, invoicesRefused: ShownRefusal|string|null, payments: list<mixed>, morePayments: bool, paymentsRefused: ShownRefusal|string|null, cases: list<mixed>, casesRefused: ShownRefusal|string|null}
      */
     public function shown(): array
     {
         $holds = [];
         $tags = [];
         $freeMonths = [];
+        $firstTerms = [];
         $terms = [];
         foreach ($this->memberships as $membershipId => $asked) {
             $membership = $asked instanceof PendingCall ? $asked->answer() : $asked;
@@ -200,6 +202,9 @@ final class PayerBillingReader implements PooledReader
             $tags[$membershipId] = $read?->etag;
             if ($read !== null) {
                 $freeMonths[$membershipId] = $read->freeMonthsLeft;
+                if ($read->firstTermStartsBy !== null) {
+                    $firstTerms[$membershipId] = MembershipWords::paidThrough($read);
+                }
             }
             if (isset($this->plans[$membershipId])) {
                 $plan = $this->plans[$membershipId]->answer();
@@ -220,6 +225,7 @@ final class PayerBillingReader implements PooledReader
             'holds' => $holds,
             'tags' => $tags,
             'freeMonths' => $freeMonths,
+            'firstTerms' => $firstTerms,
             'terms' => $terms,
             'method' => $methods instanceof PaymentsSavedMethodList ? ($methods->items[0] ?? null) : null,
             'methodsRefused' => $methods instanceof PaymentsSavedMethodList ? null : $methods,

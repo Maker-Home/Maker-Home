@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Billing;
 
+use App\Contracts\Courses\CourseStudents;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\RefusalCode;
@@ -14,17 +15,18 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
-use App\Support\Billing\BillingDay;
+use App\Services\Memberships\FirstTerms;
 use App\Support\Billing\Term;
 use App\Support\Ledger\DueItem;
-use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
  * The invoice for the first term of a membership an admin assigned to be paid (docs/design.md MEM-11,
- * PAY-13, D309): one `membershipTerm` line for a whole term of the plan from its first day, at the plan's
+ * PAY-13, D309, MEM-24): one `membershipTerm` line for a whole term of the plan from its first day, or, where
+ * the plan names a course its first term starts after and the holder has not completed it, from its first day
+ * with no last day, the limit on the start counting from that day; at the plan's
  * price as the price quote prices it, due that day and raised to whoever pays for the membership. The
  * payer's credit is spent on it, and no charge is ordered, so the payer is told of what is left to pay
  * (PAY-13). It is an ordinary invoice: paid in the portal, by an outside payment an admin records or by a
@@ -41,11 +43,15 @@ final readonly class FirstTermInvoices
      * @param  PriceQuotes  $quotes  Prices the term.
      * @param  Ledger  $ledger  Raises the invoice and spends the payer's credit on it.
      * @param  LoggerInterface  $log  The log.
+     * @param  FirstTerms  $terms  The first term the plan bills.
+     * @param  CourseStudents  $students  Whether the holder has completed the plan's course.
      */
     public function __construct(
         private PriceQuotes $quotes,
         private Ledger $ledger,
         private LoggerInterface $log,
+        private FirstTerms $terms,
+        private CourseStudents $students,
     ) {}
 
     /**
@@ -61,8 +67,9 @@ final readonly class FirstTermInvoices
      */
     public function raise(Membership $membership, Plan $plan, Person $payer, string $firstDay): Invoice|Refusal
     {
-        $term = new Term(new BillingDay($firstDay), $plan->term, $firstDay);
-        $item = new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, "{$plan->name} membership, {$firstDay} to {$term->lastDay}", $plan->price(), new LineTerm($firstDay, $term->lastDay));
+        $waits = $plan->first_term_course_id !== null && ! ($this->students->completedAmong($plan->first_term_course_id, [$membership->person_id])[$membership->person_id] ?? false);
+        $term = $this->terms->firstTerm($plan, $firstDay, $waits);
+        $item = new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, $this->terms->words($plan, $term), $plan->price(), $term);
         $priced = $this->quotes->quote(new PriceRequest([$item], $firstDay, $payer->public_id));
         if ($priced instanceof Refusal) {
             // No code is given here, so a refusal of one is the price that cannot be worked out.

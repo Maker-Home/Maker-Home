@@ -43,6 +43,7 @@ final class InputIdNames
         'eventId' => 'eventId',
         'eventRegistrationId' => 'eventRegistrationId',
         'forPersonId' => 'personId',
+        'firstTermStartsAfterCourseId' => 'courseId',
         'fromEventId' => 'eventId',
         'grantedCertificationIds' => 'certificationId',
         'guardianPersonId' => 'guardianPersonId',

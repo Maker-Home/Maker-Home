@@ -530,7 +530,7 @@ final class EventPageTest extends PortalTestCase
     private function scriptPlans(): void
     {
         $plan = static fn (string $word, string $name, int $amount, string $term, array $fields = []): array => ['id' => A::id($word), 'etag' => '"re7ef7214c2083c039ef8874c8bc53da5"', 'name' => $name, 'price' => C::money($amount), 'term' => $term,
-            'peopleCovered' => 1, 'gracePeriodSeconds' => 864000, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => [], ...$fields];
+            'peopleCovered' => 1, 'gracePeriodSeconds' => 864000, 'firstTermStartsAfterCourse' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => [], ...$fields];
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([
             $plan('monthlyPlan', 'Sample monthly plan', 5000, 'monthly'),
             $plan('approvedPlan', 'Sample approved plan', 9000, 'monthly', ['needsApproval' => true]),

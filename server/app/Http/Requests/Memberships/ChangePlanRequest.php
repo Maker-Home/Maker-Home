@@ -18,7 +18,8 @@ use Illuminate\Validation\Rule;
 /**
  * The input of changing a plan, its price included (docs/design.md MEM-3, ACC-16, D175): only the fields
  * sent are changed, and a change that sends none is refused. A price sent is a whole price, amount and
- * currency; the areas the plan grants and its hours, each sent whole.
+ * currency; the areas the plan grants and its hours, each sent whole; the course its first term starts
+ * after, or none (MEM-24).
  */
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
@@ -28,6 +29,7 @@ use Illuminate\Validation\Rule;
 #[Describes('What the plan is and who it is for, as plain text that the join pages show with its line breaks; null for none.', field: 'description')]
 #[Describes(PlanFields::AREAS_WORDS.' Left out, they are unchanged.', field: 'areaIds')]
 #[Describes(PlanFields::AREA_ID_WORDS, field: 'areaIds.*')]
+#[Describes(PlanFields::FIRST_TERM_COURSE_WORDS.' Left out, it is unchanged; a change judges only what it sends.', field: 'firstTermStartsAfterCourseId')]
 #[Describes(HoursFields::WORDS.' Left out, they are unchanged.', field: 'hours')]
 #[Describes(HoursFields::DAY_WORDS, field: 'hours.*.dayOfWeek')]
 #[Describes(HoursFields::OPENS_WORDS, field: 'hours.*.opens')]
@@ -55,6 +57,7 @@ final class ChangePlanRequest extends ApiRequest
             'publicCanBuy' => ['sometimes', 'boolean:strict'],
             'description' => ['sometimes', 'nullable', 'string', 'max:'.PlanFields::DESCRIPTION_MAX, PlanFields::DESCRIPTION_PATTERN],
             ...PlanFields::areaRules(true),
+            ...PlanFields::firstTermCourseRules(),
             ...HoursFields::rules(true),
         ];
     }
@@ -89,6 +92,8 @@ final class ChangePlanRequest extends ApiRequest
             description: $this->description(),
             areaIds: PlanFields::areaIds($this),
             hours: $hours,
+            changesFirstTermCourse: PlanFields::sendsFirstTermCourse($this),
+            firstTermCourseId: PlanFields::firstTermCourseId($this),
         );
     }
 

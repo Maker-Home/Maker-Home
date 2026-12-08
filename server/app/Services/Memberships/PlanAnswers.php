@@ -16,8 +16,12 @@ final readonly class PlanAnswers
 {
     /**
      * @param  PlanAccessLimits  $limits  The areas each plan grants and its hours.
+     * @param  FirstTerms  $firstTerms  The course each plan's first term starts after.
      */
-    public function __construct(private PlanAccessLimits $limits) {}
+    public function __construct(
+        private PlanAccessLimits $limits,
+        private FirstTerms $firstTerms,
+    ) {}
 
     /**
      * The answer for one plan.
@@ -30,7 +34,7 @@ final readonly class PlanAnswers
     }
 
     /**
-     * The answers for some plans, in their order, in two statements however many.
+     * The answers for some plans, in their order, in three statements however many.
      *
      * @param  list<Plan>  $plans  The plans, saved.
      * @return list<PlanAnswer>
@@ -39,7 +43,8 @@ final readonly class PlanAnswers
     {
         $areas = $this->limits->areasOf($plans);
         $hours = $this->limits->hoursOf($plans);
+        $courses = $this->firstTerms->coursesOf($plans);
 
-        return array_map(static fn (Plan $plan): PlanAnswer => PlanAnswer::of($plan, $areas[$plan->id] ?? [], $hours[$plan->id] ?? null), $plans);
+        return array_map(static fn (Plan $plan): PlanAnswer => PlanAnswer::of($plan, $areas[$plan->id] ?? [], $hours[$plan->id] ?? null, $courses[$plan->id] ?? null), $plans);
     }
 }

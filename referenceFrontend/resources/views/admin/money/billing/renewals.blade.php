@@ -53,7 +53,7 @@
                                     @foreach ($renewal->things as $thing)
                                         <li data-testid="renewalThing">
                                             {{ $thing->words }}
-                                            <span class="text-secondary small">{{ MoneyWords::lineType($thing->type) }}@if ($thing->termStartsOn !== null), {{ MembershipWords::day($thing->termStartsOn) }} to {{ MembershipWords::day($thing->termEndsOn) }}@endif, {{ MoneyWords::money($thing->listPrice) }}</span>
+                                            <span class="text-secondary small">{{ MoneyWords::lineType($thing->type) }}@if ($thing->termStartsOn !== null), {{ lcfirst((string) MembershipWords::period($thing->termStartsOn, $thing->termEndsOn)) }}@endif, {{ MoneyWords::money($thing->listPrice) }}</span>
                                             @if ($thing->freeMonth)
                                                 <x-status tone="info" data-testid="renewalFreeMonth">Free month</x-status>
                                             @endif

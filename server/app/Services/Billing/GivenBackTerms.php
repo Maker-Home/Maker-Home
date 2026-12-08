@@ -19,7 +19,9 @@ use App\Services\PaymentReports\RefundedTerms;
  * ({@see RefundedTerms}), and a term paid in full and then given back whole with a void among what gave it
  * back, by voids alone or by voids and refunds together ({@see LedgerReader::givenBackWhole()}). Standing
  * takes the span of each such term off, the same way whichever gave the money back. A term given back in
- * part keeps its span, as does a term refunded whole with the day left where it was. Each line counts once,
+ * part keeps its span, as does a term refunded whole with the day left where it was. A first term that waited
+ * for a course has no last day on its line, and is given back with none, so the span its payment recorded with
+ * no end is the one taken off (MEM-24). Each line counts once,
  * and nothing is stored: it is worked out each time it is asked.
  */
 final readonly class GivenBackTerms implements TermsGivenBack
@@ -37,7 +39,7 @@ final readonly class GivenBackTerms implements TermsGivenBack
      * The terms given back of each of some memberships, once for each line given back.
      *
      * @param  list<Membership>  $memberships  The memberships.
-     * @return array<int, list<array{startsOn: string, paidThrough: string}>>
+     * @return array<int, list<array{startsOn: string, paidThrough: ?string}>>
      */
     #[\Override]
     public function of(array $memberships): array
@@ -54,13 +56,12 @@ final readonly class GivenBackTerms implements TermsGivenBack
             ->where('type', InvoiceLineType::MembershipTerm->value)
             ->whereIn('for_record', array_keys($keys))
             ->whereNotNull('term_starts_on')
-            ->whereNotNull('term_ends_on')
             ->whereIn('id', InvoiceAdjustment::query()->where('type', LedgerAdjustmentType::Void->value)->select('invoice_line_id'))
             ->orderBy('id')->get()->all();
         $whole = $this->ledger->givenBackWhole(array_values(array_map(static fn (InvoiceLine $line): int => $line->id, $voided)));
         foreach ($voided as $line) {
             $key = $keys[$line->for_record] ?? null;
-            if ($key !== null && isset($whole[$line->id]) && $line->term_starts_on !== null && $line->term_ends_on !== null) {
+            if ($key !== null && isset($whole[$line->id]) && $line->term_starts_on !== null) {
                 $lines[$key][$line->id] = ['startsOn' => $line->term_starts_on, 'paidThrough' => $line->term_ends_on];
             }
         }

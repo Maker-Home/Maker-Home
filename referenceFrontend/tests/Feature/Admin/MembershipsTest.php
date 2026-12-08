@@ -29,6 +29,14 @@ final class MembershipsTest extends AdminTestCase
 
     private const string MEMBERSHIP = 'MemberMemberMember0001';
 
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // A plan's form lists the courses its first term may start after (MEM-24).
+        $this->api->always('GET', '/api/v1/courses', 200, self::page([]));
+    }
+
     public function test_the_plans_are_listed_and_paged_and_offered_in_the_menu_to_who_may_see_them(): void
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit);
@@ -700,6 +708,7 @@ final class MembershipsTest extends AdminTestCase
         $this->assertControlsDisabledNotLeftOut('/admin/plans/'.self::PLAN, $plans, function (): void {
             $this->api->answer('GET', '/api/v1/plans/'.self::PLAN, 200, self::plan(self::PLAN));
             $this->api->always('GET', '/api/v1/areas', 200, self::page([]));
+            $this->api->always('GET', '/api/v1/courses', 200, self::page([]));
         }, ['discard', 'discardItem']);
         $change = ['id' => 'ChangeChangeChange0001', 'etag' => '"radd1e9c427741cae62753bdbc3371954"', 'membershipId' => self::MEMBERSHIP, 'fromPlan' => ['id' => self::PLAN, 'etag' => '"r38098c168531f31e44ed792be83ebceb"', 'name' => 'Sample plan'],
             'toPlan' => ['id' => 'PlanPlanPlanPlanPlan02', 'etag' => '"r61775fbb8b451e079998629624a69335"', 'name' => 'Family'], 'state' => 'scheduled', 'effectiveOn' => self::on('+21 days'),

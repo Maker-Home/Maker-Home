@@ -457,7 +457,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         ]));
         $this->api->fallback('GET', '/api/v1/plans', 200, A::list([
             ['id' => A::id('monthly'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec6"', 'name' => 'Monthly plan', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1,
-                'gracePeriodSeconds' => 1209600, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []],
+                'gracePeriodSeconds' => 1209600, 'firstTermStartsAfterCourse' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []],
         ]));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk')]));
     }

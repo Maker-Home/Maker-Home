@@ -18,7 +18,8 @@ use Illuminate\Validation\Rule;
 /**
  * The input of making a plan (docs/design.md MEM-3, ACC-16): its name, its price for one term, its term,
  * how many people it covers, its grace period in seconds, whether it needs approval and whether the public
- * can buy it, each required, and a description, the areas it grants and its hours, which may be left out.
+ * can buy it, each required, and a description, the areas it grants, its hours and the course its first
+ * term starts after (MEM-24), which may be left out.
  * Numbers and flags are taken only as JSON numbers and booleans.
  */
 #[NamedInput('price', 'moneyInput')]
@@ -28,6 +29,7 @@ use Illuminate\Validation\Rule;
 #[Example(['name' => 'Plan A', 'description' => 'One adult, every day the space is open.', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1, 'gracePeriodSeconds' => 1209600, 'needsApproval' => false, 'publicCanBuy' => true])]
 #[Describes(PlanFields::AREAS_WORDS.' Left out, none.', field: 'areaIds')]
 #[Describes(PlanFields::AREA_ID_WORDS, field: 'areaIds.*')]
+#[Describes(PlanFields::FIRST_TERM_COURSE_WORDS.' Left out, none.', field: 'firstTermStartsAfterCourseId')]
 #[Describes(HoursFields::WORDS.' Left out, none.', field: 'hours')]
 #[Describes(HoursFields::DAY_WORDS, field: 'hours.*.dayOfWeek')]
 #[Describes(HoursFields::OPENS_WORDS, field: 'hours.*.opens')]
@@ -55,6 +57,7 @@ final class CreatePlanRequest extends ApiRequest
             'publicCanBuy' => ['required', 'boolean:strict'],
             'description' => ['sometimes', 'nullable', 'string', 'max:'.PlanFields::DESCRIPTION_MAX, PlanFields::DESCRIPTION_PATTERN],
             ...PlanFields::areaRules(true),
+            ...PlanFields::firstTermCourseRules(),
             ...HoursFields::rules(true),
         ];
     }
@@ -82,6 +85,7 @@ final class CreatePlanRequest extends ApiRequest
             description: $this->description(),
             areaIds: PlanFields::areaIds($this) ?? [],
             hours: $hours,
+            firstTermCourseId: PlanFields::firstTermCourseId($this),
         );
     }
 

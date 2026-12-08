@@ -94,6 +94,9 @@
                                     @if ($row->refundNotMade !== null)
                                         <span class="d-block text-secondary small" data-testid="itemRefundNotMade">{{ TaskListWords::refundNotMade($row->refundNotMade) }}</span>
                                     @endif
+                                    @if ($row->firstTerm !== null)
+                                        <span class="d-block text-secondary small" data-testid="itemFirstTerm">{{ TaskListWords::firstTerm($row->firstTerm) }}</span>
+                                    @endif
                                     @if ($row->sourceRoll !== null)
                                         <span class="d-block text-secondary small" data-testid="itemSourceRoll">{{ TaskListWords::sourceRollWanted($row->sourceRoll) }}</span>
                                         @if (TaskListWords::sourceRollDays($row->sourceRoll) !== null)

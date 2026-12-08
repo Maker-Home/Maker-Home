@@ -17,7 +17,10 @@ use App\Models\Memberships\FreeMonthGrant;
 use App\Models\Memberships\Membership;
 use App\Models\Referrals\Referral;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Memberships\FirstTerms;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Memberships\MembershipPlans;
+use App\Services\Memberships\TermLineDays;
 use App\Support\Billing\BillingDay;
 use App\Support\Ledger\FiguresQuery;
 use App\Support\Memberships\MembershipFacts;
@@ -64,6 +67,9 @@ final readonly class ReferralStanding
      * @param  MembershipStandings  $standings  Whether each membership lapsed or ended.
      * @param  MembershipDays  $days  Today, the moment now and the day of a moment.
      * @param  SettingsReader  $settings  How long a new member stays before a referral qualifies.
+     * @param  TermLineDays  $lineDays  The days an open first term paid for.
+     * @param  FirstTerms  $firstTerms  The day such a term started.
+     * @param  MembershipPlans  $plans  The plan each membership is on.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -71,6 +77,9 @@ final readonly class ReferralStanding
         private MembershipStandings $standings,
         private MembershipDays $days,
         private SettingsReader $settings,
+        private TermLineDays $lineDays,
+        private FirstTerms $firstTerms,
+        private MembershipPlans $plans,
     ) {}
 
     /**
@@ -303,14 +312,42 @@ final readonly class ReferralStanding
             ->selectRaw('l.id, l.for_record, l.term_starts_on, l.term_ends_on, f.paid_in_full, f.refunded, f.voided, f.charged, f.credited')
             ->orderBy('l.term_starts_on')->orderBy('l.id')
             ->get();
+        // A first term that waited for a course has no last day on its line: its days are the term it started,
+        // read from its span, and while it waits it is one day long (MEM-24).
+        $open = [];
+        foreach ($rows as $row) {
+            if ($row->term_ends_on === null) {
+                $open[(int) $row->id] = ['forRecord' => (string) $row->for_record, 'startsOn' => (string) $row->term_starts_on];
+            }
+        }
+        $openEnds = $this->lineDays->openEnds($open);
+        $plans = [];
+        if (array_filter($openEnds, static fn (?string $end): bool => $end !== null) !== []) {
+            foreach ($this->plans->plansOn($memberships, $this->days->today()) as $membershipKey => $plan) {
+                $plans[$membershipKey] = $plan;
+            }
+        }
+        $byPublicId = [];
+        foreach ($memberships as $membership) {
+            $byPublicId[$membership->public_id] = $membership->id;
+        }
         $lines = [];
         foreach ($rows as $row) {
             $refunded = (int) $row->refunded > 0 || (int) $row->voided > 0;
             $startsOn = (string) $row->term_starts_on;
+            $endsOn = $row->term_ends_on === null ? null : (string) $row->term_ends_on;
+            if ($endsOn === null) {
+                $endsOn = $openEnds[(int) $row->id] ?? null;
+                $plan = $plans[$byPublicId[(string) $row->for_record] ?? 0] ?? null;
+                if ($endsOn !== null && $plan !== null) {
+                    $startsOn = $this->firstTerms->startedOn($plan, $endsOn, $startsOn);
+                }
+                $endsOn ??= $startsOn;
+            }
             $lines[(string) $row->for_record][] = [
                 'id' => (int) $row->id,
                 'startsOn' => $startsOn,
-                'endsOn' => $row->term_ends_on === null ? $startsOn : (string) $row->term_ends_on,
+                'endsOn' => $endsOn,
                 'paid' => (int) $row->paid_in_full === 1 && ! $refunded,
                 'refunded' => $refunded,
                 'nothingCharged' => (int) $row->charged <= 0 && (int) $row->voided === 0,

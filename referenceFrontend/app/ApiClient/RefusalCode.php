@@ -224,6 +224,7 @@ enum RefusalCode: string
     case PaymentNeeded = 'paymentNeeded';
     case AccountExists = 'accountExists';
     case AlreadyMember = 'alreadyMember';
+    case TermNotStarted = 'termNotStarted';
     case RefundUnderWay = 'refundUnderWay';
     case PaymentDisputed = 'paymentDisputed';
     case MembershipEnded = 'membershipEnded';

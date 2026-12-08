@@ -38,11 +38,13 @@ final readonly class PresentTerms
      * @param  LedgerReader  $ledgerReader  What a line stands at, and its taxes.
      * @param  BillingDays  $billingDays  The billing day of the membership's account.
      * @param  MembershipPlans  $plans  The plan a membership is on today.
+     * @param  TermLineDays  $days  The days each line paid for, an open first term's by its span.
      */
     public function __construct(
         private LedgerReader $ledgerReader,
         private BillingDays $billingDays,
         private MembershipPlans $plans,
+        private TermLineDays $days,
     ) {}
 
     /**
@@ -70,12 +72,18 @@ final readonly class PresentTerms
     public function linesHolding(Membership $membership, string $today): array
     {
         $applied = MembershipPlanChange::query()->select('public_id')->where('membership_id', $membership->id)->where('state', PlanChangeState::Applied->value);
-
-        return array_values(InvoiceLine::query()
+        // A first term that waited for a course has no last day on its line; its days are its span's (MEM-24).
+        $lines = array_values(InvoiceLine::query()
             ->where(static fn (Builder $query): Builder => $query
                 ->where(static fn (Builder $term): Builder => $term->where('type', InvoiceLineType::MembershipTerm->value)->where('for_record', $membership->public_id))
                 ->orWhere(static fn (Builder $charge): Builder => $charge->where('type', InvoiceLineType::PlanChangeCharge->value)->whereIn('for_record', $applied)))
-            ->where('term_starts_on', '<=', $today)->where('term_ends_on', '>=', $today)->orderByDesc('id')->get()->all());
+            ->where('term_starts_on', '<=', $today)
+            ->where(static fn (Builder $ends): Builder => $ends->where('term_ends_on', '>=', $today)
+                ->orWhere(static fn (Builder $open): Builder => $open->whereNull('term_ends_on')->where('type', InvoiceLineType::MembershipTerm->value)))
+            ->orderByDesc('id')->get()->all());
+        $days = $this->days->of($lines);
+
+        return array_values(array_filter($lines, static fn (InvoiceLine $line): bool => ($days[$line->id]['endsOn'] ?? null) !== null && $days[$line->id]['endsOn'] >= $today));
     }
 
     /**

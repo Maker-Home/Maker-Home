@@ -16,6 +16,7 @@ enum HookName: string
     case PersonMerged = 'person.merged';
     case MembershipStarted = 'membership.started';
     case MembershipRenewed = 'membership.renewed';
+    case MembershipFirstTermStarted = 'membership.firstTermStarted';
     case MembershipPlanChanged = 'membership.planChanged';
     case MembershipGraceStarted = 'membership.graceStarted';
     case MembershipLapsed = 'membership.lapsed';

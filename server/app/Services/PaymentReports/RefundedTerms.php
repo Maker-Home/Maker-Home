@@ -38,8 +38,10 @@ final readonly class RefundedTerms
      * first and last day.
      *
      * @param  list<Membership>  $memberships  The memberships.
-     * @return array<int, array<int, array{startsOn: string, paidThrough: string}>> By the membership's row
-     *                                                                              key, then by the line's.
+     * @return array<int, array<int, array{startsOn: string, paidThrough: ?string}>> By the membership's row
+     *                                                                               key, then by the line's;
+     *                                                                               no last day for a first
+     *                                                                               term that waited (MEM-24).
      *
      * @throws QueryException When the read fails for any reason but a pending migration.
      */
@@ -60,7 +62,6 @@ final readonly class RefundedTerms
             ->where('invoice_lines.type', InvoiceLineType::MembershipTerm->value)
             ->whereIn('invoice_lines.for_record', array_keys($keys))
             ->whereNotNull('invoice_lines.term_starts_on')
-            ->whereNotNull('invoice_lines.term_ends_on')
             ->orderBy('refund_order_lines.id')
             ->get(['invoice_lines.id', 'invoice_lines.for_record', 'invoice_lines.term_starts_on', 'invoice_lines.term_ends_on'])->all();
         try {
@@ -76,7 +77,7 @@ final readonly class RefundedTerms
         foreach ($rows as $row) {
             $key = $keys[(string) $row->for_record] ?? null;
             if ($key !== null) {
-                $lines[$key][(int) $row->id] = ['startsOn' => (string) $row->term_starts_on, 'paidThrough' => (string) $row->term_ends_on];
+                $lines[$key][(int) $row->id] = ['startsOn' => (string) $row->term_starts_on, 'paidThrough' => $row->term_ends_on === null ? null : (string) $row->term_ends_on];
             }
         }
 

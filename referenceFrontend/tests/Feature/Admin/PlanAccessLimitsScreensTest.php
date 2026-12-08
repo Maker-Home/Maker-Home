@@ -12,6 +12,7 @@ use App\Support\Kit\Repeater;
 use App\Support\SignIn\TokenGrant;
 use Dom\Element;
 use Dom\HTMLDocument;
+use Tests\Support\CourseAnswers;
 use Tests\Support\InPlace;
 
 /**
@@ -45,6 +46,14 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
     /** The version tag of the plan after a save. */
     private const string TAG_ONE = '"r1111111111111111111111111111aaaa"';
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // A plan's form lists the courses its first term may start after (MEM-24).
+        $this->api->always('GET', '/api/v1/courses', 200, self::page([]));
+    }
 
     public function test_the_plans_edit_draws_the_group_areas_as_the_tree_and_the_group_hours_as_rows_after_its_own_fields(): void
     {
@@ -112,6 +121,24 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->assertSame(['PATCH '.self::PATH], $this->changes());
         $this->assertSame([self::PLAN_TAG], $this->tags());
         $this->assertSame(['name' => 'Renamed', 'areaIds' => [self::id('laser')], 'hours' => [self::period('sunday', '12:00', '18:00')]], $this->api->callsTo('PATCH', self::PATH)[0]['body']);
+    }
+
+    public function test_the_course_a_first_term_starts_after_is_chosen_from_the_courses_with_none_first_and_sent_only_when_it_changed(): void
+    {
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView, PermissionKey::EventsCourseView);
+        $course = ['id' => self::id('orientation'), 'etag' => CourseAnswers::ETAG, 'name' => 'Sample orientation'];
+        $this->scriptPlan(self::plan(self::PLAN, ['firstTermStartsAfterCourse' => $course]));
+        $this->api->always('GET', '/api/v1/courses', 200, self::page([CourseAnswers::course('orientation', ['name' => 'Sample orientation']), CourseAnswers::course('safety', ['name' => 'Safety class one'])]));
+        $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
+        $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
+        $this->assertInOrder($html, ['<label', 'First term starts after', '<option value="">None</option>', '<option value="'.self::id('orientation').'" selected', 'Safety class one',
+            'A new member&#039;s first term, and the day they are paid through, count from the day they complete this course.', 'If they have not completed it within 60 days, the term starts then.']);
+        $form = self::fieldsOf($html);
+
+        $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'Nothing changed');
+        $this->patch(self::PAGE, [...$form, 'firstTermStartsAfterCourseId' => ''])->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'Plan saved');
+
+        $this->assertSame(['firstTermStartsAfterCourseId' => null], $this->api->callsTo('PATCH', self::PATH)[0]['body'], 'None sends none, and nothing else changed.');
     }
 
     public function test_no_area_ticked_where_some_were_granted_sends_an_empty_list(): void

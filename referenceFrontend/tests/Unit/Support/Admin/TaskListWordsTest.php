@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Support\Admin;
 
+use App\ApiClient\Reference;
+use App\ApiClient\TaskFirstTerm;
 use App\ApiClient\TaskListKey;
 use App\Support\Admin\TaskListWords;
 use PHPUnit\Framework\TestCase;
@@ -22,5 +24,14 @@ final class TaskListWordsTest extends TestCase
     {
         $this->assertSame('Expired items', TaskListWords::title(TaskListKey::ExpiredItems, 2));
         $this->assertSame('Later list', TaskListWords::title('laterList', 1));
+    }
+
+    public function test_a_member_without_access_yet_names_the_plan_the_day_the_term_started_and_the_course_not_completed(): void
+    {
+        $started = (new \DateTimeImmutable('today'))->modify('-3 days');
+        $firstTerm = new TaskFirstTerm(str_pad('membership', 22, 'x'), new Reference(str_pad('plan', 22, 'x'), '"r2b481bba2b6995cd7f8edb4ec6e6ae19"', 'Sample plan'), new Reference(str_pad('course', 22, 'x'), '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'Sample orientation'), $started->format('Y-m-d'));
+
+        $this->assertSame('Sample plan. Term started '.$started->format('j M Y').'; Sample orientation not completed', TaskListWords::firstTerm($firstTerm));
+        $this->assertSame('Members without access yet', TaskListWords::title(TaskListKey::MembersWithoutAccessYet, 2));
     }
 }

@@ -22,7 +22,8 @@ use Illuminate\Http\Request;
  * not one of those, a grace period too long to count in seconds, or a term that is not one of the
  * contract's, cannot be sent at all, so it is answered here as the API answers a malformed field, on
  * that field; everything else is the API's to judge. The description is sent with its line ends as a
- * line feed; a description left blank is not sent with a new plan, and is sent as none in a change.
+ * line feed; a description left blank is not sent with a new plan, and is sent as none in a change. The
+ * course its first term starts after is sent as chosen, None as none, and only where its choice was drawn open.
  *
  * The change form carries, beside each field, the value the page was drawn with, under {@see DRAWN}.
  * Only a field typed otherwise is sent, so a save from a page drawn before someone else's change does not
@@ -39,6 +40,9 @@ final readonly class PlanInput
 
     /** The field under which the change form carries the values its page was drawn with. */
     public const string DRAWN = 'drawn';
+
+    /** The field of the course the plan's first term starts after. */
+    public const string FIRST_TERM_COURSE = 'firstTermStartsAfterCourseId';
 
     /** The plan's yes-or-no fields. */
     public const array FLAGS = ['needsApproval', 'publicCanBuy'];
@@ -89,8 +93,8 @@ final readonly class PlanInput
     /**
      * The fields read, with each one that was typed as the page was drawn with left out.
      *
-     * @param  array{name: string, price: MoneyInput, term: PlanTerm, peopleCovered: int, gracePeriodSeconds: int, needsApproval: bool, publicCanBuy: bool, description: ?string}  $read  Every field as typed.
-     * @return array{name: string|Omitted, price: MoneyInput|Omitted, term: PlanTerm|Omitted, peopleCovered: int|Omitted, gracePeriodSeconds: int|Omitted, needsApproval: bool|Omitted, publicCanBuy: bool|Omitted, description: string|null|Omitted}
+     * @param  array{name: string, price: MoneyInput, term: PlanTerm, peopleCovered: int, gracePeriodSeconds: int, needsApproval: bool, publicCanBuy: bool, description: ?string, firstTermStartsAfterCourseId: string|null|Omitted}  $read  Every field as typed.
+     * @return array{name: string|Omitted, price: MoneyInput|Omitted, term: PlanTerm|Omitted, peopleCovered: int|Omitted, gracePeriodSeconds: int|Omitted, needsApproval: bool|Omitted, publicCanBuy: bool|Omitted, description: string|null|Omitted, firstTermStartsAfterCourseId: string|null|Omitted}
      */
     private function changedOnly(array $read): array
     {
@@ -108,6 +112,8 @@ final readonly class PlanInput
             $fields[$flag] = $read[$flag] === ($this->text($drawn.$flag) === '1') ? Omitted::Field : $read[$flag];
         }
         $fields['description'] = $read['description'] === self::description($this->text($drawn.'description')) ? Omitted::Field : $read['description'];
+        $drawnCourse = $this->text($drawn.self::FIRST_TERM_COURSE);
+        $fields[self::FIRST_TERM_COURSE] = $read[self::FIRST_TERM_COURSE] === ($drawnCourse === '' ? null : $drawnCourse) ? Omitted::Field : $read[self::FIRST_TERM_COURSE];
 
         return $fields;
     }
@@ -115,7 +121,7 @@ final readonly class PlanInput
     /**
      * Every field, as the operations name them.
      *
-     * @return array{name: string, price: MoneyInput, term: PlanTerm, peopleCovered: int, gracePeriodSeconds: int, needsApproval: bool, publicCanBuy: bool, description: ?string}|Refusal
+     * @return array{name: string, price: MoneyInput, term: PlanTerm, peopleCovered: int, gracePeriodSeconds: int, needsApproval: bool, publicCanBuy: bool, description: ?string, firstTermStartsAfterCourseId: string|null|Omitted}|Refusal
      */
     private function read(): array|Refusal
     {
@@ -148,7 +154,22 @@ final readonly class PlanInput
             'needsApproval' => $this->request->boolean('needsApproval'),
             'publicCanBuy' => $this->request->boolean('publicCanBuy'),
             'description' => self::description($this->text('description')),
+            self::FIRST_TERM_COURSE => $this->firstTermCourse(),
         ];
+    }
+
+    /**
+     * The course the plan's first term starts after, as chosen (MEM-24): its id, null for None, and left out
+     * where the choice was not drawn open, so a page that could not list the courses changes nothing of it.
+     */
+    private function firstTermCourse(): string|null|Omitted
+    {
+        if (! $this->request->has(self::FIRST_TERM_COURSE)) {
+            return Omitted::Field;
+        }
+        $chosen = $this->text(self::FIRST_TERM_COURSE);
+
+        return $chosen === '' ? null : $chosen;
     }
 
     /**

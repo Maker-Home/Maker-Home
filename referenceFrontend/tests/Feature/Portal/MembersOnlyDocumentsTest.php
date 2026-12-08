@@ -89,6 +89,6 @@ final class MembersOnlyDocumentsTest extends PortalTestCase
     private function scriptPlans(): void
     {
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([['id' => A::id('monthlyPlan'), 'etag' => '"r6eeb25c3f36ecd62a13a9627e5a3bc1a"', 'name' => 'Sample monthly plan', 'price' => C::money(5000), 'term' => 'monthly',
-            'peopleCovered' => 1, 'gracePeriodSeconds' => 864000, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []]]));
+            'peopleCovered' => 1, 'gracePeriodSeconds' => 864000, 'firstTermStartsAfterCourse' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []]]));
     }
 }

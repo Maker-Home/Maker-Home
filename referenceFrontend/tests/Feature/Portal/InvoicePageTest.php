@@ -45,7 +45,7 @@ final class InvoicePageTest extends CheckoutTestCase
         $this->api->answer('GET', $person.'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
             'owed' => M::money(1500), 'overdue' => M::money(0), 'inCredit' => M::money(0), 'savedMethod' => null, 'things' => []]);
         $this->api->answer('GET', $person.'/paymentMethods', 200, A::list([['id' => A::id('method'), 'etag' => '"ra5b2c7d17d467cda89ee16d5783053f9"', 'personId' => $this->personId, 'plugin' => ['id' => $this->pluginId, 'etag' => '"rd095e994a94df5b001680c1cf0f7f863"', 'name' => 'samplePay'],
-            'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242', 'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'runsOutBeforeNextRenewal' => false]]));
+            'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242', 'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'expiresBeforeNextRenewal' => false]]));
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
     }
 

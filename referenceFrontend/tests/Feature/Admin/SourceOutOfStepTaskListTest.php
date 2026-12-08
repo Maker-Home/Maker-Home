@@ -91,7 +91,7 @@ final class SourceOutOfStepTaskListTest extends AdminTestCase
             'since' => self::at('-1 day'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
             'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null,
             // The hourly write of the roll has done nothing yet for the person, unless a test says what it did.
-            'sourceRoll' => ['judgedBy' => null, 'lastWrite' => null, ...$roll], 'unitToClear' => null,
+            'firstTerm' => null, 'sourceRoll' => ['judgedBy' => null, 'lastWrite' => null, ...$roll], 'unitToClear' => null,
         ];
     }
 }

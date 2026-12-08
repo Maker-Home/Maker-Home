@@ -470,7 +470,8 @@ final readonly class StandingService implements MembershipStandings
         $givenBack = [];
         foreach ($this->givenBack->of($memberships) as $membershipKey => $terms) {
             foreach ($terms as $term) {
-                $key = $term['startsOn'].'/'.$term['paidThrough'];
+                // A first term that waited for a course is given back with no last day, as its span was recorded (MEM-24).
+                $key = $term['startsOn'].'/'.($term['paidThrough'] ?? '');
                 $givenBack[$membershipKey][$key] = ($givenBack[$membershipKey][$key] ?? 0) + 1;
             }
         }
@@ -480,7 +481,7 @@ final readonly class StandingService implements MembershipStandings
             $periodKey = (int) $period->id;
             $startsOn = (string) $period->starts_on;
             $paidThrough = $period->paid_through === null ? null : (string) $period->paid_through;
-            $term = $startsOn.'/'.$paidThrough;
+            $term = $startsOn.'/'.($paidThrough ?? '');
             if (($givenBack[$membershipKey][$term] ?? 0) > 0) {
                 // The span of a term given back no longer counts, the earliest first.
                 $givenBack[$membershipKey][$term]--;

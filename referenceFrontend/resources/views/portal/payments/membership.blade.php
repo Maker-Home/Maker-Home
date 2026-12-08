@@ -1,9 +1,11 @@
 {{--
     The membership's card on the member's Billing page (App\Http\Controllers\Portal\Payments\ShowPayments): the
-    membership told, with its standing in plain words, its plan and its last paid day or the day it ends, and
+    membership told, with its standing in plain words, its plan and its last paid day or the day it ends, or, for
+    a first term that waits for the course its plan names, when it starts (MEM-24), and
     how many free months it has left, where it has any, as the server works them out, with what they do on
     its plan's term and, on a yearly plan, the day it renews as the server gives it ($freeMonths, PAY-73). One that
-    renews offers "Switch plan" while it is paid up and no change waits, and "Cancel membership", a link to the
+    renews offers "Switch plan" while it is paid up and no change waits, drawn disabled with "Once your first term
+    has started" while its first term waits, and "Cancel membership", a link to the
     page that says what canceling means; a change of plan that waits says so, and one scheduled offers "Cancel
     change", a confirm that removes it, drawn disabled for a person the membership is not theirs to change; one
     canceled says when it ends and offers "Keep membership"; one whose first term is unpaid offers no button of its
@@ -36,6 +38,9 @@
                 @elseif ($membership->paidThrough !== null)
                     <dt class="col-5">Paid through</dt>
                     <dd class="col-7" data-testid="membershipPaidThrough">{{ MembershipWords::day($membership->paidThrough) }}</dd>
+                @elseif (MembershipChoices::firstTermWaits($membership))
+                    <dt class="col-5">First term</dt>
+                    <dd class="col-7" data-testid="membershipFirstTerm">{{ MembershipWords::firstTermStarts($membership) }}</dd>
                 @endif
             </dl>
             @if ($freeMonths !== null)
@@ -68,7 +73,9 @@
                                               :target="\App\Http\Controllers\Portal\Payments\ShowPayments::MEMBERSHIP" />
                         </x-permitted-action>
                     @endif
-                    @if (MembershipChoices::mayChangePlan($membership))
+                    @if (MembershipChoices::firstTermWaits($membership))
+                        <x-permitted-action :when="false" label="Switch plan" testid="changePlanLink" words="Once your first term has started" />
+                    @elseif (MembershipChoices::mayChangePlan($membership))
                         <x-button variant="primary" :href="route('portal.membership.changePlan')" testid="changePlanLink">Switch plan</x-button>
                     @endif
                     <x-button variant="danger" :href="route('portal.membership.cancelPage')" testid="cancelMembershipLink">Cancel membership</x-button>

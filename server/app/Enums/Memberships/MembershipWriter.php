@@ -26,6 +26,12 @@ enum MembershipWriter: string
      */
     case Settlement = 'settlement';
 
+    /** The start of a first term whose days waited for a course, when its holder completed it (MEM-24). */
+    case CourseCompleted = 'courseCompleted';
+
+    /** The start of a first term whose days waited for a course, when the limit on its start ran out (MEM-24). */
+    case LimitReached = 'limitReached';
+
     /**
      * The source a paid span written by this writer records.
      */
@@ -35,6 +41,8 @@ enum MembershipWriter: string
             self::Import, self::Settlement => PeriodSource::Import,
             self::Assignment => PeriodSource::Assignment,
             self::Payment => PeriodSource::Payment,
+            self::CourseCompleted => PeriodSource::CourseCompleted,
+            self::LimitReached => PeriodSource::LimitReached,
         };
     }
 }

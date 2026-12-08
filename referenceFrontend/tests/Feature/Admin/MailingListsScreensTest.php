@@ -493,7 +493,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->fallback('GET', '/api/v1/plans', 200, A::list([
             ['id' => A::id('plan'), 'etag' => '"r200d14e7b8ad87f311041d4abbc1fe26"', 'name' => 'Monthly plan', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1,
-                'gracePeriodSeconds' => 1209600, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []],
+                'gracePeriodSeconds' => 1209600, 'firstTermStartsAfterCourse' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []],
         ]));
         if ($rolesRefused) {
             $this->api->fallback('GET', '/api/v1/roles', 403, A::refusal('permissionMissing', 'You do not have permission to do that.', [], 'system.role.view'));

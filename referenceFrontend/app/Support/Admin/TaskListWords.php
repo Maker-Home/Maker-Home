@@ -11,6 +11,7 @@ use App\ApiClient\SourceRollJudgedBy;
 use App\ApiClient\SourceRollWanted;
 use App\ApiClient\SourceRollWriteOutcome;
 use App\ApiClient\TaskEventListing;
+use App\ApiClient\TaskFirstTerm;
 use App\ApiClient\TaskInstructorEarning;
 use App\ApiClient\TaskListKey;
 use App\ApiClient\TaskRefundNotMade;
@@ -28,13 +29,15 @@ use App\ApiClient\TaskUnitToClear;
  * task of the task list out of step with the source says what the source should show of its person, the
  * two days paid through where both are given, whose record at the source judges them, and what the
  * hourly write of the roll last did for them. A task of the listings to post names its event and what is
- * due at its place.
+ * due at its place. A task of the members without access yet names the plan, the day the first term started
+ * and the course not completed.
  */
 final class TaskListWords
 {
     /** @var array<string, array{0: string, 1: string}> For each task list's key, its words for one task and for several. */
     private const array TITLES = [
         'guardianMissing' => ['Member under 18 has no guardian', 'Members under 18 have no guardian'],
+        'membersWithoutAccessYet' => ['Member without access yet', 'Members without access yet'],
         'unreachable' => ['Person cannot be reached', 'People cannot be reached'],
         'goneQuiet' => ['Reader or key is offline', 'Readers or keys are offline'],
         'systemFaults' => ['System fault', 'System faults'],
@@ -139,6 +142,17 @@ final class TaskListWords
     public static function refundsHere(TaskRefundNotMade $owed): bool
     {
         return $owed->cause !== RefundNotMadeCause::PaidOutside;
+    }
+
+    /**
+     * What a task of the list Members without access yet says of its member (docs/design.md MEM-24, QUE-3):
+     * the plan, the day their first term started at the limit, and the course they have not completed.
+     *
+     * @param  TaskFirstTerm  $firstTerm  The task's membership.
+     */
+    public static function firstTerm(TaskFirstTerm $firstTerm): string
+    {
+        return $firstTerm->plan->name.'. Term started '.MembershipWords::day($firstTerm->startedOn).'; '.$firstTerm->course->name.' not completed';
     }
 
     /**

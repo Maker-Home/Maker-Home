@@ -19,9 +19,11 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Search\SearchSource;
+use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
@@ -30,6 +32,8 @@ use App\Http\Controllers\Api\Memberships\ReadPlan;
 use App\Http\Resources\Memberships\Plan as PlanAnswer;
 use App\Jobs\Memberships\AnnounceStandingChanges;
 use App\Jobs\Memberships\ApplyScheduledPlanChanges;
+use App\Jobs\Memberships\StartFirstTerms;
+use App\Listeners\Memberships\StartFirstTermOnCourseCompleted;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\Payments\Charge;
@@ -38,6 +42,7 @@ use App\Services\Joining\MembershipJoins;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\BillerReasonColumn;
 use App\Services\Memberships\EndedMembershipColumn;
+use App\Services\Memberships\FirstTermNotices;
 use App\Services\Memberships\FreeMonthGrantPathResolver;
 use App\Services\Memberships\FreeMonthGrantRecordAnswer;
 use App\Services\Memberships\FreeMonthNotices;
@@ -72,13 +77,16 @@ use App\Services\Memberships\PlanService;
 use App\Services\Memberships\StandingService;
 use App\Services\Metrics\MetricSources;
 use App\Services\Scheduling\ScheduledJobEvents;
+use App\Services\Tasks\Facts\MembersWithoutAccessYet;
 use App\Support\Api\Caller;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
+use App\Support\Hooks\HookListeners;
 use App\Support\Memberships\GraceExtensionSettings;
+use App\Support\Memberships\MembershipSettings;
 use App\Support\Memberships\PlanPeopleSettings;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Payments\ChargeFollowUps;
@@ -90,6 +98,8 @@ use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
@@ -112,8 +122,11 @@ use Illuminate\Support\ServiceProvider;
  * months given, adds
  * its metrics of standing and its lines of a person's activity, registers the handler of a change's charge
  * line paid in full and what follows a charge of the origin `membershipChange`, and registers and schedules
- * its two daily jobs: the one that announces changes of standing and the one that applies scheduled
- * changes of plan.
+ * its three daily jobs: the one that announces changes of standing, the one that applies scheduled
+ * changes of plan and the one that starts the first terms that waited for a course and are due. It declares
+ * the setting of the limit on the first term's start, the notice of a first term started, the listener of
+ * `certification.granted` that starts a first term when its holder completes the plan's course, and the task
+ * list Members without access yet (MEM-24).
  */
 final class MembershipsServiceProvider extends ServiceProvider
 {
@@ -170,8 +183,11 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::MembershipInvitation, fn (string $id): ?LinkSubject => $this->app->make(MembershipInvitationLinks::class)->subject($id));
         $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::MembershipInvitation, fn (string $id): bool => $this->app->make(MembershipInvitationLinks::class)->stands($id));
         $settings = $this->app->make(SettingDeclarations::class);
-        foreach ([...PlanPeopleSettings::declarations(), ...GraceExtensionSettings::declarations()] as $declaration) {
+        foreach ([...PlanPeopleSettings::declarations(), ...GraceExtensionSettings::declarations(), ...MembershipSettings::declarations()] as $declaration) {
             $settings->declare($declaration);
+        }
+        foreach (MembershipSettings::checks() as $name => $check) {
+            $this->app->make(SettingChecks::class)->add($name, $check);
         }
         $this->app->make(SettingChecks::class)->add(PlanPeopleSettings::INVITATION_SECONDS, SettingChecks::atLeast(3_600));
         $this->app->make(SettingChecks::class)->add(GraceExtensionSettings::MOST_DAYS, SettingChecks::atLeast(1));
@@ -186,16 +202,22 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->make(PersonRecordReferences::class)->add(Membership::class);
 
         $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach ([...MembershipNotices::entries(), ...PlanChangeNotices::entries(), ...PlanPeopleNotices::entries(), ...FreeMonthNotices::entries()] as $entry) {
+        foreach ([...MembershipNotices::entries(), ...PlanChangeNotices::entries(), ...PlanPeopleNotices::entries(), ...FreeMonthNotices::entries(), ...FirstTermNotices::entries()] as $entry) {
             $catalogue->declare($entry);
         }
 
         $this->app->make(SchedulableJobs::class)->register(AnnounceStandingChanges::class);
         $this->app->make(SchedulableJobs::class)->register(ApplyScheduledPlanChanges::class);
+        $this->app->make(SchedulableJobs::class)->register(StartFirstTerms::class);
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $zone = $this->app->make(ScheduledJobEvents::class)->organizationTimeZone();
             $schedule->job(AnnounceStandingChanges::class)->name(AnnounceStandingChanges::key())->daily()->timezone($zone);
             $schedule->job(ApplyScheduledPlanChanges::class)->name(ApplyScheduledPlanChanges::key())->daily()->timezone($zone);
+            $schedule->job(StartFirstTerms::class)->name(StartFirstTerms::key())->daily()->timezone($zone);
         });
+
+        // A first term that waits for a course starts when its holder completes it (MEM-24).
+        $this->app->make(HookListeners::class)->listen(StartFirstTermOnCourseCompleted::HOOK, StartFirstTermOnCourseCompleted::class);
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::MembersWithoutAccessYet, 'Members without access yet', [TaskListKey::MembersWithoutAccessYet->startingRole()], fn (): TaskListReader => $this->app->make(MembersWithoutAccessYet::class)));
     }
 }

@@ -36,6 +36,7 @@ final readonly class Organization
      * @param  bool  $feedbackButton  Whether a frontend draws the Feedback button on its pages, as its setting says, read at each read (ADM-19): while it is false, a page draws no Feedback button.
      * @param  string  $adminMessageSender  The words a message an admin sends as the organization names as its sender, the organization's general sender (ADM-2). A form that writes such a message offers it as a choice.
      * @param  AdminMessageSentAs|string  $adminMessageSentAs  Whom a form that writes an admin's message to a person starts on sending it as (ADM-2).
+     * @param  int  $firstTermStartsWithinDays  The limit on the first term's start, as its setting says, read at each read (MEM-24): the days after a new member's first day of cover on which the first term of a plan that names a course starts anyway. A join page says it under such a plan.
      * @param  OrganizationLogo|null  $logo  The organization's logo, which a page draws in place of its name with the name as its text alternative, read by its own operation as a file (OPS-9); left out for none, when a page shows the name.
      */
     public function __construct(
@@ -61,6 +62,7 @@ final readonly class Organization
         public bool $feedbackButton,
         public string $adminMessageSender,
         public AdminMessageSentAs|string $adminMessageSentAs,
+        public int $firstTermStartsWithinDays,
         public ?OrganizationLogo $logo,
     ) {}
 
@@ -96,6 +98,7 @@ final readonly class Organization
             feedbackButton: Decode::asBool(Decode::field($data, 'feedbackButton')),
             adminMessageSender: Decode::asString(Decode::field($data, 'adminMessageSender')),
             adminMessageSentAs: Decode::caseOrValue(AdminMessageSentAs::class, Decode::asString(Decode::field($data, 'adminMessageSentAs'))),
+            firstTermStartsWithinDays: Decode::asInt(Decode::field($data, 'firstTermStartsWithinDays')),
             logo: ($data['logo'] ?? null) === null ? null : OrganizationLogo::fromArray(Decode::asObject($data['logo'] ?? null)),
         );
     }
@@ -130,6 +133,7 @@ final readonly class Organization
         $fields['feedbackButton'] = $this->feedbackButton;
         $fields['adminMessageSender'] = $this->adminMessageSender;
         $fields['adminMessageSentAs'] = ($this->adminMessageSentAs instanceof AdminMessageSentAs ? $this->adminMessageSentAs->value : $this->adminMessageSentAs);
+        $fields['firstTermStartsWithinDays'] = $this->firstTermStartsWithinDays;
         $fields['logo'] = $this->logo === null ? null : $this->logo->toArray();
 
         return $fields;

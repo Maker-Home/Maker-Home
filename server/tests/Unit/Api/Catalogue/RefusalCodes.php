@@ -220,6 +220,7 @@ final class RefusalCodes
         'alreadyMember' => 409,
         // The money fixes to billing.
         'termEnded' => 409,
+        'termNotStarted' => 409,
         'checkoutExpired' => 409,
         // The money fixes to the ledger.
         'refundUnderWay' => 409,

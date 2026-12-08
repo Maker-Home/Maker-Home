@@ -40,7 +40,9 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
      * @param  Reference  $plan  Its plan.
      * @param  ?PublicId  $householdId  The household it covers, where it covers one.
      * @param  ?string  $startedOn  The day the membership started. Null while it is pending.
-     * @param  ?string  $paidThrough  The last day that is paid for. Null for a membership without charge that has no end.
+     * @param  ?string  $paidThrough  The last day that is paid for. Null for a membership without charge that has no end, and for one whose first term has not started (MEM-24).
+     * @param  ?Reference  $firstTermStartsAfterCourse  The course its holder completes before its first term starts, and the day it is paid through counts from (MEM-24). Null once the first term has started, and for a membership whose plan names none.
+     * @param  ?string  $firstTermStartsBy  The day its first term starts at the latest, where the holder has not completed the course by then: the first day of cover plus the limit on the first term's start, as the setting `firstTermStartsWithinDays` stands now (MEM-24). Null once the first term has started, and for a membership whose first term does not wait.
      * @param  ?string  $endsOn  The last day the membership runs, where it has one: the day an admin or its assignment set, and for one canceled the later of its last paid day and the day it was canceled (MEM-9, MEM-11).
      * @param  ?\DateTimeInterface  $canceledAt  When it was canceled, where it was and the cancellation stands; the payer or an admin takes it back (reactivateMembership) until its last day has passed.
      * @param  Standing  $standing  Where it stands now.
@@ -67,6 +69,8 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?PublicId $householdId,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $startedOn,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] #[Derived] public ?string $paidThrough,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] #[References('course')] public ?Reference $firstTermStartsAfterCourse,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] #[Derived] public ?string $firstTermStartsBy,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $endsOn,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $canceledAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public Standing $standing,
@@ -110,6 +114,8 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
             $view->householdId,
             $view->facts->startedOn(),
             $view->facts->paidThrough(),
+            $view->waitingFirstTerm === null ? null : $view->firstTermCourse,
+            $view->waitingFirstTerm?->startsBy,
             $view->facts->lastDay(),
             $membership->canceled_at,
             $view->standing,

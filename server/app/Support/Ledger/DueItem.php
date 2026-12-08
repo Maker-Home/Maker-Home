@@ -55,7 +55,8 @@ final readonly class DueItem
      * @throws \InvalidArgumentException When the words are empty, or the taxes or the class of a charged line
      *                                   are given for an amount that is not below nothing, its class without
      *                                   its taxes, the line without its taxes or its taxes without the line, or
-     *                                   a free month's reason is empty or on a line that is not a membership's term.
+     *                                   a free month's reason is empty or on a line that is not a membership's term,
+     *                                   or a term with no last day is on a line that is not a membership's term (MEM-24).
      */
     public function __construct(
         public InvoiceLineType $type,
@@ -83,6 +84,9 @@ final readonly class DueItem
         }
         if (($givesBackLineId === null) !== ($givesBackTaxes === null)) {
             throw new \InvalidArgumentException('A line that gives back part of a charge names that charge\'s line and carries its taxes, both or neither.');
+        }
+        if ($term !== null && $term->endsOn === null && $type !== InvoiceLineType::MembershipTerm) {
+            throw new \InvalidArgumentException('Only a membership\'s first term may have no last day yet.');
         }
         if ($freeMonthReason !== null && (trim($freeMonthReason) === '' || $type !== InvoiceLineType::MembershipTerm || $amount->amount < 0)) {
             throw new \InvalidArgumentException('A free month covers only a membership\'s term, and says why it was given.');

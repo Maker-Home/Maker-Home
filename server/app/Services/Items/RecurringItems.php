@@ -792,7 +792,7 @@ final readonly class RecurringItems
         }
         $cover = $view->item->numbered ? $this->included->roomFor($view->item, $view->holder, $today, $view->holding) : null;
         if ($cover !== null) {
-            $days = new LineTerm($today, $cover->endsOn($days->endsOn));
+            $days = new LineTerm($today, $cover->endsOn($days->lastDay()));
         }
 
         return [$days, $cost, $billingDay, $cover];
@@ -1120,7 +1120,7 @@ final readonly class RecurringItems
         [$days, $cost] = $this->firstPart($billingDay, $item, $term, $amount);
         $cover = $days === null ? null : $this->included->roomFor($item, $holder, $this->days->today());
         if ($days !== null && $cover !== null) {
-            $days = new LineTerm($days->startsOn, $cover->endsOn($days->endsOn));
+            $days = new LineTerm($days->startsOn, $cover->endsOn($days->lastDay()));
         }
         // A price paid once is billed for its item, so a rule asks of the same record in the preview and the
         // take; a recurring price for a holding that does not exist before the take, so for its price.

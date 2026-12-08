@@ -751,7 +751,7 @@ final readonly class MembershipDueItems implements DueItemSource
             if ($item->term === null) {
                 throw new \LogicException('A membership\'s term pays for days.');
             }
-            $from = self::nextTermStartsOn($item->term->endsOn);
+            $from = self::nextTermStartsOn($item->term->lastDay());
             if ($membership->ends_on !== null && $from > $membership->ends_on) {
                 return $terms;
             }

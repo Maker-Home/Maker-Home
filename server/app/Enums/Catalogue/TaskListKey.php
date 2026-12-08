@@ -25,6 +25,9 @@ enum TaskListKey: string
 
     /** A security event counted past the number its type's setting gives, or a key calling from a new address (SEC-28). */
     case SecurityEvents = 'securityEvents';
+    // The memberships part.
+    /** A member whose first term started at the limit without completing the course their plan names, until they complete it or the membership ends (MEM-24). */
+    case MembersWithoutAccessYet = 'membersWithoutAccessYet';
 
     // The recovery part.
 
@@ -121,6 +124,8 @@ enum TaskListKey: string
             self::GuardianMissing => [VisibilityClass::Profile, VisibilityClass::Private],
             self::Unreachable => [VisibilityClass::Profile],
             self::GoneQuiet, self::SystemFaults, self::SecurityEvents => [],
+            // The memberships part.
+            self::MembersWithoutAccessYet => [VisibilityClass::Account],
             // The recovery part.
             self::PaymentsToRecover => [VisibilityClass::Money],
             // The billing switch part.
@@ -165,6 +170,8 @@ enum TaskListKey: string
             self::GoneQuiet => 'System admin',
             self::SystemFaults => 'System admin',
             self::SecurityEvents => 'System admin',
+            // The memberships part.
+            self::MembersWithoutAccessYet => 'Membership',
             // The recovery part.
             self::PaymentsToRecover => 'Membership',
             // The billing switch part.

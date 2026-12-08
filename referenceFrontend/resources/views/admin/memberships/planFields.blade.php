@@ -1,6 +1,8 @@
 {{--
     A plan's fields for the form $form, named as the plan operations name them, its description among them,
-    in plain text, which the join page shows; the price is typed in whole
+    in plain text, which the join page shows, and the course its first term starts after, chosen from $courses
+    with None first, drawn disabled with what the plan names and the refusal of the list, or the kit's sentence,
+    where $courses is null (MEM-24); the price is typed in whole
     units of its currency and sent in minor units, the grace period typed in days and sent in seconds.
     $plan is the plan they start from, or null for a new one. With $drawn true the form also carries each
     value the page was drawn with, so that only what was typed otherwise is sent
@@ -34,6 +36,7 @@
         $drawnValues = is_array($sentDrawn) ? \Illuminate\Support\Arr::dot($sentDrawn) : [
             'name' => $plan->name, 'price.amount' => $price, 'price.currency' => $plan->price->currency, 'term' => $term,
             'peopleCovered' => (string) $plan->peopleCovered, 'gracePeriodDays' => $graceDays, 'description' => $plan->description ?? '',
+            PlanInput::FIRST_TERM_COURSE => $plan->firstTermStartsAfterCourse?->id ?? '',
         ] + array_combine(PlanInput::FLAGS, array_map(static fn (string $field): string => $plan->{$field} ? '1' : '0', PlanInput::FLAGS));
     @endphp
     @foreach ($drawnValues as $key => $value)
@@ -58,6 +61,26 @@
 </div>
 <x-field :form="$form" :faults="$faults" field="peopleCovered" label="People it covers" type="number" width="short" :value="$plan === null ? '1' : (string) $plan->peopleCovered" required />
 <x-field :form="$form" :faults="$faults" field="gracePeriodDays" label="Grace period, in days" type="number" width="short" :value="$graceDays" required hint="How many days a membership still counts after a missed payment." api-field="gracePeriodSeconds" />
+@php
+    $courseChosen = (string) ($faults->form === $form ? old(PlanInput::FIRST_TERM_COURSE, $plan?->firstTermStartsAfterCourse?->id ?? '') : ($plan?->firstTermStartsAfterCourse?->id ?? ''));
+    $coursesOff = ($courses ?? null) === null ? (($coursesRefused ?? null)?->message ?? \App\Support\Kit\NoPermission::WORDS) : null;
+    $limitDays = $organization->organization()?->firstTermStartsWithinDays;
+    $courseHint = 'A new member\'s first term, and the day they are paid through, count from the day they complete this course. Until then they are a member in good standing and nothing more is charged.'
+        .($limitDays === null ? '' : " If they have not completed it within {$limitDays} days, the term starts then.");
+@endphp
+<x-field :form="$form" :faults="$faults" :field="PlanInput::FIRST_TERM_COURSE" :id="$form.'-firstTermCourse'" label="First term starts after" type="select" :disabled="($courses ?? null) === null" :hint="$coursesOff ?? $courseHint" testid="planFirstTermCourse">
+    @if (($courses ?? null) !== null)
+        <option value="">None</option>
+        @if ($plan?->firstTermStartsAfterCourse !== null && ! in_array($plan->firstTermStartsAfterCourse->id, array_map(static fn (\App\ApiClient\Course $course): string => $course->id, $courses), true))
+            <option value="{{ $plan->firstTermStartsAfterCourse->id }}" @selected($courseChosen === $plan->firstTermStartsAfterCourse->id)>{{ $plan->firstTermStartsAfterCourse->name }}</option>
+        @endif
+        @foreach ($courses as $course)
+            <option value="{{ $course->id }}" @selected($courseChosen === $course->id)>{{ $course->name }}</option>
+        @endforeach
+    @else
+        <option value="" selected>{{ $plan?->firstTermStartsAfterCourse?->name ?? 'None' }}</option>
+    @endif
+</x-field>
 @foreach (['needsApproval' => 'An admin approves each new membership before it starts', 'publicCanBuy' => 'Anyone can join on it. Left off, only an admin can assign it'] as $field => $label)
     <x-field :field="$field" :id="($form ?? 'plan').'-'.$field" :label="$label" type="checkbox" value="1" :checked="$flag($field)" />
 @endforeach

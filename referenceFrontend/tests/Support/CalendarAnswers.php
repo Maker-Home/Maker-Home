@@ -157,7 +157,7 @@ final class CalendarAnswers
      */
     public static function listedCategory(string $word, string $name, int $comingEventCount = 0): array
     {
-        return [...self::category($word, $name), 'comingEventCount' => $comingEventCount];
+        return ['etag' => '"raba16292639ecfc9b23e8f5168ef8f19"', ...self::category($word, $name), 'comingEventCount' => $comingEventCount];
     }
 
     /**

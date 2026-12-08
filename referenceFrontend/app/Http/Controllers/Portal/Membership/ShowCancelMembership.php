@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Membership;
 
+use App\ApiClient\ApiPool;
 use App\ApiClient\Person;
 use App\ApiClient\PersonInclude;
+use App\ApiClient\Plan;
 use App\ApiClient\RecurringItem;
 use App\ApiClient\RecurringItemList;
 use App\ApiClient\RecurringItemState;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\MembershipWords;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\MembershipChoices;
 use App\Support\Portal\PortalRefusals;
@@ -43,6 +47,8 @@ final readonly class ShowCancelMembership
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  UrlGenerator  $urls  Billing.
      * @param  Factory  $views  Blade.
+     * @param  ApiPool  $pool  The plan, read only where the first term waits, for the day a term from today ends.
+     * @param  OrganizationTime  $organization  Today, in the organization's time zone.
      */
     public function __construct(
         private PortalPerson $person,
@@ -50,6 +56,8 @@ final readonly class ShowCancelMembership
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
         private Factory $views,
+        private ApiPool $pool,
+        private OrganizationTime $organization,
     ) {}
 
     /**
@@ -70,8 +78,16 @@ final readonly class ShowCancelMembership
         $holdings = $this->person->included(PersonInclude::RecurringItems, RecurringItemList::class)
             ?? new ShownRefusal(RefusalCode::PermissionMissing->value, 'You do not have permission to see your extra services.');
 
+        // A first term that waits starts today on a cancel, so the membership ends a term on (MEM-24).
+        $firstTermEnds = null;
+        if (MembershipChoices::firstTermWaits($told)) {
+            $plan = $this->pool->readPlan($told->plan->id)->answer();
+            $firstTermEnds = $plan instanceof Plan ? MembershipWords::termLastDay($plan->term, (new \DateTimeImmutable('now', $this->organization->zone()))->format('Y-m-d')) : null;
+        }
+
         return new Response($this->views->make('portal.membership.cancel', [
             'membership' => $told,
+            'firstTermEnds' => $firstTermEnds,
             'lastDay' => MembershipChoices::lastDayIfCanceled($told),
             'holdings' => ! $holdings instanceof RecurringItemList ? [] : array_values(array_filter($holdings->items, static fn (RecurringItem $holding): bool => in_array($holding->state, [RecurringItemState::Active, RecurringItemState::Grace], true))),
             'holdingsRefused' => match (true) {

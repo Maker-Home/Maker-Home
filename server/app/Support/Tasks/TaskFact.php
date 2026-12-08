@@ -15,7 +15,8 @@ use App\Support\PublicId;
  * holds, the plugin a fault was at, whether a line of the log is the backup watch's report, what an offer
  * to teach is for, the course an instructor application is for, what is owed back of a payment whose refund for a canceled event was not made, what a line of
  * an instructor's earnings is, the event, the place and what is due of a listing to post by hand, and what
- * the import source should show of a membership out of step with it. It is computed when asked and never stored. The record's id is also the task's id within its task list,
+ * the import source should show of a membership out of step with it, and the membership of a member whose first
+ * term started at the limit without the course. It is computed when asked and never stored. The record's id is also the task's id within its task list,
  * but on a task list that counts repeats, where the task is the group of occurrences of one fingerprint
  * ({@see FaultGroup}): there the record is the newest occurrence, the task's id is the group's, and the task
  * carries its title, the words that say what the fault or the event is.
@@ -39,6 +40,7 @@ final readonly class TaskFact
      * @param  ?UnitToClearFacts  $unitToClear  The unit of an expired holding still to be cleared, and its clear-by day (SVC-15); null for any other task.
      * @param  ?string  $title  What the fault or the event is, for a task of a task list that counts repeats; null for any other task.
      * @param  ?FaultGroup  $group  The group of occurrences the task is, on a task list that counts repeats; null for any other task.
+     * @param  ?FirstTermFacts  $firstTerm  The membership whose first term started at the limit, its plan, the course not completed and the day it started (MEM-24); null for any other task.
      * @param  ?string  $logFingerprint  For a task of logged errors, the fingerprint the stored log keeps with its lines, by which they are listed; null for any other task, and for one of a line kept before lines had fingerprints.
      */
     public function __construct(
@@ -59,6 +61,7 @@ final readonly class TaskFact
         public ?string $title = null,
         public ?FaultGroup $group = null,
         public ?string $logFingerprint = null,
+        public ?FirstTermFacts $firstTerm = null,
     ) {}
 
     /**

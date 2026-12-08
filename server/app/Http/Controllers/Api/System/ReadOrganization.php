@@ -23,6 +23,7 @@ use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\CalendarFeeds\CalendarFeedAddresses;
 use App\Support\Feedback\FeedbackSettings;
+use App\Support\Memberships\MembershipSettings;
 use App\Support\Notifications\AdminMessageSettings;
 use App\Support\People\AgeBand;
 use App\Support\Referrals\ReferralSettings;
@@ -46,7 +47,8 @@ use Illuminate\Http\Request;
  * longest an event keeps a door unlocked, which a form that keeps one unlocked offers up to (EVT-39); and whether
  * Gravatars are looked up, so a page offers the switch of one only then (MEM-13); and whether the Feedback button is drawn, so a page
  * leaves it out while it is not (ADM-19); and the organization's general sender of an admin's
- * message to a person, with which sender the form starts on, which the form offers as its choices (ADM-2). All of it but the feed's address and the card readers is settings, and none of it is in the code.
+ * message to a person, with which sender the form starts on, which the form offers as its choices (ADM-2); and the limit
+ * on the first term's start, which a join page says under a plan whose first term starts after a course (MEM-24). All of it but the feed's address and the card readers is settings, and none of it is in the code.
  */
 final readonly class ReadOrganization
 {
@@ -110,6 +112,7 @@ final readonly class ReadOrganization
             $this->settings->boolean(FeedbackSettings::BUTTON),
             $this->settings->text(AdminMessageSettings::SENDER_NAME),
             AdminMessageSentAs::tryFrom($this->settings->text(AdminMessageSettings::SENT_AS)) ?? AdminMessageSentAs::Organization,
+            $this->settings->integer(MembershipSettings::FIRST_TERM_STARTS_WITHIN_DAYS),
             $logo === null ? null : OrganizationLogo::of(...$logo),
         );
     }
