@@ -19,10 +19,10 @@ go test ./...
 GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-X main.version=0.1.0" -o bin/ ./cmd/...
 ```
 
-Copy `bin/rtspBarcodeReader` and everything in `etc/` into one folder on the host, add your `settings.json` if you have one, and run:
+On the server host, with the program built into `bin/` of the checkout (or copied with everything in `etc/` into one folder), run:
 
 ```sh
-sudo sh install.sh
+sudo sh etc/install.sh
 ```
 
 Read it first; it's short. Run it again to update. It never overwrites the settings or a key. `journalctl -u makerhome-rtsp-barcode-reader -f` shows what it's doing.

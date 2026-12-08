@@ -2,7 +2,9 @@
 # Installs the MakerHome camera barcode reader on the server host, or updates it by hand. Run it as root from a
 # folder that holds the built program and this folder's files:
 #
-#   rtspBarcodeReader                       the program, built for the host (bin/rtspBarcodeReader)
+#   rtspBarcodeReader                       the program, built for the host: beside this script, or in the
+#                                           checkout's bin/ folder next to etc/ (bin/rtspBarcodeReader), so the
+#                                           script runs from the checkout as it is
 #   makerhome-rtsp-barcode-reader.service  the program's service
 #   makerhome-rtsp-barcode-reader-reset    the command that resets the program on the host
 #   settings.json                    optional: used only if the host has no settings yet
@@ -21,9 +23,13 @@ say() { echo "install: $*"; }
 fail() { echo "install: $*" >&2; exit 1; }
 
 [ "$(id -u)" = 0 ] || fail "run it as root, with sudo"
-for file in rtspBarcodeReader makerhome-rtsp-barcode-reader.service makerhome-rtsp-barcode-reader-reset; do
+for file in makerhome-rtsp-barcode-reader.service makerhome-rtsp-barcode-reader-reset; do
 	[ -f "$here/$file" ] || fail "$file is not beside this script"
 done
+# The program: beside the script, or built into the checkout's bin/ folder next to etc/.
+program="$here/rtspBarcodeReader"
+[ -f "$program" ] || program="$here/../bin/rtspBarcodeReader"
+[ -f "$program" ] || fail "rtspBarcodeReader is neither beside this script nor in ../bin/"
 
 # The user: no login, no home.
 if id "$user" >/dev/null 2>&1; then
@@ -40,7 +46,7 @@ say "installed $(command -v ffmpeg), $(command -v ffprobe) and $(command -v espe
 
 # The program and the reset command, each replaced in one step. Both are root's, and the program's user
 # can write neither.
-install -m 0755 "$here/rtspBarcodeReader" /usr/local/bin/makerhome-rtsp-barcode-reader.new
+install -m 0755 "$program" /usr/local/bin/makerhome-rtsp-barcode-reader.new
 mv /usr/local/bin/makerhome-rtsp-barcode-reader.new /usr/local/bin/makerhome-rtsp-barcode-reader
 install -m 0755 "$here/makerhome-rtsp-barcode-reader-reset" /usr/local/sbin/makerhome-rtsp-barcode-reader-reset.new
 mv /usr/local/sbin/makerhome-rtsp-barcode-reader-reset.new /usr/local/sbin/makerhome-rtsp-barcode-reader-reset
