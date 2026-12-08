@@ -8,6 +8,7 @@ use App\Contracts\Notifications\Notifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\Items\Item;
 use App\Models\People\Person;
@@ -140,6 +141,7 @@ final readonly class ItemWaitlistNotices
             hook: null,
             receivers: null,
             audience: Audience::Person,
+            group: NotificationGroup::BillingAndAccount,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

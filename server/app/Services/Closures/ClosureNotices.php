@@ -9,6 +9,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Events\EventState;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\Closures\Closure;
 use App\Models\Events\Event;
@@ -94,6 +95,7 @@ final readonly class ClosureNotices
                 hook: null,
                 receivers: null,
                 audience: Audience::Person,
+                group: NotificationGroup::ClassesAndEvents,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: false,
                 everywhere: false,

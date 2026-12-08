@@ -7,6 +7,7 @@ namespace App\Services\InstructorApplications;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Services\Notifications\NoticeValues;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
@@ -89,6 +90,7 @@ final readonly class InstructorApplicationNotices
             hook: $hook,
             receivers: PersonOfInstructorApplication::class,
             audience: Audience::Person,
+            group: NotificationGroup::ClassesAndEvents,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

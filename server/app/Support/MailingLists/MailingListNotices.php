@@ -6,6 +6,7 @@ namespace App\Support\MailingLists;
 
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
@@ -46,6 +47,7 @@ final class MailingListNotices
                 hook: null,
                 receivers: null,
                 audience: Audience::Person,
+                group: NotificationGroup::BillingAndAccount,
                 channels: [Channel::Email],
                 canBeTurnedOff: false,
                 everywhere: false,

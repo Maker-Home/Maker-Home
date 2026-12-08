@@ -7,6 +7,7 @@ namespace App\Http\Resources\Messages;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Enums\Notifications\WordingVersion;
 use App\Services\Notifications\NotificationRoles;
@@ -29,6 +30,7 @@ final readonly class Notification
      * @param  string  $key  Its key in the catalogue.
      * @param  ?HookName  $hook  The hook that triggers it; null where what triggers it is not a hook.
      * @param  Audience  $audience  Who is told.
+     * @param  ?NotificationGroup  $group  The group a person finds it under where they choose how they are told (NTF-3, POR-9): its part's for a notice to the person concerned or the payer, the group of a role's notices for one to a role; null for a post to a shared place, which nobody chooses for.
      * @param  list<PublicId>  $roleIds  The roles told, where the audience is a role (NTF-5).
      * @param  list<Channel>  $channels  The channels it may use.
      * @param  bool  $canBeTurnedOff  Whether the person can turn it off entirely (NTF-3).
@@ -41,6 +43,7 @@ final readonly class Notification
         public string $key,
         public ?HookName $hook,
         public Audience $audience,
+        public ?NotificationGroup $group,
         public array $roleIds,
         public array $channels,
         public bool $canBeTurnedOff,
@@ -85,6 +88,7 @@ final readonly class Notification
             $entry->key,
             $entry->hook,
             $entry->audience,
+            $entry->group,
             $roleIds,
             $entry->channels,
             $entry->canBeTurnedOff,

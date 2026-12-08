@@ -20,7 +20,7 @@ use Tests\ApiTestCase;
 final class NotificationPreferenceOperationsTest extends NotificationChoicesTestCase
 {
     /** The fields of a choice, in their order. */
-    private const array FIELDS = ['etag', 'notificationKey', 'channels', 'canBeTurnedOff', 'everywhere', 'chosen', 'wanted', 'chosenChannels'];
+    private const array FIELDS = ['etag', 'notificationKey', 'group', 'channels', 'canBeTurnedOff', 'everywhere', 'chosen', 'wanted', 'chosenChannels'];
 
     public function test_a_person_lists_their_choices_with_the_defaults_where_they_made_none_and_no_shared_place(): void
     {
@@ -35,7 +35,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $items = array_column((array) $answer->json('items'), null, 'notificationKey');
         $this->assertArrayNotHasKey($posted->key, $items, 'A post to a shared place is nobody\'s to choose.');
         $this->assertSame(self::FIELDS, array_keys($items[$optional->key]));
-        $this->assertSame(['notificationKey' => $optional->key, 'channels' => ['email', 'chatDirectMessage'], 'canBeTurnedOff' => true, 'everywhere' => false, 'chosen' => false, 'wanted' => true, 'chosenChannels' => ['email', 'chatDirectMessage']], ApiTestCase::withoutTags($items[$optional->key]));
+        $this->assertSame(['notificationKey' => $optional->key, 'group' => 'billingAndAccount', 'channels' => ['email', 'chatDirectMessage'], 'canBeTurnedOff' => true, 'everywhere' => false, 'chosen' => false, 'wanted' => true, 'chosenChannels' => ['email', 'chatDirectMessage']], ApiTestCase::withoutTags($items[$optional->key]));
     }
 
     public function test_a_notice_about_a_failed_payment_is_listed_as_going_everywhere(): void

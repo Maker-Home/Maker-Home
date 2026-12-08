@@ -9,6 +9,7 @@ use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\NotificationTextConsentPlace;
 use App\Enums\Notifications\TextNotice;
 use App\Enums\Notifications\Timing;
@@ -125,6 +126,7 @@ abstract class NotificationChoicesTestCase extends NotificationsTestCase
             hook: null,
             receivers: null,
             audience: Audience::Payer,
+            group: NotificationGroup::BillingAndAccount,
             channels: $channels,
             canBeTurnedOff: false,
             everywhere: false,

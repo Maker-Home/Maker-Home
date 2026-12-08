@@ -10,6 +10,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Memberships\PlanChangeState;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPlanChange;
@@ -67,6 +68,7 @@ final readonly class PlanChangeNotices
             hook: null,
             receivers: null,
             audience: Audience::Person,
+            group: NotificationGroup::BillingAndAccount,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

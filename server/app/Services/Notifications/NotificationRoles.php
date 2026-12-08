@@ -97,6 +97,27 @@ final readonly class NotificationRoles
     }
 
     /**
+     * Which notices to a role a person is told now, as a test of each: one whose roles they hold, by a whole
+     * holding of a role in use made as one of its starting roles, and every one where a role gives them the
+     * global admin permission, since a notice to a role turns to the system admins when its roles reach
+     * nobody else, and three are sent to them alone (NTF-5, R211). Whom the list of a person's choices
+     * gives a role's notice to (NTF-3, POR-9).
+     *
+     * @param  Person  $person  The person.
+     * @return \Closure(NotificationEntry): bool
+     */
+    public function toldTo(Person $person): \Closure
+    {
+        $holdings = $this->holdings->of($person->id);
+        if ($holdings->givesByRole(Permission::SystemGlobalAdmin)) {
+            return static fn (NotificationEntry $entry): bool => true;
+        }
+        $held = array_values(array_filter(array_map(static fn (Role $role): ?string => $role->starting_key, $holdings->rolesHeldWhole()), is_string(...)));
+
+        return static fn (NotificationEntry $entry): bool => array_intersect($entry->startingRoleKeys, $held) !== [];
+    }
+
+    /**
      * The system admins of {@see systemAdmins()}, each with the moment their holding began: the earliest
      * given of the holdings of theirs that count now and give the global admin permission. So a daily
      * summary about a day is handed only to a person who held the role before that day ended (SEC-28).

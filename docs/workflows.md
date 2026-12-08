@@ -1334,7 +1334,7 @@ An address whose owner marked a message as spam goes on the list too. It still g
 **Needs:** MSG-6, NTF-6, NTF-9, QUE-3.
 
 ### W-59 Choosing how to be notified
-1. The member opens their preferences and picks channels per type of notification.
+1. The member opens their notifications, which stand in the groups the server names, and picks channels for a group at once, by its one switch and its boxes, or for one type of notification by itself.
 2. For the types that cannot be switched off, the member picks the channel and at least one stays on.
 3. Their choice is read at each step of a notice that comes as a series, as a failed payment's does (W-6). A step goes on the channels they chose that the step names. A notice that cannot be switched off is never silent: where a step names none of their channels, it still goes on one they chose. A text is the exception, and goes only in a step that names text. Only where no channel they chose works at all does such a notice fall back to other channels. A notice that can be switched off goes only on the channels they chose that the step names, and never falls back.
 4. Agreeing to texts records their consent, with the wording they were shown. A text goes only to a number that is confirmed (W-118). Replying STOP withdraws the consent. When the wording changes, they are not texted until they agree again.
@@ -1343,7 +1343,7 @@ An address whose owner marked a message as spam goes on the list too. It still g
 Preferences, sequences and consent to texts are built, on the server and on the portal's notifications page. That a change of the wording asks for the consent again is built (MSG-9). How a step follows the member's choice, in step 3, is ruled and not yet built (NTF-3).
 
 **Goes wrong:** the text service refuses a text because the number opted out there (it is taken as a reply of STOP: the consent is withdrawn, and the notice goes by its next channel); the member replies with anything but STOP or HELP (the reply is not kept, and nobody reads it; both of these are proposed and not yet built).
-**Needs:** NTF-3, NTF-4, NTF-6, NTF-7, MSG-9, SEC-14, SEC-32.
+**Needs:** NTF-3, NTF-4, NTF-6, NTF-7, MSG-9, POR-9, SEC-14, SEC-32.
 
 ### W-118 Confirming a phone number by a texted code
 **Who:** a member. **Starts when:** they want texts, and nothing has yet confirmed that the phone number on their record is theirs.

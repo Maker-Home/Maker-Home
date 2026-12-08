@@ -7,6 +7,7 @@ namespace App\Services\Agreements;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Services\Notifications\NoticeValues;
 use App\Support\Notifications\NotificationEntry;
@@ -73,6 +74,7 @@ final class AgreementNotices
                 hook: HookName::AgreementSignAgainDue,
                 receivers: SignerOfSignAgainDue::class,
                 audience: Audience::Person,
+                group: NotificationGroup::BillingAndAccount,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: false,
                 everywhere: false,
@@ -85,6 +87,7 @@ final class AgreementNotices
                 hook: HookName::AgreementSignAgainDue,
                 receivers: GuardiansOfSignAgainDue::class,
                 audience: Audience::Person,
+                group: NotificationGroup::BillingAndAccount,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: false,
                 everywhere: false,
@@ -97,6 +100,7 @@ final class AgreementNotices
                 hook: HookName::AgreementSignAgainDue,
                 receivers: PersonUnder18OfSignAgainDue::class,
                 audience: Audience::Person,
+                group: NotificationGroup::BillingAndAccount,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: false,
                 everywhere: false,
@@ -109,6 +113,7 @@ final class AgreementNotices
                 hook: HookName::AgreementSignatureExpiring,
                 receivers: SignerOfSignatureExpiring::class,
                 audience: Audience::Person,
+                group: NotificationGroup::BillingAndAccount,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: false,
                 everywhere: false,
@@ -121,6 +126,7 @@ final class AgreementNotices
                 hook: HookName::AgreementSignatureExpiring,
                 receivers: PersonUnder18OfSignatureExpiring::class,
                 audience: Audience::Person,
+                group: NotificationGroup::BillingAndAccount,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: false,
                 everywhere: false,
@@ -133,6 +139,7 @@ final class AgreementNotices
                 hook: HookName::AgreementSignatureExpiring,
                 receivers: GuardiansOfSignatureExpiring::class,
                 audience: Audience::Person,
+                group: NotificationGroup::BillingAndAccount,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: false,
                 everywhere: false,

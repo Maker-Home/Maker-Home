@@ -8,6 +8,7 @@ use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\Events\Event;
 use App\Models\People\Person;
@@ -85,6 +86,7 @@ final readonly class EventPurchaseNotices
             hook: null,
             receivers: null,
             audience: Audience::Person,
+            group: NotificationGroup::ClassesAndEvents,
             channels: [Channel::Email],
             canBeTurnedOff: false,
             everywhere: false,

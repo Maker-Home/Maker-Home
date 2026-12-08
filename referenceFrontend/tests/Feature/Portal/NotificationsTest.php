@@ -6,12 +6,16 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Notifications\ShowNotifications;
 use App\Http\Middleware\AnswerModal;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * How a member is told (docs/design.md NTF-3, MSG-9, D94), with the client faked: the Notifications page
- * with each type of notice in words and the two calls it makes; the form that chooses a notice's
+ * How a member is told (docs/design.md NTF-3, POR-9, MSG-9, D94), with the client faked: the Notifications page
+ * with the notices in the groups the server names, each in words, and the two calls it makes; a group's switch
+ * and boxes, which write many choices in one batch, keep a channel a notice that must reach the person needs,
+ * and are half ticked where the choices disagree; the form that chooses a notice's
  * channels, which keeps the last channel of a notice that must reach the person and offers text only
  * with a consent; the change and its refusal in the server's words; and the consent to texts given,
  * refused and withdrawn; and each press acting in place.
@@ -39,11 +43,13 @@ final class NotificationsTest extends PortalTestCase
      * @param  list<string>  $channels  The channels it may go on.
      * @param  list<string>  $chosen  The channels chosen; none for off.
      * @param  bool  $canBeTurnedOff  Whether it may be switched off.
+     * @param  string  $group  The group it is listed under.
+     * @param  bool  $everywhere  Whether it goes by every way whatever is chosen.
      * @return array<string, mixed>
      */
-    private static function preference(string $key, array $channels, array $chosen, bool $canBeTurnedOff = true): array
+    private static function preference(string $key, array $channels, array $chosen, bool $canBeTurnedOff = true, string $group = 'classesAndEvents', bool $everywhere = false): array
     {
-        return ['etag' => '"r0d4c976dcb29bb75c7e26cab0251947a"', 'notificationKey' => $key, 'channels' => $channels, 'canBeTurnedOff' => $canBeTurnedOff, 'everywhere' => false,
+        return ['etag' => '"l0d4c976dcb29bb75c7e26cab0251947a"', 'notificationKey' => $key, 'group' => $group, 'channels' => $channels, 'canBeTurnedOff' => $canBeTurnedOff, 'everywhere' => $everywhere,
             'chosen' => true, 'wanted' => $chosen !== [], 'chosenChannels' => $chosen];
     }
 
@@ -67,7 +73,7 @@ final class NotificationsTest extends PortalTestCase
     private function scriptNotices(): void
     {
         $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([
-            self::preference('security.passwordChanged', ['email', 'text'], ['email'], false),
+            self::preference('security.passwordChanged', ['email', 'text'], ['email'], false, 'security'),
             self::preference('events.weeklySummary', ['email', 'chatDirectMessage'], []),
         ]));
     }
@@ -82,9 +88,10 @@ final class NotificationsTest extends PortalTestCase
 
         self::assertPortalPage($page);
         self::assertAccountMenuOffers($page, 'Notifications');
-        $page->assertSeeText('Security: password changed')->assertSeeText('Events: weekly summary')->assertSeeText('Email')->assertSeeText('Off')
+        $page->assertSeeText('Password changed')->assertSeeText('Weekly summary')->assertSeeText('Email')->assertSeeText('Off')
             ->assertSeeText('always reaches you one way')->assertSeeText('You have not agreed to texts.')
             ->assertDontSeeText('security.passwordChanged')->assertDontSeeText('chatDirectMessage');
+        $this->assertSame(['Classes and events', 'Security'], self::groupTitles($page), 'One card for each group the person has, in the page\'s order, and none for roles they do not hold.');
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="notice"'));
         $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/notificationPreferences'));
         $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/textConsent'));
@@ -166,7 +173,7 @@ final class NotificationsTest extends PortalTestCase
         $this->api->answer('PUT', $this->person().'/notificationPreferences/events.weeklySummary', 200, self::preference('events.weeklySummary', ['email', 'chatDirectMessage'], ['email']));
         $this->scriptNotices();
         $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
-        $this->assertMatchesRegularExpression('#/events\.weeklySummary/edit" data-mh-modal(="")? data-mh-target="'.ShowNotifications::CHOICES.'">Edit#', (string) $this->get('/portal/notifications')->getContent());
+        $this->assertMatchesRegularExpression('#/events\.weeklySummary/edit" data-mh-modal(="")? data-mh-target="'.ShowNotifications::GROUPS.'">Edit#', (string) $this->get('/portal/notifications')->getContent());
 
         $this->call('PUT', '/portal/notifications/events.weeklySummary', ['channels' => ['email'], 'etag' => self::CHOICE_TAG], [], [], InPlace::fromModal(url('/portal/notifications')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/notifications'));
@@ -174,9 +181,9 @@ final class NotificationsTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([self::preference('events.weeklySummary', ['email', 'chatDirectMessage'], ['email'])]));
         $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
-        $html = (string) $this->get('/portal/notifications', InPlace::read(ShowNotifications::CHOICES))->assertOk()->getContent();
+        $html = (string) $this->get('/portal/notifications', InPlace::read(ShowNotifications::GROUPS))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="noticeChannels"[^>]*>Email</td>#', InPlace::part($html, ShowNotifications::CHOICES));
+        $this->assertMatchesRegularExpression('#data-testid="noticeChannels"[^>]*>Email</td>#', InPlace::part($html, ShowNotifications::GROUPS));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Notification saved</div>', $html);
     }
 
@@ -227,7 +234,7 @@ final class NotificationsTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptNotices();
         $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
-        $this->assertStringContainsString('data-mh-modal data-mh-target="'.ShowNotifications::TEXTS.'" data-testid="agreeToTexts"', (string) $this->get('/portal/notifications')->getContent());
+        $this->assertStringContainsString('data-mh-modal data-mh-target="'.ShowNotifications::TEXTS_AND_GROUPS.'" data-testid="agreeToTexts"', (string) $this->get('/portal/notifications')->getContent());
         $this->api->answer('PUT', $this->person().'/textConsent', 200, self::consent(true));
 
         $this->call('PUT', '/portal/notifications/texts', ['phone' => '+15555550100', 'wordingVersion' => '3', 'etag' => self::CONSENT_TAG], [], [], InPlace::fromModal(url('/portal/notifications')))
@@ -288,5 +295,102 @@ final class NotificationsTest extends PortalTestCase
 
         $this->assertStringContainsString('data-testid="textConsentNone"', InPlace::part($html, ShowNotifications::TEXTS));
         $this->assertStringNotContainsString('data-testid="done"', $html);
+    }
+
+    public function test_a_chat_direct_message_is_named_by_the_chat_service_that_carries_it(): void
+    {
+        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"ra62450c182c016df3a72a27061e51dc8"', ...A::organization('UTC'), 'chatTransportName' => 'Slack']);
+        $this->signInAsMember();
+        $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([
+            self::preference('events.registered', ['email', 'chatDirectMessage'], ['chatDirectMessage', 'email'], false),
+        ]));
+        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+
+        $page = $this->get('/portal/notifications');
+
+        $page->assertOk()->assertSeeText('Slack direct message, then email')->assertDontSeeText('Chat direct message');
+        $this->assertStringContainsString('Slack direct message</span>', (string) $page->getContent(), 'The group\'s box names the service too.');
+    }
+
+    public function test_a_groups_switch_and_boxes_stand_as_its_choices_do(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([
+            self::preference('course.teacherNeeded', ['email', 'chatDirectMessage'], ['email']),
+            self::preference('event.teacherNeeded', ['email', 'chatDirectMessage'], []),
+            self::preference('events.registered', ['email', 'chatDirectMessage'], ['email'], false),
+            self::preference('events.purchaseConfirmed', ['email'], ['email'], false),
+            self::preference('billing.cardExpired', ['email', 'chatDirectMessage'], ['email', 'chatDirectMessage'], false, 'billingAndAccount', true),
+            self::preference('payment.received', ['email', 'chatDirectMessage'], ['chatDirectMessage'], false, 'billingAndAccount'),
+        ]));
+        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+
+        $html = (string) $this->get('/portal/notifications')->assertOk()->getContent();
+
+        $classes = substr($html, 0, (int) strpos($html, 'id="noticeGroupBillingAndAccountTitle"'));
+        $this->assertMatchesRegularExpression('#id="noticeGroupClassesAndEvents-optional" name="optional" value="on"[^>]*data-mh-send-on-change[^>]*data-mh-mixed#', $classes, 'One of two that may be turned off is on, so the switch is half ticked.');
+        $this->assertStringContainsString('2 of 4 can be turned off.', $classes);
+        $this->assertMatchesRegularExpression('#id="noticeGroupClassesAndEvents-channel-email"[^>]*checked[^>]*disabled#', $classes, 'Clearing email would leave a notice that must reach the person with none.');
+        $this->assertStringContainsString('<input type="hidden" name="channels[]" value="email">', $classes, 'The locked box is still sent.');
+        $this->assertStringContainsString('1 of these go by email alone, whatever you tick.', $classes);
+        $billing = substr($html, (int) strpos($html, 'id="noticeGroupBillingAndAccountTitle"'));
+        $this->assertStringContainsString('data-testid="noticeGroupAlwaysOn">Always on</span>', $billing);
+        $this->assertMatchesRegularExpression('#id="noticeGroupBillingAndAccount-channel-email"[^>]*data-mh-mixed#', $billing, 'One goes by email and one does not.');
+        $this->assertStringContainsString('1 of these go by every way you have', $billing);
+        $this->assertStringContainsString('Always on, every way', $billing);
+    }
+
+    public function test_a_press_on_a_group_writes_every_choice_it_changes_in_one_batch_and_redraws_the_group(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([
+            self::preference('course.teacherNeeded', ['email', 'chatDirectMessage'], ['email']),
+            self::preference('event.teacherNeeded', ['email', 'chatDirectMessage'], ['chatDirectMessage', 'email']),
+            self::preference('events.registered', ['email', 'chatDirectMessage'], ['email'], false),
+            self::preference('events.purchaseConfirmed', ['email'], ['email'], false),
+            self::preference('billing.cardExpired', ['email', 'chatDirectMessage'], ['email'], false, 'billingAndAccount'),
+        ]));
+        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->answer('POST', $this->person().'/notificationPreferences/batchChange', 200, ['notificationPreferences' => []]);
+
+        $this->call('PUT', '/portal/notifications/groups/classesAndEvents', ['drawnOptional' => 'on', 'channels' => ['email', 'chatDirectMessage'], 'drawnChannels' => ['email' => 'on', 'chatDirectMessage' => 'mixed']], [], [], InPlace::pressed(ShowNotifications::GROUPS, url('/portal/notifications')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/notifications'));
+
+        $sent = $this->api->callsTo('POST', $this->person().'/notificationPreferences/batchChange');
+        $this->assertCount(1, $sent, 'One batch for the whole press.');
+        $this->assertSame(['changes' => [
+            ['notificationKey' => 'course.teacherNeeded', 'etag' => self::CHOICE_TAG, 'channels' => []],
+            ['notificationKey' => 'event.teacherNeeded', 'etag' => self::CHOICE_TAG, 'channels' => []],
+            ['notificationKey' => 'events.registered', 'etag' => self::CHOICE_TAG, 'channels' => ['email', 'chatDirectMessage']],
+        ]], $sent[0]['body'], 'The switch turned off both that may be; the newly ticked box adds chat to the one that must reach the person; the notice that goes by email alone and the other group are not touched.');
+    }
+
+    public function test_a_refused_batch_is_drawn_in_the_groups_card_in_the_servers_words(): void
+    {
+        $this->signInAsMember();
+        $this->scriptNotices();
+        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->answer('POST', $this->person().'/notificationPreferences/batchChange', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+
+        $this->from('/portal/notifications')->put('/portal/notifications/groups/classesAndEvents', ['drawnOptional' => 'off', 'optional' => 'on', 'drawnChannels' => ['email' => 'off', 'chatDirectMessage' => 'off']])
+            ->assertRedirect('/portal/notifications');
+
+        $this->scriptNotices();
+        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $html = (string) $this->get('/portal/notifications')->getContent();
+        $this->assertStringContainsString('Someone changed this since you opened it.', InPlace::part($html, ShowNotifications::GROUPS));
+    }
+
+    /**
+     * The titles of the groups' cards, in the page's order.
+     *
+     * @param  TestResponse<Response>  $page  The page.
+     * @return list<string>
+     */
+    private static function groupTitles(TestResponse $page): array
+    {
+        preg_match_all('#<h2 class="card-title" id="noticeGroup[A-Za-z]+Title">([^<]+)</h2>#', (string) $page->getContent(), $titles);
+
+        return $titles[1];
     }
 }

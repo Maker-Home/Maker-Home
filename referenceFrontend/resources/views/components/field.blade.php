@@ -15,6 +15,9 @@
     datetime-local, time, tel, url, search, password), a textarea of `rows` lines, a select of
     `options` (each value sent by what it says, a list of them under a group's words, or the slot's own
     options where there is none), a checkbox or a switch, sent with `value` where `checked`, or a file;
+    `mixed` draws a checkbox or a switch half ticked, for one that stands for several things that disagree,
+    which public/assets/parts.js sets as the page loads (data-mh-mixed); it is drawn clear without script,
+    so its hint says it is mixed, and a press ticks it;
     `picture`, a case of App\Enums\PictureField, makes a file field a picture field, whose size the
     script makes smaller before it is sent (public/assets/camera.js).
 
@@ -36,7 +39,7 @@
 
         <x-field :form="SavePlace::FORM" :faults="$faults" field="name" label="Name" required autocomplete="off" :value="$place?->name" />
 --}}
-@props(['form' => null, 'field', 'name' => null, 'label', 'type' => \App\Enums\FieldType::Text, 'value' => null, 'options' => null, 'hint' => null, 'required' => false, 'disabled' => false, 'noPermission' => false, 'apiField' => null, 'testid' => null, 'faults' => null, 'error' => null, 'id' => null, 'checked' => false, 'rows' => 3, 'picture' => null, 'hideLabel' => false, 'width' => \App\Enums\FieldWidth::Full])
+@props(['form' => null, 'field', 'name' => null, 'label', 'type' => \App\Enums\FieldType::Text, 'value' => null, 'options' => null, 'hint' => null, 'required' => false, 'disabled' => false, 'noPermission' => false, 'apiField' => null, 'testid' => null, 'faults' => null, 'error' => null, 'id' => null, 'checked' => false, 'rows' => 3, 'picture' => null, 'hideLabel' => false, 'width' => \App\Enums\FieldWidth::Full, 'mixed' => false])
 @php
     $widthClass = ($width instanceof \App\Enums\FieldWidth ? $width : \App\Enums\FieldWidth::from($width))->className();
     $fieldType = $type instanceof \App\Enums\FieldType ? $type : \App\Enums\FieldType::from($type);
@@ -58,7 +61,7 @@
     $given = array_values(array_filter(explode(' ', (string) $attributes->get('class', '')), static fn (string $class): bool => $class !== '' && $class !== 'is-invalid'));
     $look = static fn (string $own): string => \Illuminate\Support\Arr::toCssClasses([$own, ...$given, 'is-invalid' => $fault !== null || str_contains(' '.$attributes->get('class', '').' ', ' is-invalid ')]);
     $rest = $attributes->except(['class', 'aria-describedby']);
-    $states = ($testid !== null ? ' data-testid="'.e($testid).'"' : '').($required ? ' required' : '').($off ? ' disabled' : '')
+    $states = ($testid !== null ? ' data-testid="'.e($testid).'"' : '').($required ? ' required' : '').($off ? ' disabled' : '').($mixed && $fieldType->ticked() ? ' data-mh-mixed' : '')
         .($fault !== null ? ' aria-invalid="true"' : '').($describedBy !== '' ? ' aria-describedby="'.e($describedBy).'"' : '');
     $grouped = isset($prefix) || isset($suffix);
 @endphp

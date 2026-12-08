@@ -8,6 +8,7 @@ use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\TextNotice;
 use App\Enums\Notifications\Timing;
 use App\Enums\Recovery\RecoveryCause;
@@ -241,6 +242,7 @@ final readonly class RecoveryNotices
             hook: null,
             receivers: null,
             audience: $audience,
+            group: NotificationGroup::BillingAndAccount,
             channels: $channels,
             canBeTurnedOff: false,
             everywhere: $everywhere,

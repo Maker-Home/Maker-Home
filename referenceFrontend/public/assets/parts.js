@@ -153,9 +153,22 @@
 // parts, and as an ordinary form where this browser cannot. The form is the field's own, named by the
 // field's form attribute where it stands outside it. Its focus is put back on the field as drawn again,
 // found by its id. With script off the form's own button sends it.
+//
+// A box marked data-mh-mixed is drawn half ticked, since the things it stands for disagree: a browser draws
+// that state only when a script sets it, so it is set as the page loads and as parts are drawn again (the
+// event mh:parts). A press ticks the box, as a press on any box does. With script off it is drawn clear, and
+// the words beside it say it is mixed.
 'use strict';
 
 (() => {
+    const drawMixed = () => {
+        document.querySelectorAll('input[type="checkbox"][data-mh-mixed]').forEach((box) => {
+            box.indeterminate = true;
+        });
+    };
+    drawMixed();
+    document.addEventListener('mh:parts', drawMixed);
+
     document.addEventListener('change', (event) => {
         const field = event.target;
         const form = (field instanceof HTMLSelectElement || field instanceof HTMLInputElement) && field.hasAttribute('data-mh-send-on-change') ? field.form : null;

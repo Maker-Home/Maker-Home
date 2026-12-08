@@ -6,6 +6,7 @@ namespace App\Services\Imports;
 
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Services\Agreements\PersonUnder18OfSignAgainDue;
 use App\Services\Notifications\NoticeValues;
@@ -98,6 +99,7 @@ final class ImportedMembersNotices
             hook: null,
             receivers: null,
             audience: Audience::Person,
+            group: NotificationGroup::BillingAndAccount,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

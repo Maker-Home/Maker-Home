@@ -9,6 +9,7 @@ use App\Contracts\People\Households;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\Memberships\FreeMonthGrant;
 use App\Models\Memberships\Membership;
@@ -65,6 +66,7 @@ final readonly class FreeMonthNotices
             hook: null,
             receivers: null,
             audience: Audience::Person,
+            group: NotificationGroup::BillingAndAccount,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

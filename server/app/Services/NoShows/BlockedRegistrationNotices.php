@@ -9,6 +9,7 @@ use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\AddressOnFile;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\People\Person;
 use App\Services\Events\EventDays;
@@ -65,6 +66,7 @@ final readonly class BlockedRegistrationNotices
             hook: null,
             receivers: null,
             audience: Audience::Person,
+            group: NotificationGroup::ClassesAndEvents,
             channels: [Channel::Email],
             canBeTurnedOff: false,
             everywhere: false,

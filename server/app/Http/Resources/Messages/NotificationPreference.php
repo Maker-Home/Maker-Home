@@ -7,6 +7,7 @@ namespace App\Http\Resources\Messages;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Models\Notifications\NotificationPreference as NotificationPreferenceRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
@@ -15,16 +16,17 @@ use App\Support\PublicId;
 
 /**
  * What a person chose for one notification, as the API gives it (docs/design.md NTF-3, NTF-9, POR-9): the
- * channels the notification may go on, whether the person may switch it off, whether it goes on every
- * channel whatever was chosen, and the person's choice: whether they want it, and the channels in the
- * order they want them tried. Where they made no choice, the choice read is the notification's own: wanted,
- * on its own channels in its own order.
+ * group a person finds it under, the channels the notification may go on, whether the person may switch
+ * it off, whether it goes on every channel whatever was chosen, and the person's choice: whether they want
+ * it, and the channels in the order they want them tried. Where they made no choice, the choice read is the
+ * notification's own: wanted, on its own channels in its own order.
  */
 final readonly class NotificationPreference implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $personId  Whose choice it is; not a field.
      * @param  string  $notificationKey  The notification's key in the catalogue.
+     * @param  NotificationGroup  $group  The group a person finds it under where they choose how they are told, as the notification's part declares it; the group of a role's notices for a notice to a role.
      * @param  list<Channel>  $channels  The channels the notification may go on, in its own order.
      * @param  bool  $canBeTurnedOff  Whether the person may switch it off entirely; where not, at least one channel stays on (NTF-3).
      * @param  bool  $everywhere  Whether it goes on every channel the person has, whatever they chose (NTF-9).
@@ -35,6 +37,7 @@ final readonly class NotificationPreference implements PersonRecordAnswer
     public function __construct(
         private PublicId $personId,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public string $notificationKey,
+        #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public NotificationGroup $group,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public array $channels,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public bool $canBeTurnedOff,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public bool $everywhere,
@@ -49,12 +52,16 @@ final readonly class NotificationPreference implements PersonRecordAnswer
      * @param  PublicId  $personId  Whose choice it is.
      * @param  NotificationEntry  $entry  The notification.
      * @param  ?NotificationPreferenceRecord  $choice  Their choice; null where they made none.
+     *
+     * @throws \LogicException For a notification to a shared place, which nobody chooses for.
      */
     public static function of(PublicId $personId, NotificationEntry $entry, ?NotificationPreferenceRecord $choice): self
     {
         $chosenChannels = $choice === null ? $entry->channels : array_values(array_filter($choice->chosenChannels(), $entry->uses(...)));
 
-        return new self($personId, $entry->key, $entry->channels, $entry->canBeTurnedOff, $entry->everywhere, $choice !== null, $choice === null || $choice->isWanted(), $chosenChannels);
+        $group = $entry->group ?? throw new \LogicException("The notification {$entry->key} is posted to a shared place, and nobody chooses for it.");
+
+        return new self($personId, $entry->key, $group, $entry->channels, $entry->canBeTurnedOff, $entry->everywhere, $choice !== null, $choice === null || $choice->isWanted(), $chosenChannels);
     }
 
     /**

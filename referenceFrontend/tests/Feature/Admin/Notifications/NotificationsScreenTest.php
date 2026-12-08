@@ -83,6 +83,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
             'key' => self::KEY,
             'hook' => 'membership.lapsed',
             'audience' => 'person',
+            'group' => 'billingAndAccount',
             'roleIds' => [],
             'channels' => ['email', 'chatDirectMessage'],
             'canBeTurnedOff' => false,

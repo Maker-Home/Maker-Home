@@ -8,6 +8,7 @@ use App\Contracts\Notifications\NotificationReceivers;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Services\Notifications\NoticeValues;
 use App\Support\Notifications\NotificationEntry;
@@ -117,6 +118,7 @@ final class CertificationNotices
             hook: $hook,
             receivers: $receivers,
             audience: Audience::Person,
+            group: NotificationGroup::ClassesAndEvents,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

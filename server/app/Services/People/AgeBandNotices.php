@@ -10,6 +10,7 @@ use App\Contracts\People\PersonAges;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Enums\WorkingTable;
 use App\Jobs\People\SendAgeBandNotice;
@@ -94,6 +95,7 @@ final readonly class AgeBandNotices
             hook: null,
             receivers: null,
             audience: Audience::Person,
+            group: NotificationGroup::BillingAndAccount,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

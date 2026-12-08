@@ -7,6 +7,7 @@ namespace Tests\Unit\Notifications;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Enums\Notifications\WordingVersion;
 use App\Services\Notifications\Receivers\PersonOfHook;
@@ -25,7 +26,7 @@ use Tests\Support\FixedRandomSource;
 /**
  * The catalogue's entries (docs/design.md NTF-1, NTF-3, NTF-9, R42, D201): an entry that contradicts
  * itself is refused when its part declares it, a version of its wording is declared exactly where one of
- * its channels carries it, the record keeps the plain parameters alone, the catalogue holds each key
+ * its channels carries it, a notice to people declares its group, the record keeps the plain parameters alone, the catalogue holds each key
  * once, and the security notices of this phase cannot be switched off.
  */
 final class NotificationEntryTest extends TestCase
@@ -59,6 +60,8 @@ final class NotificationEntryTest extends TestCase
             'a subject naming a secret' => [static fn (): NotificationEntry => self::entry(samples: ['name' => 'N', 'code' => 'C'], secretParameters: ['code'], defaults: [Wording::long('Your {code}', 'x'), Wording::short('x')])],
             'a timing nothing carries out' => [static fn (): NotificationEntry => self::entry(timing: Timing::DecentHour)],
             'a value always carried with no made-up value' => [static fn (): NotificationEntry => self::entry(alwaysCarried: ['pass'])],
+            'a notice to the person with no group' => [static fn (): NotificationEntry => self::entry(group: null)],
+            'a notice to the payer in the group of a role\'s notices' => [static fn (): NotificationEntry => self::entry(audience: Audience::Payer, group: NotificationGroup::Roles)],
         ];
     }
 
@@ -193,12 +196,14 @@ final class NotificationEntryTest extends TestCase
         array $onlyWhen = [],
         Timing $timing = Timing::AtOnce,
         array $alwaysCarried = [],
+        ?NotificationGroup $group = NotificationGroup::BillingAndAccount,
     ): NotificationEntry {
         return new NotificationEntry(
             key: $key,
             hook: $hook,
             receivers: $receivers,
             audience: $audience,
+            group: $group,
             channels: $channels,
             canBeTurnedOff: true,
             everywhere: false,

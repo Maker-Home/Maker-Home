@@ -6,7 +6,8 @@
     channel chosen ($locked), that box is ticked and cannot be cleared, a hidden field still sends it, and
     a line says to tick another first. Text is offered only where the person may be texted
     ($textable), unless it is chosen already, so it can be cleared. A refusal comes back here in the
-    API's words. The form carries $etag, the version tag of the choice it was drawn with, as the list of
+    API's words. A chat direct message is named by the chat service that carries it ($chat, null while none
+    is on). The form carries $etag, the version tag of the choice it was drawn with, as the list of
     the person's choices gave it (App\Support\Admin\RecordTags).
 --}}
 @use('App\Http\Controllers\Portal\Notifications\ChangeNotification')
@@ -36,7 +37,7 @@
                            @if (! $isLocked && in_array($value, $ticked, true)) checked @endif
                            @if (! $offered) disabled @endif
                            @if ($isLocked || ! $offered) aria-describedby="{{ $boxId }}-hint" @endif>
-                    <label class="form-check-label" for="{{ $boxId }}">{{ NoticeWords::channel($channel) }}</label>
+                    <label class="form-check-label" for="{{ $boxId }}">{{ NoticeWords::channel($channel, $chat) }}</label>
                     @if ($isLocked)
                         <input type="hidden" name="{{ ChangeNotification::CHANNELS_FIELD }}[]" value="{{ $value }}">
                         <div class="form-hint" id="{{ $boxId }}-hint" data-testid="noticeLocked">This notification is about your own business, so it always reaches you one way. Tick another way first to stop this one.</div>

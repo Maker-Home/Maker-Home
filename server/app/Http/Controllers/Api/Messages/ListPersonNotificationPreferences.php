@@ -15,10 +15,12 @@ use App\Support\Refusal;
 
 /**
  * List what a person chose for each type of notification (docs/design.md NTF-3, NTF-9, POR-9): for every
- * notification that tells people one by one, in key order, the channels it may go on, whether it can be
- * switched off, whether it goes everywhere whatever was chosen, and the person's choice, or the
- * notification's own where they made none. A person reads their own; who else may is the permission
- * function's.
+ * notification that tells people one by one, in key order, the group a person finds it under, the channels
+ * it may go on, whether it can be switched off, whether it goes everywhere whatever was chosen, and the
+ * person's choice, or the notification's own where they made none. A notice to a role is listed only while
+ * the person holds one of the roles it tells, or is a system admin, whom every such notice can reach. A
+ * person reads their own; who else may is the permission function's. The member's Notifications page reads
+ * it whole and draws it in its groups.
  */
 final readonly class ListPersonNotificationPreferences
 {
@@ -40,7 +42,7 @@ final readonly class ListPersonNotificationPreferences
      */
     public function __invoke(PagedListRequest $request, Person $personId): NotificationPreferenceList|Refusal
     {
-        $page = $this->listing->page($request->page());
+        $page = $this->listing->page($personId, $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

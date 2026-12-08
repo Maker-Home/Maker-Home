@@ -7,6 +7,7 @@ namespace App\Services\PaymentReports;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Services\Notifications\NoticeValues;
 use App\Support\Notifications\NotificationEntry;
@@ -46,6 +47,7 @@ final readonly class DisputeNotices
                 hook: HookName::PaymentDisputed,
                 receivers: PayerOfDisputeHook::class,
                 audience: Audience::Payer,
+                group: NotificationGroup::BillingAndAccount,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: false,
                 everywhere: true,

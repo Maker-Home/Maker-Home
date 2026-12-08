@@ -9,6 +9,7 @@ use App\Contracts\People\Households;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\Memberships\Membership;
 use App\Models\People\Household;
@@ -69,6 +70,7 @@ final readonly class FirstTermNotices implements NotificationReceivers
                 hook: HookName::MembershipFirstTermStarted,
                 receivers: self::class,
                 audience: Audience::Person,
+                group: NotificationGroup::BillingAndAccount,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: false,
                 everywhere: false,

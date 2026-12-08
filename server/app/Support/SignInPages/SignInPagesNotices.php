@@ -6,6 +6,7 @@ namespace App\Support\SignInPages;
 
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
@@ -108,6 +109,7 @@ final readonly class SignInPagesNotices
             hook: null,
             receivers: null,
             audience: Audience::Person,
+            group: NotificationGroup::Security,
             channels: [Channel::Email],
             canBeTurnedOff: false,
             everywhere: false,

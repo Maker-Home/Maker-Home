@@ -9,6 +9,7 @@ use App\Contracts\Notifications\Notifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
@@ -299,6 +300,7 @@ final readonly class LedgerNotices
             hook: null,
             receivers: null,
             audience: Audience::Payer,
+            group: NotificationGroup::BillingAndAccount,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

@@ -71,6 +71,24 @@ final readonly class MessageTransports
     }
 
     /**
+     * The name the first transport that is on and carries a channel gives itself in its manifest, in name order:
+     * a screen names a channel by the plugin that does the work, and the core names none. Null
+     * where none is on that carries it.
+     *
+     * @param  Channel  $channel  The channel.
+     */
+    public function nameFor(Channel $channel): ?string
+    {
+        foreach ($this->registry->ofCapability(Capability::MessageTransportInterface) as $plugin) {
+            if (self::carries($plugin, $channel)) {
+                return $plugin->name();
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * A transport that is on and carries a channel, by the row key of its record.
      *
      * @param  int  $recordId  The row key.

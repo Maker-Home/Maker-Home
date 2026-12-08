@@ -12,6 +12,7 @@ use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Http\Resources\Documents\DocumentSummary;
@@ -632,6 +633,7 @@ final readonly class RegistrationNotices
             hook: null,
             receivers: null,
             audience: Audience::Person,
+            group: NotificationGroup::ClassesAndEvents,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

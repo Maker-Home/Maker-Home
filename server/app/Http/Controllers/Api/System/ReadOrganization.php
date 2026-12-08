@@ -8,6 +8,7 @@ use App\Contracts\People\PersonAges;
 use App\Contracts\SettingsReader;
 use App\Enums\CheckoutGuard\CheckoutGuardState;
 use App\Enums\Notifications\AdminMessageSentAs;
+use App\Enums\Notifications\Channel;
 use App\Enums\System\OrganizationDetail;
 use App\Http\Resources\System\Organization;
 use App\Http\Resources\System\OrganizationLogo;
@@ -15,6 +16,7 @@ use App\Services\CheckoutGuard\CheckoutChallenges;
 use App\Services\CheckoutGuard\CheckoutConditions;
 use App\Services\EventGround\WaitlistModes;
 use App\Services\Hardware\AccessCardReaders;
+use App\Services\Notifications\MessageTransports;
 use App\Services\People\PersonGravatars;
 use App\Services\Settings\SettingsStore;
 use App\Services\System\OrganizationLogos;
@@ -48,7 +50,9 @@ use Illuminate\Http\Request;
  * Gravatars are looked up, so a page offers the switch of one only then (MEM-13); and whether the Feedback button is drawn, so a page
  * leaves it out while it is not (ADM-19); and the organization's general sender of an admin's
  * message to a person, with which sender the form starts on, which the form offers as its choices (ADM-2); and the limit
- * on the first term's start, which a join page says under a plan whose first term starts after a course (MEM-24). All of it but the feed's address and the card readers is settings, and none of it is in the code.
+ * on the first term's start, which a join page says under a plan whose first term starts after a course (MEM-24); and the
+ * name the chat service a direct message goes by gives itself, by which a page names that channel (NTF-2). All of it but
+ * the feed's address, the card readers and the chat service's name is settings, and none of it is in the code.
  */
 final readonly class ReadOrganization
 {
@@ -62,6 +66,7 @@ final readonly class ReadOrganization
      * @param  CheckoutChallenges  $challenges  Whether a challenge plugin is in use.
      * @param  CheckoutConditions  $conditions  Whether public checkout asks a challenge now.
      * @param  OrganizationLogos  $logos  The organization's logo.
+     * @param  MessageTransports  $transports  The name of the chat service a direct message goes by.
      */
     public function __construct(
         private SettingsReader $settings,
@@ -73,6 +78,7 @@ final readonly class ReadOrganization
         private CheckoutChallenges $challenges,
         private CheckoutConditions $conditions,
         private OrganizationLogos $logos,
+        private MessageTransports $transports,
     ) {}
 
     /**
@@ -114,6 +120,7 @@ final readonly class ReadOrganization
             AdminMessageSentAs::tryFrom($this->settings->text(AdminMessageSettings::SENT_AS)) ?? AdminMessageSentAs::Organization,
             $this->settings->integer(MembershipSettings::FIRST_TERM_STARTS_WITHIN_DAYS),
             $logo === null ? null : OrganizationLogo::of(...$logo),
+            $this->transports->nameFor(Channel::ChatDirectMessage),
         );
     }
 }

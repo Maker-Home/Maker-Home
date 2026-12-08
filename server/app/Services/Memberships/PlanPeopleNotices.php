@@ -8,6 +8,7 @@ use App\Contracts\Notifications\Notifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipInvitation;
@@ -185,6 +186,7 @@ final readonly class PlanPeopleNotices
             hook: null,
             receivers: null,
             audience: Audience::Person,
+            group: NotificationGroup::BillingAndAccount,
             channels: $channels,
             canBeTurnedOff: false,
             everywhere: false,

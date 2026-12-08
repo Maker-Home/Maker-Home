@@ -8,6 +8,7 @@ use App\Contracts\Notifications\Notifier;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Jobs\Hooks\RunHookListener;
 use App\Listeners\Notifications\SendHookNotifications;
@@ -92,6 +93,7 @@ final class MessageRecordTest extends NotificationsTestCase
             hook: HookName::PersonUpdated,
             receivers: SecretReceivers::class,
             audience: Audience::Person,
+            group: NotificationGroup::BillingAndAccount,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

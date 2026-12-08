@@ -9,6 +9,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\ClassRequests\ClassRequestEnd;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\ClassRequests\ClassRequest;
 use App\Models\Courses\Course;
@@ -161,6 +162,7 @@ final readonly class ClassRequestNotices
             hook: null,
             receivers: null,
             audience: Audience::Person,
+            group: NotificationGroup::ClassesAndEvents,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

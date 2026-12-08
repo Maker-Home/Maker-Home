@@ -418,7 +418,7 @@ final class RouteWalkTest extends TestCase
 
         $this->assertContains('GET|HEAD api/v1/ifMatchOnRead: declares RequireIfMatch on a GET, which changes nothing', $findings);
         $this->assertContains('POST api/v1/ifMatchTwice: declares RequireIfMatch twice', $findings);
-        $this->assertContains('POST api/v1/ifMatchOutOfForm: declares RequireIfMatch as none,whenever, where it takes of and a name, or none and a reason of makesRecord, setMember, safeToRepeat, namesNoRecord', $findings);
+        $this->assertContains('POST api/v1/ifMatchOutOfForm: declares RequireIfMatch as none,whenever, where it takes of and a name, or none and a reason of makesRecord, setMember, safeToRepeat, namesNoRecord, tagsInBody', $findings);
         $this->assertContains('POST api/v1/ifMatchOwnTransactions: declares RequireIfMatch of signInState beside KeepsOwnTransactions, and the tag is compared under the record\'s lock in the layer\'s one transaction', $findings);
     }
 

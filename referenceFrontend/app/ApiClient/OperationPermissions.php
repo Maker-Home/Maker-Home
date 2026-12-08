@@ -523,6 +523,7 @@ final class OperationPermissions
         'sendNotificationTest' => ['permission' => PermissionKey::MessagesNotificationEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listPersonMessages' => ['permission' => PermissionKey::MessagesMessageView, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'listPersonNotificationPreferences' => ['permission' => PermissionKey::MessagesNotificationPreferenceView, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
+        'batchChangePersonNotificationPreferences' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'changePersonNotificationPreference' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'beginPhoneConfirmation' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own, Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => []],
         'answerPhoneConfirmation' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own, Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => [PermissionKey::SystemSignInPass, PermissionKey::SystemCallerAddressState]],

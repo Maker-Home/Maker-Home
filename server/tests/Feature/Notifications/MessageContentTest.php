@@ -8,6 +8,7 @@ use App\Contracts\Notifications\Notifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Notifications\Message;
@@ -125,6 +126,7 @@ final class MessageContentTest extends BroadcastsTestCase
             hook: null,
             receivers: null,
             audience: Audience::Person,
+            group: NotificationGroup::BillingAndAccount,
             channels: [Channel::Email],
             canBeTurnedOff: false,
             everywhere: false,

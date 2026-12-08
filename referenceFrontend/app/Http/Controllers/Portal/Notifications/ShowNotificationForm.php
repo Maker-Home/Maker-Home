@@ -10,6 +10,8 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\NotificationPreference;
 use App\ApiClient\NotificationTextConsent;
 use App\ApiClient\Refusal;
+use App\Services\Admin\OrganizationTime;
+use App\Services\Portal\NotificationChoices;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
@@ -33,13 +35,16 @@ use Illuminate\Http\Response;
  * is one of the notice's channels); the API holds both rules again. The form carries the version tag of the
  * choice as the list of the person's choices gave it ({@see RecordTags}).
  *
- * The API reads no one notice, so the form finds it in the person's list (`listPersonNotificationPreferences`),
- * a page at a time: one call for every notice there is today. A notice the list does not hold is not found.
+ * The API reads no one notice, so the form finds it in the person's list (`listPersonNotificationPreferences`,
+ * {@see NotificationChoices}): one call for every notice there is today. A notice the list does not hold is not
+ * found. A chat direct message is named by the chat service that carries it, from the organization the shell reads.
  */
 final readonly class ShowNotificationForm
 {
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  NotificationChoices  $choices  Every one of the person's choices.
+     * @param  OrganizationTime  $organization  The name of the chat service a direct message goes by.
      * @param  PortalPerson  $person  Whose choice it is.
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
@@ -48,6 +53,8 @@ final readonly class ShowNotificationForm
      */
     public function __construct(
         private ApiPool $pool,
+        private NotificationChoices $choices,
+        private OrganizationTime $organization,
         private PortalPerson $person,
         private PortalAnswers $answers,
         private Session $session,
@@ -76,6 +83,7 @@ final readonly class ShowNotificationForm
         return new Response($this->views->make('portal.notifications.edit', [
             'preference' => $preference,
             'name' => NoticeWords::name($preference->notificationKey),
+            'chat' => $this->organization->organization()?->chatTransportName,
             'textable' => $consent instanceof NotificationTextConsent && $consent->mayBeTexted,
             'locked' => self::locked($preference),
             'action' => $this->urls->route('portal.notifications.change', ['notificationKey' => $notificationKey]),
@@ -101,27 +109,23 @@ final readonly class ShowNotificationForm
     }
 
     /**
-     * The person's choice for one notice, from their list, a page at a time.
+     * The person's choice for one notice, from their list.
      *
      * @param  string  $personId  The person.
      * @param  string  $notificationKey  The notice's key.
-     * @return NotificationPreference|Refusal The list's refusal; `notFound` where no page holds it.
+     * @return NotificationPreference|Refusal The list's refusal; `notFound` where the list does not hold it.
      */
     private function find(string $personId, string $notificationKey): NotificationPreference|Refusal
     {
-        $cursor = null;
-        do {
-            $page = $this->pool->listPersonNotificationPreferences($personId, $cursor, ShowNotifications::PAGE_SIZE)->answer();
-            if ($page instanceof Refusal) {
-                return $page;
+        $choices = $this->choices->every($personId, $this->choices->ask($personId));
+        if ($choices instanceof Refusal) {
+            return $choices;
+        }
+        foreach ($choices as $preference) {
+            if ($preference->notificationKey === $notificationKey) {
+                return $preference;
             }
-            foreach ($page->items as $preference) {
-                if ($preference->notificationKey === $notificationKey) {
-                    return $preference;
-                }
-            }
-            $cursor = $page->nextCursor;
-        } while ($cursor !== null);
+        }
 
         return ChoicesRefusals::noSuchNotice();
     }

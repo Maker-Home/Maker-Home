@@ -120,31 +120,95 @@ final readonly class NotificationPreferenceBook
      */
     public function change(Person $person, NotificationEntry $entry, array $channels): NotificationPreference|Refusal
     {
+        $refusal = $this->refusalOf($person, $entry, $channels, 'channels');
+        if ($refusal !== null) {
+            return $refusal;
+        }
+
+        return $this->connections->connection()->transaction(function () use ($person, $entry, $channels): NotificationPreference {
+            $this->lock($person);
+
+            return $this->write($person, $entry, $channels);
+        });
+    }
+
+    /**
+     * Record the person's choices for several notifications at once: every one, or none where one is refused,
+     * each held to the rules of {@see change()} before anything is written, under the one lock.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<array{0: NotificationEntry, 1: list<Channel>}>  $changes  Each notification, one that tells people one by one, with the channels wanted.
+     * @param  string  $field  The input field that holds the changes, which a refusal names with the change's place.
+     * @return list<NotificationPreference>|Refusal Each choice as recorded, in the order given; the refusal of the
+     *                                              first change {@see change()} refuses, naming
+     *                                              `<field>.<place>.channels`.
+     *
+     * @throws \LogicException For a notification to a shared place, which nobody chooses for.
+     * @throws \RuntimeException When another write of the person's choices held their lock past the wait.
+     */
+    public function changeMany(Person $person, array $changes, string $field): array|Refusal
+    {
+        foreach ($changes as $at => [$entry, $channels]) {
+            $refusal = $this->refusalOf($person, $entry, $channels, "{$field}.{$at}.channels");
+            if ($refusal !== null) {
+                return $refusal;
+            }
+        }
+
+        return $this->connections->connection()->transaction(function () use ($person, $changes): array {
+            $this->lock($person);
+
+            return array_map(fn (array $change): NotificationPreference => $this->write($person, $change[0], $change[1]), $changes);
+        });
+    }
+
+    /**
+     * Why a choice may not be recorded: a channel not the notification's own or named twice, none for a notice
+     * that may not be switched off, or text by a person who may not be texted now; null where it may.
+     *
+     * @param  Person  $person  The person.
+     * @param  NotificationEntry  $entry  The notification.
+     * @param  list<Channel>  $channels  The channels wanted, in their order.
+     * @param  string  $field  The input field the channels came in, which the refusal names.
+     *
+     * @throws \LogicException For a notification to a shared place, which nobody chooses for.
+     */
+    private function refusalOf(Person $person, NotificationEntry $entry, array $channels, string $field): ?Refusal
+    {
         if (! $entry->audience->isPersonal()) {
             throw new \LogicException("The notification {$entry->key} is posted to a shared place, and nobody chooses for it.");
         }
         foreach ($channels as $at => $channel) {
             if (! $entry->uses($channel) || array_search($channel, $channels, true) !== $at) {
-                return StandardRefusals::malformed(['channels' => 'Each channel is one this notification goes on, named once: '.implode(', ', array_map(static fn (Channel $own): string => $own->value, $entry->channels)).'.']);
+                return StandardRefusals::malformed([$field => 'Each channel is one this notification goes on, named once: '.implode(', ', array_map(static fn (Channel $own): string => $own->value, $entry->channels)).'.']);
             }
         }
         if ($channels === [] && ! $entry->canBeTurnedOff) {
-            return new Refusal(RefusalCode::ChannelNeeded, 'This notification cannot be turned off. Choose at least one way to receive it.', 'The notification may not be switched off, so channels names at least one.', ['channels' => 'At least one channel stays on.']);
+            return new Refusal(RefusalCode::ChannelNeeded, 'This notification cannot be turned off. Choose at least one way to receive it.', 'The notification may not be switched off, so channels names at least one.', [$field => 'At least one channel stays on.']);
         }
         if (in_array(Channel::Text, $channels, true) && $this->consents->numberFor($person) === null) {
-            return new Refusal(RefusalCode::ConsentNeeded, 'Agree to texts at your confirmed number before you choose them.', 'The person holds no consent to texts at a confirmed number.', ['channels' => 'Texts need consent first.']);
+            return new Refusal(RefusalCode::ConsentNeeded, 'Agree to texts at your confirmed number before you choose them.', 'The person holds no consent to texts at a confirmed number.', [$field => 'Texts need consent first.']);
         }
 
-        return $this->connections->connection()->transaction(function () use ($person, $entry, $channels): NotificationPreference {
-            $this->lock($person);
-            $choice = $this->choiceOf($person, $entry) ?? new NotificationPreference(['person_id' => $person->id, 'notification_key' => $entry->key]);
-            $choice->fill(['channels' => NotificationPreference::written($channels)]);
-            if (! $choice->exists || $choice->isDirty()) {
-                $choice->save();
-            }
+        return null;
+    }
 
-            return $choice;
-        });
+    /**
+     * Write one choice, under the lock the caller took.
+     *
+     * @param  Person  $person  The person.
+     * @param  NotificationEntry  $entry  The notification.
+     * @param  list<Channel>  $channels  The channels wanted, in their order.
+     */
+    private function write(Person $person, NotificationEntry $entry, array $channels): NotificationPreference
+    {
+        $choice = $this->choiceOf($person, $entry) ?? new NotificationPreference(['person_id' => $person->id, 'notification_key' => $entry->key]);
+        $choice->fill(['channels' => NotificationPreference::written($channels)]);
+        if (! $choice->exists || $choice->isDirty()) {
+            $choice->save();
+        }
+
+        return $choice;
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Contracts\People\Guardianships;
 use App\Enums\NoShows\RegistrationBlockState;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
@@ -106,6 +107,7 @@ final readonly class RegistrationBlockNotices
             hook: null,
             receivers: null,
             audience: Audience::Person,
+            group: NotificationGroup::ClassesAndEvents,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

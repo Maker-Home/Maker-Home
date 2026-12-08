@@ -23,6 +23,7 @@ use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\TiedBy;
 use App\Enums\Notifications\Timing;
 use App\Enums\People\SignInAddressOutcome;
@@ -271,6 +272,7 @@ abstract class NotificationsTestCase extends ApiTestCase
             hook: HookName::PersonUpdated,
             receivers: PersonOfHook::class,
             audience: $audience,
+            group: NotificationGroup::BillingAndAccount,
             channels: $channels,
             canBeTurnedOff: $canBeTurnedOff,
             everywhere: false,

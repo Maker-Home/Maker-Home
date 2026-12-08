@@ -10,6 +10,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageSource;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Enums\Notifications\WordingVersion;
 
@@ -37,7 +38,9 @@ use App\Enums\Notifications\WordingVersion;
  * that two such notices are two messages and say which record each is about; the facts of its hook it
  * is sent for, where it is not sent for every hook of its name; the source its messages are of (MSG-8); and
  * whether it is a message a person wrote, which is sent each time it is written and never dropped as a
- * repeat (NTF-7).
+ * repeat (NTF-7); and, for a notice to people, the group a person finds it under where they choose how
+ * they are told (NTF-3, POR-9), which a notice to a role does not declare, since it is in the group of a
+ * role's notices whatever it says.
  *
  * The long version has a subject that is not blank and the short one has none, and no subject names a
  * secret parameter, since a subject is shown in places a body is not ({@see subjectProblem()}).
@@ -52,6 +55,9 @@ final readonly class NotificationEntry
 
     /** The most characters a key has. */
     public const int KEY_MAX_LENGTH = 80;
+
+    /** The group a person finds it under; null for a post to a shared place, which nobody chooses for. */
+    public ?NotificationGroup $group;
 
     /**
      * @param  string  $key  Its key in the catalogue.
@@ -97,14 +103,19 @@ final readonly class NotificationEntry
      * @param  bool  $sentEachTime  Whether it carries a message a person wrote, an admin's to a person or one
      *                              of a registration's thread, which is sent each time it is written, the same
      *                              words twice in a day included (NTF-7, ADM-2, EVT-46).
+     * @param  ?NotificationGroup  $group  For a notice to the person concerned or the payer, the group a
+     *                                     person finds it under (NTF-3, POR-9); a notice to a role is in the
+     *                                     group of a role's notices, and one to a shared place in none.
      *
      * @throws \InvalidArgumentException When the entry contradicts itself: a key of the wrong shape, no
      *                                   channel, a version its channels carry with no default or a
      *                                   default of a version none of them carries, a version worded
      *                                   twice, wording naming a parameter it has no value for or with a
      *                                   subject its version does not take, a
-     *                                   personal notice on a shared place, a hook with no receivers, or a
-     *                                   timing nothing carries out, which is a decent hour.
+     *                                   personal notice on a shared place, a hook with no receivers, a
+     *                                   timing nothing carries out, which is a decent hour, or a notice to
+     *                                   the person concerned or the payer with no group or in the group of
+     *                                   a role's notices.
      */
     public function __construct(
         public string $key,
@@ -130,6 +141,7 @@ final readonly class NotificationEntry
         public bool $takesReplies = false,
         public MessageSource $source = MessageSource::System,
         public bool $sentEachTime = false,
+        ?NotificationGroup $group = null,
     ) {
         if (preg_match(self::KEY_PATTERN, $key) !== 1 || strlen($key) > self::KEY_MAX_LENGTH) {
             throw new \InvalidArgumentException("The notification key {$key} is not of the catalogue's shape.");
@@ -181,6 +193,15 @@ final readonly class NotificationEntry
             // Nothing holds a notice for the decent hours yet, so it would go at once at any hour (NTF-7).
             throw new \InvalidArgumentException("The notification {$key} goes at a decent hour, which nothing carries out yet: it goes at once, or in a summary its own job sends.");
         }
+        $toPeople = $audience === Audience::Person || $audience === Audience::Payer;
+        if ($toPeople && ($group === null || $group === NotificationGroup::Roles)) {
+            throw new \InvalidArgumentException("The notification {$key} tells the person concerned or the payer, so it declares the group a person finds it under, which is not the group of a role's notices.");
+        }
+        $this->group = match ($audience) {
+            Audience::Role => NotificationGroup::Roles,
+            Audience::Channel => null,
+            default => $group,
+        };
     }
 
     /**

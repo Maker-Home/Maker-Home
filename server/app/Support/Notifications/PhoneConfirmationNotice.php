@@ -6,6 +6,7 @@ namespace App\Support\Notifications;
 
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\TextNotice;
 use App\Enums\Notifications\Timing;
 
@@ -35,6 +36,7 @@ final readonly class PhoneConfirmationNotice
             hook: null,
             receivers: null,
             audience: Audience::Person,
+            group: NotificationGroup::Security,
             channels: [Channel::Text],
             canBeTurnedOff: false,
             everywhere: false,

@@ -17,6 +17,7 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Messages\AnswerPhoneConfirmation;
+use App\Http\Controllers\Api\Messages\BatchChangePersonNotificationPreferences;
 use App\Http\Controllers\Api\Messages\BeginPhoneConfirmation;
 use App\Http\Controllers\Api\Messages\ChangeNotification;
 use App\Http\Controllers\Api\Messages\ChangePersonNotificationPreference;
@@ -147,6 +148,16 @@ Route::put('/people/{personId}/notificationPreferences/{notificationKey}', [Chan
     DeclareRefusals::using(RefusalCode::ChannelNeeded, RefusalCode::ConsentNeeded),
     // It replaces the channels chosen, so it takes the tag of the choice as the list of choices gave it.
     RequireIfMatch::of('notificationPreference'),
+]);
+// Several of a person's choices changed at once, as one press on a group of notifications does: the same
+// act as a change of one choice, so it asks that change's permission, and each change carries its own tag.
+Route::post('/people/{personId}/notificationPreferences/batchChange', [BatchChangePersonNotificationPreferences::class, '__invoke'])->middleware([
+    CheckPermission::byPath(action: 'edit', onlyFor: [Relationship::Own]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::ChannelNeeded, RefusalCode::ConsentNeeded, RefusalCode::ChangedSinceRead),
+    RequireIfMatch::none(NoIfMatch::TagsInBody),
 ]);
 // Confirming a person's phone number by a code texted to it, which the person asks for and types back
 // themself (SEC-14). The answer carries the code, a secret, so only a first-party frontend calls it, and it

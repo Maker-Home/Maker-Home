@@ -18,6 +18,7 @@ final readonly class Notification
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  HookName|string|null  $hook  The hook that triggers it; null where what triggers it is not a hook.
      * @param  Audience|string  $audience  Who is told.
+     * @param  NotificationGroup|string|null  $group  The group a person finds it under where they choose how they are told (NTF-3, POR-9): its part's for a notice to the person concerned or the payer, the group of a role's notices for one to a role; null for a post to a shared place, which nobody chooses for.
      * @param  list<string>  $roleIds  The roles told, where the audience is a role (NTF-5).
      * @param  list<Channel|string>  $channels  The channels it may use.
      * @param  bool  $canBeTurnedOff  Whether the person can turn it off entirely (NTF-3).
@@ -31,6 +32,7 @@ final readonly class Notification
         public string $etag,
         public HookName|string|null $hook,
         public Audience|string $audience,
+        public NotificationGroup|string|null $group,
         public array $roleIds,
         public array $channels,
         public bool $canBeTurnedOff,
@@ -54,6 +56,7 @@ final readonly class Notification
             etag: Decode::asString(Decode::field($data, 'etag')),
             hook: (Decode::field($data, 'hook')) === null ? null : Decode::caseOrValue(HookName::class, Decode::asString(Decode::field($data, 'hook'))),
             audience: Decode::caseOrValue(Audience::class, Decode::asString(Decode::field($data, 'audience'))),
+            group: (Decode::field($data, 'group')) === null ? null : Decode::caseOrValue(NotificationGroup::class, Decode::asString(Decode::field($data, 'group'))),
             roleIds: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'roleIds'))),
             channels: array_map(static fn (mixed $item): Channel|string => Decode::caseOrValue(Channel::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'channels'))),
             canBeTurnedOff: Decode::asBool(Decode::field($data, 'canBeTurnedOff')),
@@ -76,6 +79,7 @@ final readonly class Notification
         $fields['etag'] = $this->etag;
         $fields['hook'] = $this->hook === null ? null : ($this->hook instanceof HookName ? $this->hook->value : $this->hook);
         $fields['audience'] = ($this->audience instanceof Audience ? $this->audience->value : $this->audience);
+        $fields['group'] = $this->group === null ? null : ($this->group instanceof NotificationGroup ? $this->group->value : $this->group);
         $fields['roleIds'] = $this->roleIds;
         $fields['channels'] = array_map(static fn (Channel|string $item): string => ($item instanceof Channel ? $item->value : $item), $this->channels);
         $fields['canBeTurnedOff'] = $this->canBeTurnedOff;

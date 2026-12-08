@@ -7,6 +7,7 @@ namespace App\Services\Registrations;
 use App\Contracts\Notifications\Notifier;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Enums\Registrations\SignatureRequestStatus;
 use App\Models\Documents\Document;
@@ -75,6 +76,7 @@ final readonly class SignatureRequestNotices
                 hook: null,
                 receivers: null,
                 audience: Audience::Person,
+                group: NotificationGroup::ClassesAndEvents,
                 channels: [Channel::Email],
                 canBeTurnedOff: false,
                 everywhere: false,
@@ -88,6 +90,7 @@ final readonly class SignatureRequestNotices
                 hook: null,
                 receivers: null,
                 audience: Audience::Person,
+                group: NotificationGroup::BillingAndAccount,
                 channels: [Channel::Email],
                 canBeTurnedOff: false,
                 everywhere: false,

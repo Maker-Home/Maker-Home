@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Notifications\Notifier;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\NotificationTextConsentEnding;
 use App\Enums\Notifications\Timing;
 use App\Jobs\Notifications\SendDueSequenceSteps;
@@ -616,6 +617,7 @@ final class SequencesTest extends NotificationChoicesTestCase
             hook: null,
             receivers: null,
             audience: Audience::Payer,
+            group: NotificationGroup::BillingAndAccount,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

@@ -58,6 +58,6 @@ final readonly class WithdrawTextConsent
             return $this->outcome->refused($request, $withdrawn, 'withdrawTextConsent', ShowNotifications::TEXT_FORM, $page);
         }
 
-        return $this->outcome->shown($request, $page, ShowNotifications::TEXTS);
+        return $this->outcome->shown($request, $page, ShowNotifications::TEXTS_AND_GROUPS);
     }
 }

@@ -16,6 +16,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Http\Requests\Messages\ChangePersonNotificationPreferenceRequest;
 use App\Http\Resources\Memberships\Membership as MembershipAnswer;
@@ -420,6 +421,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
             hook: null,
             receivers: null,
             audience: Audience::Person,
+            group: NotificationGroup::BillingAndAccount,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: true,
             everywhere: false,
