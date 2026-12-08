@@ -14,7 +14,7 @@ use App\ApiClient\Course;
  *
  * - **An open application:** the mark "Waiting for an answer".
  * - **On its list of instructors and active:** no card ({@see self::of()} gives null).
- * - **On its list and not active:** Mark active, the press of "Courses you teach".
+ * - **On its list and paused:** Resume my teaching, the press of "Courses you teach".
  */
 final readonly class CourseNeedingTeachers
 {
@@ -29,7 +29,7 @@ final readonly class CourseNeedingTeachers
      * @param  string  $name  Its name.
      * @param  string  $start  The start of its description; empty where it has none.
      * @param  bool  $waiting  Whether the person's application for it is open.
-     * @param  ?string  $markActive  The address Mark active sends to; null where it is not offered.
+     * @param  ?string  $markActive  The address Resume my teaching sends to; null where it is not offered.
      */
     public function __construct(
         public string $mark,
@@ -43,7 +43,7 @@ final readonly class CourseNeedingTeachers
      * The card for one course; null where the person teaches it actively, so it is left out.
      *
      * @param  Course  $course  The course, as listCourses answers it.
-     * @param  string  $markActive  The address Mark active sends to for it.
+     * @param  string  $markActive  The address Resume my teaching sends to for it.
      */
     public static function of(Course $course, string $markActive): ?self
     {

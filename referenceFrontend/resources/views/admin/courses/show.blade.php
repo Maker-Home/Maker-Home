@@ -49,8 +49,8 @@
     a person who may not see every event) with Schedule a class, which opens the event form in a modal and
     goes on to the new event's page, drawn disabled where the person may not call createEvent, and Demand
     (admin/courses/demand.blade.php) where the API gives it; then Instructors ($instructors,
-    CourseInstructorCard: each name a link where the card gives one, its Status, Mark not active or Mark
-    active, one press that asks nothing, and Remove behind a box that asks first, Add an instructor heading
+    CourseInstructorCard: each name a link where the card gives one, its Status, Teaching or Paused, Pause teaching or
+    Resume teaching, one press that asks nothing, and Remove behind a box that asks first, Add an instructor heading
     the card but on a retired course, each drawn disabled where the admin may not make its call; "No
     instructors yet" for none) and its Synced course directory ($channel, CourseDirectorySyncCard: each
     directory sync, its channel's name a link to its page, with Last synced, Status and Stop syncing, or "Not synced." with the button that leads
@@ -62,7 +62,7 @@
     Every press acts in place (public/assets/parts.js). The page's parts: its head (#courseHead) and
     everything under it (#courseBody), which holds the form, the instructors (#instructorsList) and its
     directory syncs (#courseDirectorySync). Save, Discard and Delete redraw the head and the body
-    (ShowCourse::WHOLE), Delete's refusal drawn at the top of the body; a row's Mark active, Mark not active
+    (ShowCourse::WHOLE), Delete's refusal drawn at the top of the body; a row's Pause teaching, Resume teaching
     and Remove redraw the instructors and the head (ShowCourse::INSTRUCTORS), their refusal drawn in the
     card. Add an instructor opens the page that finds a person in a modal, whose Add redraws the same parts.
     The card's button's save and a row's Stop syncing redraw the card (CourseDirectorySyncCard::PART). The
@@ -278,14 +278,14 @@
                                     </td>
                                     <td>
                                         @if ($row->active)
-                                            <x-status tone="success" data-testid="instructorActive">Active</x-status>
+                                            <x-status tone="success" data-testid="instructorActive">Teaching</x-status>
                                         @else
-                                            <x-status tone="neutral" data-testid="instructorNotActive">Not active</x-status>
+                                            <x-status tone="neutral" data-testid="instructorNotActive">Paused</x-status>
                                         @endif
                                     </td>
                                     <td>
                                         <div class="d-flex flex-wrap gap-2">
-                                            @php($mark = $row->active ? ['Mark not active', 'markNotActive', '0'] : ['Mark active', 'markActive', '1'])
+                                            @php($mark = $row->active ? ['Pause teaching', 'markNotActive', '0'] : ['Resume teaching', 'markActive', '1'])
                                             <x-permitted-action operation="changeCourseInstructor" :relationships="$instructor->id === $viewerId ? [Relationship::CourseInstructor, Relationship::Own] : []" :label="$mark[0]" :testid="$mark[1]" small>
                                                 <form method="post" action="{{ route('admin.courses.instructors.change', ['courseId' => $course->id, 'personId' => $instructor->id]) }}" class="m-0" data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS }}">
                                                     @csrf

@@ -4,7 +4,7 @@
     for one who teaches. $needed is the refusal of its read, drawn in its place, or its cards
     (App\Support\Portal\CourseNeedingTeachers), each drawn with the parts of a course on the page of
     classes: the mark, the name and the start of the description. A course applied for is marked "Waiting
-    for an answer" on the right; one the person is on the list of and not active offers Mark active there,
+    for an answer" on the right; one the person is on the list of and has paused offers Resume my teaching there,
     one press. A person applies from the page's one button, Interested in teaching a course, never from a
     card. With none, "No courses need teachers now".
 --}}
@@ -37,7 +37,7 @@
                                 <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ChangeActive::FORM, null)" />
                                 @method('PATCH')
                                 <input type="hidden" name="{{ ChangeActive::ACTIVE }}" value="1">
-                                <x-button small testid="needMarkActive">Mark active</x-button>
+                                <x-button small testid="needMarkActive">Resume my teaching</x-button>
                             </form>
                         @endif
                     </span>

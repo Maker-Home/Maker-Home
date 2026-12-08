@@ -20,11 +20,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /portal/teaching/courses/{courseId}/instructor`: Mark active or Mark not active, on a row of
+ * `PATCH /portal/teaching/courses/{courseId}/instructor`: Pause my teaching or Resume my teaching, on a row of
  * "Courses you teach" (`changeCourseInstructor` for the signed-in person, docs/design.md CERT-11). One
  * press: it asks no reason and tells nobody. The form's `active` is `1` or `0`, and anything else is
- * refused with no call, as the admin's course page does. Classes comes back and says "Marked active" or
- * "Marked not active" once; a refusal, the second factor not live among them, is shown at its top in the
+ * refused with no call, as the admin's course page does. Classes comes back and says "Status saved"
+ * once; a refusal, the second factor not live among them, is shown at its top in the
  * server's words, once the dialog that confirms it is you has been offered where it applies. It sends the
  * version tag the form carries ({@see RecordTags}), empty, since the person is given no row of the course's
  * list of instructors and the server asks none of them.
@@ -65,7 +65,7 @@ final readonly class ChangeActive
             default => null,
         };
         if ($active === null) {
-            $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Choose whether you are active.', 'The frontend did not send the form: active is not 1 or 0.', [self::ACTIVE => 'Choose one.'], null, null, null, null, null, null, null, null, null, null, null, null));
+            $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Choose whether you are teaching or paused.', 'The frontend did not send the form: active is not 1 or 0.', [self::ACTIVE => 'Choose one.'], null, null, null, null, null, null, null, null, null, null, null, null));
 
             return $this->outcome->refused($request, $refusal, 'changeCourseInstructor', self::FORM, $teaching);
         }

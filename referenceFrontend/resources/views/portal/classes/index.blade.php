@@ -24,8 +24,8 @@
     the person teaches nothing, so the empty state is then not drawn; public/assets/portal/practice.js moves
     it to the foot of the list and dims it once the browser keeps that it was done, which it writes where
     the page says practice attendance was just submitted ($practiceDone, marked data-mh-practice-done).
-    Under it, "Classes that need a teacher" ($needs, portal.teaching.needTeacher) and "Courses you teach"
-    ($taught, portal.teaching.coursesYouTeach), each drawn only where it is not null. Then, under the
+    Under it, "Courses you teach" ($taught, portal.teaching.coursesYouTeach), with the person's open offers
+    to teach under their courses, drawn only where it is not null. Then, under the
     heading "Courses", the two columns, and "Courses that need teachers" ($needed,
     portal.teaching.coursesNeedTeachers) at the foot. For a person who is not an instructor the two columns
     come first, with no heading, then the heading "Teaching": the organization's words about teaching
@@ -35,12 +35,14 @@
     The head: Your pay ($pay, INS-7), a link to a page of its own, for an instructor; Schedule a class
     ($schedule), which opens its form in a modal, for a person who may schedule one, whose save goes on to
     the new class's roster, a page of its own (data-mh-page); and Interested in teaching a course, which
-    opens its form in the modal, for every person whose own record can be read ($needed not null).
+    opens its form in the modal, for every person whose own record can be read ($needed not null); the page
+    loads public/assets/formFits.js, which shows that form's dates only while a course the person offers to
+    teach is chosen.
 
     Every press acts in place (public/assets/parts.js). Not interested, a course's page and Suggest a class,
     each opened in the modal, redraw the two lists, the parts ShowClasses::LISTS. Each press and form of
-    teaching redraws the parts ShowClasses::BOARD: #teachingBoard, the instructor's two cards with a refusal
-    of Withdraw or of Mark active ($pressRefused) over them; #teachingNeeded, "Courses that need teachers";
+    teaching redraws the parts ShowClasses::BOARD: #teachingBoard, the instructor's card with a refusal
+    of Withdraw or of Pause my teaching or Resume my teaching ($pressRefused) over it; #teachingNeeded, "Courses that need teachers";
     and #teachingApplications, "Your applications" with a refusal of its Withdraw ($applicationRefused)
     over it. Each is drawn, if empty, wherever the page is drawn, so that every press finds the three.
 --}}
@@ -50,11 +52,12 @@
 @use('App\Http\Controllers\Portal\Teaching\ShowApplyToTeach')
 @use('App\Services\Portal\PracticeClass')
 <x-layouts.portal :title="ShowClasses::TITLE">
-    @if ($practice !== null)
-        <x-slot:scripts>
+    <x-slot:scripts>
+        @if ($practice !== null)
             <script src="/assets/portal/practice.js?v={{ (int) filemtime(public_path('assets/portal/practice.js')) }}" defer></script>
-        </x-slot:scripts>
-    @endif
+        @endif
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header :title="ShowClasses::TITLE">
         <x-slot:actions>
             @if ($pay !== null)

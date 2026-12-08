@@ -232,7 +232,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Access overrides', 'Classes and instructors', 'Instructors']);
-        $page->assertSeeInOrder(['Avery Example', 'data-testid="instructorActive">Active</span>', 'data-testid="markNotActive">Mark not active', 'data-testid="removeInstructor"', 'Blake Example', 'data-testid="instructorNotActive">Not active</span>', 'data-testid="markActive">Mark active'], false);
+        $page->assertSeeInOrder(['Avery Example', 'data-testid="instructorActive">Teaching</span>', 'data-testid="markNotActive">Pause teaching', 'data-testid="removeInstructor"', 'Blake Example', 'data-testid="instructorNotActive">Paused</span>', 'data-testid="markActive">Resume teaching'], false);
         $page->assertSee('<a href="http://localhost/admin/people/'.A::id('avery').'">Avery Example</a>', false);
         $page->assertSee('data-testid="addInstructor">Add an instructor</a>', false);
         $page->assertSee('action="http://localhost/admin/courses/'.A::id('members').'/instructors/'.A::id('avery').'"', false);

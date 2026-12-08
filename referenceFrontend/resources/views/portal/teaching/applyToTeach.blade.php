@@ -1,37 +1,61 @@
 {{--
-    Interested in teaching a course (App\Http\Controllers\Portal\Teaching\ShowApplyToTeach, EVT-41,
-    POR-12), a page of its own made for a phone (<x-modal-page>). Course, a dropdown ($choices,
-    App\Support\Portal\CourseToTeach) in two groups, "Need teachers" and "Other courses", a group with no
-    course left out; a course that cannot be chosen is drawn disabled, and where none can be, the dropdown
-    is drawn disabled with a sentence that says so. $chosen is chosen at the start, and
-    what was chosen comes back after a refusal. What you know about it, required, and Send. A refusal is
-    drawn at the top in the server's words and at its field, what was typed kept. $idempotencyKey is the
-    key the form sends, so a second press applies once.
+    Interested in teaching a course (App\Http\Controllers\Portal\Teaching\ShowApplyToTeach, EVT-18, EVT-41,
+    POR-12), a page of its own made for a phone (<x-modal-page>), where a person applies to teach a course
+    or offers to teach what needs a teacher. Course, a dropdown ($choices, App\Support\Portal\TeachingChoice)
+    in two groups: "Needs a teacher", the courses and classes that need a teacher, then "All courses", every
+    other course offered, so none is listed twice; a group with no line is left out. A line that cannot be
+    chosen is drawn disabled, and where none can be, the dropdown is drawn disabled with a sentence that
+    says so. $chosen is chosen at the start, and what was chosen comes back after a refusal.
+
+    Dates you can teach, drawn where a course the person may offer to teach is listed: the dates typed, or
+    one empty date, with Remove on each and "+ Add date" under them (<x-repeater>,
+    portal.teaching.offerDate). It is shown only while such a course is chosen (data-mh-shown-when,
+    public/assets/formFits.js, which this page and the page of classes that opens it load); with script off it stands under the dropdown with a hint that says when it
+    is used, and no date is required by the browser, so the form sends either way and Send checks the first
+    date of an offer. What you know about it, required, and Send. A refusal is drawn at the top in the
+    server's words and at its field, what was typed kept. $idempotencyKey is the key the form sends, so a
+    second press sends once.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Portal\TeachingChoice')
 @php
-    $picked = $faults->form === $form ? (string) old('courseId', $chosen) : $chosen;
+    $picked = $faults->form === $form ? (string) old('pick', $chosen) : $chosen;
     $groups = array_filter([
-        'Need teachers' => array_values(array_filter($choices, static fn ($choice): bool => $choice->needsTeachers)),
-        'Other courses' => array_values(array_filter($choices, static fn ($choice): bool => ! $choice->needsTeachers)),
+        TeachingChoice::NEEDS_TEACHER => array_values(array_filter($choices, static fn (TeachingChoice $choice): bool => $choice->needsTeacher)),
+        TeachingChoice::ALL_COURSES => array_values(array_filter($choices, static fn (TeachingChoice $choice): bool => ! $choice->needsTeacher)),
     ]);
-    $none = array_filter($choices, static fn ($choice): bool => ! $choice->disabled) === [];
+    $none = array_filter($choices, static fn (TeachingChoice $choice): bool => ! $choice->disabled) === [];
+    $offerCourses = array_values(array_map(static fn (TeachingChoice $choice): string => $choice->value, array_filter($choices, static fn (TeachingChoice $choice): bool => $choice->makes === TeachingChoice::OFFER_COURSE && ! $choice->disabled)));
+    $dates = [];
+    foreach ($faults->form === $form && is_array(old('starts')) ? array_keys(old('starts')) : [] as $at) {
+        $dates[(int) $at] = [];
+    }
 @endphp
 <x-layouts.portal :title="$title" width="reading">
+    <x-slot:scripts>
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-modal-page :title="$title" id="applyToTeach" testid="applyToTeachForm" save="Send"
                   :back="$back" :action="$action" :refusal="$faults->refusalFor($form)">
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        <x-field :form="$form" :faults="$faults" field="courseId" id="applyToTeach-courseId" label="Course" type="select" required :disabled="$none" testid="applyCourse"
-                 :hint="$none ? \App\Support\Portal\CourseToTeach::NONE : null">
+        <x-field :form="$form" :faults="$faults" field="pick" id="applyToTeach-pick" label="Course" type="select" required :disabled="$none" testid="applyCourse"
+                 :hint="$none ? TeachingChoice::NONE : null">
             <option value="" @selected($picked === '')>Choose a course</option>
             @foreach ($groups as $groupLabel => $group)
                 <optgroup label="{{ $groupLabel }}">
                     @foreach ($group as $choice)
-                        <option value="{{ $choice->id }}" @selected($picked === $choice->id) @disabled($choice->disabled)>{{ $choice->label }}</option>
+                        <option value="{{ $choice->value }}" @selected($picked === $choice->value) @disabled($choice->disabled)>{{ $choice->label }}</option>
                     @endforeach
                 </optgroup>
             @endforeach
         </x-field>
+        @if ($offerCourses !== [])
+            <fieldset class="mb-3" data-testid="offerDates" data-mh-shown-when="pick:{{ implode(' ', $offerCourses) }}">
+                <legend class="form-label">Dates you can teach</legend>
+                <div class="form-hint mb-2">For a course you teach that needs a teacher.</div>
+                <x-repeater name="starts" thing="date" :rows="$dates" :blank="[]" row="portal.teaching.offerDate" :with="['form' => $form, 'faults' => $faults]" />
+            </fieldset>
+        @endif
         <x-field :form="$form" :faults="$faults" field="note" label="What you know about it" type="textarea" required />
     </x-modal-page>
 </x-layouts.portal>

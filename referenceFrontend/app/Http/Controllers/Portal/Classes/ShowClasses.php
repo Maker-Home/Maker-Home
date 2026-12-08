@@ -11,7 +11,6 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Teaching\ChangeActive;
 use App\Http\Controllers\Portal\Teaching\Pay\ShowPay;
 use App\Http\Controllers\Portal\Teaching\ShowApplyToTeach;
-use App\Http\Controllers\Portal\Teaching\ShowOfferToTeach;
 use App\Http\Controllers\Portal\Teaching\ShowScheduleClass;
 use App\Http\Controllers\Portal\Teaching\WithdrawInstructorApplication;
 use App\Http\Controllers\Portal\Teaching\WithdrawTeachingOffer;
@@ -49,14 +48,14 @@ use Illuminate\Http\Response;
  * ({@see TeachingClasses::offered()}), or one whose list of courses holds any. For an instructor the
  * teaching stands first, under the heading Teaching: "Classes you teach", the classes they teach, today's
  * first, then by the next meeting ({@see TeachingClasses::classes()}), each one link to its roster, the
- * practice class ({@see PracticeClass}, POR-21) drawn first where teaching is offered; then the two cards
- * of {@see TeachingBoard} (EVT-18, CERT-11), "Classes that need a teacher", each row with Offer to teach
- * ({@see ShowOfferToTeach}) or, where the person's offer is open, Withdraw ({@see WithdrawTeachingOffer}),
- * and "Courses you teach", each with Mark active or Mark not active ({@see ChangeActive}) and Edit the
- * course. The courses and the side follow under the heading Courses, then "Courses that need teachers"
+ * practice class ({@see PracticeClass}, POR-21) drawn first where teaching is offered; then the card
+ * of {@see TeachingBoard} (CERT-11), "Courses you teach", each with Pause my teaching or Resume my teaching
+ * ({@see ChangeActive}) and Edit the course, and under it each open offer of the person's to teach it with
+ * Withdraw ({@see WithdrawTeachingOffer}, EVT-18). The courses and the side follow under the heading Courses, then "Courses that need teachers"
  * (EVT-41). A person who is not an instructor reads the courses and the side first, then, under the
  * heading Teaching, the organization's words about teaching where it wrote them and "Courses that need
- * teachers". The head offers every person Interested in teaching a course ({@see ShowApplyToTeach}); to
+ * teachers". The head offers every person Interested in teaching a course ({@see ShowApplyToTeach}),
+ * where they apply to teach a course or offer to teach what needs a teacher (EVT-18, EVT-41); to
  * an instructor it offers Your pay first ({@see ShowPay}, INS-7), and to a person who may schedule a
  * class of a course they teach, Schedule a class ({@see ShowScheduleClass}, EVT-11).
  *
@@ -76,7 +75,7 @@ final readonly class ShowClasses
     /** The parts a request made or withdrawn redraws: "You're interested in", with its refusal, and the courses, whose cards say whether the person is interested. */
     public const string LISTS = 'classRequests classCourses';
 
-    /** The parts each press and form of teaching redraws: the instructor's cards, "Courses that need teachers", and "Your applications", each with its refusal. */
+    /** The parts each press and form of teaching redraws: the instructor's card, "Courses that need teachers", and "Your applications", each with its refusal. */
     public const string BOARD = 'teachingBoard teachingNeeded teachingApplications';
 
     /**
@@ -90,7 +89,7 @@ final readonly class ShowClasses
      * @param  TeachingClasses  $classes  The classes the person teaches.
      * @param  TeachingWalkIns  $walkIns  The event walk-in codes this person keeps.
      * @param  PracticeClass  $practice  The practice class, and whether its attendance was just submitted.
-     * @param  TeachingBoard  $board  What needs a teacher, the courses they teach, and their applications.
+     * @param  TeachingBoard  $board  The courses they teach with their open offers, the courses that need teachers, and their applications.
      */
     public function __construct(
         private ClassesReader $reader,
@@ -149,7 +148,7 @@ final readonly class ShowClasses
             'pressRefused' => $faults->refusalFor(WithdrawTeachingOffer::FORM) ?? $faults->refusalFor(ChangeActive::FORM),
             'applicationRefused' => $faults->refusalFor(WithdrawInstructorApplication::FORM),
             'about' => $teacher ? [] : $this->board->aboutTeaching(),
-            'needs' => $teacher ? $cards['needs'] : null,
+            'offersRefused' => $teacher ? $cards['offersRefused'] : null,
             'taught' => $teacher ? $cards['courses'] : null,
             'needed' => $needed,
             'applications' => $applications === [] ? null : $applications,

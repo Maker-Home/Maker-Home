@@ -13,8 +13,9 @@ use App\Support\Courses\CourseForAudience;
 use App\Support\Refusal;
 
 /**
- * Mark an instructor of a course active or not active for it (docs/design.md CERT-11): Mark active and
- * Mark not active, on the Teaching page for oneself and on the course's admin page for anyone. An
+ * Mark an instructor of a course active or not active for it (docs/design.md CERT-11): Pause my teaching
+ * and Resume my teaching on the Classes page for oneself, and Pause teaching and Resume teaching on the
+ * course's admin page for anyone. An
  * instructor marks themselves, while their second factor is live, and an admin who manages events marks
  * anyone on the list. Left out, or as it stands already, nothing changes. It announces nothing and tells
  * nobody. A person the caller may not read is refused exactly as an id that names nobody is

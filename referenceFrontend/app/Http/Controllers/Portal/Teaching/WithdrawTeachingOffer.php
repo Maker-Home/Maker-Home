@@ -13,8 +13,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /portal/teaching/offers/{teachingOfferId}`: Withdraw, on a row of "Classes that need a teacher"
- * that the person offered to teach (`withdrawTeachingOffer`, docs/design.md EVT-18), behind the kit's
+ * `DELETE /portal/teaching/offers/{teachingOfferId}`: Withdraw, on an open offer of the person's under its
+ * course in "Courses you teach" (`withdrawTeachingOffer`, docs/design.md EVT-18), behind the kit's
  * "are you sure". Classes comes back and says "Offer withdrawn" once; a refusal is shown at its top, in
  * the server's words.
  */

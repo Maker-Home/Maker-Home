@@ -17,13 +17,13 @@
  * The practice class (POR-21) is its card under `portal/teaching/practice`, with a person's sheet, one route
  * for each form the real card sends, the press that stands for a person signing, Start over, and
  * Take the tour, which sets the class for its guided tour, a link; each changes the session alone, calls no operation, and comes back to the practice card.
- * Offer to teach is its form, for a course or a class that needs a teacher, and the press that sends it;
- * Withdraw takes back an offer still open, and Mark active or Mark not active marks the person for a
- * course they teach; each lands on Classes.
+ * Withdraw takes back an offer to teach still open, and Pause my teaching or Resume my teaching marks
+ * the person for a course they teach; each lands on Classes.
  * The messages about one person's registration, which Messages on their sheet and the Reply link of a
  * student's message open, and the press that sends a reply, landing back on the thread (EVT-46).
- * I can teach that! (EVT-41) is its form, for a course that needs more instructors, and the press that
- * sends it; Withdraw takes back an application still open; each lands on Classes.
+ * Interested in teaching a course (EVT-41, EVT-18) is its form, and the press that sends it, which
+ * applies to teach a course or offers to teach what needs a teacher; Withdraw takes back an application
+ * still open; each lands on Classes.
  * Every route but the redirect passes the sign-in door, and each marks Classes in the member's menu
  * (App\Providers\PortalClassesServiceProvider). App\Providers\PortalTeachingServiceProvider adds the card
  * to the member's home.
@@ -47,7 +47,6 @@ use App\Http\Controllers\Portal\Teaching\MakeSignatureRequest;
 use App\Http\Controllers\Portal\Teaching\MarkCompleted;
 use App\Http\Controllers\Portal\Teaching\MarkNoShow;
 use App\Http\Controllers\Portal\Teaching\MarkNotCompleted;
-use App\Http\Controllers\Portal\Teaching\OfferToTeach;
 use App\Http\Controllers\Portal\Teaching\Practice\PracticeChangeRequests;
 use App\Http\Controllers\Portal\Teaching\Practice\PracticeMarks;
 use App\Http\Controllers\Portal\Teaching\Practice\PracticePresses;
@@ -66,7 +65,6 @@ use App\Http\Controllers\Portal\Teaching\ShowClassLinks;
 use App\Http\Controllers\Portal\Teaching\ShowClassMessage;
 use App\Http\Controllers\Portal\Teaching\ShowMarkCompleted;
 use App\Http\Controllers\Portal\Teaching\ShowMarkNotCompleted;
-use App\Http\Controllers\Portal\Teaching\ShowOfferToTeach;
 use App\Http\Controllers\Portal\Teaching\ShowRosterChooser;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPerson;
 use App\Http\Controllers\Portal\Teaching\ShowScheduleClass;
@@ -121,8 +119,6 @@ Route::prefix('portal/teaching')->middleware([RequireSignIn::ALIAS, BackToRoster
         Route::post('/changeRequests', [PracticeChangeRequests::class, 'send'])->name('.changeRequests.send');
         Route::delete('/changeRequests', [PracticeChangeRequests::class, 'withdraw'])->name('.changeRequests.withdraw');
     });
-    Route::get('/offers/new', ShowOfferToTeach::class)->name('.offers.new');
-    Route::post('/offers', OfferToTeach::class)->name('.offers.send');
     Route::delete('/offers/{teachingOfferId}', WithdrawTeachingOffer::class)->where('teachingOfferId', $id)->name('.offers.withdraw');
     Route::patch('/courses/{courseId}/instructor', ChangeActive::class)->where('courseId', $id)->name('.courses.instructor');
     Route::get('/applications/new', ShowApplyToTeach::class)->name('.applications.new');

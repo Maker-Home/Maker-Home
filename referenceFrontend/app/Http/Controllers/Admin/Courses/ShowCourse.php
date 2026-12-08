@@ -70,7 +70,7 @@ final readonly class ShowCourse
     /** The parts the save and Delete redraw (public/assets/parts.js): the head, and everything under it, the form among it. */
     public const string WHOLE = 'courseHead courseBody';
 
-    /** The parts a row's Mark active, Mark not active and Remove redraw: the instructors, the head, which says where the course needs more of them, and the At a glance column's Summary, which counts them. */
+    /** The parts a row's Pause teaching, Resume teaching and Remove redraw: the instructors, the head, which says where the course needs more of them, and the At a glance column's Summary, which counts them. */
     public const string INSTRUCTORS = 'instructorsList courseHead courseGlanceSummary';
 
     /** The id of the course's form, which Save in the head sends. */

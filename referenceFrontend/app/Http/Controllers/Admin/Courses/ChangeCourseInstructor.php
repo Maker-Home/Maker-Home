@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/courses/{courseId}/instructors/{personId}`: mark an instructor of a course active for it
- * or not (docs/design.md CERT-11, changeCourseInstructor), from Mark active or Mark not active on their row
+ * or not (docs/design.md CERT-11, changeCourseInstructor), from Pause teaching or Resume teaching on their row
  * of the Instructors card. One press: it asks no reason and tells nobody. The form's `active` is `1` or `0`,
  * and anything else is refused with no call. A refusal is shown in the server's words, inside the card.
  * Back to the course's page. It goes with the version tag of the instructor's row as the list drew it ({@see
@@ -59,7 +59,7 @@ final readonly class ChangeCourseInstructor
         };
         $backTo = CourseInstructorCard::backTo($request, $this->urls->route('admin.courses.show', ['courseId' => $courseId]));
         if ($active === null) {
-            return $this->answers->back(new ShownRefusal(RefusalCode::Malformed->value, 'Choose whether the instructor is active.', [self::ACTIVE => 'Choose one.']), $request, $backTo);
+            return $this->answers->back(new ShownRefusal(RefusalCode::Malformed->value, 'Choose whether the instructor is teaching or paused.', [self::ACTIVE => 'Choose one.']), $request, $backTo);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {

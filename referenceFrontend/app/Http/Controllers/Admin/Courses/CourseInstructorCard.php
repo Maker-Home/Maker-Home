@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
  * What the Instructors card of a course's page draws (docs/design.md CERT-11, listCourseInstructors): a
  * page of the course's instructors, by name, each active for the course or not, or the list's refusal as
  * the page shows it. The page draws each control whether or not the admin may make its call, and disabled
- * where they may not: Add an instructor `addCourseInstructor`, Mark active and Mark not active
+ * where they may not: Add an instructor `addCourseInstructor`, Pause teaching and Resume teaching
  * `changeCourseInstructor`, Remove `removeCourseInstructor`. A name is a link to the person's page
  * where the admin may call `readPerson` (`links`), and plain words otherwise.
  */
@@ -28,7 +28,7 @@ final readonly class CourseInstructorCard
     /** The query's name of the list's cursor. */
     public const string CURSOR = 'instructors';
 
-    /** The name a refusal of a row's Mark active, Mark not active or Remove carries, which the card draws inside itself. */
+    /** The name a refusal of a row's Pause teaching, Resume teaching or Remove carries, which the card draws inside itself. */
     public const string FORM = 'courseInstructor';
 
     /**
