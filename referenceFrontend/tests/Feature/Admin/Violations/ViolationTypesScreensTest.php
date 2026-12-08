@@ -34,8 +34,8 @@ final class ViolationTypesScreensTest extends AdminTestCase
     {
         $this->holding(...self::EVERY);
         $this->api->answer('GET', self::TYPES, 200, A::list([V::type('safety', 'Safety violation', ['points' => 2, 'usualConsequence' => 'A written warning']), V::type('mess', 'Left a mess', ['retiredAt' => self::at('-2 days'), 'personIsTold' => false])]));
-        $this->api->answer('GET', self::SUSPEND, 200, V::setting('violationSuspendAtPoints', 3));
-        $this->api->answer('GET', self::END, 200, V::setting('violationEndAtPoints', 6));
+        $this->api->answer('GET', self::SUSPEND, 200, V::setting('violationSuspendAtPoints', 2));
+        $this->api->answer('GET', self::END, 200, V::setting('violationEndAtPoints', 3));
 
         $page = $this->get('/admin/violationTypes')->assertOk();
         $html = (string) $page->getContent();
@@ -43,8 +43,8 @@ final class ViolationTypesScreensTest extends AdminTestCase
         $page->assertSee('<span class="nav-link-title">Violation types</span>', false);
         $thresholds = InPlace::part($html, ListViolationTypes::THRESHOLDS);
         $this->assertStringContainsString('Suspension at', $thresholds);
+        $this->assertStringContainsString('2 points', $thresholds);
         $this->assertStringContainsString('3 points', $thresholds);
-        $this->assertStringContainsString('6 points', $thresholds);
         $this->assertStringContainsString('href="http://localhost/admin/violationTypes/thresholds" data-mh-modal="" data-mh-target="violationThresholds"', $thresholds);
         $rows = InPlace::part($html, ListViolationTypes::ROWS);
         $this->assertStringContainsString('href="http://localhost/admin/violationTypes/'.A::id('safety').'" data-testid="violationTypeLink">Safety violation</a>', $rows);
@@ -121,7 +121,7 @@ final class ViolationTypesScreensTest extends AdminTestCase
         $this->api->answer('PUT', self::SUSPEND, 200, V::setting('violationSuspendAtPoints', 7));
 
         $this->post('/admin/violationTypes/thresholds', [
-            'suspendAtPoints' => '7', 'endAtPoints' => '9', 'drawnSuspendAtPoints' => '3', 'drawnEndAtPoints' => '6',
+            'suspendAtPoints' => '7', 'endAtPoints' => '9', 'drawnSuspendAtPoints' => '2', 'drawnEndAtPoints' => '3',
             'etag' => ['violationSuspendAtPoints' => '"r11111111111111111111111111111111"', 'violationEndAtPoints' => '"r22222222222222222222222222222222"'],
         ])->assertRedirect('http://localhost/admin/violationTypes')->assertSessionMissing('admin.done');
 

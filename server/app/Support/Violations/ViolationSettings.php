@@ -20,10 +20,10 @@ final readonly class ViolationSettings
     public const string END_AT_POINTS = 'violationEndAtPoints';
 
     /** The suspension threshold an install starts with. */
-    public const int DEFAULT_SUSPEND_AT_POINTS = 3;
+    public const int DEFAULT_SUSPEND_AT_POINTS = 2;
 
     /** The ending threshold an install starts with. */
-    public const int DEFAULT_END_AT_POINTS = 6;
+    public const int DEFAULT_END_AT_POINTS = 3;
 
     /** The fewest points a threshold is set at. */
     public const int FEWEST_POINTS = 1;

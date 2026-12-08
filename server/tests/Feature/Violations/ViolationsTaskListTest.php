@@ -22,12 +22,12 @@ final class ViolationsTaskListTest extends ViolationsTestCase
     public function test_a_person_at_a_threshold_is_a_task_that_a_review_answers_and_a_later_violation_brings_back(): void
     {
         $person = $this->person();
-        $type = $this->violationType(3, 365);
-        $this->violationOf($this->person(), $this->violationType(2, 365));
+        $type = $this->violationType(2, 365);
+        $this->violationOf($this->person(), $this->violationType(1, 365));
         $newest = $this->violationOf($person, $type);
         $this->assertSame([$newest->public_id], $this->tasksOf($person));
         $fact = $this->app->make(ViolationsTaskList::class)->find($newest->publicId());
-        $this->assertSame([3, 'suspend', $type->name], [$fact?->violationReview?->points, $fact?->violationReview?->threshold->value, $fact?->violationReview?->typeName]);
+        $this->assertSame([2, 'suspend', $type->name], [$fact?->violationReview?->points, $fact?->violationReview?->threshold->value, $fact?->violationReview?->typeName]);
 
         $this->asSomeone(fn (): mixed => $this->app->make(Violations::class)->review($newest, 'Warned.', ActedBy::system()));
         $this->assertSame([], $this->tasksOf($person));
@@ -39,9 +39,9 @@ final class ViolationsTaskListTest extends ViolationsTestCase
     public function test_the_task_leaves_when_the_points_fall_by_expiry_or_withdrawal(): void
     {
         $expiring = $this->person();
-        $this->violationOf($expiring, $this->violationType(3, 5), 1);
+        $this->violationOf($expiring, $this->violationType(2, 5), 1);
         $withdrawn = $this->person();
-        $violation = $this->violationOf($withdrawn, $this->violationType(3, 365));
+        $violation = $this->violationOf($withdrawn, $this->violationType(2, 365));
         $this->assertCount(1, $this->tasksOf($expiring));
         $this->assertCount(1, $this->tasksOf($withdrawn));
 
@@ -54,9 +54,9 @@ final class ViolationsTaskListTest extends ViolationsTestCase
     public function test_a_suspension_after_answers_the_suspension_threshold_and_not_the_ending_one(): void
     {
         $suspendLevel = $this->person();
-        $this->violationOf($suspendLevel, $this->violationType(3, 365));
+        $this->violationOf($suspendLevel, $this->violationType(2, 365));
         $endLevel = $this->person();
-        $this->violationOf($endLevel, $this->violationType(6, 365));
+        $this->violationOf($endLevel, $this->violationType(3, 365));
         $suspensions = $this->app->make(Suspensions::class);
         $board = $this->admin();
 
@@ -74,8 +74,8 @@ final class ViolationsTaskListTest extends ViolationsTestCase
         [$now, $later] = [$this->asSomeone(fn (): Membership => $memberships->inGoodStanding()), $this->asSomeone(fn (): Membership => $memberships->inGoodStanding())];
         $atEnd = $this->stored(Person::class)->whereKey($now->person_id)->sole();
         $atSuspension = $this->stored(Person::class)->whereKey($later->person_id)->sole();
-        $this->violationOf($atEnd, $this->violationType(6, 365));
-        $this->violationOf($atSuspension, $this->violationType(3, 365));
+        $this->violationOf($atEnd, $this->violationType(3, 365));
+        $this->violationOf($atSuspension, $this->violationType(2, 365));
         $service = $this->app->make(MembershipService::class);
 
         $this->assertInstanceOf(Membership::class, $this->asSomeone(fn (): mixed => $service->end($now, null, 'Ended for violations.', ActedBy::system())));

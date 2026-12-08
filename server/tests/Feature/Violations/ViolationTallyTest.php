@@ -27,14 +27,13 @@ final class ViolationTallyTest extends ViolationsTestCase
         $type = $this->violationType(1, 365);
 
         $this->violationOf($person, $type);
+        $this->assertSame([1, ViolationThreshold::None], [$tallies->tallyOf($person)->points, $tallies->tallyOf($person)->threshold()]);
         $this->violationOf($person, $type);
-        $this->assertSame([2, ViolationThreshold::None], [$tallies->tallyOf($person)->points, $tallies->tallyOf($person)->threshold()]);
+        $this->assertSame([2, ViolationThreshold::Suspend], [$tallies->tallyOf($person)->points, $tallies->tallyOf($person)->threshold()]);
         $this->violationOf($person, $type);
-        $this->assertSame([3, ViolationThreshold::Suspend], [$tallies->tallyOf($person)->points, $tallies->tallyOf($person)->threshold()]);
+        $this->assertSame([3, ViolationThreshold::End], [$tallies->tallyOf($person)->points, $tallies->tallyOf($person)->threshold()]);
         $this->violationOf($person, $this->violationType(2, 365));
-        $this->assertSame(ViolationThreshold::Suspend, $tallies->tallyOf($person)->threshold());
-        $this->violationOf($person, $type);
-        $this->assertSame([5, 6, ViolationThreshold::End], [$tallies->tallyOf($person)->counting, $tallies->tallyOf($person)->points, $tallies->tallyOf($person)->threshold()]);
+        $this->assertSame([4, 5, ViolationThreshold::End], [$tallies->tallyOf($person)->counting, $tallies->tallyOf($person)->points, $tallies->tallyOf($person)->threshold()]);
     }
 
     public function test_a_violation_counts_for_its_days_and_a_withdrawn_one_for_nothing(): void
@@ -55,40 +54,40 @@ final class ViolationTallyTest extends ViolationsTestCase
     public function test_a_retired_or_changed_type_keeps_what_its_violations_recorded(): void
     {
         $person = $this->person();
-        $type = $this->violationType(3, 365);
+        $type = $this->violationType(2, 365);
         $this->violationOf($person, $type);
         $types = $this->app->make(ViolationTypes::class);
 
         $this->asSomeone(fn (): mixed => $types->change($type, new ViolationTypeFields(points: 1, countsForDays: 1)));
         $this->asSomeone(fn (): mixed => $types->retire($type));
 
-        $this->assertSame([3, ViolationThreshold::Suspend], [$this->app->make(Violations::class)->tallyOf($person)->points, $this->app->make(Violations::class)->tallyOf($person)->threshold()]);
+        $this->assertSame([2, ViolationThreshold::Suspend], [$this->app->make(Violations::class)->tallyOf($person)->points, $this->app->make(Violations::class)->tallyOf($person)->threshold()]);
     }
 
     public function test_the_threshold_reached_is_announced_once_in_the_recording_that_reaches_it(): void
     {
         $person = $this->person();
-        $type = $this->violationType(2, 365);
+        $type = $this->violationType(1, 365);
 
         $this->violationOf($person, $type);
         $this->assertSame([], $this->announced(HookName::ViolationThresholdReached));
         $second = $this->violationOf($person, $type);
-        $this->violationOf($person, $this->violationType(1, 365));
-        $fourth = $this->violationOf($person, $type);
+        $third = $this->violationOf($person, $type);
+        $this->violationOf($person, $type);
 
         $this->assertSame([
             ['violationId' => $second->public_id, 'personId' => $person->public_id, 'threshold' => 'suspend'],
-            ['violationId' => $fourth->public_id, 'personId' => $person->public_id, 'threshold' => 'end'],
+            ['violationId' => $third->public_id, 'personId' => $person->public_id, 'threshold' => 'end'],
         ], $this->announced(HookName::ViolationThresholdReached));
     }
 
     public function test_the_persons_read_gives_the_tally_only_to_a_caller_who_reads_violations(): void
     {
         $person = $this->person();
-        $this->violationOf($person, $this->violationType(3, 365));
+        $this->violationOf($person, $this->violationType(2, 365));
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($this->staff([Permission::MembersPersonView, Permission::MembersViolationView])))
-            ->assertStatus(200)->assertJsonPath('violations', ['counting' => 1, 'points' => 3, 'thresholdReached' => 'suspend']);
+            ->assertStatus(200)->assertJsonPath('violations', ['counting' => 1, 'points' => 2, 'thresholdReached' => 'suspend']);
         $without = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($this->staff([Permission::MembersPersonView])))->assertStatus(200);
         $this->assertArrayHasKey('displayName', (array) $without->json());
         $without->assertJsonMissingPath('violations');
@@ -99,9 +98,9 @@ final class ViolationTallyTest extends ViolationsTestCase
     {
         $checks = $this->app->make(SettingChecks::class);
 
-        $this->assertNull($checks->problem(ViolationSettings::END_AT_POINTS, 6));
-        $this->assertSame('The ending threshold can\'t be below the suspension threshold.', $checks->problem(ViolationSettings::END_AT_POINTS, 2));
-        $this->assertSame('The suspension threshold can\'t be above the ending threshold.', $checks->problem(ViolationSettings::SUSPEND_AT_POINTS, 7));
+        $this->assertNull($checks->problem(ViolationSettings::END_AT_POINTS, 2));
+        $this->assertSame('The ending threshold can\'t be below the suspension threshold.', $checks->problem(ViolationSettings::END_AT_POINTS, 1));
+        $this->assertSame('The suspension threshold can\'t be above the ending threshold.', $checks->problem(ViolationSettings::SUSPEND_AT_POINTS, 4));
         $this->assertSame('Enter a whole number of points from 1 to 100.', $checks->problem(ViolationSettings::SUSPEND_AT_POINTS, 0));
     }
 }

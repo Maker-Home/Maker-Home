@@ -42,7 +42,7 @@ final readonly class ViolationSamples
      * the person, and what was done after, `withdraw`, `review` or `none`.
      */
     private const array RECORDED = [
-        [0, 'Safety violation', 20, 'Ran the table saw with the blade guard removed after being reminded.', 'Please keep the blade guard on the table saw.', 'none'],
+        [0, 'Left a mess', 20, 'Left the laser cutter\'s bed full of scraps and the lid open.', 'Please empty the laser cutter\'s bed after a job.', 'none'],
         [0, 'Left a mess', 5, 'Left sawdust and offcuts across the wood shop bench overnight.', 'Please sweep the bench after a session.', 'none'],
         [1, 'Unsafe tool use', 40, 'Used the laser cutter on a PVC sheet.', 'PVC is not cut on the laser: it gives off chlorine gas.', 'withdraw'],
         [2, 'Safety violation', 60, 'Worked at the lathe without eye protection.', 'Please wear eye protection at the lathe.', 'review'],

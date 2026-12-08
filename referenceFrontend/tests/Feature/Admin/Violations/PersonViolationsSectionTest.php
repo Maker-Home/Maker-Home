@@ -35,7 +35,7 @@ final class PersonViolationsSectionTest extends AdminTestCase
     {
         $this->holding(...self::BOARD);
         $this->answerOtherSections(self::OTHER);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['violations' => V::tally(3, 3, 'suspend')]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['violations' => V::tally(2, 2, 'suspend')]));
         $this->api->answer('GET', self::PERSON.'/violations', 200, A::list([
             V::violation('newest', self::OTHER),
             V::violation('reviewed', self::OTHER, ['review' => ['words' => 'Spoke with the person.', 'reviewedBy' => ['id' => A::id('board'), 'etag' => '"r8d3a5b0c1e2f3a4b5c6d7e8f9a0b1c2d"', 'name' => 'Sample Board', 'photoUrl' => null], 'reviewedByIntegrationKey' => null, 'reviewedAt' => self::at('-5 days')]]),
@@ -54,11 +54,11 @@ final class PersonViolationsSectionTest extends AdminTestCase
         $this->assertStringContainsString('href="http://localhost/admin/violations/'.A::id('newest').'?from=%2Fadmin%2Fpeople%2F'.self::OTHER.'"', $section);
         $tally = InPlace::part($html, PersonViolationsReader::TALLY);
         $this->assertStringContainsString('At the suspension threshold', $tally);
+        $this->assertStringContainsString('2 points', $tally);
         $this->assertStringContainsString('3 points', $tally);
-        $this->assertStringContainsString('6 points', $tally);
         $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'/violations/review"', $tally);
         $this->assertStringContainsString('Spoke with the person.', InPlace::part($html, PersonViolationsReader::REVIEW));
-        $this->assertStringContainsString('3 points, at the suspension threshold', InPlace::part($html, 'personSummary'));
+        $this->assertStringContainsString('2 points, at the suspension threshold', InPlace::part($html, 'personSummary'));
     }
 
     public function test_an_admin_who_may_only_read_violations_finds_record_withdraw_and_review_disabled(): void

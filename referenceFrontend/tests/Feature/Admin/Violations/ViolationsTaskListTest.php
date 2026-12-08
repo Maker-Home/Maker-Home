@@ -22,13 +22,13 @@ final class ViolationsTaskListTest extends AdminTestCase
         $this->api->answer('GET', '/api/v1/taskLists/violationsToReview/tasks', 200, A::list([
             ['id' => A::id('task'), 'etag' => V::TAG, 'taskListKey' => 'violationsToReview', 'record' => ['type' => 'violation', 'id' => A::id('saw'), 'etag' => V::TAG], 'person' => ['id' => self::OTHER, 'etag' => self::PERSON_TAG, 'name' => 'Jordan Ellis'],
                 'since' => self::at('-1 day'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null,
-                'violationReview' => ['points' => 3, 'thresholdReached' => 'suspend', 'violationType' => ['id' => A::id('unsafe'), 'etag' => V::TYPE_TAG, 'name' => 'Unsafe tool use'], 'occurredAt' => '2030-01-10T15:00:00Z'],
+                'violationReview' => ['points' => 2, 'thresholdReached' => 'suspend', 'violationType' => ['id' => A::id('unsafe'), 'etag' => V::TYPE_TAG, 'name' => 'Unsafe tool use'], 'occurredAt' => '2030-01-10T15:00:00Z'],
                 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null],
         ]));
         $this->api->answer('GET', '/api/v1/taskLists', 200, A::list([['key' => 'violationsToReview', 'etag' => '"r9e906e8f27ae31e1de4c7e1b02a16d5b"', 'count' => 1, 'oldestSince' => null, 'resolvable' => false]]));
 
         $this->get('/admin/taskLists/violationsToReview')->assertOk()->assertSeeInOrder([
-            'Violations to review', 'Jordan Ellis', '3 points, at the suspension threshold. Newest: Unsafe tool use',
+            'Violations to review', 'Jordan Ellis', '2 points, at the suspension threshold. Newest: Unsafe tool use',
             'href="http://localhost/admin/violations/'.A::id('saw').'" data-testid="itemLeadsTo">The violation</a>',
         ], false);
     }
