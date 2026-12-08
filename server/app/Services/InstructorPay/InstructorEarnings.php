@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay;
 
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\InstructorPay\FlatPayPer;
 use App\Enums\InstructorPay\InstructorEarningType;
 use App\Enums\InstructorPay\PaidHours;
@@ -11,12 +12,14 @@ use App\Enums\InstructorPay\PayArrangementType;
 use App\Models\Events\Event;
 use App\Models\InstructorPay\InstructorEarning;
 use App\Models\InstructorPay\InstructorEarningApproval;
+use App\Models\InstructorPay\ReimbursementRequest;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\InstructorPay\EarningFacts;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
+use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
@@ -42,6 +45,12 @@ use Illuminate\Database\ConnectionResolverInterface;
  *   the permission approves and sets as the treasurer does, and the approval and the correction name the
  *   key as who did it (API-22): every write of who did it goes through {@see KeyColumns}.
  *
+ * - A reimbursement request approved writes one `reimbursement` line for the amount approved, made and
+ *   approved by who approved it, under the class's lock ({@see reimburse()}); a void of one not paid writes a
+ *   second for the negated amount, naming the first and saying why ({@see voidReimbursement()}). A
+ *   reimbursement line is not pay: what is worked out, and a figure the treasurer sets, read the `pay` and
+ *   `correction` lines alone, so a reimbursement is never corrected away (INS-10, INS-11).
+ *
  * Each act is audited as every record is. While the migration that adds the tables is pending, nothing is
  * worked out.
  */
@@ -52,12 +61,14 @@ final readonly class InstructorEarnings
      * @param  PayArrangementTables  $tables  Whether the tables are there yet.
      * @param  EarningFigures  $figures  What each instructor of a class earned, as it stands.
      * @param  KeyColumns  $keyColumns  Writes who approved a line and who made one by hand.
+     * @param  InstructorEarningReader  $reader  Whether a reimbursement line is paid.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private PayArrangementTables $tables,
         private EarningFigures $figures,
         private KeyColumns $keyColumns,
+        private InstructorEarningReader $reader,
     ) {}
 
     /**
@@ -68,7 +79,7 @@ final readonly class InstructorEarnings
      */
     public function atSubmission(Event $event): void
     {
-        if (! $this->tables->earningsAreThere() || InstructorEarning::query()->where('event_id', $event->id)->exists()) {
+        if (! $this->tables->earningsAreThere() || InstructorEarning::query()->where('event_id', $event->id)->whereIn('type', InstructorEarningType::pay())->exists()) {
             return;
         }
         $this->payLines($event, $this->figures->of($event));
@@ -126,8 +137,8 @@ final readonly class InstructorEarnings
      * taken from. Then one correction line is written for the difference between the figure and what all
      * their lines of the class total, of nothing where the figure is the total, naming the line given, made
      * by the treasurer, and approved as it is made; and every line of theirs for the class that waits, of
-     * any type, is approved with it, since the treasurer has decided, so the lines approved total the
-     * figure. The line of nothing where the figure is the total is still written: it names who set the
+     * any type of pay, is approved with it, since the treasurer has decided, so the lines approved total the
+     * figure. A reimbursement line is not pay: the total and the lines approved leave it out (INS-10). The line of nothing where the figure is the total is still written: it names who set the
      * figure, which is what stops the system adjusting it. From then on the system adjusts that
      * instructor's amount for the class no more.
      *
@@ -144,7 +155,7 @@ final readonly class InstructorEarnings
             if ($event->attendance_submitted_at !== null) {
                 $this->workOut($event);
             }
-            $theirs = InstructorEarning::query()->where('event_id', $event->id)->where('person_id', $earning->person_id);
+            $theirs = InstructorEarning::query()->where('event_id', $event->id)->where('person_id', $earning->person_id)->whereIn('type', InstructorEarningType::pay());
             $total = (int) (clone $theirs)->sum('amount');
             $waiting = array_values(array_map(intval(...), (clone $theirs)->whereNotIn('id', InstructorEarningApproval::query()->select('instructor_earning_id'))->orderBy('id')->pluck('id')->all()));
             $correction = InstructorEarning::line($earning->person_id, $event, InstructorEarningType::Correction, $figure->minus(new Money($total, $figure->currency)), null, $earning, $reason, $this->keyColumns->columns($by, 'instructor_earnings', 'made'));
@@ -154,6 +165,62 @@ final readonly class InstructorEarnings
             }
 
             return $correction;
+        });
+    }
+
+    /**
+     * Write the line of pay a reimbursement request's approval makes, inside the approval's transaction: one
+     * `reimbursement` line for the instructor and the class, for the amount approved, made by who approved it
+     * and approved as it is written, under the class's lock as an approval takes it.
+     *
+     * @param  ReimbursementRequest  $request  The request, its row locked by the caller.
+     * @param  Money  $amount  What is approved, at least nothing, in the request's currency.
+     * @param  ActedBy  $by  Who approves it: a person or a key.
+     * @return InstructorEarning The line.
+     */
+    public function reimburse(ReimbursementRequest $request, Money $amount, ActedBy $by): InstructorEarning
+    {
+        return $this->connections->connection()->transaction(function () use ($request, $amount, $by): InstructorEarning {
+            $event = Event::query()->whereKey($request->event_id)->lockForUpdate()->firstOrFail();
+            $line = InstructorEarning::line($request->person_id, $event, InstructorEarningType::Reimbursement, $amount, null, null, null, $this->keyColumns->columns($by, 'instructor_earnings', 'made'));
+            $line->save();
+            new InstructorEarningApproval(['instructor_earning_id' => $line->id, ...$this->approvedBy($by)])->save();
+
+            return $line;
+        });
+    }
+
+    /**
+     * Void a reimbursement line not paid, with a reason: a second `reimbursement` line for the negated
+     * amount, naming the first, made by who voids it and approved as it is written, so the two net to
+     * nothing and nothing is changed (P7). Under the class's lock, then the line's.
+     *
+     * @param  InstructorEarning  $line  The approval's line.
+     * @param  string  $reason  Why.
+     * @param  ActedBy  $by  Who voids it: a person or a key.
+     * @return InstructorEarning|Refusal The negating line; a refusal with code `earningNotPayable` where the
+     *                                   line is on a payment that stands, or `reimbursementRequestEnded`
+     *                                   where it is voided already.
+     */
+    public function voidReimbursement(InstructorEarning $line, string $reason, ActedBy $by): InstructorEarning|Refusal
+    {
+        return $this->connections->connection()->transaction(function () use ($line, $reason, $by): InstructorEarning|Refusal {
+            $event = Event::query()->whereKey($line->event_id)->lockForUpdate()->firstOrFail();
+            $locked = InstructorEarning::query()->whereKey($line->id)->lockForUpdate()->firstOrFail();
+            if ($locked->type !== InstructorEarningType::Reimbursement || $locked->corrects_earning_id !== null) {
+                throw new \LogicException('Only the line a reimbursement request\'s approval wrote is voided.');
+            }
+            if (InstructorEarning::query()->where('corrects_earning_id', $locked->id)->where('type', InstructorEarningType::Reimbursement->value)->exists()) {
+                return ReimbursementRequests::ended('void', 'voided');
+            }
+            if ($this->reader->paymentsOf([$locked->id]) !== []) {
+                return new Refusal(RefusalCode::EarningNotPayable, 'This reimbursement is paid. Void the payment first.', 'The reimbursement line is on a payment that is not voided.');
+            }
+            $void = InstructorEarning::line($locked->person_id, $event, InstructorEarningType::Reimbursement, $locked->money()->negated(), null, $locked, $reason, $this->keyColumns->columns($by, 'instructor_earnings', 'made'));
+            $void->save();
+            new InstructorEarningApproval(['instructor_earning_id' => $void->id, ...$this->approvedBy($by)])->save();
+
+            return $void;
         });
     }
 
@@ -169,7 +236,8 @@ final readonly class InstructorEarnings
      */
     private function workOut(Event $event): int
     {
-        $lines = InstructorEarning::query()->where('event_id', $event->id)->orderBy('id')->get()->all();
+        // A reimbursement line is not pay, so it is never worked out or corrected (INS-10).
+        $lines = InstructorEarning::query()->where('event_id', $event->id)->whereIn('type', InstructorEarningType::pay())->orderBy('id')->get()->all();
         $figures = $this->figures->of($event);
         if ($lines === []) {
             return $this->payLines($event, $figures);

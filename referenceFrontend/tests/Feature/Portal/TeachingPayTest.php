@@ -52,10 +52,12 @@ final class TeachingPayTest extends PortalTestCase
      * @param  list<array<string, mixed>>  $taught  The classes taught.
      * @param  list<array<string, mixed>>  $payments  The payments.
      * @param  ?string  $nextLines  The cursor of the next page of lines; null for one page.
+     * @param  list<array<string, mixed>>  $requests  The reimbursement requests.
      */
-    private function scriptPage(array $figures = [], array $earnings = [], array $taught = [], array $payments = [], ?string $nextLines = null): void
+    private function scriptPage(array $figures = [], array $earnings = [], array $taught = [], array $payments = [], ?string $nextLines = null, array $requests = []): void
     {
-        $this->api->answer('GET', $this->path('instructorPay'), 200, ['etag' => '"r5f1e0c2d9a7b4e6c8d3f2a1b0c9e8d7f"', 'waiting' => [], 'due' => [], 'paidInYear' => [], ...$figures]);
+        $this->api->answer('GET', $this->path('instructorPay'), 200, ['etag' => '"r5f1e0c2d9a7b4e6c8d3f2a1b0c9e8d7f"', 'waiting' => [], 'due' => [], 'paidInYear' => [], 'reimbursedInYear' => [], ...$figures]);
+        $this->api->answer('GET', $this->path('reimbursementRequests'), 200, A::list($requests));
         $this->api->answer('GET', $this->path('instructorEarnings'), 200, A::list($earnings, $nextLines));
         $this->api->answer('GET', $this->path('taughtEvents'), 200, A::list($taught));
         $this->api->answer('GET', $this->path('instructorPayments'), 200, A::list($payments));
@@ -242,5 +244,30 @@ final class TeachingPayTest extends PortalTestCase
         self::assertPortalPage($page);
         $page->assertSee('You have no earnings yet.')->assertSee('No classes taught in '.$this->now->format('Y').'.')->assertSee('No payments made to you yet.');
         $page->assertDontSee('data-testid="cursorPages"', false);
+    }
+
+    public function test_a_reimbursement_reads_its_type_the_paid_figure_names_the_reimbursed_part_and_each_class_and_request_leads_to_its_card(): void
+    {
+        $this->signInAsMember();
+        $request = [
+            'id' => A::id('asked'), 'etag' => '"r2b1f0a9c8d7e6f5a4b3c2d1e0f9a8b7c"',
+            'instructor' => ['id' => $this->personId, 'etag' => '"ra33ef4ca9329b9befdf9a64125d23e8b"', 'name' => 'Sample Member'],
+            'event' => ['id' => A::id('laser'), 'etag' => '"r9a4cfdac4cd7fa46222704ff9bbe008e"', 'name' => 'Laser cutter basics'],
+            'amount' => self::money(4250), 'description' => 'Plywood and glue', 'receipts' => [], 'state' => 'declined', 'createdAt' => A::MOMENT, 'endedAt' => A::MOMENT,
+            'reason' => 'The receipt is for a personal purchase.', 'approvedAmount' => null, 'earning' => null, 'endedByIntegrationKey' => null,
+        ];
+        $this->scriptPage(['paidInYear' => [self::money(6250)], 'reimbursedInYear' => [self::money(1250)]], [
+            $this->line('back', ['etag' => '"r3eb975d3901e2f70aeacf12e25e239a8"', 'type' => 'reimbursement', 'amount' => self::money(1250), 'facts' => null, 'status' => 'approved']),
+        ], [
+            ['etag' => '"r7b39b9eb91aef2a47f5c783a5462f2f4"', 'event' => ['id' => A::id('flat'), 'etag' => '"rcce405e9ac8b8bef5e13e8ef268e54f4"', 'name' => 'Laser cutter basics'], 'timed' => false,
+                'meetings' => [$this->meeting('third')], 'earned' => [self::money(5000)], 'approved' => [], 'paid' => []],
+        ], [], null, [$request]);
+
+        $page = $this->get(self::PAGE);
+
+        $page->assertSeeInOrder(['Paid in', '$62.50', 'of which reimbursements', '$12.50']);
+        $page->assertSeeInOrder(['Type', 'Laser cutter basics', 'Reimbursement', 'Supplies paid back against a receipt', '$12.50', 'Approved']);
+        $page->assertSee('href="http://localhost/portal/teaching/'.A::id('flat').'" data-testid="taughtClassLink"', false);
+        $page->assertSeeInOrder(['Reimbursements', 'Laser cutter basics', '$42.50', 'Plywood and glue', 'Declined', 'The receipt is for a personal purchase.']);
     }
 }

@@ -253,6 +253,7 @@ enum RefusalCode: string
     case LegalNameConflict = 'legalNameConflict';
     case EarningNotPayable = 'earningNotPayable';
     case PaymentVoided = 'paymentVoided';
+    case ReimbursementRequestEnded = 'reimbursementRequestEnded';
     case SourceRecordStale = 'sourceRecordStale';
     case SourceStillRenews = 'sourceStillRenews';
     case ReferralsOff = 'referralsOff';

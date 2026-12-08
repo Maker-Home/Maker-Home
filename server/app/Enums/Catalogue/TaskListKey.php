@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Enums\Catalogue;
 
+use App\Support\Permissions\StartingRoles;
+
 /**
  * The task lists of work that needs a person (docs/design.md QUE-1, QUE-3): the catalogue
  * `x-catalogues.taskLists`. Which roles work a task list is data on the task list; the role it starts with is here,
@@ -186,9 +188,9 @@ enum TaskListKey: string
             // The services part.
             self::ExpiredItems => 'Membership',
             // The payment reports part.
-            self::Disputes => 'Treasurer',
+            self::Disputes => StartingRoles::TREASURER,
             // The legacy subscriptions part.
-            self::PaymentsWithNoMember => 'Treasurer',
+            self::PaymentsWithNoMember => StartingRoles::TREASURER,
             // The registrations part.
             self::CertificationNotEarned => 'Events',
             self::AttendanceDue => 'Events',
@@ -204,7 +206,7 @@ enum TaskListKey: string
             // The instructor applications part.
             self::InstructorApplications => 'Events',
             // The instructor pay part.
-            self::InstructorPay => 'Treasurer',
+            self::InstructorPay => StartingRoles::TREASURER,
             // The event listings part.
             self::ListingsToPost => 'Events',
             // The feedback part.

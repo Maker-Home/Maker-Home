@@ -76,6 +76,8 @@
   "closeRecoveryCase": {"reason": "Paid in cash at the front desk."},
   "confirmAuthenticatorSetUp": {"setUpId": "9f2c4e7a1b3d5f60718293a4b5c6d7e8", "name": "Phone", "code": "123456"},
   "correctInstructorEarning": {"amount": {"amount": 3500, "currency": "USD"}, "reason": "The second meeting was cut short."},
+  "createReimbursementRequest": {"amount": {"amount": 4250, "currency": "USD"}, "description": "Plywood and glue for the students", "receiptsBase64": ["iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGNgYPj/n4GB4T8DAwMDAwAk3wP9l4ezGgAAAABJRU5ErkJggg=="]},
+  "declineReimbursementRequest": {"reason": "The receipt is for a personal purchase."},
   "correctTimeEntry": {"startedAt": null, "stoppedAt": null, "reason": "The buttons were pressed by mistake on a day the class did not meet."},
   "createArea": {"name": "Wood shop"},
   "createBroadcast": {"name": "Open house", "channels": ["email"], "longVersion": {"subject": "Come to the open house", "body": "Doors open at six."}, "lists": ["Lm4QwX9sTr2VbN7kPz5HdY"]},
@@ -236,5 +238,6 @@
   "tieChatAccount": {"account": "Holders account"},
   "uploadHardwareRelease": {"_binary": "releaseProgram"},
   "voidInstructorPayment": {"reason": "Recorded against the wrong instructor."},
+  "voidReimbursementRequest": {"reason": "Approved against the wrong class."},
   "withdrawClassRequest": {"_query": "reason=Holders"}
 }

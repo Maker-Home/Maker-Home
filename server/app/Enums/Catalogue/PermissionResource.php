@@ -282,6 +282,8 @@ enum PermissionResource: string
 
     case MoneyRefundOrder = 'money.refundOrder';
 
+    case MoneyReimbursementRequest = 'money.reimbursementRequest';
+
     case MoneyTaxClass = 'money.taxClass';
 
     case MoneyTaxTable = 'money.taxTable';
@@ -493,6 +495,7 @@ enum PermissionResource: string
             self::MoneyRecoveryCase => 'recovery',
             self::MoneyRefund => 'refunds',
             self::MoneyRefundOrder => 'refunds',
+            self::MoneyReimbursementRequest => 'instructorPay',
             self::MoneyTaxClass => 'pricing',
             self::MoneyTaxTable => 'pricing',
             self::MoneyTimeEntry => 'instructorPay',

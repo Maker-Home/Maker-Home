@@ -354,6 +354,23 @@ enum HookName: string
     /** A person withdrew their instructor application. It carries the application's, the person's and the course's ids (EVT-41). */
     case InstructorApplicationWithdrawn = 'instructorApplication.withdrawn';
 
+    // The instructor pay part.
+
+    /** An instructor asked for a reimbursement on a class, with the receipt. It carries the request's, the instructor's and the class's ids (INS-9). */
+    case ReimbursementRequestCreated = 'reimbursementRequest.created';
+
+    /** The treasurer approved a reimbursement request, which wrote a line of the instructor's pay. It carries the request's, the instructor's and the class's ids (INS-10). */
+    case ReimbursementRequestApproved = 'reimbursementRequest.approved';
+
+    /** The treasurer declined a reimbursement request, with a reason. It carries the request's, the instructor's and the class's ids (INS-10). */
+    case ReimbursementRequestDeclined = 'reimbursementRequest.declined';
+
+    /** The instructor withdrew a reimbursement request that waited. It carries the request's, the instructor's and the class's ids (INS-9). */
+    case ReimbursementRequestWithdrawn = 'reimbursementRequest.withdrawn';
+
+    /** The treasurer voided an approved reimbursement request whose line was not paid, with a reason. It carries the request's, the instructor's and the class's ids (INS-11). */
+    case ReimbursementRequestVoided = 'reimbursementRequest.voided';
+
     // The closures part.
 
     /**
@@ -552,6 +569,11 @@ enum HookName: string
             self::RecoveryCaseOpened,
             self::RecoveryCaseNeedsContact,
             self::RecoveryCaseClosed => HookArea::Payments,
+            self::ReimbursementRequestCreated,
+            self::ReimbursementRequestApproved,
+            self::ReimbursementRequestDeclined,
+            self::ReimbursementRequestWithdrawn,
+            self::ReimbursementRequestVoided => HookArea::Payments,
             // The mailing lists part.
             self::MailingListSubscribed,
             self::MailingListUnsubscribed => HookArea::Messages,

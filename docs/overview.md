@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 333 of 383. Partly built: 14. Not started: 36.
+In the whole section, built: 334 of 384. Partly built: 14. Not started: 36.
 
 ### Members and plans
 Built: 33 of 36.
@@ -276,7 +276,7 @@ Built: 32 of 40.
 | A registered person messages the class's instructors from their registration, and the system keeps the conversation. Each instructor gets it on the channels they chose, answers from the roster or by replying in Slack, and neither is given the other's address | Launch | Asked | EVT-46 | ✓ |
 
 ### Check-in, completion and no-shows
-Built: 16 of 17.
+Built: 19 of 19.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -296,6 +296,7 @@ Built: 16 of 17.
 | Earnings worked out when attendance is handed in, each showing the facts behind it | Launch | Asked | INS-4 | ✓ |
 | The treasurer approves, records payments, and reports what is owed, what was paid and each year's totals | Launch | Asked | INS-5, INS-6, INS-8 | ✓ |
 | Instructors see what they taught, earned and were paid | Launch | Asked | INS-7 | ✓ |
+| An instructor asks for a reimbursement on a class, with the receipt; the treasurer approves it and it is paid as a line of their pay, apart from earnings in every report | Launch | Asked | INS-9 to INS-13 | ✓ |
 | A course may ask its attendees for a review: when attendance is handed in, each person who came is sent the organization's questions by their chosen channels, and admins read the figures and the comments as reports | Launch | Asked | EVT-47 | ✓ |
 | A tip for the instructor on a person's review of a class, passed on to the instructor | Future | Asked | D274, `design.md` section 22.7 | |
 | An instructor marks a person who came as Did not complete, with a note for whoever teaches them next. They are granted no certification | Launch | Asked | EVT-10 | ✓ |

@@ -59,6 +59,7 @@ final readonly class RecordLinks
         'instructorApplication' => ['admin.classDemand.applications', 'listInstructorApplications', 'The application'],
         'instructorEarning' => ['admin.instructorPay.index', 'listInstructorEarnings', 'The instructor\'s pay'],
         'instructorEarningApproved' => ['admin.instructorPay.approved', 'listInstructorPaymentsDue', 'The instructor\'s pay'],
+        'reimbursementRequest' => ['admin.instructorPay.index', 'listReimbursementRequests', 'The reimbursement request'],
         'sourceRoll' => ['admin.memberships.show', 'readMembership', 'The membership'],
         'eventListing' => ['admin.events.show', 'readEventNeighbors', 'The event'],
         'feedbackReport' => ['admin.feedback.show', 'readFeedbackReport', 'The report'],
@@ -73,10 +74,11 @@ final readonly class RecordLinks
      * applied, is on the Applications tab (EVT-41), and a block from registering and an appeal of a
      * no-show, each about its person, are decided on their own pages (EVT-21, EVT-22), and a line of what
      * an instructor earned, about its instructor, is reviewed on the treasurer's page of instructor pay
-     * (INS-5), and a feedback report, about the person who sent it, is read and closed on its own page (ADM-19),
+     * (INS-5), as a reimbursement request, about its instructor, is answered on that page's Waiting tab (INS-10),
+     * and a feedback report, about the person who sent it, is read and closed on its own page (ADM-19),
      * and a person's newest counting violation, about the person, is reviewed on its own page (VIO-5).
      */
-    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer', 'instructorApplication', 'registrationBlock', 'noShowAppeal', 'instructorEarning', 'feedbackReport', 'violation'];
+    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer', 'instructorApplication', 'registrationBlock', 'noShowAppeal', 'instructorEarning', 'reimbursementRequest', 'feedbackReport', 'violation'];
 
     /**
      * Whether a task about a person leads on to another screen as well as to the person's page: one of a
@@ -155,6 +157,7 @@ final readonly class RecordLinks
             'teachingOffer' => '#offer-'.$id,
             'instructorApplication' => '#application-'.$id,
             'instructorEarning', 'instructorEarningApproved' => '#earning-'.$id,
+            'reimbursementRequest' => '#reimbursementRequest-'.$id,
             'eventListing' => '#'.ShowEvent::LISTINGS,
             default => '',
         };

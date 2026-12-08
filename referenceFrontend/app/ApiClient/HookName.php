@@ -89,6 +89,11 @@ enum HookName: string
     case InstructorApplicationAccepted = 'instructorApplication.accepted';
     case InstructorApplicationDeclined = 'instructorApplication.declined';
     case InstructorApplicationWithdrawn = 'instructorApplication.withdrawn';
+    case ReimbursementRequestCreated = 'reimbursementRequest.created';
+    case ReimbursementRequestApproved = 'reimbursementRequest.approved';
+    case ReimbursementRequestDeclined = 'reimbursementRequest.declined';
+    case ReimbursementRequestWithdrawn = 'reimbursementRequest.withdrawn';
+    case ReimbursementRequestVoided = 'reimbursementRequest.voided';
     case ClosureDeclared = 'closure.declared';
     case ClosureLifted = 'closure.lifted';
     case NoShowRecorded = 'noShow.recorded';

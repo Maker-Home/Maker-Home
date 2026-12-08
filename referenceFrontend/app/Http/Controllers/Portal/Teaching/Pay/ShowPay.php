@@ -31,7 +31,10 @@ use Psr\Clock\ClockInterface;
  * was worked from, its amount and its status; the classes they taught in the year
  * (`listPersonTaughtEvents`), each meeting with its scheduled times and, for a class paid by the hours
  * taught, the times they recorded, and what the class's lines earned, are approved and are paid; and their
- * payments (`listPersonInstructorPayments`). Each list pages by a cursor of its own, so one pages apart
+ * payments (`listPersonInstructorPayments`); and their reimbursement requests (`listPersonReimbursementRequests`,
+ * INS-12), each with its class, leading to the class's card, the amount, what it was for, where it stands and
+ * the treasurer's reason. Each class taught leads to its card too, where a reimbursement is asked for. Each list
+ * pages by a cursor of its own, so one pages apart
  * from the others. A read the API refuses says so in its card, and the rest is drawn. A person who never
  * taught is shown the page with its lists empty.
  *
@@ -55,6 +58,12 @@ final readonly class ShowPay
 
     /** The part of the payments. */
     public const string PAYMENTS = 'payPayments';
+
+    /** The part of the reimbursement requests. */
+    public const string REIMBURSEMENTS = 'payReimbursements';
+
+    /** The query field of the page of reimbursement requests. */
+    public const string REIMBURSEMENTS_CURSOR = 'reimbursementsCursor';
 
     /** The parts the year chooser redraws: the figures, whose third is the year's, and the classes of the year. */
     public const string YEAR = self::FIGURES.' '.self::TAUGHT;
@@ -118,10 +127,16 @@ final readonly class ShowPay
         $askedEarnings = $this->pool->listPersonInstructorEarnings($personId, null, $cursor, self::PAGE, returnTotalSize: true);
         $askedTaught = $this->pool->listPersonTaughtEvents($personId, $year, FormInput::query($request, self::TAUGHT_CURSOR), self::PAGE, returnTotalSize: true);
         $askedPayments = $this->pool->listPersonInstructorPayments($personId, FormInput::query($request, self::PAYMENTS_CURSOR), self::PAGE, returnTotalSize: true);
+        $askedRequests = $this->pool->listPersonReimbursementRequests($personId, cursor: FormInput::query($request, self::REIMBURSEMENTS_CURSOR), limit: self::PAGE, returnTotalSize: true);
         $figures = $askedFigures->answer();
         $earnings = $askedEarnings->answer();
         $taught = $askedTaught->answer();
         $payments = $askedPayments->answer();
+        $requests = $askedRequests->answer();
+        $read = [];
+        foreach ($earnings instanceof Refusal ? [] : $earnings->items as $line) {
+            $read[$line->id] = $line;
+        }
 
         return new Response($this->views->make('portal.teaching.pay.show', [
             'title' => self::TITLE,
@@ -131,11 +146,14 @@ final readonly class ShowPay
             'figures' => $figures instanceof Refusal ? null : $figures,
             'figuresRefused' => $figures instanceof Refusal ? $this->refusals->forPerson($figures, 'readPersonInstructorPay') : null,
             'earnings' => $earnings instanceof Refusal ? null : $earnings,
+            'read' => $read,
             'earningsRefused' => $earnings instanceof Refusal ? $this->refusals->forPerson($earnings, 'listPersonInstructorEarnings') : null,
             'taught' => $taught instanceof Refusal ? null : $taught,
             'taughtRefused' => $taught instanceof Refusal ? $this->refusals->forPerson($taught, 'listPersonTaughtEvents') : null,
             'payments' => $payments instanceof Refusal ? null : $payments,
             'paymentsRefused' => $payments instanceof Refusal ? $this->refusals->forPerson($payments, 'listPersonInstructorPayments') : null,
+            'requests' => $requests instanceof Refusal ? null : $requests,
+            'requestsRefused' => $requests instanceof Refusal ? $this->refusals->forPerson($requests, 'listPersonReimbursementRequests') : null,
             'faults' => FormFaults::fromSession($this->session),
         ])->render());
     }

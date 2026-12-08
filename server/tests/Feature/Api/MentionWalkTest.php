@@ -54,6 +54,7 @@ final class MentionWalkTest extends HolderWorldTestCase
         'listTasks' => 'A task list is read by the roles it is given to, which the walk\'s admin, made of permissions, does not stand in.',
         'readEventWalkInCode' => 'A walk-in code is read by its secret, which the world does not keep.',
         'readCurrentIntegrationKey' => 'It reads the calling key, and the walk calls as a person and with no credential.',
+        'readReimbursementRequest' => 'A reimbursement request is made with its receipt, a file, and no store of files is in use in the world, so the sample set makes none.',
         'readCourse' => 'The course the world chooses is for members, which a caller not signed in is refused; the list of courses, asked too, gives such a caller the courses for everyone.',
     ];
 

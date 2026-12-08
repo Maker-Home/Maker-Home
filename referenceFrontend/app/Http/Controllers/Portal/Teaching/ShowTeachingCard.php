@@ -9,6 +9,10 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\EventChangeRequest;
 use App\ApiClient\Refusal;
+use App\ApiClient\ReimbursementRequest;
+use App\ApiClient\ReimbursementRequestList;
+use App\ApiClient\ReimbursementRequestState;
+use App\ApiClient\Relationship;
 use App\Enums\ScanTone;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
@@ -94,6 +98,14 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * a class, Edit the course ({@see CourseTextEntry}), drawn disabled for a
  * person not on the course's list of instructors.
  *
+ * Under the foot, the person's own reimbursement requests on the class (`listPersonReimbursementRequests`, INS-9,
+ * INS-12), each with its amount, what it was for and where it stands, the treasurer's reason beside one declined
+ * or voided, and Withdraw behind the kit's "are you sure" beside one that waits ({@see WithdrawReimbursement});
+ * then Ask for a reimbursement, opening its form ({@see ShowAskReimbursement}), drawn disabled with the kit's
+ * sentence for a person who may not ask, as their relationship to the class gives it. A class canceled or
+ * submitted still offers it, since supplies bought are owed either way. Its presses redraw that part alone
+ * ({@see self::REIMBURSEMENTS}).
+ *
  * Whether the person may take the attendance is the class's own answer (`yours.mayTakeAttendance`),
  * since an instructor holds that permission for their own class alone and no read of what the person
  * holds can say so. Where it says they may not, each control that taking the attendance needs is drawn
@@ -136,6 +148,9 @@ final readonly class ShowTeachingCard
     /** The part the class's requests redraw: the card's foot, with Ask to move, Ask to cancel and a request that waits. */
     public const string FOOT = 'cardFoot';
 
+    /** The part the person's reimbursement requests on the class redraw: the asks, Withdraw and Ask for a reimbursement. */
+    public const string REIMBURSEMENTS = 'cardReimbursements';
+
     /** The parts of the card a save of the class's links redraws: the head, where they are shown, and the foot. */
     public const string LINKS = 'cardHead cardFoot';
 
@@ -144,6 +159,12 @@ final readonly class ShowTeachingCard
 
     /** The id of the form Add a walk-in sends. */
     public const string WALK_IN_FORM = 'walkInNewCode';
+
+    /** The most of the person's reimbursement requests on one class the card shows. */
+    public const int REIMBURSEMENTS_SHOWN = 25;
+
+    /** What the button that opens the form asking for a reimbursement reads. */
+    public const string ASK_FOR_REIMBURSEMENT = 'Ask for a reimbursement';
 
     /** What the button that opens the form asking to move the class reads. */
     public const string ASK_TO_MOVE = 'Ask to move';
@@ -206,6 +227,9 @@ final readonly class ShowTeachingCard
         $this->access->token();
         $this->walkIns->dropRunOut();
         $this->signing->dropRunOut();
+        $personId = $this->access->id();
+        // The person's own asks on the class go in the card's first round, with the class.
+        $askedReimbursements = $personId === null ? null : $this->pool->listPersonReimbursementRequests($personId, eventId: $eventId, limit: self::REIMBURSEMENTS_SHOWN);
         $event = $this->pool->readEvent($eventId)->answer();
         if ($event instanceof Refusal) {
             return $this->answers->refusedPage($event, 'readEvent', self::TITLE);
@@ -262,6 +286,7 @@ final readonly class ShowTeachingCard
             'message' => $this->message($event),
             'linksAct' => $this->links($event),
             'editCourse' => $this->courseText->of($event, $askedCourse),
+            'reimbursements' => $this->reimbursements($request, $event, $askedReimbursements?->answer()),
         ])->render());
     }
 
@@ -296,17 +321,17 @@ final readonly class ShowTeachingCard
      * in that person's row (`rows`, by the registration); Start class and End class over the two buttons
      * (`time`); a scan in the scan's place (`scan`); Add a walk-in and its code's New code and Close by the
      * walk-in's panel (`walkIn`); Submit attendance over its button (`submit`); Withdraw in the card's foot
-     * (`foot`). Any other form's refusal names no place of the card, and is drawn as a notice (`page`). A
+     * (`foot`); Withdraw of a reimbursement request in its part (`reimbursements`). Any other form's refusal names no place of the card, and is drawn as a notice (`page`). A
      * check-in or Start class too early draws its confirm box in place of any. The practice class, which
      * refuses nothing, and the admin's attendance page draw theirs by it too.
      *
      * @param  FormFaults  $faults  What the last form left.
      * @param  bool  $early  Whether the last press was answered as too early, which its confirm box shows.
-     * @return array{rows: array<string, ShownRefusal>, time: ?ShownRefusal, scan: ?ShownRefusal, walkIn: ?ShownRefusal, submit: ?ShownRefusal, foot: ?ShownRefusal, page: ?ShownRefusal}
+     * @return array{rows: array<string, ShownRefusal>, time: ?ShownRefusal, scan: ?ShownRefusal, walkIn: ?ShownRefusal, submit: ?ShownRefusal, foot: ?ShownRefusal, reimbursements: ?ShownRefusal, page: ?ShownRefusal}
      */
     public static function refusals(FormFaults $faults, bool $early): array
     {
-        $placed = ['rows' => [], 'time' => null, 'scan' => null, 'walkIn' => null, 'submit' => null, 'foot' => null, 'page' => null];
+        $placed = ['rows' => [], 'time' => null, 'scan' => null, 'walkIn' => null, 'submit' => null, 'foot' => null, 'reimbursements' => null, 'page' => null];
         $form = $faults->form;
         $refusal = $faults->refusal;
         if ($early || $form === null || $refusal === null) {
@@ -320,6 +345,11 @@ final readonly class ShowTeachingCard
 
                 return $placed;
             }
+        }
+        if (str_starts_with($form, WithdrawReimbursement::FORM)) {
+            $placed['reimbursements'] = $refusal;
+
+            return $placed;
         }
         $place = match ($form) {
             TeachingTime::START_FORM, TeachingTime::END_FORM => 'time',
@@ -616,6 +646,38 @@ final readonly class ShowTeachingCard
             'asked' => $read?->createdAt->setTimezone($this->organization->zone())->format('l j F'),
             'withdraw' => $this->urls->route('portal.teaching.changeRequests.withdraw', ['eventId' => $event->id, 'eventChangeRequestId' => $pending->id]),
             'etag' => $read?->etag,
+        ];
+    }
+
+    /**
+     * The person's own reimbursement requests on the class, as the card's part draws them, with where Ask for a
+     * reimbursement opens its form.
+     *
+     * @param  Request  $request  The request, for the version tag a form drew.
+     * @param  CalendarEvent  $event  The class.
+     * @param  ReimbursementRequestList|Refusal|null  $listed  The person's requests on it; null where who is calling is not known.
+     * @return array{requests: list<array{request: ReimbursementRequest, withdraw: ?string, etag: ?string}>, refused: ?ShownRefusal, ask: string, relationships: list<Relationship>}
+     */
+    private function reimbursements(Request $request, CalendarEvent $event, ReimbursementRequestList|Refusal|null $listed): array
+    {
+        // The person asks through their relationship to the class, which they hold where the class names them.
+        $personId = $this->access->id();
+        $named = $personId !== null && array_filter($event->instructors ?? [], static fn (object $instructor): bool => $instructor->id === $personId) !== [];
+        $requests = [];
+        foreach ($listed instanceof ReimbursementRequestList ? $listed->items : [] as $asked) {
+            $waits = $asked->state === ReimbursementRequestState::Waiting;
+            $requests[] = [
+                'request' => $asked,
+                'withdraw' => $waits ? $this->urls->route('portal.teaching.reimbursements.withdraw', ['eventId' => $event->id, 'reimbursementRequestId' => $asked->id]) : null,
+                'etag' => $waits ? RecordTags::forForm($request, WithdrawReimbursement::form($asked->id), $asked->etag) : null,
+            ];
+        }
+
+        return [
+            'requests' => $requests,
+            'refused' => $listed instanceof Refusal ? ShownRefusal::of($listed) : null,
+            'ask' => $this->urls->route('portal.teaching.reimbursements.new', ['eventId' => $event->id]),
+            'relationships' => $named ? [Relationship::Instructor] : [],
         ];
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\InstructorPay;
 
 use App\Enums\InstructorPay\InstructorEarningStatus;
+use App\Enums\InstructorPay\InstructorEarningType;
 use App\Models\Events\Event;
 use App\Models\InstructorPay\InstructorEarning;
 use App\Models\InstructorPay\InstructorEarningApproval;
@@ -99,13 +100,14 @@ final readonly class InstructorEarningReader
     /**
      * The approved lines on no payment that stands whose amount is not nothing, the oldest first: what is
      * owed to instructors and not paid yet. A line of nothing is never owed, and one below nothing, a
-     * correction after a payment, is owed back and netted against the others.
+     * correction after a payment, is owed back and netted against the others. A reimbursement line that is
+     * voided, and the line that voids it, net to nothing and are owed by neither (INS-11).
      *
      * @return Builder<InstructorEarning>
      */
     public function owed(): Builder
     {
-        $query = InstructorEarning::query()->whereIn('id', InstructorEarningApproval::query()->select('instructor_earning_id'))->where('amount', '<>', 0)->orderBy('id');
+        $query = InstructorEarning::query()->whereIn('id', InstructorEarningApproval::query()->select('instructor_earning_id'))->where('amount', '<>', 0)->whereNotIn('id', $this->voidedReimbursements())->orderBy('id');
         if ($this->tables->paymentsAreThere()) {
             $query->whereNotIn('id', $this->paidLines());
         }
@@ -123,15 +125,31 @@ final readonly class InstructorEarningReader
     {
         $paid = $this->tables->paymentsAreThere() ? $this->paidLines() : null;
 
-        return InstructorEarning::query()->where(static function (Builder $either) use ($paid): void {
+        return InstructorEarning::query()->where(function (Builder $either) use ($paid): void {
             $approved = InstructorEarningApproval::query()->select('instructor_earning_id');
-            $either->whereNotIn('id', $approved)->orWhere(static function (Builder $owed) use ($paid): void {
-                $owed->where('amount', '<>', 0);
+            $voided = $this->voidedReimbursements();
+            $either->whereNotIn('id', $approved)->orWhere(static function (Builder $owed) use ($paid, $voided): void {
+                $owed->where('amount', '<>', 0)->whereNotIn('id', $voided);
                 if ($paid !== null) {
                     $owed->whereNotIn('id', $paid);
                 }
             });
         })->orderBy('id');
+    }
+
+    /**
+     * The row keys of the reimbursement lines that are voided and of the lines that void them, as a query to
+     * filter by (INS-11): each pair nets to nothing.
+     *
+     * @return Builder<InstructorEarning>
+     */
+    public function voidedReimbursements(): Builder
+    {
+        $voids = InstructorEarning::query()->where('type', InstructorEarningType::Reimbursement->value)->whereNotNull('corrects_earning_id');
+
+        return InstructorEarning::query()->where('type', InstructorEarningType::Reimbursement->value)->where(static function (Builder $pair) use ($voids): void {
+            $pair->whereNotNull('corrects_earning_id')->orWhereIn('id', (clone $voids)->select('corrects_earning_id'));
+        })->select('id');
     }
 
     /**

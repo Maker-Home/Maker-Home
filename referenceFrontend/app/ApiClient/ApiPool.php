@@ -3031,6 +3031,42 @@ final class ApiPool
     }
 
     /**
+     * List one instructor's reimbursement requests, oldest first.
+     *
+     * `GET /api/v1/people/{personId}/reimbursementRequests`, permission money.reimbursementRequest.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $eventId  Only the requests on this class, as the class's card asks. An id that names no class lists nothing.
+     * @param  string|null  $state  Only requests that stand one of these ways, by their values with a comma between, as `waiting`. Left out for every request.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<ReimbursementRequestList>
+     */
+    public function listPersonReimbursementRequests(string $personId, ?string $eventId = null, ?string $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($eventId !== null) {
+            $query['eventId'] = $eventId;
+        }
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listPersonReimbursementRequests', strtr('/api/v1/people/{personId}/reimbursementRequests', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): ReimbursementRequestList => ReimbursementRequestList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List the classes one instructor taught.
      *
      * `GET /api/v1/people/{personId}/taughtEvents`, permission money.instructorEarning.view.
@@ -3060,6 +3096,74 @@ final class ApiPool
 
         return $this->waiting[] = new PendingCall('listPersonTaughtEvents', strtr('/api/v1/people/{personId}/taughtEvents', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
             static fn (Response $response): TaughtEventList => TaughtEventList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List every reimbursement request.
+     *
+     * `GET /api/v1/reimbursementRequests`, permission money.reimbursementRequest.view.
+     *
+     * @param  string|null  $personId  Only the requests of this instructor. An id that names nobody lists nothing.
+     * @param  string|null  $eventId  Only the requests on this class. An id that names no class lists nothing.
+     * @param  string|null  $state  Only requests that stand one of these ways, by their values with a comma between, as `waiting` or `approved,voided`. Left out for every request.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<ReimbursementRequestList>
+     */
+    public function listReimbursementRequests(?string $personId = null, ?string $eventId = null, ?string $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($eventId !== null) {
+            $query['eventId'] = $eventId;
+        }
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listReimbursementRequests', '/api/v1/reimbursementRequests', $query, [],
+            static fn (Response $response): ReimbursementRequestList => ReimbursementRequestList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read one reimbursement request, as the lists answer it.
+     *
+     * `GET /api/v1/reimbursementRequests/{reimbursementRequestId}`, permission money.reimbursementRequest.view.
+     *
+     * @param  string  $reimbursementRequestId  The reimbursement request's id.
+     * @return PendingCall<ReimbursementRequest>
+     */
+    public function readReimbursementRequest(string $reimbursementRequestId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readReimbursementRequest', strtr('/api/v1/reimbursementRequests/{reimbursementRequestId}', ['{reimbursementRequestId}' => rawurlencode((string) $reimbursementRequestId)]), [], [],
+            static fn (Response $response): ReimbursementRequest => ReimbursementRequest::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read a picture of a reimbursement request's receipt, as the file.
+     *
+     * `GET /api/v1/reimbursementRequests/{reimbursementRequestId}/receipts/{receiptId}`, permission money.reimbursementRequest.view.
+     *
+     * @param  string  $reimbursementRequestId  The reimbursement request's id.
+     * @param  string  $receiptId  The receipt's id.
+     * @return PendingCall<FileAnswer>
+     */
+    public function readReimbursementReceipt(string $reimbursementRequestId, string $receiptId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readReimbursementReceipt', strtr('/api/v1/reimbursementRequests/{reimbursementRequestId}/receipts/{receiptId}', ['{reimbursementRequestId}' => rawurlencode((string) $reimbursementRequestId), '{receiptId}' => rawurlencode((string) $receiptId)]), [], [],
+            static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
     }
 
     /**

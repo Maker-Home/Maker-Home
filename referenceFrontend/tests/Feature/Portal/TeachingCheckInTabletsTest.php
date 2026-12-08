@@ -40,6 +40,7 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/signatureRequests', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.A::id('signedIn').'/reimbursementRequests', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
         $this->api->fallback('GET', '/api/v1/events/'.$id, 200, C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
             'priceFor' => 'member',

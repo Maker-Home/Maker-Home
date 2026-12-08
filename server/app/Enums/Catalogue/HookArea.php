@@ -22,7 +22,7 @@ enum HookArea: string
 
     // The payments part.
 
-    /** Money taken, refunded or disputed, a saved method running out, and the cases of failed payments (PAY-21). */
+    /** Money taken, refunded or disputed, a saved method running out, the cases of failed payments (PAY-21), and instructors' reimbursement requests (INS-9). */
     case Payments = 'payments';
 
     // The events part.

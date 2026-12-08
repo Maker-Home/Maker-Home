@@ -436,7 +436,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/taskLists/listingsToPost/tasks', 200, A::list([[
             'id' => A::id('item'),
             'etag' => '"r61219596f2b5bcb25f3efdd03af49ada"', 'taskListKey' => 'listingsToPost', 'record' => ['type' => 'eventListing', 'id' => A::id('listing'), 'etag' => '"r1400656f5fb39522ad62c3341c923894"'], 'person' => null,
-            'since' => self::at('-1 hour'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'violationReview' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
+            'since' => self::at('-1 hour'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'violationReview' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
             'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
             'eventListing' => ['event' => ['id' => self::EVENT, 'etag' => '"rf815f4ffa007087c2c1dc75c4c78de70"', 'name' => 'Safety class one'], 'publisher' => ['id' => self::CALENDAR, 'etag' => '"rc3b0c58020cc63a2887cb90a629eb4f0"', 'name' => 'Sample calendar'], 'due' => 'change'],
         ]]));

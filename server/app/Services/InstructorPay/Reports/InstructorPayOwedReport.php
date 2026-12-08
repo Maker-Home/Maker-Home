@@ -8,6 +8,7 @@ use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\InstructorPay\InstructorEarningStatus;
+use App\Enums\InstructorPay\InstructorEarningType;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Services\InstructorPay\InstructorEarningReader;
@@ -19,8 +20,9 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Instructor pay owed at the end of a day (docs/design.md INS-8, INS-5, INS-6, REP-2): for each
- * instructor and class, what its approved lines on no payment came to then, as the part's reader states
+ * Instructor pay owed at the end of a day (docs/design.md INS-8, INS-5, INS-6, INS-13, REP-2): for each
+ * instructor and class, what its approved lines on no payment came to then, pay and reimbursements each a row
+ * of its own with its type, as the part's reader states
  * each line's status at that moment ({@see InstructorEarningReader::ofStatusAt()}). A row whose lines come
  * to nothing is left out. It asks the permission that reads instructor pay, so an instructor who holds it
  * for their own reads their own rows, and it names each instructor, so it holds personal data. A row tells
@@ -61,7 +63,7 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
     #[\Override]
     public function description(): string
     {
-        return 'What each instructor was owed for each class at the end of a day: approved and not paid.';
+        return 'What each instructor was owed for each class at the end of a day, as pay and as reimbursements: approved and not paid.';
     }
 
     /**
@@ -74,6 +76,7 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
     {
         return [
             ...InstructorPayReportWords::numbers(),
+            new ReportNumber('Type', 'pay for the instructor\'s lines of pay, corrections included, or reimbursement for supplies paid back against a receipt, which is not pay.'),
             new ReportNumber('Last meeting', 'The day the class\'s last meeting starts.'),
             new ReportNumber('Amount', 'What the instructor\'s lines for the class that were owed at the end of the day come to. A line below nothing, a correction after a payment, is taken off. A class whose lines come to nothing is not listed.'),
         ];
@@ -101,6 +104,7 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
         return [
             new ReportColumn('instructor', 'Instructor', ReportColumnType::Text),
             new ReportColumn('class', 'Class', ReportColumnType::Text),
+            new ReportColumn('type', 'Type', ReportColumnType::Text),
             new ReportColumn('lastMeeting', 'Last meeting', ReportColumnType::Date),
             new ReportColumn('amount', 'Amount', ReportColumnType::Money, VisibilityClass::Money, true),
         ];
@@ -184,7 +188,7 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
     }
 
     /**
-     * A row for each instructor, class and currency owed something, by instructor and then by class.
+     * A row for each instructor, class, type and currency owed something, by instructor and then by class.
      *
      * @param  ReportQuery  $query  The day.
      * @param  int  $limit  The most rows a run keeps.
@@ -205,9 +209,10 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
                 continue;
             }
             $class = $names[$one['eventKey']][0] ?? '';
-            $found[] = [[$person->display_name, $person->id, $class, $one['eventKey'], $one['currency']], new ReportRowValues($person->publicId(), [
+            $found[] = [[$person->display_name, $person->id, $class, $one['eventKey'], $one['type'], $one['currency']], new ReportRowValues($person->publicId(), [
                 'instructor' => $person->display_name,
                 'class' => $class,
+                'type' => $one['type'],
                 'lastMeeting' => $lastDays[$one['eventKey']] ?? null,
                 'amount' => new Money($one['amount'], $one['currency']),
             ])];
@@ -218,20 +223,21 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
     }
 
     /**
-     * What each instructor was owed for each class at the query's moment, in each currency, where it is
-     * not nothing.
+     * What each instructor was owed for each class at the query's moment, as pay and as reimbursements, in
+     * each currency, where it is not nothing.
      *
      * @param  ReportQuery  $query  The day.
-     * @return list<array{personKey: int, eventKey: int, currency: string, amount: int}>
+     * @return list<array{personKey: int, eventKey: int, type: string, currency: string, amount: int}>
      */
     private function owed(ReportQuery $query): array
     {
         $sums = [];
-        $lines = $this->earnings->ofStatusAt(InstructorEarningStatus::Approved, $query->at, $query->to)->where('amount', '<>', 0)->toBase()->get(['person_id', 'event_id', 'currency', 'amount'])->all();
+        $lines = $this->earnings->ofStatusAt(InstructorEarningStatus::Approved, $query->at, $query->to)->where('amount', '<>', 0)->toBase()->get(['person_id', 'event_id', 'type', 'currency', 'amount'])->all();
         foreach ($lines as $line) {
-            /** @var object{person_id: int|string, event_id: int|string, currency: string, amount: int|string} $line */
-            $key = "{$line->person_id}\0{$line->event_id}\0{$line->currency}";
-            $sums[$key] ??= ['personKey' => (int) $line->person_id, 'eventKey' => (int) $line->event_id, 'currency' => $line->currency, 'amount' => 0];
+            /** @var object{person_id: int|string, event_id: int|string, type: string, currency: string, amount: int|string} $line */
+            $type = $line->type === InstructorEarningType::Reimbursement->value ? InstructorEarningType::Reimbursement->value : InstructorEarningType::Pay->value;
+            $key = "{$line->person_id}\0{$line->event_id}\0{$type}\0{$line->currency}";
+            $sums[$key] ??= ['personKey' => (int) $line->person_id, 'eventKey' => (int) $line->event_id, 'type' => $type, 'currency' => $line->currency, 'amount' => 0];
             $sums[$key]['amount'] += (int) $line->amount;
         }
 

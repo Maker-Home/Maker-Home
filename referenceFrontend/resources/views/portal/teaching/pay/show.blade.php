@@ -4,22 +4,27 @@
     added up here.
 
     The part #payFigures: "Waiting for approval", "Approved, not paid" and "Paid in {year}" ($figures,
-    readPersonInstructorPay), and the year chooser ($years, this year first; $year chosen), a form sent with
+    readPersonInstructorPay), under it "of which reimbursements" where any of it reimbursed supplies (INS-12), and the year chooser ($years, this year first; $year chosen), a form sent with
     GET that redraws the figures and the classes of the year in place (ShowPay::YEAR), the pages of the
     other lists kept in it.
 
     The part #payEarnings: the person's lines ($earnings, listPersonInstructorEarnings), a page at a time
-    in the server's order, each its own anchor (`earning-` and its id), with Class, Worked from (the words
-    of the treasurer's page, EarningWords), Amount and Status (Waiting, Approved, "Paid {date}").
+    in the server's order, each its own anchor (`earning-` and its id), with Class, Type (Pay, a correction,
+    or Reimbursement, EarningWords::type with the lines of the page, $read), Worked from (the words of the
+    treasurer's page, EarningWords), Amount and Status (Waiting, Approved, "Paid {date}").
 
     The part #payTaught: the classes taught in the year ($taught, listPersonTaughtEvents), each its title,
-    then each meeting: Meeting (its day), Scheduled (start to end) and, for a class paid by the hours taught
+    leading to the class's card, where a reimbursement is asked for (portal.teaching.class), then each meeting: Meeting (its day), Scheduled (start to end) and, for a class paid by the hours taught
     ($class->timed), Started and Ended, each "Not recorded. The scheduled time stands." where the server
     gives none; a class not timed has no such columns. Then "Earned", "Approved so far" (paid lines among
     them, as the server counts it, so it is never added to what was paid) and "Paid so far".
 
     The part #payPayments: the payments made to the person ($payments, listPersonInstructorPayments), Date
     paid, Method, Reference and Amount, a voided one marked Voided.
+
+    The part #payReimbursements: the person's reimbursement requests ($requests,
+    listPersonReimbursementRequests), Class (leading to its card), Amount (with what was approved where less),
+    What for, Status (ReimbursementWords) and Reason, the treasurer's.
 
     Each list pages by its own cursor (<x-admin.pager>), redrawing its own part. A read the API refused is
     shown in its card, in the server's words.
@@ -28,10 +33,11 @@
 @use('App\Http\Controllers\Admin\InstructorPay\InstructorPaymentWords')
 @use('App\Http\Controllers\Portal\Teaching\Pay\PayWords')
 @use('App\Http\Controllers\Portal\Teaching\Pay\ShowPay')
+@use('App\Support\InstructorPay\ReimbursementWords')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
 @php
-    $otherPages = array_filter([ShowPay::CURSOR => request()->query(ShowPay::CURSOR), ShowPay::PAYMENTS_CURSOR => request()->query(ShowPay::PAYMENTS_CURSOR)], static fn (mixed $value): bool => is_string($value) && $value !== '');
+    $otherPages = array_filter([ShowPay::CURSOR => request()->query(ShowPay::CURSOR), ShowPay::PAYMENTS_CURSOR => request()->query(ShowPay::PAYMENTS_CURSOR), ShowPay::REIMBURSEMENTS_CURSOR => request()->query(ShowPay::REIMBURSEMENTS_CURSOR)], static fn (mixed $value): bool => is_string($value) && $value !== '');
 @endphp
 <x-layouts.portal :title="$title">
     <x-page-header :title="$title" />
@@ -60,7 +66,11 @@
                 <dt class="col-7 col-md-4">Approved, not paid</dt>
                 <dd class="col-5 col-md-8" data-testid="payDue">{{ PayWords::amounts($figures->due) }}</dd>
                 <dt class="col-7 col-md-4">Paid in {{ $year }}</dt>
-                <dd class="col-5 col-md-8 mb-0" data-testid="payPaidInYear">{{ PayWords::amounts($figures->paidInYear) }}</dd>
+                <dd @class(['col-5 col-md-8', 'mb-0' => $figures->reimbursedInYear === []]) data-testid="payPaidInYear">{{ PayWords::amounts($figures->paidInYear) }}</dd>
+                @if ($figures->reimbursedInYear !== [])
+                    <dt class="col-7 col-md-4 fw-normal text-secondary">of which reimbursements</dt>
+                    <dd class="col-5 col-md-8 mb-0 text-secondary" data-testid="payReimbursedInYear">{{ PayWords::amounts($figures->reimbursedInYear) }}</dd>
+                @endif
             </dl>
         @endif
     </x-card>
@@ -71,10 +81,11 @@
         @elseif ($earnings === null || $earnings->items === [])
             <div class="card-body"><x-empty icon="inbox" testid="payNoEarnings">You have no earnings yet.</x-empty></div>
         @else
-            <x-table label="Your earnings" :headings="['Class', 'Worked from', 'Amount', 'Status']">
+            <x-table label="Your earnings" :headings="['Class', 'Type', 'Worked from', 'Amount', 'Status']">
                 @foreach ($earnings->items as $line)
                     <tr id="earning-{{ $line->id }}" data-testid="payEarning">
                         <td data-testid="earningClass">{{ $line->event->name }}</td>
+                        <td data-testid="earningType">{{ EarningWords::type($line, $read) }}</td>
                         <td data-testid="workedFrom">{{ EarningWords::workedFrom($line) }}</td>
                         <td data-testid="earningAmount">{{ EarningWords::amount($line) }}</td>
                         <td data-testid="earningStatus">{{ EarningWords::status($line) }}</td>
@@ -93,7 +104,7 @@
         @else
             @foreach ($taught->items as $class)
                 <section class="card-body border-bottom" aria-labelledby="taught-{{ $class->event->id }}" data-testid="taughtClass">
-                    <h3 class="card-title mb-2" id="taught-{{ $class->event->id }}">{{ $class->event->name }}</h3>
+                    <h3 class="card-title mb-2" id="taught-{{ $class->event->id }}"><a href="{{ route('portal.teaching.class', ['eventId' => $class->event->id]) }}" data-testid="taughtClassLink">{{ $class->event->name }}</a></h3>
                     <x-table :label="'Meetings of '.$class->event->name" :headings="$class->timed ? ['Meeting', 'Scheduled', 'Started', 'Ended'] : ['Meeting', 'Scheduled']">
                         @foreach ($class->meetings as $meeting)
                             @php($words = PayWords::meeting($meeting, $zone))
@@ -138,6 +149,27 @@
                 @endforeach
             </x-table>
             <x-admin.pager target="payPayments" :list="$payments" :cursor="$payments->nextCursor" :name="ShowPay::PAYMENTS_CURSOR" label="Pages of the payments" footer />
+        @endif
+    </x-card>
+
+    <x-card title="Reimbursements" id="payReimbursementsTitle" part="payReimbursements" testid="payReimbursements" flush>
+        @if ($requestsRefused !== null)
+            <div class="card-body"><x-refusal :refusal="$requestsRefused" /></div>
+        @elseif ($requests === null || $requests->items === [])
+            <div class="card-body"><x-empty icon="inbox" testid="payNoReimbursements">You have asked for no reimbursements. Ask for one from a class's card.</x-empty></div>
+        @else
+            <x-table label="Your reimbursement requests" :headings="['Class', 'Amount', 'What for', 'Status', 'Reason']">
+                @foreach ($requests->items as $asked)
+                    <tr data-testid="payReimbursement">
+                        <td><a href="{{ route('portal.teaching.class', ['eventId' => $asked->event->id]) }}">{{ $asked->event->name }}</a></td>
+                        <td data-testid="reimbursementAmount">{{ ReimbursementWords::amount($asked) }}</td>
+                        <td>{{ $asked->description }}</td>
+                        <td data-testid="reimbursementState">{{ ReimbursementWords::state($asked) }}</td>
+                        <td data-testid="reimbursementReason">{{ $asked->reason ?? '—' }}</td>
+                    </tr>
+                @endforeach
+            </x-table>
+            <x-admin.pager target="payReimbursements" :list="$requests" :cursor="$requests->nextCursor" :name="ShowPay::REIMBURSEMENTS_CURSOR" label="Pages of your reimbursement requests" footer />
         @endif
     </x-card>
 </x-layouts.portal>

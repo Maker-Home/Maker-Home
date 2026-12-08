@@ -31,6 +31,7 @@ final class FileUploadsTest extends TestCase
         'Feedback/SendFeedback.php',
         'Portal/Onboarding/SetPrivatePhoto.php',
         'Portal/Profile/UpdateProfile.php',
+        'Portal/Teaching/AskReimbursement.php',
     ];
 
     public function test_a_file_that_arrived_whole_is_its_bytes_and_its_name(): void

@@ -378,6 +378,20 @@ final readonly class EventInstructors implements Teaching
     }
 
     /**
+     * Whether a person is named an instructor of a class now, whatever became of it (INS-9): an event that teaches
+     * a course, canceled, done with or not; one statement.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  int  $eventKey  The event's row key.
+     */
+    #[\Override]
+    public function namedOn(int $personKey, int $eventKey): bool
+    {
+        return EventInstructor::query()->where('person_id', $personKey)->where('event_id', $eventKey)
+            ->whereIn('event_id', Event::query()->whereKey($eventKey)->whereNotNull('course_id')->select('id'))->exists();
+    }
+
+    /**
      * Whether a person may write and read the messages about the registrations of a class now (EVT-46): named
      * on it, as {@see namedOnClassesAt()} reads it now, and its time for messages not passed
      * ({@see messagesEndAt()}); a class with no meeting yet has not reached its end. One statement.

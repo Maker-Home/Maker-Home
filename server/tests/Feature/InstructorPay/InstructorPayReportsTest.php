@@ -115,11 +115,11 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
         $this->later(5);
         $from = $this->submittedOn($event);
         $course = $this->courseOf($event)->name;
-        $this->assertSame(['class' => $this->nameOf($event), 'course' => $course, 'tookIn' => 2500, 'earned' => 2500, 'left' => 0], ApiTestCase::withoutTags($this->classPayOf($event, $from, $this->today())));
+        $this->assertSame(['class' => $this->nameOf($event), 'course' => $course, 'tookIn' => 2500, 'earned' => 2500, 'reimbursed' => 0, 'left' => 0], ApiTestCase::withoutTags($this->classPayOf($event, $from, $this->today())));
 
         $this->later(1);
         $this->refund($this->paymentOf($seat), 1000);
-        $this->assertSame(['class' => $this->nameOf($event), 'course' => $course, 'tookIn' => 1500, 'earned' => 2500, 'left' => -1000], ApiTestCase::withoutTags($this->classPayOf($event, $from, $this->today())));
+        $this->assertSame(['class' => $this->nameOf($event), 'course' => $course, 'tookIn' => 1500, 'earned' => 2500, 'reimbursed' => 0, 'left' => -1000], ApiTestCase::withoutTags($this->classPayOf($event, $from, $this->today())));
         $this->assertSame(2500, $this->classPayOf($event, $from, $this->yesterday())['tookIn'], 'A period that ended before the refund keeps what was paid then.');
         $this->assertSame([$teacher->id => 2500], $this->totalsOf($event));
     }
@@ -546,7 +546,7 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
         $name = $this->nameOf($event);
         foreach ($this->rowsOf('classPay', $from, $to) as $row) {
             if ($row->cells['class'] === $name) {
-                return [...$row->cells, ...array_combine(['tookIn', 'earned', 'left'], $this->amounts($row->cells, ['tookIn', 'earned', 'left']))];
+                return [...$row->cells, ...array_combine(['tookIn', 'earned', 'reimbursed', 'left'], $this->amounts($row->cells, ['tookIn', 'earned', 'reimbursed', 'left']))];
             }
         }
 

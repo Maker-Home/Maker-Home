@@ -7,7 +7,10 @@ namespace App\Http\Controllers\Admin\InstructorPay;
 use App\ApiClient\ApiPool;
 use App\ApiClient\InstructorEarningList;
 use App\ApiClient\InstructorEarningStatus;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
+use App\ApiClient\ReimbursementRequestList;
+use App\ApiClient\ReimbursementRequestState;
 use App\Http\Controllers\Admin\Events\ClassChoices;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
@@ -34,6 +37,9 @@ final readonly class WaitingList
     /** The address's field of the class. */
     public const string CLASS_FIELD = 'eventId';
 
+    /** The most reimbursement requests that wait the tab shows. */
+    public const int REQUESTS = 50;
+
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      */
@@ -53,6 +59,24 @@ final readonly class WaitingList
                 ListFilter::person(self::INSTRUCTOR, 'Instructor')->shownFromStart(),
                 ListFilter::record(self::CLASS_FIELD, 'Class', ClassChoices::class)->shownFromStart(),
             ],
+        );
+    }
+
+    /**
+     * The reimbursement requests that wait, under the tab's filters, asked in the page's first round: the tab's
+     * second card (INS-12).
+     *
+     * @param  ListQuery  $query  The list's query.
+     * @return PendingCall<ReimbursementRequestList>
+     */
+    public function requests(ListQuery $query): PendingCall
+    {
+        return $this->pool->listReimbursementRequests(
+            personId: $query->get(self::INSTRUCTOR),
+            eventId: $query->get(self::CLASS_FIELD),
+            state: ReimbursementRequestState::Waiting->value,
+            limit: self::REQUESTS,
+            returnTotalSize: true,
         );
     }
 

@@ -14,6 +14,7 @@ use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,9 @@ use Illuminate\Http\Response;
  * reader, and over the lines stands the list's bar ({@see ListBars}) with Instructor and Class, sent by its
  * Apply, then Clear all; an address the reader had to mend is answered with a redirect to the address as
  * mended. Approve and Change amount are drawn for a person who
- * may manage instructor pay, and disabled for one who may not.
+ * may manage instructor pay, and disabled for one who may not. Under the lines, the card Reimbursements waiting
+ * (`listReimbursementRequests`, INS-10, INS-12): the requests that wait, oldest first, under the bar's
+ * Instructor and Class, read in the page's first round beside the lines.
  */
 final readonly class ShowWaitingEarnings
 {
@@ -80,7 +83,9 @@ final readonly class ShowWaitingEarnings
         if ($bar->openView !== $view) {
             return new RedirectResponse($this->bars->address($list, $query, null), 303);
         }
+        $askedRequests = $this->list->requests($query);
         $listed = $this->list->page($query);
+        $requests = $askedRequests->answer();
         $cursor = $query->get(ListDeclaration::CURSOR);
         if ($listed instanceof Refusal) {
             return $this->pages->refusedPage($listed, 'listInstructorEarnings', InstructorPayTabs::TITLE);
@@ -101,6 +106,8 @@ final readonly class ShowWaitingEarnings
             'kept' => $query->withoutPage(),
             'groups' => array_values($groups),
             'read' => $this->withCorrected($listed->items, $read),
+            'requests' => $requests instanceof Refusal ? null : $requests,
+            'requestsRefused' => $requests instanceof Refusal ? ShownRefusal::of($requests) : null,
             'disabledTabs' => $this->tabs->disabled(),
         ])->render());
     }

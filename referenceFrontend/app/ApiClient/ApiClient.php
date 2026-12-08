@@ -7235,6 +7235,29 @@ final readonly class ApiClient
     }
 
     /**
+     * Ask for a reimbursement on a class.
+     *
+     * `POST /api/v1/events/{eventId}/reimbursementRequests`, built in for instructor.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  CreateReimbursementRequestRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createReimbursementRequest(string $eventId, CreateReimbursementRequestRequest $body, string $idempotencyKey): ReimbursementRequest|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/reimbursementRequests', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReimbursementRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List what instructors earned.
      *
      * `GET /api/v1/instructorEarnings`, permission money.instructorEarning.view.
@@ -7541,6 +7564,46 @@ final readonly class ApiClient
     }
 
     /**
+     * List one instructor's reimbursement requests, oldest first.
+     *
+     * `GET /api/v1/people/{personId}/reimbursementRequests`, permission money.reimbursementRequest.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $eventId  Only the requests on this class, as the class's card asks. An id that names no class lists nothing.
+     * @param  string|null  $state  Only requests that stand one of these ways, by their values with a comma between, as `waiting`. Left out for every request.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonReimbursementRequests(string $personId, ?string $eventId = null, ?string $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ReimbursementRequestList|Refusal
+    {
+        $query = [];
+        if ($eventId !== null) {
+            $query['eventId'] = $eventId;
+        }
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/reimbursementRequests', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReimbursementRequestList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the classes one instructor taught.
      *
      * `GET /api/v1/people/{personId}/taughtEvents`, permission money.instructorEarning.view.
@@ -7574,6 +7637,185 @@ final readonly class ApiClient
         }
 
         return TaughtEventList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List every reimbursement request.
+     *
+     * `GET /api/v1/reimbursementRequests`, permission money.reimbursementRequest.view.
+     *
+     * @param  string|null  $personId  Only the requests of this instructor. An id that names nobody lists nothing.
+     * @param  string|null  $eventId  Only the requests on this class. An id that names no class lists nothing.
+     * @param  string|null  $state  Only requests that stand one of these ways, by their values with a comma between, as `waiting` or `approved,voided`. Left out for every request.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listReimbursementRequests(?string $personId = null, ?string $eventId = null, ?string $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ReimbursementRequestList|Refusal
+    {
+        $query = [];
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($eventId !== null) {
+            $query['eventId'] = $eventId;
+        }
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', '/api/v1/reimbursementRequests', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReimbursementRequestList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read one reimbursement request, as the lists answer it.
+     *
+     * `GET /api/v1/reimbursementRequests/{reimbursementRequestId}`, permission money.reimbursementRequest.view.
+     *
+     * @param  string  $reimbursementRequestId  The reimbursement request's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readReimbursementRequest(string $reimbursementRequestId): ReimbursementRequest|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/reimbursementRequests/{reimbursementRequestId}', ['{reimbursementRequestId}' => rawurlencode((string) $reimbursementRequestId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReimbursementRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Withdraw a reimbursement request.
+     *
+     * `DELETE /api/v1/reimbursementRequests/{reimbursementRequestId}`, built in for own.
+     *
+     * @param  string  $reimbursementRequestId  The reimbursement request's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function withdrawReimbursementRequest(string $reimbursementRequestId, string $ifMatch): ReimbursementRequest|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/reimbursementRequests/{reimbursementRequestId}', ['{reimbursementRequestId}' => rawurlencode((string) $reimbursementRequestId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReimbursementRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Approve a reimbursement request.
+     *
+     * `POST /api/v1/reimbursementRequests/{reimbursementRequestId}/approve`, permission money.reimbursementRequest.approve.
+     *
+     * @param  string  $reimbursementRequestId  The reimbursement request's id.
+     * @param  ApproveReimbursementRequestRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function approveReimbursementRequest(string $reimbursementRequestId, ApproveReimbursementRequestRequest $body, string $ifMatch): ReimbursementRequest|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/reimbursementRequests/{reimbursementRequestId}/approve', ['{reimbursementRequestId}' => rawurlencode((string) $reimbursementRequestId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReimbursementRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Decline a reimbursement request, with a reason the instructor is told.
+     *
+     * `POST /api/v1/reimbursementRequests/{reimbursementRequestId}/decline`, permission money.reimbursementRequest.decline.
+     *
+     * @param  string  $reimbursementRequestId  The reimbursement request's id.
+     * @param  DeclineReimbursementRequestRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function declineReimbursementRequest(string $reimbursementRequestId, DeclineReimbursementRequestRequest $body, string $ifMatch, ?string $idempotencyKey = null): ReimbursementRequest|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/reimbursementRequests/{reimbursementRequestId}/decline', ['{reimbursementRequestId}' => rawurlencode((string) $reimbursementRequestId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReimbursementRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a picture of a reimbursement request's receipt, as the file.
+     *
+     * `GET /api/v1/reimbursementRequests/{reimbursementRequestId}/receipts/{receiptId}`, permission money.reimbursementRequest.view.
+     *
+     * @param  string  $reimbursementRequestId  The reimbursement request's id.
+     * @param  string  $receiptId  The receipt's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readReimbursementReceipt(string $reimbursementRequestId, string $receiptId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/reimbursementRequests/{reimbursementRequestId}/receipts/{receiptId}', ['{reimbursementRequestId}' => rawurlencode((string) $reimbursementRequestId), '{receiptId}' => rawurlencode((string) $receiptId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Void an approval of a reimbursement request made by mistake, with a reason the instructor is told, while its line is not paid.
+     *
+     * `POST /api/v1/reimbursementRequests/{reimbursementRequestId}/void`, permission money.reimbursementRequest.void.
+     *
+     * @param  string  $reimbursementRequestId  The reimbursement request's id.
+     * @param  VoidReimbursementRequestRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function voidReimbursementRequest(string $reimbursementRequestId, VoidReimbursementRequestRequest $body, string $idempotencyKey, string $ifMatch): ReimbursementRequest|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/reimbursementRequests/{reimbursementRequestId}/void', ['{reimbursementRequestId}' => rawurlencode((string) $reimbursementRequestId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReimbursementRequest::fromArray(Decode::asObject($response->object()));
     }
 
     /**

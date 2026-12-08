@@ -290,6 +290,7 @@ final class RefusalCodes
         // The instructor pay part.
         'earningNotPayable' => 409,
         'paymentVoided' => 409,
+        'reimbursementRequestEnded' => 409,
         // The billing switch part.
         'sourceRecordStale' => 409,
         'sourceStillRenews' => 422,

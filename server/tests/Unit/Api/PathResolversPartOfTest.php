@@ -33,7 +33,7 @@ final class PathResolversPartOfTest extends TestCase
         'accessCardId' => 'personId', 'authenticatorId' => 'personId', 'badgeEnrollmentId' => 'personId', 'givenRoleId' => 'personId',
         'passkeyId' => 'personId', 'paymentMethodId' => 'personId', 'personalTokenId' => 'personId', 'affiliationId' => 'personId', 'signInSessionId' => 'personId',
         'documentFileId' => 'documentId', 'documentVersionNumber' => 'documentId',
-        'coursePictureId' => 'courseId', 'eventPictureId' => 'eventId', 'itemPictureId' => 'itemId', 'violationFileId' => 'violationId', 'planChangeId' => 'membershipId', 'taskId' => 'taskListKey',
+        'coursePictureId' => 'courseId', 'eventPictureId' => 'eventId', 'itemPictureId' => 'itemId', 'violationFileId' => 'violationId', 'receiptId' => 'reimbursementRequestId', 'planChangeId' => 'membershipId', 'taskId' => 'taskListKey',
         'agreementSignatureId' => null, 'affiliationTypeId' => null, 'violationId' => null, 'violationTypeId' => null, 'announcementId' => null, 'areaId' => null, 'blockedAddressId' => null, 'broadcastId' => null,
         'certificationHoldingId' => null, 'certificationId' => null, 'chargeId' => null, 'checkoutId' => null, 'classRequestId' => null, 'classReviewId' => null,
         'clientId' => null, 'closureId' => null, 'courseId' => null, 'creditPayoutOrderId' => null, 'directorySyncId' => null,
@@ -46,7 +46,7 @@ final class PathResolversPartOfTest extends TestCase
         'legacySubscriptionId' => null, 'lineType' => null, 'mailingListId' => null, 'meetingId' => null, 'membershipId' => null,
         'membershipInvitationId' => null, 'messageId' => null, 'noShowAppealId' => null, 'notificationKey' => null, 'organizationLogoId' => null, 'paymentId' => null, 'presencePhotoId' => null,
         'permissionKey' => null, 'personId' => null, 'planId' => null, 'pluginId' => null, 'profileFieldKey' => null,
-        'publisherId' => null, 'purchaseId' => null, 'taskListKey' => null, 'reauthenticationId' => null, 'recoveryCaseId' => null,
+        'publisherId' => null, 'purchaseId' => null, 'taskListKey' => null, 'reauthenticationId' => null, 'recoveryCaseId' => null, 'reimbursementRequestId' => null,
         'recurringItemId' => null, 'referralId' => null, 'refundOrderId' => null, 'registrationBlockId' => null, 'releaseVersion' => null,
         'reportKey' => null, 'reportRunId' => null, 'reportScheduleId' => null, 'resultId' => null, 'roleId' => null,
         'savedViewId' => null, 'scheduledJobId' => null, 'searchGroupKey' => null, 'securityEventId' => null, 'settingKey' => null,
@@ -81,7 +81,7 @@ final class PathResolversPartOfTest extends TestCase
         }
 
         $this->assertSame([], $wrong);
-        $this->assertCount(17, array_filter(self::PARTS, static fn (?string $parent): bool => $parent !== null));
+        $this->assertCount(18, array_filter(self::PARTS, static fn (?string $parent): bool => $parent !== null));
     }
 
     public function test_a_part_reads_its_parent_before_it_and_answers_none_without_it(): void

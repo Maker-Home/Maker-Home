@@ -1,0 +1,163 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\InstructorPay;
+
+use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\RecordOfPerson;
+use App\Enums\AuditClass;
+use App\Enums\InstructorPay\ReimbursementRequestEnd;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Models\Events\Event;
+use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\People\Person;
+use App\Models\People\WritesMoments;
+use App\Services\InstructorPay\ReimbursementRequests;
+use App\Support\Audit\AuditReference;
+use App\Support\Memberships\Money;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A reimbursement request (docs/design.md INS-9 to INS-11): an instructor asks to be paid back for supplies
+ * they bought for a class they teach, with the amount, what it was for and the receipt
+ * ({@see ReimbursementReceipt}), and how it ended once, when, by whom, the reason of a decline, the amount
+ * approved and the line of pay the approval wrote. Where it stands is worked out from how it ended and from
+ * whether a negating line voids its line, never stored apart (P6). Written only through
+ * {@see ReimbursementRequests}.
+ *
+ * It belongs to the instructor who asked, whose relationship to a caller the permission function reads
+ * (PRM-15).
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property int $person_id The instructor who asked.
+ * @property int $event_id The class.
+ * @property int $amount What was asked, in minor units, above nothing.
+ * @property string $currency
+ * @property string $description What it was for, as typed.
+ * @property ?CarbonImmutable $ended_at When it ended; null while it waits.
+ * @property ?ReimbursementRequestEnd $ended_as How it ended; null while it waits.
+ * @property ?int $ended_by_person_id Who ended it; null while it waits, or for one a key ended.
+ * @property ?int $ended_by_integration_key_id The integration key that ended it, where a key called alone; null otherwise.
+ * @property ?string $end_reason Why the treasurer declined it, or approved less than was asked; null otherwise.
+ * @property ?int $approved_amount What was approved, in minor units; null but for an approval.
+ * @property ?int $earning_id The line of pay the approval wrote; null but for an approval.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('reimbursement_requests')]
+#[Fillable(['person_id', 'event_id', 'amount', 'currency', 'description', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'approved_amount', 'earning_id'])]
+final class ReimbursementRequest extends Model implements AuditedRecord, RecordOfPerson
+{
+    use Audited;
+    use HasPublicId;
+    use WritesMoments;
+
+    /** The columns that name a person, which a merge moves. */
+    public const array PERSON_COLUMNS = ['person_id', 'ended_by_person_id'];
+
+    /**
+     * What was asked.
+     */
+    public function money(): Money
+    {
+        return new Money($this->amount, $this->currency);
+    }
+
+    /**
+     * What was approved; null but for an approval.
+     */
+    public function approvedMoney(): ?Money
+    {
+        return $this->approved_amount === null ? null : new Money($this->approved_amount, $this->currency);
+    }
+
+    /**
+     * Each column's audit class: nothing here is a secret or a contact detail.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        $classes = [];
+        foreach (['public_id', 'person_id', 'event_id', 'amount', 'currency', 'description', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'approved_amount', 'earning_id', 'created_at', 'updated_at'] as $column) {
+            $classes[$column] = AuditClass::Ordinary;
+        }
+
+        return $classes;
+    }
+
+    /**
+     * What each reference column refers to.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return [
+            'person_id' => AuditReference::toOwner(Person::class),
+            'event_id' => AuditReference::toRecord(Event::class),
+            'ended_by_person_id' => AuditReference::toRecord(Person::class),
+            'ended_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
+            'earning_id' => AuditReference::toRecord(InstructorEarning::class),
+        ];
+    }
+
+    /**
+     * The person it belongs to: the instructor who asked.
+     */
+    #[\Override]
+    public function personKey(): int
+    {
+        return $this->person_id;
+    }
+
+    /**
+     * Move a column that names the person a merge merges away to the person it keeps (MEM-14), through the
+     * audit path.
+     *
+     * @param  string  $column  One of {@see self::PERSON_COLUMNS}.
+     * @param  int  $from  The person merged away.
+     * @param  int  $to  The person kept.
+     *
+     * @throws \LogicException When the column names no person, or not the person merged away.
+     */
+    public function movePerson(string $column, int $from, int $to): void
+    {
+        if (! in_array($column, self::PERSON_COLUMNS, true) || $this->getAttribute($column) !== $from) {
+            throw new \LogicException("The column {$column} of a reimbursement request does not name the person merged away.");
+        }
+        $this->setAttribute($column, $to);
+        $this->save();
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'person_id' => 'integer',
+            'event_id' => 'integer',
+            'amount' => 'integer',
+            'ended_at' => 'immutable_datetime',
+            'ended_as' => ReimbursementRequestEnd::class,
+            'ended_by_person_id' => 'integer',
+            'ended_by_integration_key_id' => 'integer',
+            'approved_amount' => 'integer',
+            'earning_id' => 'integer',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

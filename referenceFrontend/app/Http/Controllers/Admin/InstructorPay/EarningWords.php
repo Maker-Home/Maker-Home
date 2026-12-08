@@ -40,6 +40,9 @@ final class EarningWords
         if ($line->type !== InstructorEarningType::Pay && $line->reason !== null) {
             return $line->reason;
         }
+        if ($line->type === InstructorEarningType::Reimbursement) {
+            return 'Supplies paid back against a receipt';
+        }
         if ($line->facts === null) {
             return $line->reason ?? '';
         }
@@ -73,7 +76,7 @@ final class EarningWords
     }
 
     /**
-     * The line's type: Pay, or Correction naming the line it corrects.
+     * The line's type: Pay, Correction naming the line it corrects, Reimbursement, or the void of one.
      *
      * @param  InstructorEarning  $line  The line.
      * @param  array<string, InstructorEarning>  $read  The lines the page read, by id, among which the corrected one may be.
@@ -82,6 +85,9 @@ final class EarningWords
     {
         if ($line->type === InstructorEarningType::Pay) {
             return 'Pay';
+        }
+        if ($line->type === InstructorEarningType::Reimbursement) {
+            return $line->corrects === null ? 'Reimbursement' : 'Void of a reimbursement';
         }
         if ($line->type !== InstructorEarningType::Correction) {
             return Words::of($line->type);

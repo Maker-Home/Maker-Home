@@ -435,6 +435,13 @@ money.refundOrder.create
 money.refundOrder.mine.view	
 money.refundOrder.settle	
 money.refundOrder.view	
+money.reimbursementRequest.approve	
+money.reimbursementRequest.decline	
+money.reimbursementRequest.mine.create	
+money.reimbursementRequest.mine.delete	
+money.reimbursementRequest.mine.view	
+money.reimbursementRequest.view	
+money.reimbursementRequest.void	
 money.taxClass.edit	
 money.taxTable.view	
 money.timeEntry.correct	

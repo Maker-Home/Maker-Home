@@ -85,10 +85,10 @@ final class PathRuleTest extends TestCase
         // The website directory's line is switched off with its routes (DIR-1 to DIR-5): 50 with it.
         $this->assertCount(49, PathCensus::PARTS);
         $this->assertSame(['endAllSignInSessions', 'setEventInstructors'], array_keys(PathCensus::WHOLE_COLLECTIONS));
-        $this->assertCount(24, PathCensus::CREATES_READ_ELSEWHERE);
+        $this->assertCount(25, PathCensus::CREATES_READ_ELSEWHERE);
         $this->assertCount(6, PathCensus::SIGN_IN_FLOWS);
         $this->assertCount(22, array_merge([], ...array_column(PathCensus::SIGN_IN_FLOWS, 'operations')));
-        $this->assertCount(16, PathCensus::PART_OF);
+        $this->assertCount(20, PathCensus::PART_OF);
     }
 
     /**

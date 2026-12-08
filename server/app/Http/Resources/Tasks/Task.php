@@ -30,7 +30,8 @@ use App\Support\Tasks\TaskState;
  * watch's to a caller who may see backups. A task of the task list of offers to teach says what the offer is for, and one of the
  * task list of instructor applications names the course applied for. A payment's task of the task list of payments
  * with no member whose refund for a canceled event was not made says what is owed back and why. A task of
- * the task list of instructor pay says what the line of earnings is: its class, its amount and its status. An
+ * the task list of instructor pay says what the line of earnings is: its class, its amount and its status, or,
+ * for a reimbursement request that waits, its class, the amount asked and what it was for. An
  * task of the task list of listings to post says which event, at which place, and what is due there. A task
  * of the task list out of step with the source says what the source should show of the membership.
  */
@@ -62,6 +63,7 @@ final readonly class Task
      * @param  ?string  $fingerprint  For a task of logged errors, what its lines share, by which listLogEntries lists them; null for any other task.
      * @param  ?TaskFirstTerm  $firstTerm  For a task of the list of members without access yet, the membership whose first term started at the limit, its plan, the course not completed and the day the term started (MEM-24); null for any other task. Derived.
      * @param  ?TaskViolationReview  $violationReview  For a task of Violations to review, the person's points, the threshold reached and their newest counting violation's type and moment; null for any other task. Derived.
+     * @param  ?TaskReimbursementRequest  $reimbursementRequest  For a reimbursement request's task of the list of instructor pay, its class, the amount asked and what it was for; null for any other task. Derived.
      */
     public function __construct(
         public PublicId $id,
@@ -89,6 +91,7 @@ final readonly class Task
         public ?string $fingerprint,
         #[Derived] public ?TaskFirstTerm $firstTerm,
         #[Derived] public ?TaskViolationReview $violationReview,
+        #[Derived] public ?TaskReimbursementRequest $reimbursementRequest,
     ) {}
 
     /**
@@ -132,6 +135,7 @@ final readonly class Task
             $fact->logFingerprint,
             $taskListKey === TaskListKey::MembersWithoutAccessYet && $fact->firstTerm !== null ? TaskFirstTerm::of($fact->firstTerm) : null,
             $taskListKey === TaskListKey::ViolationsToReview && $fact->violationReview !== null ? TaskViolationReview::of($fact->violationReview) : null,
+            $taskListKey === TaskListKey::InstructorPay && $fact->reimbursementRequest !== null ? TaskReimbursementRequest::of($fact->reimbursementRequest) : null,
         );
     }
 }

@@ -26,7 +26,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  *
  * - A payment takes its lines under a lock of their rows, in the order of their row keys, so two payments
  *   of the same lines at once record one, and the other finds them paid. Each line must be the
- *   instructor's, approved, and on no payment that stands. The lines are in one currency, and their total
+ *   instructor's, approved, and on no payment that stands, and no reimbursement line voided or that voids
+ *   one (INS-11), since the two net to nothing. The lines are in one currency, and their total
  *   is above nothing: a line below nothing, a correction after a payment, is netted against the others.
  *   Under the lock, a line's payment line names the line of the voided payment before it, where it was
  *   paid before, so the database holds a line of earnings to one payment that stands.
@@ -46,11 +47,13 @@ final readonly class InstructorPayments
      * @param  ConnectionResolverInterface  $connections  The transaction each act runs in. Its default connection is asked at each call.
      * @param  PayArrangementTables  $tables  Whether the tables are there yet.
      * @param  KeyColumns  $keyColumns  Writes who did an act.
+     * @param  InstructorEarningReader  $reader  The reimbursement lines voided, which no payment covers.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private PayArrangementTables $tables,
         private KeyColumns $keyColumns,
+        private InstructorEarningReader $reader,
     ) {}
 
     /**
@@ -94,14 +97,16 @@ final readonly class InstructorPayments
             $approved = array_flip(array_map(intval(...), InstructorEarningApproval::query()->whereIn('instructor_earning_id', $keys)->pluck('instructor_earning_id')->all()));
             $last = $this->lastLinesOf($keys);
             $voided = array_flip(array_map(intval(...), InstructorPaymentVoid::query()->whereIn('instructor_payment_id', array_values(array_unique(array_map(static fn (InstructorPaymentLine $paid): int => $paid->instructor_payment_id, $last))))->pluck('instructor_payment_id')->all()));
+            $netted = array_flip(array_map(intval(...), $this->reader->voidedReimbursements()->whereIn('id', $keys)->pluck('id')->all()));
             $notPayable = [];
             foreach ($earningIds as $index => $earningId) {
                 $line = $byId[$earningId];
                 $paid = isset($last[$line->id]) && ! isset($voided[$last[$line->id]->instructor_payment_id]);
-                if ($line->person_id !== $instructor->id || ! isset($approved[$line->id]) || $paid) {
+                if ($line->person_id !== $instructor->id || ! isset($approved[$line->id]) || $paid || isset($netted[$line->id])) {
                     $notPayable["earningIds.{$index}"] = match (true) {
                         $line->person_id !== $instructor->id => 'This line is for another instructor.',
                         ! isset($approved[$line->id]) => 'This line waits for approval.',
+                        isset($netted[$line->id]) => 'This reimbursement was voided, so nothing is owed for it.',
                         default => 'This line is paid already.',
                     };
                 }

@@ -7,6 +7,7 @@ namespace App\Services\InstructorPay\Reports;
 use App\Contracts\Reports\WholeReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\InstructorPay\InstructorEarningType;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Events\Event;
@@ -19,19 +20,20 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * What each class took in, what its instructors earned and what was left, over a period (docs/design.md
- * INS-8, INS-4, REP-1, REP-2): a row for each class whose attendance was submitted on the period's days.
+ * What each class took in, what its instructors earned, what was reimbursed to them and what was left, over
+ * a period (docs/design.md INS-8, INS-4, INS-13, REP-1, REP-2): a row for each class whose attendance was submitted on the period's days.
  * What it took in is read as the part works out the fees ({@see EarningFigures::feesCollected()}), its
  * materials fees counted, from the ledger's rows on file by the period's end, so a refund given after the
- * submission and by then moves it. What its instructors earned is every one of their lines on file by
- * then. A row is about a class and no one person, yet with one instructor it tells what that instructor
+ * submission and by then moves it. What its instructors earned is every one of their lines of pay on file
+ * by then, and what was reimbursed every one of their `reimbursement` lines, apart, since a reimbursement is
+ * not earnings. A row is about a class and no one person, yet with one instructor it tells what that instructor
  * earned, so it is given only to a caller who reads instructor pay for everyone ({@see WholeReport}), and
  * it holds personal data.
  */
 final readonly class ClassPayReport implements WholeReport
 {
     /** The money columns, each totaled by currency. */
-    private const array TOTALED = ['tookIn', 'earned', 'left'];
+    private const array TOTALED = ['tookIn', 'earned', 'reimbursed', 'left'];
 
     /**
      * @param  InstructorPayReportClasses  $classes  The classes and their lines.
@@ -66,7 +68,7 @@ final readonly class ClassPayReport implements WholeReport
     #[\Override]
     public function description(): string
     {
-        return 'For each class whose attendance was submitted in a period: what it took in, what its instructors earned, and what was left.';
+        return 'For each class whose attendance was submitted in a period: what it took in, what its instructors earned, what was reimbursed to them, and what was left.';
     }
 
     /**
@@ -80,8 +82,9 @@ final readonly class ClassPayReport implements WholeReport
         return [
             ...InstructorPayReportWords::numbers(),
             new ReportNumber('Took in', 'What the class\'s seats and materials fees were paid less what was given back by the end of the period, before tax.'),
-            new ReportNumber('Earned', 'Every line of every instructor of the class on file at the end of the period, corrections included, approved or not. Empty, with what was left, where a line is in another currency than the fees.'),
-            new ReportNumber('Left', 'What it took in less what its instructors earned.'),
+            new ReportNumber('Earned', 'Every line of pay of every instructor of the class on file at the end of the period, corrections included, approved or not; reimbursements are not counted. Empty, with what was left, where a line is in another currency than the fees.'),
+            new ReportNumber('Reimbursed', 'Every reimbursement line of every instructor of the class on file at the end of the period, approved as made, a void netting its line: what was paid back for supplies against a receipt.'),
+            new ReportNumber('Left', 'What it took in less what its instructors earned and what was reimbursed to them.'),
         ];
     }
 
@@ -109,6 +112,7 @@ final readonly class ClassPayReport implements WholeReport
             new ReportColumn('course', 'Course', ReportColumnType::Text),
             new ReportColumn('tookIn', 'Took in', ReportColumnType::Money, totaled: true),
             new ReportColumn('earned', 'Earned', ReportColumnType::Money, totaled: true),
+            new ReportColumn('reimbursed', 'Reimbursed', ReportColumnType::Money, totaled: true),
             new ReportColumn('left', 'Left', ReportColumnType::Money, totaled: true),
         ];
     }
@@ -219,21 +223,30 @@ final readonly class ClassPayReport implements WholeReport
         $tookIn = $this->figures->feesCollected($events, true, $query->at);
         $currency = $this->classes->currency();
         $earned = [];
+        $reimbursed = [];
         foreach ($this->classes->lines($keys, $query) as $line) {
-            $earned[$line->event_id][$line->currency] = ($earned[$line->event_id][$line->currency] ?? 0) + $line->amount;
+            if ($line->type === InstructorEarningType::Reimbursement) {
+                $reimbursed[$line->event_id][$line->currency] = ($reimbursed[$line->event_id][$line->currency] ?? 0) + $line->amount;
+            } else {
+                $earned[$line->event_id][$line->currency] = ($earned[$line->event_id][$line->currency] ?? 0) + $line->amount;
+            }
         }
         $names = $this->classes->names($events);
         $rows = [];
         foreach ($events as $event) {
             $byCurrency = $earned[$event->id] ?? [$currency => 0];
-            $sameCurrency = array_keys($byCurrency) === [$currency];
+            $backByCurrency = $reimbursed[$event->id] ?? [$currency => 0];
+            $sameCurrency = array_keys($byCurrency) === [$currency] && array_keys($backByCurrency) === [$currency];
             $took = new Money($tookIn[$event->id] ?? 0, $currency);
+            $pay = new Money($byCurrency[$currency] ?? 0, $currency);
+            $back = new Money($backByCurrency[$currency] ?? 0, $currency);
             $rows[] = new ReportRowValues(null, [
                 'class' => $names[$event->id][0],
                 'course' => $names[$event->id][1],
                 'tookIn' => $took,
-                'earned' => $sameCurrency ? new Money($byCurrency[$currency], $currency) : null,
-                'left' => $sameCurrency ? $took->minus(new Money($byCurrency[$currency], $currency)) : null,
+                'earned' => $sameCurrency ? $pay : null,
+                'reimbursed' => $sameCurrency ? $back : null,
+                'left' => $sameCurrency ? $took->minus($pay)->minus($back) : null,
             ]);
         }
 

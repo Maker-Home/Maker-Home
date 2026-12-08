@@ -100,6 +100,8 @@ return [
     'App\\Http\\Resources\\InstructorPay\\InstructorPaymentDueList' => null,
     'App\\Http\\Resources\\InstructorPay\\InstructorPaymentList' => null,
     'App\\Http\\Resources\\InstructorPay\\PersonInstructorPay' => null,
+    'App\\Http\\Resources\\InstructorPay\\ReimbursementRequest' => null,
+    'App\\Http\\Resources\\InstructorPay\\ReimbursementRequestList' => null,
     'App\\Http\\Resources\\InstructorPay\\TaughtEvent' => null,
     'App\\Http\\Resources\\InstructorPay\\TaughtEventList' => null,
     'App\\Http\\Resources\\IntegrationKeys\\CurrentIntegrationKey' => null,

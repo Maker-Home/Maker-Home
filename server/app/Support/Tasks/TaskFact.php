@@ -43,6 +43,7 @@ final readonly class TaskFact
      * @param  ?FirstTermFacts  $firstTerm  The membership whose first term started at the limit, its plan, the course not completed and the day it started (MEM-24); null for any other task.
      * @param  ?string  $logFingerprint  For a task of logged errors, the fingerprint the stored log keeps with its lines, by which they are listed; null for any other task, and for one of a line kept before lines had fingerprints.
      * @param  ?ViolationReviewFacts  $violationReview  What a task of Violations to review is about (VIO-5); null for any other task.
+     * @param  ?ReimbursementRequestFacts  $reimbursementRequest  What an instructor's reimbursement request that waits is (INS-10); null for any other task.
      */
     public function __construct(
         public TaskRecordType $type,
@@ -64,6 +65,7 @@ final readonly class TaskFact
         public ?string $logFingerprint = null,
         public ?FirstTermFacts $firstTerm = null,
         public ?ViolationReviewFacts $violationReview = null,
+        public ?ReimbursementRequestFacts $reimbursementRequest = null,
     ) {}
 
     /**

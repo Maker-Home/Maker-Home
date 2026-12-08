@@ -27,6 +27,9 @@ enum PictureField: string
     /** A course's picture, which every class of it shows as its own. */
     case CoursePicture = 'coursePicture';
 
+    /** A picture of the receipt of a reimbursement request (INS-9). */
+    case ReimbursementReceipt = 'reimbursementReceipt';
+
     /**
      * The most bytes the API takes for the picture.
      */
@@ -34,6 +37,7 @@ enum PictureField: string
     {
         return match ($this) {
             self::PersonPhoto, self::ItemPicture, self::EventPicture, self::CoursePicture => 10_000_000,
+            self::ReimbursementReceipt => 5_242_880,
         };
     }
 
@@ -44,6 +48,7 @@ enum PictureField: string
     {
         return match ($this) {
             self::PersonPhoto, self::ItemPicture, self::EventPicture, self::CoursePicture => 8192,
+            self::ReimbursementReceipt => 8192,
         };
     }
 }

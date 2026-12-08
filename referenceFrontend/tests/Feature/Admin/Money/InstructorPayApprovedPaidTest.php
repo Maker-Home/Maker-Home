@@ -28,6 +28,16 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     /** What is owed, on the API. */
     private const string DUE = '/api/v1/instructorPaymentsDue';
 
+    /**
+     * Every page of the tabs reads the reimbursement requests beside the lines: none, unless a test says so.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/reimbursementRequests', 200, A::list([]));
+    }
+
     /** The payments, on the API. */
     private const string PAYMENTS = '/api/v1/instructorPayments';
 
@@ -423,7 +433,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
         $item = static fn (string $word, string $status): array => [
             'id' => A::id('item'.$word),
             'etag' => '"r17c932f4646ad209ec641eb0556be9f0"', 'taskListKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"'],
-            'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'violationReview' => null, 'notes' => [],
+            'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'violationReview' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null,
             'instructorEarning' => ['event' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser cutter basics'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'status' => $status],
             'eventListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,

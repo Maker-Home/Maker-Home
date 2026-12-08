@@ -328,7 +328,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         return [
             'id' => A::id($word),
             'etag' => '"r6456d6fe9ea0b2a77c5d8eaafeab7d2b"', 'taskListKey' => 'paymentsWithNoMember', 'record' => ['type' => 'payment', 'id' => A::id($word), 'etag' => '"r6456d6fe9ea0b2a77c5d8eaafeab7d2b"'],
-            'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'violationReview' => null, 'notes' => [],
+            'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'violationReview' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null,
             'refundNotMade' => ['registrationIds' => [A::id('registration')], 'owed' => M::money(2500), 'cause' => $cause, 'lines' => [['lineId' => A::id('line'), 'owed' => M::money(2500)]]],
             'instructorEarning' => null,

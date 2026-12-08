@@ -1316,6 +1316,27 @@ enum Permission: string
     /** View refund orders. */
     case MoneyRefundOrderView = 'money.refundOrder.view';
 
+    /** Approve a reimbursement request. */
+    case MoneyReimbursementRequestApprove = 'money.reimbursementRequest.approve';
+
+    /** Decline a reimbursement request. */
+    case MoneyReimbursementRequestDecline = 'money.reimbursementRequest.decline';
+
+    /** Ask for a reimbursement on a class you teach. */
+    case MoneyReimbursementRequestMineCreate = 'money.reimbursementRequest.mine.create';
+
+    /** Withdraw a reimbursement request. */
+    case MoneyReimbursementRequestMineDelete = 'money.reimbursementRequest.mine.delete';
+
+    /** View reimbursement requests. */
+    case MoneyReimbursementRequestMineView = 'money.reimbursementRequest.mine.view';
+
+    /** View reimbursement requests. */
+    case MoneyReimbursementRequestView = 'money.reimbursementRequest.view';
+
+    /** Void a reimbursement request. */
+    case MoneyReimbursementRequestVoid = 'money.reimbursementRequest.void';
+
     /** Edit tax classes and rates. */
     case MoneyTaxClassEdit = 'money.taxClass.edit';
 
@@ -1854,6 +1875,9 @@ enum Permission: string
             self::MoneyPaymentMethodMineView => ['householdAdult', 'own', 'payer'],
             self::MoneyRecoveryCaseMineView => ['householdAdult', 'own', 'payer', 'scopeSubject'],
             self::MoneyRefundOrderMineView => ['householdAdult', 'own', 'payer'],
+            self::MoneyReimbursementRequestMineCreate => ['instructor'],
+            self::MoneyReimbursementRequestMineDelete => ['own'],
+            self::MoneyReimbursementRequestMineView => ['own'],
             self::ReportsSavedViewMineCreate => ['own'],
             self::ReportsSavedViewMineDelete => ['own'],
             self::ReportsSavedViewMineEdit => ['own'],

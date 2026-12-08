@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
+use App\ApiClient\ReimbursementRequestState;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
@@ -21,6 +22,9 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowApprovedEarnings
 {
+    /** The most approved reimbursement requests read to offer Void on their lines. */
+    private const int REQUESTS = 200;
+
     /** The parts a payment recorded from the tab redraws: the cards. */
     public const string PARTS = 'approvedList';
 
@@ -48,7 +52,16 @@ final readonly class ShowApprovedEarnings
         if ($unopened !== null) {
             return $unopened;
         }
+        // The approved reimbursement requests name the lines Void is offered on, read beside what is owed.
+        $askedRequests = $this->pool->listReimbursementRequests(state: ReimbursementRequestState::Approved->value, limit: self::REQUESTS);
         $due = $this->pool->listInstructorPaymentsDue()->answer();
+        $requests = $askedRequests->answer();
+        $voidable = [];
+        foreach ($requests instanceof Refusal ? [] : $requests->items as $approved) {
+            if ($approved->earning !== null) {
+                $voidable[$approved->earning] = $approved->id;
+            }
+        }
         if ($due instanceof Refusal) {
             return $this->pages->refusedPage($due, 'listInstructorPaymentsDue', InstructorPayTabs::TITLE);
         }
@@ -57,6 +70,7 @@ final readonly class ShowApprovedEarnings
             'due' => $due->items,
             'disabledTabs' => $this->tabs->disabled(),
             'mayRecord' => $this->access->mayCall('recordInstructorPayment'),
+            'voidable' => $voidable,
         ])->render());
     }
 }

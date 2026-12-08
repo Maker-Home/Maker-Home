@@ -63,4 +63,13 @@ interface Teaching
      * @param  int  $eventKey  The event's row key.
      */
     public function messagesAbout(int $personKey, int $eventKey): bool;
+
+    /**
+     * Whether a person is named an instructor of one class now, an event that teaches a course, whatever became
+     * of it: canceled, done with or its attendance submitted (INS-9). A person taken off it is named no more.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  int  $eventKey  The event's row key.
+     */
+    public function namedOn(int $personKey, int $eventKey): bool;
 }

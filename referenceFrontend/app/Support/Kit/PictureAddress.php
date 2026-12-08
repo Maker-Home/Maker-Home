@@ -28,7 +28,7 @@ final class PictureAddress
     public const string PUBLIC_PATTERN = '((events|courses|items)/[A-Za-z0-9]{22,64}/pictures/[A-Za-z0-9]{22,64})';
 
     /** The route's pattern for the path it takes: one of the API's picture reads under `/api/v1/`, ids of letters and digits. */
-    public const string PATTERN = '(people/[A-Za-z0-9]{22,64}/photo|events/[A-Za-z0-9]{22,64}/instructors/[A-Za-z0-9]{22,64}/photo|eventRegistrations/[A-Za-z0-9]{22,64}/photo|presencePhotos/[A-Za-z0-9]{22,64}|'.self::PUBLIC_PATTERN.')';
+    public const string PATTERN = '(people/[A-Za-z0-9]{22,64}/photo|events/[A-Za-z0-9]{22,64}/instructors/[A-Za-z0-9]{22,64}/photo|eventRegistrations/[A-Za-z0-9]{22,64}/photo|presencePhotos/[A-Za-z0-9]{22,64}|reimbursementRequests/[A-Za-z0-9]{22,64}/receipts/[A-Za-z0-9]{22,64}|'.self::PUBLIC_PATTERN.')';
 
     /** Where the frontend's address for pictures begins (routes/web/photos.php). */
     public const string PREFIX = '/photos/';
@@ -88,6 +88,7 @@ final class PictureAddress
             count($parts) === 4 && $parts[0] === 'events' && $parts[2] === 'pictures' => $api->readEventPicture($parts[1], $parts[3]),
             count($parts) === 4 && $parts[0] === 'courses' && $parts[2] === 'pictures' => $api->readCoursePicture($parts[1], $parts[3]),
             count($parts) === 4 && $parts[0] === 'items' && $parts[2] === 'pictures' => $api->readItemPicture($parts[1], $parts[3]),
+            count($parts) === 4 && $parts[0] === 'reimbursementRequests' && $parts[2] === 'receipts' => $api->readReimbursementReceipt($parts[1], $parts[3]),
             default => null,
         };
     }

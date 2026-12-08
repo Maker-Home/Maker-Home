@@ -30,6 +30,16 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
     private const string LIST = '/api/v1/instructorEarnings';
 
     /**
+     * Every page of the tabs reads the reimbursement requests beside the lines: none, unless a test says so.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/reimbursementRequests', 200, A::list([]));
+    }
+
+    /**
      * A line as the API answers it.
      *
      * @param  string  $word  The word its id is made from.
@@ -294,7 +304,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/taskLists/instructorPay/tasks', 200, A::list([[
             'id' => A::id('item'),
             'etag' => '"rf7c51e80c5e5731876580a5db3b8924b"', 'taskListKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id('pay'), 'etag' => '"ree8a92d68aad804e9ae46fd259ff2a93"'],
-            'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'violationReview' => null, 'notes' => [],
+            'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'violationReview' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ]]));
 

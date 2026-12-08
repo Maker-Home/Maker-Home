@@ -12,6 +12,9 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
+use App\Http\Controllers\Api\InstructorPay\ReadReimbursementRequest;
+use App\Http\Resources\InstructorPay\ReimbursementRequest as ReimbursementRequestAnswer;
+use App\Models\InstructorPay\ReimbursementRequest;
 use App\Services\InstructorPay\EarningFactsListener;
 use App\Services\InstructorPay\EarningsAtSubmission;
 use App\Services\InstructorPay\InstructorEarningPathResolver;
@@ -23,9 +26,21 @@ use App\Services\InstructorPay\PayArrangementTables;
 use App\Services\InstructorPay\PayAtSubmission;
 use App\Services\InstructorPay\PayShareReferenceHolder;
 use App\Services\InstructorPay\PayTimedClasses;
+use App\Services\InstructorPay\ReimbursementReceiptPathResolver;
+use App\Services\InstructorPay\ReimbursementReceipts;
+use App\Services\InstructorPay\ReimbursementRequestAnswers;
+use App\Services\InstructorPay\ReimbursementRequestNotices;
+use App\Services\InstructorPay\ReimbursementRequestPathResolver;
+use App\Services\InstructorPay\ReimbursementRequestReader;
+use App\Services\InstructorPay\ReimbursementRequestReferenceHolder;
+use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
+use App\Support\Api\ReadPermission;
 use App\Support\Audit\ChangedRecordsListeners;
 use App\Support\EventGround\ClassEndings;
+use App\Support\Files\FilePurposes;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\RecordNames;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
@@ -39,8 +54,11 @@ use Illuminate\Support\ServiceProvider;
  * It registers its holders of references to people for a merge, keeps what is in force for a class as
  * the registrations part submits its attendance and works out what each instructor earned then, works it
  * out again when a fact it is worked from changes, resolves `instructorEarningId` and
- * `instructorPaymentId`, and declares the treasurer's task list of instructor pay. Its paths name a course and
- * a class, which the events part resolves.
+ * `instructorPaymentId`, and declares the treasurer's task list of instructor pay. For reimbursement requests
+ * (INS-9 to INS-11) it declares the purpose a receipt is kept under, resolves `reimbursementRequestId` with its
+ * record's answer and `receiptId`, registers the requests' holder of references to people, names a request in a
+ * notice to a role by its class, and declares the four notices. Its paths name a course and a class, which the
+ * events part resolves.
  */
 final class InstructorPayServiceProvider extends ServiceProvider
 {
@@ -71,5 +89,15 @@ final class InstructorPayServiceProvider extends ServiceProvider
         $this->app->make(PathRecords::class)->register('instructorPaymentId', fn (): PathRecordResolver => $this->app->make(InstructorPaymentPathResolver::class));
         $this->app->make(ChangedRecordsListeners::class)->add(fn (): ChangedRecordsListener => $this->app->make(EarningFactsListener::class));
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::InstructorPay, 'Instructor pay', [TaskListKey::InstructorPay->startingRole()], fn (): TaskListReader => $this->app->make(InstructorPayTaskList::class)));
+        $this->app->make(FilePurposes::class)->declare(ReimbursementReceipts::purpose());
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ReimbursementRequestReferenceHolder::class));
+        $this->app->make(PathRecords::class)->register('reimbursementRequestId', fn (): PathRecordResolver => $this->app->make(ReimbursementRequestPathResolver::class));
+        $this->app->make(PathRecords::class)->registerAnswer('reimbursementRequestId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'reimbursementRequestId', ReimbursementRequest::class, ReadReimbursementRequest::class, fn (ReimbursementRequest $request): ReimbursementRequestAnswer => $this->app->make(ReimbursementRequestAnswers::class)->one($request)));
+        $this->app->make(PathRecords::class)->register('receiptId', fn (): PathRecordResolver => $this->app->make(ReimbursementReceiptPathResolver::class));
+        $this->app->make(RecordNames::class)->add('reimbursementRequestId', fn (string $id): ?string => $this->app->make(ReimbursementRequestReader::class)->classTitleOf($id));
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        foreach (ReimbursementRequestNotices::entries() as $entry) {
+            $catalogue->declare($entry);
+        }
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\InstructorPay;
 
+use App\Enums\InstructorPay\InstructorEarningType;
 use App\Http\Requests\InstructorPay\CorrectInstructorEarningRequest;
 use App\Http\Resources\InstructorPay\InstructorEarning as Answer;
 use App\Models\InstructorPay\InstructorEarning;
@@ -48,13 +49,17 @@ final readonly class CorrectInstructorEarning
      *
      * @param  CorrectInstructorEarningRequest  $request  The figure and the reason.
      * @param  InstructorEarning  $instructorEarningId  The line the path names.
-     * @return Answer|Refusal The correction, or a refusal: `malformed` naming `amount.amount` for a figure
+     * @return Answer|Refusal The correction, or a refusal: `malformed` naming `instructorEarningId` for a
+     *                        reimbursement line, which is voided and never corrected (INS-10); `malformed` naming `amount.amount` for a figure
      *                        below nothing, or naming `amount.currency` for a figure in another currency
      *                        than the line's; `noCredential` for a caller who is neither a person on record
      *                        nor an integration key; `unavailable` for a key while the update that keeps it has not run.
      */
     public function __invoke(CorrectInstructorEarningRequest $request, InstructorEarning $instructorEarningId): Answer|Refusal
     {
+        if ($instructorEarningId->type === InstructorEarningType::Reimbursement) {
+            return StandardRefusals::malformed(['instructorEarningId' => 'A reimbursement is voided, not corrected.'], 'The line is a reimbursement, which a figure for pay never corrects (INS-10).');
+        }
         $amount = $request->amount();
         if ($amount->currency !== $instructorEarningId->currency) {
             return StandardRefusals::malformed(['amount.currency' => "The line is in {$instructorEarningId->currency}."]);

@@ -9,6 +9,7 @@ use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\InstructorPay\InstructorEarningStatus;
+use App\Enums\InstructorPay\InstructorEarningType;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Enums\Reports\ReportColumnType;
@@ -31,8 +32,8 @@ use Illuminate\Database\Eloquent\Builder;
  * What each instructor taught and earned over a period (docs/design.md INS-8, INS-2 to INS-6, REP-1,
  * REP-2): a row for each instructor and class whose attendance was submitted on the period's days, with the
  * arrangement the class kept, its meetings and hours, the people registered, who showed up and who
- * passed, the fees collected, and what the instructor's lines came to by their status at the period's
- * end. The head count and the fees are read as the part works them out ({@see EarningFigures}), the hours
+ * passed, the fees collected, what the instructor's lines of pay came to by their status at the period's
+ * end, and what their `reimbursement` lines came to, apart, since a reimbursement is not earnings (INS-13). The head count and the fees are read as the part works them out ({@see EarningFigures}), the hours
  * taught as the class times answer them ({@see ClassTimes}), and each line's status by the part's reader
  * ({@see InstructorEarningReader::statusesAt()}). A row for each class with its arrangement is how the
  * earnings by arrangement are given. It asks the permission that reads instructor pay and names each
@@ -41,7 +42,7 @@ use Illuminate\Database\Eloquent\Builder;
 final readonly class InstructorActivityReport implements ReportDefinition
 {
     /** The money columns, each totaled by currency. */
-    private const array TOTALED = ['earned', 'approved', 'paid', 'owed'];
+    private const array TOTALED = ['earned', 'approved', 'paid', 'owed', 'reimbursed'];
 
     /**
      * @param  InstructorPayReportClasses  $classes  The classes, their meetings and lines.
@@ -82,7 +83,7 @@ final readonly class InstructorActivityReport implements ReportDefinition
     #[\Override]
     public function description(): string
     {
-        return 'For each instructor and each class whose attendance was submitted in a period: the arrangement, the meetings and hours, the people registered, who showed up and who passed, the fees collected, and what the instructor earned, had approved, was paid and is still owed.';
+        return 'For each instructor and each class whose attendance was submitted in a period: the arrangement, the meetings and hours, the people registered, who showed up and who passed, the fees collected, what the instructor earned, had approved, was paid and is still owed, and what was reimbursed to them.';
     }
 
     /**
@@ -103,10 +104,11 @@ final readonly class InstructorActivityReport implements ReportDefinition
             new ReportNumber('Showed up', 'The people checked in at one meeting or more by the end of the period, each once, with the most guests who came with them at any one meeting.'),
             new ReportNumber('Passed', 'The people whose registration was marked completed by the end of the period, each once.'),
             new ReportNumber('Fees collected', 'What the class\'s seats were paid less what was given back by the end of the period, before tax, with the materials fees where the class is paid a share of the fees that counts them.'),
-            new ReportNumber('Earned', 'Every line of the instructor\'s for the class on file at the end of the period, corrections included.'),
-            new ReportNumber('Approved', 'The lines approved by the end of the period, paid or not.'),
-            new ReportNumber('Paid', 'The lines paid by the end of the period.'),
-            new ReportNumber('Owed', 'The lines approved and not paid at the end of the period.'),
+            new ReportNumber('Earned', 'Every line of pay of the instructor\'s for the class on file at the end of the period, corrections included; reimbursements are not counted.'),
+            new ReportNumber('Approved', 'The lines of pay approved by the end of the period, paid or not.'),
+            new ReportNumber('Paid', 'The lines of pay paid by the end of the period.'),
+            new ReportNumber('Owed', 'The lines of pay approved and not paid at the end of the period.'),
+            new ReportNumber('Reimbursed', 'Every reimbursement line of the instructor\'s for the class on file at the end of the period, a void netting its line: what was paid back, or is to be, for supplies against a receipt.'),
         ];
     }
 
@@ -144,6 +146,7 @@ final readonly class InstructorActivityReport implements ReportDefinition
             new ReportColumn('approved', 'Approved', ReportColumnType::Money, VisibilityClass::Money, true),
             new ReportColumn('paid', 'Paid', ReportColumnType::Money, VisibilityClass::Money, true),
             new ReportColumn('owed', 'Owed', ReportColumnType::Money, VisibilityClass::Money, true),
+            new ReportColumn('reimbursed', 'Reimbursed', ReportColumnType::Money, VisibilityClass::Money, true),
         ];
     }
 
@@ -213,7 +216,7 @@ final readonly class InstructorActivityReport implements ReportDefinition
     }
 
     /**
-     * The totals of what was earned, approved, paid and owed over every row, each currency apart.
+     * The totals of what was earned, approved, paid, owed and reimbursed over every row, each currency apart.
      *
      * @param  ReportQuery  $query  The period.
      * @return array<string, list<Money>>
@@ -262,7 +265,13 @@ final readonly class InstructorActivityReport implements ReportDefinition
         $sums = [];
         foreach ($lines as $line) {
             $teachers[$line->event_id][$line->person_id] = true;
-            $sum = $sums[$line->event_id][$line->person_id][$line->currency] ?? ['earned' => 0, 'approved' => 0, 'paid' => 0, 'owed' => 0];
+            $sum = $sums[$line->event_id][$line->person_id][$line->currency] ?? ['earned' => 0, 'approved' => 0, 'paid' => 0, 'owed' => 0, 'reimbursed' => 0];
+            if ($line->type === InstructorEarningType::Reimbursement) {
+                $sum['reimbursed'] += $line->amount;
+                $sums[$line->event_id][$line->person_id][$line->currency] = $sum;
+
+                continue;
+            }
             $sum['earned'] += $line->amount;
             $status = $statuses[$line->id];
             if ($status !== InstructorEarningStatus::Waiting) {
@@ -314,7 +323,7 @@ final readonly class InstructorActivityReport implements ReportDefinition
                 if ($person === null) {
                     continue;
                 }
-                $byCurrency = $sums[$event->id][$personKey] ?? [$terms?->amount->currency ?? $currency => ['earned' => 0, 'approved' => 0, 'paid' => 0, 'owed' => 0]];
+                $byCurrency = $sums[$event->id][$personKey] ?? [$terms?->amount->currency ?? $currency => ['earned' => 0, 'approved' => 0, 'paid' => 0, 'owed' => 0, 'reimbursed' => 0]];
                 foreach ($byCurrency as $lineCurrency => $sum) {
                     $cells = [
                         'instructor' => $person->display_name,

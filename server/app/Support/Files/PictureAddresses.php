@@ -10,7 +10,8 @@ use App\Support\PublicId;
  * The addresses of the reads that give a picture (docs/design.md MEM-13, EVT-1, SVC-1, API-4): the server's
  * own address, then the path of the operation. A person's photo is replaced under one record, so its address
  * carries a query `v` that changes when the picture does; an event's, a course's and an item's picture is a
- * new record with a new id each time it is set, so its address changes by its path and needs no query. A
+ * new record with a new id each time it is set, and a receipt of a reimbursement request is never replaced,
+ * so its address changes by its path and needs no query. A
  * client may keep a picture as long as it likes and asks for the new one at once. An answer gives a picture
  * as one of these addresses, never as a flag or a time a client builds an address from.
  */
@@ -122,6 +123,18 @@ final readonly class PictureAddresses
     public function ofItemPicture(PublicId $itemId, PublicId $pictureId): string
     {
         return $this->base().'/items/'.rawurlencode($itemId->value).'/pictures/'.rawurlencode($pictureId->value);
+    }
+
+    /**
+     * The address of `readReimbursementReceipt`: a picture of a reimbursement request's receipt. A receipt is
+     * never replaced, so its address changes by its path alone.
+     *
+     * @param  PublicId  $requestId  The request.
+     * @param  PublicId  $receiptId  The receipt.
+     */
+    public function ofReimbursementReceipt(PublicId $requestId, PublicId $receiptId): string
+    {
+        return $this->base().'/reimbursementRequests/'.rawurlencode($requestId->value).'/receipts/'.rawurlencode($receiptId->value);
     }
 
     /**

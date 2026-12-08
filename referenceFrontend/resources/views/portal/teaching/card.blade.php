@@ -39,7 +39,11 @@
     and quiet: the notice of a request that waits ($pending) with its reason, the day it was asked and
     Withdraw, the two buttons ($ask), each opening its form in the modal, Message the class
     ($message, portal.teaching.messageAct) and Links ($linksAct, portal.teaching.linksAct), before Edit the
-    course.
+    course. Under the foot, on a real class, the person's own reimbursement requests ($reimbursements, INS-12,
+    #cardReimbursements): each one line, its amount (with what was approved where less), what it was for and
+    where it stands, the treasurer's reason under one that has one, and Withdraw behind the kit's "are you
+    sure" beside one that waits; then Ask for a reimbursement, opening its form in the modal
+    (portal.teaching.askReimbursement), drawn disabled with the kit's sentence for a person who may not ask.
 
     Every press acts in place (public/assets/parts.js). The card's parts, each drawn always, empty where it
     shows nothing, so a press can name it: the place of a press too early (#cardEarly); the summary
@@ -50,7 +54,8 @@
     press, More and its sheet, Show code to sign and the code to sign's buttons the roster's
     (ShowTeachingCard::ROSTER); a scan, the scan's Check in and the walk-in's buttons the roster's with
     the scan panel (SCAN); Start class and End class the top (TIME); Withdraw and Ask to move and Ask to
-    cancel the foot (FOOT), Links the head and the foot (LINKS), but Move and Cancel class, made at once ($ask['atOnce']), whose saved form
+    cancel the foot (FOOT), Withdraw of a reimbursement request and Ask for a reimbursement the asks
+    (REIMBURSEMENTS), Links the head and the foot (LINKS), but Move and Cancel class, made at once ($ask['atOnce']), whose saved form
     leads to the page drawn whole; Submit attendance all of them (WHOLE). A meeting chosen redraws them
     all, with the header (#cardHead), whose line says when the meeting is, and the choice (#meetingChips),
     at the meeting's own address. End class, Submit attendance and
@@ -100,6 +105,7 @@
 @use('App\Services\Portal\TeachingSignatureRequests')
 @use('App\Services\Portal\TeachingWalkIns')
 @use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\InstructorPay\ReimbursementWords')
 <x-notices.from :faults="$faults" />
 @use('App\Support\Portal\PortalShell')
 @use('App\Support\Portal\TeachingCardTour')
@@ -362,6 +368,39 @@
                     </div>
                 @endif
             </div>
+
+            @if (($reimbursements ?? null) !== null)
+                <div id="cardReimbursements" data-mh-part class="mh-teach__foot" data-testid="cardReimbursements">
+                    <h2 class="h4 mb-2">Reimbursements</h2>
+                    @if ($refused['reimbursements'] !== null)
+                        <div data-testid="reimbursementsRefused"><x-refusal :refusal="$refused['reimbursements']" /></div>
+                    @endif
+                    @if ($reimbursements['refused'] !== null)
+                        <x-refusal :refusal="$reimbursements['refused']" />
+                    @elseif ($reimbursements['requests'] !== [])
+                        <ul class="list-unstyled mb-2" data-testid="reimbursementRequests">
+                            @foreach ($reimbursements['requests'] as $one)
+                                @php($asked = $one['request'])
+                                <li class="d-flex flex-wrap align-items-center gap-2 py-1 border-bottom" data-testid="reimbursementRequest">
+                                    <span class="fw-medium" data-testid="reimbursementAmount">{{ ReimbursementWords::amount($asked) }}</span>
+                                    <span class="flex-grow-1">{{ $asked->description }}</span>
+                                    <x-status :tone="ReimbursementWords::tone($asked)" data-testid="reimbursementState">{{ ReimbursementWords::state($asked) }}</x-status>
+                                    @if ($asked->reason !== null)
+                                        <span class="w-100 text-secondary small" data-testid="reimbursementReason">{{ $asked->reason }}</span>
+                                    @endif
+                                    @if ($one['withdraw'] !== null)
+                                        <x-confirm-action :id="'withdrawReimbursement-'.$asked->id" testid="withdrawReimbursement" label="Withdraw" title="Withdraw this request?" confirm="Withdraw" method="delete"
+                                                          :action="$one['withdraw']" small :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::REIMBURSEMENTS" :etag="$one['etag']" />
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    <x-permitted-action operation="createReimbursementRequest" :relationships="$reimbursements['relationships']" :label="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ASK_FOR_REIMBURSEMENT" testid="askReimbursement" small>
+                        <x-button small :href="$reimbursements['ask']" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::REIMBURSEMENTS" testid="askReimbursement">{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ASK_FOR_REIMBURSEMENT }}</x-button>
+                    </x-permitted-action>
+                </div>
+            @endif
         </div>
     </div>
     @if ($practice !== null)

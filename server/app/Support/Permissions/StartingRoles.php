@@ -34,13 +34,16 @@ final class StartingRoles
     /** The name of the starting role that runs events, which is told of a class suggested (EVT-17). */
     public const string EVENTS = 'Events';
 
+    /** The name of the starting role of the treasurer, which is told of a reimbursement request (INS-9). */
+    public const string TREASURER = 'Treasurer';
+
     /**
      * The starting roles the system sends notices to, by their starting names: each is never retired, so
      * no change of roles can silence what they are told (R211). Its holdings may all end.
      *
      * @var list<string>
      */
-    public const array TOLD = [self::BOARD, self::MEMBERSHIP, self::EVENTS];
+    public const array TOLD = [self::BOARD, self::MEMBERSHIP, self::EVENTS, self::TREASURER];
 
     /**
      * The key kept with each starting role when it is made (`roles.starting_key`, R108), by the role's
@@ -51,7 +54,7 @@ final class StartingRoles
         self::SYSTEM_ADMIN => 'systemAdmin',
         self::BOARD => 'boardMember',
         self::MEMBERSHIP => 'membership',
-        'Treasurer' => 'treasurer',
+        self::TREASURER => 'treasurer',
         self::EVENTS => 'events',
         'Communications' => 'communications',
         'Employee' => 'frontDesk',
@@ -243,6 +246,7 @@ final class StartingRoles
                 Permission::MoneyHeldPaymentView,
                 Permission::MoneyInstructorEarningView,
                 Permission::MoneyInstructorPaymentView,
+                Permission::MoneyReimbursementRequestView,
                 Permission::MoneyInvoiceView,
                 Permission::MoneyLegacySubscriptionView,
                 Permission::MoneyOutsideSaleView,
@@ -396,6 +400,7 @@ final class StartingRoles
                 Permission::MoneyHeldPaymentView,
                 Permission::MoneyInstructorEarningView,
                 Permission::MoneyInstructorPaymentView,
+                Permission::MoneyReimbursementRequestView,
                 Permission::MoneyInvoicePay,
                 Permission::MoneyPaymentCreate,
                 Permission::MoneyInvoiceView,
@@ -488,6 +493,10 @@ final class StartingRoles
                 Permission::MoneyInstructorPaymentCreate,
                 Permission::MoneyInstructorPaymentView,
                 Permission::MoneyInstructorPaymentVoid,
+                Permission::MoneyReimbursementRequestApprove,
+                Permission::MoneyReimbursementRequestDecline,
+                Permission::MoneyReimbursementRequestView,
+                Permission::MoneyReimbursementRequestVoid,
                 Permission::MoneyInvoiceAdjustmentCreate,
                 Permission::MoneyInvoiceCreate,
                 Permission::MoneyInvoicePay,
@@ -652,6 +661,7 @@ final class StartingRoles
                 Permission::MoneyHeldPaymentView,
                 Permission::MoneyInstructorEarningView,
                 Permission::MoneyInstructorPaymentView,
+                Permission::MoneyReimbursementRequestView,
                 Permission::MoneyInvoicePay,
                 Permission::MoneyPaymentCreate,
                 Permission::MoneyInvoiceView,
@@ -832,6 +842,7 @@ final class StartingRoles
                 Permission::MoneyHeldPaymentView,
                 Permission::MoneyInstructorEarningView,
                 Permission::MoneyInstructorPaymentView,
+                Permission::MoneyReimbursementRequestView,
                 Permission::MoneyInvoiceView,
                 Permission::MoneyLegacySubscriptionView,
                 Permission::MoneyOutsideSaleView,

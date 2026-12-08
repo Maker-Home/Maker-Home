@@ -1060,6 +1060,9 @@ enum RefusalCode: string
     /** The payment to an instructor is voided already (INS-6). */
     case PaymentVoided = 'paymentVoided';
 
+    /** The reimbursement request no longer waits: it was approved, declined or withdrawn already; or, for a void, it is not approved, or is voided already (INS-10, INS-11). */
+    case ReimbursementRequestEnded = 'reimbursementRequestEnded';
+
     // The billing switch part.
 
     /** The import source has not brought the membership in the last 15 minutes: refresh it from the source, then switch it (MIG-14). */
@@ -1396,6 +1399,7 @@ enum RefusalCode: string
             // The instructor pay part.
             self::EarningNotPayable,
             self::PaymentVoided => RefusalType::Conflict,
+            self::ReimbursementRequestEnded => RefusalType::Conflict,
             // The billing switch part.
             self::SourceRecordStale => RefusalType::Conflict,
             self::SourceStillRenews => RefusalType::Rule,

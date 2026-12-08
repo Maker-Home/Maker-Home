@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Services\Feedback\FeedbackFiles;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Files\Base64Files;
 use Illuminate\Validation\Validator;
 
 /**
@@ -25,9 +26,6 @@ final class SendFeedbackReportRequest extends ApiRequest
     /** The longest report taken, in characters: the protocol keeps a report under 256 KB. */
     public const int REPORT_MAX = 262_144;
 
-    /** How many characters of base64 are decoded at a time: a whole number of groups of four, a megabyte of text. */
-    private const int DECODED_CHUNK = 4 * 262_144;
-
     /**
      * The report, then each file.
      *
@@ -38,8 +36,8 @@ final class SendFeedbackReportRequest extends ApiRequest
     {
         return [
             'report' => ['required', 'string', 'min:2', 'max:'.self::REPORT_MAX],
-            'screenshotBase64' => ['sometimes', 'string', 'min:4', 'max:'.self::base64Length(2 * FeedbackFiles::SCREENSHOT_MAX_BYTES)],
-            'videoBase64' => ['sometimes', 'string', 'min:4', 'max:'.self::base64Length(2 * FeedbackFiles::VIDEO_MAX_BYTES)],
+            'screenshotBase64' => ['sometimes', 'string', 'min:4', 'max:'.Base64Files::length(2 * FeedbackFiles::SCREENSHOT_MAX_BYTES)],
+            'videoBase64' => ['sometimes', 'string', 'min:4', 'max:'.Base64Files::length(2 * FeedbackFiles::VIDEO_MAX_BYTES)],
         ];
     }
 
@@ -55,7 +53,7 @@ final class SendFeedbackReportRequest extends ApiRequest
             if ($validator->errors()->has($field) || $text === null) {
                 return;
             }
-            if (! is_string($text) || ! self::isBase64($text)) {
+            if (! is_string($text) || ! Base64Files::isBase64($text)) {
                 $validator->errors()->add($field, "The {$what} could not be read.");
             }
         };
@@ -88,57 +86,14 @@ final class SendFeedbackReportRequest extends ApiRequest
     }
 
     /**
-     * A file's bytes, decoded a part at a time, each part let go at once, so the bytes are held once.
+     * A file's bytes, decoded into a temporary file kept in memory and rewound; null where none was sent.
      *
      * @param  string  $field  The field.
      */
     private function decoded(string $field): ?\SplFileObject
     {
         $text = $this->validated($field);
-        if (! is_string($text)) {
-            return null;
-        }
-        $file = new \SplTempFileObject(-1);
-        for ($at = 0, $length = strlen($text); $at < $length; $at += self::DECODED_CHUNK) {
-            $file->fwrite((string) base64_decode(substr($text, $at, self::DECODED_CHUNK), true));
-        }
-        $file->rewind();
 
-        return $file;
-    }
-
-    /**
-     * The length of the base64 of some bytes, padded.
-     *
-     * @param  int  $bytes  How many bytes.
-     */
-    private static function base64Length(int $bytes): int
-    {
-        return 4 * intdiv($bytes + 2, 3);
-    }
-
-    /**
-     * Whether a value is base64 of the standard alphabet, padded: its length a multiple of four, every character
-     * but at most two `=` at its end of `A-Z`, `a-z`, `0-9`, `+` and `/`, and decoded as such, a part at a time.
-     *
-     * @param  string  $text  The value as sent.
-     */
-    private static function isBase64(string $text): bool
-    {
-        $length = strlen($text);
-        if ($length === 0 || $length % 4 !== 0) {
-            return false;
-        }
-        $padding = str_ends_with($text, '==') ? 2 : (str_ends_with($text, '=') ? 1 : 0);
-        if (strspn($text, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', 0, $length - $padding) !== $length - $padding) {
-            return false;
-        }
-        for ($at = 0; $at < $length; $at += self::DECODED_CHUNK) {
-            if (base64_decode(substr($text, $at, self::DECODED_CHUNK), true) === false) {
-                return false;
-            }
-        }
-
-        return true;
+        return is_string($text) ? Base64Files::decoded($text) : null;
     }
 }

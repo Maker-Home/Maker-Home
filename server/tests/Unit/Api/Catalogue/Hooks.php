@@ -92,6 +92,11 @@ final class Hooks
         'instructorApplication.accepted' => 'events',
         'instructorApplication.declined' => 'events',
         'instructorApplication.withdrawn' => 'events',
+        'reimbursementRequest.created' => 'payments',
+        'reimbursementRequest.approved' => 'payments',
+        'reimbursementRequest.declined' => 'payments',
+        'reimbursementRequest.withdrawn' => 'payments',
+        'reimbursementRequest.voided' => 'payments',
         // The closures part.
         'closure.declared' => 'events',
         'closure.lifted' => 'events',

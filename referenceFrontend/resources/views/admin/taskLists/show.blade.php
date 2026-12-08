@@ -122,6 +122,9 @@
                                     @if ($row->instructorEarning !== null)
                                         <span class="d-block text-secondary small" data-testid="itemInstructorEarning">{{ TaskListWords::instructorEarning($row->instructorEarning, $row->person?->name) }}</span>
                                     @endif
+                                    @if ($row->reimbursementRequest !== null)
+                                        <span class="d-block text-secondary small" data-testid="itemReimbursementRequest">{{ TaskListWords::reimbursementRequest($row->reimbursementRequest, $row->person?->name) }}</span>
+                                    @endif
                                     @if (($notEarned[$row->id]['line'] ?? null) !== null)
                                         <span class="d-block text-secondary small" data-testid="itemRegistration">{{ $notEarned[$row->id]['line'] }}</span>
                                     @endif

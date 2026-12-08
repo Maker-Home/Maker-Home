@@ -112,6 +112,7 @@ final class PathCensus
         'recordOutsidePayment' => ['path' => '/invoices/{invoiceId}/payments', 'reason' => 'It makes a payment made outside, read at /payments.'],
         'recordOutsideRefund' => ['path' => '/payments/{paymentId}/refunds', 'reason' => 'It makes a refund made outside, read with its payment.'],
         'orderRefund' => ['path' => '/payments/{paymentId}/refundOrders', 'reason' => 'It makes a refund order, read at /refundOrders.'],
+        'createReimbursementRequest' => ['path' => '/events/{eventId}/reimbursementRequests', 'reason' => 'It makes a reimbursement request, read at /reimbursementRequests.'],
         'sendAdminMessage' => ['path' => '/people/{personId}/adminMessages', 'reason' => 'It makes an admin\'s message to the person, whose deliveries are read at /messages, each naming its writer.'],
     ];
 
@@ -146,6 +147,7 @@ final class PathCensus
         'clearHardwareLocation' => PartType::Fact,
         'clearIntegrationKeyAllowedNetworks' => PartType::Fact,
         'clearTaskAssignee' => PartType::Fact,
+        'readReimbursementReceipt' => PartType::Picture,
         'clearRegistrationCompletion' => PartType::Fact,
         'clearRegistrationNoShow' => PartType::Fact,
         'removeCoursePicture' => PartType::Picture,

@@ -40,6 +40,7 @@ final readonly class Task
      * @param  string|null  $fingerprint  For a task of logged errors, what its lines share, by which listLogEntries lists them; null for any other task.
      * @param  TaskFirstTerm|null  $firstTerm  For a task of the list of members without access yet, the membership whose first term started at the limit, its plan, the course not completed and the day the term started (MEM-24); null for any other task. Derived.
      * @param  TaskViolationReview|null  $violationReview  For a task of Violations to review, the person's points, the threshold reached and their newest counting violation's type and moment; null for any other task. Derived.
+     * @param  TaskReimbursementRequest|null  $reimbursementRequest  For a reimbursement request's task of the list of instructor pay, its class, the amount asked and what it was for; null for any other task. Derived.
      */
     public function __construct(
         public string $id,
@@ -68,6 +69,7 @@ final readonly class Task
         public ?string $fingerprint,
         public ?TaskFirstTerm $firstTerm,
         public ?TaskViolationReview $violationReview,
+        public ?TaskReimbursementRequest $reimbursementRequest,
     ) {}
 
     /**
@@ -106,6 +108,7 @@ final readonly class Task
             fingerprint: (Decode::field($data, 'fingerprint')) === null ? null : Decode::asString(Decode::field($data, 'fingerprint')),
             firstTerm: (Decode::field($data, 'firstTerm')) === null ? null : TaskFirstTerm::fromArray(Decode::asObject(Decode::field($data, 'firstTerm'))),
             violationReview: (Decode::field($data, 'violationReview')) === null ? null : TaskViolationReview::fromArray(Decode::asObject(Decode::field($data, 'violationReview'))),
+            reimbursementRequest: (Decode::field($data, 'reimbursementRequest')) === null ? null : TaskReimbursementRequest::fromArray(Decode::asObject(Decode::field($data, 'reimbursementRequest'))),
         );
     }
 
@@ -143,6 +146,7 @@ final readonly class Task
         $fields['fingerprint'] = $this->fingerprint;
         $fields['firstTerm'] = $this->firstTerm === null ? null : $this->firstTerm->toArray();
         $fields['violationReview'] = $this->violationReview === null ? null : $this->violationReview->toArray();
+        $fields['reimbursementRequest'] = $this->reimbursementRequest === null ? null : $this->reimbursementRequest->toArray();
 
         return $fields;
     }

@@ -54,6 +54,7 @@ use App\Enums\Courses\InstructorEditableField;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Enums\Permissions\BuiltInHolder;
+use App\Enums\Permissions\InstructorReach;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
@@ -236,7 +237,6 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     private const string SHARED_NOT_CHANGED = 'Only the person who saved this can change it. You can save a copy of your own.';
 
     /** The keys of the messages about a registration, whose relationship `instructor` has a reach of its own (EVT-46). */
-    private const array MESSAGING = ['events.eventRegistrationMessage.create', 'events.eventRegistrationMessage.mine.create', 'events.eventRegistrationMessage.view', 'events.eventRegistrationMessage.mine.view'];
 
     /** The words of the second factor asked of an instructor to reach the people of the classes they teach. */
     private const string SECOND_FACTOR_FOR_STUDENTS = 'Verify with your second factor to see the people of the classes you teach, or set one up on the security page if you have none.';
@@ -651,7 +651,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         if ($lapsed || $byTaskListRole) {
             return self::secondFactorNeeded($permission);
         }
-        if (in_array(Relationship::Instructor, $through, true) && ! $this->powers->areLive($caller) && $this->teaches($caller, $record, self::isMessaging([$permission]))) {
+        if (in_array(Relationship::Instructor, $through, true) && ! $this->powers->areLive($caller) && $this->teaches($caller, $record, InstructorReach::of([$permission]))) {
             return self::secondFactorNeededToTeach($permission);
         }
         if (in_array(Relationship::CourseInstructor, $through, true) && ! $this->powers->areLive($caller) && $this->teachesCourse($caller, $record)) {
@@ -802,7 +802,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         if (! self::cameWithToken($caller) || $through === []) {
             return [];
         }
-        $found = self::values(self::withinScope($caller, $this->relationshipsTo($caller, $caller->personId, $record, $through, self::isMessaging(self::keysOf($permission))), $record instanceof AudienceRecord && $record->audience() === null));
+        $found = self::values(self::withinScope($caller, $this->relationshipsTo($caller, $caller->personId, $record, $through, InstructorReach::of(self::keysOf($permission))), $record instanceof AudienceRecord && $record->audience() === null));
 
         return array_values(array_filter($through, static fn (Relationship $relationship): bool => in_array($relationship->value, $found, true)));
     }
@@ -1918,11 +1918,10 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * @param  ?PublicId  $personId  The caller's person; null for a token that names none.
      * @param  object  $record  The record.
      * @param  list<Relationship>  $through  The relationships the permission is given through.
-     * @param  bool  $messaging  Whether the permission is one of the messages about a registration, whose
-     *                           relationship `instructor` has a reach of its own ({@see teaches()}).
+     * @param  InstructorReach  $reach  How far the relationship `instructor` reaches for the permission ({@see teaches()}).
      * @return list<Relationship>
      */
-    private function relationshipsTo(Caller $caller, ?PublicId $personId, object $record, array $through, bool $messaging = false): array
+    private function relationshipsTo(Caller $caller, ?PublicId $personId, object $record, array $through, InstructorReach $reach = InstructorReach::Teaching): array
     {
         if ($personId === null) {
             return in_array(Relationship::ScopeSubject, $through, true) ? $this->subjectRelationship($caller, $record) : [];
@@ -1950,7 +1949,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         if ($this->sharedRoles($caller, $record) !== [] && $this->powers->areLive($caller)) {
             $found[] = Relationship::TaskListRole;
         }
-        if (in_array(Relationship::Instructor, $through, true) && $this->powers->areLive($caller) && $this->teaches($caller, $record, $messaging)) {
+        if (in_array(Relationship::Instructor, $through, true) && $this->powers->areLive($caller) && $this->teaches($caller, $record, $reach)) {
             $found[] = Relationship::Instructor;
         }
         if (in_array(Relationship::CourseInstructor, $through, true) && $this->powers->areLive($caller) && $this->teachesCourse($caller, $record)) {
@@ -2221,13 +2220,14 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      *
      * The messages about a registration have a reach of their own (EVT-46): an instructor named on the class
      * reaches them until the class's time for messages passes, whatever its attendance, so the thread outlasts
-     * the roster; every other permission keeps the one rule of who teaches now.
+     * the roster. Asking for a reimbursement reaches every class the person is named on, canceled or submitted
+     * (INS-9). Every other permission keeps the one rule of who teaches now.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  object  $record  The record.
-     * @param  bool  $messaging  Whether the permission asked is one of the messages about a registration.
+     * @param  InstructorReach  $reach  How far the relationship reaches for the permission asked.
      */
-    private function teaches(Caller $caller, object $record, bool $messaging = false): bool
+    private function teaches(Caller $caller, object $record, InstructorReach $reach = InstructorReach::Teaching): bool
     {
         if (! $record instanceof InstructedRecord || $caller->personId === null || self::reachesItsSubjectAlone($caller)) {
             return false;
@@ -2237,26 +2237,11 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return false;
         }
 
-        return $messaging
-            ? $this->teaching->messagesAbout($person->id, $record->instructedEventKey())
-            : $this->teaching->teachesEvent($person->id, $record->instructedEventKey());
-    }
-
-    /**
-     * Whether some keys are of the messages about a registration (EVT-46), whose relationship `instructor`
-     * reaches as {@see teaches()} says.
-     *
-     * @param  list<Permission>  $keys  The keys asked.
-     */
-    private static function isMessaging(array $keys): bool
-    {
-        foreach ($keys as $key) {
-            if (in_array($key->value, self::MESSAGING, true)) {
-                return true;
-            }
-        }
-
-        return false;
+        return match ($reach) {
+            InstructorReach::Messaging => $this->teaching->messagesAbout($person->id, $record->instructedEventKey()),
+            InstructorReach::Named => $this->teaching->namedOn($person->id, $record->instructedEventKey()),
+            InstructorReach::Teaching => $this->teaching->teachesEvent($person->id, $record->instructedEventKey()),
+        };
     }
 
     /**
@@ -2458,6 +2443,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     {
         $what = match ($permission) {
             Permission::EventsEventChangeRequestMineCreate, Permission::EventsEventChangeRequestMineDelete, Permission::EventsEventChangeRequestMineView => 'ask for a change to a class you teach',
+            Permission::MoneyReimbursementRequestMineCreate => 'ask for a reimbursement on a class you teach',
             Permission::EventsTimeEntryMineEnd, Permission::EventsTimeEntryMineStart, Permission::EventsTimeEntryMineView => 'record or read the times of a class you teach',
             Permission::EventsEventWalkInCodeMineCreate => 'add a walk-in to an event you teach',
             Permission::EventsEventTextMineEdit => 'edit an event you teach',

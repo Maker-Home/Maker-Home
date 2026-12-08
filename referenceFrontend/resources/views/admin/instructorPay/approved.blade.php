@@ -10,7 +10,10 @@
     page. The figure owed in all under the lines is the server's and does not follow the boxes. Where the total cannot
     be paid, the card says what the lines come to and offers nothing. Record payment and the boxes are
     drawn disabled, with the kit's sentence, for a person who may not record a payment
-    ($mayRecord). The cards are the part #approvedList, which a payment recorded redraws in place.
+    ($mayRecord). A line's type is under Type (EarningWords::type): a reimbursement line of an approved request
+    ($voidable, the request by the line's id) carries Void, opening the void's form in a modal
+    (admin.instructorPay.reimbursementVoid), drawn disabled for a person who may not void one (INS-11). The cards are
+    the part #approvedList, which a payment recorded redraws in place.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
 @use('App\Http\Controllers\Admin\InstructorPay\InstructorPayTabs')
@@ -31,13 +34,14 @@
                     @php
                         $key = $owed->instructor->id.'-'.$owed->amount->currency;
                         $total = MoneyAmount::shown($owed->amount->amount, $owed->amount->currency);
-                        $headings = $owed->payable ? ['Pay', 'Class', 'Worked from', 'Amount'] : ['Class', 'Worked from', 'Amount'];
+                        $voids = array_filter($owed->earnings, static fn ($line): bool => isset($voidable[$line->id]));
+                        $headings = [...($owed->payable ? ['Pay'] : []), 'Class', 'Type', 'Worked from', 'Amount', ...($voids !== [] ? ['Actions'] : [])];
                     @endphp
                     <section class="card mb-3" id="due-{{ $key }}" aria-labelledby="due-{{ $key }}-title" data-testid="dueCard">
                         <div class="card-header">
                             <h3 class="card-title" id="due-{{ $key }}-title"><x-person-link :person="$owed->instructor" data-testid="dueInstructor" size="md" />: <span data-testid="dueAmount">{{ $total }}</span></h3>
                         </div>
-                        <x-table :label="'Pay approved for '.$owed->instructor->name" :headings="$headings">
+                        <x-table :label="'Pay approved for '.$owed->instructor->name" :headings="$headings" :actions="$voids !== []">
                             @foreach ($owed->earnings as $line)
                                 <tr id="earning-{{ $line->id }}" data-testid="dueLine">
                                     @if ($owed->payable)
@@ -48,8 +52,18 @@
                                         </td>
                                     @endif
                                     <td><a href="{{ route('admin.events.show', ['eventId' => $line->event->id]) }}" data-testid="dueClass">{{ $line->event->name }}</a></td>
+                                    <td data-testid="earningType">{{ EarningWords::type($line, []) }}</td>
                                     <td data-testid="workedFrom">{{ EarningWords::workedFrom($line) }}</td>
                                     <td data-testid="earningAmount">{{ EarningWords::amount($line) }}</td>
+                                    @if ($voids !== [])
+                                        <td>
+                                            @if (isset($voidable[$line->id]))
+                                                <x-permitted-action operation="voidReimbursementRequest" label="Void" testid="voidReimbursement" small>
+                                                    <x-button small :href="route('admin.instructorPay.reimbursements.voidForm', ['reimbursementRequestId' => $voidable[$line->id]])" :of="'the reimbursement for '.$line->event->name" modal target="approvedList" testid="voidReimbursement">Void</x-button>
+                                                </x-permitted-action>
+                                            @endif
+                                        </td>
+                                    @endif
                                 </tr>
                             @endforeach
                         </x-table>

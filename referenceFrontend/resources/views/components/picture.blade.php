@@ -9,12 +9,17 @@
     The classes and other attributes given go on the `img`. Where the picture is null, or its URL is no picture
     read, it draws the kit's plain tile with `icon` where an icon is given (`tileClass` its class, `tileTestid` its
     test id), and nothing otherwise. `src` stands in for the address only on the kit's component page, whose
-    samples have no picture at the API.
+    samples have no picture at the API. `opens` draws the picture as a link to itself whole, opened in a new tab,
+    framed as a picture to press, and `size` draws it small: `thumb`, a square that crops it, or `small`, a narrow
+    column that keeps it whole, as a receipt is shown (INS-12).
 --}}
 @use('App\Support\Kit\PictureAddress')
-@props(['picture' => null, 'public' => false, 'lazy' => false, 'alt' => '', 'icon' => null, 'tileClass' => null, 'testid' => null, 'tileTestid' => null, 'src' => null])
+@props(['picture' => null, 'public' => false, 'lazy' => false, 'alt' => '', 'icon' => null, 'tileClass' => null, 'testid' => null, 'tileTestid' => null, 'src' => null, 'opens' => false, 'size' => null])
 @php($address = $picture === null ? null : ($src ?? PictureAddress::of($picture->url, $public)))
-@if ($address !== null)
+@php($attributes = $size === null ? $attributes : $attributes->class(['mh-picture--'.$size]))
+@if ($address !== null && $opens)
+    <a href="{{ $address }}" target="_blank" rel="noopener" class="mh-picture-link"@if ($testid !== null) data-testid="{{ $testid }}"@endif><img{{ $attributes->isNotEmpty() ? ' ' : '' }}{{ $attributes }} src="{{ $address }}" width="{{ $picture->width }}" height="{{ $picture->height }}" alt="{{ $alt }}"@if ($lazy) loading="lazy"@endif></a>
+@elseif ($address !== null)
     <img{{ $attributes->isNotEmpty() ? ' ' : '' }}{{ $attributes }} src="{{ $address }}" width="{{ $picture->width }}" height="{{ $picture->height }}" alt="{{ $alt }}"@if ($lazy) loading="lazy"@endif @if ($testid !== null)data-testid="{{ $testid }}"@endif>
 @elseif ($icon !== null)
     <span @class([$tileClass])@if ($tileTestid !== null) data-testid="{{ $tileTestid }}"@endif><x-icon :name="$icon" /></span>

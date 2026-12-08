@@ -15,6 +15,7 @@ use App\ApiClient\TaskFirstTerm;
 use App\ApiClient\TaskInstructorEarning;
 use App\ApiClient\TaskListKey;
 use App\ApiClient\TaskRefundNotMade;
+use App\ApiClient\TaskReimbursementRequest;
 use App\ApiClient\TaskSourceRoll;
 use App\ApiClient\TaskSourceRollWrite;
 use App\ApiClient\TaskUnitToClear;
@@ -146,6 +147,18 @@ final class TaskListWords
         $threshold = ViolationWords::threshold($review->thresholdReached);
 
         return ViolationWords::points($review->points).($threshold === null ? '' : ', '.lcfirst($threshold));
+    }
+
+    /**
+     * What a reimbursement request's task of the list of instructor pay says (docs/design.md INS-10, QUE-3): the
+     * instructor, the amount asked, what it was for and its class.
+     *
+     * @param  TaskReimbursementRequest  $asked  The task's request.
+     * @param  ?string  $instructor  The instructor's name; null where the task names nobody the person may see.
+     */
+    public static function reimbursementRequest(TaskReimbursementRequest $asked, ?string $instructor): string
+    {
+        return ($instructor ?? 'An instructor').' asks to be paid back '.MoneyAmount::shown($asked->amount->amount, $asked->amount->currency).' for '.$asked->description.', for '.$asked->event->name;
     }
 
     /**
