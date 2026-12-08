@@ -26,6 +26,14 @@ enum HookName: string
      */
     case MembershipStarted = 'membership.started';
 
+    /**
+     * A person joined (MEM-4, MEM-24): a membership's first payment went through, or a membership began for them,
+     * whether or not its first term has started. It is announced with every `membership.started` that has not
+     * had it already, and alone at the payment of a first term that waits for a course, so the welcome and the
+     * invitation to chat go at joining, once.
+     */
+    case MembershipJoined = 'membership.joined';
+
     /** A membership was paid for another term. */
     case MembershipRenewed = 'membership.renewed';
 
@@ -516,6 +524,7 @@ enum HookName: string
             self::PersonUpdated,
             self::PersonMerged => HookArea::People,
             self::MembershipStarted,
+            self::MembershipJoined,
             self::MembershipRenewed,
             self::MembershipFirstTermStarted,
             self::MembershipPlanChanged,

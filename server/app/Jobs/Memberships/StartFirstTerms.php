@@ -18,9 +18,9 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Starts the first terms that waited for a course and are due (docs/design.md MEM-24): each whose limit on the
- * first term's start has run, on the limit's day, and each whose holder completes the course and whose start the
- * listener missed, on the day it runs ({@see FirstTermStarts::startDue()}). Safe to run twice, and a run after days
- * without one starts each term on the day it was due, never the day it runs.
+ * first term's start has run, each whose plan names no course, and each whose holder completes the course and
+ * whose start the listener missed, on the day it runs, never earlier ({@see FirstTermStarts::startDue()}), so a
+ * limit set or lowered later starts no term in the past. Safe to run twice.
  * The memberships part's service provider schedules it daily at midnight in the organization's time zone; it
  * takes no parameters, so a person may also schedule it. It is not a queued job: the scheduler runs it in the tick.
  */

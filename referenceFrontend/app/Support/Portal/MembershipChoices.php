@@ -53,14 +53,15 @@ final class MembershipChoices
     }
 
     /**
-     * Whether a membership's first term waits for the course its plan names (MEM-24), so its plan does not
-     * change until the term starts: the server gives the day it starts at the latest only while it waits.
+     * Whether a membership's first term waits for the course its plan names (MEM-24), so it stands pending and
+     * its plan does not change until the term starts: the server gives the course, and the day it starts at
+     * the latest where a limit is set, only while it waits.
      *
      * @param  Membership  $membership  The membership as read.
      */
     public static function firstTermWaits(Membership $membership): bool
     {
-        return $membership->firstTermStartsBy !== null;
+        return $membership->firstTermStartsAfterCourse !== null || $membership->firstTermStartsBy !== null;
     }
 
     /**

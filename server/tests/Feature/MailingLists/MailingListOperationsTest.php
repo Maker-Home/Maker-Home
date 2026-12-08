@@ -162,11 +162,11 @@ final class MailingListOperationsTest extends MailingListsTestCase
 
         $listed = [];
         foreach (PeopleSetKey::cases() as $key) {
-            if ($key !== PeopleSetKey::CourseRegistrants) {
+            if ($key !== PeopleSetKey::CourseRegistrants && $key !== PeopleSetKey::EventMembers) {
                 $listed[] = $key->value;
             }
         }
-        $this->assertSame($listed, array_column((array) $sets, 'set'), 'Every set but a document\'s alone.');
+        $this->assertSame($listed, array_column((array) $sets, 'set'), 'Every set but a document\'s alone and the one events alone follow.');
         $this->assertSame(['set' => 'onPlan', 'recordType' => 'plan', 'words' => 'members on one plan'], ApiTestCase::withoutTags(((array) $sets)[2]));
     }
 

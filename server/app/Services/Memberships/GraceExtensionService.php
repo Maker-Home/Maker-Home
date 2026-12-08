@@ -80,7 +80,7 @@ final readonly class GraceExtensionService implements GraceExtensions
         }
 
         return GraceExtension::query()->getQuery()
-            ->selectRaw("'".self::ROW_TYPE."' as row_type, id, membership_id, null::date as starts_on, null::date as paid_through, until, created_at as made_at")
+            ->selectRaw("'".self::ROW_TYPE."' as row_type, id, membership_id, null::date as starts_on, null::date as paid_through, until, created_at as made_at, null::text as recorded_by")
             ->whereIn('membership_id', $membershipKeys);
     }
 

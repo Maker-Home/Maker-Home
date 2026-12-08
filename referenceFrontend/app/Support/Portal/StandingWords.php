@@ -6,6 +6,7 @@ namespace App\Support\Portal;
 
 use App\ApiClient\Membership;
 use App\ApiClient\Standing;
+use App\Support\Admin\MembershipWords;
 
 /**
  * A member's standing in plain words, as the portal tells it (docs/design.md POR-6, MEM-6). Which
@@ -47,6 +48,11 @@ final class StandingWords
     {
         if ($membership === null) {
             return self::NONE;
+        }
+
+        if ($membership->standing === Standing::Pending && MembershipChoices::firstTermWaits($membership)) {
+            // Pending until the first term starts, a member for classes and events meanwhile (MEM-24).
+            return MembershipWords::firstTermStarts($membership);
         }
 
         return match ($membership->standing) {

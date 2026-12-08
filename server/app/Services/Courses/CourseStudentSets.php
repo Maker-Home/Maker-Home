@@ -24,11 +24,12 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * (awaiting payment or confirmed), never one canceled, which the roster may still list for its own facts;
  * and, for a course not retired whose roster scope is `notCompleted` and that grants a certification not
  * deleted, whose list of instructors the instructor is
- * on, every member in good standing who lacks, counting now, one of the certifications it grants. A
- * holding counts as the doors count one: not revoked, with a grant, current or due for renewal. Standing
- * is the memberships part's answer, worked out when asked; good alone counts, never grace. Of those not
- * registered, only the people good standing could hold for ({@see StandingCandidates}) are candidates, so a
- * list asks standing of no more than they.
+ * on, every member in good standing, or pending only because their paid first term waits for a course (MEM-24),
+ * who lacks, counting now, one of the certifications it grants. A holding counts as the doors count one: not
+ * revoked, with a grant, current or due for renewal. Standing is the memberships part's answer, worked out when
+ * asked; good and such a wait alone count, never grace. Of those not registered, only the people good standing
+ * could hold for ({@see StandingCandidates}), whose spans with no end take in a first term that waits, are
+ * candidates, so a list asks standing of no more than they.
  *
  * It asks nothing of who may see whom: it reads the records and nothing of a caller, so the permission
  * function asks it with no cycle between them.
@@ -164,9 +165,10 @@ final readonly class CourseStudentSets implements CourseStudents
             $keys = array_map(static fn (Person $person): int => $person->id, $people);
             $onRoster = array_flip(array_map(intval(...), (clone $registered)->whereIn('event_registrations.person_id', $keys)->distinct()->pluck('event_registrations.person_id')->all()));
             $others = array_values(array_filter($people, static fn (Person $person): bool => ! isset($onRoster[$person->id])));
-            $standings = $others === [] ? [] : $this->standings->peopleNow($others);
+            $standings = $others === [] ? [] : $this->standings->peopleStandingsNow($others);
 
-            return array_values(array_filter($people, static fn (Person $person): bool => isset($onRoster[$person->id]) || ($standings[$person->id] ?? null) === Standing::Good));
+            // A member whose paid first term waits for a course is a member for classes (EVT-1, MEM-24).
+            return array_values(array_filter($people, static fn (Person $person): bool => isset($onRoster[$person->id]) || (isset($standings[$person->id]) && ($standings[$person->id]->standing === Standing::Good || $standings[$person->id]->firstTermWaits))));
         });
     }
 

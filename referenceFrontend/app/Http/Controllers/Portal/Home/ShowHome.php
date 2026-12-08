@@ -181,6 +181,7 @@ final readonly class ShowHome
             'lapsedOrEnded' => $ended || MembershipChoices::mayJoinAgain($told),
             'endsOn' => $told !== null && $told->standing !== Standing::Ended ? self::dayInWords($told->endsOn) : null,
             'toKeep' => $told !== null && MembershipChoices::isCanceled($told) ? $told : null,
+            'firstTermWaits' => $told !== null && $told->standing === Standing::Pending && MembershipChoices::firstTermWaits($told),
             'blockedUntil' => $person?->registrationBlockedUntil?->setTimezone($this->moments->zone())->format(self::DAY),
             'noShowWarning' => $person?->noShowWarning,
             'noShowMissedOn' => $person?->noShowWarning !== null ? self::dayNamed($person->noShowWarning->endsOn) : null,

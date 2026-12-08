@@ -12,7 +12,7 @@ use App\Support\Hooks\HookAnnouncement;
 
 /**
  * Invites a new member to chat (docs/design.md SLK-3, P8): the joining part's listener for
- * `membership.started`. Joining is committed before it runs, in a worker, as the system, so nothing it
+ * `membership.joined`, which goes at joining, a first term that waits for a course included (MEM-24). Joining is committed before it runs, in a worker, as the system, so nothing it
  * does can fail the joining. It looks the person's chat account up by their email address, and where a
  * chat transport is in use and they still have none there, asks the membership role to invite them
  * ({@see ChatInvitations}). Any part that starts a person's membership is caught by announcing this hook
@@ -23,7 +23,7 @@ use App\Support\Hooks\HookAnnouncement;
 final readonly class InviteToChatAtJoining implements HookListener
 {
     /** The hook it listens on. */
-    public const HookName HOOK = HookName::MembershipStarted;
+    public const HookName HOOK = HookName::MembershipJoined;
 
     /**
      * @param  PersonRecords  $people  Finds the person.

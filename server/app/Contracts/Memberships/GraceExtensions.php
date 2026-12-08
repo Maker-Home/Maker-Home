@@ -24,7 +24,7 @@ use Illuminate\Database\Query\Builder;
 interface GraceExtensions
 {
     /** The columns of a row the query beside the paid spans selects, in order; the spans' side selects the same. */
-    public const array BESIDE_COLUMNS = ['row_type', 'id', 'membership_id', 'starts_on', 'paid_through', 'until', 'made_at'];
+    public const array BESIDE_COLUMNS = ['row_type', 'id', 'membership_id', 'starts_on', 'paid_through', 'until', 'made_at', 'recorded_by'];
 
     /** The `row_type` of a row of an extension in that query. */
     public const string ROW_TYPE = 'extension';

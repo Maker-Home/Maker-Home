@@ -49,6 +49,31 @@ final readonly class StandingPeopleReader
     }
 
     /**
+     * Everyone who is not merged into another and whose whole standing now passes a test, oldest record
+     * first: for a set that reads more of a standing than its value, as the members events count do.
+     *
+     * @param  Closure(PersonStanding): bool  $in  Whether a person's standing is in.
+     * @return list<Person>
+     */
+    public function everyoneStandingNow(Closure $in): array
+    {
+        $found = [];
+        Person::query()->whereNull('merged_into_person_id')->orderBy('id')->chunkById(self::PAGE, function (Collection $people) use (&$found, $in): void {
+            /** @var list<Person> $page */
+            $page = array_values($people->all());
+            $standings = $this->standings->peopleStandingsNow($page);
+            foreach ($page as $person) {
+                $standing = $standings[$person->id] ?? null;
+                if ($standing !== null && $in($standing)) {
+                    $found[] = $person;
+                }
+            }
+        });
+
+        return $found;
+    }
+
+    /**
      * Everyone whose row key is after one key and up to another, who is not merged into another and whose
      * standing now passes a test, oldest record first.
      *

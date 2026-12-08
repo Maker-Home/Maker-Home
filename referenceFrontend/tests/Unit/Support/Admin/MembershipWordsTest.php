@@ -74,15 +74,18 @@ final class MembershipWordsTest extends TestCase
         $course = new Reference(str_pad('course', 22, 'x'), '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'Sample orientation');
         $latest = (new \DateTimeImmutable('today'))->modify('+50 days');
         $waiting = self::membership($course, $latest->format('Y-m-d'));
+        $noLimit = self::membership($course, null);
         $started = self::membership(null, null, $latest->format('Y-m-d'));
 
-        $this->assertSame('Starts when you complete Sample orientation, or on '.$latest->format('j M Y').' at the latest', MembershipWords::firstTermStarts($waiting));
+        $this->assertSame('Your membership starts when you complete Sample orientation, or on '.$latest->format('j M Y').' at the latest.', MembershipWords::firstTermStarts($waiting));
+        $this->assertSame('Your membership starts when you complete Sample orientation.', MembershipWords::firstTermStarts($noLimit));
         $this->assertSame('', MembershipWords::firstTermStarts($started));
-        $this->assertSame('After Sample orientation', MembershipWords::paidThrough($waiting));
+        $this->assertSame('Pending until Sample orientation', MembershipWords::paidThrough($waiting));
+        $this->assertSame('Pending until Sample orientation', MembershipWords::paidThrough($noLimit));
         $this->assertSame('Starts on '.$latest->format('j M Y').' at the latest', MembershipWords::firstTermLatest($waiting));
+        $this->assertNull(MembershipWords::firstTermLatest($noLimit));
         $this->assertSame($latest->format('j M Y'), MembershipWords::paidThrough($started));
         $this->assertNull(MembershipWords::firstTermLatest($started));
-        $this->assertSame(['month', 'year'], [MembershipWords::termWord(PlanTerm::Monthly), MembershipWords::termWord(PlanTerm::Yearly)]);
     }
 
     /**
@@ -96,6 +99,6 @@ final class MembershipWordsTest extends TestCase
     {
         $moment = new \DateTimeImmutable('now');
 
-        return new Membership(str_pad('membership', 22, 'x'), '"r6f96ca44544be5941c670d54a1eaaf04"', new PersonReference(str_pad('person', 22, 'x'), '"r83d65b779d0aaf8d69b301dc102bcbd6"', 'Sample Member', null), new Reference(str_pad('plan', 22, 'x'), '"r2b481bba2b6995cd7f8edb4ec6e6ae19"', 'Sample plan'), null, null, $paidThrough, $course, $startsBy, null, null, Standing::Good, false, null, null, null, false, null, null, null, 0, null, null, null, $moment, $moment);
+        return new Membership(str_pad('membership', 22, 'x'), '"r6f96ca44544be5941c670d54a1eaaf04"', new PersonReference(str_pad('person', 22, 'x'), '"r83d65b779d0aaf8d69b301dc102bcbd6"', 'Sample Member', null), new Reference(str_pad('plan', 22, 'x'), '"r2b481bba2b6995cd7f8edb4ec6e6ae19"', 'Sample plan'), null, null, $paidThrough, $course, $startsBy, null, null, Standing::Good, false, null, null, null, false, null, null, null, 0, null, null, null, $moment, $moment, null, null);
     }
 }

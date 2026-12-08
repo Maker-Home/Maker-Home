@@ -39,6 +39,7 @@ use App\Models\People\Person;
 use App\Services\PeopleSets\CertificationHolders;
 use App\Services\PeopleSets\CompletedCourse;
 use App\Services\PeopleSets\CourseRegistrants;
+use App\Services\PeopleSets\EventMembers;
 use App\Services\PeopleSets\EventRegistrants;
 use App\Services\PeopleSets\Instructors;
 use App\Services\PeopleSets\MembersInGoodStanding;
@@ -199,6 +200,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         $sets = $this->app->make(PeopleSets::class);
         $sets->add(PeopleSetKey::GoodStanding, fn (): PeopleSet => $this->app->make(MembersInGoodStanding::class));
         $sets->add(PeopleSetKey::GoodStandingOrGrace, fn (): PeopleSet => $this->app->make(MembersInGoodStandingOrGrace::class));
+        $sets->add(PeopleSetKey::EventMembers, fn (): PeopleSet => $this->app->make(EventMembers::class));
         $sets->add(PeopleSetKey::OnPlan, fn (): PeopleSet => $this->app->make(MembersOnPlan::class));
         $sets->add(PeopleSetKey::RoleHolders, fn (): PeopleSet => $this->app->make(RoleHolders::class));
         $sets->add(PeopleSetKey::CertificationHolders, fn (): PeopleSet => $this->app->make(CertificationHolders::class));

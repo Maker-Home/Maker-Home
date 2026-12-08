@@ -275,7 +275,9 @@ final readonly class MembershipPurchaseType implements PurchaseType
     }
 
     /**
-     * Announce the start of the membership it made, once, which sends the welcome.
+     * Announce the start of the membership it made, once, and with it the joining, which sends the welcome and
+     * the invitation to chat. A membership whose first term waits for a course stands pending until that term
+     * starts, so only the joining is announced now, and its start then (MEM-24).
      *
      * @param  PurchaseFacts  $purchase  The purchase, completed.
      */
@@ -285,7 +287,9 @@ final readonly class MembershipPurchaseType implements PurchaseType
         foreach ($purchase->made as $made) {
             $membership = $made->type === PurchaseMadeType::Membership ? $this->memberships->find($made->id) : null;
             $holder = $membership === null ? null : Person::query()->whereKey($membership->person_id)->first();
-            if ($membership !== null && $holder !== null) {
+            if ($membership !== null && $holder !== null && isset($this->firstTerms->waitingOf([$membership])[$membership->id])) {
+                $this->announcements->announceJoined($membership, $this->days->today(), $holder);
+            } elseif ($membership !== null && $holder !== null) {
                 $this->announcements->announceStart($membership, $this->days->today(), $holder);
             }
         }

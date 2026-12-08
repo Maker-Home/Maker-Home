@@ -26,6 +26,7 @@ final readonly class ApiClient
      *
      * @param  string|null  $search  Words to find in the display name, and in the legal name or the email address for a caller who sees those of everyone.
      * @param  Standing|null  $standing  Only people with a membership of this standing.
+     * @param  bool|null  $firstTermWaits  Only people who do, or do not, stand pending now only because their paid first term waits for the course their plan names (MEM-24): new members waiting for that course, a member for classes and events alone.
      * @param  string|null  $planId  Only people with a membership on this plan.
      * @param  bool|null  $suspended  Only people who are, or are not, suspended.
      * @param  bool|null  $hasSignIn  Only people who have, or have not, a sign-in.
@@ -42,7 +43,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPeople(?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonList|Refusal
+    public function listPeople(?string $search = null, ?Standing $standing = null, ?bool $firstTermWaits = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonList|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -50,6 +51,9 @@ final readonly class ApiClient
         }
         if ($standing !== null) {
             $query['standing'] = $standing->value;
+        }
+        if ($firstTermWaits !== null) {
+            $query['firstTermWaits'] = $firstTermWaits ? 'true' : 'false';
         }
         if ($planId !== null) {
             $query['planId'] = $planId;
@@ -377,6 +381,7 @@ final readonly class ApiClient
      * @param  string  $personId  The person's id.
      * @param  string|null  $search  Words to find in the display name, and in the legal name or the email address for a caller who sees those of everyone.
      * @param  Standing|null  $standing  Only people with a membership of this standing.
+     * @param  bool|null  $firstTermWaits  Only people who do, or do not, stand pending now only because their paid first term waits for the course their plan names (MEM-24): new members waiting for that course, a member for classes and events alone.
      * @param  string|null  $planId  Only people with a membership on this plan.
      * @param  bool|null  $suspended  Only people who are, or are not, suspended.
      * @param  bool|null  $hasSignIn  Only people who have, or have not, a sign-in.
@@ -390,7 +395,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPersonNeighbors(string $personId, ?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null): ListNeighbors|Refusal
+    public function readPersonNeighbors(string $personId, ?string $search = null, ?Standing $standing = null, ?bool $firstTermWaits = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -398,6 +403,9 @@ final readonly class ApiClient
         }
         if ($standing !== null) {
             $query['standing'] = $standing->value;
+        }
+        if ($firstTermWaits !== null) {
+            $query['firstTermWaits'] = $firstTermWaits ? 'true' : 'false';
         }
         if ($planId !== null) {
             $query['planId'] = $planId;

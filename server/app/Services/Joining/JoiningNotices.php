@@ -48,7 +48,7 @@ final readonly class JoiningNotices
         return [
             new NotificationEntry(
                 key: self::WELCOME,
-                hook: HookName::MembershipStarted,
+                hook: HookName::MembershipJoined,
                 receivers: PersonOfHook::class,
                 audience: Audience::Person,
                 group: NotificationGroup::BillingAndAccount,
@@ -61,7 +61,7 @@ final readonly class JoiningNotices
             ),
             new NotificationEntry(
                 key: self::WELCOME_TO_CHANNEL,
-                hook: HookName::MembershipStarted,
+                hook: HookName::MembershipJoined,
                 receivers: SharedPlacesOfEntry::class,
                 audience: Audience::Channel,
                 channels: [Channel::ChatChannel],

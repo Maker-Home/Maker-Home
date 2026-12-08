@@ -2495,7 +2495,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             PeopleSetKey::OnPlan => 'members on the plan '.$this->names->shown('planId', (string) $audience->recordId),
             PeopleSetKey::RoleHolders => 'the holders of the role '.$this->names->shown('roleId', (string) $audience->recordId),
             PeopleSetKey::CertificationHolders => 'the holders of the certification '.$this->names->shown('certificationId', (string) $audience->recordId),
-            PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace, PeopleSetKey::EventRegistrants, PeopleSetKey::Instructors, PeopleSetKey::CompletedCourse, PeopleSetKey::CourseRegistrants => $audience->key->words(),
+            PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace, PeopleSetKey::EventMembers, PeopleSetKey::EventRegistrants, PeopleSetKey::Instructors, PeopleSetKey::CompletedCourse, PeopleSetKey::CourseRegistrants => $audience->key->words(),
         };
 
         return new Refusal(RefusalCode::AudienceExcludes, "This is for {$words}.", "The record is for the set {$audience->key->value}, and the caller is not in it.", audience: $audience);

@@ -101,6 +101,10 @@ final readonly class MembershipAnnouncements
                 'onDay' => $day,
                 'memberThroughAnother' => $this->standings->memberOnThroughAnother($holder, $day, $membership),
             ]);
+            if ($hook === HookName::MembershipStarted) {
+                // A start is a joining too, where the joining was not announced at its payment already (MEM-24).
+                $this->announceOnce($membership, HookName::MembershipJoined, $day, $follows, $holder);
+            }
 
             return true;
         });
@@ -117,6 +121,22 @@ final readonly class MembershipAnnouncements
     public function announceStart(Membership $membership, string $day, Person $holder): bool
     {
         return $this->announceOnce($membership, HookName::MembershipStarted, $day, self::FOLLOWS_MEMBERSHIP, $holder);
+    }
+
+    /**
+     * Announce that a person joined, once, apart from the membership's start: at the payment of a first term
+     * that waits for a course, whose membership starts with the term (MEM-24). The start then announces only
+     * itself.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  string  $day  The day they joined, `Y-m-d`.
+     * @param  Person  $holder  The person who joined.
+     * @param  string  $follows  What it follows from: the membership, or a place on its plan as `place:{id}`.
+     * @return bool Whether it was announced now.
+     */
+    public function announceJoined(Membership $membership, string $day, Person $holder, string $follows = self::FOLLOWS_MEMBERSHIP): bool
+    {
+        return $this->announceOnce($membership, HookName::MembershipJoined, $day, $follows, $holder);
     }
 
     /**

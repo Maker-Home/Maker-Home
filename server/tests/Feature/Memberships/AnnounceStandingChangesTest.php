@@ -72,7 +72,8 @@ final class AnnounceStandingChangesTest extends MembershipsTestCase
         $this->runTheJob();
         $this->assertCount(1, $this->announced(HookName::MembershipLapsed, $membership->public_id));
         $this->assertCount(1, $this->announced(HookName::MembershipStarted, $membership->public_id));
-        $this->assertSame(3, DB::table('membership_announcements')->where('membership_id', $membership->id)->count());
+        $this->assertCount(1, $this->announced(HookName::MembershipJoined, $membership->public_id), 'The joining goes with the start, once (MEM-24).');
+        $this->assertSame(4, DB::table('membership_announcements')->where('membership_id', $membership->id)->count());
     }
 
     public function test_days_the_job_missed_are_made_up_by_the_next_run_each_on_its_own_day(): void
@@ -95,14 +96,14 @@ final class AnnounceStandingChangesTest extends MembershipsTestCase
         $this->runTheJob();
         $ids = [$lapsing->id, $alsoLapsing->id];
         $keys = $this->claimKeys($ids);
-        $this->assertCount(6, $keys, 'Each membership started, entered grace and lapsed.');
+        $this->assertCount(8, $keys, 'Each membership started, with its joining, entered grace and lapsed.');
         $announcedBefore = count($this->hooks->announced);
         // A database installed before claims were keyed by what a change follows from: every claim but a
-        // start's is kept under its day, as the migration that brought the new keys left it.
+        // start's, and a joining's, which came later, is kept under its day, as the migration that brought the new keys left it.
         $unexplained = $this->fixture->day(-1);
         $store = $this->app->make(WorkingStore::class);
         $store->write(WorkingTable::MembershipAnnouncements, static fn (Builder $claims): int => $claims->whereIn('membership_id', $ids)
-            ->where('hook', '!=', HookName::MembershipStarted->value)->update(['follows' => DB::raw("'day:' || on_day::text")]));
+            ->whereNotIn('hook', [HookName::MembershipStarted->value, HookName::MembershipJoined->value])->update(['follows' => DB::raw("'day:' || on_day::text")]));
         $store->write(WorkingTable::MembershipAnnouncements, static fn (Builder $claims): bool => $claims
             ->insert(['membership_id' => $lapsing->id, 'hook' => HookName::MembershipCanceled->value, 'follows' => 'day:'.$unexplained, 'on_day' => $unexplained]));
 

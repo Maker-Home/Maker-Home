@@ -32,6 +32,7 @@ trait PersonListFields
      */
     private const array FILTER_CLASSES = [
         'standing' => VisibilityClass::Account,
+        'firstTermWaits' => VisibilityClass::Account,
         'planId' => VisibilityClass::Account,
         'suspended' => VisibilityClass::Account,
         'hasSignIn' => VisibilityClass::Private,
@@ -54,6 +55,7 @@ trait PersonListFields
         return [
             'search' => ['sometimes', 'string', 'min:2', 'max:100'],
             'standing' => ['sometimes', Rule::enum(Standing::class)],
+            'firstTermWaits' => ['sometimes', new QueryBoolean],
             'planId' => ['sometimes', 'string', PlanFields::ID_PATTERN],
             'suspended' => ['sometimes', new QueryBoolean],
             'hasSignIn' => ['sometimes', new QueryBoolean],
@@ -148,6 +150,7 @@ trait PersonListFields
             savedMethod: is_string($savedMethod) ? SavedMethodFilter::from($savedMethod) : null,
             holdsCertificationsToEnter: $this->has('holdsCertificationsToEnter') ? $this->boolean('holdsCertificationsToEnter') : null,
             hasComingRegistration: $this->has('hasComingRegistration') ? $this->boolean('hasComingRegistration') : null,
+            firstTermWaits: $this->has('firstTermWaits') ? $this->boolean('firstTermWaits') : null,
         );
     }
 

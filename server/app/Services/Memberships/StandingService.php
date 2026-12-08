@@ -9,6 +9,7 @@ use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Memberships\TermsGivenBack;
 use App\Contracts\People\Households;
 use App\Contracts\People\Suspensions;
+use App\Enums\Memberships\PeriodSource;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
@@ -67,6 +68,7 @@ final readonly class StandingService implements MembershipStandings
      * @param  TermsGivenBack  $givenBack  The terms whose dues were given back, so that they are not paid.
      * @param  MembershipPlans  $plans  The plan each membership is on, on each day.
      * @param  GraceExtensions  $extensions  The admins' extensions of each membership's grace.
+     * @param  FirstTerms  $firstTerms  The day a first term that waited for a course started, worked back from its span.
      * @param  RequestMemo  $memo  Keeps each membership's facts, and the memberships that cover a person on a day, for a request that only reads, so the permission function and the answer read them once.
      */
     public function __construct(
@@ -79,6 +81,7 @@ final readonly class StandingService implements MembershipStandings
         private MembershipPlans $plans,
         private GraceExtensions $extensions,
         private RequestMemo $memo,
+        private FirstTerms $firstTerms,
     ) {}
 
     /**
@@ -106,7 +109,9 @@ final readonly class StandingService implements MembershipStandings
         $memberships = $this->covering($person, $day);
         $facts = $this->factsAt($memberships, $at);
 
-        return self::standingFrom($memberships, $this->personalStandingsAt([$person->id => $memberships], $at, $facts)[$person->id], $this->suspendedAt([$person->id], $at)[$person->id], $facts);
+        [$personal, $waiting] = $this->personalStandingsAt([$person->id => $memberships], $at, $facts);
+
+        return self::standingFrom($memberships, $personal[$person->id], $this->suspendedAt([$person->id], $at)[$person->id], $facts, $waiting[$person->id]);
     }
 
     /**
@@ -137,7 +142,7 @@ final readonly class StandingService implements MembershipStandings
             return false;
         }
         // A membership a standing condition holds the person at pending for makes them no member through it.
-        foreach ($this->personalStandingsAt([$person->id => $memberships], $at, $this->factsAt($memberships, $at))[$person->id] as $standing) {
+        foreach ($this->personalStandingsAt([$person->id => $memberships], $at, $this->factsAt($memberships, $at))[0][$person->id] as $standing) {
             if ($standing->isMember()) {
                 return true;
             }
@@ -266,10 +271,11 @@ final readonly class StandingService implements MembershipStandings
         $standings = [];
         foreach ($groups as $position => $group) {
             $personal = self::personalStandingsOn($covering[$position], $group['day'], $factsAt[$position], $placesBegan[$position], $held[$position]);
+            $waiting = self::waitingOn($covering[$position], $group['day'], $factsAt[$position], $placesBegan[$position], $held[$position]);
             $suspendedThen = array_flip($suspended[$position]);
             $standings[$position] = [];
             foreach ($group['personKeys'] as $personKey) {
-                $standings[$position][$personKey] = self::standingFrom($covering[$position][$personKey], $personal[$personKey], isset($suspendedThen[$personKey]), $factsAt[$position]);
+                $standings[$position][$personKey] = self::standingFrom($covering[$position][$personKey], $personal[$personKey], isset($suspendedThen[$personKey]), $factsAt[$position], $waiting[$personKey]);
             }
         }
 
@@ -450,7 +456,7 @@ final readonly class StandingService implements MembershipStandings
         $grace = $this->graceOf(array_values($planIds));
         // The paid spans, and beside them in the same statement the admins' extensions of grace (PAY-26).
         $rows = MembershipPeriod::query()->getQuery()
-            ->selectRaw("'period' as row_type, id, membership_id, starts_on, paid_through, null::date as until, null::timestamptz as made_at")
+            ->selectRaw("'period' as row_type, id, membership_id, starts_on, paid_through, null::date as until, null::timestamptz as made_at, recorded_by")
             ->whereIn('membership_id', $ids);
         $beside = $this->extensions->historyBeside($ids);
         if ($beside !== null) {
@@ -475,6 +481,7 @@ final readonly class StandingService implements MembershipStandings
                 $givenBack[$membershipKey][$key] = ($givenBack[$membershipKey][$key] ?? 0) + 1;
             }
         }
+        $startedOn = $this->firstTermStarts($periods, $corrected, $timelines);
         $spans = [];
         foreach ($periods as $period) {
             $membershipKey = (int) $period->membership_id;
@@ -488,7 +495,10 @@ final readonly class StandingService implements MembershipStandings
 
                 continue;
             }
-            $spans[$membershipKey][] = new PaidSpan($startsOn, array_key_exists($periodKey, $corrected) ? $corrected[$periodKey] : $paidThrough);
+            // A span its payment recorded with no last day and that no correction ended is a first term that waits for a course (MEM-24).
+            $waits = $paidThrough === null && $period->recorded_by === PeriodSource::Payment->value && ! array_key_exists($periodKey, $corrected);
+            // A first term that waited covers from the day it started, so the days it waited read pending afterwards too.
+            $spans[$membershipKey][] = new PaidSpan($startedOn[$periodKey] ?? $startsOn, array_key_exists($periodKey, $corrected) ? $corrected[$periodKey] : $paidThrough, $waits);
         }
         $facts = [];
         foreach ($memberships as $membership) {
@@ -502,6 +512,67 @@ final readonly class StandingService implements MembershipStandings
         }
 
         return $facts;
+    }
+
+    /**
+     * The day each first term that waited for a course started, by its span's row key (MEM-24): a span its payment
+     * recorded with no last day whose latest correction was written by the course's completion or the limit. The
+     * day is worked back from the corrected last day ({@see FirstTerms::startedOn()}); nothing more is stored.
+     *
+     * @param  list<\stdClass>  $periods  The spans read, with `id`, `membership_id`, `starts_on`, `paid_through` and `recorded_by`.
+     * @param  array<int, string>  $corrected  The day each corrected span now ends, by its row key.
+     * @param  array<int, non-empty-list<array{from: ?string, planKey: int}>>  $timelines  Each membership's plans over time.
+     * @return array<int, string> By the span's row key.
+     */
+    private function firstTermStarts(array $periods, array $corrected, array $timelines): array
+    {
+        $started = [];
+        foreach ($periods as $period) {
+            if ($period->paid_through === null && $period->recorded_by === PeriodSource::Payment->value && array_key_exists((int) $period->id, $corrected)) {
+                $started[(int) $period->id] = $period;
+            }
+        }
+        if ($started === []) {
+            return [];
+        }
+        $sources = $this->corrections->latestRecordedBy(array_keys($started));
+        $planKeys = [];
+        foreach ($started as $periodKey => $period) {
+            if (! in_array($sources[$periodKey] ?? null, [PeriodSource::CourseCompleted, PeriodSource::LimitReached], true)) {
+                unset($started[$periodKey]);
+
+                continue;
+            }
+            $planKeys[$periodKey] = self::planKeyOn($timelines[(int) $period->membership_id] ?? [], $corrected[$periodKey]);
+        }
+        $plans = $started === [] ? [] : Plan::query()->whereKey(array_values(array_unique(array_filter($planKeys))))->get()->keyBy('id')->all();
+        $days = [];
+        foreach ($started as $periodKey => $period) {
+            $plan = $planKeys[$periodKey] === null ? null : ($plans[$planKeys[$periodKey]] ?? null);
+            if ($plan instanceof Plan) {
+                $days[$periodKey] = $this->firstTerms->startedOn($plan, $corrected[$periodKey], (string) $period->starts_on);
+            }
+        }
+
+        return $days;
+    }
+
+    /**
+     * The plan a membership was on on a day, by its timeline; null for an empty one.
+     *
+     * @param  list<array{from: ?string, planKey: int}>  $timeline  Its plans over time, the oldest first.
+     * @param  string  $day  The day, `Y-m-d`.
+     */
+    private static function planKeyOn(array $timeline, string $day): ?int
+    {
+        $key = null;
+        foreach ($timeline as $entry) {
+            if ($entry['from'] === null || $entry['from'] <= $day) {
+                $key = $entry['planKey'];
+            }
+        }
+
+        return $key;
     }
 
     /**
@@ -526,7 +597,7 @@ final readonly class StandingService implements MembershipStandings
      * @param  array<int, list<Membership>>  $covering  The memberships that cover each person, by the people's row keys.
      * @param  \DateTimeImmutable  $at  The moment.
      * @param  array<int, MembershipFacts>  $facts  The facts of every membership in `covering`, by row key ({@see factsOf()}).
-     * @return array<int, array<int, Standing>> By the people's row keys, then by the memberships'.
+     * @return array{0: array<int, array<int, Standing>>, 1: array<int, list<int>>} The standings by the people's row keys, then by the memberships'; and the memberships whose first term waits for each person ({@see waitingOn()}).
      */
     private function personalStandingsAt(array $covering, \DateTimeImmutable $at, array $facts): array
     {
@@ -534,7 +605,35 @@ final readonly class StandingService implements MembershipStandings
         $placesBegan = $this->households->placesBeganBy(array_keys($covering), $day);
         $held = $this->conditions->held(array_values(self::coversOf($covering, $facts, $placesBegan)), $at);
 
-        return self::personalStandingsOn($covering, $day, $facts, $placesBegan, $held);
+        return [self::personalStandingsOn($covering, $day, $facts, $placesBegan, $held), self::waitingOn($covering, $day, $facts, $placesBegan, $held)];
+    }
+
+    /**
+     * The memberships that cover each of some people whose paid first term waits for a course on a day, for
+     * that person (MEM-24): each stands pending for them only because of it, no standing condition holding them.
+     * Everything it decides by is read by the caller.
+     *
+     * @param  array<int, list<Membership>>  $covering  The memberships that cover each person, by the people's row keys.
+     * @param  string  $day  The day of the moment asked about, `Y-m-d`.
+     * @param  array<int, MembershipFacts>  $facts  The facts of every membership in `covering` as they stood at the moment, by row key.
+     * @param  array<int, array<int, string>>  $placesBegan  The day each person first had a place in each household ({@see Households::placesBeganBy()}).
+     * @param  array<string, true>  $held  The keys of the covers a standing condition holds at pending at the moment.
+     * @return array<int, list<int>> The memberships' row keys, by the people's row keys.
+     */
+    private static function waitingOn(array $covering, string $day, array $facts, array $placesBegan, array $held): array
+    {
+        $waiting = [];
+        foreach ($covering as $personKey => $theirs) {
+            $waiting[$personKey] = [];
+            foreach ($theirs as $membership) {
+                $cover = self::coverOf($personKey, $membership, $facts[$membership->id], $placesBegan);
+                if ($facts[$membership->id]->firstTermWaitsOn($day, false, $cover !== null && isset($held[$cover->key()]))) {
+                    $waiting[$personKey][] = $membership->id;
+                }
+            }
+        }
+
+        return $waiting;
     }
 
     /**
@@ -693,8 +792,9 @@ final readonly class StandingService implements MembershipStandings
      *                                     pending where a standing condition holds the person for it.
      * @param  bool  $suspended  Whether the person is suspended at the moment asked about.
      * @param  array<int, MembershipFacts>  $facts  The facts of the memberships in `covering`, by row key.
+     * @param  list<int>  $waiting  The memberships in `covering` whose paid first term waits for the person ({@see waitingOn()}).
      */
-    private static function standingFrom(array $covering, array $own, bool $suspended, array $facts): PersonStanding
+    private static function standingFrom(array $covering, array $own, bool $suspended, array $facts, array $waiting): PersonStanding
     {
         $best = null;
         $bestStanding = null;
@@ -707,7 +807,9 @@ final readonly class StandingService implements MembershipStandings
             }
         }
 
-        return new PersonStanding($suspended ? Standing::Suspended : $bestStanding, $best, $best === null ? null : $facts[$best->id]->paidThrough(), $each);
+        $standing = $suspended ? Standing::Suspended : $bestStanding;
+
+        return new PersonStanding($standing, $best, $best === null ? null : $facts[$best->id]->paidThrough(), $each, $standing === Standing::Pending && $waiting !== []);
     }
 
     /**

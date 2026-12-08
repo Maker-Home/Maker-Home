@@ -41,8 +41,8 @@
             <dt>Standing</dt>
             <dd data-testid="summaryStanding">@include('admin.people.standing', ['standing' => $person->standing])@if ($person->suspended === true) <x-status tone="danger">Suspended</x-status>@endif</dd>
             <dt>Plan</dt><dd data-testid="summaryPlan">{{ $person->plan?->name ?? 'None' }}</dd>
-            @php($waitingFirstTerm = $person->paidThrough === null ? array_find($person->memberships ?? [], static fn (\App\ApiClient\Membership $membership): bool => $membership->firstTermStartsBy !== null) : null)
-            <dt>Paid through</dt><dd data-testid="summaryPaidThrough" @if ($waitingFirstTerm !== null) title="{{ MembershipWords::firstTermLatest($waitingFirstTerm) }}" @endif>{{ $waitingFirstTerm !== null ? MembershipWords::paidThrough($waitingFirstTerm) : MembershipWords::day($person->paidThrough, 'None') }}</dd>
+            @php($waitingFirstTerm = $person->paidThrough === null ? array_find($person->memberships ?? [], static fn (\App\ApiClient\Membership $membership): bool => \App\Support\Portal\MembershipChoices::firstTermWaits($membership)) : null)
+            <dt>Paid through</dt><dd data-testid="summaryPaidThrough" @if ($waitingFirstTerm !== null && MembershipWords::firstTermLatest($waitingFirstTerm) !== null) title="{{ MembershipWords::firstTermLatest($waitingFirstTerm) }}" @endif>{{ $waitingFirstTerm !== null ? MembershipWords::paidThrough($waitingFirstTerm) : MembershipWords::day($person->paidThrough, 'None') }}</dd>
         @endif
         @if ($money && ($account ?? null) !== null)
             <dt>Owed now</dt><dd data-testid="owed"><a href="{{ $billing }}">{{ MoneyWords::money($account->owed) }}</a></dd>

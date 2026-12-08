@@ -20,6 +20,13 @@ enum PeopleSetKey: string
     /** Members whose standing is good or in grace: everyone who is a member that day (MEM-6). */
     case GoodStandingOrGrace = 'goodStandingOrGrace';
 
+    /**
+     * The members as events and classes count them (EVT-1, MEM-24): in good standing or in grace, or pending
+     * only because their paid first term waits for a course. Events alone follow it, so no record names it
+     * ({@see eventsAlone()}).
+     */
+    case EventMembers = 'eventMembers';
+
     /** Members on one plan, whose membership on it is in good standing or in grace (MEM-3). */
     case OnPlan = 'onPlan';
 
@@ -51,7 +58,7 @@ enum PeopleSetKey: string
     public function recordType(): ?PeopleSetRecordType
     {
         return match ($this) {
-            self::GoodStanding, self::GoodStandingOrGrace, self::Instructors, self::CourseRegistrants => null,
+            self::GoodStanding, self::GoodStandingOrGrace, self::EventMembers, self::Instructors, self::CourseRegistrants => null,
             self::OnPlan => PeopleSetRecordType::Plan,
             self::RoleHolders => PeopleSetRecordType::Role,
             self::CertificationHolders => PeopleSetRecordType::Certification,
@@ -78,7 +85,7 @@ enum PeopleSetKey: string
     public function onlyGrows(): bool
     {
         return match ($this) {
-            self::GoodStanding, self::GoodStandingOrGrace, self::OnPlan, self::RoleHolders, self::CertificationHolders, self::EventRegistrants, self::Instructors, self::CourseRegistrants => false,
+            self::GoodStanding, self::GoodStandingOrGrace, self::EventMembers, self::OnPlan, self::RoleHolders, self::CertificationHolders, self::EventRegistrants, self::Instructors, self::CourseRegistrants => false,
             self::CompletedCourse => true,
         };
     }
@@ -90,7 +97,7 @@ enum PeopleSetKey: string
     {
         return match ($this) {
             self::GoodStanding => 'members in good standing',
-            self::GoodStandingOrGrace => 'members',
+            self::GoodStandingOrGrace, self::EventMembers => 'members',
             self::OnPlan => 'members on one plan',
             self::RoleHolders => 'the holders of one role',
             self::CertificationHolders => 'the holders of one certification',
@@ -119,5 +126,16 @@ enum PeopleSetKey: string
     public static function documentsAlone(): array
     {
         return array_values(array_filter(self::cases(), static fn (self $key): bool => $key->readsWithDocument()));
+    }
+
+    /**
+     * The sets events alone follow, which no mailing list, channel or document names: the members as events
+     * count them (EVT-1, MEM-24).
+     *
+     * @return list<self>
+     */
+    public static function eventsAlone(): array
+    {
+        return [self::EventMembers];
     }
 }

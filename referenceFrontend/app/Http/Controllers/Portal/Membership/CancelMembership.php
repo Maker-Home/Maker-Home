@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Membership;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Membership;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Payments\ShowPayments;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +25,9 @@ use Illuminate\Http\Request;
  */
 final readonly class CancelMembership
 {
+    /** The name the cancel keeps what it gave back under, for the membership's card. */
+    public const string REFUNDED = 'membershipRefunded';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  Billing.
@@ -52,6 +57,33 @@ final readonly class CancelMembership
             return $this->outcome->refused($request, $canceled, 'cancelMembership', ShowPayments::MEMBERSHIP_FORM, $page, ['membershipId' => $membershipId]);
         }
 
+        $refunded = self::refundLine($canceled);
+        if ($refunded !== null) {
+            $this->outcome->keep(self::REFUNDED, ['words' => $refunded]);
+        }
+
         return $this->outcome->done($request, $page, 'Membership canceled');
+    }
+
+    /**
+     * What the membership's card says beside the cancel of one whose first term waited (<x-kept-line>): what went
+     * back to the payment method and what was added to the credit, each as the server answered it (MEM-24). Null
+     * for any other cancel.
+     *
+     * @param  Membership  $canceled  The server's answer.
+     */
+    public static function refundLine(Membership $canceled): ?string
+    {
+        $words = [];
+        $back = $canceled->givenBack;
+        if ($back !== null && $back->amount > 0) {
+            $words[] = MoneyAmount::shown($back->amount, $back->currency).' is being refunded to the payment method you used.';
+        }
+        $credit = $canceled->heldAsCredit;
+        if ($credit !== null && $credit->amount > 0) {
+            $words[] = MoneyAmount::shown($credit->amount, $credit->currency).' was added to your credit. It shows on your Billing page.';
+        }
+
+        return $words === [] ? null : implode(' ', $words);
     }
 }

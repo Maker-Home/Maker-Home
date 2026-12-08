@@ -29,10 +29,10 @@ use Tests\ApiTestCase;
 final class MembershipOperationsTest extends MembershipsTestCase
 {
     /** The fields of a membership as a caller who is not an admin is given it, in their order. */
-    private const array FIELDS = ['id', 'etag', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'firstTermStartsAfterCourse', 'firstTermStartsBy', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'inChargeElsewhere', 'lastBroughtAt', 'renewsByInvoice', 'freeMonthsLeft', 'pendingPlanChange', 'createdAt', 'updatedAt'];
+    private const array FIELDS = ['id', 'etag', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'firstTermStartsAfterCourse', 'firstTermStartsBy', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'inChargeElsewhere', 'lastBroughtAt', 'renewsByInvoice', 'freeMonthsLeft', 'pendingPlanChange', 'createdAt', 'updatedAt', 'givenBack', 'heldAsCredit'];
 
     /** The fields of a membership as its payer is given it: the people on the plan and its invitations among them (MEM-2). */
-    private const array PAYER_FIELDS = ['id', 'etag', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'firstTermStartsAfterCourse', 'firstTermStartsBy', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'inChargeElsewhere', 'lastBroughtAt', 'renewsByInvoice', 'freeMonthsLeft', 'pendingPlanChange', 'people', 'invitations', 'createdAt', 'updatedAt'];
+    private const array PAYER_FIELDS = ['id', 'etag', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'firstTermStartsAfterCourse', 'firstTermStartsBy', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'inChargeElsewhere', 'lastBroughtAt', 'renewsByInvoice', 'freeMonthsLeft', 'pendingPlanChange', 'people', 'invitations', 'createdAt', 'updatedAt', 'givenBack', 'heldAsCredit'];
 
     /** The fields of a membership as an admin who records for their own work is given it: why its renewal is held among them. */
     private const array ADMIN_FIELDS = ['id', 'etag', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'firstTermStartsAfterCourse', 'firstTermStartsBy', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'assignment', 'endReason', 'graceExtension', 'inChargeElsewhere', 'lastBroughtAt', 'renewalHoldReasons', 'freeMonthsLeft', 'pendingPlanChange', 'people', 'invitations', 'createdAt', 'updatedAt'];

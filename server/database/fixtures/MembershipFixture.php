@@ -91,6 +91,21 @@ final readonly class MembershipFixture
     }
 
     /**
+     * A membership whose paid first term waits for a course (docs/design.md MEM-24): its payment recorded its span
+     * from some days ago with no last day, so it stands pending until the term starts.
+     *
+     * @param  ?Plan  $plan  The plan; a new one when null.
+     * @param  ?Person  $holder  Who holds it; a new adult when null.
+     */
+    public function firstTermWaiting(?Plan $plan = null, ?Person $holder = null): Membership
+    {
+        $membership = $this->accepted($this->memberships->open(new NewMembership($holder ?? $this->people->person(), $plan ?? $this->plan())));
+        $this->accepted($this->memberships->recordPeriod($membership, $this->day(-5), null, MembershipWriter::Payment));
+
+        return $membership;
+    }
+
+    /**
      * A membership whose last paid day was well before the grace period.
      *
      * @param  ?Plan  $plan  The plan; a new one when null.

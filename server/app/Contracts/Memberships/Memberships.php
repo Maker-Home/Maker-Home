@@ -137,6 +137,22 @@ interface Memberships
     public function cancel(Membership $membership, ActedBy $by): Membership|Refusal;
 
     /**
+     * Cancel a membership whose first term waits for a course (MEM-24, MEM-9): it is canceled and ends at once, its
+     * last day yesterday, with who canceled it kept beside the moment. `membership.canceled` is announced with its
+     * last day, then its end, and every adult on the plan is told by the notice of a cancel before the start. The
+     * first term's payment is given back by the caller, in the same transaction.
+     *
+     * @param  Membership  $membership  The membership; it is given the stored values after the change.
+     * @param  string  $reason  Why it ends, kept as its end's reason.
+     * @param  ActedBy  $by  Who cancels it: its payer, an admin acting for them, or an integration key.
+     * @return Membership|Refusal As {@see end()} refuses, and `inChargeElsewhere` from the biller guard.
+     *
+     * @throws RecordGone When the holder or the person canceling was merged into another, or the membership
+     *                    was moved to another person meanwhile.
+     */
+    public function cancelBeforeStart(Membership $membership, string $reason, ActedBy $by): Membership|Refusal;
+
+    /**
      * Take a cancellation back (MEM-9), until the membership's last day has passed: it renews again as it
      * did, and a term the cancellation stopped collecting is collected again. No hook is announced, and every
      * adult on the plan is told. One not canceled is answered as it stands.

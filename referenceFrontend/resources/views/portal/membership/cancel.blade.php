@@ -1,7 +1,7 @@
 {{--
     What canceling means, before it is done (App\Http\Controllers\Portal\Membership\ShowCancelMembership):
-    the day the membership would end, in words, or, for a first term that waits for a course, that it starts today
-    and the membership ends at its end (MEM-24), and that nothing more is charged; the extra services the
+    the day the membership would end, in words, and that nothing more is charged, or, for a first term that waits
+    for a course, that the membership ends now and what was paid for it goes back to the way it was paid (MEM-24); the extra services the
     person still holds, which stop renewing once it ends; then "Cancel membership", which sends it, and "Keep
     membership", which leads back to Billing, where the membership's card is, with nothing done. Works with script switched off.
 --}}
@@ -12,11 +12,11 @@
 
     <x-card title="Cancel your membership?" id="cancelTitle" testid="cancelMembership">
         @if (\App\Support\Portal\MembershipChoices::firstTermWaits($membership))
-            <p data-testid="cancelLastDay">Your first term starts today, and your membership ends {{ $firstTermEnds === null ? 'at the end of it' : 'on '.MembershipWords::day($firstTermEnds) }}. You will not be charged again.</p>
+            <p data-testid="cancelLastDay">Your membership ends now, and what you paid for it is refunded to the payment method you used. What can't go back that way is added to your credit. You will not be charged again.</p>
         @else
             <p data-testid="cancelLastDay">Your membership will end on {{ $lastDay === null ? 'today' : MembershipWords::day($lastDay) }}. You will not be charged again.</p>
+            <p class="text-secondary">Until then you can keep your membership after all, from Billing.</p>
         @endif
-        <p class="text-secondary">Until then you can keep your membership after all, from Billing.</p>
         @if ($holdingsRefused !== null)
             <x-refusal :refusal="$holdingsRefused" />
         @elseif ($holdings !== [])

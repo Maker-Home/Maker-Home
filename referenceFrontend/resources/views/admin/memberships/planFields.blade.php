@@ -65,7 +65,7 @@
     $courseChosen = (string) ($faults->form === $form ? old(PlanInput::FIRST_TERM_COURSE, $plan?->firstTermStartsAfterCourse?->id ?? '') : ($plan?->firstTermStartsAfterCourse?->id ?? ''));
     $coursesOff = ($courses ?? null) === null ? (($coursesRefused ?? null)?->message ?? \App\Support\Kit\NoPermission::WORDS) : null;
     $limitDays = $organization->organization()?->firstTermStartsWithinDays;
-    $courseHint = 'A new member\'s first term, and the day they are paid through, count from the day they complete this course. Until then they are a member in good standing and nothing more is charged.'
+    $courseHint = 'A new member\'s membership, and the day they are paid through, start on the day they complete this course. Until then their membership is pending: they take classes and events as a member, and nothing more is charged.'
         .($limitDays === null ? '' : " If they have not completed it within {$limitDays} days, the term starts then.");
 @endphp
 <x-field :form="$form" :faults="$faults" :field="PlanInput::FIRST_TERM_COURSE" :id="$form.'-firstTermCourse'" label="First term starts after" type="select" :disabled="($courses ?? null) === null" :hint="$coursesOff ?? $courseHint" testid="planFirstTermCourse">

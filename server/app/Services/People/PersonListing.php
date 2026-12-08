@@ -200,7 +200,7 @@ final readonly class PersonListing
 
     /**
      * The query of the people a list by a filter gives, ordered as {@see query()} orders it: with its
-     * standing and its set of students as conditions too. Suspended is a condition of its own. Any other
+     * standing, whether a first term waits (MEM-24) and its set of students as conditions too. Suspended is a condition of its own. Any other
      * standing, and a set whose rule reads standing, are asked of every candidate the rest of the filter
      * keeps, {@see StandingCandidates::BATCH} at a time in row-key order, and the row keys they keep are
      * the condition, so the query holds exactly the people the list gives. The candidates and where each
@@ -220,12 +220,17 @@ final readonly class PersonListing
             $standing = null;
         }
         $among = $filter->among;
-        if ($standing === null && $among?->keep === null) {
+        $waits = $filter->firstTermWaits;
+        if ($standing === null && $waits === null && $among?->keep === null) {
             return $query;
         }
         $candidates = (clone $query)->reorder()->select('id');
         if ($standing !== null) {
             $candidates->whereIn('id', $this->candidates->people($standing, $now)->select('id'));
+        }
+        if ($waits === true) {
+            // A first term that waits is a span with no end, which the candidates of good standing take in (MEM-24).
+            $candidates->whereIn('id', $this->candidates->people(Standing::Good, $now)->select('id'));
         }
         $kept = [];
         $after = 0;
@@ -236,8 +241,9 @@ final readonly class PersonListing
                 break;
             }
             $after = $batch[count($batch) - 1]->id;
-            $standings = $standing === null ? [] : $this->standings->peopleAt($batch, $now);
-            $standingKept = $standing === null ? $batch : array_values(array_filter($batch, static fn (Person $person): bool => ($standings[$person->id] ?? null) === $standing));
+            $standings = $standing === null && $waits === null ? [] : $this->standings->peopleStandingsAt($batch, $now);
+            $standingKept = array_values(array_filter($batch, static fn (Person $person): bool => ($standing === null || ($standings[$person->id] ?? null)?->standing === $standing)
+                && ($waits === null || ($standings[$person->id] ?? null)?->firstTermWaits === $waits)));
             foreach ($among === null ? $standingKept : $among->kept($standingKept) as $person) {
                 $kept[] = $person->id;
             }

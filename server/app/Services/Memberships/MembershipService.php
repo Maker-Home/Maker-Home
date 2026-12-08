@@ -419,6 +419,37 @@ final readonly class MembershipService implements Memberships
     }
 
     /**
+     * Cancel a membership whose first term waits, ending it at once.
+     *
+     * @param  Membership  $membership  The membership; it is given the stored values after the change.
+     * @param  string  $reason  Why it ends.
+     * @param  ActedBy  $by  Who cancels it: a person, or an integration key.
+     */
+    #[\Override]
+    public function cancelBeforeStart(Membership $membership, string $reason, ActedBy $by): Membership|Refusal
+    {
+        return $this->connections->connection()->transaction(function () use ($membership, $reason, $by): Membership|Refusal {
+            $ended = $this->end($membership, null, $reason, $by);
+            if ($ended instanceof Refusal) {
+                return $ended;
+            }
+            [$stored, $holder] = $this->heldForCancellation($membership, $by);
+            $now = CarbonImmutable::instance($this->days->now());
+            $stored->fill(['canceled_at' => $now, ...$this->keyColumns->columns($by, 'memberships', 'canceled')]);
+            $stored->save();
+            $this->hooks->announce(HookName::MembershipCanceled, [
+                'membershipId' => $stored->public_id,
+                'personId' => $holder->public_id,
+                'endsOn' => $this->standings->factsOf([$stored])[$stored->id]->lastDay(),
+            ]);
+            $this->jobs->dispatch(new SendMembershipNotice(MembershipNotices::CANCELED_BEFORE_START, $stored->public_id, $now->format(MembershipNotices::MOMENT_FORMAT)));
+            $membership->setRawAttributes($stored->getAttributes(), true);
+
+            return $stored;
+        });
+    }
+
+    /**
      * Take a cancellation back.
      *
      * @param  Membership  $membership  The membership; it is given the stored values after the change.

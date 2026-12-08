@@ -42,8 +42,9 @@ use Illuminate\Http\Response;
  * it, which reads the member's badge ({@see IdentifyByScan}). Under it, the people found by the name, from
  * the fewest letters the API takes, those still to onboard first and then those who hold every
  * certification required to enter, marked Onboarded, ten of each at most. The box's script asks this page
- * by POST as a person types and reads those rows alone, so a POST reads no Waiting. Under them, Waiting: the people in good standing who do not hold what entering
- * requires, the newest joined first, a page at a time, and More, a link that adds the next page under them.
+ * by POST as a person types and reads those rows alone, so a POST reads no Waiting. Under them, Waiting: the people who do not hold what entering
+ * requires, first the new members whose first term waits for a course (MEM-24), then those in good standing, the
+ * newest joined first, a page at a time, and More, a link that adds the next page under them.
  *
  * The tool is for a person who holds any of the permissions its steps act with ({@see OnboardingPermissions}),
  * however limited, which Orientation in the Utilities card of the home asks too (POR-22). One who holds none finds the page's title and the kit's
@@ -328,8 +329,9 @@ final readonly class ShowOnboarding
     }
 
     /**
-     * Waiting: the first page, then each page already shown after it, and the address of More where
-     * another page follows.
+     * Waiting: the new members whose first term waits for a course first, who stand pending until they complete
+     * it (MEM-24), every one of them, newest first; then the members in good standing, the first page, then each
+     * page already shown after it, and the address of More where another page follows.
      *
      * @param  string  $name  The name typed, kept in More's address.
      * @param  list<string>  $after  The cursors of the pages already shown after the first.
@@ -338,6 +340,18 @@ final readonly class ShowOnboarding
     private function waiting(string $name, array $after): array
     {
         $rows = [];
+        $cursor = null;
+        for ($pages = 0; $pages <= self::MOST_MORE; $pages++) {
+            $waits = $this->pool->listPeople(firstTermWaits: true, holdsCertificationsToEnter: false, sort: PersonSort::MinusCreatedAt, cursor: $cursor, limit: self::PAGE)->answer();
+            if ($waits instanceof Refusal) {
+                return ['rows' => $rows, 'more' => null, 'refusal' => $this->refusals->forPerson($waits, 'listPeople'), 'empty' => self::NOBODY_WAITING];
+            }
+            $rows = [...$rows, ...$this->rows($waits->items, false)];
+            $cursor = $waits->nextCursor;
+            if ($cursor === null) {
+                break;
+            }
+        }
         $read = [];
         $next = null;
         foreach ([null, ...$after] as $cursor) {

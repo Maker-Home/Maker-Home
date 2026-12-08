@@ -449,7 +449,7 @@ final class RouteWalkTest extends TestCase
         $walk = new RouteWalk($this->app);
         $lists = $walk->listFilters($walk->load(base_path('routes/api')));
 
-        $this->assertSame(['search', 'standing', 'planId', 'suspended', 'hasSignIn', 'savedMethod', 'holdsCertificationsToEnter', 'registeredForCourseId', 'completedCourseId', 'notCompletedCourseId', 'hasComingRegistration'], $lists['listPeople']['filters']);
+        $this->assertSame(['search', 'standing', 'firstTermWaits', 'planId', 'suspended', 'hasSignIn', 'savedMethod', 'holdsCertificationsToEnter', 'registeredForCourseId', 'completedCourseId', 'notCompletedCourseId', 'hasComingRegistration'], $lists['listPeople']['filters']);
         $this->assertSame($lists['listPeople']['filters'], $lists['listPeople']['declared']);
         $this->assertTrue($lists['readPersonNeighbors']['sorted']);
         foreach (array_keys(RouteWalk::filtersEveryoneSees()) as $letOff) {

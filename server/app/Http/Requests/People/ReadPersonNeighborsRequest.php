@@ -16,6 +16,7 @@ use App\Support\Contract\ShownWith;
  */
 #[Describes('Words to find in the display name, and in the legal name or the email address for a caller who sees those of everyone.', field: 'search')]
 #[Describes('Only people with a membership of this standing.', field: 'standing')]
+#[Describes('Only people who do, or do not, stand pending now only because their paid first term waits for the course their plan names (MEM-24): new members waiting for that course, a member for classes and events alone.', field: 'firstTermWaits')]
 #[Describes('Only people with a membership on this plan.', field: 'planId')]
 #[Describes('Only people who are, or are not, suspended.', field: 'suspended')]
 #[Describes('Only people who have, or have not, a sign-in.', field: 'hasSignIn')]
@@ -28,6 +29,7 @@ use App\Support\Contract\ShownWith;
 #[Describes('The field to sort on. A leading minus sorts from last to first.', field: 'sort')]
 #[Filter('search', reads: 'displayName')]
 #[Filter('standing')]
+#[Filter('firstTermWaits', reads: 'standing')]
 #[Filter('planId', reads: 'plan')]
 #[Filter('suspended')]
 #[Filter('hasSignIn', reads: 'signInAddress')]

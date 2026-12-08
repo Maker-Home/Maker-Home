@@ -31,6 +31,7 @@ use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\MembershipWords;
 use App\Support\Admin\Relationships;
 use App\Support\Api\ShownRefusal;
+use App\Support\Portal\MembershipChoices;
 
 /**
  * The reads of the Billing section of a person's page (App\Http\Controllers\Admin\People\ShowPerson), once
@@ -202,7 +203,7 @@ final class PayerBillingReader implements PooledReader
             $tags[$membershipId] = $read?->etag;
             if ($read !== null) {
                 $freeMonths[$membershipId] = $read->freeMonthsLeft;
-                if ($read->firstTermStartsBy !== null) {
+                if (MembershipChoices::firstTermWaits($read)) {
                     $firstTerms[$membershipId] = MembershipWords::paidThrough($read);
                 }
             }

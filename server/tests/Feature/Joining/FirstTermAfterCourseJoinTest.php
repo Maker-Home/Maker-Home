@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Joining;
 
 use App\Contracts\Memberships\MembershipStandings;
+use App\Enums\Catalogue\HookName;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Memberships\Standing;
+use App\Listeners\Joining\InviteToChatAtJoining;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
 use App\Models\Ledger\Invoice;
@@ -20,6 +23,8 @@ use App\Models\Purchases\PurchaseLine;
 use App\Services\Billing\BillingDays;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
+use App\Services\Joining\JoiningNotices;
+use App\Services\Memberships\FirstTermStarts;
 use App\Services\Memberships\PlanService;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
@@ -33,9 +38,9 @@ use Database\Fixtures\CourseFixture;
 
 /**
  * Joining a plan whose first term starts after a course (docs/design.md MEM-4, MEM-5, MEM-24, PAY-29): a
- * visitor who pays is a member in good standing at once, with a first term that has no last day on its line,
- * paid through no day and with no billing day, and the membership's read names the course and the day the term
- * starts at the latest; a member who comes back having completed the course starts the term that day, exactly
+ * visitor who pays stands pending, a member for classes and events alone, with a first term that has no last day
+ * on its line, paid through no day and with no billing day, and no start announced yet; the membership's read
+ * names the course and the day the term starts at the latest; a member who comes back having completed the course starts the term that day, exactly
  * as any join does. A visitor reads the plan with its course.
  */
 final class FirstTermAfterCourseJoinTest extends JoiningTestCase
@@ -47,7 +52,7 @@ final class FirstTermAfterCourseJoinTest extends JoiningTestCase
         $this->app->forgetInstance(CertificationHoldings::class);
     }
 
-    public function test_a_visitor_who_pays_is_a_member_at_once_with_a_first_term_that_waits_for_the_course(): void
+    public function test_a_visitor_who_pays_stands_pending_with_a_first_term_that_waits_for_the_course(): void
     {
         [$course] = $this->orientation();
         $plan = $this->planAfter($course);
@@ -62,7 +67,12 @@ final class FirstTermAfterCourseJoinTest extends JoiningTestCase
 
         $person = $this->peopleAt($body['email'])[0];
         $membership = $this->stored(Membership::class)->where('person_id', $person->id)->sole();
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($person)->standing, 'A member from the day they pay.');
+        $standing = $this->app->make(MembershipStandings::class)->personNow($person);
+        $this->assertSame([Standing::Pending, true, true], [$standing->standing, $standing->firstTermWaits, $standing->isEventMember()], 'Pending until the term starts, a member for events meanwhile.');
+        $this->assertNotContains(HookName::MembershipStarted, array_map(static fn (array $hook): HookName => $hook[0], $this->hooks->announced), 'Its start is announced when the term starts.');
+        $this->assertSame([$person->public_id], $this->joinedAnnounced(), 'Joined at payment, which sends the welcome and the invitation to chat.');
+        $this->assertSame(HookName::MembershipJoined, JoiningNotices::entries()[0]->hook);
+        $this->assertSame(HookName::MembershipJoined, InviteToChatAtJoining::HOOK);
         $this->assertNull($this->app->make(BillingDays::class)->forMembership($membership), 'No billing day until the term starts.');
         $invoice = $this->stored(Invoice::class)->whereKey($this->purchase($purchaseId)->invoice_id)->sole();
         $invoiceLine = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->where('type', InvoiceLineType::MembershipTerm->value)->sole();
@@ -70,9 +80,13 @@ final class FirstTermAfterCourseJoinTest extends JoiningTestCase
         $this->assertSame("{$plan->name} membership, first month from completing {$course->name}", $invoiceLine->words, 'The receipt says when the term starts.');
         [, $own] = $this->signedIn(person: $person);
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $own)->assertStatus(200)
-            ->assertJsonPath('standing', 'good')->assertJsonPath('paidThrough', null)
+            ->assertJsonPath('standing', 'pending')->assertJsonPath('paidThrough', null)
             ->assertJsonPath('firstTermStartsAfterCourse.id', $course->public_id)
             ->assertJsonPath('firstTermStartsBy', MembershipFacts::addDays($this->fixture->day(0), MembershipSettings::DEFAULT_FIRST_TERM_STARTS_WITHIN_DAYS));
+
+        $this->assertTrue($this->app->make(FirstTermStarts::class)->start($membership, $this->fixture->day(0), MembershipWriter::CourseCompleted));
+        $this->assertContains(HookName::MembershipStarted, array_map(static fn (array $hook): HookName => $hook[0], $this->hooks->announced), 'The start is announced when the term starts.');
+        $this->assertSame([$person->public_id], $this->joinedAnnounced(), 'And the joining is not announced again.');
     }
 
     public function test_a_member_who_comes_back_having_completed_the_course_starts_the_term_that_day_as_any_join_does(): void
@@ -93,6 +107,16 @@ final class FirstTermAfterCourseJoinTest extends JoiningTestCase
         $this->assertSame($this->fixture->day(0), $this->app->make(BillingDays::class)->forMembership($again)?->countedFrom, 'Today is the billing day.');
         $this->callOperation('GET', '/api/v1/memberships/'.$again->public_id, headers: $headers)->assertStatus(200)
             ->assertJsonPath('paidThrough', $paidThrough)->assertJsonPath('firstTermStartsAfterCourse', null)->assertJsonPath('firstTermStartsBy', null);
+    }
+
+    /**
+     * The people `membership.joined` was announced for, in order.
+     *
+     * @return list<mixed>
+     */
+    private function joinedAnnounced(): array
+    {
+        return array_values(array_map(static fn (array $hook): mixed => $hook[1]['personId'] ?? null, array_filter($this->hooks->announced, static fn (array $hook): bool => $hook[0] === HookName::MembershipJoined)));
     }
 
     /**

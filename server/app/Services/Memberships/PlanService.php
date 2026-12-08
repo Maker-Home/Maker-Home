@@ -8,6 +8,7 @@ use App\Contracts\People\Households;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\Standing;
 use App\Http\Middleware\ResolveInputIds;
+use App\Jobs\Memberships\StartFirstTermsOfPlan;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
 use App\Models\Memberships\Membership;
@@ -26,6 +27,7 @@ use App\Support\Memberships\NewPlan;
 use App\Support\Memberships\PlanChange;
 use App\Support\Memberships\PlanRefused;
 use App\Support\Refusal;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -61,6 +63,7 @@ final readonly class PlanService
      * @param  StandingService  $standings  Which memberships on a plan have ended.
      * @param  MembershipPlans  $plans  Which memberships are on a plan today, or are to move to it.
      * @param  PlanAccessLimits  $limits  Writes the areas a plan grants and its hours.
+     * @param  Dispatcher  $jobs  Pushes the start of the first terms that waited for a course the plan no longer names.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -70,6 +73,7 @@ final readonly class PlanService
         private StandingService $standings,
         private MembershipPlans $plans,
         private PlanAccessLimits $limits,
+        private Dispatcher $jobs,
     ) {}
 
     /**
@@ -160,6 +164,7 @@ final readonly class PlanService
             if ($change->changesDescription) {
                 $stored->description = $change->description;
             }
+            $courseCleared = $change->changesFirstTermCourse && $course === null && $stored->first_term_course_id !== null;
             if ($change->changesFirstTermCourse) {
                 $stored->first_term_course_id = $course?->id;
             }
@@ -171,6 +176,10 @@ final readonly class PlanService
                 $stored->save();
             }
             $this->writeLimits($stored, $change->areaIds, $change->hours);
+            if ($courseCleared) {
+                // A plan that names no course counts as completed, so the terms that waited for it start today (MEM-24).
+                $this->jobs->dispatch(new StartFirstTermsOfPlan($stored->public_id, $this->days->today()));
+            }
             $plan->setRawAttributes($stored->getAttributes(), true);
 
             return $plan;

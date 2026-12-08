@@ -6,6 +6,7 @@ namespace App\Services\Memberships;
 
 use App\Contracts\PathRecordAnswer;
 use App\Http\Controllers\Api\MembershipPlanChanges\ChangeMembershipPlan;
+use App\Http\Controllers\Api\Memberships\CancelMembership;
 use App\Http\Controllers\Api\Memberships\ReadMembership;
 use App\Http\Resources\Memberships\Membership as MembershipAnswer;
 use App\Models\Memberships\Membership;
@@ -32,8 +33,10 @@ use Illuminate\Routing\Route;
  * the lock every write of it takes, an extension of its grace and a change of how it renews among them, which
  * take no person. For a change of its plan, the write the request's route is ({@see ChangeMembershipPlan}), it
  * takes what that change takes before any row ({@see MembershipPlanChanges::holdToChange()}): the payer's
- * payment-methods lock and the ledger locks, then the people, then the membership. Either way the record is
- * the membership, so the tag is the one its read gives.
+ * payment-methods lock and the ledger locks, then the people, then the membership. For a cancel
+ * ({@see CancelMembership}) of one whose first term waits, it takes the ledger locks of that term's payers first
+ * ({@see FirstTermStarts::holdToCancel()}), since the cancel gives the term's payment back (MEM-24). Either way
+ * the record is the membership, so the tag is the one its read gives.
  */
 final readonly class MembershipRecordAnswer implements PathRecordAnswer
 {
@@ -45,7 +48,8 @@ final readonly class MembershipRecordAnswer implements PathRecordAnswer
      * @param  MembershipPlanChanges  $changes  The locks a change of plan takes.
      * @param  StandingPeople  $people  The people part's one lock of people's rows, in their key order.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
-     * @param  Request  $request  The write's request, whose route says whether it is a change of plan.
+     * @param  Request  $request  The write's request, whose route says whether it is a change of plan or a cancel.
+     * @param  FirstTermStarts  $firstTerms  The ledger locks a cancel takes while the first term waits.
      */
     public function __construct(
         private MembershipService $memberships,
@@ -53,6 +57,7 @@ final readonly class MembershipRecordAnswer implements PathRecordAnswer
         private StandingPeople $people,
         private ReadPermission $reads,
         private Request $request,
+        private FirstTermStarts $firstTerms,
     ) {}
 
     /**
@@ -73,6 +78,10 @@ final readonly class MembershipRecordAnswer implements PathRecordAnswer
         }
         $route = $this->request->route();
         $toChangePlan = $route instanceof Route && $route->getControllerClass() === ChangeMembershipPlan::class;
+        if ($route instanceof Route && $route->getControllerClass() === CancelMembership::class) {
+            // A cancel while the first term waits gives its payment back, so the ledger's locks come first (MEM-24).
+            $this->firstTerms->holdToCancel($named);
+        }
         $locked = $toChangePlan ? $this->changes->holdToChange($named) : $this->held($named, $caller);
 
         return MembershipAnswer::of($this->memberships->views([$locked])[0]);

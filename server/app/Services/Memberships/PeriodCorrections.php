@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
+use App\Enums\Memberships\PeriodSource;
 use App\Models\Memberships\MembershipPeriodCorrection;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
@@ -58,6 +59,26 @@ final readonly class PeriodCorrections
 
             throw $exception;
         }
+    }
+
+    /**
+     * What recorded the latest correction of each of some spans, by the span's row key; a span never corrected is
+     * left out. Read once for the spans a first term's start corrected (MEM-24).
+     *
+     * @param  list<int>  $periodIds  The spans' row keys.
+     * @return array<int, PeriodSource>
+     */
+    public function latestRecordedBy(array $periodIds): array
+    {
+        $latest = [];
+        if ($periodIds === []) {
+            return $latest;
+        }
+        foreach (MembershipPeriodCorrection::query()->whereIn('membership_period_id', $periodIds)->orderBy('id')->get() as $correction) {
+            $latest[$correction->membership_period_id] = $correction->recorded_by;
+        }
+
+        return $latest;
     }
 
     /**

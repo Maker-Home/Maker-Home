@@ -1,7 +1,7 @@
 {{--
     The membership's card on the member's Billing page (App\Http\Controllers\Portal\Payments\ShowPayments): the
-    membership told, with its standing in plain words, its plan and its last paid day or the day it ends, or, for
-    a first term that waits for the course its plan names, when it starts (MEM-24), and
+    membership told, with its standing in plain words, which for a first term that waits for the course its plan
+    names says when the membership starts (MEM-24), its plan and its last paid day or the day it ends, and
     how many free months it has left, where it has any, as the server works them out, with what they do on
     its plan's term and, on a yearly plan, the day it renews as the server gives it ($freeMonths, PAY-73). One that
     renews offers "Switch plan" while it is paid up and no change waits, drawn disabled with "Once your first term
@@ -26,6 +26,7 @@
         <x-refusal :refusal="$membershipRefused" />
     @else
         <p data-testid="membershipStanding">{{ $standing }}</p>
+        <x-kept-line :of="\App\Http\Controllers\Portal\Membership\CancelMembership::REFUNDED" testid="membershipRefunded" />
         @if ($membership === null)
             <x-button variant="primary" :href="route('join')" testid="membershipJoin">Become a member</x-button>
         @else
@@ -38,9 +39,6 @@
                 @elseif ($membership->paidThrough !== null)
                     <dt class="col-5">Paid through</dt>
                     <dd class="col-7" data-testid="membershipPaidThrough">{{ MembershipWords::day($membership->paidThrough) }}</dd>
-                @elseif (MembershipChoices::firstTermWaits($membership))
-                    <dt class="col-5">First term</dt>
-                    <dd class="col-7" data-testid="membershipFirstTerm">{{ MembershipWords::firstTermStarts($membership) }}</dd>
                 @endif
             </dl>
             @if ($freeMonths !== null)

@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipStandings;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\EventGround\RegistrationState;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
+use App\Enums\Memberships\Standing;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
@@ -16,6 +20,9 @@ use App\Models\Registrations\Registration;
 use App\Services\Courses\Courses;
 use App\Services\Registrations\RegistrationChecks;
 use App\Support\Courses\CourseChange;
+use App\Support\Memberships\NewMembership;
+use App\Support\PeopleSets\PeopleSetChoice;
+use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationsMade;
 use Carbon\CarbonImmutable;
@@ -27,7 +34,7 @@ use Database\Fixtures\EventFixture;
  * refused and one whose birthday falls before it is not; a person whose age comes with a guardian comes
  * with one registered in the same call, each taking a seat on one invoice; not having signed the agreement
  * holds nobody back, nothing is signed by registering, and the old field that signed it is refused; a member in grace pays the member's price, and a lapsed one is answered as the audience
- * rules; nobody registers twice; and each refusal names what is missing.
+ * rules; a member whose first term waits for a course registers as a member and is in no other member set; nobody registers twice; and each refusal names what is missing.
  */
 final class RegistrationChecksTest extends RegistrationsTestCase
 {
@@ -138,6 +145,31 @@ final class RegistrationChecksTest extends RegistrationsTestCase
         $this->assertSame('audienceExcludes', $refused->code->value);
         $this->assertSame(EventPriceFor::Nonmember, $public->registrations[0]->price_for);
         $this->assertSame(4500, $public->charge?->amount);
+    }
+
+    public function test_a_member_whose_first_term_waits_registers_as_a_member_and_no_other_member_set_holds_them(): void
+    {
+        $waiting = $this->holderOf($this->fixture->firstTermWaiting());
+        $opened = $this->app->make(Memberships::class)->open(new NewMembership($this->people->person(), $this->fixture->plan()));
+        $this->assertInstanceOf(Membership::class, $opened);
+        $unpaid = $this->holderOf($opened);
+        foreach ([$waiting, $unpaid] as $person) {
+            $this->savedFake($person, $this->plugin);
+            $this->signAgreement($person);
+        }
+        $standing = $this->app->make(MembershipStandings::class)->personNow($waiting);
+        $this->assertSame([Standing::Pending, true], [$standing->standing, $standing->firstTermWaits]);
+
+        $membersOnly = $this->registrations->registered($this->membersClass(price: 2500), $waiting);
+        $public = $this->registrations->registered($this->twoPriceClass(member: 3000, nonmember: 4500, materials: 0), $waiting);
+        $refused = $this->registrations->attempt($this->membersClass(), $unpaid);
+
+        $this->assertSame([EventPriceFor::Member, 2500], [$membersOnly->registrations[0]->price_for, $membersOnly->registrations[0]->price_amount], 'A class for members, at the member price (EVT-1, MEM-24).');
+        $this->assertSame([EventPriceFor::Member, 3000], [$public->registrations[0]->price_for, $public->charge?->amount]);
+        $this->assertSame('audienceExcludes', $this->codeOf($refused), 'Pending and unpaid is no member.');
+        $sets = $this->app->make(PeopleSets::class);
+        $now = CarbonImmutable::now()->toDateTimeImmutable();
+        $this->assertSame([false, false], [$sets->contains(new PeopleSetChoice(PeopleSetKey::GoodStandingOrGrace), $waiting, $now), $sets->contains(new PeopleSetChoice(PeopleSetKey::GoodStanding), $waiting, $now)], 'Every other member set leaves them out until the term starts.');
     }
 
     public function test_the_checks_refuse_in_their_order_and_nobody_registers_twice(): void

@@ -53,6 +53,7 @@ final class ApiPool
      *
      * @param  string|null  $search  Words to find in the display name, and in the legal name or the email address for a caller who sees those of everyone.
      * @param  Standing|null  $standing  Only people with a membership of this standing.
+     * @param  bool|null  $firstTermWaits  Only people who do, or do not, stand pending now only because their paid first term waits for the course their plan names (MEM-24): new members waiting for that course, a member for classes and events alone.
      * @param  string|null  $planId  Only people with a membership on this plan.
      * @param  bool|null  $suspended  Only people who are, or are not, suspended.
      * @param  bool|null  $hasSignIn  Only people who have, or have not, a sign-in.
@@ -68,7 +69,7 @@ final class ApiPool
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonList>
      */
-    public function listPeople(?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listPeople(?string $search = null, ?Standing $standing = null, ?bool $firstTermWaits = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -76,6 +77,9 @@ final class ApiPool
         }
         if ($standing !== null) {
             $query['standing'] = $standing->value;
+        }
+        if ($firstTermWaits !== null) {
+            $query['firstTermWaits'] = $firstTermWaits ? 'true' : 'false';
         }
         if ($planId !== null) {
             $query['planId'] = $planId;
@@ -168,6 +172,7 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $search  Words to find in the display name, and in the legal name or the email address for a caller who sees those of everyone.
      * @param  Standing|null  $standing  Only people with a membership of this standing.
+     * @param  bool|null  $firstTermWaits  Only people who do, or do not, stand pending now only because their paid first term waits for the course their plan names (MEM-24): new members waiting for that course, a member for classes and events alone.
      * @param  string|null  $planId  Only people with a membership on this plan.
      * @param  bool|null  $suspended  Only people who are, or are not, suspended.
      * @param  bool|null  $hasSignIn  Only people who have, or have not, a sign-in.
@@ -180,7 +185,7 @@ final class ApiPool
      * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has a meeting not yet ended. It asks events.eventRegistration.view for every person, or it is refused with permissionMissing naming it.
      * @return PendingCall<ListNeighbors>
      */
-    public function readPersonNeighbors(string $personId, ?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null): PendingCall
+    public function readPersonNeighbors(string $personId, ?string $search = null, ?Standing $standing = null, ?bool $firstTermWaits = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -188,6 +193,9 @@ final class ApiPool
         }
         if ($standing !== null) {
             $query['standing'] = $standing->value;
+        }
+        if ($firstTermWaits !== null) {
+            $query['firstTermWaits'] = $firstTermWaits ? 'true' : 'false';
         }
         if ($planId !== null) {
             $query['planId'] = $planId;

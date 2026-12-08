@@ -184,7 +184,7 @@ Route::post('/memberships/{membershipId}/cancel', [CancelMembership::class, '__i
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotRenewing, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::NotRenewing, RefusalCode::PaymentDisputed, RefusalCode::RefundUnderWay, RefusalCode::Unavailable),
     RequireIfMatch::of('membershipId'),
 ]);
 Route::post('/memberships/{membershipId}/reactivate', [ReactivateMembership::class, '__invoke'])->middleware([

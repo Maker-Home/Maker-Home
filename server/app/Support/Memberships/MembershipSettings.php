@@ -11,11 +11,11 @@ use App\Support\Settings\SettingChecks;
 /**
  * The settings of memberships (docs/design.md MEM-24): the limit on the first term's start, the days after a
  * new member's first day of cover on which the first term of a plan that names a course starts anyway, where
- * they have not completed the course by then.
+ * they have not completed the course by then; 0 for none, so the term waits for the course alone.
  */
 final readonly class MembershipSettings
 {
-    /** The days from the first day of cover after which a first term that waits for a course starts anyway. */
+    /** The days from the first day of cover after which a first term that waits for a course starts anyway; 0 for no limit. */
     public const string FIRST_TERM_STARTS_WITHIN_DAYS = 'firstTermStartsWithinDays';
 
     /** The default: sixty days. */
@@ -41,7 +41,7 @@ final readonly class MembershipSettings
     public static function checks(): array
     {
         return [
-            self::FIRST_TERM_STARTS_WITHIN_DAYS => SettingChecks::between(1, 365),
+            self::FIRST_TERM_STARTS_WITHIN_DAYS => SettingChecks::between(0, 365),
         ];
     }
 }

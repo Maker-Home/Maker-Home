@@ -17,6 +17,7 @@ final class Hooks
         'person.merged' => 'people',
         'membership.started' => 'membership',
         'membership.renewed' => 'membership',
+        'membership.joined' => 'membership',
         'membership.firstTermStarted' => 'membership',
         'membership.planChanged' => 'membership',
         'membership.graceStarted' => 'membership',

@@ -592,11 +592,12 @@ final readonly class MembershipPlanChanges
                 'A canceled or assigned membership does not renew, so its plan is not changed (MEM-7, MEM-9, MEM-11).',
             );
         }
-        if ($standing !== Standing::Good) {
-            return new Refusal(RefusalCode::NotInGoodStanding, 'A plan is changed while the membership is paid up. Pay what is owed first.', 'The membership\'s own standing is not good (MEM-7).');
-        }
+        // A first term that waits stands pending, and is told so before the standing is.
         if ($this->firstTerms->waitingOf([$membership]) !== []) {
             return new Refusal(RefusalCode::TermNotStarted, 'Your plan can change once your first term has started.', 'The membership\'s first term waits for the course its plan names, so it has no days to prorate (MEM-24).');
+        }
+        if ($standing !== Standing::Good) {
+            return new Refusal(RefusalCode::NotInGoodStanding, 'A plan is changed while the membership is paid up. Pay what is owed first.', 'The membership\'s own standing is not good (MEM-7).');
         }
         if ($this->plans->waiting([$membership], $today) !== []) {
             return new Refusal(RefusalCode::PlanChangeWaiting, 'A change of plan is waiting to take effect already, so another cannot be asked for yet.', 'A pending or scheduled change of this membership exists (MEM-7).');

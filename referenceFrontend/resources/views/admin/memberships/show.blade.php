@@ -146,8 +146,8 @@
                     <dt>Standing</dt><dd data-testid="standing">{{ MembershipWords::standing($membership->standing) }}</dd>
                     <dt>Plan</dt><dd><a href="{{ route('admin.plans.show', ['planId' => $membership->plan->id]) }}">{{ $membership->plan->name }}</a></dd>
                     <dt>Paid through</dt><dd>{{ MembershipWords::paidThrough($membership) }}</dd>
-                    @if ($membership->firstTermStartsBy !== null)
-                        <dd class="text-secondary small" data-testid="firstTermStarts">First term starts when {{ $membership->firstTermStartsAfterCourse?->name ?? 'the course' }} is completed, or on {{ MembershipWords::day($membership->firstTermStartsBy) }}.</dd>
+                    @if (\App\Support\Portal\MembershipChoices::firstTermWaits($membership))
+                        <dd class="text-secondary small" data-testid="firstTermStarts">Pending: the membership starts when {{ $membership->firstTermStartsAfterCourse?->name ?? 'the course' }} is completed{{ $membership->firstTermStartsBy === null ? '' : ', or on '.MembershipWords::day($membership->firstTermStartsBy) }}.</dd>
                     @endif
                     <dt>Ends</dt><dd class="mb-0" data-testid="endsOn">{{ MembershipWords::day($membership->endsOn, 'No end date') }}</dd>
                 </dl>

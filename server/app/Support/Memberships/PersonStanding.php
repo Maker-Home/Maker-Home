@@ -34,13 +34,24 @@ final readonly class PersonStanding
      *                                                                             condition holds the person
      *                                                                             for it. None for a person no
      *                                                                             membership covers.
+     * @param  bool  $firstTermWaits  Whether the person stands pending only because a membership that covers them has a paid first term that waits for a course (MEM-24), no standing condition holding them for it.
      */
     public function __construct(
         public ?Standing $standing,
         public ?Membership $membership,
         public ?string $paidThrough = null,
         public array $covering = [],
+        public bool $firstTermWaits = false,
     ) {}
+
+    /**
+     * Whether the person is a member as events and classes count one (EVT-1, MEM-24): in good standing or in
+     * grace, or pending only because a membership's paid first term waits for a course.
+     */
+    public function isEventMember(): bool
+    {
+        return ($this->standing?->isMember() ?? false) || $this->firstTermWaits;
+    }
 
     /**
      * Whether no membership covers the person and they are not suspended.

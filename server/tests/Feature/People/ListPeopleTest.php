@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Contracts\IntegrationKeyVerifier;
+use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
@@ -20,6 +21,7 @@ use App\Services\People\PersonListing;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
+use App\Support\Memberships\NewMembership;
 use App\Support\People\NewPerson;
 use App\Support\People\PersonFilter;
 use App\Support\Refusal;
@@ -182,6 +184,25 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $search = '/api/v1/people?search='.urlencode($word);
 
         $this->assertSame([$onPlan->public_id], $this->callOperation('GET', $search.'&planId='.$plan->public_id, headers: $as)->assertStatus(200)->json('items.*.id'));
+    }
+
+    public function test_the_first_term_filter_keeps_the_new_members_whose_first_term_waits_for_a_course(): void
+    {
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
+        $word = 'Zq'.$this->unknownId();
+        [$waiting, $good, $unpaid] = array_map(fn (string $first): Person => $this->asSomeone(fn (): Person => $this->fixture->person(30, "{$first} {$word}")), ['Ann', 'Ben', 'Cy']);
+        $this->asSomeone(function () use ($waiting, $good, $unpaid): bool {
+            $memberships = $this->app->make(MembershipFixture::class);
+            $memberships->firstTermWaiting(null, $waiting);
+            $memberships->inGoodStanding(null, $good);
+            $this->app->make(Memberships::class)->open(new NewMembership($unpaid, $memberships->plan()));
+
+            return true;
+        });
+        $search = '/api/v1/people?search='.urlencode($word).'&sort=displayName';
+
+        $this->assertSame([$waiting->public_id], $this->callOperation('GET', $search.'&firstTermWaits=true', headers: $as)->assertStatus(200)->json('items.*.id'), 'Pending for a first term, not unpaid, not good (MEM-24).');
+        $this->assertSame([$good->public_id, $unpaid->public_id], $this->callOperation('GET', $search.'&firstTermWaits=false', headers: $as)->assertStatus(200)->json('items.*.id'));
     }
 
     public function test_a_standing_filter_pages_one_at_a_time_past_people_of_no_standing(): void

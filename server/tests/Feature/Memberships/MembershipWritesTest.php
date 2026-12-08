@@ -136,7 +136,8 @@ final class MembershipWritesTest extends MembershipsTestCase
         $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', $membership->public_id)->where('action', 'created')->count());
         $this->assertCount(1, $this->announced(HookName::MembershipStarted, $membership->public_id));
-        $this->assertSame(1, DB::table('membership_announcements')->where('membership_id', $membership->id)->count());
+        $this->assertCount(1, $this->announced(HookName::MembershipJoined, $membership->public_id), 'The joining goes with the start (MEM-24).');
+        $this->assertSame(2, DB::table('membership_announcements')->where('membership_id', $membership->id)->count());
     }
 
     public function test_an_assignment_ending_before_today_is_refused_and_one_on_a_family_plan_covers_the_household(): void

@@ -118,7 +118,7 @@ final readonly class ReadOrganization
             $this->settings->boolean(FeedbackSettings::BUTTON),
             $this->settings->text(AdminMessageSettings::SENDER_NAME),
             AdminMessageSentAs::tryFrom($this->settings->text(AdminMessageSettings::SENT_AS)) ?? AdminMessageSentAs::Organization,
-            $this->settings->integer(MembershipSettings::FIRST_TERM_STARTS_WITHIN_DAYS),
+            $this->settings->integer(MembershipSettings::FIRST_TERM_STARTS_WITHIN_DAYS) > 0 ? $this->settings->integer(MembershipSettings::FIRST_TERM_STARTS_WITHIN_DAYS) : null,
             $logo === null ? null : OrganizationLogo::of(...$logo),
             $this->transports->nameFor(Channel::ChatDirectMessage),
         );

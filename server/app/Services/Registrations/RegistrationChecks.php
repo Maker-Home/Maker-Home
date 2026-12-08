@@ -722,9 +722,9 @@ final readonly class RegistrationChecks
         }
         if (array_filter($reads->events, fn (Event $event): bool => $this->rulesIn($reads, $event)->whoCanCome->audience === EventAudience::Members) !== []) {
             // The set of members holds whoever stands as a member, so each one's standing is read at once.
-            $standings = $this->standings->peopleAt($people, $this->days->now());
+            $standings = $this->standings->peopleStandingsAt($people, $this->days->now());
             foreach ($keys as $key) {
-                $reads->members[$key] = $standings[$key]?->isMember() ?? false;
+                $reads->members[$key] = $standings[$key]->isEventMember();
             }
         }
         $classes = array_values(array_filter($reads->events, static fn (Event $event): bool => $event->course_id !== null));

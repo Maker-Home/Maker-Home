@@ -132,7 +132,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
         $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
         $this->assertInOrder($html, ['<label', 'First term starts after', '<option value="">None</option>', '<option value="'.self::id('orientation').'" selected', 'Safety class one',
-            'A new member&#039;s first term, and the day they are paid through, count from the day they complete this course.', 'If they have not completed it within 60 days, the term starts then.']);
+            'A new member&#039;s membership, and the day they are paid through, start on the day they complete this course. Until then their membership is pending: they take classes and events as a member, and nothing more is charged.', 'If they have not completed it within 60 days, the term starts then.']);
         $form = self::fieldsOf($html);
 
         $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'Nothing changed');

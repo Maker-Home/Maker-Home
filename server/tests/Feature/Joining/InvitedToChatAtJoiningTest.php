@@ -46,7 +46,7 @@ final class InvitedToChatAtJoiningTest extends NotificationsTestCase
 
         $this->assertSame([[$chat->recordId, $account, TiedBy::Match]], $this->tiesOf($person));
         $this->assertSame([], $this->invitesTo($admin));
-        $this->assertContains(InviteToChatAtJoining::class, $this->app->make(HookListeners::class)->of(HookName::MembershipStarted), 'The joining part listens for a membership\'s start.');
+        $this->assertContains(InviteToChatAtJoining::class, $this->app->make(HookListeners::class)->of(HookName::MembershipJoined), 'The joining part listens for a person joining (MEM-24).');
     }
 
     public function test_a_new_member_with_no_account_is_looked_up_then_the_membership_role_is_asked_once_to_invite_them(): void

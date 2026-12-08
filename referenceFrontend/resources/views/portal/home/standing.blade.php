@@ -6,7 +6,8 @@
     only where the standing asks something of the person or stops the membership counting: $neverMember, with
     Become a member; $lapsedOrEnded, with Join again, as themselves (App\Http\Controllers\Public\Join\ShowPlans);
     $toKeep, a membership canceled, with the day it ends ($endsOn) and Keep membership, its refusal under it;
-    and a suspension ($told). A late payment is the payment problem's banner on every page
+    a suspension ($told); and, in a note, a membership pending until its first term starts ($firstTermWaits,
+    MEM-24), with the sentence that says when. A late payment is the payment problem's banner on every page
     (portal.paymentProblem.banner), and a good standing draws nothing.
 --}}
 @php
@@ -18,6 +19,9 @@
     @else
         @if ($standing !== null)
             <span hidden data-mh-keep data-name="{{ $person?->displayName }}" data-standing="{{ $standing }}"></span>
+        @endif
+        @if ($standing !== null && ! $standingWarned && ($firstTermWaits ?? false))
+            <x-alert tone="info" data-testid="standing"><p class="mb-0" data-testid="standingWords">{{ $standing }}</p></x-alert>
         @endif
         @if ($standingWarned)
             <x-alert tone="warning" data-testid="standing">

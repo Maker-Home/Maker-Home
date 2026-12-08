@@ -42,7 +42,7 @@ final class DirectorySyncFields
     {
         return [
             'peopleSet' => ['required', 'array', 'min:1'],
-            'peopleSet.set' => ['required', Rule::enum(PeopleSetKey::class)->except(PeopleSetKey::documentsAlone())],
+            'peopleSet.set' => ['required', Rule::enum(PeopleSetKey::class)->except([...PeopleSetKey::documentsAlone(), ...PeopleSetKey::eventsAlone()])],
             'peopleSet.recordId' => ['sometimes', 'string', self::ID_PATTERN],
         ];
     }

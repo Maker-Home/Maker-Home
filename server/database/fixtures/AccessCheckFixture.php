@@ -82,6 +82,22 @@ final readonly class AccessCheckFixture
     }
 
     /**
+     * A member whose paid first term waits for a course (docs/design.md MEM-24): their payment recorded the span
+     * from five days ago with no last day, so they stand pending until the term starts.
+     *
+     * @param  ?string  $name  Their name; a made-up one when null.
+     * @return array{0: Person, 1: Membership}
+     */
+    public function firstTermWaiting(?string $name = null): array
+    {
+        $person = $this->signed($this->people->person(name: $name));
+        $membership = $this->accepted($this->memberships->open(new NewMembership($person, $this->plan())));
+        $this->accepted($this->memberships->recordPeriod($membership, $this->plans->day(-5), null, MembershipWriter::Payment));
+
+        return [$person, $membership];
+    }
+
+    /**
      * A member in good standing who is suspended now, until lifted.
      *
      * @param  ?string  $name  Their name; a made-up one when null.

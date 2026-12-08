@@ -177,10 +177,10 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 
 ### W-2 Joining online
 **Who:** a visitor. **Starts when:** they open the join page.
-1. They pick a plan from those that are joined online. Where the plan names a course its first term starts after, the pages say that the first term starts when it is completed, or at the limit (MEM-24). They give a name, an email address and a date of birth. They may give a phone number, a postal address and an emergency contact. A person who is signed in gives nothing, and joins as themselves.
+1. They pick a plan from those that are joined online. Where the plan names a course its first term starts after, the pages say that the membership starts when it is completed, with the limit's days where one is set, and that they take classes and events as a member until then (MEM-24). They give a name, an email address and a date of birth. They may give a phone number, a postal address and an emergency contact. A person who is signed in gives nothing, and joins as themselves.
 2. They sign the member agreement and the waiver, unless already current: each on a page of its own that shows the whole text, or for a PDF a link that opens it whole, by typing their name.
 3. They pay at the checkout page, through the payment company's fields (W-122). Where the payment settings offer more than one payment company for membership dues, they choose among them under "Pay with", in the settings' order, with the first chosen (PAY-4). The method is saved as a token for renewals.
-4. Nothing of them is on record until the payment succeeds. From that moment they are a member in good standing, and what membership gives is theirs at once (MEM-5). A link sent to the address they gave sets up their sign-in (W-107), and the receipt and a welcome follow it. While Wild Apricot is still used, they are added there as a member, unbilled (MIG-42).
+4. Nothing of them is on record until the payment succeeds. From that moment they are a member in good standing, and what membership gives is theirs at once (MEM-5). On a plan whose first term starts after a course they stand pending instead, a member for classes and events alone, until they complete it; their home and Billing say so, and the welcome and the Slack invitation go now, as for any new member (MEM-24). A link sent to the address they gave sets up their sign-in (W-107), and the receipt and a welcome follow it. While Wild Apricot is still used, they are added there as a member, unbilled (MIG-42).
 5. The page says the one thing still ahead: they cannot let themselves in until they have had the orientation walk-through. They are offered the next sessions and register for one.
 6. They are invited to Slack. Their Slack account is matched by their email address, and the channels follow, with nothing for them to do (W-60).
 
@@ -198,7 +198,7 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 4. Then the credential, where the certification requires one, in a step titled by what it accepts. The orientation asks an access card: a holder of the permission to assign a card scans a blank one to assign it to the member, here or on the member's admin page. Its number is kept in one form, with leading zeros dropped and letters as capitals, and a card whose number in that form is already assigned is refused (ACC-6). An instructor who does not hold it sees Assign card drawn disabled (ACC-18). The member is told on every channel they have that a card was assigned. Where the certification accepts the QR badge, the member shows the badge on their phone and the person presses Scan badge and scans it, which says whether it is theirs, and a member who has used their badge at a reader before needs no scan.
 5. Then the fields the course lists for its instructors to set, each marked Not required (EVT-1). They tell the member that the private photo is not their public one, seen only by admins and instructors, and confirm it from the one the member gave or take a new one. It is asked for and not required. They confirm or change the date of birth and the emergency contact with the member.
 6. The last step grants what the course grants and the member does not hold, the "Orientation" certification, after the person confirms it is them. Started by a holder of the Membership role outside a course, it grants the certifications that entering requires and the member does not hold. Grant is drawn disabled, naming what is missing, until every requirement is met, and the tool offers no way round (MEM-22).
-7. Access is now granted. Where the member's plan names the orientation course as the one its first term starts after, the grant starts the first term that day, and the payer is told (MEM-24). The building marks the orientation certification as required, so its doors, and the tools and areas inside it, now accept them, each for what else it asks (CERT-2).
+7. Access is now granted. Where the member's plan names the orientation course as the one its first term starts after, the grant starts the first term that day: the member stands good from then, and the payer is told (MEM-24). The building marks the orientation certification as required, so its doors, and the tools and areas inside it, now accept them, each for what else it asks (CERT-2).
 8. The member installs the portal and puts the badge on their phone (W-25).
 9. The member lets themselves in with the card or the badge (W-26).
 
@@ -325,10 +325,12 @@ A member's invoice paid with the saved card needs none of this: it is charged fr
 2. The member confirms. No further charge is made.
 3. On the last paid day, standing becomes **ended**, and they are removed from the members' channel automatically (W-60). While Wild Apricot is still used, their membership there is ended the same day (MIG-42).
 
+A member whose first term still waits for a course is told on the page that the membership ends now, that what they paid is refunded to the method they used, and that what cannot go back that way is added to their credit. Confirming ends it at once and gives the first term's payment back whole by the rule of an own cancel (EVT-7); the page then says each amount, and every adult on the plan is told. A disputed charge, or a payment company that can't be reached, refuses it (MEM-24).
+
 The member's own cancel in the portal is built. An admin ending a membership is built, and is W-124.
 
 **Ends with:** a clean departure and a person record that keeps its history.
-**Needs:** MEM-9, SVC-8, SLK-4.
+**Needs:** MEM-9, MEM-24, SVC-8, SLK-4.
 
 ### W-137 A student or an educator gets the lower price
 **Who:** a person with a student ID or an educator's ID, and whoever checks IDs. **Starts when:** the person shows the document, at the desk, at orientation or at a class.

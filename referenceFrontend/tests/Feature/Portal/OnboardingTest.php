@@ -152,22 +152,29 @@ final class OnboardingTest extends PortalTestCase
         $page->assertSee('data-testid="waitingWithheld">'.NoPermission::WORDS.'</p>', false);
     }
 
-    public function test_waiting_lists_the_newest_in_good_standing_and_more_adds_the_next_page_under_them(): void
+    public function test_waiting_lists_the_new_members_whose_first_term_waits_then_the_newest_in_good_standing_and_more_adds_the_next_page_under_them(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('pending', 'Pending Newcomer') + ['etag' => '"rb26aeedb85b867ee45be893abb30b837"', 'standing' => 'pending']]));
         $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('first', 'First Waiting')], 'cursorTwo'));
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        $this->assertSame(['standing' => 'good', 'holdsCertificationsToEnter' => 'false', 'sort' => '-createdAt', 'limit' => '25'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
+        $calls = $this->api->callsTo('GET', self::PEOPLE);
+        $this->assertSame(['firstTermWaits' => 'true', 'holdsCertificationsToEnter' => 'false', 'sort' => '-createdAt', 'limit' => '25'], $calls[0]['query'], 'The new members whose first term waits for a course are read first (MEM-24).');
+        $this->assertSame(['standing' => 'good', 'holdsCertificationsToEnter' => 'false', 'sort' => '-createdAt', 'limit' => '25'], $calls[1]['query']);
+        $first = InPlace::part((string) $page->getContent(), ShowOnboarding::WAITING);
+        $this->assertLessThan(strpos($first, 'First Waiting'), strpos($first, 'Pending Newcomer'));
         $more = 'http://localhost/portal/onboarding?after%5B0%5D=cursorTwo';
         $page->assertSee('href="'.$more.'" data-mh-target="'.ShowOnboarding::WAITING.'" data-testid="waitingMore">More</a>', false);
 
+        $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
+        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('first', 'First Waiting')], 'cursorTwo'));
         $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('second', 'Second Waiting')]));
         $html = (string) $this->get($more, InPlace::read(ShowOnboarding::WAITING))->assertOk()->getContent();
 
         $calls = $this->api->callsTo('GET', self::PEOPLE);
-        $this->assertSame('cursorTwo', $calls[2]['query']['cursor'] ?? null, 'The next page is read by its cursor.');
+        $this->assertContains('cursorTwo', array_map(static fn (array $call): mixed => $call['query']['cursor'] ?? null, $calls), 'The next page is read by its cursor.');
         $waiting = InPlace::part($html, ShowOnboarding::WAITING);
         $this->assertStringContainsString('First Waiting', $waiting);
         $this->assertStringContainsString('Second Waiting', $waiting);

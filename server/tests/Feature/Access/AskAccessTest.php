@@ -10,11 +10,13 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Memberships\MembershipWriter;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area as Place;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\People\Person;
 use App\Services\Badges\BadgeEnrollments;
+use App\Services\Memberships\FirstTermStarts;
 use App\Support\RateLimits\RateLimitSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
@@ -61,6 +63,17 @@ final class AskAccessTest extends ToolSessionsTestCase
         }
 
         $this->assertSame([['', 'Go ahead'], ['', 'Payment overdue'], ['suspended', 'Ask an admin'], ['noMembership', 'Join to use this'], ['membershipPending', 'Finish joining'], ['membershipLapsed', 'Pay to use this']], $answered);
+    }
+
+    public function test_a_member_whose_first_term_waits_is_refused_as_pending_and_let_in_once_the_term_starts(): void
+    {
+        $reader = $this->readerAt($this->tool());
+        [$person, $membership] = $this->states->firstTermWaiting();
+
+        $this->assertSame([false, 'membershipPending'], [$this->scan($person, $reader)->json('allowed'), $this->scan($person, $reader)->json('reason')], 'Pending while the term waits: a member for events alone (MEM-24).');
+        $this->assertTrue($this->app->make(FirstTermStarts::class)->start($membership, CarbonImmutable::today()->format('Y-m-d'), MembershipWriter::LimitReached));
+
+        $this->scan($person, $reader)->assertJsonPath('allowed', true);
     }
 
     public function test_an_ask_answers_what_a_start_answers_for_a_code_not_known_run_out_a_place_out_of_service_and_a_tool_in_use(): void

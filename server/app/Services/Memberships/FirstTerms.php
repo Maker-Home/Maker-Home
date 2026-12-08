@@ -138,17 +138,21 @@ final readonly class FirstTerms
                 $found[] = $day;
             }
         }
-        $limitDay = MembershipFacts::addDays($coverStartsOn, $this->limitDays());
+        $limit = $this->limitDays();
+        $limitDay = $limit === null ? null : MembershipFacts::addDays($coverStartsOn, $limit);
 
-        return in_array($limitDay, $found, true) ? $limitDay : ($found === [] ? $coverStartsOn : $found[count($found) - 1]);
+        return $limitDay !== null && in_array($limitDay, $found, true) ? $limitDay : ($found === [] ? $coverStartsOn : $found[count($found) - 1]);
     }
 
     /**
-     * The limit on the first term's start, in days from the first day of cover.
+     * The limit on the first term's start, in days from the first day of cover; null where the setting is 0,
+     * no limit, so a first term waits for the course alone.
      */
-    public function limitDays(): int
+    public function limitDays(): ?int
     {
-        return $this->settings->integer(MembershipSettings::FIRST_TERM_STARTS_WITHIN_DAYS);
+        $days = $this->settings->integer(MembershipSettings::FIRST_TERM_STARTS_WITHIN_DAYS);
+
+        return $days > 0 ? $days : null;
     }
 
     /**
@@ -221,7 +225,7 @@ final readonly class FirstTerms
             if (isset($waiting[$period->membership_id]) || ! isset($plans[$period->membership_id]) || isset($givenBack[$period->membership_id.'/'.$period->starts_on])) {
                 continue;
             }
-            $waiting[$period->membership_id] = new WaitingFirstTerm($period->membership_id, $period, $plans[$period->membership_id]->first_term_course_id, MembershipFacts::addDays($period->starts_on, $limit));
+            $waiting[$period->membership_id] = new WaitingFirstTerm($period->membership_id, $period, $plans[$period->membership_id]->first_term_course_id, $limit === null ? null : MembershipFacts::addDays($period->starts_on, $limit));
         }
 
         return $waiting;

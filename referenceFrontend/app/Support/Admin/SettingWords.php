@@ -44,7 +44,7 @@ final class SettingWords
         'eventEarlyCheckInRefused' => 'Turn this on to refuse an early check-in or Start class instead of asking to confirm.',
         'eventInstructorDaysAfterEnd' => 'After this, an admin submits the attendance.',
         'eventRecurrenceDaysAhead' => '30 to 366.',
-        'firstTermStartsWithinDays' => '1 to 365. On a plan that names a course, a new member\'s first term starts this many days after their first day as a member if they have not completed the course by then.',
+        'firstTermStartsWithinDays' => '0 to 365, 0 for no limit. On a plan that names a course, a new member\'s membership starts this many days after they join if they have not completed the course by then. With no limit, it starts only when they complete it.',
         'gravatarEnabled' => 'For people who gave no photo. Only a hash of the email address is sent.',
         'legacyHardwarePlainHttpEnabled' => 'Not secure: for hardware that cannot speak HTTPS, until it is replaced. It can be turned on once a legacy reader is added, and turns itself off when the key of the last one is revoked or the last one is deleted.',
         'legacyHardwareServerAddress' => 'Where legacy hardware reaches this server over plain HTTP, such as http://192.0.2.1:8193. It is sent to a legacy reader with its key.',

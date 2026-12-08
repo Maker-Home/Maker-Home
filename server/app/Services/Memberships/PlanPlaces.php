@@ -86,7 +86,8 @@ final readonly class PlanPlaces
 
     /**
      * Announce a person put on a plan the way joining announces a new member, while the membership stands as
-     * a member's: `membership.started`, naming them, once for their place.
+     * a member's: `membership.started`, naming them, once for their place, with the joining. While its first
+     * term waits for a course, the joining alone, and the start when the term starts (MEM-24).
      *
      * @param  Membership  $stored  The membership.
      * @param  Person  $person  The person, who holds their place.
@@ -94,7 +95,14 @@ final readonly class PlanPlaces
     public function announceJoined(Membership $stored, Person $person): void
     {
         $place = $this->households->placeOf($person);
-        if ($place === null || ! $this->standings->standingsAt([$stored], $this->days->now())[$stored->id]->isMember()) {
+        if ($place === null) {
+            return;
+        }
+        if (! $this->standings->standingsAt([$stored], $this->days->now())[$stored->id]->isMember()) {
+            if ($this->standings->factsOf([$stored])[$stored->id]->firstTermWaitsOn($this->days->today(), false)) {
+                $this->announcements->announceJoined($stored, $this->days->today(), $person, 'place:'.$place->public_id);
+            }
+
             return;
         }
         $this->announcements->announceOnce($stored, HookName::MembershipStarted, $this->days->today(), 'place:'.$place->public_id, $person);
