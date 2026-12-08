@@ -91,6 +91,21 @@ final class KitComboboxTest extends TestCase
         $this->assertMatchesRegularExpression('#<input type="search"[^>]* disabled#', $why);
     }
 
+    public function test_the_sample_page_shows_a_line_of_pills_that_picks_several_and_a_search_that_draws_its_results_in_place(): void
+    {
+        $page = (string) $this->get('/components/combobox')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#id="kitCategories-find" data-mh-combobox [^>]*data-mh-combobox-before="rows" data-mh-combobox-picks="many"#', $page);
+        $this->assertMatchesRegularExpression('#id="kitLive" data-mh-combobox [^>]*data-mh-combobox-live="kitLiveResults"#', $page);
+        $this->assertStringContainsString('Type two letters or more to see the sample people.', $page);
+        $this->assertStringNotContainsString('data-testid="kitManyRows"', $page, 'The set\'s rows are drawn for the script alone.');
+
+        $asked = (string) $this->post('/components/combobox', ['search' => 'ing'])->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#data-mh-combobox-rows="kitCategories-find" data-testid="kitManyRows">.*data-name="Woodworking".*data-name="Laser cutting".*data-name="3D printing"#s', $asked);
+        $this->assertStringNotContainsString('data-name="Ceramics"', $asked);
+        $this->assertMatchesRegularExpression('#data-testid="kitLiveResults">\s*<table.*data-testid="kitLiveRow">[^\n]*Sample Admin.*</table>\s*</div>#s', (string) $this->post('/components/combobox', ['search' => 'sample ad'])->getContent(), 'The live sample draws the roll\'s people for the words in its part.');
+    }
+
     public function test_large_and_the_fewest_letters_are_written_on_the_markup(): void
     {
         $html = (string) $this->blade('<x-combobox source="/hardware/tablet/class/e1" label="Your name" hide-label :fewest="3" before="rows" large id="tablet" />');

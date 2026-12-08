@@ -36,7 +36,7 @@
         </x-slot:scripts>
     @endif
     <div class="py-3" data-testid="tabletSign">
-        <h1 class="display-6 mb-2" data-testid="tabletTitle">{{ TabletWords::SIGN_AN_AGREEMENT }}</h1>
+        <x-page-header :title="TabletWords::SIGN_AN_AGREEMENT" data-testid="tabletTitle" />
         <div id="tabletStatus" class="mb-3" data-mh-part data-mh-read-again="{{ $readAgain }}" data-mh-good-for="{{ ShowTabletClass::STALE_SECONDS }}" data-testid="tabletStatus">
             @if ($refusal !== null)
                 <x-refusal :refusal="$refusal" />

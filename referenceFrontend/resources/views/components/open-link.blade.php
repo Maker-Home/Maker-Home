@@ -12,6 +12,6 @@
 @endphp
 <p class="text-break font-monospace" data-testid="linkAddress">{{ $address }}</p>
 @if ($link !== null)
-    <a class="btn btn-primary" href="{{ $link->address }}" target="_blank" rel="noopener noreferrer" data-testid="openLink">Open link</a>
+    <x-button variant="primary" :href="$link->address" new-tab testid="openLink">Open link</x-button>
     <span class="text-secondary small ms-2" data-testid="externalLinkHost">{{ $link->host }}, opens in a new tab</span>
 @endif

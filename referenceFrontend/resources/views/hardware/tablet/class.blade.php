@@ -42,7 +42,7 @@
         <script src="/assets/hardware/tablet.js?v={{ (int) filemtime(public_path('assets/hardware/tablet.js')) }}" defer></script>
     </x-slot:scripts>
     <div class="py-3" data-testid="tablet">
-        <h1 class="display-6 mb-2" data-testid="tabletTitle">{{ $title ?? TabletWords::TITLE }}</h1>
+        <x-page-header :title="$title ?? TabletWords::TITLE" data-testid="tabletTitle" />
         <div id="tabletStatus" class="mb-3" data-mh-part data-mh-read-again="{{ $readAgain }}" data-mh-good-for="{{ ShowTabletClass::STALE_SECONDS }}" data-testid="tabletStatus">
             @if ($refusal !== null)
                 <x-refusal :refusal="$refusal" />

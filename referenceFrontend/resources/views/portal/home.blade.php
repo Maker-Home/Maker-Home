@@ -59,7 +59,7 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <h1 class="visually-hidden" data-testid="pageTitle">Home</h1>
+    <x-page-header title="Home" visually-hidden data-testid="pageTitle" />
     @if ($blockedUntil !== null)
         <x-alert tone="warning" data-testid="registrationBlocked">You can't register for classes until {{ $blockedUntil }}. The classes you're registered for are still yours.</x-alert>
     @endif

@@ -157,6 +157,7 @@ final class KitTest extends TestCase
         $this->assertStringNotContainsString('mh-page-header__back', $bare);
         $this->assertStringNotContainsString('mh-page-header__actions', $bare);
         $this->assertStringNotContainsString('mh-page-header__line', $bare);
+        $this->assertSame('<h1 class="visually-hidden" data-testid="pageTitle">Home</h1>', trim((string) $this->blade('<x-page-header title="Home" visually-hidden data-testid="pageTitle" />')), 'A head visually hidden is its title alone, heard and not seen.');
     }
 
     public function test_a_card_in_a_grid_is_labelled_by_its_title_and_links_to_more(): void

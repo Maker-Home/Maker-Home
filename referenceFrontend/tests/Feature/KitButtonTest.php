@@ -20,6 +20,7 @@ final class KitButtonTest extends TestCase
         $html = trim((string) $this->blade('<x-button variant="primary" href="/admin/plans/1/edit" modal target="planPart" testid="editPlan">Edit</x-button>'));
 
         $this->assertMatchesRegularExpression('#^<a class="btn btn-primary" href="/admin/plans/1/edit"\s*data-mh-modal\s+data-mh-target="planPart"\s+data-testid="editPlan"\s*>Edit</a>$#', $html);
+        $this->assertSame('<a class="btn btn-primary" href="https://example.org/slides" target="_blank" rel="noopener noreferrer">Open link</a>', trim((string) $this->blade('<x-button variant="primary" href="https://example.org/slides" new-tab>Open link</x-button>')), 'A link that opens in a new tab keeps no hold on the page that opened it.');
     }
 
     public function test_a_button_sends_its_form_with_its_pair_small_and_in_the_secondary_look_by_default(): void

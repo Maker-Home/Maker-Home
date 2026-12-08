@@ -148,7 +148,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'"', false);
         $page->assertSeeTextInOrder(['Safety class one', 'When', 'Where', 'Area one', 'Registered', '3', 'Checked in', '1']);
         $page->assertSeeTextInOrder(['Amy Arrived', 'Late', 'Mark completed', 'Bob Absent', 'No-show', 'Check in']);
-        $page->assertSee('href="'.self::person('amy').'" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false)->assertSee('href="'.self::person('bob').'" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false);
+        $page->assertSee('href="'.self::person('amy').'" data-mh-modal data-mh-tour-target="rowMore" data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false)->assertSee('href="'.self::person('bob').'" data-mh-modal data-mh-tour-target="rowMore" data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false);
         $page->assertDontSeeText('Held Unpaid');
         $page->assertSee('src="/photos/people/Ph0to0000000000000000001/photo?v=0123456789abcdef"', false);
         $page->assertSee('action="'.self::person('bob').'/checkIn"', false);

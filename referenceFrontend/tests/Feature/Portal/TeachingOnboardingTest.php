@@ -260,7 +260,7 @@ final class TeachingOnboardingTest extends PortalTestCase
         $base = self::card().'/registrations/';
 
         $roster = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardRoster');
-        $this->assertStringContainsString('href="'.$base.A::id('nia').'" data-mh-modal="" data-mh-target="'.ShowTeachingCard::ROSTER.'"', $roster);
+        $this->assertStringContainsString('href="'.$base.A::id('nia').'" data-mh-modal="" data-mh-tour-target="rowMore" data-mh-target="'.ShowTeachingCard::ROSTER.'"', $roster);
         $this->scriptRoster($this->tour(), $registrants, $checkIns);
         $this->get($base.A::id('nia'))->assertOk()->assertSee('data-testid="rosterSheetNoShow"', false);
         $this->scriptRoster($this->tour(), $registrants, $checkIns);

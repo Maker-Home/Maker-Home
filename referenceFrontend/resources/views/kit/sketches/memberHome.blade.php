@@ -5,7 +5,7 @@
     alone, beside the calendar with what is left to finish, as the home is today. The tile leads to the
     badge page of the kit; the other links lead back here.
 --}}
-<h1 class="visually-hidden" data-testid="pageTitle">Home</h1>
+<x-page-header title="Home" visually-hidden data-testid="pageTitle" />
 <x-calendar :events="$events" :today="$today" id="sketchHomeCalendar" testid="sketchHomeCalendar" views>
     <x-slot:first>
         <x-badge-tile :href="$badgePage" />

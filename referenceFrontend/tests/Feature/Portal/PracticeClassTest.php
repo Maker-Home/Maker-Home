@@ -116,7 +116,7 @@ final class PracticeClassTest extends PortalTestCase
         }
         $page->assertSeeText('0 checked in, 0 completed, 3 did not come.');
         $this->assertStringContainsString('action="http://localhost/portal/teaching/practice/people/sample/checkIn"', $html);
-        $this->assertStringContainsString('href="http://localhost/portal/teaching/practice/people/sample" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', $html);
+        $this->assertStringContainsString('href="http://localhost/portal/teaching/practice/people/sample" data-mh-modal data-mh-tour-target="rowMore" data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', $html);
         $this->get(self::CARD.'/people/noIdCheck/identityCheck')->assertNotFound();
     }
 

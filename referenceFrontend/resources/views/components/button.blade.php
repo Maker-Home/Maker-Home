@@ -11,7 +11,9 @@
     reader hears after the slot, which say what the button acts on where a row or a list holds several
     alike ("picture 2"). `modal` marks a link that opens its form's own page in the modal
     (data-mh-modal, public/assets/modal.js), and `target` names the parts of the page its answer redraws
-    (data-mh-target, public/assets/parts.js). `shows-only` marks a button whose press only shows something
+    (data-mh-target, public/assets/parts.js). `new-tab` opens a link in a new tab, with
+    `target="_blank"` and `rel="noopener noreferrer"`, as a link to another site is drawn
+    (App\Support\Kit\ExternalLink). `shows-only` marks a button whose press only shows something
     and writes nothing, as Preview does (data-mh-shows-only): sent in place, it goes without its form's
     idempotency key, and its form can be sent again once its parts are drawn. A button that saves, sends,
     charges or makes anything is never marked so. `testid` names it for the tests, in both states below. Any
@@ -24,14 +26,15 @@
 
         <x-button variant="primary" :href="route('admin.invoices.create', ['personId' => $person->id])" modal target="accountHead" operation="raiseInvoice" testid="raiseInvoice">Create an invoice</x-button>
 --}}
-@props(['variant' => \App\Enums\ButtonVariant::Secondary, 'small' => false, 'href' => null, 'name' => null, 'value' => null, 'icon' => null, 'of' => null, 'modal' => false, 'target' => null, 'showsOnly' => false, 'testid' => null, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true])
+@props(['variant' => \App\Enums\ButtonVariant::Secondary, 'small' => false, 'href' => null, 'name' => null, 'value' => null, 'icon' => null, 'of' => null, 'modal' => false, 'target' => null, 'newTab' => false, 'showsOnly' => false, 'testid' => null, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true])
 @php
     $look = $variant instanceof \App\Enums\ButtonVariant ? $variant : \App\Enums\ButtonVariant::from($variant);
     $classes = $attributes->class(['btn', $look->colour(), 'btn-sm' => $small])->get('class');
     $marks = ($name !== null ? ' name="'.e($name).'"' : '')
         .($value !== null ? ' value="'.e($value).'"' : '')
         .($modal ? ' data-mh-modal' : '')
-        .($showsOnly ? ' data-mh-shows-only' : '');
+        .($showsOnly ? ' data-mh-shows-only' : '')
+        .($newTab && $href !== null ? ' target="_blank" rel="noopener noreferrer"' : '');
     foreach ($attributes->except(['class', 'type'])->getAttributes() as $key => $given) {
         if ($given !== false && $given !== null) {
             $marks .= ' '.$key.($given === true ? '' : '="'.str_replace('"', '\\"', trim((string) $given)).'"');

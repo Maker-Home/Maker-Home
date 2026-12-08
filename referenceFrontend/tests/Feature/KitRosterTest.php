@@ -42,7 +42,7 @@ final class KitRosterTest extends TestCase
             '<input type="hidden" name="'.IdempotencyKeys::FIELD.'" value="aSampleKey">',
             '<button type="submit" class="btn btn-primary" data-mh-tour-target="checkIn">Check in<span class="visually-hidden"> Sample Person</span></button>',
             '</form>',
-            '<a class="btn btn-ghost-secondary mh-roster__more" href="/roster/person" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore" data-mh-tour-target="rowMore"><span aria-hidden="true">&hellip;</span><span class="visually-hidden">More for Sample Person</span></a>',
+            '<a class="btn btn-outline-primary mh-roster__more" href="/roster/person" data-mh-modal data-mh-tour-target="rowMore" data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"><span aria-hidden="true">&hellip;</span><span class="visually-hidden"> More for Sample Person</span></a>',
             '</li>',
         ]);
         $this->assertStringNotContainsString('_method', $html, 'Checking in is a plain POST.');
@@ -123,7 +123,7 @@ final class KitRosterTest extends TestCase
 
         $this->assertSeeInOrderIn($mark, ['<span class="mh-roster__line" data-testid="rosterRowState">', '<time', '<form method="post" action="/c" class="mh-roster__form" data-testid="rosterRowCompletion" data-mh-target="'.ShowTeachingCard::ROSTER.'">', 'value="PUT"', '<button type="submit" class="btn btn-outline-primary" data-mh-tour-target="markCompleted">Mark completed<span class="visually-hidden"> for Sample Person</span></button>']);
         $this->assertStringNotContainsString('data-testid="rosterRowTime"', $mark, 'With a button on the right, the time is in the line.');
-        $this->assertSeeInOrderIn($done, ['data-testid="rosterRowCompletion"', 'value="DELETE"', '<button type="submit" class="btn mh-btn--soft mh-roster__done" aria-pressed="true"><svg', 'Completed<span class="visually-hidden">, for Sample Person. Press to undo</span></button>']);
+        $this->assertSeeInOrderIn($done, ['data-testid="rosterRowCompletion"', 'value="DELETE"', '<button type="submit" class="btn mh-btn--soft mh-roster__done" aria-pressed="true"><svg', 'Completed<span class="visually-hidden"> for Sample Person. Press to undo</span></button>']);
         $this->assertStringContainsString('<a class="btn btn-outline-primary" href="/c/form" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'">Mark completed', $form);
         $this->assertStringNotContainsString('Mark completed', $notHere, 'A person not here is never marked completed.');
     }

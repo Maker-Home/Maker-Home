@@ -89,7 +89,8 @@
 
     `kiosk` marks a page shown on a screen that people walk past and may touch, such as the hardware's
     own page (docs/design.md HW-13): it draws nothing a touch could follow, so the brand is the logo and the
-    name, as on any page, with no link, and the footer with the link to the source is left out. A page
+    name, as on any page, with no link, and the footer with the link to the source is left out. Its head's
+    title is drawn larger, to be read from a step away (.mh-shell--kiosk). A page
     that read the organization with the hardware's own client passes its logo as `organizationLogo`.
 
     For a signed-in person who has it on, the foot of the page is the development bar (<x-dev-bar>, D236,
@@ -208,7 +209,7 @@
             </div>
         </div>
     @else
-        <div class="mh-shell">
+        <div @class(['mh-shell', 'mh-shell--kiosk' => $kiosk])>
             <header class="mh-header">
                 @if ($hasMenu)
                     <a class="mh-menu-button" href="#menu" aria-label="Show the menu"><x-icon name="menu-2" /></a>

@@ -47,7 +47,7 @@
     drawn before Mark completed where the row offers that too, whether or not the marks can be changed,
     and disabled with the kit's sentence where `permitted` is false. The time then stays in the line.
 
-    More (`more`, the person's sheet, <x-roster.sheet>) is a quiet button with three dots, "More for" and
+    More (`more`, the person's sheet, <x-roster.sheet>) is the kit's secondary button with three dots, "More for" and
     the name to a screen reader, a link the modal opens; with script off it is a page of its own.
 
     Each form, the form that names the certifications and More name the parts of the teaching card their
@@ -224,7 +224,7 @@
                     @if ($completed)
                         @method('DELETE')
                         <x-record-tag :etag="$completionTag" />
-                        <button type="submit" class="btn mh-btn--soft mh-roster__done" aria-pressed="true"><x-icon name="circle-check" /> Completed<span class="visually-hidden">, for {{ $name }}. Press to undo</span></button>
+                        <x-button variant="soft" icon="circle-check" class="mh-roster__done" aria-pressed="true" :of="'for '.$name.'. Press to undo'">Completed</x-button>
                     @else
                         @method('PUT')
                         <x-record-tag :etag="$completionTag" />
@@ -238,7 +238,7 @@
             <span class="mh-roster__mark mh-roster__mark--in" data-testid="{{ $testid }}Time"><x-icon name="circle-check" /> <span class="visually-hidden">Checked in </span><time datetime="{{ $inAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z') }}">{{ $inAt->setTimezone($organizationTime->zone())->format('g:i') }}</time></span>
         @endif
         @if ($offersMore)
-            <a class="btn btn-ghost-secondary mh-roster__more" href="{{ $more }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER }}" data-testid="{{ $testid }}More" data-mh-tour-target="rowMore"><span aria-hidden="true">&hellip;</span><span class="visually-hidden">More for {{ $name }}</span></a>
+            <x-button :href="$more" class="mh-roster__more" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER" :testid="$testid.'More'" data-mh-tour-target="rowMore" :of="'More for '.$name"><span aria-hidden="true">&hellip;</span></x-button>
         @endif
     </div>
 </li>

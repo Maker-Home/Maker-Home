@@ -1319,6 +1319,12 @@ details[open] > .btn.mh-account__toggle {
     margin: 0;
 }
 
+/* A kiosk's head, read from a step away by people walking past. */
+.mh-shell--kiosk .mh-page-header .page-title {
+    font-size: 2rem;
+    line-height: 1.2;
+}
+
 .mh-page-header__line {
     margin: 0.35rem 0 0;
     color: var(--mh-muted);
@@ -4325,7 +4331,6 @@ dialog.mh-badge-dialog::backdrop {
 .btn.mh-roster__more {
     min-width: var(--mh-control);
     padding-inline: 0;
-    border: 1px solid var(--mh-line);
 }
 
 .mh-roster__photo {

@@ -511,7 +511,7 @@ final class TeachingTest extends PortalTestCase
         $this->assertSame(1, substr_count(self::groupOf($html, 'waiting'), '<form'), 'A person waiting has Show code to sign alone.');
         $this->assertStringContainsString('>Show code to sign<span', self::groupOf($html, 'waiting'));
         foreach (['zed', 'amy', 'bob', 'dan'] as $word) {
-            $page->assertSee('href="'.self::person($word).'" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false);
+            $page->assertSee('href="'.self::person($word).'" data-mh-modal data-mh-tour-target="rowMore" data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false);
         }
         $page->assertSee('src="/photos/people/Ph0to0000000000000000001/photo?v=0123456789abcdef"', false);
         $this->assertSame($meeting, $this->api->callsTo('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns')[0]['query']['meetingId']);
@@ -806,7 +806,7 @@ final class TeachingTest extends PortalTestCase
         foreach (['scanPanelButton', 'addWalkIn', 'submitBox', 'rosterRowCheckIn', 'rosterRowCompletion', 'rosterRowSigningCode'] as $testid) {
             self::assertControlDisabled($card, $testid);
         }
-        $card->assertSee('href="'.self::person('amy').'" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false)
+        $card->assertSee('href="'.self::person('amy').'" data-mh-modal data-mh-tour-target="rowMore" data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false)
             ->assertDontSee('class="mh-roster__form"', false)->assertDontSee('/assets/portal/scan.js', false);
         $html = (string) $card->getContent();
         foreach (['cardScan' => 'scanPanelButton', 'cardCodes' => 'addWalkIn', 'cardSubmit' => 'submitBox', 'cardRoster' => 'rosterRowCheckIn'] as $part => $testid) {
