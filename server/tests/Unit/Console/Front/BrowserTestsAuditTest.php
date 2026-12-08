@@ -47,7 +47,7 @@ final class BrowserTestsAuditTest extends TestCase
 
         $lines = $processes->commandLines();
         $this->assertSame('npm --version', $lines[1]);
-        $this->assertSame('docker compose run --rm --no-deps -T --user 1000:1000 -e HOME=/tmp -e NPM_CONFIG_UPDATE_NOTIFIER=false -w /srv/makerhome/tests/e2e mh-playwright npm audit --json --package-lock-only', $lines[2]);
+        $this->assertSame('docker compose run --rm --no-deps -T --user 1000:1000 -e HOME=/tmp -e NPM_CONFIG_UPDATE_NOTIFIER=false -w /opt/makerhome/tests/e2e mh-playwright npm audit --json --package-lock-only', $lines[2]);
         $this->assertSame($this->checkout, $processes->runs()[2]['workingDirectory']);
         $this->assertMatchesRegularExpression('#^docker compose exec -T --user 1000:1000 .* mh-server php -d memory_limit=1G artisan mh:lint --npm-report=\.\./tests/e2e/runs/npmAudit[0-9a-f]{16}\.json$#', $lines[3]);
         $this->assertSame([], glob($this->checkout.'/tests/e2e/runs/npmAudit*.json'), 'The report is removed once artisan has ended.');

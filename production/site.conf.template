@@ -55,7 +55,7 @@ server {
     server_name ${MH_SERVER_HOST} mh-web;
     ssl_certificate /etc/nginx/certificates/server.crt;
     ssl_certificate_key /etc/nginx/certificates/server.key;
-    root /srv/makerhome/server/public;
+    root /opt/makerhome/server/public;
     access_log /dev/stdout makerHome;
 
     set $listener direct;
@@ -69,7 +69,7 @@ server {
 
     location / {
         include fastcgi_params;
-        fastcgi_param SCRIPT_FILENAME /srv/makerhome/server/public/index.php;
+        fastcgi_param SCRIPT_FILENAME /opt/makerhome/server/public/index.php;
         fastcgi_param SCRIPT_NAME /index.php;
         fastcgi_param MH_LISTENER $listener;
         fastcgi_param HTTP_PROXY "";
@@ -86,7 +86,7 @@ server {
     client_max_body_size 16k;
 
     include fastcgi_params;
-    fastcgi_param SCRIPT_FILENAME /srv/makerhome/server/public/index.php;
+    fastcgi_param SCRIPT_FILENAME /opt/makerhome/server/public/index.php;
     fastcgi_param SCRIPT_NAME /index.php;
     fastcgi_param MH_LISTENER legacyHardware;
     fastcgi_param HTTP_PROXY "";
@@ -104,7 +104,7 @@ server {
     server_name ${MH_FRONTEND_HOST};
     ssl_certificate /etc/nginx/certificates/frontend.crt;
     ssl_certificate_key /etc/nginx/certificates/frontend.key;
-    root /srv/makerhome/referenceFrontend/public;
+    root /opt/makerhome/referenceFrontend/public;
     access_log /dev/stdout makerHome;
 
     set $listener direct;
@@ -118,7 +118,7 @@ server {
 
     location / {
         include fastcgi_params;
-        fastcgi_param SCRIPT_FILENAME /srv/makerhome/referenceFrontend/public/index.php;
+        fastcgi_param SCRIPT_FILENAME /opt/makerhome/referenceFrontend/public/index.php;
         fastcgi_param SCRIPT_NAME /index.php;
         fastcgi_param MH_LISTENER $listener;
         fastcgi_param HTTP_PROXY "";

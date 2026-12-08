@@ -41,7 +41,7 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
         $item = $this->itemOf($failed, $failedId);
         $this->assertSame(['writeThingJob', 'failed', QueuePayloads::TRIES, null], [$item['type'], $item['state'], $item['attempts'], $item['nextAttemptAt']]);
         $this->assertStringContainsString('The job was told to fail.', (string) $item['lastError']);
-        $this->assertStringNotContainsString('/srv/', (string) $item['lastError']);
+        $this->assertStringNotContainsString('/opt/', (string) $item['lastError']);
         $waitingItem = $this->itemOf($waiting, $waitingId);
         $this->assertSame(['waiting', 0, null], [$waitingItem['state'], $waitingItem['attempts'], $waitingItem['lastError']]);
         $this->assertIsString($waitingItem['nextAttemptAt']);

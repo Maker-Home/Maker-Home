@@ -27,7 +27,7 @@ use Illuminate\Console\Attributes\Signature;
     {name : The backup of the database that was restored, by its name}
     {--for= : The id of the person it is done for}')]
 #[Description('Put back the stored files created with a backup, once the server runs on the database it was restored into')]
-final class RestoreFilesCommand extends BackupCommand
+final class RestoreFilesCommand extends RestoringCommand
 {
     /**
      * Put them back.

@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Console\Front;
 
 use App\Enums\EnvironmentName;
-use App\Support\PublicId;
-use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -22,16 +20,18 @@ use Psr\Clock\ClockInterface;
  * on a server, in the container on a developer's machine). The front's own shell is never asked, since a
  * developer's has no such variable.
  *
- * In production the update is made for a person (`--for`, OPS-31), since its first step is a backup,
- * made by `mh backup run` before anything changes, with the code that made the data. One update runs at a
- * time: the whole of a production update holds an exclusive lock on {@see LOCK_FILE}, and a second one
- * started meanwhile is refused before it stops, starts or writes anything. What can be known before
- * anything stops is checked first, and a run that would fail at it stops nothing: `--for` reads as a
- * person's id, and the checkout is on a branch with an upstream, which `git pull` needs and going back
+ * The update names no person (OPS-31), from the menu or the terminal: its record names who ran it as the
+ * operating-system account at the terminal and the host ({@see Workplace::operatorAt()}), with the
+ * system admin's own account where `mh` switched to the service account for them. In production its first
+ * step is a backup, made by `mh backup run` before anything changes, with the code that made the data.
+ * One update runs at a time: the whole of a production update holds an exclusive lock on
+ * {@see LOCK_FILE}, and a second one started meanwhile is refused before it stops, starts or writes
+ * anything. What can be known before anything stops is checked first, and a run that would fail at it
+ * stops nothing: the checkout is on a branch with an upstream, which `git pull` needs and going back
  * leaves it without.
  *
  * Then the commit the checkout is on is the version left, and one line saying when, the version left,
- * the person, whether the tunnel's connector is to be stopped and that no backup is made yet is added to
+ * who ran it, whether the tunnel's connector is to be stopped and that no backup is made yet is added to
  * {@see HISTORY_FILE}, marked unfinished, before anything is stopped, so a run killed at any later step
  * leaves a line that says what it had done. The line says the backup is made once it is, and the update's
  * last step marks it finished, with the version reached.
@@ -89,8 +89,7 @@ use Psr\Clock\ClockInterface;
  * No route, view or configuration cache is built there: the code changes under the running site, and a
  * route added and not built again would answer 404.
  *
- *     mh update --for=<person id>        In production
- *     mh update                          On a developer's machine
+ *     mh update
  */
 final readonly class UpdateCommand
 {
@@ -102,9 +101,6 @@ final readonly class UpdateCommand
 
     /** The PHP that says which environment the server's PHP runs in. */
     private const string ASK_ENVIRONMENT = 'echo (string) getenv("MH_ENVIRONMENT");';
-
-    /** The option that names the person the update is made for. */
-    private const string FOR_OPTION = '--for=';
 
     /** The apps whose packages are installed, by folder. */
     private const array PROJECTS = ['server', Workplace::FRONTEND_FOLDER];
@@ -143,14 +139,19 @@ final readonly class UpdateCommand
     /** How a line of an update closed as abandoned ends, in place of {@see UNFINISHED}. */
     private const string ABANDONED = '; abandoned';
 
-    /** What a line says before its person once the update's backup is made. */
-    private const string BACKED_UP = 'after a backup made';
+    /** What a line says before who ran it once the update's backup is made. */
+    private const string BACKED_UP = 'after a backup made,';
 
-    /** What a line says before its person while no backup is made yet. */
+    /** What a line says before who ran it while no backup is made yet. */
     private const string BEFORE_BACKUP = 'before its backup,';
 
-    /** An unfinished line of the record: when, the version left, whether the backup is made, the person, whether the connector is stopped. */
-    private const string UNFINISHED_LINE = '/^(\S+ \S+) UTC left ([0-9a-f]{40,64}), (after a backup made|before its backup,) for (\S+)((?:, with the connector stopped)?); unfinished$/';
+    /**
+     * An unfinished line of the record: when, the version left, whether the backup is made, who ran it,
+     * whether the connector is stopped. A line the earlier code wrote names the person it was made for
+     * (`after a backup made for <id>`, `before its backup, for <id>`) and is read too, so that the update
+     * which brings this code, stopped part way by the earlier code, is resumed (production/hostThatRanEarlierCode.md).
+     */
+    private const string UNFINISHED_LINE = '/^(\S+ \S+) UTC left ([0-9a-f]{40,64}), (after a backup made,?|before its backup,) (?:by|for) (.+?)((?:, with the connector stopped)?); unfinished$/';
 
     /** What the run says a stop does to a job still running at the end of its grace period. */
     private const string JOBS_IN_FLIGHT = 'A job a worker is still running 90 seconds after the stop is ended: it is tried again once the job queue\'s retry wait has passed, and an import run, which is tried once, is failed. A scheduled run still going after 75 seconds is ended too.';
@@ -171,18 +172,14 @@ final readonly class UpdateCommand
     /**
      * Run the update.
      *
-     * @param  list<string>  $arguments  Everything after `mh update`: `--for=<person id>`, or nothing.
+     * @param  list<string>  $arguments  Everything after `mh update`, which takes nothing.
      */
     public function run(array $arguments = []): int
     {
-        $forPerson = null;
-        foreach ($arguments as $argument) {
-            if (! str_starts_with($argument, self::FOR_OPTION) || strlen($argument) === strlen(self::FOR_OPTION)) {
-                $this->terminal->error("mh update takes only --for=<person id>, not '{$argument}'; nothing was done.");
+        if ($arguments !== []) {
+            $this->terminal->error("mh update takes nothing after it, not '".implode(' ', $arguments)."'; nothing was done.");
 
-                return ExitCode::Error->value;
-            }
-            $forPerson = substr($argument, strlen(self::FOR_OPTION));
+            return ExitCode::Error->value;
         }
 
         if ($this->workplace->productionHost) {
@@ -199,11 +196,6 @@ final readonly class UpdateCommand
         if (EnvironmentName::fromVariable($named) !== EnvironmentName::Production) {
             return $this->updateDevelopment();
         }
-        if ($forPerson === null) {
-            $this->terminal->error('In production mh update first takes a backup, made for a person: give --for=<person id>. Nothing was done.');
-
-            return ExitCode::Error->value;
-        }
         $lock = @fopen($this->workplace->root.'/'.self::LOCK_FILE, 'c');
         if ($lock === false) {
             $this->terminal->error('The update\'s lock, '.self::LOCK_FILE.', could not be opened; nothing was done.');
@@ -217,7 +209,7 @@ final readonly class UpdateCommand
             return ExitCode::Error->value;
         }
         try {
-            return $this->updateProduction($forPerson);
+            return $this->updateProduction($this->workplace->operatorAt());
         } finally {
             flock($lock, LOCK_UN);
             fclose($lock);
@@ -273,11 +265,11 @@ final readonly class UpdateCommand
      * routes and views, migrate, restart the server and the frontend and bring every service up on the new
      * code; or, where the server's PHP runs here, tell the workers to restart.
      *
-     * @param  string  $forPerson  The id of the person the update, and so its backup, is made for.
+     * @param  string  $ranBy  Who ran it: the account at the terminal and the host.
      */
-    private function updateProduction(string $forPerson): int
+    private function updateProduction(string $ranBy): int
     {
-        $refused = $this->refusalBeforeAnything($forPerson);
+        $refused = $this->refusalBeforeAnything();
         if ($refused !== null) {
             $this->terminal->error($refused);
 
@@ -310,7 +302,7 @@ final readonly class UpdateCommand
         $running = $unfinished === null && $this->workplace->productionHost && $this->connectorRunning();
         $connector = $unfinished !== null ? $unfinished['connector'] : ($running || $abandonedConnector);
         $workers = $this->workplace->productionHost ? $this->workerCount() : 0;
-        if ($unfinished === null && ! $this->recordUnfinished($left, $forPerson, $connector)) {
+        if ($unfinished === null && ! $this->recordUnfinished($left, $ranBy, $connector)) {
             $this->terminal->error('The update could not be recorded in '.self::HISTORY_FILE.', so nothing was stopped or changed.'.self::stillStopped($abandonedConnector));
 
             return ExitCode::Error->value;
@@ -332,7 +324,7 @@ final readonly class UpdateCommand
 
         if (! $pastBackup) {
             $this->terminal->line('Taking a backup before anything changes.');
-            if ($this->workplace->artisan(['mh:backup:run', self::FOR_OPTION.$forPerson]) !== 0) {
+            if ($this->workplace->artisan(['mh:backup:run']) !== 0) {
                 return $this->failedBeforePull('The backup failed, so nothing was changed.', $left, $connector);
             }
             if (! $this->recordBackedUp()) {
@@ -413,17 +405,13 @@ final readonly class UpdateCommand
     }
 
     /**
-     * Why a production update would fail at a step that can be checked before anything is stopped: the
-     * person's id, and a checkout that git can pull, on a branch with an upstream.
+     * Why a production update would fail at a step that can be checked before anything is stopped: a
+     * checkout that git can pull, on a branch with an upstream.
      *
-     * @param  string  $forPerson  What `--for` gave.
      * @return ?string What to do instead; null when the update may go on.
      */
-    private function refusalBeforeAnything(string $forPerson): ?string
+    private function refusalBeforeAnything(): ?string
     {
-        if (PublicId::fromText($forPerson) instanceof Refusal) {
-            return "--for={$forPerson} is not a person's id, which is 22 letters and digits (mh admin add prints it). Nothing was stopped or changed.";
-        }
         if ($this->processes->capture(['git', 'symbolic-ref', '-q', 'HEAD'], $this->workplace->root)->exitCode !== 0) {
             return 'The checkout is on no branch, as going back leaves it, so git pull cannot work. Nothing was stopped or changed. Put the branch the host follows on the version running, git checkout -B <the branch the host follows> <the version running> (production/README.md, Going back), then run mh update again.';
         }
@@ -612,7 +600,7 @@ final readonly class UpdateCommand
     /**
      * The record's last line, when it is an update that did not finish.
      *
-     * @return ?array{at: string, left: string, backedUp: bool, person: string, connector: bool}
+     * @return ?array{at: string, left: string, backedUp: bool, ranBy: string, connector: bool}
      */
     private function unfinished(): ?array
     {
@@ -621,7 +609,7 @@ final readonly class UpdateCommand
             return null;
         }
 
-        return ['at' => $found[1], 'left' => $found[2], 'backedUp' => $found[3] === self::BACKED_UP, 'person' => $found[4], 'connector' => $found[5] !== ''];
+        return ['at' => $found[1], 'left' => $found[2], 'backedUp' => str_starts_with($found[3], 'after'), 'ranBy' => $found[4], 'connector' => $found[5] !== ''];
     }
 
     /**
@@ -629,18 +617,18 @@ final readonly class UpdateCommand
      * stopped.
      *
      * @param  string  $left  The commit the update leaves.
-     * @param  string  $forPerson  The person its backup is made for.
+     * @param  string  $ranBy  Who ran it: the account at the terminal and the host.
      * @param  bool  $connector  Whether the update stops the tunnel's connector, to start it again.
      * @return bool Whether it was written.
      */
-    private function recordUnfinished(string $left, string $forPerson, bool $connector): bool
+    private function recordUnfinished(string $left, string $ranBy, bool $connector): bool
     {
         $line = sprintf(
-            "%s UTC left %s, %s for %s%s%s\n",
+            "%s UTC left %s, %s by %s%s%s\n",
             $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
             $left,
             self::BEFORE_BACKUP,
-            $forPerson,
+            $ranBy,
             $connector ? self::CONNECTOR_STOPPED : '',
             self::UNFINISHED,
         );
@@ -660,7 +648,7 @@ final readonly class UpdateCommand
         if ($last === null || preg_match(self::UNFINISHED_LINE, $lines[$last], $found) !== 1) {
             return false;
         }
-        $lines[$last] = "{$found[1]} UTC left {$found[2]}, ".self::BACKED_UP." for {$found[4]}{$found[5]}".self::UNFINISHED;
+        $lines[$last] = "{$found[1]} UTC left {$found[2]}, ".self::BACKED_UP." by {$found[4]}{$found[5]}".self::UNFINISHED;
 
         return @file_put_contents($this->recordFile(), implode("\n", $lines)."\n", LOCK_EX) !== false;
     }
@@ -681,7 +669,7 @@ final readonly class UpdateCommand
 
             return;
         }
-        $lines[$last] = "{$found[1]} UTC left {$found[2]} for {$reached}, ".self::BACKED_UP." for {$found[4]}";
+        $lines[$last] = "{$found[1]} UTC left {$found[2]} for {$reached}, ".self::BACKED_UP." by {$found[4]}";
         if (@file_put_contents($this->recordFile(), implode("\n", $lines)."\n", LOCK_EX) === false) {
             $this->terminal->error('The update could not be marked finished in '.self::HISTORY_FILE."; the version left is {$found[2]}.");
         }

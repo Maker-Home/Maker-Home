@@ -6,7 +6,7 @@
 # queue's, the cache's) are made by the migrations of the parts that own them, run by mh db install. A
 # service that started before either would fail and restart over and over; this waits instead, saying so
 # once, and the service starts by itself as soon as everything is there.
-# Depends on: the repository mounted at /srv/makerhome and the MH_DB_* variables.
+# Depends on: the repository mounted at /opt/makerhome and the MH_DB_* variables.
 # Production: not used; production/README.md starts these services after the install.
 
 # Wait for server/vendor/ and for each table named.
@@ -15,7 +15,7 @@ waitForServer() {
     local service="$1"
     shift
     local announced=no
-    until [ -f /srv/makerhome/server/vendor/autoload.php ] && tablesExist "$@"; do
+    until [ -f /opt/makerhome/server/vendor/autoload.php ] && tablesExist "$@"; do
         if [ "$announced" = no ]; then
             echo "The $service waits for server/vendor/ and the tables $* (mh db install makes them)."
             announced=yes

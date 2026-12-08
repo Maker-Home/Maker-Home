@@ -17,29 +17,30 @@ Before the first real install, also work through [firstInstallChecks.md](firstIn
 | [`replacingTheMasterKey.md`](replacingTheMasterKey.md) | Replacing `MH_ENCRYPTION_KEY` |
 | [`frontendKey.md`](frontendKey.md) | Giving the frontend a new key, and what an alert about its key means |
 | [`hostThatRanEarlierCode.md`](hostThatRanEarlierCode.md) | Manual steps for a host that ran code from before certain changes |
+| [`movingTheCheckout.md`](movingTheCheckout.md) | Moving an installed host's checkout to `/opt/makerhome` |
 | [`firstInstallChecks.md`](firstInstallChecks.md) | What to check on the first real host |
 
 ## The host
 
 | Where | What |
 |---|---|
-| `/srv/makerhome` | The checkout, owned by the service account `makerhome`, which runs every container and every `mh` command |
+| `/opt/makerhome` | The checkout, owned by the service account `makerhome`, which runs every container and every `mh` command. It holds the code, its packages and the record of updates, and no other datum, so it can be cloned again. Inside the containers it is at the same path |
 | `/etc/makerhome/makerhome.env` | The environment, one file, from which `production/compose.yml` hands each service only its own variables, named one by one (OPS-21). Folder `0750`, file `0640`, owned by root with the service account's group |
 | `/etc/makerhome/certificates` | `server.crt` and `server.key` for the server's host name, `frontend.crt` and `frontend.key` for the frontend's |
 | `/var/lib/makerhome/backups` | The mount point of the backup drive: another disk or a network drive, not the server's own disk (OPS-34) |
 | Docker's volumes | The database, the server's storage, the stored files (`files`), the frontend's storage, the connector's sockets and the search engine's copy (`searchData`), in the project `makerhome-production` |
-| `production/updateHistory` | One line for each `mh update`: when, the version it left, the version it reached, and who ran it |
+| `production/updateHistory` | One line for each `mh update`: when, the version it left, the version it reached, and who ran it, as the account at the terminal and the host (`admin as makerhome on app1`) |
 | `production/updateHistory.lock` | The lock an `mh update` holds while it runs |
 
-Every `docker compose` command is run in `/srv/makerhome` as the service account, and names both files and the environment file:
+Every `docker compose` command is run in `/opt/makerhome` as the service account, and names both files and the environment file:
 
 ```
 docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env <command>
 ```
 
-Without the files Compose merges the development file, with its development keys and ports. Without the environment file every command is refused, since `MH_SEARCH_KEY` is then unset. `mh` names all three itself on a host that has `/etc/makerhome/makerhome.env`, and runs there only as the service account. On a host that still keeps the environment in six files, `server.env` and the rest, and not in the one file, `mh` refuses and prints the command that joins them into it.
+Without the files Compose merges the development file, with its development keys and ports. Without the environment file every command is refused, since `MH_SEARCH_KEY` is then unset. `mh` names all three itself on a host that has `/etc/makerhome`, and runs there only as the service account. Run as another account, it runs itself again as the service account, `sudo -u makerhome -H` with the same arguments in the same folder, and where sudo refuses, sudo's refusal is shown as it is. On a host that still keeps the environment in six files, `server.env` and the rest, and not in the one file, `mh` refuses and prints the command that joins them into it.
 
-Each system admin has a login of their own on the host, with their own key, and a sudo rule to run commands as the service account and as root (OPS-31). They work as the service account with `sudo -iu makerhome`, and `mh` records each write as `<admin> as makerhome`.
+Each system admin has a login of their own on the host, with their own key, and a sudo rule to run commands as the service account and as root (OPS-31). They run `/opt/makerhome/mh` from their own login, which switches to the service account by itself, or work as the service account with `sudo -iu makerhome`. Either way `mh` records each write as `<admin> as makerhome`.
 
 ## What the host needs
 
@@ -57,8 +58,8 @@ Each system admin has a login of their own on the host, with their own key, and 
 ```
 sudo useradd --create-home --shell /bin/bash makerhome
 sudo usermod --append --groups docker,systemd-journal makerhome
-sudo install -d -o makerhome -g makerhome /srv/makerhome
-sudo -iu makerhome git clone <the repository's address> /srv/makerhome
+sudo install -d -o makerhome -g makerhome /opt/makerhome
+sudo -iu makerhome git clone <the repository's address> /opt/makerhome
 sudo -u makerhome -H sh -c 'cd && for f in .bash_profile .bash_login .profile; do [ -e "$f" ] && break; done; echo "export COMPOSE_FILE=compose.yml:production/compose.yml COMPOSE_ENV_FILES=/etc/makerhome/makerhome.env" >> "$f"'
 sudo -iu makerhome printenv COMPOSE_FILE COMPOSE_ENV_FILES
 ```
@@ -66,6 +67,14 @@ sudo -iu makerhome printenv COMPOSE_FILE COMPOSE_ENV_FILES
 The `systemd-journal` group lets the account read the services' logs in the host's journal. The fifth line puts `COMPOSE_FILE` and `COMPOSE_ENV_FILES` in the profile the account's login shell reads first, so a bare `docker compose` names both files and the environment file. The last line must print `compose.yml:production/compose.yml`, then `/etc/makerhome/makerhome.env`. A shell opened without `-i` does not read the profile, so the commands here still name all three.
 
 The service account gets no password and no key. The `docker` group is as good as root, so it is reached only through sudo.
+
+For each system admin's own login, give the narrowest rule `mh` needs: running `mh` as the service account, and nothing else, with the very PHP program `mh` runs itself again with:
+
+```
+sudo sh -c 'p=$(php -r "echo PHP_BINARY;"); echo "<admin> ALL=(makerhome) $p /opt/makerhome/mh, $p /opt/makerhome/mh *" > /etc/sudoers.d/makerhome-<admin> && chmod 0440 /etc/sudoers.d/makerhome-<admin> && visudo -c'
+```
+
+`visudo -c` must say every file parsed OK. The admin then runs `/opt/makerhome/mh` from their own login; sudo asks for their own password. The other commands of this file run as the service account or as root, by the admin's own rule for those (OPS-31).
 
 ### 2. The backup drive
 
@@ -84,7 +93,7 @@ The marker goes on the mounted drive. With the drive missing there is no marker,
 
 ```
 sudo install -d -m 0750 -o root -g makerhome /etc/makerhome /etc/makerhome/certificates
-sudo install -m 0640 -o root -g makerhome /srv/makerhome/production/environment/makerhome.env.template /etc/makerhome/makerhome.env
+sudo install -m 0640 -o root -g makerhome /opt/makerhome/production/environment/makerhome.env.template /etc/makerhome/makerhome.env
 ```
 
 Fill in each empty value with `sudoedit /etc/makerhome/makerhome.env`. The template says what each value is, under the services that read it. The secrets:
@@ -103,14 +112,14 @@ Copy the certificates and their keys into `/etc/makerhome/certificates` under th
 
 ### 4. The images, the packages and the server
 
-As the service account (`sudo -iu makerhome`, then `cd /srv/makerhome`):
+As the service account (`sudo -iu makerhome`, then `cd /opt/makerhome`):
 
 ```
 mkdir -p server/vendor referenceFrontend/vendor
 docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env build mh-server mh-composer
-docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /srv/makerhome/server mh-composer composer install --no-dev --no-interaction --no-scripts
-docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /srv/makerhome/server mh-composer composer run-script pre-autoload-dump
-docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /srv/makerhome/referenceFrontend mh-composer composer install --no-dev --no-interaction --no-scripts
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /opt/makerhome/server mh-composer composer install --no-dev --no-interaction --no-scripts
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /opt/makerhome/server mh-composer composer run-script pre-autoload-dump
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /opt/makerhome/referenceFrontend mh-composer composer install --no-dev --no-interaction --no-scripts
 docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env up -d mh-db mh-server mh-frontend
 docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" mh-server php server/artisan package:discover
 docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" mh-server php server/artisan route:cache
@@ -203,8 +212,8 @@ Only a command that names its profile starts it, so once stopped it stays stoppe
 ### 11. The first backup and restore test
 
 ```
-./mh backup run --for=<the admin's person id>
-./mh backup restore-test --for=<the admin's person id>
+./mh backup run
+./mh backup restore-test
 ./mh backup status
 ```
 
@@ -255,10 +264,10 @@ The Hardware page shows a red banner from step 3 on. Revoking or retiring the la
 ## Updating
 
 ```
-./mh update --for=<the person id of the admin doing it>
+./mh update
 ```
 
-It stops the connector, the door, the scheduler and the workers, takes a backup, pulls, builds, installs the packages, builds both apps' routes and views, migrates, runs `mh plugins waiting`, restarts the server and the frontend on the new code, and brings everything back up (OPS-5).
+It names no person, from the menu or the terminal: its line in `production/updateHistory` names who ran it, as the account at the terminal and the host. It stops the connector, the door, the scheduler and the workers, takes a backup, pulls, builds, installs the packages, builds both apps' routes and views, migrates, runs `mh plugins waiting`, restarts the server and the frontend on the new code, and brings everything back up (OPS-5).
 
 One update runs at a time. Start it when no import or backup is running: a job still running 90 seconds after the stop is ended.
 
@@ -269,11 +278,13 @@ If it fails after the pull, everything stays stopped and it says so. Mend the ca
 The scheduler backs up nightly to the drive and tests a restore (W-114). By hand:
 
 ```
-./mh backup run --for=<person id>
-./mh backup restore-test --for=<person id>
+./mh backup run
+./mh backup restore-test
 ./mh backup status
 ./mh backup decrypt <name> > file
 ```
+
+A backup and a restore test name no person, as the scheduler's do; their log line names the account at the terminal and the host. A restore names the person it is made for, with `--for=<person id>`.
 
 A backup is restored into a new database, never over the live one (OPS-35). Restoring is part of [going back](goingBack.md) and of [a lost server](lostServer.md).
 

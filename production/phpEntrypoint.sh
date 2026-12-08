@@ -8,7 +8,7 @@
 # the services read must belong to one account. The services therefore run as the checkout's owner, read
 # from the folder of the app they serve, and never as root or as the image's web account.
 # Depends on: LARAVEL_STORAGE_PATH (compose.yml, or the tool's own in production/compose.yml), and
-# server/ or referenceFrontend/ mounted under /srv/makerhome. setpriv is util-linux's, in the base image.
+# server/ or referenceFrontend/ mounted under /opt/makerhome. setpriv is util-linux's, in the base image.
 # Trips a newcomer: a checkout owned by root is refused, since everything would then run as root. PHP-FPM
 # started as an ordinary account says once that it ignores its pool's user setting; that is expected.
 # The container's standard output and error are pipes Docker made as root, and PHP-FPM writes its own log
@@ -25,14 +25,14 @@
 set -euo pipefail
 
 owner=""
-for folder in /srv/makerhome/server /srv/makerhome/referenceFrontend; do
+for folder in /opt/makerhome/server /opt/makerhome/referenceFrontend; do
     if [ -d "$folder" ]; then
         owner="$(stat -c %u:%g "$folder")"
         break
     fi
 done
 if [ -z "$owner" ]; then
-    echo "Neither server/ nor referenceFrontend/ is mounted under /srv/makerhome; production/compose.yml mounts them." >&2
+    echo "Neither server/ nor referenceFrontend/ is mounted under /opt/makerhome; production/compose.yml mounts them." >&2
     exit 1
 fi
 if [ "${owner%%:*}" = 0 ]; then

@@ -4,43 +4,40 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Backup;
 
+use App\Contracts\OperatorFacts;
+use App\Support\Audit\AuditPathViolation;
 use App\Support\Backups\BackupRunRecord;
 use App\Support\Backups\EncryptedBackupReader;
-use App\Support\PublicId;
-use App\Support\Refusal;
 use Illuminate\Console\Command;
+use Psr\Log\LoggerInterface;
 
 /**
- * What the `mh backup` commands share (docs/design.md OPS-14, OPS-31): a backup or a restore test made
- * from the command line names the person it is made for, with `--for=<person id>`, asked for on a
- * terminal and refused off one; and a run's row is printed the same way.
+ * What the `mh backup` commands share (docs/design.md OPS-14, OPS-31): a backup or a restore test names
+ * no person, as the scheduler's do, and its log line names the host and the operating-system account that
+ * ran it ({@see RestoringCommand} for the restores, which name one); and a run's row is printed the same
+ * way.
  */
 abstract class BackupCommand extends Command
 {
     /**
-     * The person the run is for, from `--for` or asked; null when none was given, which is printed.
+     * Log that a run was started from the command line, with the host and the account at the terminal
+     * (OPS-31); false, printed, where the command cannot say who ran it, and so does nothing.
+     *
+     * @param  OperatorFacts  $operator  Where the command was run from.
+     * @param  LoggerInterface  $log  The log.
+     * @param  string  $what  What was started, such as `Backup run`.
      */
-    protected function forPerson(): ?PublicId
+    protected function ranBy(OperatorFacts $operator, LoggerInterface $log, string $what): bool
     {
-        $given = $this->option('for');
-        $text = is_string($given) ? trim($given) : '';
-        if ($text === '' && $this->input->isInteractive()) {
-            $answer = $this->ask('Who is this run made for? Their person id');
-            $text = is_string($answer) ? trim($answer) : '';
-        }
-        if ($text === '') {
-            $this->error('A run from the command line names the person it is made for: give --for=<person id>. Nothing was done.');
+        try {
+            $log->info($what.' from the command line', ['host' => $operator->host(), 'account' => $operator->account()]);
+        } catch (AuditPathViolation $unstated) {
+            $this->error($unstated->getMessage());
 
-            return null;
-        }
-        $read = PublicId::fromText($text);
-        if ($read instanceof Refusal) {
-            $this->error('--for: '.$read->message.' Nothing was done.');
-
-            return null;
+            return false;
         }
 
-        return $read;
+        return true;
     }
 
     /**

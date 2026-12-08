@@ -106,8 +106,8 @@ services:
         volumes:
             - ./production/site.conf.template:/etc/nginx/templates/default.conf.template:ro
             - /etc/makerhome/certificates:/etc/nginx/certificates:ro
-            - ./server/public:/srv/makerhome/server/public:ro
-            - ./referenceFrontend/public:/srv/makerhome/referenceFrontend/public:ro
+            - ./server/public:/opt/makerhome/server/public:ro
+            - ./referenceFrontend/public:/opt/makerhome/referenceFrontend/public:ro
             # A request's body too large to hold is buffered here, in memory, never on a disk (SEC-17);
             # room for a body at the 26m limit for each PHP worker of both apps, the server's ten and the
             # frontend's five, and two more.
@@ -125,7 +125,7 @@ services:
     # Trips a newcomer: mh runs every artisan command here, with docker compose exec, as the account that
     # owns the checkout; the checkout is read only, so a command writes only into storage and the database.
     mh-server:
-        entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
+        entrypoint: ["/opt/makerhome/production/phpEntrypoint.sh"]
         command: ["php-fpm"]
         # The server's variables, handed alike to the scheduler and both workers by this anchor.
         environment: &serverEnvironment
@@ -149,9 +149,9 @@ services:
         networks:
             - server
             - search
-        working_dir: /srv/makerhome
+        working_dir: /opt/makerhome
         volumes:
-            - .:/srv/makerhome:ro
+            - .:/opt/makerhome:ro
             - serverStorage:/var/lib/makerhome/storage
             - *backups
             - files:/var/lib/makerhome/files
@@ -174,7 +174,7 @@ services:
     # MH_CLIENT_SECRET in the host's environment file, which mh client add prints once; until they are
     # there its pages refuse to work. It is given nothing of the server's.
     mh-frontend:
-        entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
+        entrypoint: ["/opt/makerhome/production/phpEntrypoint.sh"]
         command: ["php-fpm"]
         environment:
             MH_ENVIRONMENT:
@@ -192,10 +192,10 @@ services:
             MH_FRONTEND_ADDRESSES:
         networks:
             - frontend
-        working_dir: /srv/makerhome/referenceFrontend
+        working_dir: /opt/makerhome/referenceFrontend
         volumes:
-            - ./referenceFrontend:/srv/makerhome/referenceFrontend:ro
-            - ./production/phpEntrypoint.sh:/srv/makerhome/production/phpEntrypoint.sh:ro
+            - ./referenceFrontend:/opt/makerhome/referenceFrontend:ro
+            - ./production/phpEntrypoint.sh:/opt/makerhome/production/phpEntrypoint.sh:ro
             # A request's body and the files it sends or fetches are written here, in memory, never on a
             # disk (dev/phpFpmRequestTemp.conf, SEC-17); two bodies at the web server's 26m limit for
             # each of its five workers, with room for one worker more.
@@ -219,16 +219,16 @@ services:
     # error (production/phpEntrypoint.sh), since then no run could start and it would stay up doing
     # nothing. A stop (mh update, a reboot) gives a minute's run 75 seconds to end before it is killed.
     mh-scheduler:
-        entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
-        command: ["php", "/srv/makerhome/server/artisan", "schedule:work", "--run-output-file=/proc/1/fd/2"]
+        entrypoint: ["/opt/makerhome/production/phpEntrypoint.sh"]
+        command: ["php", "/opt/makerhome/server/artisan", "schedule:work", "--run-output-file=/proc/1/fd/2"]
         stop_grace_period: 75s
         environment: *serverEnvironment
         networks:
             - server
             - search
-        working_dir: /srv/makerhome
+        working_dir: /opt/makerhome
         volumes:
-            - .:/srv/makerhome:ro
+            - .:/opt/makerhome:ro
             - serverStorage:/var/lib/makerhome/storage
             - *backups
             - files:/var/lib/makerhome/files
@@ -247,16 +247,16 @@ services:
     # than a call to a payment company or an ordinary job may run (the worker's limit, 60 seconds) and
     # than an incoming webhook's walk (85). A job killed then waits for the queue's retry.
     mh-worker:
-        entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
-        command: ["php", "/srv/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=100", "--sleep=3", "--queue=pluginCalls,default,webhookDeliveries"]
+        entrypoint: ["/opt/makerhome/production/phpEntrypoint.sh"]
+        command: ["php", "/opt/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=100", "--sleep=3", "--queue=pluginCalls,default,webhookDeliveries"]
         stop_grace_period: 90s
         environment: *serverEnvironment
         networks:
             - server
             - search
-        working_dir: /srv/makerhome
+        working_dir: /opt/makerhome
         volumes:
-            - .:/srv/makerhome:ro
+            - .:/opt/makerhome:ro
             - serverStorage:/var/lib/makerhome/storage
             - *backups
             - files:/var/lib/makerhome/files
@@ -273,14 +273,14 @@ services:
     # again only after the connection's hand-on time, an hour and a minute (an import run, tried once, is
     # then failed), so nothing a person waits on goes here.
     mh-long-worker:
-        entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
-        command: ["php", "-d", "memory_limit=1G", "/srv/makerhome/server/artisan", "queue:work", "long", "--max-jobs=500", "--max-time=3600", "--memory=900", "--sleep=3", "--queue=long"]
+        entrypoint: ["/opt/makerhome/production/phpEntrypoint.sh"]
+        command: ["php", "-d", "memory_limit=1G", "/opt/makerhome/server/artisan", "queue:work", "long", "--max-jobs=500", "--max-time=3600", "--memory=900", "--sleep=3", "--queue=long"]
         environment: *serverEnvironment
         networks:
             - server
-        working_dir: /srv/makerhome
+        working_dir: /opt/makerhome
         volumes:
-            - .:/srv/makerhome:ro
+            - .:/opt/makerhome:ro
             - serverStorage:/var/lib/makerhome/storage
         logging: *journal
 
@@ -346,23 +346,23 @@ services:
             target: composer
         image: makerhome/php:composer
         pull_policy: build
-        entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
+        entrypoint: ["/opt/makerhome/production/phpEntrypoint.sh"]
         environment:
             LARAVEL_STORAGE_PATH: /tmp/makerhome/storage
             COMPOSER_HOME: /tmp/composer
         networks:
             - tools
-        working_dir: /srv/makerhome
+        working_dir: /opt/makerhome
         volumes:
-            - .:/srv/makerhome:ro
+            - .:/opt/makerhome:ro
             - type: bind
               source: ./server/vendor
-              target: /srv/makerhome/server/vendor
+              target: /opt/makerhome/server/vendor
               bind:
                   create_host_path: false
             - type: bind
               source: ./referenceFrontend/vendor
-              target: /srv/makerhome/referenceFrontend/vendor
+              target: /opt/makerhome/referenceFrontend/vendor
               bind:
                   create_host_path: false
         logging: *journal

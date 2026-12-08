@@ -13,9 +13,11 @@ namespace App\Console\Front;
  * no arguments on a terminal it shows a menu built from artisan's own list ({@see CommandCatalogue});
  * off a terminal, or with `help`, it prints the help. A group named without its command asks for one on
  * a terminal and lists the group's commands otherwise. A person who chooses "back" returns to the menu.
- * On a production host it does nothing as any account but the checkout's owner ({@see Workplace}). A
- * command that checks the dependencies is first handed the browser tests' npm audit where artisan runs
- * where npm is not, and `mh lint` the kept reports the front found fresh ({@see BrowserTestsAudit}).
+ * On a production host it runs only as the checkout's owner: run as another account it runs itself again
+ * as that one, through sudo, and where it cannot tell which account runs it, it does nothing
+ * ({@see Workplace}). A command that checks the dependencies is first handed the browser tests' npm
+ * audit where artisan runs where npm is not, and `mh lint` the kept reports the front found fresh
+ * ({@see BrowserTestsAudit}).
  */
 final readonly class Front
 {
@@ -53,6 +55,10 @@ final readonly class Front
             $this->terminal->error('mh: '.$refused);
 
             return ExitCode::Error->value;
+        }
+        $owner = $this->workplace->accountToSwitchTo();
+        if ($owner !== null) {
+            return $this->workplace->runAs($owner, $arguments);
         }
         try {
             if ($arguments === [] && $this->host->isInteractive()) {

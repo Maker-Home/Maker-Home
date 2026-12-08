@@ -5,7 +5,7 @@
 # installs both, the server's and the frontend's (once it has a composer.json), from their lock files
 # with the development stage's Composer, as the account that owns the checkout, so the files are the
 # developer's and not root's. Then it becomes PHP-FPM.
-# Depends on: the whole repository mounted at /srv/makerhome, and the storage volume (dev/phpEntrypoint.sh
+# Depends on: the whole repository mounted at /opt/makerhome, and the storage volume (dev/phpEntrypoint.sh
 # prepares it first, because Composer's last step runs artisan, which writes there).
 # Trips a newcomer: the frontend's container mounts only referenceFrontend/ and installs nothing; it
 # serves once this has finished. A vendor/ folder that is already there is never touched: after a change
@@ -18,7 +18,7 @@
 # tool (mh update); the operator places the marker once, on the backup drive itself.
 set -euo pipefail
 
-root=/srv/makerhome
+root=/opt/makerhome
 "$root/dev/phpEntrypoint.sh"
 
 backups=/var/lib/makerhome/backups

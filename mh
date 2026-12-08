@@ -25,8 +25,13 @@ use App\Console\Front\UpdateCommand;
 use App\Console\Front\Workplace;
 use App\Support\CarbonClock;
 
-// A production host is known by its one environment file (App\Console\Front\Workplace, which cannot be
-// loaded yet). A host that still keeps the six files of before, and not the one, is refused until it has it.
+// A production host is known by the folder of its environment file, /etc/makerhome (App\Console\Front\Workplace,
+// which cannot be loaded yet). Every account sees the folder, and the file in it only the service account's
+// group, so a system admin's own account knows the host too, and mh switches to the service account
+// (App\Console\Front\Front). The PHP image's own marker in that folder (dev/Dockerfile) is no production host.
+$productionHost = is_dir('/etc/makerhome') && ! is_file('/etc/makerhome/serverContainer');
+
+// A host that still keeps the six files of before, and not the one, is refused until it has it.
 if (! is_file('/etc/makerhome/makerhome.env') && is_file('/etc/makerhome/server.env')) {
     fwrite(STDERR, "mh: this host keeps its environment in six files and not in /etc/makerhome/makerhome.env; make the one file (step 3 of production/README.md) by joining the six in the template's order: sudo sh -c 'cd /etc/makerhome && cat server.env search.env frontend.env web.env database.env tunnel.env > makerhome.env && chown root:makerhome makerhome.env && chmod 0640 makerhome.env'\n");
     exit(1);
@@ -35,10 +40,10 @@ if (! is_file('/etc/makerhome/makerhome.env') && is_file('/etc/makerhome/server.
 $autoloader = __DIR__.'/server/vendor/autoload.php';
 if (! is_file($autoloader)) {
     // There the development file must never be merged, so the development command is not named.
-    fwrite(STDERR, is_file('/etc/makerhome/makerhome.env')
+    fwrite(STDERR, $productionHost
         ? "mh: server/vendor/ is missing. On this production host it is installed by the Composer tool, as step 4 of production/README.md says:\n"
             ."mkdir -p server/vendor referenceFrontend/vendor\n"
-            ."docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /srv/makerhome/server mh-composer composer install --no-dev --no-interaction --no-scripts\n"
+            ."docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /opt/makerhome/server mh-composer composer install --no-dev --no-interaction --no-scripts\n"
         : "mh: server/vendor/ is missing. Start the containers (docker compose up -d), which install it.\n");
     exit(1);
 }
@@ -48,8 +53,8 @@ $environment = getenv();
 $host = new SystemHostFacts($environment);
 $processes = new SystemProcessRunner($environment);
 $terminal = new Terminal(STDOUT, STDERR);
-// A host that has production's environment file runs production's containers (production/README.md).
-$workplace = new Workplace($host, $processes, __DIR__, is_file(Workplace::PRODUCTION_ENVIRONMENT_FILE));
+// A production host runs production's containers (production/README.md).
+$workplace = new Workplace($host, $processes, __DIR__, $productionHost);
 $catalogue = new CommandCatalogue($workplace);
 $browserStage = 'App\\Console\\Front\\E2e\\BrowserStage';
 $browserTests = class_exists($browserStage) ? new $browserStage($workplace, $processes, $terminal) : null;

@@ -23,15 +23,17 @@ namespace App\Console\Front;
  * (`MH_ENVIRONMENT` is local or testing, which the frontend's test bootstrap asks for too), and
  * otherwise in mh-frontend, which mounts the frontend's folder alone at the same place.
  *
- * On a production host, the one that has the production environment file (production/README.md),
- * every `docker compose` the front runs names the shared file and the production file itself
- * ({@see PRODUCTION_COMPOSE_FILES}), so the development file, which Docker Compose would otherwise merge
+ * On a production host, the one that has the folder of the production environment file
+ * (`/etc/makerhome`, production/README.md), which every account sees while only the service account's
+ * group reads into it, every `docker compose` the front runs names the shared file and the production
+ * file itself ({@see PRODUCTION_COMPOSE_FILES}), so the development file, which Docker Compose would otherwise merge
  * by itself, never reaches production, and names the environment file, from which the production file
  * hands each service its own variables. There Composer is not in the services' image, so it runs in the
  * one-shot tool service mh-composer. And there mh runs only as the account that owns the checkout, the
- * service account every container runs as ({@see accountRefusal()}): a command handed to a container as
- * root, or as nobody the front could name, would write files the services cannot read, the token
- * signing pair among them.
+ * service account every container runs as: run as another account, it runs itself again as that one
+ * through sudo ({@see accountToSwitchTo()}, {@see runAs()}), and where it cannot tell which account runs
+ * it, it does nothing ({@see accountRefusal()}). A command handed to a container as root, or as nobody
+ * the front could name, would write files the services cannot read, the token signing pair among them.
  */
 final readonly class Workplace
 {
@@ -39,7 +41,7 @@ final readonly class Workplace
     public const string SERVICE = 'mh-server';
 
     /** Where the repository is mounted inside the containers. */
-    public const string CONTAINER_ROOT = '/srv/makerhome';
+    public const string CONTAINER_ROOT = '/opt/makerhome';
 
     /** The frontend's folder, from the checkout's root. */
     public const string FRONTEND_FOLDER = 'referenceFrontend';
@@ -50,7 +52,7 @@ final readonly class Workplace
     /** The compose files a production host names, from the checkout's root, in the order they merge. */
     public const array PRODUCTION_COMPOSE_FILES = ['compose.yml', 'production/compose.yml'];
 
-    /** The file whose presence makes a host a production one: the host's one environment file. */
+    /** The host's one environment file, whose folder makes a host a production one. */
     public const string PRODUCTION_ENVIRONMENT_FILE = '/etc/makerhome/makerhome.env';
 
     /**
@@ -121,8 +123,8 @@ final readonly class Workplace
     }
 
     /**
-     * Why mh may not run here as the account running it: on a production host it runs only as the
-     * account that owns the checkout, and only when it can tell which account that is.
+     * Why mh may not run here at all: on a production host it runs only as the account that owns the
+     * checkout, and only when it can tell which account runs it.
      *
      * @return ?string What to do instead; null when it may run, and always elsewhere.
      */
@@ -131,16 +133,57 @@ final readonly class Workplace
         if (! $this->productionHost) {
             return null;
         }
-        $owner = @fileowner($this->root);
-        $account = $this->host->userAndGroup();
-        if ($account === null || $owner === false) {
+        if ($this->host->userAndGroup() === null || @fileowner($this->root) === false) {
             return 'on a production host mh runs only as the account that owns the checkout, and it cannot tell which account runs it here: PHP\'s posix extension is needed (production/README.md). Nothing was done.';
-        }
-        if ((int) explode(':', $account)[0] !== $owner) {
-            return 'on a production host mh runs only as the account that owns the checkout, and this is another one: open a shell as that account (sudo -iu makerhome, production/README.md) and run it there. Nothing was done.';
         }
 
         return null;
+    }
+
+    /**
+     * The account mh must run as here and does not: on a production host, the account that owns the
+     * checkout, when another one runs it.
+     *
+     * @return ?string The account's login name, or `#<id>` where it has none, as sudo takes it; null
+     *                 when mh runs as it should, where it cannot tell ({@see accountRefusal()}), and always
+     *                 elsewhere.
+     */
+    public function accountToSwitchTo(): ?string
+    {
+        if (! $this->productionHost) {
+            return null;
+        }
+        $owner = @fileowner($this->root);
+        $account = $this->host->userAndGroup();
+        if ($account === null || $owner === false || (int) explode(':', $account)[0] === $owner) {
+            return null;
+        }
+        $entry = function_exists('posix_getpwuid') ? posix_getpwuid($owner) : false;
+        $name = is_array($entry) ? $entry['name'] : null;
+
+        return is_string($name) && $name !== '' ? $name : '#'.$owner;
+    }
+
+    /**
+     * Run mh again, with the same arguments, in the same working folder where it is in the checkout and
+     * otherwise in the checkout's root (an admin's own folder may be closed to the account), as another
+     * account, through `sudo -u <account> -H`, on the person's terminal. sudo itself asks for a password
+     * where its rule says to, and its refusal is shown as it gives it. The environment file is the host's one, which the
+     * run as that account finds by itself.
+     *
+     * @param  string  $account  The account, as sudo's `-u` takes it.
+     * @param  list<string>  $arguments  Everything after `mh`.
+     * @return int The exit code of mh as that account, or sudo's when it refused.
+     */
+    public function runAs(string $account, array $arguments): int
+    {
+        $folder = getcwd();
+        $inCheckout = is_string($folder) && ($folder === $this->root || str_starts_with($folder, $this->root.'/'));
+
+        return $this->processes->run(
+            ['sudo', '-u', $account, '-H', '--', $this->host->phpBinary(), $this->root.'/mh', ...$arguments],
+            $inCheckout ? $folder : $this->root,
+        );
     }
 
     /**
@@ -304,6 +347,16 @@ final readonly class Workplace
             ['MH_OPERATOR_HOST' => $this->host->hostName(), 'MH_OPERATOR_ACCOUNT' => $this->host->accountName()],
             static fn (?string $fact): bool => $fact !== null,
         );
+    }
+
+    /**
+     * Who runs the front, as a record kept on the host names them: the operating-system account at the
+     * terminal, with the system admin's own where sudo switched to the service account (`admin as
+     * makerhome`), on the host's name (OPS-31).
+     */
+    public function operatorAt(): string
+    {
+        return ($this->host->accountName() ?? 'unknown').' on '.($this->host->hostName() ?? 'unknown');
     }
 
     /**

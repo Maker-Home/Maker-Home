@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Backup;
 
+use App\Contracts\OperatorFacts;
 use App\Contracts\RandomSource;
 use App\Enums\Backups\BackupOutcome;
 use App\Services\Backups\RestoreTester;
 use App\Support\Backups\RestoreKeys;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
+use Psr\Log\LoggerInterface;
 
 /**
  * `mh backup restore-test`: take a backup back from the destination, decrypt it, restore it into a
  * scratch database, check it there and drop it (docs/design.md OPS-35, OPS-30). The newest good backup
- * of the database, or the one named. The weekly test is the same, made by the scheduler.
+ * of the database, or the one named. The weekly test is the same, made by the scheduler, and like it names
+ * no person (OPS-31).
  *
  * The keys are the server's own unless the sealed copies are given, to prove them (OPS-30): typed at the
  * terminal with `--ask-keys`, or read from a file with `--keys-from`, which holds lines of the
@@ -22,14 +25,13 @@ use Illuminate\Console\Attributes\Signature;
  * `MH_ENCRYPTION_KEY_PREVIOUS=`; blank lines and lines starting with `#` are skipped). A key left out is
  * the environment's. The detail says which keys were proven.
  *
- *     mh backup restore-test --for=<person id>
- *     mh backup restore-test <backup name> --for=<person id>
- *     mh backup restore-test --for=<person id> --ask-keys
- *     mh backup restore-test --for=<person id> --keys-from=<file of keys>
+ *     mh backup restore-test
+ *     mh backup restore-test <backup name>
+ *     mh backup restore-test --ask-keys
+ *     mh backup restore-test --keys-from=<file of keys>
  */
 #[Signature('mh:backup:restore-test
     {name? : The backup to restore, by its name; the newest successful one when left out}
-    {--for= : The id of the person the test is made for}
     {--ask-keys : Ask for the backup key and the master key to prove, in place of the environment\'s}
     {--keys-from= : A file holding the backup key and the master key to prove, in the environment\'s form}')]
 #[Description('Restore a backup into a scratch database and check it')]
@@ -43,11 +45,12 @@ final class RestoreTestCommand extends BackupCommand
      *
      * @param  RestoreTester  $tester  Tests it.
      * @param  RandomSource  $random  The given master keys' keyring's random source.
+     * @param  OperatorFacts  $operator  Where the command was run from.
+     * @param  LoggerInterface  $log  The log.
      */
-    public function handle(RestoreTester $tester, RandomSource $random): int
+    public function handle(RestoreTester $tester, RandomSource $random, OperatorFacts $operator, LoggerInterface $log): int
     {
-        $forPerson = $this->forPerson();
-        if ($forPerson === null) {
+        if (! $this->ranBy($operator, $log, 'Restore test')) {
             return self::FAILURE;
         }
         $given = $this->givenKeys($random);
@@ -55,7 +58,7 @@ final class RestoreTestCommand extends BackupCommand
             return self::FAILURE;
         }
         $name = $this->argument('name');
-        $run = $tester->test(is_string($name) && $name !== '' ? $name : null, $forPerson, $given);
+        $run = $tester->test(is_string($name) && $name !== '' ? $name : null, given: $given);
         if ($run->outcome === BackupOutcome::Failed) {
             $this->error('The restore test failed: '.$run->detail);
 

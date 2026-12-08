@@ -142,24 +142,66 @@ final class FrontTest extends TestCase
         $this->assertSame('mh config', $prompter->asked()[0]['label']);
     }
 
-    public function test_on_a_production_host_as_another_account_than_the_checkouts_owner_nothing_runs(): void
+    public function test_the_menus_update_in_production_runs_with_no_person_given_and_records_the_host_user(): void
     {
-        $checkout = sys_get_temp_dir();
-        $workplace = new Workplace(new FixedHostFacts([], '0:0'), $this->processes, $checkout, true);
-        $front = new Front(
+        $this->processes = new RecordingProcessRunner([], [
+            new ProcessOutput(0, CommandCatalogueTest::listing()),
+            new ProcessOutput(0, 'production'),
+            new ProcessOutput(0, "refs/heads/main\n"),
+            new ProcessOutput(0, "origin/main\n"),
+            new ProcessOutput(0, str_repeat('a', 40)."\n"),
+            new ProcessOutput(0, str_repeat('b', 40)."\n"),
+        ]);
+        $checkout = sys_get_temp_dir().'/frontCheckout'.bin2hex(random_bytes(4));
+        mkdir($checkout.'/production', 0700, true);
+        $prompter = new ScriptedPrompter(['update']);
+
+        $exit = $this->front(new FixedHostFacts(['pdo_pgsql'], '1000:1000', true, [], 'app1', 'admin as makerhome'), $prompter, $checkout)->run([]);
+
+        $this->assertSame(0, $exit, $this->terminal->errors());
+        $this->assertCount(1, $prompter->asked(), 'Nobody is asked for a person.');
+        $this->assertContains('php -d memory_limit=1G artisan mh:backup:run', $this->processes->commandLines());
+        $this->assertStringEndsWith(', after a backup made, by admin as makerhome on app1'."\n", (string) file_get_contents($checkout.'/'.UpdateCommand::HISTORY_FILE));
+    }
+
+    public function test_on_a_production_host_as_another_account_than_the_checkouts_owner_mh_runs_itself_again_as_the_owner_through_sudo(): void
+    {
+        $checkout = sys_get_temp_dir().'/frontCheckout'.bin2hex(random_bytes(4));
+        mkdir($checkout);
+        $owner = (int) fileowner($checkout);
+        $this->processes = new RecordingProcessRunner([5]);
+
+        $this->assertSame(5, $this->productionFront(new FixedHostFacts([], ($owner + 1).':0'), $checkout)->run(['db', 'status']), 'The exit code is the one of mh as the owner, or sudo\'s refusal.');
+        $owned = posix_getpwuid($owner);
+        $this->assertSame(['sudo -u '.(is_array($owned) ? $owned['name'] : '#'.$owner).' -H -- php '.$checkout.'/mh db status'], $this->processes->commandLines());
+        $this->assertSame($checkout, $this->processes->runs()[0]['workingDirectory'], 'A folder outside the checkout is left for its root.');
+
+        $this->processes = new RecordingProcessRunner;
+        $this->assertSame(1, $this->productionFront(new FixedHostFacts([], null), $checkout)->run(['db', 'status']));
+        $this->assertSame([], $this->processes->commandLines(), 'Where it cannot tell who runs it, nothing runs.');
+        $this->assertStringContainsString('posix extension', $this->terminal->errors());
+    }
+
+    /**
+     * The front on a production host whose checkout is the one given.
+     *
+     * @param  FixedHostFacts  $host  The pretend host.
+     * @param  string  $checkout  The checkout's root.
+     */
+    private function productionFront(FixedHostFacts $host, string $checkout): Front
+    {
+        $workplace = new Workplace($host, $this->processes, $checkout, true);
+
+        return new Front(
             new CommandCatalogue($workplace),
             $workplace,
             new Menu(new ScriptedPrompter([])),
             new UpdateCommand($workplace, $this->processes, $this->terminal->terminal, new MockClock('2030-06-01 12:00:00', 'UTC')),
-            new TestCommand($workplace, new FixedHostFacts, $this->terminal->terminal, null),
-            new FixedHostFacts,
+            new TestCommand($workplace, $host, $this->terminal->terminal, null),
+            $host,
             $this->terminal->terminal,
-            new BrowserTestsAudit($workplace, $this->processes, new FixedHostFacts, new KeptAudits($checkout, new MockClock)),
+            new BrowserTestsAudit($workplace, $this->processes, $host, new KeptAudits($checkout, new MockClock)),
         );
-
-        $this->assertSame(1, $front->run(['db', 'status']));
-        $this->assertSame([], $this->processes->commandLines());
-        $this->assertStringContainsString('only as the account that owns the checkout', $this->terminal->errors());
     }
 
     /**

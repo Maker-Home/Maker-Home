@@ -7,6 +7,7 @@ namespace Tests\Feature\Backups;
 use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\BackupObject;
 use App\Contracts\Capabilities\StoredBackup;
+use App\Contracts\OperatorFacts;
 use App\Contracts\RandomSource;
 use App\Enums\Backups\BackupOutcome;
 use App\Enums\Integrations\BackupType;
@@ -27,6 +28,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FixedOperatorFacts;
 
 /**
  * What the restore test checks in the restored database and at the destination (docs/design.md OPS-30,
@@ -129,7 +131,7 @@ final class RestoreChecksTest extends BackupsTestCase
     public function test_the_command_takes_the_keys_from_a_file_or_asks_for_them(): void
     {
         $this->app->make(BackupMaker::class)->run();
-        $forPerson = $this->ids->next()->value;
+        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $master = config('app.keyring.master_key');
         $this->assertIsString($master);
         $file = sys_get_temp_dir().'/keys-'.bin2hex(random_bytes(6));
@@ -137,9 +139,9 @@ final class RestoreChecksTest extends BackupsTestCase
         $wrongFile = sys_get_temp_dir().'/keys-'.bin2hex(random_bytes(6));
         file_put_contents($wrongFile, "MH_DB_PASSWORD=whatever\n");
 
-        [$fromFileCode, $fromFile] = $this->runCommand('mh:backup:restore-test', ['--for' => $forPerson, '--keys-from' => $file]);
-        [$askedCode, $asked] = $this->runCommand('mh:backup:restore-test', ['--for' => $forPerson, '--ask-keys' => true], "{$this->keyText}\n\n");
-        [$wrongCode, $wrong] = $this->runCommand('mh:backup:restore-test', ['--for' => $forPerson, '--keys-from' => $wrongFile]);
+        [$fromFileCode, $fromFile] = $this->runCommand('mh:backup:restore-test', ['--keys-from' => $file]);
+        [$askedCode, $asked] = $this->runCommand('mh:backup:restore-test', ['--ask-keys' => true], "{$this->keyText}\n\n");
+        [$wrongCode, $wrong] = $this->runCommand('mh:backup:restore-test', ['--keys-from' => $wrongFile]);
 
         $this->assertSame(0, $fromFileCode, $fromFile);
         $this->assertStringContainsString('entered manually.', $fromFile);

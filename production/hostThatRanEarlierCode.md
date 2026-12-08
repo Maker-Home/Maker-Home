@@ -22,3 +22,10 @@ Some changes came with no conversion of rows in the earlier form. A host install
 - Before the update, join the six files of `/etc/makerhome` into the one file, in the template's order: `sudo sh -c 'cd /etc/makerhome && cat server.env search.env frontend.env web.env database.env tunnel.env > makerhome.env && chown root:makerhome makerhome.env && chmod 0640 makerhome.env'`. A name in two of them, such as `MH_ENVIRONMENT`, takes its last value. `TYPESENSE_API_KEY` is read no more: the engine is given `MH_SEARCH_KEY`, the same value.
 - Add `COMPOSE_ENV_FILES=/etc/makerhome/makerhome.env` to the service account's profile, beside `COMPOSE_FILE` (install step 1), and check it with `sudo -iu makerhome printenv COMPOSE_ENV_FILES`. The `mh update` that brings the change runs as the earlier code, which names no environment file, and its compose commands are refused without it.
 - Keep the six files until the update has ended: the earlier code knows a production host by `server.env`. Then remove them.
+
+## The checkout's path inside the containers, and an update with no person (OPS-19, OPS-5)
+
+- The change moves the checkout inside the containers from `/srv/makerhome` to `/opt/makerhome`. The `mh update` that brings it runs as the earlier code, which hands its steps to the old path: it stops after the pull, at installing the packages, and leaves everything stopped, as it says.
+- Run `./mh update` again, with no `--for`. The new code reads the earlier code's unfinished line and resumes that update: it takes no second backup, keeps the version left, installs the packages at the new path, migrates, and starts the connector again at its end where the line says it was stopped. The finished line keeps the person's id where the account would now stand.
+- Going back to a version from before this change, then updating from it, runs that earlier code: its `mh update` needs `--for=<person id>` again, and runs only as the service account (`sudo -iu makerhome`).
+- Moving the checkout on the host itself is its own procedure, [movingTheCheckout.md](movingTheCheckout.md), done before or after this update, never during it.

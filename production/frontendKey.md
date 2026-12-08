@@ -6,7 +6,7 @@ The upgrade that holds permissions one by one empties every key's permissions, t
 
 ## Giving the frontend a new key
 
-A system admin of the records runs, on a terminal, as the service account in `/srv/makerhome`:
+A system admin of the records runs, on a terminal, as the service account in `/opt/makerhome`:
 
 ```
 ./mh client add-key --client=<the frontend's client id> --for=<their person id> --own-sign-in-pages

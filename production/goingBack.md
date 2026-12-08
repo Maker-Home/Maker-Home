@@ -1,6 +1,6 @@
 # Going back to the version left
 
-The previous version is the code an update left, with the backup it took first (OPS-5). Whatever was written after that backup is not in it. Every command runs as the service account in `/srv/makerhome` ([README.md](README.md)).
+The previous version is the code an update left, with the backup it took first (OPS-5). Whatever was written after that backup is not in it. Every command runs as the service account in `/opt/makerhome` ([README.md](README.md)).
 
 1. Read the last line of `production/updateHistory`: the time, and the version left. The backup is the newest `database-<time>-<batch>.mhbk` in `/var/lib/makerhome/backups` made before that time; `./mh backup status` shows the newest of all.
 2. Stop what writes, and the door: `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env stop mh-web mh-scheduler mh-worker mh-long-worker`.
@@ -16,9 +16,9 @@ The previous version is the code an update left, with the backup it took first (
 
    ```
    git checkout <the version left>
-   docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /srv/makerhome/server mh-composer composer install --no-dev --no-interaction --no-scripts
-   docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /srv/makerhome/server mh-composer composer run-script pre-autoload-dump
-   docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /srv/makerhome/referenceFrontend mh-composer composer install --no-dev --no-interaction --no-scripts
+   docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /opt/makerhome/server mh-composer composer install --no-dev --no-interaction --no-scripts
+   docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /opt/makerhome/server mh-composer composer run-script pre-autoload-dump
+   docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /opt/makerhome/referenceFrontend mh-composer composer install --no-dev --no-interaction --no-scripts
    docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env up -d --build mh-server mh-frontend
    docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" mh-server php server/artisan package:discover
    docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" mh-frontend php artisan package:discover
@@ -40,7 +40,7 @@ To come forward again later, put the branch the host follows back on the version
 
 ```
 git checkout -B <the branch the host follows> <the version left>
-./mh update --for=<the person id of the admin doing it>
+./mh update
 ```
 
 ## Jobs waiting on a migration

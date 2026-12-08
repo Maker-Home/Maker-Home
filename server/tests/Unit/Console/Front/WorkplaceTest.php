@@ -30,7 +30,7 @@ final class WorkplaceTest extends TestCase
 
         $this->assertSame(2, $workplace->run(['php', 'vendor/bin/phpunit'], 'server', ['XDEBUG_MODE' => 'coverage']));
         $this->assertSame(
-            ['docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e XDEBUG_MODE=coverage -w /srv/makerhome/server mh-server php vendor/bin/phpunit'],
+            ['docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e XDEBUG_MODE=coverage -w /opt/makerhome/server mh-server php vendor/bin/phpunit'],
             $processes->commandLines(),
         );
         $this->assertSame('/checkout', $processes->runs()[0]['workingDirectory']);
@@ -41,7 +41,7 @@ final class WorkplaceTest extends TestCase
         $processes = new RecordingProcessRunner;
         (new Workplace(new FixedHostFacts([], null, true), $processes, '/checkout'))->artisan(['mh:lint']);
 
-        $this->assertSame(['docker compose exec -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php -d memory_limit=1G artisan mh:lint'], $processes->commandLines());
+        $this->assertSame(['docker compose exec -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /opt/makerhome/server mh-server php -d memory_limit=1G artisan mh:lint'], $processes->commandLines());
     }
 
     public function test_an_artisan_command_in_the_container_is_told_the_host_and_the_account_at_the_terminal(): void
@@ -51,7 +51,7 @@ final class WorkplaceTest extends TestCase
         (new Workplace($host, $processes, '/checkout'))->artisan(['mh:oneoff:sample']);
 
         $this->assertSame(
-            ['docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e MH_OPERATOR_HOST=server-host -e MH_OPERATOR_ACCOUNT=operator -w /srv/makerhome/server mh-server php -d memory_limit=1G artisan mh:oneoff:sample'],
+            ['docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e MH_OPERATOR_HOST=server-host -e MH_OPERATOR_ACCOUNT=operator -w /opt/makerhome/server mh-server php -d memory_limit=1G artisan mh:oneoff:sample'],
             $processes->commandLines(),
         );
     }
@@ -88,7 +88,7 @@ final class WorkplaceTest extends TestCase
         $this->assertTrue((new Workplace($production, $processes, '/checkout'))->usesContainerFor('referenceFrontend'));
         (new Workplace($production, $processes, '/checkout'))->run(['php', 'vendor/bin/phpunit'], 'referenceFrontend', ['XDEBUG_MODE' => 'coverage']);
         $this->assertSame(
-            ['docker compose exec -T --user 1000:1000 -e HOME=/tmp -e XDEBUG_MODE=coverage -w /srv/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit'],
+            ['docker compose exec -T --user 1000:1000 -e HOME=/tmp -e XDEBUG_MODE=coverage -w /opt/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit'],
             $processes->commandLines(),
         );
     }
@@ -109,7 +109,7 @@ final class WorkplaceTest extends TestCase
         $workplace->artisan(['mh:db:status']);
 
         $this->assertSame(
-            ['docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php -d memory_limit=1G artisan mh:db:status'],
+            ['docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /opt/makerhome/server mh-server php -d memory_limit=1G artisan mh:db:status'],
             $processes->commandLines(),
         );
         $this->assertSame(['docker', 'compose', '-f', 'compose.yml', '-f', 'production/compose.yml', '--env-file', Workplace::PRODUCTION_ENVIRONMENT_FILE, 'up', '-d'], $workplace->compose(['up', '-d']));
@@ -127,7 +127,7 @@ final class WorkplaceTest extends TestCase
         $this->assertSame(3, $production->composer(['install', '--no-dev'], 'referenceFrontend'));
         (new Workplace(new FixedHostFacts(['pdo_pgsql']), $processes, '/checkout'))->composer(['install'], 'server');
         $this->assertSame([
-            'docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /srv/makerhome/referenceFrontend mh-composer composer install --no-dev',
+            'docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env run --rm -w /opt/makerhome/referenceFrontend mh-composer composer install --no-dev',
             'composer install',
         ], $processes->commandLines());
         $this->assertSame('/checkout', $processes->runs()[0]['workingDirectory']);
@@ -139,10 +139,14 @@ final class WorkplaceTest extends TestCase
         $checkout = sys_get_temp_dir();
         $owner = (int) fileowner($checkout);
         $processes = new RecordingProcessRunner;
+        $owned = posix_getpwuid($owner);
 
-        $this->assertNull((new Workplace(new FixedHostFacts([], $owner.':'.$owner), $processes, $checkout, true))->accountRefusal());
-        $this->assertStringContainsString('sudo -iu makerhome', (string) (new Workplace(new FixedHostFacts([], ($owner + 1).':0'), $processes, $checkout, true))->accountRefusal());
+        $asOwner = new Workplace(new FixedHostFacts([], $owner.':'.$owner), $processes, $checkout, true);
+        $this->assertSame([null, null], [$asOwner->accountRefusal(), $asOwner->accountToSwitchTo()]);
+        $asAnother = new Workplace(new FixedHostFacts([], ($owner + 1).':0'), $processes, $checkout, true);
+        $this->assertSame([null, is_array($owned) ? $owned['name'] : '#'.$owner], [$asAnother->accountRefusal(), $asAnother->accountToSwitchTo()]);
         $this->assertStringContainsString('posix extension', (string) (new Workplace(new FixedHostFacts([], null), $processes, $checkout, true))->accountRefusal());
-        $this->assertNull((new Workplace(new FixedHostFacts([], null), $processes, $checkout))->accountRefusal(), 'A developer\'s machine asks nothing.');
+        $developer = new Workplace(new FixedHostFacts([], ($owner + 1).':0'), $processes, $checkout);
+        $this->assertSame([null, null], [$developer->accountRefusal(), $developer->accountToSwitchTo()], 'A developer\'s machine asks nothing.');
     }
 }

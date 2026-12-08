@@ -20,9 +20,9 @@ use Tests\Support\Dev\DevelopmentFiles;
  */
 final class DevelopmentSiteTest extends TestCase
 {
-    private const string SERVER_ROOT = '/srv/makerhome/server/public';
+    private const string SERVER_ROOT = '/opt/makerhome/server/public';
 
-    private const string FRONTEND_ROOT = '/srv/makerhome/referenceFrontend/public';
+    private const string FRONTEND_ROOT = '/opt/makerhome/referenceFrontend/public';
 
     public function test_with_nothing_set_the_ports_are_on_loopback_and_the_addresses_are_the_localhost_names(): void
     {

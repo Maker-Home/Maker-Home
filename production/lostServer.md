@@ -1,6 +1,6 @@
 # A lost server
 
-When the host itself is gone, a new one is made from the backups and the sealed keys alone (OPS-3, OPS-30, OPS-35). The new host is given the sealed copies of the lost host's backup key and master key, never new ones. Every command runs as the service account in `/srv/makerhome`, and the install steps named are those of [README.md](README.md).
+When the host itself is gone, a new one is made from the backups and the sealed keys alone (OPS-3, OPS-30, OPS-35). The new host is given the sealed copies of the lost host's backup key and master key, never new ones. Every command runs as the service account in `/opt/makerhome`, and the install steps named are those of [README.md](README.md).
 
 1. Make the new host by the install, steps 1 to 9, with four differences.
    - In step 3 `MH_ENCRYPTION_KEY` and `MH_BACKUP_KEY` are the sealed copies of the lost host's (and `MH_ENCRYPTION_KEY_PREVIOUS` and `MH_BACKUP_KEY_PREVIOUS` too, when it had any). Where the backup restored was made before the last replacement of the master key had passed its step 4, `MH_ENCRYPTION_KEY_PREVIOUS` also holds the sealed copy of the key that replacement retired, and once the server runs on the restored database, step 3 of [replacingTheMasterKey.md](replacingTheMasterKey.md) is run again before that key leaves.

@@ -60,10 +60,10 @@ services:
             - ./dev/webCertificate.sh:/docker-entrypoint.d/05-makerHomeCertificate.sh:ro
             - ./dev/certificates:/etc/nginx/certificates
             # Only what is served as a file: the PHP is read by the PHP services.
-            - ./server/public:/srv/makerhome/server/public:ro
+            - ./server/public:/opt/makerhome/server/public:ro
             # The whole folder, read only, since its public/ comes with the frontend app; nginx serves
             # files from public/ alone.
-            - ./referenceFrontend:/srv/makerhome/referenceFrontend:ro
+            - ./referenceFrontend:/opt/makerhome/referenceFrontend:ro
             # A request's body too large to hold is buffered here, in memory, never on a disk (SEC-17);
             # room for a body at the 26m limit for each PHP worker of both apps, the server's ten and the
             # frontend's five, and two more.
@@ -106,7 +106,7 @@ services:
         build:
             target: development
         image: *developmentImage
-        command: ["/srv/makerhome/dev/serverEntrypoint.sh"]
+        command: ["/opt/makerhome/dev/serverEntrypoint.sh"]
         environment:
             <<: *serverEnvironment
             # The second address, for the samples' return addresses and the commands' warning
@@ -114,7 +114,7 @@ services:
             # mirrors, and mh runs its commands in this container.
             MH_DEV_SECOND_ADDRESS: "${MH_DEV_SECOND_ADDRESS:-}"
         volumes:
-            - .:/srv/makerhome
+            - .:/opt/makerhome
             # The files volume (compose.yml), which the entrypoint opens to every account that runs PHP
             # here, as it does the backups volume; the scheduler and the worker mount it too.
             - files:/var/lib/makerhome/files
@@ -128,7 +128,7 @@ services:
                   mode: 01777
             - ./dev/phpFpmRequestTemp.conf:/usr/local/etc/php-fpm.d/zz-makerhome-requestTemp.conf:ro
             - ./dev/phpFpmServer.conf:/usr/local/etc/php-fpm.d/zz-makerhome-server.conf:ro
-        working_dir: /srv/makerhome
+        working_dir: /opt/makerhome
         extra_hosts:
             - "host.docker.internal:host-gateway"
         # The search engine's network beside the stack's own (compose.yml).
@@ -168,9 +168,9 @@ services:
             # The frontend's own folder only: it shares no code with the server (P2). The one file of
             # dev/ it needs is its entrypoint. The contract's folder is read only: the frontend's tests
             # check its caller-address function against api/callerAddressCases.json there.
-            - ./referenceFrontend:/srv/makerhome/referenceFrontend
-            - ./api:/srv/makerhome/api:ro
-            - ./dev/phpEntrypoint.sh:/srv/makerhome/dev/phpEntrypoint.sh:ro
+            - ./referenceFrontend:/opt/makerhome/referenceFrontend
+            - ./api:/opt/makerhome/api:ro
+            - ./dev/phpEntrypoint.sh:/opt/makerhome/dev/phpEntrypoint.sh:ro
             # A request's body and the files it sends or fetches are written here, in memory, never on a
             # disk (dev/phpFpmRequestTemp.conf, SEC-17); two bodies at the web server's 26m limit for
             # each of its five workers, with room for one worker more.
@@ -180,7 +180,7 @@ services:
                   size: 335544320
                   mode: 01777
             - ./dev/phpFpmRequestTemp.conf:/usr/local/etc/php-fpm.d/zz-makerhome-requestTemp.conf:ro
-        working_dir: /srv/makerhome/referenceFrontend
+        working_dir: /opt/makerhome/referenceFrontend
         extra_hosts:
             - "host.docker.internal:host-gateway"
 
@@ -188,7 +188,7 @@ services:
         image: *developmentImage
         environment: *serverEnvironment
         volumes:
-            - .:/srv/makerhome
+            - .:/opt/makerhome
             - files:/var/lib/makerhome/files
         # The search engine's network beside the stack's own (compose.yml).
         networks:
@@ -199,7 +199,7 @@ services:
         image: *developmentImage
         environment: *serverEnvironment
         volumes:
-            - .:/srv/makerhome
+            - .:/opt/makerhome
             - files:/var/lib/makerhome/files
         extra_hosts:
             - "host.docker.internal:host-gateway"
@@ -212,7 +212,7 @@ services:
         image: *developmentImage
         environment: *serverEnvironment
         volumes:
-            - .:/srv/makerhome
+            - .:/opt/makerhome
 
     # The development engine's key, a development value only, which the server's block above holds as
     # MH_SEARCH_KEY. No port is published: only the server's services reach the engine.
@@ -236,7 +236,7 @@ services:
 
     # The browser tests' folder alone, at the path the containers share, where each run's folder is.
     mh-playwright:
-        working_dir: /srv/makerhome/tests/e2e
+        working_dir: /opt/makerhome/tests/e2e
         volumes:
-            - ./tests/e2e:/srv/makerhome/tests/e2e
-            - ./referenceFrontend/tests/Fixtures:/srv/makerhome/referenceFrontend/tests/Fixtures:ro
+            - ./tests/e2e:/opt/makerhome/tests/e2e
+            - ./referenceFrontend/tests/Fixtures:/opt/makerhome/referenceFrontend/tests/Fixtures:ro

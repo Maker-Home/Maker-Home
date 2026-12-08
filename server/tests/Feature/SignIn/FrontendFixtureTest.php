@@ -327,7 +327,7 @@ final class FrontendFixtureTest extends SignInTestCase
         $this->assertNotSame('', $name);
         $this->assertStringEndsNotWith('localhost', $name);
         $this->assertMatchesRegularExpression('/^\s+'.preg_quote($name, '/').':$/m', $compose, 'The name is a service of the stack.');
-        $this->assertSame('/srv/makerhome/server/public', DevelopmentFiles::rootFor($site, 80, $name), 'The server\'s site answers to the name over HTTP.');
+        $this->assertSame('/opt/makerhome/server/public', DevelopmentFiles::rootFor($site, 80, $name), 'The server\'s site answers to the name over HTTP.');
     }
 
     public function test_production_registers_no_client_and_makes_no_key_with_values_that_are_given(): void

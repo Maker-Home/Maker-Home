@@ -34,9 +34,9 @@ final class BrowserStageTest extends TestCase
 
         $this->assertSame(0, $this->stage($processes, $terminal)->run('portal', ['--grep', 'badge']));
         $this->assertSame([
-            "docker compose exec -d -T --user {$this->user} -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server sh -c "
-                .'php artisan mh:test:stage "$1" >"$1/holder.out" 2>&1; echo $? >"$1/.holder.exit"; mv "$1/.holder.exit" "$1/holder.exit" holder /srv/makerhome/tests/e2e/runs/NAME',
-            "docker compose run --rm --no-deps -T --name makerhome-e2e-NAME --user {$this->user} -e HOME=/tmp -e NPM_CONFIG_UPDATE_NOTIFIER=false -e MH_E2E_RUN_FOLDER=/srv/makerhome/tests/e2e/runs/NAME"
+            "docker compose exec -d -T --user {$this->user} -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /opt/makerhome/server mh-server sh -c "
+                .'php artisan mh:test:stage "$1" >"$1/holder.out" 2>&1; echo $? >"$1/.holder.exit"; mv "$1/.holder.exit" "$1/holder.exit" holder /opt/makerhome/tests/e2e/runs/NAME',
+            "docker compose run --rm --no-deps -T --name makerhome-e2e-NAME --user {$this->user} -e HOME=/tmp -e NPM_CONFIG_UPDATE_NOTIFIER=false -e MH_E2E_RUN_FOLDER=/opt/makerhome/tests/e2e/runs/NAME"
                 .' -e MH_E2E_FRONTEND_URL='.self::FRONTEND.' -e MH_E2E_SERVER_URL='.self::SERVER.' mh-playwright npx playwright test --project portal --grep badge',
         ], $processes->commandLines());
         $this->assertStringContainsString('The stage is up: the frontend at '.self::FRONTEND.', the server at '.self::SERVER.'.', $terminal->output());

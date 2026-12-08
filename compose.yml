@@ -119,7 +119,7 @@ services:
     mh-frontend:
         image: makerhome/php:base
         pull_policy: never
-        command: ["/srv/makerhome/dev/phpEntrypoint.sh", "php-fpm"]
+        command: ["/opt/makerhome/dev/phpEntrypoint.sh", "php-fpm"]
         environment: *laravelStorage
         volumes:
             - frontendStorage:/var/lib/makerhome/storage
@@ -146,7 +146,7 @@ services:
     mh-scheduler:
         image: makerhome/php:base
         pull_policy: never
-        command: ["/srv/makerhome/dev/schedulerEntrypoint.sh"]
+        command: ["/opt/makerhome/dev/schedulerEntrypoint.sh"]
         environment: *laravelStorage
         volumes:
             - schedulerStorage:/var/lib/makerhome/storage
@@ -176,7 +176,7 @@ services:
     mh-worker:
         image: makerhome/php:base
         pull_policy: never
-        command: ["/srv/makerhome/dev/workerEntrypoint.sh", "--queue=pluginCalls,default,webhookDeliveries"]
+        command: ["/opt/makerhome/dev/workerEntrypoint.sh", "--queue=pluginCalls,default,webhookDeliveries"]
         deploy:
             replicas: 4
         environment: *laravelStorage
@@ -208,7 +208,7 @@ services:
     mh-long-worker:
         image: makerhome/php:base
         pull_policy: never
-        command: ["/srv/makerhome/dev/workerEntrypoint.sh", "long", "--queue=long"]
+        command: ["/opt/makerhome/dev/workerEntrypoint.sh", "long", "--queue=long"]
         environment: *laravelStorage
         volumes:
             - longWorkerStorage:/var/lib/makerhome/storage

@@ -27,7 +27,7 @@ use Illuminate\Console\Attributes\Signature;
     {--into= : The empty database to restore it into, never the live one}
     {--for= : The id of the person the restore is made for}')]
 #[Description('Restore a backup into a named empty database, never the live one')]
-final class RestoreCommand extends BackupCommand
+final class RestoreCommand extends RestoringCommand
 {
     /**
      * Restore.

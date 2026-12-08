@@ -127,12 +127,12 @@ final class ProductionFilesTest extends TestCase
             $this->assertStringContainsString('logging: *journal', $text, "{$service} logs to the host's journal.");
         }
         foreach (self::PHP_SERVICES as $service) {
-            $this->assertStringContainsString('entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]', $services[$service], $service);
+            $this->assertStringContainsString('entrypoint: ["/opt/makerhome/production/phpEntrypoint.sh"]', $services[$service], $service);
         }
         foreach (self::SERVER_SERVICES as $service) {
             $this->assertContains('MH_ENCRYPTION_KEY', self::handedVariables($compose, $services[$service]), $service);
             $this->assertStringContainsString('- serverStorage:/var/lib/makerhome/storage', $services[$service], $service);
-            $this->assertStringContainsString('- .:/srv/makerhome:ro', $services[$service], "{$service} cannot write into the checkout.");
+            $this->assertStringContainsString('- .:/opt/makerhome:ro', $services[$service], "{$service} cannot write into the checkout.");
         }
         $this->assertContains('MH_FRONTEND_KEY', self::handedVariables($compose, $services['mh-frontend']));
         $this->assertStringContainsString('"schedule:work"', $services['mh-scheduler']);
@@ -399,10 +399,10 @@ final class ProductionFilesTest extends TestCase
     {
         $tool = self::services(self::production())[Workplace::COMPOSER_SERVICE];
 
-        $this->assertStringContainsString("        volumes:\n            - .:/srv/makerhome:ro\n", $tool, 'The checkout, the entrypoint root runs among it, is read only to the tool.');
+        $this->assertStringContainsString("        volumes:\n            - .:/opt/makerhome:ro\n", $tool, 'The checkout, the entrypoint root runs among it, is read only to the tool.');
         preg_match_all('/^            - type: bind\n              source: (\S+)\n              target: (\S+)\n              bind:\n                  create_host_path: false\n/m', $tool, $writable, PREG_SET_ORDER);
         $this->assertSame(
-            [['./server/vendor', '/srv/makerhome/server/vendor'], ['./referenceFrontend/vendor', '/srv/makerhome/referenceFrontend/vendor']],
+            [['./server/vendor', '/opt/makerhome/server/vendor'], ['./referenceFrontend/vendor', '/opt/makerhome/referenceFrontend/vendor']],
             array_map(static fn (array $mount): array => [$mount[1], $mount[2]], $writable),
         );
         $this->assertSame(1, preg_match('/^        volumes:\n((?:            .*\n)+)/m', $tool, $volumes));
@@ -415,8 +415,8 @@ final class ProductionFilesTest extends TestCase
     {
         $services = self::services(self::production());
 
-        $this->assertStringContainsString('command: ["php", "/srv/makerhome/server/artisan", "schedule:work", "--run-output-file=/proc/1/fd/2"]', $services['mh-scheduler'], 'Each minute\'s run writes to the container\'s standard error, not through the scheduler\'s standard output.');
-        $this->assertStringEndsWith("exec php /srv/makerhome/server/artisan schedule:work --run-output-file=/proc/1/fd/2\n", (string) file_get_contents(self::root().'/dev/schedulerEntrypoint.sh'), 'Development\'s scheduler does the same.');
+        $this->assertStringContainsString('command: ["php", "/opt/makerhome/server/artisan", "schedule:work", "--run-output-file=/proc/1/fd/2"]', $services['mh-scheduler'], 'Each minute\'s run writes to the container\'s standard error, not through the scheduler\'s standard output.');
+        $this->assertStringEndsWith("exec php /opt/makerhome/server/artisan schedule:work --run-output-file=/proc/1/fd/2\n", (string) file_get_contents(self::root().'/dev/schedulerEntrypoint.sh'), 'Development\'s scheduler does the same.');
         $this->assertStringContainsString('command: ["tunnel", "--no-autoupdate", "--loglevel", "fatal", "--transport-loglevel", "fatal", "run"]', $services['mh-tunnel'], 'The connector logs no request\'s address.');
     }
 

@@ -84,7 +84,7 @@ final class TestCommandTest extends TestCase
         $this->command($processes, new FixedHostFacts([], '1000:1000'))->run(['phpunit']);
 
         $this->assertSame(
-            'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e XDEBUG_MODE=coverage -w /srv/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit --coverage-html tests/coverage',
+            'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e XDEBUG_MODE=coverage -w /opt/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit --coverage-html tests/coverage',
             $processes->commandLines()[1],
         );
     }
@@ -98,9 +98,9 @@ final class TestCommandTest extends TestCase
         $this->command($processes, new FixedHostFacts([], '1000:1000', false, [], 'server-host', 'operator'))->run(['phpunit', 'integration']);
 
         $this->assertSame([
-            'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e MH_OPERATOR_HOST=server-host -e MH_OPERATOR_ACCOUNT=operator -w /srv/makerhome/server mh-server php vendor/bin/phpunit --testsuite Feature',
-            'docker compose exec -T --user 1000:1000 -e HOME=/tmp -w /srv/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit --list-test-files --testsuite Feature',
-            'docker compose exec -T --user 1000:1000 -e HOME=/tmp -w /srv/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit --testsuite Feature',
+            'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e MH_OPERATOR_HOST=server-host -e MH_OPERATOR_ACCOUNT=operator -w /opt/makerhome/server mh-server php vendor/bin/phpunit --testsuite Feature',
+            'docker compose exec -T --user 1000:1000 -e HOME=/tmp -w /opt/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit --list-test-files --testsuite Feature',
+            'docker compose exec -T --user 1000:1000 -e HOME=/tmp -w /opt/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit --testsuite Feature',
         ], $processes->commandLines());
     }
 
@@ -123,7 +123,7 @@ final class TestCommandTest extends TestCase
 
         $this->command($processes, new FixedHostFacts([], '1000:1000'))->run(['phpunit', 'unit']);
 
-        $this->assertContains('docker compose exec -T --user 1000:1000 -e HOME=/tmp -w /srv/makerhome/referenceFrontend mh-frontend composer install --no-interaction', $processes->commandLines());
+        $this->assertContains('docker compose exec -T --user 1000:1000 -e HOME=/tmp -w /opt/makerhome/referenceFrontend mh-frontend composer install --no-interaction', $processes->commandLines());
     }
 
     public function test_an_install_that_changes_nothing_is_not_made_again_on_the_next_run(): void
@@ -132,7 +132,7 @@ final class TestCommandTest extends TestCase
         touch($this->checkout.'/referenceFrontend/phpunit.xml');
         touch($this->checkout.'/referenceFrontend/vendor/composer/installed.json', time() - 60);
         touch($this->checkout.'/referenceFrontend/composer.lock');
-        $install = 'docker compose exec -T --user 1000:1000 -e HOME=/tmp -w /srv/makerhome/referenceFrontend mh-frontend composer install --no-interaction';
+        $install = 'docker compose exec -T --user 1000:1000 -e HOME=/tmp -w /opt/makerhome/referenceFrontend mh-frontend composer install --no-interaction';
 
         $first = new RecordingProcessRunner;
         $this->command($first, new FixedHostFacts([], '1000:1000'))->run(['phpunit', 'unit']);
@@ -198,7 +198,7 @@ final class TestCommandTest extends TestCase
     public function test_rules_runs_every_rule_test_after_one_fails_and_names_those_that_failed(): void
     {
         $processes = new RecordingProcessRunner([1, 2, 0], [
-            $this->fileListing('/srv/makerhome/server/tests/Feature/Permissions/RefusalRuleTest.php', '/srv/makerhome/server/tests/Unit/Api/RouteWalkTest.php', '/srv/makerhome/server/tests/Feature/Api/EveryListTest.php'),
+            $this->fileListing('/opt/makerhome/server/tests/Feature/Permissions/RefusalRuleTest.php', '/opt/makerhome/server/tests/Unit/Api/RouteWalkTest.php', '/opt/makerhome/server/tests/Feature/Api/EveryListTest.php'),
         ], ["1) Tests\\Feature\\Permissions\\RefusalRuleTest::test_refusals\nFAILURES!\n", "1) Tests\\Feature\\Api\\EveryListTest::test_every_list\nFAILURES!\n", "OK (1 test, 1 assertion)\n"]);
         $terminal = new MemoryTerminal;
 
@@ -316,7 +316,7 @@ final class TestCommandTest extends TestCase
         mkdir($this->checkout.'/referenceFrontend');
         touch($this->checkout.'/referenceFrontend/phpunit.xml');
         $processes = new RecordingProcessRunner([], [
-            $this->fileListing('/srv/makerhome/server/tests/Unit/PublicIdTest.php', '/srv/makerhome/server/plugins/examplePlugin/tests/ExampleTest.php'),
+            $this->fileListing('/opt/makerhome/server/tests/Unit/PublicIdTest.php', '/opt/makerhome/server/plugins/examplePlugin/tests/ExampleTest.php'),
         ], ["OK (2 tests, 2 assertions)\n", "OK (1 test, 1 assertion)\n"]);
         $terminal = new MemoryTerminal;
         $test = $this->command($processes, new FixedHostFacts([], '1000:1000', false, [], 'server-host', 'operator', processors: 4), $terminal);
@@ -324,7 +324,7 @@ final class TestCommandTest extends TestCase
         $this->assertSame(0, $test->run(['phpunit', 'server', 'unit']));
         $this->assertSame(0, $test->run(['phpunit', 'server', 'integration', '--runs', '1']));
 
-        $server = 'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e MH_OPERATOR_HOST=server-host -e MH_OPERATOR_ACCOUNT=operator -w /srv/makerhome/server mh-server php vendor/bin/phpunit';
+        $server = 'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e MH_OPERATOR_HOST=server-host -e MH_OPERATOR_ACCOUNT=operator -w /opt/makerhome/server mh-server php vendor/bin/phpunit';
         $this->assertSame([
             "{$server} --no-progress tests/Unit/PublicIdTest.php",
             "{$server} --no-progress plugins/examplePlugin/tests/ExampleTest.php",

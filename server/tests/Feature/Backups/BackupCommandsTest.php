@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Backups;
 
+use App\Contracts\OperatorFacts;
 use App\Enums\Backups\BackupOutcome;
 use App\Providers\BackupsServiceProvider;
 use App\Services\Audit\MigrationWindow;
@@ -11,10 +12,12 @@ use App\Services\Backups\BackupMaker;
 use App\Support\Backups\BackupRunRecord;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
+use Tests\Support\FixedOperatorFacts;
 
 /**
- * The `mh backup` commands (docs/design.md OPS-14, OPS-31, OPS-35, OPS-36, R84): a backup, a restore
- * test or a restore from the command line names the person it is made for and does nothing without one;
+ * The `mh backup` commands (docs/design.md OPS-14, OPS-31, OPS-35, OPS-36, R84): a restore from the
+ * command line names the person it is made for and does nothing without one, and a backup or a restore
+ * test names no person and logs the host and the account that ran it;
  * each prints what it did; the status shows the last good backup and the last tested restore, and fails
  * when the backup is stale; a restore goes only into a named empty database that is not the live one, and
  * says what the backup is before it starts; and a decryption writes the backup's contents to standard
@@ -22,26 +25,14 @@ use Symfony\Component\Process\Process;
  */
 final class BackupCommandsTest extends BackupsTestCase
 {
-    public function test_a_run_from_the_command_line_names_the_person_it_is_for_or_does_nothing(): void
-    {
-        $before = DB::table('backup_runs')->count();
-
-        [$withoutCode, $withoutPrinted] = $this->runCommand('mh:backup:run');
-        [$wrongCode, $wrongPrinted] = $this->runCommand('mh:backup:restore-test', ['--for' => 'not-an-id']);
-
-        $this->assertSame([1, 1], [$withoutCode, $wrongCode]);
-        $this->assertStringContainsString('give --for=<person id>. Nothing was done.', $withoutPrinted);
-        $this->assertStringContainsString('--for:', $wrongPrinted);
-        $this->assertSame($before, DB::table('backup_runs')->count());
-    }
-
     public function test_run_restore_test_and_status_print_what_they_did(): void
     {
-        $forPerson = $this->ids->next()->value;
+        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'admin as makerhome'));
         $this->travelPastEveryRun();
+        $before = ['backup' => $this->runsForNobody('backup'), 'restoreTest' => $this->runsForNobody('restoreTest')];
 
-        [$runCode, $runPrinted] = $this->runCommand('mh:backup:run', ['--for' => $forPerson]);
-        [$testCode, $testPrinted] = $this->runCommand('mh:backup:restore-test', ['--for' => $forPerson]);
+        [$runCode, $runPrinted] = $this->runCommand('mh:backup:run');
+        [$testCode, $testPrinted] = $this->runCommand('mh:backup:restore-test');
         [$statusCode, $statusPrinted] = $this->runCommand('mh:backup:status');
 
         $this->assertSame([0, 0, 0], [$runCode, $testCode, $statusCode], $runPrinted.$testPrinted.$statusPrinted);
@@ -50,8 +41,9 @@ final class BackupCommandsTest extends BackupsTestCase
         $this->assertStringContainsString('The restore held.', $testPrinted);
         $this->assertStringContainsString('Last good backup: ', $statusPrinted);
         $this->assertStringContainsString('Last restore test: succeeded, ', $statusPrinted);
-        $this->assertSame(3, DB::table('backup_runs')->where('for_person_id', $forPerson)->where('type', 'backup')->count());
-        $this->assertSame(1, DB::table('backup_runs')->where('for_person_id', $forPerson)->where('type', 'restoreTest')->count());
+        $this->assertSame(['backup' => $before['backup'] + 3, 'restoreTest' => $before['restoreTest'] + 1], ['backup' => $this->runsForNobody('backup'), 'restoreTest' => $this->runsForNobody('restoreTest')], 'Neither names a person.');
+        $ranBy = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => str_ends_with($entry['message'], ' from the command line')));
+        $this->assertSame([['Backup run from the command line', ['host' => 'server-host', 'account' => 'admin as makerhome']], ['Restore test from the command line', ['host' => 'server-host', 'account' => 'admin as makerhome']]], array_map(static fn (array $entry): array => [$entry['message'], $entry['context']], $ranBy));
 
         $this->travel(3)->days();
         [$staleCode, $stalePrinted] = $this->runCommand('mh:backup:status');
@@ -150,6 +142,16 @@ final class BackupCommandsTest extends BackupsTestCase
         $this->assertSame(1, $process->getExitCode(), $process->getErrorOutput());
         $this->assertSame('', $process->getOutput(), 'Standard output carries the backup and nothing else.');
         $this->assertStringContainsString('A backup was not decrypted', $process->getErrorOutput(), 'The log line went to the error stream.');
+    }
+
+    /**
+     * How many runs of a type name no person.
+     *
+     * @param  string  $type  `backup` or `restoreTest`.
+     */
+    private function runsForNobody(string $type): int
+    {
+        return DB::table('backup_runs')->whereNull('for_person_id')->where('type', $type)->count();
     }
 
     /**
