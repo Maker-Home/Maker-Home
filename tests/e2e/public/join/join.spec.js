@@ -7,7 +7,7 @@
 // another plan lets the joining go and goes back to the plans. A visitor types the address twice, and two
 // that differ are refused on the form. Before paying, the visitor is shown the address the confirmation
 // goes to, and may press "Edit" and correct it on the form. Once paid, "Done" forgets the joining in this browser. A person signed in joins as themselves
-// from their home. Each page is opened at 360 pixels wide too, with the
+// from the warning at the top of their home, which a good standing then no longer draws. Each page is opened at 360 pixels wide too, with the
 // accessibility check.
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
@@ -171,6 +171,8 @@ test('a person signed in with no membership joins as themselves from their home'
     const person = await runFixture(request, 'joiningScreens', 'personWithSignIn', { password: PASSWORD });
     await signIn(page, person, '/portal');
 
+    await expect(page.getByTestId('standing'), 'the home warns at the top').toBeVisible();
+    await expect(page.getByTestId('standingJoin')).toHaveText('Become a member');
     await page.getByTestId('standingJoin').click();
     await page.getByTestId('planChoose').first().click();
     await expect(page.getByTestId('joinAsYourself')).toBeVisible();
@@ -187,7 +189,8 @@ test('a person signed in with no membership joins as themselves from their home'
     await expect(page.getByTestId('joinDone')).toBeVisible();
     await expect(page.getByTestId('joinYourHome')).toBeVisible();
     await page.getByTestId('joinYourHome').click();
-    await expect(page.getByTestId('standingWords')).toContainText('good standing');
+    await expect(page.locator('[data-mh-keep][data-standing]'), 'the home keeps the good standing for the phone').toHaveAttribute('data-standing', /good standing/);
+    await expect(page.getByTestId('standing'), 'and a good standing draws no warning').toHaveCount(0);
 });
 
 test('choosing another plan lets the joining go and goes back to the plans', async ({ page, request }) => {

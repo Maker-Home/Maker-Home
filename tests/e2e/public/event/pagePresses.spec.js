@@ -1,8 +1,8 @@
 // Everything that follows a press on an event's own page is drawn on that page (docs/design.md EVT-3, EVT-7,
 // AGR-5), on the events the memberRegisterScreens fixture makes. Opened from a line of the calendar, the
 // event is a page of its own: registering, the wait for the charge, "You are registered", the agreement
-// signed on its own page in the modal over the event's page, and canceling are each drawn on it. Keep my
-// registration closes the "are you sure" box alone. Each is done at 360 pixels and on a wide screen.
+// signed on its own page in the modal over the event's page, and canceling are each drawn on it. The "are
+// you sure" box opens as the modal over the page, and Keep my registration closes it alone. Each is done at 360 pixels and on a wide screen.
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
 import { checkAccessibility } from '../../helpers/accessibility.js';
@@ -60,13 +60,15 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await expect(panel.getByText('You are registered', { exact: true }), 'the panel says it once').toHaveCount(1);
             await checkAccessibility(page);
 
+            const box = page.getByTestId('modalDialog');
             await panel.locator('summary', { hasText: 'Cancel my registration' }).click();
-            await panel.getByRole('link', { name: 'Keep my registration' }).click();
-            await expect(panel.getByTestId('eventCancel'), 'Keep closes the box, and the panel stays').toBeVisible();
-            await expect(panel.getByTestId('eventGivenBack')).toBeHidden();
+            await expect(box.getByTestId('eventGivenBack')).toBeVisible();
+            await box.getByRole('link', { name: 'Keep my registration' }).click();
+            await expect(box, 'Keep closes the box').toBeHidden();
+            await expect(panel.getByTestId('eventCancel'), 'and the panel stays').toBeVisible();
 
             await panel.locator('summary', { hasText: 'Cancel my registration' }).click();
-            await panel.getByRole('button', { name: 'Cancel my registration' }).click();
+            await box.getByRole('button', { name: 'Cancel my registration' }).click();
             await expect(page.getByText('Registration canceled')).toBeVisible();
             await expect(panel.getByTestId('eventRegisterButton')).toBeVisible();
         });

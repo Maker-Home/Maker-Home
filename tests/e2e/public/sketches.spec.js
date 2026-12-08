@@ -7,8 +7,9 @@
 // or two by two; the member's panel of one side; and the panel opened in the modal over the component
 // page, as wide as what it holds, and closed by its round close. With script off the panel is the box at
 // the top of its own page, and its close is a link back to the home. On a phone the member's home has the
-// badge button in its header and the badge tile first, with no membership card; on a
-// wide screen neither the button nor the tile, and the membership card beside the calendar. The badge
+// badge button in its header, the standing's warning at the top and the badge tile first under it; on a
+// wide screen neither the button nor the tile, and the warning at the top over the calendar. The home has
+// no membership card. The badge
 // page has no menu, Close, and the code's panel as wide as a phone allows with its lines under it on the
 // screen.
 
@@ -193,7 +194,7 @@ test('at 360 pixels the panel opened in the modal fills the screen', async ({ pa
     await checkAccessibility(page);
 });
 
-test('on a phone the member\'s home has the badge button and the badge tile first, and no membership card', async ({ page }) => {
+test('on a phone the member\'s home has the badge button, the standing\'s warning at the top and the badge tile first under it', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await openPage(page, '/components/sketches/memberHome');
 
@@ -205,6 +206,8 @@ test('on a phone the member\'s home has the badge button and the badge tile firs
     await expect(tile).toContainText('Show my membership QR code');
     await expect(tile).toContainText('Works with no signal.');
     const tileBox = await tile.boundingBox();
+    const standing = await page.getByTestId('sketchStanding').boundingBox();
+    expect(tileBox.y, 'the tile is first under the standing\'s warning').toBeGreaterThanOrEqual(standing.y + standing.height);
     const toFinish = await page.getByTestId('sketchToFinish').boundingBox();
     const calendar = await page.getByTestId('sketchHomeCalendar').getByRole('heading', { name: 'Upcoming' }).boundingBox();
     const balance = await page.getByTestId('sketchBalance').boundingBox();
@@ -212,19 +215,18 @@ test('on a phone the member\'s home has the badge button and the badge tile firs
     expect(calendar.y, 'the calendar is under what is left to finish').toBeGreaterThanOrEqual(toFinish.y + toFinish.height);
     expect(balance.y, 'the other cards are under the calendar').toBeGreaterThan(calendar.y);
     expect(Math.round(tileBox.width), 'the tile runs the page\'s width').toBe(PHONE.width - 2 * REM);
-    await expect(page.getByTestId('sketchStanding')).toBeHidden();
 });
 
-test('on a wide screen the member\'s home has neither the badge button nor the tile, and the membership card beside the calendar', async ({ page }) => {
+test('on a wide screen the member\'s home has neither the badge button nor the tile, and the standing\'s warning at the top over the calendar', async ({ page }) => {
     await page.setViewportSize({ width: WIDE, height: 900 });
     await openPage(page, '/components/sketches/memberHome');
 
     await expect(page.getByTestId('badgeButton')).toBeHidden();
     await expect(page.getByTestId('badgeTile')).toBeHidden();
-    const membership = await page.getByTestId('sketchStanding').boundingBox();
+    const standing = await page.getByTestId('sketchStanding').boundingBox();
     const calendar = await page.getByTestId('sketchHomeCalendar').getByRole('heading', { name: 'Upcoming' }).boundingBox();
-    expect(membership.x, 'the membership card stands beside the calendar').toBeGreaterThanOrEqual(calendar.x + calendar.width);
-    expect(membership.y).toBeLessThan(calendar.y + calendar.height);
+    expect(standing.y + standing.height, 'the standing\'s warning stands over the calendar').toBeLessThanOrEqual(calendar.y);
+    expect(Math.round(standing.x), 'and starts where the calendar starts').toBe(Math.round(calendar.x));
 });
 
 test('on a phone the badge page has no menu, Close, and the code\'s panel as wide as the phone with its lines on the screen', async ({ page }) => {

@@ -32,9 +32,10 @@ test('the link that manages a registration shows it and cancels it', async ({ pa
     await expect(page.getByTestId('manageNameLater')).toBeVisible();
     await expect(page.getByTestId('manageRegistration')).not.toContainText('Sample');
 
-    await page.getByText('Cancel my registration', { exact: true }).click();
-    await expect(page.getByTestId('manageGivenBack')).toBeVisible();
-    await page.getByRole('button', { name: 'Cancel my registration' }).click();
+    await page.getByTestId('manageCancel').locator('summary', { hasText: 'Cancel my registration' }).click();
+    const box = page.getByTestId('modalDialog');
+    await expect(box.getByTestId('manageGivenBack')).toBeVisible();
+    await box.getByRole('button', { name: 'Cancel my registration' }).click();
 
     await expect(page.getByTestId('notices').getByTestId('notice').or(page.getByTestId('done'))).toContainText('Registration canceled');
     await expect(page.getByTestId('manageState')).toHaveText('This registration is canceled.');

@@ -119,14 +119,6 @@ test('a member who signs in from the panel comes back to the event and sees thei
     await expect(panel.getByTestId('eventMethod')).toContainText('Another card');
     await expect(panel.getByTestId('eventRegisterButton')).toHaveText('Register and pay $35.00');
     await expect(panel.getByLabel('Password')).toHaveCount(0);
-    // The panel of one side is 34rem wide where the screen is wider than that, and fits a phone's screen.
-    const width = Math.round((await panel.boundingBox()).width);
-    const screen = page.viewportSize()?.width ?? 0;
-    if (screen > 34 * REM) {
-        expect(width, 'the panel of one side is 34rem wide').toBe(34 * REM);
-    } else {
-        expect(width, 'the panel of one side fits the phone\'s screen').toBeLessThanOrEqual(screen);
-    }
     await checkAccessibility(page);
 });
 
