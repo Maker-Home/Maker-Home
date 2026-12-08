@@ -29,11 +29,12 @@ use Illuminate\Http\Request;
  * time from which it is kept (EVT-7). A second press is answered as
  * the first, by the server, and gives nothing more back. The notice says it is canceled, and the part the
  * press redraws says the rest ({@see REFUNDED}). A refusal goes back to the page in the server's
- * own words, beside the form that was sent. Where later registrations of the person rest on this one
- * (CERT-5), the box that confirms says so and sends {@see LaterCancels::FIELD}: the cancel then says to
- * cancel them too, and the page says which were. A cancel the server refuses as `registrationsRestOnThis`
- * goes back to the page with its box open and the warning built from what the refusal names
- * ({@see LaterCancels}); its next press carries a new idempotency key.
+ * own words, beside the form that was sent. Where registrations of the person are linked to this one
+ * (CERT-5), the box that confirms says so and sends {@see LinkedCancels::FIELD}: the cancel then says to
+ * cancel them too, and the page says which were, with what each gave back. A cancel the server refuses as
+ * `cancelsLinked` goes back to the page with its box open and the warning built from what the refusal
+ * names ({@see LinkedCancels}); its next press carries a new idempotency key. The link that manages one
+ * registration cancels it alone, so the server's refusal of it is drawn in its words, which say to sign in.
  */
 final readonly class Cancellations
 {
@@ -49,12 +50,12 @@ final readonly class Cancellations
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the page.
-     * @param  LaterCancels  $later  The later registrations a refusal names, for the page drawn next.
+     * @param  LinkedCancels  $linked  The linked registrations a refusal names, for the page drawn next.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private LaterCancels $later,
+        private LinkedCancels $linked,
     ) {}
 
     /**
@@ -69,22 +70,24 @@ final readonly class Cancellations
      */
     public function cancel(Request $request, string $eventRegistrationId, string $form, string $backTo, ?ApiClient $api = null, string $done = self::DONE): RedirectResponse
     {
+        $byLink = $api !== null;
         $api ??= $this->api;
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'cancelEventRegistration', $form, $backTo);
         }
-        $withLater = FormInput::ticked($request, LaterCancels::FIELD);
+        $withLinked = FormInput::ticked($request, LinkedCancels::FIELD);
         $named = [];
-        if ($withLater) {
+        if ($withLinked) {
             $read = $api->readEventRegistration($eventRegistrationId);
-            $named = $read instanceof Registration ? OnItsWayWords::named($read->heldUp) : [];
+            $named = $read instanceof Registration ? OnItsWayWords::named($read->linked) : [];
         }
-        $canceled = $api->cancelEventRegistration($eventRegistrationId, new CancelEventRegistrationRequest(cancelLater: $withLater ? true : Omitted::Field), $etag, FormInput::filled($request, IdempotencyKeys::FIELD));
+        $canceled = $api->cancelEventRegistration($eventRegistrationId, new CancelEventRegistrationRequest(cancelLinked: $withLinked ? true : Omitted::Field), $etag, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($canceled instanceof Refusal) {
-            $later = $canceled->error->heldUp ?? [];
-            if ($canceled->error->code === RefusalCode::RegistrationsRestOnThis->value && $later !== []) {
-                $this->later->remember($eventRegistrationId, $later);
+            $linked = $canceled->error->linked ?? [];
+            // The link's cancel is refused with any linked, flag or not: its words, which say to sign in, are drawn.
+            if ($canceled->error->code === RefusalCode::CancelsLinked->value && $linked !== [] && ! $byLink) {
+                $this->linked->remember($eventRegistrationId, $linked);
 
                 return new RedirectResponse($backTo, 303);
             }
@@ -103,14 +106,14 @@ final readonly class Cancellations
     /**
      * What the part the cancel redraws says beside the canceled registration (<x-kept-line>): what is being
      * refunded to the payment method used, what was added to the person's credit where it could not go back
-     * that way, that the materials fee is not refunded, and which later registrations were canceled with it.
-     * Each amount is the server's.
+     * that way, that the materials fee is not refunded, and which linked registrations were canceled with
+     * it, with what each gave back. Each amount is the server's.
      *
      * @param  RegistrationCancellation  $canceled  The server's answer.
-     * @param  list<array{title: string, day: string}>  $later  The later registrations canceled with it; empty for none.
+     * @param  list<array{id: string, title: string, day: string, link: string}>  $linked  The linked registrations as the page named them before the press; empty for none.
      * @return ?string Null where the cancel gave nothing back and took nothing else with it.
      */
-    public static function refundLine(RegistrationCancellation $canceled, array $later = []): ?string
+    public static function refundLine(RegistrationCancellation $canceled, array $linked = []): ?string
     {
         $words = [];
         $back = $canceled->givenBack;
@@ -126,10 +129,7 @@ final readonly class Cancellations
         if ($keptFrom !== null && $canceledAt !== null && $canceledAt >= $keptFrom) {
             $words[] = self::FEE_KEPT;
         }
-        $too = OnItsWayWords::canceledToo($later);
-        if ($too !== null) {
-            $words[] = $too;
-        }
+        array_push($words, ...OnItsWayWords::canceledToo($linked, $canceled));
 
         return $words === [] ? null : implode(' ', $words);
     }

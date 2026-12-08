@@ -21,7 +21,7 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
 /**
  * Credit from a person's own cancel down a chain and for a guardian (docs/design.md EVT-7, CERT-5,
  * PAY-10): with the plugin that took the payments switched off, a chain canceled together with
- * `cancelLater` holds each registration's share as credit, named on each registration canceled, and a
+ * `cancelLinked` holds each registration's share as credit, named on each registration canceled, and a
  * guardian who paid for a child's seat is given the credit and is the one the answer is billed to.
  */
 final class OwnCancelCreditChainTest extends OnItsWayTestCase
@@ -40,7 +40,7 @@ final class OwnCancelCreditChainTest extends OnItsWayTestCase
         }
         $this->switchOff();
 
-        $this->cancel($this->registrationOf($firstClass, $member), $as, ['cancelLater' => true])->assertStatus(200)
+        $this->cancel($this->registrationOf($firstClass, $member), $as, ['cancelLinked' => true])->assertStatus(200)
             ->assertJsonPath('heldAsCredit.amount', 2500)
             ->assertJsonPath('canceled.0.heldAsCredit.amount', 2500)
             ->assertJsonPath('canceled.1.registrationId', $this->registrationOf($laterClass, $member)->public_id)

@@ -43,8 +43,8 @@ final readonly class ClassSeat
 
     /**
      * Whether this seat can still give a certification to its person before a later class starts: it is
-     * not canceled and confirmed, its class is not canceled and is of the course that grants it, a class
-     * other than the later one, its last meeting ends before the later one's first starts, its class was
+     * not canceled, paid or not, its class is not canceled and is of the course that grants it, a class
+     * other than the later one, its last meeting ends no later than the later one's first starts, its class was
      * not passed over for attendance, and its attendance is not submitted. Once it is submitted the seat
      * gives nothing: the certification itself answers, as for anyone, so one granted there and since
      * revoked, expired or lapsed is not passed. A class passed over for attendance gives nothing at all,
@@ -98,8 +98,29 @@ final readonly class ClassSeat
     }
 
     /**
-     * Whether it was confirmed in a class of the course that grants a certification, a class other than
-     * the later one, whose last meeting ends before the later one's first starts.
+     * Whether its person holds it, not canceled and whether or not it is paid, in a class of the course
+     * that grants it but meets too late to give it: its class is not canceled or passed over for
+     * attendance, its attendance is not submitted, and its last meeting ends after the later class's
+     * first starts. The refusal of the later class says so (EVT-12).
+     *
+     * @param  Certification  $certification  The certification, which its granting course names.
+     * @param  Event  $laterEvent  The later class.
+     * @param  ?\DateTimeImmutable  $laterStart  When its first meeting starts; null for one with none.
+     */
+    public function meetsTooLate(Certification $certification, Event $laterEvent, ?\DateTimeImmutable $laterStart): bool
+    {
+        return $this->live() && ! $this->passedOver && $this->event->attendance_submitted_at === null
+            && $this->ofGrantingCourse($certification, $laterEvent)
+            && $this->lastEnd !== null
+            && $laterStart !== null
+            && $this->lastEnd > $laterStart;
+    }
+
+    /**
+     * Whether it is in a class of the course that grants a certification, a class other than the later
+     * one, whose last meeting ends no later than the later one's first starts: a class that ends at the
+     * very moment the later one starts gives it, so classes back to back count. Whether it is paid does
+     * not matter.
      *
      * @param  Certification  $certification  The certification.
      * @param  Event  $laterEvent  The later class.
@@ -107,13 +128,23 @@ final readonly class ClassSeat
      */
     private function wouldGive(Certification $certification, Event $laterEvent, ?\DateTimeImmutable $laterStart): bool
     {
-        return $this->registration->confirmed_at !== null
-            && $certification->course_id !== null
-            && $this->event->course_id === $certification->course_id
-            && $this->event->id !== $laterEvent->id
+        return $this->ofGrantingCourse($certification, $laterEvent)
             && $this->lastEnd !== null
             && $laterStart !== null
-            && $this->lastEnd < $laterStart;
+            && $this->lastEnd <= $laterStart;
+    }
+
+    /**
+     * Whether its class is of the course that grants a certification, and not the later class itself.
+     *
+     * @param  Certification  $certification  The certification.
+     * @param  Event  $laterEvent  The later class.
+     */
+    private function ofGrantingCourse(Certification $certification, Event $laterEvent): bool
+    {
+        return $certification->course_id !== null
+            && $this->event->course_id === $certification->course_id
+            && $this->event->id !== $laterEvent->id;
     }
 
     /**

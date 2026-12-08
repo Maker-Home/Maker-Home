@@ -13,8 +13,8 @@ use App\ApiClient\CalendarOther;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\EventPriceFor;
 use App\ApiClient\EventWalkInCode;
-use App\ApiClient\HeldUpRegistration;
 use App\ApiClient\InvoiceLineType;
+use App\ApiClient\LinkedRegistration;
 use App\ApiClient\Money;
 use App\ApiClient\Omitted;
 use App\ApiClient\PaymentMethodType;
@@ -32,7 +32,7 @@ use App\ApiClient\RegistrationRestsOn;
 use App\ApiClient\RegistrationState;
 use App\ApiClient\WaitlistEntry;
 use App\ApiClient\WaitlistEntryState;
-use App\Http\Controllers\Portal\Registrations\LaterCancels;
+use App\Http\Controllers\Portal\Registrations\LinkedCancels;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\CheckoutStarts;
@@ -156,7 +156,7 @@ final readonly class MemberSides
      * @param  ClockInterface  $clock  Now, for what canceling now gives back.
      * @param  ChargeWait  $charges  The charge the last press left still being settled.
      * @param  HeldPurchases  $held  The seat held where the person pays with a card that is not saved.
-     * @param  LaterCancels  $laterCancels  The later registrations a cancel takes with it.
+     * @param  LinkedCancels  $linkedCancels  The linked registrations a cancel takes with it.
      * @param  OrganizationTime  $organization  The time zone an offer's time is shown in.
      * @param  PanelChoices  $choices  The discount code and the donation chosen on the panel.
      * @param  DonationLine  $donations  The donations the side offers.
@@ -173,7 +173,7 @@ final readonly class MemberSides
         private ClockInterface $clock,
         private ChargeWait $charges,
         private HeldPurchases $held,
-        private LaterCancels $laterCancels,
+        private LinkedCancels $linkedCancels,
         private OrganizationTime $organization,
         private PanelChoices $choices,
         private DonationLine $donations,
@@ -255,8 +255,8 @@ final readonly class MemberSides
                 toSign: $toSign,
                 mayCancel: $registration->mayCancel,
                 restsOn: $paying ? [] : $registration->restsOn,
-                heldUp: $paying ? [] : $registration->heldUp,
-                later: $this->laterCancels->of($registration->id, $paying ? [] : $registration->heldUp),
+                linked: $paying ? [] : $registration->linked,
+                linkedCancel: $this->linkedCancels->of($registration->id, $paying ? [] : $registration->linked),
                 noShow: $registration->noShow,
                 now: $now,
                 registrationTag: $registration->etag,
@@ -533,13 +533,19 @@ final readonly class MemberSides
 
     /**
      * The state of a side that may not register: {@see MemberSide::BLOCKED} where what is missing is a
-     * block from registering, {@see MemberSide::MISSING} for anything else.
+     * block from registering, {@see MemberSide::CERTIFICATION_MISSING} where it is a certification the
+     * class's course requires, so Register is drawn disabled with the server's words (D312), and
+     * {@see MemberSide::MISSING} for anything else.
      *
      * @param  ?CalendarMissing  $missing  What is missing, as the server answers it; null where it says nothing.
      */
     private static function missingState(?CalendarMissing $missing): string
     {
-        return ($missing->code ?? null) === RefusalCode::RegistrationBlocked->value ? MemberSide::BLOCKED : MemberSide::MISSING;
+        return match ($missing->code ?? null) {
+            RefusalCode::RegistrationBlocked->value => MemberSide::BLOCKED,
+            RefusalCode::CertificationRequired->value => MemberSide::CERTIFICATION_MISSING,
+            default => MemberSide::MISSING,
+        };
     }
 
     /**
@@ -561,8 +567,8 @@ final readonly class MemberSides
      * @param  bool  $mayCancel  Whether the server says the person may cancel their registration now.
      * @param  bool  $paid  Whether registering has something to pay.
      * @param  list<RegistrationRestsOn>  $restsOn  What their confirmed registration rests on, as `yours` answers it.
-     * @param  list<HeldUpRegistration>  $heldUp  Their later registrations that rest on it, as `yours` answers them.
-     * @param  array{later: list<array{title: string, day: string}>, refused: bool}  $later  The later registrations its cancel takes with it.
+     * @param  list<LinkedRegistration>  $linked  Their registrations linked to it, as `yours` answers them.
+     * @param  array{linked: list<array{id: string, title: string, day: string, link: string}>, refused: bool}  $linkedCancel  The linked registrations its cancel takes with it.
      * @param  ?string  $waitlistWords  What the waiting list is to them; null for nothing.
      * @param  ?string  $waitlistEntryId  Their place on the waiting list; null for none.
      * @param  ?string  $walkInAmount  The amount drawn from an event walk-in code's read, as the form carries it back; null for none.
@@ -583,9 +589,9 @@ final readonly class MemberSides
      * @param  ?string  $joinKey  The idempotency key of joining a sold-out pricing level's waiting list; null where none is offered.
      * @param  ?string  $priceNote  The words of a discount that applied by itself, drawn under the price in place of "member price"; null for none.
      */
-    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, array $toSign = [], bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null, ?RegistrationNoShow $noShow = null, ?\DateTimeImmutable $now = null, ?array $walkInCredit = null, ?string $shown = null, string $shownFor = '', ?DiscountCodePart $code = null, ?DonationLinePart $donation = null, ?PricingQuoteWithCredit $quote = null, array $party = [], PaymentChoice $payChoice = new PaymentChoice([]), ?string $waitlistEntryTag = null, ?string $registrationTag = null, bool $adultsSign = false, bool $askDateOfBirth = false, ?string $joinKey = null, ?string $priceNote = null): MemberSide
+    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, array $toSign = [], bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $linked = [], array $linkedCancel = ['linked' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null, ?RegistrationNoShow $noShow = null, ?\DateTimeImmutable $now = null, ?array $walkInCredit = null, ?string $shown = null, string $shownFor = '', ?DiscountCodePart $code = null, ?DonationLinePart $donation = null, ?PricingQuoteWithCredit $quote = null, array $party = [], PaymentChoice $payChoice = new PaymentChoice([]), ?string $waitlistEntryTag = null, ?string $registrationTag = null, bool $adultsSign = false, bool $askDateOfBirth = false, ?string $joinKey = null, ?string $priceNote = null): MemberSide
     {
-        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, heldUp: $heldUp, later: $later, waitlistWords: $waitlistWords, waitlistEntryId: $waitlistEntryId, waitlistEntryTag: $waitlistEntryTag, registrationTag: $registrationTag, walkInAmount: $walkInAmount, walkInCredit: $walkInCredit, shown: $shown, shownFor: $shownFor,
+        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, linked: $linked, linkedCancel: $linkedCancel, waitlistWords: $waitlistWords, waitlistEntryId: $waitlistEntryId, waitlistEntryTag: $waitlistEntryTag, registrationTag: $registrationTag, walkInAmount: $walkInAmount, walkInCredit: $walkInCredit, shown: $shown, shownFor: $shownFor,
             code: $code, donation: $donation, quote: $quote, party: $party, payChoice: $payChoice,
             noShowWords: $noShow === null ? null : AttendanceWords::noShow($noShow), appealOffered: $now !== null && NoShowAppealWords::offered($noShow, $now), appealStatus: NoShowAppealWords::status($noShow),
             adultsSign: $adultsSign, askDateOfBirth: $askDateOfBirth, joinKey: $joinKey, priceNote: $priceNote);

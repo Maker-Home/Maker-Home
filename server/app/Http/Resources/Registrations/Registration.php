@@ -70,7 +70,7 @@ final readonly class Registration implements BilledRecordAnswer, ShownForRecord
      * @param  ?\DateTimeInterface  $notCompletedAt  When they were marked Did not complete, once the class's attendance is submitted: they came and did not finish, and are granted nothing (EVT-10); null before that, and for one not so marked.
      * @param  ?string  $completionNote  Why they did not complete it, and what is left to do, in the instructor's words, once it is marked; null for one not so marked. Given to a caller who sees who is registered for the event, and never to its person.
      * @param  list<RegistrationRestsOn>  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration that gives it (CERT-5); empty where it rests on nothing.
-     * @param  list<HeldUpRegistration>  $heldUp  The later registrations of the same person that rest on it, and that a person's cancel of it cancels too, down the chain (CERT-5, EVT-7); empty where none does, and for a caller who reaches it only as the person who registered it.
+     * @param  list<LinkedRegistration>  $linked  The registrations of the same person that a cancel of it cancels with it, each class's first meeting first: those that rest on it, down the chain, and each earlier one it rests on that nothing else of theirs would (CERT-5, EVT-7); empty where none is, and for a caller who reaches it only as the person who registered it.
      * @param  ?RegistrationNoShow  $noShow  Where it stands on the no-show policy's ladder (EVT-21): whether it counts, its step, and when it was acknowledged and excused. Null unless attendance is noShow.
      * @param  ?NoShowExcuse  $noShowExcuse  Why an admin excused it as a no-show, and who did; null where it is not excused. Given to its person, a guardian reading for them, and a caller who reads blocks from registering for that person.
      * @param  ?Money  $refundOwed  For one canceled with its event, or after it, what was paid for it and is not refunded yet: the treasurer refunds it (EVT-8). Null where nothing is owed back, a refund under way included. Given only to a caller who may see the person's money.
@@ -112,7 +112,7 @@ final readonly class Registration implements BilledRecordAnswer, ShownForRecord
         #[AlwaysPresent] public ?\DateTimeInterface $notCompletedAt,
         #[ShownWith(Permission::EventsEventRegistrationView)] public ?string $completionNote,
         #[AlwaysPresent] #[Derived] public array $restsOn,
-        #[AlwaysPresent] #[Derived] public array $heldUp,
+        #[AlwaysPresent] #[Derived] public array $linked,
         #[AlwaysPresent] public ?RegistrationNoShow $noShow,
         #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsEventRegistrationMineAcknowledgeNoShow)] public ?NoShowExcuse $noShowExcuse,
         #[Visibility(VisibilityClass::Money)] #[Derived] public ?Money $refundOwed,

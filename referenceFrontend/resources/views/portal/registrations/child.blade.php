@@ -48,7 +48,7 @@
                                     @endif
                                     @include('portal.documents.carried', ['documents' => $row['documents'], 'links' => $row['links'], 'testid' => 'registrationDocuments'])
                                     @include('portal.documents.stillToSign', ['toSign' => $row['toSign'], 'testid' => 'childStillToSign'])
-                                    @include('portal.registrations.onItsWay', ['restsOn' => $row['restsOn'], 'heldUp' => $row['heldUp']])
+                                    @include('portal.registrations.onItsWay', ['restsOn' => $row['restsOn'], 'linked' => $row['linked']])
                                     @if ($row['paying'])
                                         <p class="mb-0">{{ MemberSide::PAYING_WORDS }}</p>
                                     @else

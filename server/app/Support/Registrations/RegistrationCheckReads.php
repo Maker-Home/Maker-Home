@@ -44,6 +44,9 @@ final class RegistrationCheckReads
     /** @var array<int, array<int, list<Certification>>> What each event's course requires that each person asked of neither holds nor has on its way, by their row key, then by the event's. */
     public array $missing = [];
 
+    /** @var array<int, array<int, array<int, ClassSeat>>> Of what is missing, the seat each person asked of holds in a class that grants it but meets too late to give it, by their row key, then by the event's, then by the certification's; left out where none is. */
+    public array $late = [];
+
     /** @var ?array<int, list<Certification>> The certifications each course of the events refreshes, by the course's row key; a course that refreshes none is left out. */
     public ?array $refreshed = null;
 

@@ -13,7 +13,7 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\DocumentSummary;
 use App\ApiClient\EventLink;
 use App\ApiClient\EventPlaceType;
-use App\ApiClient\HeldUpRegistration;
+use App\ApiClient\LinkedRegistration;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
@@ -113,7 +113,7 @@ final class RegistrationsReader implements PooledReader
     /**
      * The events coming up that the person is registered for, the soonest first.
      *
-     * Each carries what the registration rests on and the later registrations that rest on it
+     * Each carries what the registration rests on and the registrations linked to it
      * (docs/design.md CERT-5), as `yours` answers them, the documents its course carries that the
      * server gives the person (CNT-7), what of them is still theirs to sign (`yours.toSign`), and
      * whether the class has started, as the event's `started` says it.
@@ -121,7 +121,7 @@ final class RegistrationsReader implements PooledReader
      * Each carries its registration's version tag as `yours` gives it, which Cancel sends back, with no
      * read of its own.
      *
-     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}>|ShownRefusal
+     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}>|ShownRefusal
      */
     public function coming(): array|ShownRefusal
     {
@@ -138,7 +138,7 @@ final class RegistrationsReader implements PooledReader
      * asked nothing more.
      *
      * @param  int  $count  How many.
-     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}>|ShownRefusal
+     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}>|ShownRefusal
      */
     public function next(int $count): array|ShownRefusal
     {
@@ -178,7 +178,7 @@ final class RegistrationsReader implements PooledReader
      *
      * @param  list<CalendarEvent>  $events  The events, in the server's order.
      * @param  \DateTimeImmutable  $now  Now.
-     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}>
+     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}>
      */
     private function rows(array $events, \DateTimeImmutable $now): array
     {
@@ -204,7 +204,7 @@ final class RegistrationsReader implements PooledReader
                 'levelChangeWords' => $registration->mayChangePricingLevel ? null : OptionChangeWords::notNow($registration, $zone),
                 'givenBack' => $event->terms === null || ! $registration->mayCancel ? '' : TermsWords::withFee(TermsWords::givenBack(TermsWords::forRegistration($event->terms, $registration->fullRefundUntil), $now, MemberSides::paid($event)), TermsWords::feeKept($registration, $event, $now, $zone)),
                 'restsOn' => $registration->restsOn,
-                'heldUp' => $registration->heldUp,
+                'linked' => $registration->linked,
                 'documents' => $event->documents ?? [],
                 'links' => $event->links ?? [],
                 'itemIds' => $event->itemIds ?? [],

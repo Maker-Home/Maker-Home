@@ -82,7 +82,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
         $this->scriptPage([
             'restsOn' => [['certification' => ['id' => A::id('woodShopSafety'), 'etag' => '"rb20595548054ee9c8b02a6481cc58616"', 'name' => 'Wood Shop Safety'], 'registration' => ['id' => A::id('earlier'), 'etag' => '"r6b105e6581918f22b9b923f98e62096a"', 'event' => ['id' => A::id('earlierEvent'), 'etag' => '"rd8afd441457a80ba47e2f1c7fda89282"', 'name' => 'Intro to the Wood Shop'], 'endsOn' => $earlierEnds->format('Y-m-d')]]],
-            'heldUp' => [['id' => A::id('router'), 'etag' => '"rea7ec182b17bfceab1a8f4ae81a7ed4f"', 'event' => ['id' => A::id('routerEvent'), 'etag' => '"ra277a5ee8fe5bcf1955807307e4d8999"', 'name' => 'Router Table'], 'startsOn' => $laterStarts->format('Y-m-d')]],
+            'linked' => [['id' => A::id('router'), 'etag' => '"rea7ec182b17bfceab1a8f4ae81a7ed4f"', 'event' => ['id' => A::id('routerEvent'), 'etag' => '"ra277a5ee8fe5bcf1955807307e4d8999"', 'name' => 'Router Table'], 'startsOn' => $laterStarts->format('Y-m-d'), 'link' => 'restsOnThis']],
         ]);
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
@@ -90,9 +90,74 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $first = substr($html, (int) strpos($html, 'id="registrant-'.A::id('first').'"'));
         $first = substr($first, 0, (int) strpos($first, '</tr>'));
         $this->assertStringContainsString('data-testid="registrantRestsOn">Needs Wood Shop Safety, from a seat in Intro to the Wood Shop on '.$earlierEnds->format('l, F j').'.</span>', $first);
-        $this->assertStringContainsString('data-testid="registrantHeldUp">The registration for Router Table on '.$laterStarts->format('l, F j').' depends on this one.</span>', $first);
+        $this->assertStringContainsString('data-testid="registrantDependsOnThis">The registration for Router Table on '.$laterStarts->format('l, F j').' depends on this one.</span>', $first);
         $this->assertSame(1, substr_count($html, 'data-testid="registrantRestsOn"'), 'A row that rests on nothing says nothing of it.');
-        $this->assertSame(1, substr_count($html, 'data-testid="registrantHeldUp"'), 'A row nothing rests on says nothing of it.');
+        $this->assertSame(1, substr_count($html, 'data-testid="registrantDependsOnThis"'), 'A row nothing rests on says nothing of it.');
+    }
+
+    public function test_the_cancel_box_of_a_row_with_linked_registrations_warns_in_the_third_person_and_sends_the_flag(): void
+    {
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::EventsEventPurchaseDelete, PermissionKey::EventsEventRegistrationCreate, PermissionKey::EventsEventRegistrationCancel);
+        $earlierStarts = CarbonImmutable::now('UTC')->addDays(3);
+        $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
+        $this->scriptPage(['linked' => [
+            ['id' => A::id('safety'), 'etag' => '"rea7ec182b17bfceab1a8f4ae81a7ed4f"', 'event' => ['id' => A::id('safetyEvent'), 'etag' => '"ra277a5ee8fe5bcf1955807307e4d8999"', 'name' => 'Wood Shop Safety'], 'startsOn' => $earlierStarts->format('Y-m-d'), 'link' => 'thisRestsOn'],
+            ['id' => A::id('router'), 'etag' => '"rea7ec182b17bfceab1a8f4ae81a7ed4f"', 'event' => ['id' => A::id('routerEvent'), 'etag' => '"ra277a5ee8fe5bcf1955807307e4d8999"', 'name' => 'Router Table'], 'startsOn' => $laterStarts->format('Y-m-d'), 'link' => 'restsOnThis'],
+        ]]);
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
+
+        $first = substr($html, (int) strpos($html, 'id="registrant-'.A::id('first').'"'));
+        $first = substr($first, 0, (int) strpos($first, '</tr>'));
+        $this->assertInOrder($first, [
+            'name="cancelLinked" value="1"',
+            'Canceling this one also cancels their seat in Wood Shop Safety on '.$earlierStarts->format('l, F j').', which this class needs, and their registration for Router Table on '.$laterStarts->format('l, F j').'.',
+            '>Cancel all 3</button>',
+        ]);
+    }
+
+    public function test_an_admins_cancel_with_the_flag_reads_the_linked_ones_and_says_what_each_gave_back(): void
+    {
+        $this->holding(PermissionKey::EventsEventPurchaseDelete, PermissionKey::EventsEventRegistrationCreate);
+        $id = A::id('first');
+        $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
+        $registration = [
+            'id' => $id,
+            'etag' => '"r074b58100354afb8845bc8f1e0ac8b73"', 'event' => ['id' => self::EVENT, 'etag' => '"r06b730bff6c88fc7309d1e799fe9a1fe"', 'name' => 'Safety class one'], 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
+            'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 2000, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'pricingLevel' => PricingLevelAnswers::summary(), 'classReview' => null, 'cancelReason' => 'Asked by phone.', 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+        ];
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$id, 200, ['etag' => '"r1815d5a0af5f8b7c3334aa5f3302db83"', ...$registration, 'state' => 'confirmed', 'canceledAt' => null, 'cancelReason' => null, 'mayCancel' => true,
+            'linked' => [['id' => A::id('router'), 'etag' => '"rea7ec182b17bfceab1a8f4ae81a7ed4f"', 'event' => ['id' => A::id('routerEvent'), 'etag' => '"ra277a5ee8fe5bcf1955807307e4d8999"', 'name' => 'Router Table'], 'startsOn' => $laterStarts->format('Y-m-d'), 'link' => 'restsOnThis']]]);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => ['etag' => '"r1815d5a0af5f8b7c3334aa5f3302db83"', ...$registration, 'linked' => []], 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'refundOrderId' => A::id('refund'), 'heldAsCredit' => null, 'canceled' => [
+            ['registrationId' => $id, 'eventTitle' => 'Safety class one', 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'refundOrderId' => A::id('refund'), 'heldAsCredit' => null],
+            ['registrationId' => A::id('router'), 'eventTitle' => 'Router Table', 'givenBack' => ['amount' => 3000, 'currency' => 'USD'], 'refundOrderId' => A::id('other'), 'heldAsCredit' => null],
+        ]]);
+
+        $this->post('/admin/events/'.self::EVENT.'/registrations/'.$id.'/cancellation', ['etag' => self::ROW_TAG, 'reason' => 'Asked by phone.', 'idempotencyKey' => str_repeat('ef', 16), 'cancelLinked' => '1'])
+            ->assertStatus(303)->assertRedirect('http://localhost/admin/events/'.self::EVENT)
+            ->assertSessionHas('admin.kept.'.CancelRegistrant::REFUNDED, ['words' => '$20.00 is refunded to the payment method used. Their registration for Router Table on '.$laterStarts->format('l, F j').' is canceled too. $30.00 is refunded to the payment method used.']);
+
+        $this->assertSame(['reason' => 'Asked by phone.', 'cancelLinked' => true], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0]['body']);
+    }
+
+    public function test_an_admins_cancel_refused_for_linked_ones_comes_back_with_the_box_open_and_the_warning(): void
+    {
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::EventsEventPurchaseDelete, PermissionKey::EventsEventRegistrationCreate, PermissionKey::EventsEventRegistrationCancel);
+        $id = A::id('first');
+        $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
+        $refusal = A::refusal('cancelsLinked', 'Their registration for Router Table is linked to this one and would be canceled with it. Confirm to cancel both.');
+        // A refusal names a linked registration as a summary, without the tag the registration's read gives it.
+        $linkedId = A::id('router');
+        $refusal['error']['linked'] = [['id' => $linkedId, 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => $laterStarts->format('Y-m-d'), 'link' => 'restsOnThis']];
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 409, $refusal);
+
+        $this->post('/admin/events/'.self::EVENT.'/registrations/'.$id.'/cancellation', ['etag' => self::ROW_TAG, 'reason' => '', 'idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect('http://localhost/admin/events/'.self::EVENT);
+        $this->scriptPage();
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<details[^>]*id="cancelRegistrant'.$id.'"[^>]*\bopen\b#', $html, 'The box is drawn open.');
+        $this->assertInOrder($html, ['name="cancelLinked" value="1"', 'Canceling this one also cancels their registration for Router Table on '.$laterStarts->format('l, F j').'.', '>Cancel both</button>']);
     }
 
     public function test_a_registration_made_with_an_event_walk_in_code_says_who_let_them_in_and_others_say_nothing(): void
@@ -225,13 +290,13 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
             'id' => $id,
             'etag' => '"r074b58100354afb8845bc8f1e0ac8b73"', 'event' => ['id' => self::EVENT, 'etag' => '"r06b730bff6c88fc7309d1e799fe9a1fe"', 'name' => 'Safety class one'], 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 2000, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'pricingLevel' => PricingLevelAnswers::summary(), 'classReview' => null, 'cancelReason' => 'Asked by phone.', 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'pricingLevel' => PricingLevelAnswers::summary(), 'classReview' => null, 'cancelReason' => 'Asked by phone.', 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ], 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'refundOrderId' => A::id('refund')]);
 
         $this->post('/admin/events/'.self::EVENT.'/registrations/'.$id.'/cancellation', ['etag' => self::ROW_TAG, 'reason' => 'Asked by phone.', 'idempotencyKey' => str_repeat('ef', 16)])
             ->assertStatus(303)->assertRedirect('http://localhost/admin/events/'.self::EVENT)
             ->assertSessionHas('admin.done', 'Registration refunded');
-        $this->assertStringEndsWith(' is refunded to the card it was paid with.', (string) (session('admin.kept.'.CancelRegistrant::REFUNDED)['words'] ?? ''), 'The list drawn again says what is refunded and how.');
+        $this->assertStringEndsWith(' is refunded to the payment method used.', (string) (session('admin.kept.'.CancelRegistrant::REFUNDED)['words'] ?? ''), 'The list drawn again says what is refunded and how.');
 
         $this->assertSame(['reason' => 'Asked by phone.'], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0]['body']);
     }
@@ -292,5 +357,21 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
             'documents' => [], 'lastGrant' => ['id' => A::id($word.'Grant'), 'etag' => '"rc40a16b20a797e4b57689a6c54d0078e"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => A::MOMENT, 'periodStartsOn' => $started, 'sourceEvent' => null, 'unmetRequirements' => null],
             'refresher' => null, 'revocation' => null, 'neededBy' => [], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
+    }
+
+    /**
+     * That some parts stand in a page in the order given.
+     *
+     * @param  string  $html  The page, or the part of it.
+     * @param  list<string>  $parts  The parts, in order.
+     */
+    private function assertInOrder(string $html, array $parts): void
+    {
+        $at = 0;
+        foreach ($parts as $part) {
+            $found = strpos($html, $part, $at);
+            $this->assertNotFalse($found, 'In order: '.$part);
+            $at = $found + strlen($part);
+        }
     }
 }

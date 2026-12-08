@@ -11,12 +11,12 @@ use App\Support\Contract\InputDefault;
 
 /**
  * The input of canceling a registration for an event (docs/design.md EVT-7, CERT-5): why, which is kept
- * with the cancel. Left out, the cancel is kept as asked for by whoever canceled. And whether a person's
- * own cancel goes on to cancel the later registrations that rest on it.
+ * with the cancel. Left out, the cancel is kept as asked for by whoever canceled. And whether the cancel
+ * goes on to cancel the registrations linked to it.
  */
 #[Describes('Why it is canceled, in plain words. Left out for a person canceling their own, which is kept as canceled by them.', field: 'reason')]
-#[Describes('Whether a person canceling their own also cancels the later registrations of theirs that rest on it, which need the certification its class gives. Without it, such a cancel is refused and names them. An admin\'s cancel cancels the one registration whatever it says.', field: 'cancelLater')]
-#[InputDefault('cancelLater', false)]
+#[Describes('Whether to cancel the linked registrations too: those of the same person that rest on it, and those it rests on that nothing else would (CERT-5). Without it, a cancel that would take any is refused cancelsLinked and names them, by a person or by an admin alike.', field: 'cancelLinked')]
+#[InputDefault('cancelLinked', false)]
 #[Example(['reason' => 'I cannot come after all.'])]
 final class CancelRegistrationRequest extends ApiRequest
 {
@@ -33,7 +33,7 @@ final class CancelRegistrationRequest extends ApiRequest
     {
         return [
             'reason' => ['sometimes', 'string', 'min:1', 'max:'.self::REASON_MAX],
-            'cancelLater' => ['sometimes', 'boolean'],
+            'cancelLinked' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -48,10 +48,10 @@ final class CancelRegistrationRequest extends ApiRequest
     }
 
     /**
-     * Whether to cancel the later registrations that rest on it too: false where not sent.
+     * Whether to cancel the linked registrations too: false where not sent.
      */
-    public function cancelLater(): bool
+    public function cancelLinked(): bool
     {
-        return (bool) $this->validated('cancelLater', false);
+        return (bool) $this->validated('cancelLinked', false);
     }
 }

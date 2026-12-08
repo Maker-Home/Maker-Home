@@ -490,7 +490,7 @@ abstract class ApiTestCase extends TestCase
                 default => ['code', 'message', 'devMessage', 'fields'],
             },
             RefusalCode::AlreadyCheckedIn => ['code', 'message', 'devMessage', 'fields', 'checkIn'],
-            RefusalCode::RegistrationsRestOnThis => ['code', 'message', 'devMessage', 'fields', 'heldUp'],
+            RefusalCode::CancelsLinked => ['code', 'message', 'devMessage', 'fields', 'linked'],
             RefusalCode::ChangeRequestPending => ['code', 'message', 'devMessage', 'fields', 'changeRequest'],
             RefusalCode::NotRegistered => ['code', 'message', 'devMessage', 'fields', 'seatFree'],
             RefusalCode::CredentialNotAccepted => ['code', 'message', 'devMessage', 'fields', 'reason'],

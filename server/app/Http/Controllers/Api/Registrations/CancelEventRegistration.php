@@ -38,16 +38,17 @@ use App\Support\Refusal;
  * going through is canceled once the payment company answers. The link that manages one registration, from
  * its confirmation, cancels that one registration as its registrant would.
  *
- * A person's own cancel of a registration that later registrations of theirs rest on, since they need the
- * certification its class gives (CERT-5), is refused with those registrations named, and nothing is
- * canceled, until it is sent again with `cancelLater`: then they are all canceled together, each given
- * back by its own terms, and the answer names each registration canceled with what was given back
- * for each. The link that manages one registration cancels that one alone: where later registrations rest
- * on it, its cancel is refused with them named, `cancelLater` or not, and the person signs in to cancel
- * them together. An admin's cancel cancels the one registration alone. Only the later registrations the
- * caller could cancel directly are part of the chain: whoever registered and paid a seat for someone else
- * cancels that one, and a later registration its person made is left exactly as it stands, neither named
- * nor canceled.
+ * A registration is linked to the registrations of the same person that rest on it, since they need the
+ * certification its class gives, down the chain, and to each earlier one it rests on that nothing else of
+ * theirs would still rest on (CERT-5). A cancel of one that others are linked to, by its person or by an
+ * admin, is refused with them named, and nothing is canceled, until it is sent again with `cancelLinked`:
+ * then they are all canceled together, each given back by its own terms to its own payment, a person's
+ * cancel of each as a person's and an admin's as an admin's, and the answer names each registration
+ * canceled with what was given back for each. The link that manages one registration cancels that one
+ * alone: where any is linked to it, its cancel is refused with them named, `cancelLinked` or not, and the
+ * person signs in to cancel them together. Only the linked registrations the caller could cancel directly
+ * are taken: whoever registered and paid a seat for someone else cancels that one, and a registration its
+ * person made is left exactly as it stands, neither named nor canceled. An admin and a key reach every one.
  *
  * An integration key given the permission cancels any registration as an admin does, and the
  * registration, the refund it orders and confirms and the void of what was owed each record the key as
@@ -61,7 +62,7 @@ final readonly class CancelEventRegistration
      * @param  ActedByCaller  $actors  Who cancels: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records a cancel writes keep the key yet.
      * @param  RecordReach  $reach  Whether the caller cancels as its person or guardian, or as an admin.
-     * @param  PermissionAnswer  $permissions  Which later registrations resting on it the caller could cancel directly.
+     * @param  PermissionAnswer  $permissions  Which registrations linked to it the caller could cancel directly.
      */
     public function __construct(
         private Registrations $registrations,
@@ -79,9 +80,9 @@ final readonly class CancelEventRegistration
      * @param  Registration  $eventRegistrationId  The registration the path names.
      * @return RegistrationCancellation|Refusal A refusal: `unavailable` for a key while the update that
      *                                          keeps it has not run; `registrationClosed` for a person's own once the
-     *                                          event has started; `registrationsRestOnThis` for a person's
-     *                                          own that later registrations rest on, without `cancelLater`,
-     *                                          and for a cancel by the link of one they rest on;
+     *                                          event has started; `cancelsLinked` for one that others are
+     *                                          linked to, without `cancelLinked`, and for a cancel by the
+     *                                          link of one any is linked to;
      *                                          `paymentUnderWay` while its payment, or that of one canceled
      *                                          with it, is going through; what the refunds part refuses.
      */
@@ -105,10 +106,10 @@ final readonly class CancelEventRegistration
             default => 'Canceled at the request of the person registered.',
         };
         $byLink = in_array(TokenScope::ManageRegistrationLink, $caller->scopes, true);
-        // Of the later registrations that rest on this one, the chain takes only those the caller could
-        // cancel directly, so whoever registered and paid this seat leaves the person's own untouched.
-        $mayCancel = fn (Registration $later): bool => $this->permissions->forRecord($caller, [Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationMineCancel], $later) === true;
-        $canceled = $this->registrations->cancel($eventRegistrationId, $by, $asAdmin, $reason, $request->cancelLater(), $byLink, $mayCancel);
+        // Of the registrations linked to this one, the cancel takes only those the caller could cancel
+        // directly, so whoever registered and paid this seat leaves the person's own untouched.
+        $mayCancel = fn (Registration $linked): bool => $this->permissions->forRecord($caller, [Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationMineCancel], $linked) === true;
+        $canceled = $this->registrations->cancel($eventRegistrationId, $by, $asAdmin, $reason, $request->cancelLinked(), $byLink, $mayCancel);
 
         return $canceled instanceof Refusal ? $canceled : $this->answers->canceled($canceled, $byLink);
     }

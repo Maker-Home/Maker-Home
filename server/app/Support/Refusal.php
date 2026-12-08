@@ -46,7 +46,7 @@ final readonly class Refusal
      * @param  ?PeopleSetChoice  $audience  The set of people the record is for, for the code `audienceExcludes` alone.
      * @param  list<array{id: string, name: string}|array{id: string, name: string, unmetRequirements: list<array{type: string, document: ?array{id: string, title: string, mustBeSigned: bool}, accepts: ?string}>}>  $certifications  The certifications the person does not hold, each by its id and name, for the code `certificationRequired`; or those whose requirements the person does not meet, each with what is missing, for the code `requirementsNotMet`; for no other code.
      * @param  array<string, mixed>  $checkIn  The check-in as its answer writes it, for the code `alreadyCheckedIn` alone; empty for none.
-     * @param  list<array{id: string, eventId: string, eventTitle: string, startsOn: string}>  $heldUp  The later registrations that rest on the one asked of, for the code `registrationsRestOnThis` alone.
+     * @param  list<array{id: string, eventId: string, eventTitle: string, startsOn: string, link: string}>  $linked  The registrations linked to the one asked of, which its cancel would cancel with it, for the code `cancelsLinked` alone.
      * @param  array{}|array{id: string, type: string}  $changeRequest  The request waiting, for the code `changeRequestPending` alone; empty for none.
      * @param  ?bool  $seatFree  Whether a seat is free to register for, for the code `notRegistered` alone, which always carries it.
      * @param  ?CredentialNotAcceptedReason  $reason  Why a scanned code is not taken, for the code `credentialNotAccepted` alone, which always carries it.
@@ -55,7 +55,7 @@ final readonly class Refusal
      * @param  ?\DateTimeImmutable  $blockedUntil  When what keeps the person from registering ends, for the code `registrationBlocked` alone; null where it holds until lifted.
      * @param  ?\DateTimeImmutable  $opensAt  From when the meeting is begun without a word, for the code `tooEarly` alone, which always carries it.
      *
-     * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in, a later registration, a request, a seat, a reason, a total, a block's end or an opening is named on a refusal of any other code, or a refusal of one of the four codes that always carry theirs lacks it.
+     * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in, a linked registration, a request, a seat, a reason, a total, a block's end or an opening is named on a refusal of any other code, or a refusal of one of the four codes that always carry theirs lacks it.
      */
     public function __construct(
         public RefusalCode $code,
@@ -66,7 +66,7 @@ final readonly class Refusal
         public ?PeopleSetChoice $audience = null,
         public array $certifications = [],
         public array $checkIn = [],
-        public array $heldUp = [],
+        public array $linked = [],
         public array $changeRequest = [],
         public ?bool $seatFree = null,
         public ?CredentialNotAcceptedReason $reason = null,
@@ -90,8 +90,8 @@ final readonly class Refusal
         if ($checkIn !== [] && $code !== RefusalCode::AlreadyCheckedIn) {
             throw new \InvalidArgumentException('Only a refusal that a person is checked in already carries a check-in.');
         }
-        if ($heldUp !== [] && $code !== RefusalCode::RegistrationsRestOnThis) {
-            throw new \InvalidArgumentException('Only a refusal that later registrations rest on one names them.');
+        if ($linked !== [] && $code !== RefusalCode::CancelsLinked) {
+            throw new \InvalidArgumentException('Only a refusal that a cancel would cancel linked registrations names them.');
         }
         if ($changeRequest !== [] && $code !== RefusalCode::ChangeRequestPending) {
             throw new \InvalidArgumentException('Only a refusal that a request is waiting already carries a request.');

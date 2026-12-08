@@ -20,7 +20,11 @@
     moment ($attendance['submittedAt']). Each row carries the registration's id as its anchor, which an
     item of Needs Attention leads to. Under the name, where the server answers them, a line for each
     certification the registration rests on and one naming the later registrations that depend on it,
-    in the third person (CERT-5, App\Support\Portal\OnItsWayWords); before them, for one made with an
+    in the third person (CERT-5, App\Support\Portal\OnItsWayWords). Where registrations of the person are
+    linked to it, its cancel box says in the third person which go with it, its button reads "Cancel both"
+    or "Cancel all 3", and it sends the field that cancels them too (portal.registrations.cancelLinked); a
+    refusal cancelsLinked, where the list changed since the row was drawn, brings the box back open with
+    the warning (App\Http\Controllers\Portal\Registrations\LinkedCancels); before them, for one made with an
     event walk-in code, who let the person in (EVT-40), where the server names them. The card is the part
     #registrantsList, and a Cancel redraws it with the summary's seats, the waiting list and the seats
     held (ShowEvent::REGISTRATIONS), its refusal drawn in its row, or at the top of the card where its
@@ -39,6 +43,7 @@
 @use('App\Support\Portal\AttendanceWords')
 @use('App\Support\Portal\OnItsWayWords')
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
+@inject('linkedCancels', 'App\Http\Controllers\Portal\Registrations\LinkedCancels')
 @if ($registrants['shown'])
     @php
         $shownIds = $registrants['list'] === null ? [] : array_map(static fn ($registrant): string => $registrant->id, $registrants['list']->items);
@@ -80,8 +85,8 @@
                             @foreach (OnItsWayWords::restsOn($registrant->restsOn ?? [], false) as $restsOnLine)
                                 <span class="d-block text-secondary" data-testid="registrantRestsOn">{{ $restsOnLine }}</span>
                             @endforeach
-                            @if (OnItsWayWords::heldUp(OnItsWayWords::named($registrant->heldUp ?? []), false) !== null)
-                                <span class="d-block text-secondary" data-testid="registrantHeldUp">{{ OnItsWayWords::heldUp(OnItsWayWords::named($registrant->heldUp ?? []), false) }}</span>
+                            @if (OnItsWayWords::dependents(OnItsWayWords::named($registrant->linked ?? []), false) !== null)
+                                <span class="d-block text-secondary" data-testid="registrantDependsOnThis">{{ OnItsWayWords::dependents(OnItsWayWords::named($registrant->linked ?? []), false) }}</span>
                             @endif
                         </td>
                         <td>{{ EventRegistrants::state($registrant->state) }}@if (EventRegistrants::refundOwed($registrant) !== null)<span class="d-block text-secondary" data-testid="registrantRefundOwed">@if (isset($registrants['paymentOf'][$registrant->id]))<a href="{{ route('admin.payments.show', ['paymentId' => $registrants['paymentOf'][$registrant->id]]) }}">{{ EventRegistrants::refundOwed($registrant) }}</a>@else{{ EventRegistrants::refundOwed($registrant) }}@endif</span>@endif @foreach (AttendanceWords::ofRegistrant($registrant, $organizationTime->zone()) as $attendanceWord)<span class="d-block text-secondary" data-testid="registrantAttendance">{{ $attendanceWord }}</span>@endforeach</td>
@@ -112,15 +117,17 @@
                                 <x-button small class="mb-2" operation="changeEventRegistrationPricingLevel" :href="route('portal.registrations.option', ['eventRegistrationId' => $registrant->id, \App\Http\Controllers\Portal\Registrations\OptionChangePlace::FIELD => \App\Http\Controllers\Portal\Registrations\OptionChangePlace::Admin->value])" modal :target="\App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS" testid="registrantChangeOption">Edit option</x-button>
                             @endif
                             @if ($registrant->state !== \App\ApiClient\RegistrationState::Canceled)
+                                @php($registrantLinked = $linkedCancels->of($registrant->id, $registrant->linked ?? []))
                                 <x-permitted-action operation="cancelEventRegistration" :relationships="Relationships::named($viewerId, [Relationship::Own->value => [$registrant->person->id]])" label="Cancel registration" testid="cancelRegistrant" small>
                                     <x-confirm-action :id="'cancelRegistrant'.$registrant->id" testid="cancelRegistrant" label="Cancel registration" :title="'Cancel the registration of '.$registrant->person->name.'?'"
-                                                      confirm="Cancel registration" small :keep="route('admin.events.show', ['eventId' => $event->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())], false)"
+                                                      :confirm="$registrantLinked['linked'] === [] ? 'Cancel registration' : OnItsWayWords::button($registrantLinked['linked'])" :open="$registrantLinked['refused']" small :keep="route('admin.events.show', ['eventId' => $event->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())], false)"
                                                       :action="route('admin.events.registrations.cancel', ['eventId' => $event->id, 'eventRegistrationId' => $registrant->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS"
                                                       :etag="\App\Support\Admin\RecordTags::forForm(request(), CancelRegistrant::form($registrant->id), $registrant->etag)">
                                         <x-slot:fields>
                                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $registrantKeys[$registrant->id] }}">
                                         </x-slot:fields>
                                         <p>Their seat is released, and what they paid is refunded as this registration's terms allow now.</p>
+                                        @include('portal.registrations.cancelLinked', ['linked' => $registrantLinked['linked'], 'own' => false])
                                         <x-field field="reason" :id="'cancelRegistrantReason'.$registrant->id" label="Reason (optional)" type="textarea" rows="2" maxlength="500" />
                                     </x-confirm-action>
                                 </x-permitted-action>

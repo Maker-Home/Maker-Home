@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Portal\Registrations;
 
 use App\ApiClient\DocumentSummary;
 use App\ApiClient\EventLink;
-use App\ApiClient\HeldUpRegistration;
+use App\ApiClient\LinkedRegistration;
 use App\ApiClient\PersonReference;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -180,7 +180,7 @@ final readonly class ShowChildRegistrations
      * @param  Registration  $registration  The registration.
      * @param  string  $personId  The child's id.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return array{registrationId: string, title: string, href: string, when: string, paying: bool, bringing: ?string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, toSign: list<array{title: string, href: string}>, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}
+     * @return array{registrationId: string, title: string, href: string, when: string, paying: bool, bringing: ?string, restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, toSign: list<array{title: string, href: string}>, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}
      */
     private function comingLine(Registration $registration, string $personId, \DateTimeZone $zone): array
     {
@@ -192,7 +192,7 @@ final readonly class ShowChildRegistrations
             'paying' => $registration->state === RegistrationState::AwaitingPayment,
             'bringing' => Guests::words($registration->guestCount),
             'restsOn' => $registration->restsOn,
-            'heldUp' => $registration->heldUp,
+            'linked' => $registration->linked,
             'documents' => $registration->documents ?? [],
             'links' => $registration->links ?? [],
             'toSign' => $this->toSign->ofRegistration($registration, $personId),

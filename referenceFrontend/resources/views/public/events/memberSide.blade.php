@@ -25,7 +25,7 @@
       under its line and the donation as "Donation: {item name}", then the total, every figure the quote's;
     - registered: the head reads "Your registration" (the panel's mark says "You are registered"), with when and where, Message the instructor where the server says the person may write (portal.registrations.messagesClosed, EVT-46), and "Cancel my registration"
       behind a box that says first what is given back, and, where later registrations rest on it, that it
-      cancels them too, with its button saying so (portal.registrations.cancelLater); the registration's
+      cancels them too, with its button saying so (portal.registrations.cancelLinked); the registration's
       lines of what it rests on and what depends on it (portal.registrations.onItsWay); where the server says they may cancel no more,
       that it is too late, and no cancel; while the payment goes through, that sentence and no cancel; straight after registering without having signed, the confirmation reminds them once,
       with the way to sign it, and after it, while the server names anything still to sign, one line,
@@ -48,6 +48,8 @@
       list is said with its level and position over the form, which registers at the levels with seats;
     - blocked from registering for missed classes: "Register" drawn disabled, and the server's words under
       it, unless the refusal at the top of the side already says them;
+    - a certification the class's course requires that they neither hold nor have on its way: "Register"
+      drawn disabled, and the server's words under it, which say where a seat of theirs meets too late (D312);
     - otherwise one sentence: what is missing in the server's words, or that it cannot be told now; and no button. The wait covers the payment of a seat held for another card
       too, while the checkout's charge is settled.
 
@@ -161,7 +163,7 @@
                 @include('portal.registrations.messagesClosed', ['open' => false, 'until' => $event->yours->registration->mayMessageUntil])
             @endif
         @endif
-        @include('portal.registrations.onItsWay', ['restsOn' => $side->restsOn, 'heldUp' => $side->heldUp])
+        @include('portal.registrations.onItsWay', ['restsOn' => $side->restsOn, 'linked' => $side->linked])
         @if ($side->noShowWords !== null)
             <p data-testid="eventNoShow">{{ $side->noShowWords }}
                 @if ($side->appealOffered)
@@ -177,14 +179,14 @@
             <p class="mb-0" data-testid="eventTooLate">{{ MemberSide::TOO_LATE_WORDS }}</p>
         @else
             <x-confirm-action id="eventCancel" testid="eventCancel" label="Cancel my registration" title="Cancel your registration?"
-                              :confirm="$side->later['later'] === [] ? 'Cancel my registration' : OnItsWayWords::button($side->later['later'])" keep-label="Keep my registration" :keep="route('events.event', ['eventId' => $event->id], false)"
-                              :action="route('events.cancelRegistration', ['eventId' => $event->id, 'eventRegistrationId' => $side->registrationId])" :open="$side->refusal !== null || $side->later['refused']" level="3" page
+                              :confirm="$side->linkedCancel['linked'] === [] ? 'Cancel my registration' : OnItsWayWords::button($side->linkedCancel['linked'])" keep-label="Keep my registration" :keep="route('events.event', ['eventId' => $event->id], false)"
+                              :action="route('events.cancelRegistration', ['eventId' => $event->id, 'eventRegistrationId' => $side->registrationId])" :open="$side->refusal !== null || $side->linkedCancel['refused']" level="3" page
                               :etag="\App\Support\Admin\RecordTags::forForm(request(), MemberSide::CANCEL_FORM, $side->registrationTag)">
                 <x-slot:fields>
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
                 </x-slot:fields>
                 <p class="mb-0" data-testid="eventGivenBack">{{ $side->givenBack }}</p>
-                @include('portal.registrations.cancelLater', ['later' => $side->later['later']])
+                @include('portal.registrations.cancelLinked', ['linked' => $side->linkedCancel['linked']])
             </x-confirm-action>
             <p class="mh-register__after" data-testid="eventTerms">{{ $side->closing }}</p>
         @endif
@@ -198,6 +200,9 @@
         @if ($side->blockedWords() !== null)
             <p class="mh-register__after" data-testid="eventBlocked">{{ $side->blockedWords() }}</p>
         @endif
+    @elseif ($side->state === MemberSide::CERTIFICATION_MISSING)
+        <x-button variant="primary" testid="eventRegisterButton" class="w-100" type="button" disabled>Register</x-button>
+        <p class="mh-register__after" data-testid="eventMissing">{{ $side->sentence() }}</p>
     @else
         <p class="mb-0" data-testid="eventMissing">{{ $side->sentence() }}</p>
     @endif

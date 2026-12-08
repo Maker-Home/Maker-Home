@@ -41,7 +41,7 @@ use Psr\Clock\ClockInterface;
  * address of the person's calendar feed ({@see MakeCalendarFeedAddress}). Every fact comes from the server
  * ({@see RegistrationsReader}); a part the server refused says so in its words, in its place. A
  * registration says what it rests on and what depends on it (CERT-5), as the list it comes from answers
- * it; the cancel box of one coming up then warns of the later ones it cancels too ({@see LaterCancels}).
+ * it; the cancel box of one coming up then warns of the linked ones it cancels too ({@see LinkedCancels}).
  * A cancel acts in place (public/assets/parts.js), redrawing what is coming up, with its refusal, and the
  * past and canceled ones it joins ({@see self::CANCELED}). A past no-show offers Appeal while its last day
  * to appeal has not passed and no appeal of it is on file, which opens in the modal and redraws the past
@@ -66,7 +66,7 @@ final readonly class ShowRegistrations
 
     /**
      * @param  RegistrationsReader  $reader  What the person is registered for.
-     * @param  LaterCancels  $later  The later registrations each cancel box warns of.
+     * @param  LinkedCancels  $linkedCancels  The linked registrations each cancel box warns of.
      * @param  IdempotencyKeys  $keys  The key each cancel box carries.
      * @param  Session  $session  What the last press left.
      * @param  Factory  $views  Blade.
@@ -80,7 +80,7 @@ final readonly class ShowRegistrations
      */
     public function __construct(
         private RegistrationsReader $reader,
-        private LaterCancels $later,
+        private LinkedCancels $linkedCancels,
         private IdempotencyKeys $keys,
         private Session $session,
         private Factory $views,
@@ -130,9 +130,9 @@ final readonly class ShowRegistrations
         $coming = $this->reader->coming();
         $all = $this->reader->all($query->get(ListDeclaration::CURSOR), RegistrationsList::attendanceOf($query), RegistrationsList::sortOf($query), $askedAll);
         $comingIds = is_array($coming) ? array_column($coming, 'registrationId') : [];
-        $later = [];
+        $linked = [];
         foreach (is_array($coming) ? $coming : [] as $row) {
-            $later[$row['registrationId']] = $this->later->of($row['registrationId'], $row['heldUp']);
+            $linked[$row['registrationId']] = $this->linkedCancels->of($row['registrationId'], $row['linked']);
         }
         $waitlists = $this->waitlists->standing($askedWaitlists);
         $waitlistKeys = [];
@@ -173,7 +173,7 @@ final readonly class ShowRegistrations
             'bringing' => $all instanceof RegistrationList ? array_column(array_map(static fn (Registration $registration): array => [$registration->id, Guests::words($registration->guestCount)], $all->items), 1, 0) : [],
             'signs' => $all instanceof RegistrationList ? array_column(array_map(fn (Registration $registration): array => [$registration->id, $this->toSign->ofRegistration($registration, null)], $all->items), 1, 0) : [],
             'madeAddress' => $madeAddress,
-            'later' => $later,
+            'linked' => $linked,
             'waitlists' => $waitlists,
             'waitlistKeys' => $waitlistKeys,
             'appeals' => $appeals,

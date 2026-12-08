@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
+use App\Enums\Registrations\RegistrationLink;
 use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -16,21 +17,26 @@ use App\Services\Courses\CourseCertifications;
 use App\Services\Events\EventDays;
 use App\Support\Certifications\HoldingRecord;
 use App\Support\Registrations\ClassSeat;
+use App\Support\Registrations\LinkedSeat;
 use App\Support\Registrations\RestingOn;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
  * A certification on its way (docs/design.md CERT-5, EVT-7, EVT-12): a certification a class's course
- * requires counts as held by a person who does not hold it where the person holds a confirmed
- * registration in an earlier class that can still give it to them, a class of the course that grants
- * it, not canceled, whose last meeting ends before the later class's first starts, not passed over for
- * attendance, and whose attendance is not submitted: once it is submitted the certification itself answers. A place on a waitlist is no
- * registration, and a child is judged by their own. What a registration rests on, and what rests on
- * it, is worked out when asked from the records and never stored (P6).
+ * requires counts as held by a person who does not hold it where the person holds a registration, not
+ * canceled and whether or not it is paid, in an earlier class that can still give it to them: a class of
+ * the course that grants it, not canceled, whose last meeting ends no later than the later class's first
+ * starts, not passed over for attendance, and whose attendance is not submitted: once it is submitted the
+ * certification itself answers. A place on a waitlist is no registration, and a child is judged by their
+ * own. What a registration rests on, and which registrations are linked to it, is worked out when asked
+ * from the records and never stored (P6).
  *
  * A later registration rests on an earlier one where a certification it needs, not held, is given by the
- * earlier one and by no other seat of its person. What rests on a registration goes down a chain: a seat
- * that rests on it, and whatever rests on that in turn.
+ * earlier one; the earlier one it is said to rest on is the one whose class ends first. A registration's
+ * linked registrations are those a cancel of it cancels with it: down, every registration of its person
+ * that would no longer have what it needs without it, and whatever rests on those in turn; up, each
+ * earlier registration it rests on, whose class has not started, that nothing else of the person's would
+ * still rest on once those are gone, and in turn what those rest on by the same test.
  *
  * @phpstan-type Standing array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>, records: list<HoldingRecord>}
  */
@@ -94,6 +100,22 @@ final readonly class CertificationsOnTheWay
      */
     public function missingForEachOf(array $events, array $people, bool $lock = false): array
     {
+        return $this->missingAndLateForEachOf($events, $people, $lock)['missing'];
+    }
+
+    /**
+     * What each of some classes' courses requires that each of some people neither holds nor has on its
+     * way, as {@see missingForEachOf()} answers it, and of that, the seat of the person's in a class that
+     * grants it but meets too late to give it before the class starts, where they hold one (EVT-12): the
+     * one whose class starts first.
+     *
+     * @param  list<Event>  $events  The later classes; a general event requires nothing.
+     * @param  list<Person>  $people  The people.
+     * @param  bool  $lock  Whether to take the earlier registrations that give it for share.
+     * @return array{missing: array<int, array<int, list<Certification>>>, late: array<int, array<int, array<int, ClassSeat>>>} Both by the person's row key, then by the event's; what is late then by the certification's row key, left out where none is.
+     */
+    public function missingAndLateForEachOf(array $events, array $people, bool $lock = false): array
+    {
         $none = array_fill_keys(array_map(static fn (Event $event): int => $event->id, $events), []);
         $lackedBy = $this->certifications->missingOfEachFor(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events)))), $people);
         $missing = [];
@@ -113,10 +135,11 @@ final readonly class CertificationsOnTheWay
                 }
             }
         }
+        $late = [];
         if ($givers === []) {
-            return $missing;
+            return ['missing' => $missing, 'late' => $late];
         }
-        $query = $this->registrationsOf(array_keys($lacking))->whereNotNull('confirmed_at')->whereNull('canceled_at')
+        $query = $this->registrationsOf(array_keys($lacking))->whereNull('canceled_at')
             ->whereIn('event_id', Event::query()->select('id')->whereIn('course_id', array_keys($givers))->whereNull('canceled_at'));
         if ($lock) {
             $query->sharedLock();
@@ -129,10 +152,17 @@ final readonly class CertificationsOnTheWay
             foreach ($lacks as $eventKey => $event) {
                 $later = new ClassSeat(new Registration, $event, $firsts[$eventKey] ?? null, null, [], false);
                 $missing[$personKey][$eventKey] = array_values(array_filter($missing[$personKey][$eventKey], fn (Certification $certification): bool => $this->giversOf($certification, $later, $own) === []));
+                foreach ($missing[$personKey][$eventKey] as $certification) {
+                    $tooLate = array_values(array_filter($own, static fn (ClassSeat $seat): bool => $seat->meetsTooLate($certification, $event, $later->firstStart)));
+                    usort($tooLate, static fn (ClassSeat $one, ClassSeat $other): int => [$one->firstStart, $one->registration->id] <=> [$other->firstStart, $other->registration->id]);
+                    if ($tooLate !== []) {
+                        $late[$personKey][$eventKey][$certification->id] = $tooLate[0];
+                    }
+                }
             }
         }
 
-        return $missing;
+        return ['missing' => $missing, 'late' => $late];
     }
 
     /**
@@ -201,17 +231,18 @@ final readonly class CertificationsOnTheWay
     }
 
     /**
-     * What each of some registrations rests on and what rests on it, as {@see restsOn()} and
-     * {@see heldUp()} answer them, read once for a whole page in a fixed number of statements.
+     * What each of some registrations rests on and which registrations are linked to it, as
+     * {@see restsOn()} and {@see linked()} answer them, read once for a whole page in a fixed number of
+     * statements.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @return array{restsOn: array<int, list<RestingOn>>, heldUp: array<int, list<ClassSeat>>} Each by the registration's row key.
+     * @return array{restsOn: array<int, list<RestingOn>>, linked: array<int, list<LinkedSeat>>} Each by the registration's row key.
      */
-    public function restsOnAndHeldUp(array $registrations): array
+    public function restsOnAndLinked(array $registrations): array
     {
         $standings = $this->standingsOf($registrations);
 
-        return ['restsOn' => $this->restsOnIn($registrations, $standings), 'heldUp' => $this->heldUpIn($registrations, $standings)];
+        return ['restsOn' => $this->restsOnIn($registrations, $standings), 'linked' => $this->linkedIn($registrations, $standings, null)];
     }
 
     /**
@@ -247,37 +278,43 @@ final readonly class CertificationsOnTheWay
     }
 
     /**
-     * What rests on each of some registrations, down the chain: the later registrations of the same
-     * person, not canceled, that would no longer have what they need were it canceled, each class's
-     * first meeting first. Empty for one canceled, and for one nothing rests on.
+     * The registrations linked to each of some registrations (CERT-5, EVT-7): those of the same person, not
+     * canceled, that a cancel of it cancels with it, each class's first meeting first. Down, every one that
+     * would no longer have what it needs without it, and whatever rests on those in turn. Up, each earlier
+     * one it, or one of those, rests on whose class has not started that nothing else of the person's would
+     * still rest on once they are gone, and in turn what that rests on by the same test, so a prerequisite
+     * class the person still needs for another class stays, and one they have begun taking is never undone. Only those whoever asks could cancel directly are among them: one they could
+     * not stays, and so does what it rests on. Empty for one canceled, and for one nothing is linked to.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @return array<int, list<ClassSeat>> By the registration's row key.
+     * @param  ?\Closure(Registration): bool  $reach  Whether whoever asks could cancel a registration directly; null where they could cancel every one.
+     * @return array<int, list<LinkedSeat>> By the registration's row key.
      */
-    public function heldUp(array $registrations): array
+    public function linked(array $registrations, ?\Closure $reach = null): array
     {
-        return $this->heldUpIn($registrations, $this->standingsOf($registrations));
+        return $this->linkedIn($registrations, $this->standingsOf($registrations), $reach);
     }
 
     /**
-     * What rests on each of some registrations, from their people's standings.
+     * The registrations linked to each of some registrations, from their people's standings.
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @param  array<int, Standing>  $standings  Their people's, by the person's row key.
-     * @return array<int, list<ClassSeat>> By the registration's row key.
+     * @param  ?\Closure(Registration): bool  $reach  Whether whoever asks could cancel a registration directly; null where they could cancel every one.
+     * @return array<int, list<LinkedSeat>> By the registration's row key.
      */
-    private function heldUpIn(array $registrations, array $standings): array
+    private function linkedIn(array $registrations, array $standings, ?\Closure $reach): array
     {
-        $held = [];
+        $linked = [];
         foreach ($standings as $personKey => $standing) {
             foreach ($registrations as $registration) {
                 if ($registration->person_id === $personKey) {
-                    $held[$registration->id] = $this->chainOf($registration->id, $standing);
+                    $linked[$registration->id] = $this->linkedOf($registration->id, $standing, $reach);
                 }
             }
         }
 
-        return $held;
+        return $linked;
     }
 
     /**
@@ -293,7 +330,7 @@ final readonly class CertificationsOnTheWay
         if ($event->course_id === null) {
             return [];
         }
-        $earlier = array_values(Registration::query()->where('event_id', $event->id)->whereNotNull('confirmed_at')->whereNull('canceled_at')->orderBy('id')->get()->all());
+        $earlier = array_values(Registration::query()->where('event_id', $event->id)->whereNull('canceled_at')->orderBy('id')->get()->all());
         $found = [];
         foreach ($this->standingsOf($earlier) as $personKey => $standing) {
             foreach ($earlier as $registration) {
@@ -398,30 +435,34 @@ final readonly class CertificationsOnTheWay
     }
 
     /**
-     * The chain of registrations that rest on one, each class's first meeting first.
+     * The registrations linked to one, each class's first meeting first: down the chain first, then up.
      *
      * @param  int  $registrationKey  The registration's row key.
      * @param  Standing  $standing  Its person's.
-     * @return list<ClassSeat>
+     * @param  ?\Closure(Registration): bool  $reach  Whether whoever asks could cancel a registration directly; null where they could cancel every one.
+     * @return list<LinkedSeat>
      */
-    private function chainOf(int $registrationKey, array $standing): array
+    private function linkedOf(int $registrationKey, array $standing, ?\Closure $reach): array
     {
         $first = $standing['seats'][$registrationKey] ?? null;
         if ($first === null || ! $first->live()) {
             return [];
         }
+        $reaches = static fn (ClassSeat $seat): bool => $reach === null || $reach($seat->registration);
         $gone = [$registrationKey => true];
+        $links = [];
+        // Down: each reached seat that would have nothing left to give what it needs, in turn.
         do {
             $added = false;
             foreach ($standing['seats'] as $key => $later) {
-                if (isset($gone[$key]) || ! $later->live()) {
+                if (isset($gone[$key]) || ! $later->live() || ! $reaches($later)) {
                     continue;
                 }
                 foreach ($this->missingOf($later, $standing) as $certification) {
                     $givers = $this->giversOf($certification, $later, $standing['seats']);
-                    $left = array_filter($givers, static fn (ClassSeat $giver): bool => ! isset($gone[$giver->registration->id]));
-                    if ($givers !== [] && $left === []) {
+                    if ($givers !== [] && array_filter($givers, static fn (ClassSeat $giver): bool => ! isset($gone[$giver->registration->id])) === []) {
                         $gone[$key] = true;
+                        $links[$key] = RegistrationLink::RestsOnThis;
                         $added = true;
 
                         break;
@@ -429,11 +470,54 @@ final readonly class CertificationsOnTheWay
                 }
             }
         } while ($added);
-        unset($gone[$registrationKey]);
-        $chain = array_map(static fn (int $key): ClassSeat => $standing['seats'][$key], array_keys($gone));
-        usort($chain, static fn (ClassSeat $one, ClassSeat $other): int => [$one->firstStart, $one->registration->id] <=> [$other->firstStart, $other->registration->id]);
+        // Up: each earlier seat a gone one rests on, whose class has not started, that nothing left standing would still rest on.
+        $now = $this->days->now();
+        do {
+            $added = false;
+            foreach (array_keys($gone) as $goneKey) {
+                $seat = $standing['seats'][$goneKey];
+                foreach ($this->missingOf($seat, $standing) as $certification) {
+                    $earlier = $this->giversOf($certification, $seat, $standing['seats'])[0] ?? null;
+                    if ($earlier === null || isset($gone[$earlier->registration->id]) || ! $reaches($earlier) || $earlier->firstStart === null || $earlier->firstStart <= $now || $this->stillRestedOn($earlier, $gone, $standing)) {
+                        continue;
+                    }
+                    $gone[$earlier->registration->id] = true;
+                    $links[$earlier->registration->id] = RegistrationLink::ThisRestsOn;
+                    $added = true;
+                }
+            }
+        } while ($added);
+        $linked = array_map(static fn (int $key): LinkedSeat => new LinkedSeat($standing['seats'][$key], $links[$key]), array_keys($links));
+        usort($linked, static fn (LinkedSeat $one, LinkedSeat $other): int => [$one->seat->firstStart, $one->seat->registration->id] <=> [$other->seat->firstStart, $other->seat->registration->id]);
 
-        return $chain;
+        return $linked;
+    }
+
+    /**
+     * Whether a seat of the person's left standing would still rest on an earlier one once some are gone:
+     * it needs a certification the earlier one gives, and nothing else left standing gives it.
+     *
+     * @param  ClassSeat  $earlier  The earlier seat.
+     * @param  array<int, true>  $gone  The seats that go, by the registration's row key.
+     * @param  Standing  $standing  The person's.
+     */
+    private function stillRestedOn(ClassSeat $earlier, array $gone, array $standing): bool
+    {
+        foreach ($standing['seats'] as $key => $later) {
+            if (isset($gone[$key]) || $key === $earlier->registration->id || ! $later->live()) {
+                continue;
+            }
+            foreach ($this->missingOf($later, $standing) as $certification) {
+                $givers = $this->giversOf($certification, $later, $standing['seats']);
+                $given = in_array($earlier, $givers, true);
+                $left = array_filter($givers, static fn (ClassSeat $giver): bool => $giver !== $earlier && ! isset($gone[$giver->registration->id]));
+                if ($given && $left === []) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

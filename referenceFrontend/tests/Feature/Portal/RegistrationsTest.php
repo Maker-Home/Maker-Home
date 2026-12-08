@@ -426,9 +426,9 @@ final class RegistrationsTest extends PortalTestCase
     public function test_a_registration_says_what_it_rests_on_and_what_depends_on_it_and_its_cancel_warns_and_cancels_both(): void
     {
         $this->signInAsMember();
-        $this->scriptComing(restsOn: [self::restingOn()], heldUp: [self::later('router', 'Router Table', 10)]);
+        $this->scriptComing(restsOn: [self::restingOn()], linked: [self::later('router', 'Router Table', 10)]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
-            ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'restsOn' => [self::restingOn()], 'heldUp' => [self::later('router', 'Router Table', 10)]],
+            ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'restsOn' => [self::restingOn()], 'linked' => [self::later('router', 'Router Table', 10)]],
         ]));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
@@ -438,9 +438,9 @@ final class RegistrationsTest extends PortalTestCase
         $this->assertInOrder($html, [
             'Coming class',
             'data-testid="restsOn">Needs Wood Shop Safety. Your seat in Intro to the Wood Shop on '.self::shownDay(5).' gives it.</p>',
-            'data-testid="heldUp">Your registration for Router Table on '.self::shownDay(10).' depends on this one.</p>',
-            'name="cancelLater" value="1"',
-            'data-testid="cancelLater">Canceling this one also cancels your registration for Router Table on '.self::shownDay(10).'.</p>',
+            'data-testid="dependsOnThis">Your registration for Router Table on '.self::shownDay(10).' depends on this one.</p>',
+            'name="cancelLinked" value="1"',
+            'data-testid="cancelLinked">Canceling this one also cancels your registration for Router Table on '.self::shownDay(10).'. Each is refunded by its own class&#039;s terms.</p>',
             '>Cancel both</button>',
         ]);
     }
@@ -448,9 +448,9 @@ final class RegistrationsTest extends PortalTestCase
     public function test_a_cancel_that_takes_two_later_registrations_names_both_and_reads_cancel_all_3(): void
     {
         $this->signInAsMember();
-        $this->scriptComing(heldUp: [self::later('router', 'Router Table', 10), self::later('lathe', 'Lathe', 12)]);
+        $this->scriptComing(linked: [self::later('router', 'Router Table', 10), self::later('lathe', 'Lathe', 12)]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
-            ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'heldUp' => [self::later('router', 'Router Table', 10), self::later('lathe', 'Lathe', 12)]],
+            ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'linked' => [self::later('router', 'Router Table', 10), self::later('lathe', 'Lathe', 12)]],
         ]));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
@@ -462,18 +462,44 @@ final class RegistrationsTest extends PortalTestCase
         ]);
     }
 
+    public function test_a_cancel_of_a_later_class_warns_of_the_earlier_seat_and_reads_cancel_both(): void
+    {
+        $this->assertBoxWarns([self::later('safety', 'Wood Shop Safety', 3, 'thisRestsOn')], 'Canceling this one also cancels your seat in Wood Shop Safety on '.self::shownDay(3).', which this class needs.', '>Cancel both</button>');
+    }
+
+    public function test_a_cancel_in_the_middle_names_the_earlier_seat_and_the_later_registration_together(): void
+    {
+        $this->assertBoxWarns([self::later('safety', 'Wood Shop Safety', 3, 'thisRestsOn'), self::later('lathe', 'Lathe', 12)], 'Canceling this one also cancels your seat in Wood Shop Safety on '.self::shownDay(3).', which this class needs, and your registration for Lathe on '.self::shownDay(12).'.', '>Cancel all 3</button>');
+    }
+
+    public function test_after_a_cancel_the_page_says_each_linked_one_was_canceled_with_what_it_gave_back(): void
+    {
+        $this->signInAsMember();
+        $id = A::id('coming');
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$id, 200, ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'linked' => [self::later('safety', 'Wood Shop Safety', 3, 'thisRestsOn')]]);
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => $money(4500), 'refundOrderId' => A::id('order'), 'heldAsCredit' => null,
+            'canceled' => [
+                ['registrationId' => $id, 'eventTitle' => 'Coming class', 'givenBack' => $money(4500), 'refundOrderId' => A::id('order'), 'heldAsCredit' => null],
+                ['registrationId' => A::id('safety'), 'eventTitle' => 'Wood Shop Safety', 'givenBack' => null, 'refundOrderId' => null, 'heldAsCredit' => $money(1000)],
+            ]]);
+
+        $this->post('/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ef', 16), 'cancelLinked' => '1'])->assertStatus(303)
+            ->assertSessionHas('admin.kept.'.Cancellations::REFUNDED, ['words' => '$45.00 is being refunded to the payment method you used. Your seat in Wood Shop Safety on '.self::shownDay(3).' is canceled too. $10.00 was added to your credit.']);
+    }
+
     public function test_a_cancel_with_the_later_ones_says_so_to_the_server_and_the_page_says_which_were_canceled(): void
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$id, 200, ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'heldUp' => [self::later('router', 'Router Table', 10)]]);
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$id, 200, ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'linked' => [self::later('router', 'Router Table', 10)]]);
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
 
-        $this->post('/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ef', 16), 'cancelLater' => '1'])->assertStatus(303)
+        $this->post('/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ef', 16), 'cancelLinked' => '1'])->assertStatus(303)
             ->assertSessionHas('admin.done', Cancellations::DONE);
 
         $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0];
-        $this->assertSame(['cancelLater' => true], $call['body']);
+        $this->assertSame(['cancelLinked' => true], $call['body']);
         $this->assertSame(str_repeat('ef', 16), $call['headers']['Idempotency-Key']);
     }
 
@@ -481,19 +507,19 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $refusal = A::refusal('registrationsRestOnThis', 'Later registrations rest on this one.');
+        $refusal = A::refusal('cancelsLinked', 'Later registrations rest on this one.');
         // A refusal names a later registration as a summary, without the tag the registration's read gives it.
-        $refusal['error']['heldUp'] = [['id' => A::id('router'), 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => self::ymd(10)]];
+        $refusal['error']['linked'] = [['id' => A::id('router'), 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => self::ymd(10), 'link' => 'restsOnThis']];
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 409, $refusal);
         $this->post('/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect('http://localhost/portal/registrations');
-        $this->assertArrayNotHasKey('cancelLater', (array) $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0]['body']);
+        $this->assertArrayNotHasKey('cancelLinked', (array) $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0]['body']);
         $this->scriptComing();
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'confirmed')]));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#<details[^>]*id="cancel'.$id.'"[^>]*\bopen\b#', $html, 'The box is drawn open.');
-        $this->assertInOrder($html, ['name="cancelLater" value="1"', 'Canceling this one also cancels your registration for Router Table on '.self::shownDay(10).'.', '>Cancel both</button>']);
+        $this->assertInOrder($html, ['name="cancelLinked" value="1"', 'Canceling this one also cancels your registration for Router Table on '.self::shownDay(10).'.', '>Cancel both</button>']);
         $this->assertStringNotContainsString('value="'.str_repeat('ab', 16).'"', $html, 'The next press carries a new key.');
     }
 
@@ -536,15 +562,15 @@ final class RegistrationsTest extends PortalTestCase
      * @param  bool  $third  Whether a third class follows them.
      * @param  bool  $mayCancel  Whether the server says the class registered for may be canceled now.
      * @param  list<array<string, mixed>>  $restsOn  What the class registered for rests on, as `yours` answers it.
-     * @param  list<array<string, mixed>>  $heldUp  The later registrations that rest on it, as `yours` answers them.
+     * @param  list<array<string, mixed>>  $linked  The later registrations that rest on it, as `yours` answers them.
      */
-    private function scriptComing(bool $third = false, bool $mayCancel = true, array $restsOn = [], array $heldUp = []): void
+    private function scriptComing(bool $third = false, bool $mayCancel = true, array $restsOn = [], array $linked = []): void
     {
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
-        $yours = static fn (string $word, string $state, bool $may = true, array $rests = [], array $held = []): array => ['yours' => ['registration' => C::yoursRegistration(A::id($word), state: $state, mayCancel: $may, restsOn: $rests, heldUp: $held), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false], 'priceFor' => 'member',
+        $yours = static fn (string $word, string $state, bool $may = true, array $rests = [], array $linked = []): array => ['yours' => ['registration' => C::yoursRegistration(A::id($word), state: $state, mayCancel: $may, restsOn: $rests, linked: $linked), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false], 'priceFor' => 'member',
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => $starts->modify('-1 day')->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([
-            C::event('comingEvent', 'Coming class', $starts, $yours('coming', 'confirmed', $mayCancel, $restsOn, $heldUp)),
+            C::event('comingEvent', 'Coming class', $starts, $yours('coming', 'confirmed', $mayCancel, $restsOn, $linked)),
             C::event('paidEvent', 'Paid class', $starts->modify('+1 day'), $yours('paid', 'awaitingPayment')),
             ...($third ? [C::event('thirdEvent', 'A third class', $starts->modify('+2 days'), $yours('third', 'confirmed'))] : []),
         ]));
@@ -565,7 +591,7 @@ final class RegistrationsTest extends PortalTestCase
             'etag' => '"r97bd9ef171865e6fc5a4e2037cc4f03e"', 'event' => ['id' => A::id($word.'Event'), 'etag' => '"r1f60ddc8b60f508403e10f37ba4c4e27"', 'name' => $title],
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => $state !== 'canceled', 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => $state !== 'canceled', 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 
@@ -589,11 +615,12 @@ final class RegistrationsTest extends PortalTestCase
      * @param  string  $word  The word its id is made from.
      * @param  string  $title  Its event's title.
      * @param  int  $days  How many days from now its first meeting is.
+     * @param  string  $link  How it is linked: `restsOnThis` for a later class, `thisRestsOn` for an earlier one.
      * @return array<string, mixed>
      */
-    private static function later(string $word, string $title, int $days): array
+    private static function later(string $word, string $title, int $days, string $link = 'restsOnThis'): array
     {
-        return ['id' => A::id($word), 'etag' => '"r97bd9ef171865e6fc5a4e2037cc4f03e"', 'event' => ['id' => A::id($word.'Event'), 'etag' => '"r1f60ddc8b60f508403e10f37ba4c4e27"', 'name' => $title], 'startsOn' => self::ymd($days)];
+        return ['id' => A::id($word), 'etag' => '"r97bd9ef171865e6fc5a4e2037cc4f03e"', 'event' => ['id' => A::id($word.'Event'), 'etag' => '"r1f60ddc8b60f508403e10f37ba4c4e27"', 'name' => $title], 'startsOn' => self::ymd($days), 'link' => $link];
     }
 
     /**
@@ -630,5 +657,26 @@ final class RegistrationsTest extends PortalTestCase
             $this->assertNotFalse($found, 'In order: '.$part);
             $at = $found + strlen($part);
         }
+    }
+
+    /**
+     * That the cancel box of a registration coming up, with these linked to it, warns in these words and
+     * its button says this.
+     *
+     * @param  list<array<string, mixed>>  $linked  The linked registrations, as the server answers them.
+     * @param  string  $warning  The warning.
+     * @param  string  $button  The button.
+     */
+    private function assertBoxWarns(array $linked, string $warning, string $button): void
+    {
+        $this->signInAsMember();
+        $this->scriptComing(linked: $linked);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+            ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'linked' => $linked],
+        ]));
+
+        $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+
+        $this->assertInOrder($html, ['name="cancelLinked" value="1"', $warning, $button]);
     }
 }

@@ -82,7 +82,7 @@ final readonly class RegistrationAnswers
      * @param  AttendanceReader  $attendance  Whether each attended, and its no-show marks.
      * @param  Completions  $completions  What each earned.
      * @param  ClassCertifications  $certifications  The names of what was earned.
-     * @param  OnItsWayAnswers  $onItsWay  What each registration rests on, and what rests on it, as the API gives them.
+     * @param  OnItsWayAnswers  $onItsWay  What each registration rests on, and which are linked to it, as the API gives them.
      * @param  EventWalkInCodeColumns  $walkInColumns  Whether a registration and a purchase name their event walk-in code yet.
      * @param  RegistrationNoShows  $noShows  Where each no-show stands on the ladder and for an appeal.
      * @param  EmailHints  $hints  Where a link to sign what the event asks would go, in part.
@@ -148,7 +148,7 @@ final readonly class RegistrationAnswers
             && $this->reach->reachedThrough($caller, [Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView], $registration) === [Relationship::Registrar]
             && $this->reach->forRecordUnstamped($caller, Permission::EventsEventRegistrationView, $registration) !== true;
 
-        $answer = $this->registrations([$registration], $byLink, heldUpGiven: ! $registrarAlone, changer: $byLink ? null : $caller, teachingAsked: true)[0];
+        $answer = $this->registrations([$registration], $byLink, linkedGiven: ! $registrarAlone, changer: $byLink ? null : $caller, teachingAsked: true)[0];
 
         return $answer->mayChangePricingLevel ? $answer->withPricingLevelChanges($this->changeOptions($registration)) : $answer;
     }
@@ -229,7 +229,7 @@ final readonly class RegistrationAnswers
      * @param  ?Caller  $presentedTo  The caller presented the documents of each class's course they may read, and
      *                                the links of each event they are given, as the list of a person's
      *                                registrations presents them; null for none.
-     * @param  bool  $heldUpGiven  Whether each is given the later registrations of its person that rest on it;
+     * @param  bool  $linkedGiven  Whether each is given the registrations of its person linked to it;
      *                             false for a caller who reaches it only as the person who registered it.
      * @param  ?Caller  $changer  The caller whether each may be changed to another pricing level is answered
      *                            for, as an admin or an instructor where they are one; null to answer it as
@@ -239,7 +239,7 @@ final readonly class RegistrationAnswers
      *                               where they are one, and as the person otherwise.
      * @return list<RegistrationAnswer>
      */
-    public function registrations(array $registrations, bool $byLink = false, ?Caller $presentedTo = null, bool $heldUpGiven = true, ?Caller $changer = null, bool $teachingAsked = false): array
+    public function registrations(array $registrations, bool $byLink = false, ?Caller $presentedTo = null, bool $linkedGiven = true, ?Caller $changer = null, bool $teachingAsked = false): array
     {
         if ($registrations === []) {
             return [];
@@ -283,7 +283,7 @@ final readonly class RegistrationAnswers
         $messageCounts = $this->messages->countsOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
         $reviews = $this->reviews->of(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $heldUpGiven, $levels, $changing, $items, $sets, $windows, $messageCounts, $reviews): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $linkedGiven, $levels, $changing, $items, $sets, $windows, $messageCounts, $reviews): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -322,7 +322,7 @@ final readonly class RegistrationAnswers
                 $attended[$registration->id]->submitted ? $registration->not_completed_at : null,
                 $registration->completion_note,
                 $onItsWay[$registration->id]['restsOn'],
-                $heldUpGiven ? $onItsWay[$registration->id]['heldUp'] : [],
+                $linkedGiven ? $onItsWay[$registration->id]['linked'] : [],
                 $noShows[$registration->id] ?? null,
                 NoShowExcuse::of($registration, $people, $keys),
                 ($owed[$registration->id] ?? null) === null ? null : Money::of($owed[$registration->id]),
@@ -505,7 +505,7 @@ final readonly class RegistrationAnswers
      * with a photo they gave or a private photo the caller is given, {@see RosterReach::privatePhotosGiven()}), whether they attended and when they were last checked
      * in, when the class pass that works was last issued (EVT-33), their no-show marks, and their mark of
      * completion; and, to an admin who reads it whole, what each
-     * registration rests on and what rests on it (CERT-5), and who let its person in with an event walk-in code (EVT-40); and where the
+     * registration rests on and which registrations are linked to it (CERT-5), and who let its person in with an event walk-in code (EVT-40); and where the
      * link to sign what is left would go, in part, to a caller who reads the roster (AGR-6); and, to a caller
      * who may see a person's money, what of a canceled registration is not refunded yet and the payment it
      * is owed on (EVT-8); and, to a caller who may view the holdings of every certification the class's
@@ -572,7 +572,7 @@ final readonly class RegistrationAnswers
                 array_values(array_map(static fn (ClassCertification $certification): Reference => Reference::byId($certification->id, $certification->name), array_filter(array_map(static fn (int $key): ?ClassCertification => $names[$key] ?? null, $earned[$registration->id] ?? [])))),
                 array_values(array_filter(array_map(static fn (int $key): ?PublicId => $meetings[$key] ?? null, $standing->noShowMeetingKeys))),
                 $whole ? $onItsWay[$registration->id]['restsOn'] : null,
-                $whole ? $onItsWay[$registration->id]['heldUp'] : null,
+                $whole ? $onItsWay[$registration->id]['linked'] : null,
                 $walkInBy[$registration->id] ?? null,
                 $hints[$registration->person_id] ?? null,
                 isset($guardianOnRecord[$registration->person_id]),

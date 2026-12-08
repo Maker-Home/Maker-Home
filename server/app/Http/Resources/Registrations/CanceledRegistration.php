@@ -13,7 +13,7 @@ use App\Support\PublicId;
 
 /**
  * One registration a cancel canceled, as the API gives it (docs/design.md EVT-7, CERT-5): the one asked
- * for, or a later registration of the same person that rested on it and was canceled with it, by its id
+ * for, or a registration of the same person linked to it and canceled with it, by its id
  * and its event's title, with what its cancel gives back under its own event's terms; nothing where
  * nothing was paid or the terms give nothing back; and what of it is held as credit the payer can spend,
  * where it could not go back to the method that paid (EVT-7). It is the registered person's record: the registration

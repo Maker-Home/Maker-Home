@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Events;
 
-use App\ApiClient\HeldUpRegistration;
+use App\ApiClient\LinkedRegistration;
 use App\ApiClient\PricingQuoteWithCredit;
 use App\ApiClient\RegistrationRestsOn;
 use App\Services\Checkout\PaymentChoice;
@@ -39,8 +39,8 @@ use App\Support\Portal\NoShowAppealWords;
  * - {@see REGISTERED}: they are registered: so, when and where, and "Cancel my registration" behind a box
  *   that says what is given back, nothing given back included. Where the server says they may cancel no
  *   more (`yours.registration.mayCancel`), one sentence says it is too late in place of the button. The
- *   registration says what it rests on and what depends on it (CERT-5), and where later registrations
- *   rest on it the box warns that it cancels them too, and its button says so. Straight after registering with an agreement still to sign, the
+ *   registration says what it rests on and what depends on it (CERT-5), and where registrations are
+ *   linked to it the box warns that it cancels them too, and its button says so. Straight after registering with an agreement still to sign, the
  *   confirmation reminds them once, with the way to sign it. Where the class is over and they were marked
  *   a no-show (`yours.registration.noShow`, EVT-21), the side says "No-show", or "Excused", and beside it Appeal while
  *   it may be appealed and no appeal is on file, or the appeal's status once one is (EVT-22).
@@ -67,6 +67,9 @@ final readonly class MemberSide
 
     /** The server says a block from registering for missed classes holds for the person. */
     public const string BLOCKED = 'blocked';
+
+    /** The server says the class's course requires a certification the person neither holds nor has on its way (CERT-5, EVT-12). */
+    public const string CERTIFICATION_MISSING = 'certificationMissing';
 
     /** The person is registered, and it is confirmed. */
     public const string REGISTERED = 'registered';
@@ -192,12 +195,9 @@ final readonly class MemberSide
      * @param  bool  $paid  Whether registering has something to pay, so the side offers the cards.
      * @param  list<RegistrationRestsOn>  $restsOn  What the person's confirmed registration rests on, as
      *                                              `yours` answers it; empty where it rests on nothing.
-     * @param  list<HeldUpRegistration>  $heldUp  The person's later registrations that rest on it, as
-     *                                            `yours` answers them; empty where none does.
-     * @param  array{later: list<array{title: string, day: string}>, refused: bool}  $later  The later
-     *                                                                                       registrations
-     *                                                                                       its cancel
-     *                                                                                       takes with it.
+     * @param  list<LinkedRegistration>  $linked  The person's registrations linked to it, as `yours`
+     *                                            answers them; empty where none is.
+     * @param  array{linked: list<array{id: string, title: string, day: string, link: string}>, refused: bool}  $linkedCancel  The linked registrations its cancel takes with it.
      * @param  ?string  $waitlistWords  What the waiting list is to them: full, their place, the seat
      *                                  offered, or the seat open; null for nothing to say.
      * @param  ?string  $waitlistEntryId  Their place on the waiting list, which "Leave the waiting list"
@@ -266,8 +266,8 @@ final readonly class MemberSide
         public bool $mayCancel = false,
         public bool $paid = false,
         public array $restsOn = [],
-        public array $heldUp = [],
-        public array $later = ['later' => [], 'refused' => false],
+        public array $linked = [],
+        public array $linkedCancel = ['linked' => [], 'refused' => false],
         public ?string $waitlistWords = null,
         public ?string $waitlistEntryId = null,
         public bool $offered = false,
@@ -394,7 +394,7 @@ final readonly class MemberSide
     public function sentence(): ?string
     {
         return match ($this->state) {
-            self::MISSING => $this->missing,
+            self::MISSING, self::CERTIFICATION_MISSING => $this->missing,
             self::PAYING => self::PAYING_WORDS,
             self::UNKNOWN => self::UNKNOWN_WORDS,
             self::WAITING => ChargeOutcome::WAITING,

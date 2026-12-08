@@ -19,9 +19,10 @@ use App\Services\Registrations\RegistrationAnswers;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What a registration rests on and what rests on it, where the pages read it from a list (docs/design.md
- * CERT-5): what an event answers of the caller's own registration and the list of a person's
- * registrations carry both, as the registration's own read does; the roster's row carries them to an
+ * What a registration rests on and which registrations are linked to it, where the pages read it from a
+ * list (docs/design.md CERT-5, EVT-7): what an event answers of the caller's own registration and the
+ * list of a person's registrations carry both, each linked one with how it is linked, as the
+ * registration's own read does; the roster's row carries them to an
  * admin who reads it whole and not to an instructor; and a page of the roster costs as many statements
  * however many of its registrations rest on another.
  */
@@ -38,14 +39,15 @@ final class RestsOnInListsTest extends OnItsWayTestCase
 
         $this->callOperation('GET', '/api/v1/events/'.$later->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('yours.registration.restsOn', [['certification' => ['id' => $safety->public_id, 'name' => $safety->name], 'registration' => ['id' => $seat->public_id, 'event' => ['id' => $earlier->public_id, 'name' => $title], 'endsOn' => $this->endsOn($earlier)]]])
-            ->assertJsonPath('yours.registration.heldUp', []);
+            ->assertJsonPath('yours.registration.linked.0.id', $seat->public_id)->assertJsonPath('yours.registration.linked.0.link', 'thisRestsOn')->assertJsonCount(1, 'yours.registration.linked');
         $this->callOperation('GET', '/api/v1/events/'.$earlier->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('yours.registration.restsOn', [])
-            ->assertJsonPath('yours.registration.heldUp.0.id', $resting->public_id)->assertJsonPath('yours.registration.heldUp.0.event.id', $later->public_id);
+            ->assertJsonPath('yours.registration.linked.0.id', $resting->public_id)->assertJsonPath('yours.registration.linked.0.event.id', $later->public_id)->assertJsonPath('yours.registration.linked.0.link', 'restsOnThis');
         $items = (array) $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/eventRegistrations', headers: $as)->assertStatus(200)->json('items');
         $byId = array_column($items, null, 'id');
         $this->assertSame($seat->public_id, $byId[$resting->public_id]['restsOn'][0]['registration']['id']);
-        $this->assertSame($resting->public_id, $byId[$seat->public_id]['heldUp'][0]['id']);
+        $this->assertSame($resting->public_id, $byId[$seat->public_id]['linked'][0]['id']);
+        $this->assertSame([['id' => $seat->public_id, 'link' => 'thisRestsOn']], self::withoutTags(array_map(static fn (array $one): array => ['id' => $one['id'], 'link' => $one['link']], $byId[$resting->public_id]['linked'])));
     }
 
     public function test_the_rosters_row_carries_both_to_an_admin_who_reads_it_whole(): void
@@ -60,10 +62,10 @@ final class RestsOnInListsTest extends OnItsWayTestCase
             ->assertJsonPath('items.0.id', $resting->public_id)
             ->assertJsonPath('items.0.restsOn.0.certification.id', $safety->public_id)
             ->assertJsonPath('items.0.restsOn.0.registration.id', $seat->public_id)
-            ->assertJsonPath('items.0.heldUp', []);
+            ->assertJsonPath('items.0.linked.0.id', $seat->public_id)->assertJsonPath('items.0.linked.0.link', 'thisRestsOn');
         $this->callOperation('GET', '/api/v1/events/'.$earlier->public_id.'/registrations', headers: $admin)->assertStatus(200)
             ->assertJsonPath('items.0.restsOn', [])
-            ->assertJsonPath('items.0.heldUp.0.id', $resting->public_id);
+            ->assertJsonPath('items.0.linked.0.id', $resting->public_id)->assertJsonPath('items.0.linked.0.link', 'restsOnThis');
     }
 
     public function test_an_instructors_row_carries_neither(): void
@@ -79,7 +81,7 @@ final class RestsOnInListsTest extends OnItsWayTestCase
         $row = (array) $this->callOperation('GET', '/api/v1/events/'.$later->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items.0');
 
         $this->assertArrayNotHasKey('restsOn', $row);
-        $this->assertArrayNotHasKey('heldUp', $row);
+        $this->assertArrayNotHasKey('linked', $row);
     }
 
     public function test_a_page_of_ten_costs_as_many_statements_however_many_of_them_rest_on_another(): void

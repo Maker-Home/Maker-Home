@@ -61,7 +61,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $this->assertSame(['mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'others' => []], ApiTestCase::withoutTags(array_diff_key((array) $yours->json('yours'), ['registration' => true])));
         $this->assertSame([$registration->public_id, 'awaitingPayment', true, CarbonImmutable::instance($this->at(10))->subHours(24)->format('Y-m-d\TH:i:s\Z'), [], [], null], [
             $yours->json('yours.registration.id'), $yours->json('yours.registration.state'), $yours->json('yours.registration.mayCancel'), $yours->json('yours.registration.fullRefundUntil'),
-            $yours->json('yours.registration.restsOn'), $yours->json('yours.registration.heldUp'), $yours->json('yours.registration.noShow'),
+            $yours->json('yours.registration.restsOn'), $yours->json('yours.registration.linked'), $yours->json('yours.registration.noShow'),
         ]);
         $this->work();
         $this->callOperation('GET', '/api/v1/events/'.$registered->public_id, headers: $as)->assertJsonPath('yours.registration.state', 'confirmed');

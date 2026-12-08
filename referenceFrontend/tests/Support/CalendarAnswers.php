@@ -185,7 +185,7 @@ final class CalendarAnswers
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => self::money(16000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT,
-            'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+            'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 
@@ -198,14 +198,14 @@ final class CalendarAnswers
      * @param  bool  $mayCancel  Whether the server says they may cancel it now.
      * @param  ?string  $fullRefundUntil  Until when a cancel of it gives back everything; null for none.
      * @param  array<array-key, mixed>  $restsOn  What it rests on.
-     * @param  array<array-key, mixed>  $heldUp  Their later registrations that rest on it.
+     * @param  array<array-key, mixed>  $linked  Their registrations linked to it.
      * @param  ?array<string, mixed>  $noShow  It as a no-show; null for none.
      * @return array<string, mixed>
      */
-    public static function yoursRegistration(string $registrationId, ?string $state = null, bool $mayCancel = true, ?string $fullRefundUntil = null, array $restsOn = [], array $heldUp = [], ?array $noShow = null): array
+    public static function yoursRegistration(string $registrationId, ?string $state = null, bool $mayCancel = true, ?string $fullRefundUntil = null, array $restsOn = [], array $linked = [], ?array $noShow = null): array
     {
         return [...self::registrationRead(), 'id' => $registrationId, 'etag' => '"r'.md5($registrationId).'"', 'state' => $state ?? 'confirmed', 'mayCancel' => $mayCancel, 'fullRefundUntil' => $fullRefundUntil,
-            'restsOn' => $restsOn, 'heldUp' => $heldUp, 'noShow' => $noShow];
+            'restsOn' => $restsOn, 'linked' => $linked, 'noShow' => $noShow];
     }
 
     /**

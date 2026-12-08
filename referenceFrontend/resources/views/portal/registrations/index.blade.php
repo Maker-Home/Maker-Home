@@ -20,7 +20,7 @@
     "No-show" (App\Support\Portal\AttendanceWords). Under "Canceled", where money paid for it is not
     refunded yet, how much, and that the treasurer will refund it (RegistrationsReader::refundOwedWords()). Each registration says what it rests on and what
     depends on it (portal.registrations.onItsWay, from each row as the server lists it), and a cancel box whose registration
-    others rest on warns that it cancels them too ($later, by id: portal.registrations.cancelLater).
+    others are linked to warns that it cancels them too ($linked, by id: portal.registrations.cancelLinked).
     $cancelKeys holds the idempotency key each cancel box carries, its own, by the registration's id. Between the two, where the person stands on a
     waiting list, the part "Waiting lists" (portal.registrations.waitlists). Then the card "Your calendar"
     (portal.registrations.calendarFeed), with $madeAddress where an address was just made. Under the head,
@@ -77,7 +77,7 @@
                         @if (($bringing[$row['registrationId']] ?? null) !== null)
                             <p class="mb-2" data-testid="comingBringing">{{ $bringing[$row['registrationId']] }}</p>
                         @endif
-                        @include('portal.registrations.onItsWay', ['restsOn' => $row['restsOn'], 'heldUp' => $row['heldUp']])
+                        @include('portal.registrations.onItsWay', ['restsOn' => $row['restsOn'], 'linked' => $row['linked']])
                         @if ($row['paying'])
                             <p class="mb-0" data-testid="comingPaying">{{ MemberSide::PAYING_WORDS }}</p>
                         @else
@@ -99,17 +99,17 @@
                             @if (! $row['cancelable'])
                                 <p class="mb-0" data-testid="comingTooLate">{{ MemberSide::TOO_LATE_WORDS }}</p>
                             @else
-                                @php($rowLater = $later[$row['registrationId']] ?? ['later' => [], 'refused' => false])
+                                @php($rowLinked = $linked[$row['registrationId']] ?? ['linked' => [], 'refused' => false])
                                 <x-confirm-action :id="'cancel'.$row['registrationId']" testid="cancelBox" label="Cancel my registration" :title="'Cancel your registration for '.$row['title'].'?'"
-                                                  :confirm="$rowLater['later'] === [] ? 'Cancel my registration' : OnItsWayWords::button($rowLater['later'])" keep-label="Keep my registration" small
-                                                  :action="route('portal.registrations.cancel', ['eventRegistrationId' => $row['registrationId']])" :open="$rowLater['refused']"
+                                                  :confirm="$rowLinked['linked'] === [] ? 'Cancel my registration' : OnItsWayWords::button($rowLinked['linked'])" keep-label="Keep my registration" small
+                                                  :action="route('portal.registrations.cancel', ['eventRegistrationId' => $row['registrationId']])" :open="$rowLinked['refused']"
                                                   :target="\App\Http\Controllers\Portal\Registrations\ShowRegistrations::CANCELED"
                                                   :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Registrations\CancelRegistration::form($row['registrationId']), $row['registrationTag'])">
                                     <x-slot:fields>
                                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKeys[$row['registrationId']] ?? '' }}">
                                     </x-slot:fields>
                                     <p class="mb-0" data-testid="givenBack">{{ $row['givenBack'] }}</p>
-                                    @include('portal.registrations.cancelLater', ['later' => $rowLater['later']])
+                                    @include('portal.registrations.cancelLinked', ['linked' => $rowLinked['linked']])
                                 </x-confirm-action>
                             @endif
                         @endif

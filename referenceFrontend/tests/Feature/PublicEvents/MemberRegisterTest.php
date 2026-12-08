@@ -529,15 +529,15 @@ final class MemberRegisterTest extends PortalTestCase
         $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
         $this->scriptEvent(['yours' => [...self::yours(false, registered: 'confirmed'), 'registration' => C::yoursRegistration(A::id('registration'),
             restsOn: [['certification' => ['id' => A::id('woodShopSafety'), 'etag' => '"r0877ef60acc003bde9ba468885d471ef"', 'name' => 'Wood Shop Safety'], 'registration' => ['id' => A::id('earlier'), 'etag' => '"rdd6ab0988ab034cb41f3ac3b9732d062"', 'event' => ['id' => A::id('earlierEvent'), 'etag' => '"rf96e32984eb997c6dc8ceef896ffe91d"', 'name' => 'Intro to the Wood Shop'], 'endsOn' => $earlierEnds->format('Y-m-d')]]],
-            heldUp: [['id' => A::id('router'), 'etag' => '"rea4b8720111af8c3eb4a7fa38010b9f6"', 'event' => ['id' => A::id('routerEvent'), 'etag' => '"r5558c4cc02528eba8bdf9f7e0aefd260"', 'name' => 'Router Table'], 'startsOn' => $laterStarts->format('Y-m-d')]])]]);
+            linked: [['id' => A::id('router'), 'etag' => '"rea4b8720111af8c3eb4a7fa38010b9f6"', 'event' => ['id' => A::id('routerEvent'), 'etag' => '"r5558c4cc02528eba8bdf9f7e0aefd260"', 'name' => 'Router Table'], 'startsOn' => $laterStarts->format('Y-m-d'), 'link' => 'restsOnThis']])]]);
 
         $side = $this->side();
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.$this->registrationId), 'No registration is read by itself.');
         $this->assertInOrder($side, [
             'data-testid="restsOn">Needs Wood Shop Safety. Your seat in Intro to the Wood Shop on '.$earlierEnds->format('l, F j').' gives it.</p>',
-            'data-testid="heldUp">Your registration for Router Table on '.$laterStarts->format('l, F j').' depends on this one.</p>',
-            'Cancel my registration</summary>', 'name="cancelLater" value="1"',
+            'data-testid="dependsOnThis">Your registration for Router Table on '.$laterStarts->format('l, F j').' depends on this one.</p>',
+            'Cancel my registration</summary>', 'name="cancelLinked" value="1"',
             'Canceling this one also cancels your registration for Router Table on '.$laterStarts->format('l, F j').'.', 'Cancel both</button>',
         ]);
     }
@@ -1084,7 +1084,7 @@ final class MemberRegisterTest extends PortalTestCase
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKey' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(16000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => $state === 'confirmed' ? A::MOMENT : null,
-            'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => $state !== 'canceled', 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+            'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => $state !== 'canceled', 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 

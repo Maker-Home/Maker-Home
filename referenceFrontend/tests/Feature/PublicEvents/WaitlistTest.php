@@ -114,15 +114,16 @@ final class WaitlistTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-target="'.ShowEvent::WAITLIST.'" data-testid="eventJoinWaitlist"', $side, 'Join names the same parts.');
     }
 
-    public function test_a_member_the_server_keeps_out_for_another_reason_reads_it_and_has_no_button(): void
+    public function test_a_member_without_the_certification_reads_why_under_register_drawn_disabled(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(self::full(), self::yours(false, 'certificationRequired', 'This class needs the laser certification first.'));
+        $this->scriptEvent(self::full(), self::yours(false, 'certificationRequired', 'Wood Shop Safety is required before registering for this class. Your seat in Wood Shop Safety on Saturday, March 21 ends after this class starts, so it does not count.'));
 
         $side = $this->side();
 
-        $this->assertStringContainsString('This class needs the laser certification first.', $side);
-        $this->assertStringNotContainsString('<button', $side);
+        $this->assertMatchesRegularExpression('#<button[^>]*disabled[^>]*>\s*Register\s*</button>#', $side, 'Register is drawn disabled.');
+        $this->assertStringContainsString('ends after this class starts, so it does not count.', $side);
+        $this->assertStringNotContainsString(WaitlistWords::JOIN, $side);
     }
 
     public function test_a_visitor_types_the_email_address_twice_and_joins_and_the_side_says_so(): void

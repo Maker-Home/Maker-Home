@@ -13,11 +13,11 @@ final readonly class CancelEventRegistrationRequest
      * The fields, as the contract names them.
      *
      * @param  string|Omitted  $reason  Why it is canceled, in plain words. Left out for a person canceling their own, which is kept as canceled by them.
-     * @param  bool|Omitted  $cancelLater  Whether a person canceling their own also cancels the later registrations of theirs that rest on it, which need the certification its class gives. Without it, such a cancel is refused and names them. An admin's cancel cancels the one registration whatever it says.
+     * @param  bool|Omitted  $cancelLinked  Whether to cancel the linked registrations too: those of the same person that rest on it, and those it rests on that nothing else would (CERT-5). Without it, a cancel that would take any is refused cancelsLinked and names them, by a person or by an admin alike.
      */
     public function __construct(
         public string|Omitted $reason = Omitted::Field,
-        public bool|Omitted $cancelLater = Omitted::Field,
+        public bool|Omitted $cancelLinked = Omitted::Field,
     ) {}
 
     /**
@@ -31,7 +31,7 @@ final readonly class CancelEventRegistrationRequest
     {
         return new self(
             reason: array_key_exists('reason', $data) ? (Decode::asString($data['reason'])) : Omitted::Field,
-            cancelLater: array_key_exists('cancelLater', $data) ? (Decode::asBool($data['cancelLater'])) : Omitted::Field,
+            cancelLinked: array_key_exists('cancelLinked', $data) ? (Decode::asBool($data['cancelLinked'])) : Omitted::Field,
         );
     }
 
@@ -46,8 +46,8 @@ final readonly class CancelEventRegistrationRequest
         if ($this->reason !== Omitted::Field) {
             $fields['reason'] = $this->reason;
         }
-        if ($this->cancelLater !== Omitted::Field) {
-            $fields['cancelLater'] = $this->cancelLater;
+        if ($this->cancelLinked !== Omitted::Field) {
+            $fields['cancelLinked'] = $this->cancelLinked;
         }
 
         return $fields;

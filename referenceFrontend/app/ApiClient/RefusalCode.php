@@ -173,7 +173,7 @@ enum RefusalCode: string
     case PassNotIssued = 'passNotIssued';
     case AgeLineExcludes = 'ageLineExcludes';
     case PaymentUnderWay = 'paymentUnderWay';
-    case RegistrationsRestOnThis = 'registrationsRestOnThis';
+    case CancelsLinked = 'cancelsLinked';
     case RegistrationNotValid = 'registrationNotValid';
     case MessagingClosed = 'messagingClosed';
     case AlreadyCheckedIn = 'alreadyCheckedIn';

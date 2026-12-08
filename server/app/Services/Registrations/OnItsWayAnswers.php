@@ -6,26 +6,28 @@ namespace App\Services\Registrations;
 
 use App\Http\Resources\Reference;
 use App\Http\Resources\Registrations\EarlierRegistration;
-use App\Http\Resources\Registrations\HeldUpRegistration;
+use App\Http\Resources\Registrations\LinkedRegistration;
 use App\Http\Resources\Registrations\RegistrationRestsOn;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRules;
 use App\Support\Events\EventRuleSet;
 use App\Support\Registrations\ClassSeat;
+use App\Support\Registrations\LinkedSeat;
 use App\Support\Registrations\RestingOn;
 
 /**
- * What a registration rests on and what rests on it, as the API gives them (docs/design.md CERT-5,
- * EVT-7): each registration by its id with its event's id and title, the earlier one with the day its
- * last meeting ends and the later one with the day its first starts, where the organization is.
+ * What a registration rests on and which registrations are linked to it, as the API gives them
+ * (docs/design.md CERT-5, EVT-7): each registration by its id with its event's id and title, the earlier
+ * one it rests on with the day its last meeting ends and a linked one with the day its first starts, where
+ * the organization is.
  */
 final readonly class OnItsWayAnswers
 {
     /**
      * @param  EventRules  $rules  Each event's title, a class's its course's name.
      * @param  EventDays  $days  The day a moment falls on where the organization is.
-     * @param  CertificationsOnTheWay  $onItsWay  What each registration rests on, and what rests on it.
+     * @param  CertificationsOnTheWay  $onItsWay  What each registration rests on, and which are linked to it.
      */
     public function __construct(
         private EventRules $rules,
@@ -34,28 +36,28 @@ final readonly class OnItsWayAnswers
     ) {}
 
     /**
-     * What each of some registrations rests on and what rests on it, as the API gives them: for a whole
-     * page in a fixed number of statements, however many of them rest on another.
+     * What each of some registrations rests on and which registrations are linked to it, as the API gives
+     * them: for a whole page in a fixed number of statements, however many of them rest on another.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @return array<int, array{restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>}> By the registration's row key, every one given.
+     * @return array<int, array{restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>}> By the registration's row key, every one given.
      */
     public function ofEach(array $registrations): array
     {
         if ($registrations === []) {
             return [];
         }
-        $found = $this->onItsWay->restsOnAndHeldUp($registrations);
+        $found = $this->onItsWay->restsOnAndLinked($registrations);
         $seats = array_merge(
             array_map(static fn (RestingOn $resting): ClassSeat => $resting->earlier, array_merge([], ...array_values($found['restsOn']))),
-            array_merge([], ...array_values($found['heldUp'])),
+            array_map(static fn (LinkedSeat $linked): ClassSeat => $linked->seat, array_merge([], ...array_values($found['linked']))),
         );
         $titles = $this->titles($seats);
         $answers = [];
         foreach ($registrations as $registration) {
             $answers[$registration->id] = [
                 'restsOn' => $this->restsOnWith($found['restsOn'][$registration->id] ?? [], $titles),
-                'heldUp' => $this->heldUpWith($found['heldUp'][$registration->id] ?? [], $titles),
+                'linked' => $this->linkedWith($found['linked'][$registration->id] ?? [], $titles),
             ];
         }
 
@@ -93,47 +95,49 @@ final readonly class OnItsWayAnswers
     }
 
     /**
-     * The later registrations that rest on a registration, in the order given.
+     * The registrations linked to a registration, in the order given.
      *
-     * @param  list<ClassSeat>  $later  Their seats.
-     * @return list<HeldUpRegistration>
+     * @param  list<LinkedSeat>  $linked  Their seats, each with how it is linked.
+     * @return list<LinkedRegistration>
      */
-    public function heldUp(array $later): array
+    public function linked(array $linked): array
     {
-        return $this->heldUpWith($later, $this->titles($later));
+        return $this->linkedWith($linked, $this->titles(array_map(static fn (LinkedSeat $one): ClassSeat => $one->seat, $linked)));
     }
 
     /**
-     * The later registrations that rest on a registration, in the order given, with their events'
-     * titles read already.
+     * The registrations linked to a registration, in the order given, with their events' titles read
+     * already.
      *
-     * @param  list<ClassSeat>  $later  Their seats.
+     * @param  list<LinkedSeat>  $linked  Their seats, each with how it is linked.
      * @param  array<int, string>  $titles  The titles of the events, by the event's row key.
-     * @return list<HeldUpRegistration>
+     * @return list<LinkedRegistration>
      */
-    private function heldUpWith(array $later, array $titles): array
+    private function linkedWith(array $linked, array $titles): array
     {
-        return array_map(fn (ClassSeat $seat): HeldUpRegistration => new HeldUpRegistration(
-            $seat->registration->publicId(),
-            Reference::byId($seat->event->publicId(), $titles[$seat->event->id]),
-            $seat->firstStart === null ? '' : $this->days->dayOf($seat->firstStart),
-        ), $later);
+        return array_map(fn (LinkedSeat $one): LinkedRegistration => new LinkedRegistration(
+            $one->seat->registration->publicId(),
+            Reference::byId($one->seat->event->publicId(), $titles[$one->seat->event->id]),
+            $one->seat->firstStart === null ? '' : $this->days->dayOf($one->seat->firstStart),
+            $one->link,
+        ), $linked);
     }
 
     /**
-     * The later registrations that rest on a registration, as a refusal of its cancel carries them.
+     * The registrations linked to a registration, as a refusal of its cancel carries them.
      *
-     * @param  list<ClassSeat>  $later  Their seats.
-     * @return list<array{id: string, eventId: string, eventTitle: string, startsOn: string}>
+     * @param  list<LinkedSeat>  $linked  Their seats, each with how it is linked.
+     * @return list<array{id: string, eventId: string, eventTitle: string, startsOn: string, link: string}>
      */
-    public function heldUpFields(array $later): array
+    public function linkedFields(array $linked): array
     {
-        return array_map(static fn (HeldUpRegistration $held): array => [
-            'id' => $held->id->value,
-            'eventId' => $held->event->id->value,
-            'eventTitle' => $held->event->name,
-            'startsOn' => $held->startsOn,
-        ], $this->heldUp($later));
+        return array_map(static fn (LinkedRegistration $one): array => [
+            'id' => $one->id->value,
+            'eventId' => $one->event->id->value,
+            'eventTitle' => $one->event->name,
+            'startsOn' => $one->startsOn,
+            'link' => $one->link->value,
+        ], $this->linked($linked));
     }
 
     /**

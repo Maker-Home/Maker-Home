@@ -43,6 +43,7 @@ use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\SeatsTaken;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
+use App\Support\Registrations\ClassSeat;
 use App\Support\Registrations\RegistrationCheckReads;
 use App\Support\Registrations\SeatCharge;
 use App\Support\Registrations\TypedAttendee;
@@ -327,11 +328,19 @@ final readonly class RegistrationChecks
         }
         $reads = self::readsOf($event, $reads);
         foreach ($people as $place => $person) {
+            if ($person !== null && ! isset($reads->missing[$person->id])) {
+                $found = $this->onItsWay->missingAndLateForEachOf($reads->events, [$person], $lock);
+                $reads->missing[$person->id] = $found['missing'][$person->id];
+                $reads->late[$person->id] = $found['late'][$person->id] ?? [];
+            }
             $missing = $person === null
                 ? ($this->certifications->requiredOf([$event->course_id])[$event->course_id] ?? [])
-                : ($reads->missing[$person->id] ??= $this->onItsWay->missingForEach($reads->events, $person, $lock))[$event->id];
+                : $reads->missing[$person->id][$event->id];
             if ($missing !== []) {
-                return self::certificationRequired($missing, $person === null || $person->id === $registrar?->id ? null : $person->display_name, self::field($place, self::lacks($missing)));
+                $name = $person === null || $person->id === $registrar?->id ? null : $person->display_name;
+                $late = $person === null ? '' : $this->lateWords($reads->late[$person->id][$event->id] ?? [], $name !== null);
+
+                return self::certificationRequired($missing, $name, self::field($place, self::lacks($missing).$late), $late);
             }
             $refusal = $this->refresherRefusal($event, $person, $person === null || $person->id === $registrar?->id ? null : $person->display_name, self::field($place, 'Does not hold the certification this refreshes.'), $reads);
             if ($refusal !== null) {
@@ -389,11 +398,16 @@ final readonly class RegistrationChecks
         }
         // Who could not register may not wait for a seat either (CERT-5); a caller nobody signed in holds none.
         if ($event->course_id !== null) {
-            $missing = $person === null
-                ? ($this->certifications->requiredOf([$event->course_id])[$event->course_id] ?? [])
-                : $this->onItsWay->missingFor($event, $person);
+            $late = '';
+            if ($person === null) {
+                $missing = $this->certifications->requiredOf([$event->course_id])[$event->course_id] ?? [];
+            } else {
+                $found = $this->onItsWay->missingAndLateForEachOf([$event], [$person]);
+                $missing = $found['missing'][$person->id][$event->id];
+                $late = $this->lateWords($found['late'][$person->id][$event->id] ?? [], false);
+            }
             if ($missing !== []) {
-                return self::certificationRequired($missing, null, []);
+                return self::certificationRequired($missing, null, [], $late);
             }
             $refusal = $this->refresherRefusal($event, $person, null, []);
             if ($refusal !== null) {
@@ -709,7 +723,11 @@ final readonly class RegistrationChecks
         if ($classes === []) {
             return;
         }
-        $reads->missing += $this->onItsWay->missingForEachOf($reads->events, $people);
+        $found = $this->onItsWay->missingAndLateForEachOf($reads->events, $people);
+        $reads->missing += $found['missing'];
+        foreach ($keys as $key) {
+            $reads->late[$key] ??= $found['late'][$key] ?? [];
+        }
         $reads->refreshed ??= self::refreshedBy(array_values(array_unique(array_map(static fn (Event $event): int => (int) $event->course_id, $classes))));
         $refreshed = array_map(static fn (Certification $certification): int => $certification->id, array_merge([], ...array_values($reads->refreshed)));
         if ($refreshed !== []) {
@@ -974,12 +992,13 @@ final readonly class RegistrationChecks
      * @param  non-empty-list<Certification>  $missing  What they lack, by name.
      * @param  ?string  $name  The person's name where another registers them; null for the one who registers.
      * @param  array<string, string>  $field  The field the refusal names.
+     * @param  string  $late  What is said of a seat of theirs in a class that grants it but meets too late, with its leading space; empty for none.
      */
-    private static function certificationRequired(array $missing, ?string $name, array $field): Refusal
+    private static function certificationRequired(array $missing, ?string $name, array $field, string $late = ''): Refusal
     {
         $names = self::names($missing);
         $required = count($missing) === 1 ? "{$names} is required before registering for this class" : "{$names} are required before registering for this class";
-        $message = $name === null ? "{$required}." : "{$required}, and {$name} does not hold ".(count($missing) === 1 ? 'it.' : 'them.');
+        $message = ($name === null ? "{$required}." : "{$required}, and {$name} does not hold ".(count($missing) === 1 ? 'it.' : 'them.')).$late;
 
         return new Refusal(
             RefusalCode::CertificationRequired,
@@ -1071,6 +1090,24 @@ final readonly class RegistrationChecks
     private static function lacks(array $missing): string
     {
         return 'Does not hold '.self::names($missing).'.';
+    }
+
+    /**
+     * What a refusal says of each seat a person holds in a class that grants what is missing but meets too
+     * late to give it before the class starts (EVT-12), each sentence with a leading space; empty for none.
+     *
+     * @param  array<int, ClassSeat>  $late  The seats, by the certification's row key.
+     * @param  bool  $another  Whether another registers them, so the seat is theirs and not the caller's.
+     */
+    private function lateWords(array $late, bool $another): string
+    {
+        $words = '';
+        foreach ($late as $seat) {
+            $day = $seat->firstStart === null ? '' : ' on '.$this->eventDays->local($seat->firstStart)->format('l, F j');
+            $words .= ' '.($another ? 'Their' : 'Your')." seat in {$this->events->rulesOf($seat->event)->title}{$day} ends after this class starts, so it does not count.";
+        }
+
+        return $words;
     }
 
     /**

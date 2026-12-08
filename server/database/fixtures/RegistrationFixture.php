@@ -72,7 +72,7 @@ final readonly class RegistrationFixture
     }
 
     /**
-     * A registration canceled by its person.
+     * A registration canceled by its person, with the registrations linked to it (CERT-5, EVT-7).
      *
      * @param  Registration  $registration  The registration.
      * @param  Person  $by  Who cancels it.
@@ -81,7 +81,7 @@ final readonly class RegistrationFixture
      */
     public function canceled(Registration $registration, Person $by): RegistrationCanceled
     {
-        return self::accepted($this->registrations->cancel($registration, ActedBy::person($by), false, 'A sample cancel.'));
+        return self::accepted($this->registrations->cancel($registration, ActedBy::person($by), false, 'A sample cancel.', true));
     }
 
     /**

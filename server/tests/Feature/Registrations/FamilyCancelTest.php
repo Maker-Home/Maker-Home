@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The cancel of a seat that one adult of a household registered and paid for another (docs/design.md
  * EVT-3, EVT-7, PRM-15, CERT-5): whoever registered it reaches that registration alone, so a cancel with
- * `cancelLater` leaves exactly as it stands a later registration its person made themselves; the person's
+ * `cancelLinked` leaves exactly as it stands a later registration its person made themselves; the person's
  * own cancel of a chain whose seats two people paid takes the ledger's locks in the one order; and
  * whoever registered and paid a seat keeps its cancel after the person's place in the household ends.
  *
@@ -35,7 +35,7 @@ final class FamilyCancelTest extends OnItsWayTestCase
 
         $direct = $this->cancelAs($later, $payer);
         $this->assertSame(403, $direct->getStatusCode(), 'The payer did not register the later one.');
-        $canceled = $this->cancelAs($first, $payer, ['cancelLater' => true]);
+        $canceled = $this->cancelAs($first, $payer, ['cancelLinked' => true]);
 
         $this->assertSame(200, $canceled->getStatusCode(), (string) $canceled->getContent());
         $this->assertNotNull($first->refresh()->canceled_at);
@@ -49,7 +49,7 @@ final class FamilyCancelTest extends OnItsWayTestCase
         ['payer' => $payer, 'adult' => $adult] = $this->family();
         [$first, $later] = $this->chain($payer, $adult);
 
-        $canceled = $this->cancelAs($first, $adult, ['cancelLater' => true]);
+        $canceled = $this->cancelAs($first, $adult, ['cancelLinked' => true]);
 
         $this->assertSame(200, $canceled->getStatusCode(), (string) $canceled->getContent());
         $this->assertNotNull($first->refresh()->canceled_at);
@@ -84,13 +84,13 @@ final class FamilyCancelTest extends OnItsWayTestCase
     {
         ['household' => $household, 'payer' => $payer, 'adult' => $adult] = $this->family();
         [$first, $later] = $this->chain($payer, $adult);
-        $heldUp = fn (Person $by): array => array_column((array) $this->callOperation('GET', '/api/v1/eventRegistrations/'.$first->public_id, headers: $this->signedIn(person: $by)[1])->assertStatus(200)->json('heldUp'), 'id');
+        $linked = fn (Person $by): array => array_column((array) $this->callOperation('GET', '/api/v1/eventRegistrations/'.$first->public_id, headers: $this->signedIn(person: $by)[1])->assertStatus(200)->json('linked'), 'id');
 
-        $this->assertSame([$later->public_id], $heldUp($payer), 'An adult of the household reads the chain.');
+        $this->assertSame([$later->public_id], $linked($payer), 'An adult of the household reads the chain.');
         $this->assertTrue($this->app->make(Households::class)->remove($household, $adult));
 
-        $this->assertSame([], $heldUp($payer), 'Whoever only registered it reads that registration alone.');
-        $this->assertSame([$later->public_id], $heldUp($adult), 'The person reads their own chain.');
+        $this->assertSame([], $linked($payer), 'Whoever only registered it reads that registration alone.');
+        $this->assertSame([$later->public_id], $linked($adult), 'The person reads their own chain.');
     }
 
     /**

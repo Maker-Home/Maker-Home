@@ -16,8 +16,8 @@ use Illuminate\Http\JsonResponse;
  * more field, `permission`, its key (PRM-8, R238); for a set of people, `audience`; and for certifications
  * a class requires, `certifications`, each by its id and name (CERT-5); and for a class's attendance not
  * submitted for want of identity checks, `registrations`, each with its person (CERT-15); and for a person checked in already,
- * `checkIn`, the check-in as it stands (EVT-9); and for a cancel that later registrations rest on,
- * `heldUp`, those registrations (CERT-5); and for a class with a request to change it waiting,
+ * `checkIn`, the check-in as it stands (EVT-9); and for a cancel that would cancel linked registrations,
+ * `linked`, those registrations (CERT-5, EVT-7); and for a class with a request to change it waiting,
  * `changeRequest`, that request by its id and type (EVT-11); and for a person scanned who is not registered,
  * `seatFree`; and for a scanned code not taken, `reason` (POR-12); and for a price not the one shown, `total`,
  * what the call would charge (EVT-40); and for a person who cannot register now, `blockedUntil`, when that
@@ -44,7 +44,7 @@ final class RefusalResponse extends JsonResponse
                     ...($refusal->certifications === [] ? [] : ['certifications' => $refusal->certifications]),
                     ...($refusal->registrations === [] ? [] : ['registrations' => $refusal->registrations]),
                     ...($refusal->checkIn === [] ? [] : ['checkIn' => $refusal->checkIn]),
-                    ...($refusal->heldUp === [] ? [] : ['heldUp' => $refusal->heldUp]),
+                    ...($refusal->linked === [] ? [] : ['linked' => $refusal->linked]),
                     ...($refusal->changeRequest === [] ? [] : ['changeRequest' => $refusal->changeRequest]),
                     ...($refusal->seatFree === null ? [] : ['seatFree' => $refusal->seatFree]),
                     ...($refusal->reason === null ? [] : ['reason' => $refusal->reason->value]),

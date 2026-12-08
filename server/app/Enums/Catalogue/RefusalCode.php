@@ -670,11 +670,12 @@ enum RefusalCode: string
     case PaymentUnderWay = 'paymentUnderWay';
 
     /**
-     * Later registrations of the person need the certification this class gives, so canceling it cancels
-     * them too. The refusal names them; the cancel sent again with `cancelLater` cancels them all
-     * together (CERT-5, EVT-7).
+     * Other registrations of the person are linked to this one, since one rests on the other for a
+     * certification on its way, so canceling it cancels them too. The refusal names them, `linked`; the
+     * cancel sent again with `cancelLinked` cancels them all together. The link that manages one
+     * registration is refused with any linked, flag or not (CERT-5, EVT-7).
      */
-    case RegistrationsRestOnThis = 'registrationsRestOnThis';
+    case CancelsLinked = 'cancelsLinked';
 
     /**
      * The registration is not one to check in, or to mark, at that meeting, or to change the pricing level of:
@@ -1291,7 +1292,7 @@ enum RefusalCode: string
             self::RegistrationClosed,
             self::AlreadyRegistered,
             self::PaymentUnderWay,
-            self::RegistrationsRestOnThis,
+            self::CancelsLinked,
             self::AlreadyCheckedIn,
             self::AttendanceSubmitted,
             self::PriceChanged,

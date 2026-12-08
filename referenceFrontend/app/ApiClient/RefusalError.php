@@ -20,7 +20,7 @@ final readonly class RefusalError
      * @param  RefusalErrorAudience|null  $audience  For the code audienceExcludes alone: the set of people the record is for (CNT-2), so a screen can say whom it is for.
      * @param  list<RefusalErrorCertifications>|null  $certifications  For the code certificationRequired: the certifications the person does not hold that the class requires, by name (CERT-5). For the code requirementsNotMet: the certifications the person does not meet the requirements of, each with what is missing, its own requirements and those it takes from an area that marks it as required (CERT-15). So a screen can name them; given for no other code.
      * @param  RefusalErrorCheckIn|null  $checkIn  For the code alreadyCheckedIn alone: the check-in as it stands, as checking in answers it (EVT-9), so a screen can say when the person was checked in.
-     * @param  list<RefusalErrorHeldUp>|null  $heldUp  For the code registrationsRestOnThis alone: the later registrations of the person that rest on the one being canceled, and would be canceled with it (CERT-5, EVT-7), as the read of a registration names them, so a screen can say which before the person confirms.
+     * @param  list<RefusalErrorLinked>|null  $linked  For the code cancelsLinked alone: the registrations of the person linked to the one being canceled, which would be canceled with it (CERT-5, EVT-7), as the read of a registration names them, so a screen can say which before the person confirms. Each class's first meeting first.
      * @param  RefusalErrorChangeRequest|null  $changeRequest  For the code changeRequestPending alone: the request to move or cancel the class that is waiting already (EVT-11), so a screen can open it.
      * @param  bool|null  $seatFree  For the code notRegistered alone: whether a seat of the class is free for the person scanned to register themselves (POR-12). It names nobody.
      * @param  RefusalErrorReason|string|null  $reason  For the code credentialNotAccepted alone: why the scanned code is not taken (POR-12). credentialUnknown: no code was found in what was scanned, or the code belongs to nobody. badgeExpired: the badge's code was made too long before the scan. badgeReplayed: the badge's code was taken already. enrollmentRevoked: the badge is from a phone no longer enrolled. It never says whose the code is.
@@ -38,7 +38,7 @@ final readonly class RefusalError
         public ?RefusalErrorAudience $audience,
         public ?array $certifications,
         public ?RefusalErrorCheckIn $checkIn,
-        public ?array $heldUp,
+        public ?array $linked,
         public ?RefusalErrorChangeRequest $changeRequest,
         public ?bool $seatFree,
         public RefusalErrorReason|string|null $reason,
@@ -66,7 +66,7 @@ final readonly class RefusalError
             audience: ($data['audience'] ?? null) === null ? null : RefusalErrorAudience::fromArray(Decode::asObject($data['audience'] ?? null)),
             certifications: ($data['certifications'] ?? null) === null ? null : array_map(static fn (mixed $item): RefusalErrorCertifications => RefusalErrorCertifications::fromArray(Decode::asObject($item)), Decode::asList($data['certifications'] ?? null)),
             checkIn: ($data['checkIn'] ?? null) === null ? null : RefusalErrorCheckIn::fromArray(Decode::asObject($data['checkIn'] ?? null)),
-            heldUp: ($data['heldUp'] ?? null) === null ? null : array_map(static fn (mixed $item): RefusalErrorHeldUp => RefusalErrorHeldUp::fromArray(Decode::asObject($item)), Decode::asList($data['heldUp'] ?? null)),
+            linked: ($data['linked'] ?? null) === null ? null : array_map(static fn (mixed $item): RefusalErrorLinked => RefusalErrorLinked::fromArray(Decode::asObject($item)), Decode::asList($data['linked'] ?? null)),
             changeRequest: ($data['changeRequest'] ?? null) === null ? null : RefusalErrorChangeRequest::fromArray(Decode::asObject($data['changeRequest'] ?? null)),
             seatFree: ($data['seatFree'] ?? null) === null ? null : Decode::asBool($data['seatFree'] ?? null),
             reason: ($data['reason'] ?? null) === null ? null : Decode::caseOrValue(RefusalErrorReason::class, Decode::asString($data['reason'] ?? null)),
@@ -93,7 +93,7 @@ final readonly class RefusalError
         $fields['audience'] = $this->audience === null ? null : $this->audience->toArray();
         $fields['certifications'] = $this->certifications === null ? null : array_map(static fn (RefusalErrorCertifications $item): array => $item->toArray(), $this->certifications);
         $fields['checkIn'] = $this->checkIn === null ? null : $this->checkIn->toArray();
-        $fields['heldUp'] = $this->heldUp === null ? null : array_map(static fn (RefusalErrorHeldUp $item): array => $item->toArray(), $this->heldUp);
+        $fields['linked'] = $this->linked === null ? null : array_map(static fn (RefusalErrorLinked $item): array => $item->toArray(), $this->linked);
         $fields['changeRequest'] = $this->changeRequest === null ? null : $this->changeRequest->toArray();
         $fields['seatFree'] = $this->seatFree;
         $fields['reason'] = $this->reason === null ? null : ($this->reason instanceof RefusalErrorReason ? $this->reason->value : $this->reason);

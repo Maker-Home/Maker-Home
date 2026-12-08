@@ -271,27 +271,21 @@ final class RegistrationLinksTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#<details[^>]*\bopen\b#', $page, 'The box is drawn open.');
     }
 
-    public function test_the_registrations_page_says_what_depends_on_it_and_cancels_both(): void
+    public function test_the_registrations_page_says_what_depends_on_it_and_that_canceling_both_is_done_signed_in(): void
     {
         $this->holdToken('manageRegistration');
         $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
-        $later = ['id' => A::id('router'), 'etag' => '"r704b8c77c8e5ecf51f3b58dbc1ad4a00"', 'event' => ['id' => A::id('routerEvent'), 'etag' => '"r7808758dfc40619eab496fdfb7fce0dd"', 'name' => 'Router Table'], 'startsOn' => $laterStarts->format('Y-m-d')];
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"rd8a43359c2aef49430fd57c969e6ad0c"', ...$this->registration('confirmed'), 'heldUp' => [$later]]);
+        $later = ['id' => A::id('router'), 'etag' => '"r704b8c77c8e5ecf51f3b58dbc1ad4a00"', 'event' => ['id' => A::id('routerEvent'), 'etag' => '"r7808758dfc40619eab496fdfb7fce0dd"', 'name' => 'Router Table'], 'startsOn' => $laterStarts->format('Y-m-d'), 'link' => 'restsOnThis'];
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"rd8a43359c2aef49430fd57c969e6ad0c"', ...$this->registration('confirmed'), 'linked' => [$later]]);
         $this->scriptEvent();
 
-        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSeeInOrder([
-            'Your registration for Router Table on '.$laterStarts->format('l, F j').' depends on this one.',
-            'name="cancelLater" value="1"', 'Canceling this one also cancels your registration for Router Table on '.$laterStarts->format('l, F j').'.', 'Cancel both</button>',
-        ], false);
+        $page = (string) $this->get('/registrations/'.$this->registrationId)->assertOk()->getContent();
 
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, ['etag' => '"rd8a43359c2aef49430fd57c969e6ad0c"', ...$this->registration('confirmed'), 'heldUp' => [$later]]);
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel', 200, ['registration' => $this->registration('canceled'), 'givenBack' => null, 'refundOrderId' => null]);
-        $this->post('/registrations/'.$this->registrationId.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('e', 32), 'cancelLater' => '1'])->assertRedirect('/registrations/'.$this->registrationId)
-            ->assertSessionHas('admin.done', Cancellations::DONE);
-
-        $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancel')[0];
-        $this->assertSame(['cancelLater' => true], $call['body']);
-        $this->assertSame(str_repeat('e', 32), $call['headers']['Idempotency-Key'] ?? null);
+        $this->assertMatchesRegularExpression('#<button[^>]*\bdisabled\b[^>]*data-testid="manageCancelLinked"#', $page, 'Cancel is drawn disabled.');
+        $this->assertStringContainsString('Your registration for Router Table on '.$laterStarts->format('l, F j').' depends on this one.', $page);
+        $this->assertStringContainsString('Canceling this one also cancels your registration for Router Table on '.$laterStarts->format('l, F j').'. '.ShowManagedRegistration::LINKED_SIGN_IN, $page);
+        $this->assertStringContainsString('data-testid="manageSignIn"', $page);
+        $this->assertStringNotContainsString('name="cancelLinked"', $page, 'The link offers no cancel of both.');
     }
 
     public function test_once_the_event_has_started_the_page_says_it_is_too_late_and_offers_no_cancel(): void
@@ -464,7 +458,7 @@ final class RegistrationLinksTest extends PortalTestCase
             'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null,
             'fullRefundUntil' => null,
             'mayCancel' => $state !== 'canceled' && ($mayCancelUntil === null || new \DateTimeImmutable($mayCancelUntil) > new \DateTimeImmutable),
-            'eventStartsAt' => $mayCancelUntil, 'mayCancelUntil' => $mayCancelUntil, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+            'eventStartsAt' => $mayCancelUntil, 'mayCancelUntil' => $mayCancelUntil, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 }

@@ -163,7 +163,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $this->move($earlier, CarbonImmutable::instance($this->at(3, 17)));
 
         $this->assertSame(self::moment(CarbonImmutable::instance($this->at(3, 17))), $this->registrationAnswer($this->registrationOf($earlier, $member), $member)->json('fullRefundUntil'));
-        $this->cancel($this->registrationOf($earlier, $member), $as, ['cancelLater' => true])->assertStatus(200)
+        $this->cancel($this->registrationOf($earlier, $member), $as, ['cancelLinked' => true])->assertStatus(200)
             ->assertJsonPath('canceled.0.givenBack.amount', self::PRICE)
             ->assertJsonPath('canceled.1.givenBack.amount', intdiv(2000 * self::SHARE, 100));
     }

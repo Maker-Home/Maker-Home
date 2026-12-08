@@ -32,7 +32,7 @@ final readonly class Registrant
      * @param  list<Reference>  $earnedCertifications  The certifications they earned by completing it, by name; empty for none.
      * @param  list<string>  $noShowMeetingIds  The meetings they are marked no-shows at; empty for none.
      * @param  list<RegistrationRestsOn>|null  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration of theirs that gives it (CERT-5); empty where it rests on nothing; left out for an instructor.
-     * @param  list<HeldUpRegistration>|null  $heldUp  The later registrations of the same person that rest on it, down the chain (CERT-5); empty where none does; left out for an instructor.
+     * @param  list<LinkedRegistration>|null  $linked  The registrations of the same person that a cancel of it cancels with it, each class's first meeting first: those that rest on it, down the chain, and each earlier one it rests on that nothing else of theirs would (CERT-5, EVT-7); empty where none is; left out for an instructor.
      * @param  PersonReference|null  $walkInBy  The instructor whose event walk-in code the registration was made with (EVT-40); null for one made without a code.
      * @param  string|null  $emailHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign goes (AGR-6); null where `toSign` is empty, or no address is on record.
      * @param  bool|null  $guardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign goes to as well (AGR-8); false where `toSign` is empty.
@@ -61,7 +61,7 @@ final readonly class Registrant
         public array $earnedCertifications,
         public array $noShowMeetingIds,
         public ?array $restsOn,
-        public ?array $heldUp,
+        public ?array $linked,
         public ?PersonReference $walkInBy,
         public ?string $emailHint,
         public ?bool $guardianOnRecord,
@@ -100,7 +100,7 @@ final readonly class Registrant
             earnedCertifications: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'earnedCertifications'))),
             noShowMeetingIds: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'noShowMeetingIds'))),
             restsOn: ($data['restsOn'] ?? null) === null ? null : array_map(static fn (mixed $item): RegistrationRestsOn => RegistrationRestsOn::fromArray(Decode::asObject($item)), Decode::asList($data['restsOn'] ?? null)),
-            heldUp: ($data['heldUp'] ?? null) === null ? null : array_map(static fn (mixed $item): HeldUpRegistration => HeldUpRegistration::fromArray(Decode::asObject($item)), Decode::asList($data['heldUp'] ?? null)),
+            linked: ($data['linked'] ?? null) === null ? null : array_map(static fn (mixed $item): LinkedRegistration => LinkedRegistration::fromArray(Decode::asObject($item)), Decode::asList($data['linked'] ?? null)),
             walkInBy: ($data['walkInBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['walkInBy'] ?? null)),
             emailHint: ($data['emailHint'] ?? null) === null ? null : Decode::asString($data['emailHint'] ?? null),
             guardianOnRecord: ($data['guardianOnRecord'] ?? null) === null ? null : Decode::asBool($data['guardianOnRecord'] ?? null),
@@ -138,7 +138,7 @@ final readonly class Registrant
         $fields['earnedCertifications'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->earnedCertifications);
         $fields['noShowMeetingIds'] = $this->noShowMeetingIds;
         $fields['restsOn'] = $this->restsOn === null ? null : array_map(static fn (RegistrationRestsOn $item): array => $item->toArray(), $this->restsOn);
-        $fields['heldUp'] = $this->heldUp === null ? null : array_map(static fn (HeldUpRegistration $item): array => $item->toArray(), $this->heldUp);
+        $fields['linked'] = $this->linked === null ? null : array_map(static fn (LinkedRegistration $item): array => $item->toArray(), $this->linked);
         $fields['walkInBy'] = $this->walkInBy === null ? null : $this->walkInBy->toArray();
         $fields['emailHint'] = $this->emailHint;
         $fields['guardianOnRecord'] = $this->guardianOnRecord;

@@ -58,7 +58,7 @@ final readonly class Registrant implements ShownForRecord
      * @param  list<Reference>  $earnedCertifications  The certifications they earned by completing it, by name; empty for none.
      * @param  list<PublicId>  $noShowMeetingIds  The meetings they are marked no-shows at; empty for none.
      * @param  ?list<RegistrationRestsOn>  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration of theirs that gives it (CERT-5); empty where it rests on nothing; left out for an instructor.
-     * @param  ?list<HeldUpRegistration>  $heldUp  The later registrations of the same person that rest on it, down the chain (CERT-5); empty where none does; left out for an instructor.
+     * @param  ?list<LinkedRegistration>  $linked  The registrations of the same person that a cancel of it cancels with it, each class's first meeting first: those that rest on it, down the chain, and each earlier one it rests on that nothing else of theirs would (CERT-5, EVT-7); empty where none is; left out for an instructor.
      * @param  ?Reference  $walkInBy  The instructor whose event walk-in code the registration was made with (EVT-40); null for one made without a code.
      * @param  ?string  $emailHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign goes (AGR-6); null where `toSign` is empty, or no address is on record.
      * @param  ?bool  $guardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign goes to as well (AGR-8); false where `toSign` is empty.
@@ -85,7 +85,7 @@ final readonly class Registrant implements ShownForRecord
         #[References('certification')] public array $earnedCertifications,
         public array $noShowMeetingIds,
         #[MayBeLeftOut] #[Derived] public ?array $restsOn = null,
-        #[MayBeLeftOut] #[Derived] public ?array $heldUp = null,
+        #[MayBeLeftOut] #[Derived] public ?array $linked = null,
         #[ShownWith(Permission::EventsEventRegistrationView)] #[References('person')] public ?Reference $walkInBy = null,
         #[ShownWith(Permission::EventsEventRosterView, Permission::EventsEventRosterMineView)] public ?string $emailHint = null,
         #[ShownWith(Permission::EventsEventRosterView, Permission::EventsEventRosterMineView)] public ?bool $guardianOnRecord = null,

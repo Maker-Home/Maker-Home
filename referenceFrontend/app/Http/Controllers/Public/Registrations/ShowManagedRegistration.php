@@ -10,7 +10,7 @@ use App\ApiClient\Registration;
 use App\ApiClient\RegistrationInclude;
 use App\ApiClient\RegistrationState;
 use App\ApiClient\SinglePurposeLinkType;
-use App\Http\Controllers\Portal\Registrations\LaterCancels;
+use App\Http\Controllers\Portal\Registrations\LinkedCancels;
 use App\Http\Controllers\Public\Events\EventPanel;
 use App\Http\Controllers\Public\Events\TermsWords;
 use App\Services\Admin\OrganizationTime;
@@ -36,8 +36,8 @@ use Psr\Clock\ClockInterface;
  * the server names nobody, and the page says where the name will show. Where the registration says it may still be canceled,
  * "Cancel my registration" opens a box that first says what is given back, by the event's terms. Once the
  * time it may be canceled until has passed, it says so and offers no cancel. The registration says what
- * it rests on and what depends on it (CERT-5), and the cancel box warns of the later registrations it
- * cancels too ({@see LaterCancels}). Where the event lists Store items, a class its course's, Store items
+ * it rests on and what depends on it (CERT-5), and the cancel box warns of the linked registrations it
+ * cancels too ({@see LinkedCancels}), which this link alone does not cancel: the server's refusal says to sign in. Where the event lists Store items, a class its course's, Store items
  * opens the Store kept to them (EVT-45), which asks the person to sign in. Where this browser holds no token for
  * the registration, or the API no longer takes it, the page says to open the link from the email again.
  * Messages (EVT-46), read with the registration as its include `messages`: the thread with the class's
@@ -65,12 +65,15 @@ final readonly class ShowManagedRegistration
     /** What the page says where the event has started, so it is too late to cancel. */
     public const string TOO_LATE = 'This event has started, so it is too late to cancel.';
 
+    /** What the page says after the warning where registrations are linked to this one: the link cancels this one alone (EVT-7). */
+    public const string LINKED_SIGN_IN = 'To cancel them together, sign in.';
+
     /**
      * @param  LinkApi  $links  The API with the link's token, and with none for the event.
      * @param  LinkTokens  $tokens  The link's token.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
-     * @param  LaterCancels  $later  The later registrations the cancel box warns of.
+     * @param  LinkedCancels  $linkedCancels  The linked registrations the cancel box warns of.
      * @param  OrganizationTime  $organization  The organization's name and time zone.
      * @param  ClockInterface  $clock  Now.
      * @param  Session  $session  What the last form left.
@@ -81,7 +84,7 @@ final readonly class ShowManagedRegistration
         private LinkTokens $tokens,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
-        private LaterCancels $later,
+        private LinkedCancels $linkedCancels,
         private OrganizationTime $organization,
         private ClockInterface $clock,
         private Session $session,
@@ -118,7 +121,7 @@ final readonly class ShowManagedRegistration
             'cancel' => self::cancel($registration, $now),
             'givenBack' => $event?->terms === null ? null : TermsWords::withFee(TermsWords::givenBack(TermsWords::forRegistration($event->terms, $registration->fullRefundUntil), $now, $registration->price !== null && $registration->price->amount > 0), TermsWords::feeKept($registration, $event, $now, $this->organization->zone())),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
-            'later' => $this->later->of($registration->id, $registration->heldUp),
+            'linked' => $this->linkedCancels->of($registration->id, $registration->linked),
             'itemIds' => $event->itemIds ?? [],
             'messages' => MessageThread::rows($registration->included->messages->items ?? [], $registration->person?->id, $this->organization->zone()),
             'messagesShown' => $registration->mayMessage || ($registration->included->messages->items ?? []) !== [],
@@ -195,7 +198,7 @@ final readonly class ShowManagedRegistration
             'cancel' => 'none',
             'givenBack' => null,
             'idempotencyKey' => '',
-            'later' => ['later' => [], 'refused' => false],
+            'linked' => ['linked' => [], 'refused' => false],
             'itemIds' => [],
             'messages' => [],
             'messagesShown' => false,

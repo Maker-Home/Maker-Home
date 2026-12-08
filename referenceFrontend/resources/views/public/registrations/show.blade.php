@@ -9,8 +9,9 @@
     link from the email again, or to sign in. Under how it stands, where the registration answers them,
     "Checked in" with the time, "Completed" and "No-show" (App\Support\Portal\AttendanceWords), and, for
     one canceled whose money is not refunded yet, how much and that the treasurer will refund it. Then what
-    it rests on and what depends on it (portal.registrations.onItsWay); the cancel box warns of the later
-    registrations it cancels too, and its button says so ($later, portal.registrations.cancelLater). Store
+    it rests on and what depends on it (portal.registrations.onItsWay). Where registrations are linked to it
+    ($linked), the link cannot cancel them together, so Cancel is drawn disabled with the warning and the words
+    that it is done signed in, and Sign in beside them (D312); a refusal from the server is drawn in its words. Store
     items where the event lists any ($itemIds, portal.registrations.storeItems). The
     page is the link's one record, and canceling may give money back: its confirm is a page of its own
     (`page`), and the page is drawn again with what it did. Then Messages (EVT-46), a part of its own
@@ -49,7 +50,7 @@
             @if ($attendanceWords !== [])
                 <p data-testid="manageAttendance">{{ implode(' · ', $attendanceWords) }}</p>
             @endif
-            @include('portal.registrations.onItsWay', ['restsOn' => $registration->restsOn, 'heldUp' => $registration->heldUp])
+            @include('portal.registrations.onItsWay', ['restsOn' => $registration->restsOn, 'linked' => $registration->linked])
             @include('portal.registrations.storeItems', ['eventId' => $registration->event->id, 'itemIds' => $itemIds])
             <dl class="mb-3">
                 @if ($registration->person === null)
@@ -73,16 +74,19 @@
             @if ($notice !== null)
                 <p data-testid="manageNotice">{{ $notice }}</p>
             @endif
-            @if ($cancel === 'cancel')
+            @if ($cancel === 'cancel' && $linked['linked'] !== [])
+                <x-button variant="danger" testid="manageCancelLinked" type="button" disabled>Cancel my registration</x-button>
+                <p class="mt-2 mb-2" data-testid="manageLinked">{{ OnItsWayWords::warning($linked['linked']) }} {{ ShowManagedRegistration::LINKED_SIGN_IN }}</p>
+                <x-button variant="primary" :href="route('signIn.start', ['returnTo' => '/portal/registrations'])" testid="manageSignIn">Sign in</x-button>
+            @elseif ($cancel === 'cancel')
                 <x-confirm-action id="manageCancel" testid="manageCancel" label="Cancel my registration" title="Cancel your registration?"
-                                  :confirm="$later['later'] === [] ? 'Cancel my registration' : OnItsWayWords::button($later['later'])" keep-label="Keep my registration" :keep="route('registrationLinks.show', ['eventRegistrationId' => $registration->id], false)"
-                                  :action="route('registrationLinks.cancel', ['eventRegistrationId' => $registration->id])" :open="$faults->refusalFor(ShowManagedRegistration::FORM) !== null || $later['refused']" level="3" page
+                                  confirm="Cancel my registration" keep-label="Keep my registration" :keep="route('registrationLinks.show', ['eventRegistrationId' => $registration->id], false)"
+                                  :action="route('registrationLinks.cancel', ['eventRegistrationId' => $registration->id])" :open="$faults->refusalFor(ShowManagedRegistration::FORM) !== null || $linked['refused']" level="3" page
                                   :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowManagedRegistration::FORM, $registration->etag)">
                     <x-slot:fields>
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     </x-slot:fields>
                     <p class="mb-0" data-testid="manageGivenBack">{{ $givenBack }}</p>
-                    @include('portal.registrations.cancelLater', ['later' => $later['later']])
                 </x-confirm-action>
             @elseif ($cancel === 'tooLate')
                 <p class="mb-0" data-testid="manageTooLate">{{ ShowManagedRegistration::TOO_LATE }}</p>

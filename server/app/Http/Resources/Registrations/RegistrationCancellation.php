@@ -14,8 +14,8 @@ use App\Support\PublicId;
 /**
  * A registration canceled, as the API gives it (docs/design.md EVT-7, PAY-10): the registration, and what
  * its cancel gives back under the event's terms, ordered at the payment company and on its way; nothing
- * where nothing was paid or the terms give nothing back. Where later registrations of the person rested
- * on it and were canceled with it (CERT-5), `canceled` names each registration canceled, the one asked
+ * where nothing was paid or the terms give nothing back. Where registrations of the person linked to it
+ * were canceled with it (CERT-5), `canceled` names each registration canceled, the one asked
  * for first, by its id and its event's title, with what was given back for each. Where what a person's own
  * cancel gives back cannot go back to the method that paid, as a seat paid in cash, it is held as credit the
  * payer can spend at once, and `heldAsCredit` says how much, of the registration asked for and of each one

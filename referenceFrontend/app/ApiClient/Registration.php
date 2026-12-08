@@ -42,7 +42,7 @@ final readonly class Registration
      * @param  \DateTimeImmutable|null  $notCompletedAt  When they were marked Did not complete, once the class's attendance is submitted: they came and did not finish, and are granted nothing (EVT-10); null before that, and for one not so marked.
      * @param  string|null  $completionNote  Why they did not complete it, and what is left to do, in the instructor's words, once it is marked; null for one not so marked. Given to a caller who sees who is registered for the event, and never to its person.
      * @param  list<RegistrationRestsOn>  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration that gives it (CERT-5); empty where it rests on nothing.
-     * @param  list<HeldUpRegistration>  $heldUp  The later registrations of the same person that rest on it, and that a person's cancel of it cancels too, down the chain (CERT-5, EVT-7); empty where none does, and for a caller who reaches it only as the person who registered it.
+     * @param  list<LinkedRegistration>  $linked  The registrations of the same person that a cancel of it cancels with it, each class's first meeting first: those that rest on it, down the chain, and each earlier one it rests on that nothing else of theirs would (CERT-5, EVT-7); empty where none is, and for a caller who reaches it only as the person who registered it.
      * @param  RegistrationNoShow|null  $noShow  Where it stands on the no-show policy's ladder (EVT-21): whether it counts, its step, and when it was acknowledged and excused. Null unless attendance is noShow.
      * @param  NoShowExcuse|null  $noShowExcuse  Why an admin excused it as a no-show, and who did; null where it is not excused. Given to its person, a guardian reading for them, and a caller who reads blocks from registering for that person.
      * @param  Money|null  $refundOwed  For one canceled with its event, or after it, what was paid for it and is not refunded yet: the treasurer refunds it (EVT-8). Null where nothing is owed back, a refund under way included. Given only to a caller who may see the person's money.
@@ -93,7 +93,7 @@ final readonly class Registration
         public ?\DateTimeImmutable $notCompletedAt,
         public ?string $completionNote,
         public array $restsOn,
-        public array $heldUp,
+        public array $linked,
         public ?RegistrationNoShow $noShow,
         public ?NoShowExcuse $noShowExcuse,
         public ?Money $refundOwed,
@@ -154,7 +154,7 @@ final readonly class Registration
             notCompletedAt: (Decode::field($data, 'notCompletedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'notCompletedAt')),
             completionNote: ($data['completionNote'] ?? null) === null ? null : Decode::asString($data['completionNote'] ?? null),
             restsOn: array_map(static fn (mixed $item): RegistrationRestsOn => RegistrationRestsOn::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'restsOn'))),
-            heldUp: array_map(static fn (mixed $item): HeldUpRegistration => HeldUpRegistration::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'heldUp'))),
+            linked: array_map(static fn (mixed $item): LinkedRegistration => LinkedRegistration::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'linked'))),
             noShow: (Decode::field($data, 'noShow')) === null ? null : RegistrationNoShow::fromArray(Decode::asObject(Decode::field($data, 'noShow'))),
             noShowExcuse: ($data['noShowExcuse'] ?? null) === null ? null : NoShowExcuse::fromArray(Decode::asObject($data['noShowExcuse'] ?? null)),
             refundOwed: ($data['refundOwed'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['refundOwed'] ?? null)),
@@ -214,7 +214,7 @@ final readonly class Registration
         $fields['notCompletedAt'] = $this->notCompletedAt === null ? null : Decode::moment($this->notCompletedAt);
         $fields['completionNote'] = $this->completionNote;
         $fields['restsOn'] = array_map(static fn (RegistrationRestsOn $item): array => $item->toArray(), $this->restsOn);
-        $fields['heldUp'] = array_map(static fn (HeldUpRegistration $item): array => $item->toArray(), $this->heldUp);
+        $fields['linked'] = array_map(static fn (LinkedRegistration $item): array => $item->toArray(), $this->linked);
         $fields['noShow'] = $this->noShow === null ? null : $this->noShow->toArray();
         $fields['noShowExcuse'] = $this->noShowExcuse === null ? null : $this->noShowExcuse->toArray();
         $fields['refundOwed'] = $this->refundOwed === null ? null : $this->refundOwed->toArray();

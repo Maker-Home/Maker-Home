@@ -65,7 +65,7 @@ final class CertificationOnItsWayTest extends OnItsWayTestCase
 
         $other = $this->classOf($this->course(3000, $safety), 11);
         $held = $this->buy($other, [], $as)->assertStatus(201);
-        $this->assertInstanceOf(RegistrationCanceled::class, $this->app->make(Registrations::class)->cancel($seat, ActedBy::person($member), true, 'An admin let it go.'));
+        $this->assertInstanceOf(RegistrationCanceled::class, $this->app->make(Registrations::class)->cancel($seat, ActedBy::person($member), true, 'An admin let it go.', true));
         $this->callOperation('POST', '/api/v1/purchases/'.$held->json('purchase.id').'/checkouts', ['secret' => (string) $held->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $held->json('purchase.id'))], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $other->id)->count());

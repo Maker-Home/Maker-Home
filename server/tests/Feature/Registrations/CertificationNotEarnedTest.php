@@ -35,8 +35,8 @@ use Tests\Support\Purchases\ShownPurchaseTotal;
  * at once, as is one whose earlier class is canceled or moved past it, and each stands. A class that has
  * started is judged by the certification as it stood then. The task list reads in a fixed number of
  * statements. The notice about a child goes to the child and their guardians. An admin's registration
- * past the requirement is never an item. The read of a registration says what it rests on and what rests
- * on it.
+ * past the requirement is never an item. The read of a registration says what it rests on and what is
+ * linked to it.
  */
 final class CertificationNotEarnedTest extends OnItsWayTestCase
 {
@@ -107,7 +107,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         $this->assertNull($this->item($registration));
     }
 
-    public function test_the_read_of_a_registration_says_what_it_rests_on_and_what_rests_on_it(): void
+    public function test_the_read_of_a_registration_says_what_it_rests_on_and_what_is_linked_to_it(): void
     {
         [$safety, $earlier, $later, $member, $resting] = $this->resting();
         [, $as] = $this->signedIn(person: $member);
@@ -118,10 +118,10 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
 
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$resting->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('restsOn', [['certification' => ['id' => $safety->public_id, 'name' => $safety->name], 'registration' => ['id' => $seat->public_id, 'event' => ['id' => $earlier->public_id, 'name' => $book->rulesOf($earlier)->title], 'endsOn' => $days->dayOf($ends)]]])
-            ->assertJsonPath('heldUp', []);
+            ->assertJsonPath('linked.0.id', $seat->public_id)->assertJsonPath('linked.0.link', 'thisRestsOn');
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$seat->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('restsOn', [])
-            ->assertJsonPath('heldUp.0.id', $resting->public_id)->assertJsonPath('heldUp.0.event.id', $later->public_id);
+            ->assertJsonPath('linked.0.id', $resting->public_id)->assertJsonPath('linked.0.event.id', $later->public_id)->assertJsonPath('linked.0.link', 'restsOnThis');
     }
 
     public function test_a_registration_confirmed_after_its_earlier_seat_went_is_an_item_at_once_and_stands(): void

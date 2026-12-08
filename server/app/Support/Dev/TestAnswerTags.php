@@ -116,8 +116,9 @@ final class TestAnswerTags
         'server/tests/Unit/Api/RecordTagTest.php' => ["['id', 'type']"],
         // What a refusal names of a certification and a document, which carries no tag.
         'referenceFrontend/tests/Feature/Admin/CertificationScreensTest.php' => ['\'id\' => $refusedCertification', '\'id\' => $refusedDocument'],
-        // What a refusal names of a later registration resting on the one canceled, which carries no tag.
+        // What a refusal names of a registration linked to the one canceled, which carries no tag.
         'referenceFrontend/tests/Feature/Portal/RegistrationsTest.php' => ['\'id\' => A::id(\'router\')'],
+        'referenceFrontend/tests/Feature/Admin/Events/RegistrantsScreensTest.php' => ['\'id\' => $linkedId'],
         // A walk-in code as the frontend keeps it in the session and sends it back.
         'referenceFrontend/tests/Feature/PublicEvents/WalkInSecretTest.php' => ['\'id\' => $this->codeId'],
         'referenceFrontend/tests/Feature/PublicEvents/WalkInTest.php' => ['\'id\' => $this->codeId'],
