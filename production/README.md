@@ -247,6 +247,12 @@ sudo -iu makerhome go version
 
 Debian 13's package stays on Go 1.24, and each program's `go.mod` asks for a newer one (1.26). Go fetches the toolchain a `go.mod` asks for by itself (`GOTOOLCHAIN=auto`, its default) into the account's module cache, so the first build needs the network, and that is how Go is updated: a `go.mod` that asks for a newer one is followed at the next build. The camera barcode reader is installed as its own README says ([`referenceRTSPBarcodeReader/README.md`](../referenceRTSPBarcodeReader/README.md)).
 
+The camera barcode reader trusts only the host's own trust store. Where the server's certificate is self-signed, add it there before a camera is set up:
+
+```
+sudo install -m 0644 /etc/makerhome/certificates/server.crt /usr/local/share/ca-certificates/makerhome-server.crt && sudo update-ca-certificates
+```
+
 ## Running
 
 - Every service restarts `unless-stopped`, and Docker starts at boot, so everything comes back after a power cut (OPS-23).

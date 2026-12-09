@@ -40,7 +40,8 @@ final class MenuGroupsTest extends TestCase
         $this->assertSame(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Payment settings'], $in(AdminMenuGroup::Money));
         $this->assertSame(['Access record', "Who's here", 'Tools', 'Areas', 'Certifications'], $in(AdminMenuGroup::Access));
         $this->assertSame(['Notifications', 'Messages', 'Mailing lists', 'Broadcasts', 'Announcements', 'Directory sync'], $in(AdminMenuGroup::Communications));
-        $this->assertSame(['Reports', 'Audit trail'], $in(AdminMenuGroup::ReportsAndRecords));
+        $this->assertSame(['Reports', 'Audit trail', 'Violations'], $in(AdminMenuGroup::ReportsAndRecords));
+        $this->assertSame([], $in(AdminMenuGroup::People), 'People stands alone, and its group holds nothing.');
     }
 
     public function test_the_entries_of_today_stand_in_the_groups_of_the_map(): void
@@ -51,12 +52,11 @@ final class MenuGroupsTest extends TestCase
         }
         $map = array_merge(
             array_fill_keys(['Home', 'People'], AdminMenuGroup::Alone),
-            array_fill_keys(['Violations'], AdminMenuGroup::People),
             array_fill_keys(['Events', 'Closures', 'Courses', 'Class demand', 'No-shows', 'Class reviews'], AdminMenuGroup::Events),
             array_fill_keys(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Payment settings'], AdminMenuGroup::Money),
             array_fill_keys(['Access record', "Who's here", 'Tools', 'Areas', 'Certifications'], AdminMenuGroup::Access),
             array_fill_keys(['Notifications', 'Messages', 'Mailing lists', 'Broadcasts', 'Announcements', 'Directory sync'], AdminMenuGroup::Communications),
-            array_fill_keys(['Reports', 'Audit trail'], AdminMenuGroup::ReportsAndRecords),
+            array_fill_keys(['Reports', 'Audit trail', 'Violations'], AdminMenuGroup::ReportsAndRecords),
             array_fill_keys(['Plans', 'Store', 'Units', 'Discount codes', 'Tax rates', 'Event categories', 'Profile fields', 'Affiliations', 'Violation types', 'Documents', 'Hardware', 'Roles', 'Task lists', 'Settings'], AdminMenuGroup::SetUp),
             array_fill_keys(['Plugins', 'Jobs', 'System status', 'System log', 'Backups', 'Limits and blocks', 'Search', 'Feedback'], AdminMenuGroup::System),
             array_fill_keys(['API documentation', 'API keys', 'Apps', 'Webhooks', 'Personal access tokens', 'Components'], AdminMenuGroup::Developer),

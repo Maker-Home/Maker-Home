@@ -11,7 +11,6 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\ReplaceIntegrationKeyRequest;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\HardwareWords;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -67,6 +66,6 @@ final readonly class ReplaceHardwareKey
         $name = $made->integrationKey->hardware->name ?? $made->integrationKey->name;
         $type = $made->integrationKey->hardware?->type;
 
-        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'Set up '.$name.' again', 'fromHardware' => $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), 'again' => 'Don\'t reload this page: that can replace the key again, and this one would stop working.', 'sent' => $type !== null && HardwareWords::typeSendsKey($type)])->render(), 201);
+        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'Set up '.$name.' again', 'fromHardware' => $this->urls->route('admin.hardware.show', ['hardwareId' => $hardwareId, ...OpenedFrom::keptOrSent($request)]), 'again' => 'Don\'t reload this page: that can replace the key again, and this one would stop working.', 'type' => $type])->render(), 201);
     }
 }

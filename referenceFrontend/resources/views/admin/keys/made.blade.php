@@ -14,13 +14,19 @@
     (HW-4), typed into fields that belong to no form: public/assets/wifiCode.js draws the QR code again with
     the network in it as they are typed. They are sent nowhere and kept nowhere.
 
-    $sent, true for a piece whose type says its key is sent (HW-4), draws no QR code and no Wi-Fi: the key
-    went to the piece, and the page says whether the piece took it, in the server's words where it did not,
-    with the key as text still shown once. Absent, it is false.
+    $type is the piece's type, and says how it takes its key (HW-4), in its type's words
+    (App\Support\Admin\HardwareWords::keyWay); absent or null for a key of no hardware. A type whose key is
+    sent draws no QR code and no Wi-Fi: the key went to the piece, and the page says whether the piece took
+    it, in the server's words where it did not, with the key as text still shown once. A type whose key is
+    typed into its program on the server host draws no QR code and no Wi-Fi either, and shows the command
+    that takes it, beside the key and the server's address to type after it.
 --}}
-@php($sent = $sent ?? false)
+@php($type = $type ?? null)
+@php($sent = $type !== null && \App\Support\Admin\HardwareWords::typeSendsKey($type))
+@php($typed = \App\Support\Admin\HardwareWords::typeTypesKey($type))
+@php($command = \App\Support\Admin\HardwareWords::setUpCommand($type))
 <x-layouts.admin :title="$heading" width="reading">
-    @if ($fromHardware !== null && ! $sent)
+    @if ($fromHardware !== null && ! $sent && ! $typed)
         <x-slot:scripts>
             <script src="/assets/wifiCode.js?v={{ (int) filemtime(public_path('assets/wifiCode.js')) }}" defer></script>
         </x-slot:scripts>
@@ -36,9 +42,17 @@
                 @elseif ($made->send !== null)
                     <x-alert tone="danger" data-testid="keySendRefused">{{ $made->send->message }} The key was made and kept: Replace key on the hardware's page sends a new one.</x-alert>
                 @endif
+            @elseif ($typed)
+                <p class="mb-3" data-testid="keyWay">{{ \App\Support\Admin\HardwareWords::keyWay($type) }}</p>
             @else
-                <p class="mb-2">Hold this up to the device's scanner, or type the key and the address on the device.</p>
+                <p class="mb-2" data-testid="keyWay">{{ \App\Support\Admin\HardwareWords::keyWay($type) }}</p>
                 <p><img class="mh-set-up-qr" src="data:image/svg+xml;base64,{{ base64_encode($made->qrCode) }}" alt="The key and the server's address as a QR code, to hold up to the device's scanner" data-testid="keyQr"></p>
+            @endif
+            @if ($command !== null)
+                <div class="mb-3">
+                    <label class="form-label" for="setUpCommand">The command</label>
+                    <input type="text" class="form-control font-monospace" id="setUpCommand" value="{{ $command }}" readonly autocomplete="off" spellcheck="false" data-testid="setUpCommand">
+                </div>
             @endif
             <div class="mb-3">
                 <label class="form-label" for="shownKey">The key</label>
@@ -46,7 +60,7 @@
             </div>
             <label class="form-label" for="serverAddress">Server address</label>
             <input type="text" class="form-control font-monospace" id="serverAddress" value="{{ $made->serverAddress }}" readonly autocomplete="off" spellcheck="false" data-testid="serverAddress">
-            @if ($fromHardware !== null && ! $sent)
+            @if ($fromHardware !== null && ! $sent && ! $typed)
                 <div class="mt-4" data-mh-wifi data-testid="wifi">
                     <h3 class="h4">Wi-Fi</h3>
                     <p class="form-hint">For a device with no keyboard. Type the network and the code above is drawn again with it, so one scan sets the key, the server and the network. Leave it blank and the device keeps the network it has. It is not sent to the server or kept.</p>

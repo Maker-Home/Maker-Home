@@ -261,7 +261,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $answer->assertStatus(201)->assertSee('<title>Set up Old door', false)->assertSee('>Set up Old door</h1>', false);
         $answer->assertSee('value="'.self::KEY.'" readonly', false)->assertSee('value="'.self::SERVER.'" readonly', false)->assertSee('Server address');
         $answer->assertSee('src="data:image/svg+xml;base64,'.base64_encode(self::IMAGE).'"', false)->assertSee('class="mh-set-up-qr"', false)->assertSee('data-testid="wifiName"', false)->assertSee('/assets/wifiCode.js', false);
-        $answer->assertSee("Hold this up to the device's scanner, or type the key and the address on the device.", false)->assertSee('It is shown this once and never again.');
+        $answer->assertSee(e(HardwareWords::keyWay('reader')), false)->assertSee('It is shown this once and never again.');
         $this->assertSame(1, preg_match('#data-mh-wifi data-testid="wifi">(.*?)Back to the hardware#s', (string) $answer->getContent(), $wifi));
         $this->assertStringNotContainsString('name=', $wifi[1] ?? '', 'The Wi-Fi fields belong to no form, so nothing typed is sent.');
         $this->assertStringNotContainsString('<form', $wifi[1] ?? '');
@@ -413,6 +413,39 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete']);
         self::assertDisabledWith($this->piecePage($this->piece('new', 'New reader', 'notSetUp')), 'setUpHardware', ShowHardware::MAKE_KEYS_NOT_HELD);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/'.ShowHardware::BUILDING_NETWORK));
+    }
+
+    /**
+     * Each type whose key is shown, with what its key page draws: whether a QR code and Wi-Fi, and the command that takes the key, if any (HW-4).
+     *
+     * @return array<string, array{0: string, 1: bool, 2: ?string}>
+     */
+    public static function shownKeyWays(): array
+    {
+        return [
+            'reader' => ['reader', true, null],
+            'checkInTablet' => ['checkInTablet', true, null],
+            'wallDisplay' => ['wallDisplay', true, HardwareWords::WALL_DISPLAY_SET_UP],
+            'cameraBarcodeReader' => ['cameraBarcodeReader', false, 'sudo -iu makerhome /opt/makerhome/referenceRTSPBarcodeReader/bin/rtspBarcodeReader -setUp'],
+        ];
+    }
+
+    #[DataProvider('shownKeyWays')]
+    public function test_the_key_page_says_each_types_own_way_in(string $type, bool $scanned, ?string $command): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'system.integrationKey.view', 'system.integrationKey.replace']);
+        $made = $this->made('front', 'Front door');
+        $made['integrationKey']['hardware']['type'] = $type;
+        $this->api->answer('POST', '/api/v1/integrationKeys/'.A::id('frontKey').'/replace', 201, $made);
+
+        $answer = $this->from('/admin/hardware')->post('/admin/hardware/'.A::id('front').'/keys/'.A::id('frontKey').'/replacements')->assertStatus(201);
+
+        $page = HTMLDocument::createFromString((string) $answer->getContent(), LIBXML_NOERROR);
+        $this->assertSame(HardwareWords::keyWay($type), trim((string) $page->querySelector('[data-testid="keyWay"]')?->textContent), 'The page says how this type takes its key.');
+        $this->assertNotSame(HardwareWords::KEY_WAY, HardwareWords::keyWay($type), 'Each type has words of its own.');
+        $this->assertSame([$scanned, $scanned], [$page->querySelector('[data-testid="keyQr"]') !== null, $page->querySelector('[data-testid="wifi"]') !== null], 'A QR code and Wi-Fi only where the key is scanned.');
+        $this->assertSame($command, $page->querySelector('[data-testid="setUpCommand"]')?->getAttribute('value'), 'The command that takes the key, where one does.');
+        $this->assertSame([self::KEY, self::SERVER], [$page->querySelector('[data-testid="shownKey"]')?->getAttribute('value'), $page->querySelector('[data-testid="serverAddress"]')?->getAttribute('value')], 'The key and the server\'s address to type after it.');
     }
 
     public function test_replace_key_shows_the_new_key_once_headed_set_up_again(): void

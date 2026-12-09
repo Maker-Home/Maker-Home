@@ -26,7 +26,7 @@ final class DeviceSetUpTest extends HardwareTestCase
     {
         $types = [];
         foreach (HardwareType::cases() as $type) {
-            if ($type->keyDelivery() === HardwareKeyDelivery::Scanned) {
+            if ($type->keyDelivery() !== HardwareKeyDelivery::Sent) {
                 $types[$type->value] = [$type];
             }
         }

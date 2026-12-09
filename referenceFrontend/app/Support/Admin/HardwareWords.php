@@ -12,6 +12,7 @@ use App\ApiClient\HardwareLocationType;
 use App\ApiClient\HardwareRelease;
 use App\ApiClient\HardwareState;
 use App\ApiClient\HardwareType;
+use App\Support\Hardware\PresenceWords;
 
 /**
  * What the Hardware page says of a piece of hardware (docs/design.md D38, INT-14, ACC-24): its type,
@@ -41,6 +42,21 @@ final readonly class HardwareWords
 
     /** The value of a type's key delivery that sends the key to the piece (HW-4). */
     private const string KEY_SENT = 'sent';
+
+    /** The value of a type's key delivery that shows the key as text alone, to be typed into its program on the server host (HW-4). */
+    private const string KEY_TYPED = 'typed';
+
+    /** What the key page says of a key shown for a device, where its type has no words of its own here (HW-4). */
+    public const string KEY_WAY = 'Hold this up to the device\'s scanner, or type the key and the address on the device.';
+
+    /**
+     * The command that sets a camera barcode reader up on the server host, as the service account, from
+     * the checkout, by the names production's install gives them (HW-18, production/README.md).
+     */
+    public const string CAMERA_SET_UP = 'sudo -iu makerhome /opt/makerhome/referenceRTSPBarcodeReader/bin/rtspBarcodeReader -setUp';
+
+    /** The command that sets a wall display up, run on the display over SSH (HW-14, referenceWallDisplay/README.md). */
+    public const string WALL_DISPLAY_SET_UP = 'sudo makerhome-wall-display -setUp';
 
     /** What a hardware setting's choice says for the hardware it names where the person may not see that hardware. */
     public const string HARDWARE_NOT_SEEN = 'Hardware you can\'t see';
@@ -108,6 +124,50 @@ final readonly class HardwareWords
     public static function typeSendsKey(HardwareType|string $type): bool
     {
         return $type instanceof HardwareType && $type->keyDelivery() === self::KEY_SENT;
+    }
+
+    /**
+     * Whether a type says a piece of it is given its key as text alone, typed into its program on the
+     * server host, so the key page draws no QR code and no Wi-Fi (HW-4); false for a type this client does
+     * not know.
+     *
+     * @param  HardwareType|string|null  $type  The type, as a case of the client's enum or as the text the API sent; null for a key of no hardware.
+     */
+    public static function typeTypesKey(HardwareType|string|null $type): bool
+    {
+        return $type instanceof HardwareType && $type->keyDelivery() === self::KEY_TYPED;
+    }
+
+    /**
+     * How a piece of a type takes the key the key page shows it, in its type's own words (HW-4, HW-2's
+     * Given its key); the general words for a type this page has none for.
+     *
+     * @param  HardwareType|string|null  $type  The type, as a case of the client's enum or as the text the API sent; null for a key of no hardware.
+     */
+    public static function keyWay(HardwareType|string|null $type): string
+    {
+        return match (is_string($type) ? HardwareType::tryFrom($type) : $type) {
+            HardwareType::Reader => 'Hold this up to the reader\'s scanner. One scan gives it the key and the server\'s address.',
+            HardwareType::CheckInTablet => 'On the tablet, open this site\'s page "'.PresenceWords::SET_UP_TITLE.'" and hold this up to its camera, or paste the key and the address there.',
+            HardwareType::WallDisplay => 'On the display, over SSH, run the command below, and at "Key:" type the key, one space and the server\'s address. Showing Sign an agreement, its browser then opens "'.PresenceWords::SET_UP_TITLE.'": hold this up to it, or paste the key there.',
+            HardwareType::CameraBarcodeReader => 'On the server host, run the command below, and at "Key:" type the key, one space and the server\'s address. The key alone does not name the server. It isn\'t shown as you type.',
+            default => self::KEY_WAY,
+        };
+    }
+
+    /**
+     * The command a piece of a type is set up by, where it takes its key typed into a program; null for a
+     * type that takes it otherwise (HW-4, HW-14, HW-18).
+     *
+     * @param  HardwareType|string|null  $type  The type, as a case of the client's enum or as the text the API sent; null for a key of no hardware.
+     */
+    public static function setUpCommand(HardwareType|string|null $type): ?string
+    {
+        return match (is_string($type) ? HardwareType::tryFrom($type) : $type) {
+            HardwareType::WallDisplay => self::WALL_DISPLAY_SET_UP,
+            HardwareType::CameraBarcodeReader => self::CAMERA_SET_UP,
+            default => null,
+        };
     }
 
     /**

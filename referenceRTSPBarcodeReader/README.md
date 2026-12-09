@@ -60,7 +60,13 @@ The program restarts a camera's stuck loop by itself. systemd restarts the whole
 sudo -iu makerhome /opt/makerhome/referenceRTSPBarcodeReader/bin/rtspBarcodeReader -setUp
 ```
 
-At "Key:", type the key, or the key with the server's address after it. It isn't shown as you type. The camera starts within ten seconds.
+At "Key:", type the key, one space and the server's address, as the Hardware page shows them. It isn't shown as you type. The camera starts within ten seconds.
+
+The program trusts only the host's own trust store. Where the server's certificate is self-signed, add it there once:
+
+```sh
+sudo install -m 0644 /etc/makerhome/certificates/server.crt /usr/local/share/ca-certificates/makerhome-server.crt && sudo update-ca-certificates
+```
 
 Do the same for each camera. `sudo -iu makerhome sh /opt/makerhome/referenceRTSPBarcodeReader/etc/makerhome-rtsp-barcode-reader-reset` clears every key.
 

@@ -129,7 +129,7 @@
                                 <x-confirm-action item id="setUpHardware" testid="setUpHardware" label="Set up" :title="'Set up '.$piece->name.'?'" confirm="Set up" tone="primary" page
                                                   :action="route('admin.hardware.setUp', ['hardwareId' => $piece->id, ...$kept])">
                                     <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
-                                    <p class="mb-0">Its key is shown once, as text and as a QR code. You may be asked to confirm it is you.</p>
+                                    <p class="mb-0">{{ HardwareWords::typeTypesKey($piece->type) ? 'Its key is shown once, as text, to type into its program on the server host.' : 'Its key is shown once, as text and as a QR code.' }} You may be asked to confirm it is you.</p>
                                 </x-confirm-action>
                             @endif
                         </x-permitted-action>
@@ -144,7 +144,7 @@
                                 <x-field field="sendTo" id="replaceSendTo" label="Its address" width="medium" required maxlength="15" placeholder="192.0.2.1" testid="replaceSendTo" :hint="HardwareWords::SEND_HINT" :error="$sendToFault" />
                                 <p class="mb-0">Its key gets a new value, which is sent to it. The old value stops working at once. You may be asked to confirm it is you.</p>
                             @else
-                                <p class="mb-0">Its key gets a new value, shown once as text and as a QR code. The old value stops working at once. You may be asked to confirm it is you.</p>
+                                <p class="mb-0">Its key gets a new value, shown once {{ HardwareWords::typeTypesKey($piece->type) ? 'as text, to type into its program on the server host' : 'as text and as a QR code' }}. The old value stops working at once. You may be asked to confirm it is you.</p>
                             @endif
                         </x-confirm-action>
                     </x-permitted-action>

@@ -124,7 +124,7 @@ enum HardwareType: string
             self::WallDisplay => 'scanned',
             self::CheckInTablet => 'scanned',
             self::LegacyReader => 'sent',
-            self::CameraBarcodeReader => 'scanned',
+            self::CameraBarcodeReader => 'typed',
         };
     }
 

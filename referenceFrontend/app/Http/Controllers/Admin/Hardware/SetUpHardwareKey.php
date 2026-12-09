@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
  * key. A refusal, the piece taken by another key among them, goes back to the piece's page, said as its
  * notice ({@see ShowHardware::ACT_FORM}). A piece whose type says its key is sent (HW-4) is given the
  * address typed in Set up's box as `sendTo`, and the key page then says whether the piece took it, and draws
- * no QR code and no Wi-Fi.
+ * no QR code and no Wi-Fi. The key page says how the piece takes its key in its type's words.
  */
 final readonly class SetUpHardwareKey
 {
@@ -76,6 +76,6 @@ final readonly class SetUpHardwareKey
             return $this->outcome->refused($request, $made, 'makeIntegrationKey', $form, $backTo, []);
         }
 
-        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'Set up '.$piece->name, 'fromHardware' => $backTo, 'again' => null, 'sent' => HardwareWords::keySent($piece)])->render(), 201);
+        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'Set up '.$piece->name, 'fromHardware' => $backTo, 'again' => null, 'type' => $piece->type])->render(), 201);
     }
 }

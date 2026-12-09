@@ -157,7 +157,7 @@ final readonly class CameraBarcodeReader implements HardwareTypeDefinition
     #[\Override]
     public function keyDelivery(): HardwareKeyDelivery
     {
-        return HardwareKeyDelivery::Scanned;
+        return HardwareKeyDelivery::Typed;
     }
 
     /**

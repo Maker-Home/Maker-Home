@@ -18,15 +18,15 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin screens of violations (docs/design.md VIO-10), in routes/web/adminViolations.php. The menu offers
- * Violations under People, enabled where listViolations answers, and Violation types beside Affiliations in
+ * Violations in the group Reports, after the audit trail, enabled where listViolations answers, and Violation types beside Affiliations in
  * the group Set up, enabled where listViolationTypes answers. Both lists register their declarations
  * ({@see ViolationList}, {@see ViolationTypeList}). Each page is given what its last form left
  * ({@see FormFaults}).
  */
 final class ViolationsAdminServiceProvider extends ServiceProvider
 {
-    /** Where Violations stands: under People, first of its group. */
-    public const int POSITION = 10;
+    /** Where Violations stands in the group Reports: after the audit trail. */
+    public const int POSITION = 30;
 
     /** Where Violation types stands in the group Set up: right after Affiliations. */
     public const int TYPES_POSITION = 62;
@@ -38,7 +38,7 @@ final class ViolationsAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Violations', ViolationList::ROUTE, self::POSITION, ViolationList::OPERATION))->in(AdminMenuGroup::People));
+            $menu->add((new AdminMenuEntry('Violations', ViolationList::ROUTE, self::POSITION, ViolationList::OPERATION))->in(AdminMenuGroup::ReportsAndRecords));
             $menu->add((new AdminMenuEntry('Violation types', ViolationTypeList::ROUTE, self::TYPES_POSITION, ViolationTypeList::OPERATION))->in(AdminMenuGroup::SetUp));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {

@@ -144,6 +144,9 @@ func TestSetUpGivesAServerNotTrustedNothing(t *testing.T) {
 	if ok || strings.TrimSpace(out) != saidNotTrusted || len(api.Sent("/api/v1/integrationKeys/current")) != 0 {
 		t.Fatalf("%v %s", ok, out)
 	}
+	if !strings.Contains(out, "/etc/makerhome/certificates/server.crt /usr/local/share/ca-certificates/makerhome-server.crt && sudo update-ca-certificates") {
+		t.Fatalf("the refusal does not say how a self-signed certificate is trusted: %s", out)
+	}
 }
 
 func TestTheFoldersAreTheAccountsOwnAsItsUserServiceManagerNamesThem(t *testing.T) {

@@ -583,7 +583,7 @@ const (
 	saidKeyNotGood    = "Key not good. Ask for the key to be shown again on the Hardware page."
 	saidNoServer      = "That key does not say which server. Type the key with the server's address after it, as the Hardware page shows them."
 	saidWrongServer   = "That key is for another server. Reset the program to move it to another server."
-	saidNotTrusted    = "The server's certificate is not trusted, so the key was not sent. Check the server's address."
+	saidNotTrusted    = "The server's certificate is not trusted, so the key was not sent. Check the server's address. Where the server's certificate is self-signed, add it to this host's trust store: sudo install -m 0644 /etc/makerhome/certificates/server.crt /usr/local/share/ca-certificates/makerhome-server.crt && sudo update-ca-certificates"
 	saidClockNotSet   = "The clock is not set yet. Wait a minute, then try again."
 	saidOverLimit     = "Too many tries. Wait a minute, then try again."
 	saidOffNetwork    = "Not on the building's network. Check that the server host's address is on the building's own network."
