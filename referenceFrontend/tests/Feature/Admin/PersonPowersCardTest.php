@@ -26,7 +26,7 @@ final class PersonPowersCardTest extends AdminTestCase
         $this->answerOtherSections(self::OTHER);
         $until = CarbonImmutable::now('UTC')->modify('+30 days')->format('Y-m-d');
         $guide = CertificationPermissionsScreensTest::holding('guideHolding', 'other', 'Sample Person', 'guide', 'Orientation instructor', $until, null);
-        $nothing = ['carries' => []] + CertificationPermissionsScreensTest::holding('laserHolding', 'other', 'Sample Person', 'laser', 'Laser cutter', null, null);
+        $nothing = ['carries' => []] + CertificationPermissionsScreensTest::holding('laserHolding', 'other', 'Sample Person', 'laser', 'Laser engraver', null, null);
         $lapsed = ['state' => 'lapsed'] + CertificationPermissionsScreensTest::holding('oldHolding', 'other', 'Sample Person', 'old', 'Old steward', null, null);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
             'roles' => [A::givenRole('membershipRole', 'other', 'Sample Person', 'membership', 'Membership', lastUsedAt: self::at('-2 days'))],
@@ -45,7 +45,7 @@ final class PersonPowersCardTest extends AdminTestCase
 
         $page->assertSeeInOrder(['Roles', 'Membership (role)', 'Members 3 of 83', 'Last used',
             'Orientation instructor (certification, counts until '.MembershipWords::day($until).')', 'Members 1 of 83, Certifications 1 of 8, within its course', 'Never used']);
-        $page->assertDontSee('Laser cutter (certification')->assertDontSee('Old steward (certification');
+        $page->assertDontSee('Laser engraver (certification')->assertDontSee('Old steward (certification');
         $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The holdings come with the person, in the one call.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/certifications/'.A::id('guide')));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/certifications/'.A::id('laser')), 'One that carries nothing is not read.');

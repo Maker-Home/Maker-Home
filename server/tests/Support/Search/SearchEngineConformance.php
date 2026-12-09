@@ -18,6 +18,7 @@ use App\Support\Search\SearchFound;
 use App\Support\Search\SearchHeld;
 use App\Support\Search\SearchWeight;
 use App\Support\Search\SearchWritten;
+use Database\Fixtures\Samples\CertificationSamples;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -82,7 +83,7 @@ abstract class SearchEngineConformance extends TestCase
         $collection = $this->collection();
 
         $first = $engine->fit($collection);
-        $this->assertWritten($engine->write($collection, [$this->document('kept', ['title' => 'Laser cutter'])]));
+        $this->assertWritten($engine->write($collection, [$this->document('kept', ['title' => CertificationSamples::CERTIFICATIONS['laserCutter'][0]])]));
         $second = $engine->fit($collection);
 
         $this->assertSame(SearchFitOutcome::Made, $first, 'A collection there is none of is made.');
@@ -206,8 +207,8 @@ abstract class SearchEngineConformance extends TestCase
         $engine = $this->engine();
         $collection = $this->fitted($engine);
         $this->assertWritten($engine->write($collection, [
-            $this->document('printer', ['title' => 'Resin printer', 'tags' => ['printing', 'resin']]),
-            $this->document('router', ['title' => 'Router table', 'tags' => ['wood']]),
+            $this->document('printer', ['title' => CertificationSamples::CERTIFICATIONS['resinPrinter'][0], 'tags' => ['printing', 'resin']]),
+            $this->document('router', ['title' => CertificationSamples::CERTIFICATIONS['routerTable'][0], 'tags' => ['wood']]),
         ]));
 
         $this->assertSame(['printer'], $this->ids($this->found($engine, $this->ask($collection, 'resin'))), 'A whole word finds the document that holds it.');

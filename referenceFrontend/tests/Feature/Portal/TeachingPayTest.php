@@ -88,7 +88,7 @@ final class TeachingPayTest extends PortalTestCase
             'id' => A::id($word),
             'etag' => '"r91c30ed2c256cead759f76098cbf1808"',
             'instructor' => ['id' => $this->personId, 'etag' => '"ra33ef4ca9329b9befdf9a64125d23e8b"', 'name' => 'Sample Member'],
-            'event' => ['id' => A::id('laser'), 'etag' => '"r9a4cfdac4cd7fa46222704ff9bbe008e"', 'name' => 'Laser cutter basics'],
+            'event' => ['id' => A::id('laser'), 'etag' => '"r9a4cfdac4cd7fa46222704ff9bbe008e"', 'name' => 'Laser engraver basics'],
             'type' => 'pay',
             'amount' => self::money(5000),
             'corrects' => null,
@@ -183,7 +183,7 @@ final class TeachingPayTest extends PortalTestCase
         $page = $this->get(self::PAGE);
 
         $page->assertSeeInOrder(['Class', 'Worked from', 'Amount', 'Status',
-            'Laser cutter basics', 'Flat fee: $50.00 for the class', '$50.00', 'Waiting',
+            'Laser engraver basics', 'Flat fee: $50.00 for the class', '$50.00', 'Waiting',
             'Approved', 'Paid '.$this->now->format('j M Y')]);
         $page->assertSee('href="http://localhost/portal/teaching/pay?cursor=nextLines" rel="next" data-testid="nextPage" data-mh-target="'.ShowPay::EARNINGS.'"', false);
         $this->assertSame('25', (string) $this->lastQuery('instructorEarnings')['limit']);
@@ -196,7 +196,7 @@ final class TeachingPayTest extends PortalTestCase
             ['etag' => '"rcad7c305acafed1b278a96e1c267037a"', 'event' => ['id' => A::id('hourly'), 'etag' => '"ra6e25ca21c1a81951d9a548748d0fd89"', 'name' => 'Welding one'], 'timed' => true,
                 'meetings' => [$this->meeting('first', '+5 minutes', '+3 hours 10 minutes'), $this->meeting('second', '+2 minutes')],
                 'earned' => [self::money(7500)], 'approved' => [self::money(7500)], 'paid' => [self::money(5000)]],
-            ['etag' => '"r7b39b9eb91aef2a47f5c783a5462f2f4"', 'event' => ['id' => A::id('flat'), 'etag' => '"rcce405e9ac8b8bef5e13e8ef268e54f4"', 'name' => 'Laser cutter basics'], 'timed' => false,
+            ['etag' => '"r7b39b9eb91aef2a47f5c783a5462f2f4"', 'event' => ['id' => A::id('flat'), 'etag' => '"rcce405e9ac8b8bef5e13e8ef268e54f4"', 'name' => 'Laser engraver basics'], 'timed' => false,
                 'meetings' => [$this->meeting('third')], 'earned' => [self::money(5000)], 'approved' => [], 'paid' => []],
         ]);
 
@@ -207,7 +207,7 @@ final class TeachingPayTest extends PortalTestCase
             $day->format('D j M Y'), '10:00 am to 1:00 pm', '10:05 am', '1:10 pm',
             '10:02 am', 'Not recorded. The scheduled time stands.',
             'Earned', '$75.00', 'Approved so far', '$75.00', 'Paid so far', '$50.00',
-            'Laser cutter basics', 'Earned', '$50.00', 'Approved so far', 'Nothing', 'Paid so far', 'Nothing']);
+            'Laser engraver basics', 'Earned', '$50.00', 'Approved so far', 'Nothing', 'Paid so far', 'Nothing']);
         $document = HTMLDocument::createFromString((string) $page->getContent(), LIBXML_NOERROR);
         [$timed, $flat] = iterator_to_array($document->querySelectorAll('[data-testid="taughtClass"]'));
         $this->assertCount(2, $timed->querySelectorAll('[data-testid="meetingStarted"]'));
@@ -252,22 +252,22 @@ final class TeachingPayTest extends PortalTestCase
         $request = [
             'id' => A::id('asked'), 'etag' => '"r2b1f0a9c8d7e6f5a4b3c2d1e0f9a8b7c"',
             'instructor' => ['id' => $this->personId, 'etag' => '"ra33ef4ca9329b9befdf9a64125d23e8b"', 'name' => 'Sample Member'],
-            'event' => ['id' => A::id('laser'), 'etag' => '"r9a4cfdac4cd7fa46222704ff9bbe008e"', 'name' => 'Laser cutter basics'],
+            'event' => ['id' => A::id('laser'), 'etag' => '"r9a4cfdac4cd7fa46222704ff9bbe008e"', 'name' => 'Laser engraver basics'],
             'amount' => self::money(4250), 'description' => 'Plywood and glue', 'receipts' => [], 'state' => 'declined', 'createdAt' => A::MOMENT, 'endedAt' => A::MOMENT,
             'reason' => 'The receipt is for a personal purchase.', 'approvedAmount' => null, 'earning' => null, 'endedByIntegrationKey' => null,
         ];
         $this->scriptPage(['paidInYear' => [self::money(6250)], 'reimbursedInYear' => [self::money(1250)]], [
             $this->line('back', ['etag' => '"r3eb975d3901e2f70aeacf12e25e239a8"', 'type' => 'reimbursement', 'amount' => self::money(1250), 'facts' => null, 'status' => 'approved']),
         ], [
-            ['etag' => '"r7b39b9eb91aef2a47f5c783a5462f2f4"', 'event' => ['id' => A::id('flat'), 'etag' => '"rcce405e9ac8b8bef5e13e8ef268e54f4"', 'name' => 'Laser cutter basics'], 'timed' => false,
+            ['etag' => '"r7b39b9eb91aef2a47f5c783a5462f2f4"', 'event' => ['id' => A::id('flat'), 'etag' => '"rcce405e9ac8b8bef5e13e8ef268e54f4"', 'name' => 'Laser engraver basics'], 'timed' => false,
                 'meetings' => [$this->meeting('third')], 'earned' => [self::money(5000)], 'approved' => [], 'paid' => []],
         ], [], null, [$request]);
 
         $page = $this->get(self::PAGE);
 
         $page->assertSeeInOrder(['Paid in', '$62.50', 'of which reimbursements', '$12.50']);
-        $page->assertSeeInOrder(['Type', 'Laser cutter basics', 'Reimbursement', 'Supplies paid back against a receipt', '$12.50', 'Approved']);
+        $page->assertSeeInOrder(['Type', 'Laser engraver basics', 'Reimbursement', 'Supplies paid back against a receipt', '$12.50', 'Approved']);
         $page->assertSee('href="http://localhost/portal/teaching/'.A::id('flat').'" data-testid="taughtClassLink"', false);
-        $page->assertSeeInOrder(['Reimbursements', 'Laser cutter basics', '$42.50', 'Plywood and glue', 'Declined', 'The receipt is for a personal purchase.']);
+        $page->assertSeeInOrder(['Reimbursements', 'Laser engraver basics', '$42.50', 'Plywood and glue', 'Declined', 'The receipt is for a personal purchase.']);
     }
 }

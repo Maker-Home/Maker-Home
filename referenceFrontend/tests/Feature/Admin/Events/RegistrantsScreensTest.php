@@ -252,8 +252,8 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 
         $form = $this->get('/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found'))->assertOk();
 
-        $form->assertSee('<p class="form-hint mt-2 mb-0" data-testid="addRegistrationRequired">Requires: Laser cutter safety, Shop safety.</p>', false);
-        $form->assertSee('<p class="text-warning mt-2 mb-0" data-testid="addRegistrationLacking">Does not hold: Laser cutter safety.</p>', false);
+        $form->assertSee('<p class="form-hint mt-2 mb-0" data-testid="addRegistrationRequired">Requires: Laser engraver safety, Shop safety.</p>', false);
+        $form->assertSee('<p class="text-warning mt-2 mb-0" data-testid="addRegistrationLacking">Does not hold: Laser engraver safety.</p>', false);
     }
 
     public function test_an_admin_whose_view_of_holdings_is_limited_is_told_what_the_class_requires_and_not_what_the_person_lacks(): void
@@ -262,7 +262,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 
         $form = $this->get('/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found'))->assertOk();
 
-        $form->assertSee('data-testid="addRegistrationRequired">Requires: Laser cutter safety, Shop safety.</p>', false);
+        $form->assertSee('data-testid="addRegistrationRequired">Requires: Laser engraver safety, Shop safety.</p>', false);
         $form->assertDontSee('addRegistrationLacking');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.A::id('found').'/certificationHoldings'), 'A limited view is not read as whole.');
     }
@@ -333,9 +333,9 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         ]));
         $this->api->answer('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Laser class', new \DateTimeImmutable('+10 days'), [
-            'requiredCertifications' => [['id' => A::id('laser'), 'etag' => '"r6e2b45c009e2c915fb4d85c4dcdebcf7"', 'name' => 'Laser cutter safety'], ['id' => A::id('shop'), 'etag' => '"r027109aeb4efefa1fa545dccdb3306ed"', 'name' => 'Shop safety']],
+            'requiredCertifications' => [['id' => A::id('laser'), 'etag' => '"r6e2b45c009e2c915fb4d85c4dcdebcf7"', 'name' => 'Laser engraver safety'], ['id' => A::id('shop'), 'etag' => '"r027109aeb4efefa1fa545dccdb3306ed"', 'name' => 'Shop safety']],
         ])));
-        $this->api->answer('GET', '/api/v1/people/'.A::id('found').'/certificationHoldings', 200, A::list([self::certificationHolding('shop', 'Shop safety', 'current'), self::certificationHolding('laser', 'Laser cutter safety', 'expired')]));
+        $this->api->answer('GET', '/api/v1/people/'.A::id('found').'/certificationHoldings', 200, A::list([self::certificationHolding('shop', 'Shop safety', 'current'), self::certificationHolding('laser', 'Laser engraver safety', 'expired')]));
     }
 
     /**

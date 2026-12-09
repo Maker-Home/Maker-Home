@@ -18,15 +18,15 @@ final class PickSearchesTest extends AdminScreenTestCase
     public function test_the_certifications_are_searched_by_the_server_and_the_retired_ones_left_out(): void
     {
         $this->signInHolding([PermissionKey::CertificationsCertificationView->value]);
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter'), self::certification('old', 'Old laser', A::MOMENT)]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser engraver'), self::certification('old', 'Old laser', A::MOMENT)]));
 
         $html = (string) $this->get('/admin/picks/certifications?search=laser')->assertOk()->getContent();
 
         $this->assertSame('laser', $this->api->callsTo('GET', '/api/v1/certifications')[0]['query']['search'] ?? null);
         $this->assertArrayNotHasKey('retired', $this->api->callsTo('GET', '/api/v1/certifications')[0]['query'], 'The picker asks the list as the API gives it by default, the retired ones left out.');
-        $this->assertMatchesRegularExpression('#data-mh-combobox-option data-id="'.A::id('laser').'" data-name="Laser cutter"\s+data-testid="pickResult"#', $html);
+        $this->assertMatchesRegularExpression('#data-mh-combobox-option data-id="'.A::id('laser').'" data-name="Laser engraver"\s+data-testid="pickResult"#', $html);
         $this->assertStringNotContainsString('Old laser', $html);
-        $this->assertStringContainsString('href="http://localhost/admin/picks/add?id='.A::id('laser').'&amp;name=Laser%20cutter"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/picks/add?id='.A::id('laser').'&amp;name=Laser%20engraver"', $html);
     }
 
     public function test_a_person_who_may_not_list_the_certifications_is_told_so_and_nothing_is_asked(): void

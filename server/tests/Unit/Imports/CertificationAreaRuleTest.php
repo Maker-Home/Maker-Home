@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Imports;
 
 use App\Services\Imports\ImportedCertifications;
+use Database\Fixtures\Samples\CertificationSamples;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -25,7 +26,7 @@ final class CertificationAreaRuleTest extends TestCase
         return [
             'the part before the dash first' => ['Wood Shop - Laser Room', 1],
             'then the part after' => ['Orientation - Laser Room', 2],
-            'case and spacing ignored' => ['  wood   SHOP -  Table saw', 1],
+            'case and spacing ignored' => ['  wood   SHOP -  '.CertificationSamples::CERTIFICATIONS['tableSaw'][0], 1],
             'a name with no dash' => ['laser room', 2],
             'no area' => ['Front door - Steward', null],
             'two areas of one name give none' => ['Metal Shop - Welder', null],

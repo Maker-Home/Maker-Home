@@ -45,7 +45,7 @@ final class KitPillsFieldTest extends TestCase
         $this->assertMatchesRegularExpression('#data-mh-pills-none\s*>None</p>#', $empty);
         $this->assertMatchesRegularExpression('#data-mh-pills-add aria-expanded="false" aria-controls="places-panel" disabled aria-describedby="places-addWhyOff"#', $empty, 'An add the person may not search is drawn disabled.');
 
-        $locked = (string) $this->blade('<x-pills-field field="grants" name="grants" label="Grants" :chosen="[[\'id\' => \'laser\', \'name\' => \'Laser cutter\']]" search="http://localhost/admin/picks/certifications" add-label="+ Add a certification" no-permission />');
+        $locked = (string) $this->blade('<x-pills-field field="grants" name="grants" label="Grants" :chosen="[[\'id\' => \'laser\', \'name\' => \'Laser engraver\']]" search="http://localhost/admin/picks/certifications" add-label="+ Add a certification" no-permission />');
         $this->assertStringContainsString('<input type="hidden" name="grants[]" value="laser" disabled>', $locked);
         $this->assertStringNotContainsString('data-mh-pill-remove', $locked);
         $this->assertStringNotContainsString('<template', $locked);
@@ -56,7 +56,7 @@ final class KitPillsFieldTest extends TestCase
     public function test_a_line_of_several_types_says_each_pills_type_and_sends_it_by_the_shape_of_its_type(): void
     {
         $html = (string) $this->blade('<x-pills-field field="access.places" name="accessPlaces" label="Places" :chosen="$chosen" :shapes="$shapes" search="http://localhost/admin/picks/places" add-label="+ Add" />', [
-            'chosen' => [['id' => 'shop', 'etag' => '"r5edd81a0c7f736ce32ac8b621c097653"', 'name' => 'Wood shop', 'type' => 'Area'], ['id' => 'laser', 'etag' => '"rabf00de3b57ac85b640108880916b48c"', 'name' => 'Laser cutter', 'type' => 'Tool']],
+            'chosen' => [['id' => 'shop', 'etag' => '"r5edd81a0c7f736ce32ac8b621c097653"', 'name' => 'Wood shop', 'type' => 'Area'], ['id' => 'laser', 'etag' => '"rabf00de3b57ac85b640108880916b48c"', 'name' => 'Laser engraver', 'type' => 'Tool']],
             'shapes' => ['Area' => [['access[areaIds][]', Pills::ID]], 'Tool' => [['access[tools]['.Pills::ID.'][on]', '1']]],
         ]);
 
@@ -70,7 +70,7 @@ final class KitPillsFieldTest extends TestCase
     {
         $shapes = json_encode(['Area' => [['access[areaIds][]', Pills::ID]], 'Tool' => [['access[tools]['.Pills::ID.'][on]', '1']]]);
         $typed = ['name' => 'Kept', 'access' => ['areaIds' => ['shop'], 'tools' => ['laser' => ['on' => '1']]], Pills::SHAPES => ['accessPlaces' => $shapes],
-            Pills::NAMES => ['accessPlaces' => ['shop' => 'Wood shop', 'laser' => 'Laser cutter']], Pills::TYPES => ['accessPlaces' => ['shop' => 'Area', 'laser' => 'Tool']]];
+            Pills::NAMES => ['accessPlaces' => ['shop' => 'Wood shop', 'laser' => 'Laser engraver']], Pills::TYPES => ['accessPlaces' => ['shop' => 'Area', 'laser' => 'Tool']]];
 
         $this->assertSame(['act' => 'remove', 'line' => 'accessPlaces', 'of' => 'laser'], Pills::pressed('remove accessPlaces laser'));
         $this->assertSame(['act' => 'add', 'line' => 'accessPlaces', 'of' => 'places'], Pills::pressed('add accessPlaces places'));

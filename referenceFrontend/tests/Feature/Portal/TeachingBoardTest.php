@@ -285,7 +285,7 @@ final class TeachingBoardTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->scriptForm(
-            [[...self::course('laser', 'Laser cutting'), 'needsMoreInstructors' => true], self::course('lathe', 'Metal lathe', true, self::demand(3)), self::otherCourse('pottery', 'Pottery'), self::otherCourse('alpha', 'Alpha course')],
+            [[...self::course('laser', 'Laser cutting'), 'needsMoreInstructors' => true], self::course('lathe', 'Wood lathe', true, self::demand(3)), self::otherCourse('pottery', 'Pottery'), self::otherCourse('alpha', 'Alpha course')],
             [$this->coming('later', 'Laser cutting on Friday', 'laser', '+5 days'), $this->coming('other', 'Pottery for all', 'pottery', '+1 day'), $this->coming('sooner', 'Laser cutting on Monday', 'laser', '+2 days')],
             [$this->offer('classOffer', 'laser', 'later')],
         );
@@ -300,7 +300,7 @@ final class TeachingBoardTest extends PortalTestCase
         $this->assertStringContainsString('value="offerClass-'.A::id('sooner').'"', $content);
         $this->assertStringContainsString('value="apply-'.A::id('pottery').'-'.A::id('other').'"', $content);
         $this->assertMatchesRegularExpression('#value="offerClass-'.A::id('later').'"[^>]*\bdisabled#', $content);
-        $this->assertStringNotContainsString('Metal lathe', $content, 'A course that does not need more instructors is not in the first group, whatever its demand.');
+        $this->assertStringNotContainsString('Wood lathe', $content, 'A course that does not need more instructors is not in the first group, whatever its demand.');
         $this->assertSame(1, substr_count($content, '>Pottery'), 'Pottery is applied for from its class alone.');
         $this->assertStringContainsString('data-mh-shown-when="pick:offerCourse-'.A::id('laser').'"', $content);
         $events = $this->api->callsTo('GET', '/api/v1/events')[0]['query'];

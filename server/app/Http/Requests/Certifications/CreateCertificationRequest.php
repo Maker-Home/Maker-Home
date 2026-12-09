@@ -41,7 +41,7 @@ use Illuminate\Validation\Validator;
 #[Describes(RequirementFields::DOCUMENT_WORDS, field: 'requirements.*.documentId', checkedBeyondRules: true)]
 #[Describes(RequirementFields::ACCEPTS_WORDS, field: 'requirements.*.accepts', checkedBeyondRules: true)]
 #[NamedInput('requirements.*', RequirementFields::SCHEMA)]
-#[Example(['name' => 'Table saw', 'description' => 'Safe use of the table saw: the guard, the riving knife and the push sticks.', 'areaId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'validityDays' => 365, 'renewalMethods' => ['refresherCourse', 'grant']])]
+#[Example(['name' => 'Track saw', 'description' => 'Safe use of the track saw: the guard, the riving knife and the rail.', 'areaId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'validityDays' => 365, 'renewalMethods' => ['refresherCourse', 'grant']])]
 final class CreateCertificationRequest extends ApiRequest
 {
     /**

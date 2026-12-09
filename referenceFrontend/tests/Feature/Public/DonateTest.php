@@ -161,17 +161,17 @@ final class DonateTest extends CheckoutTestCase
 
     public function test_a_donation_with_several_amounts_on_one_term_draws_a_button_for_each_in_the_order_answered(): void
     {
-        $this->listing([self::donation('snacks', 'Snacks for the space', [self::price('snackA', 'once', 100), self::price('snackB', 'once', 150), self::price('snackC', 'once', 200), self::price('snackD', 'once', 500)])]);
+        $this->listing([self::donation('snacks', 'Snacks for the shelf', [self::price('snackA', 'once', 100), self::price('snackB', 'once', 150), self::price('snackC', 'once', 200), self::price('snackD', 'once', 500)])]);
 
         $html = (string) $this->get('/donate')->assertOk()->getContent();
 
-        $this->assertInOrder($html, ['Snacks for the space', '>Give $1.00</button>', '>Give $1.50</button>', '>Give $2.00</button>', '>Give $5.00</button>']);
+        $this->assertInOrder($html, ['Snacks for the shelf', '>Give $1.00</button>', '>Give $1.50</button>', '>Give $2.00</button>', '>Give $5.00</button>']);
         $this->assertSame(4, substr_count($html, 'data-testid="donateGive"'));
     }
 
     public function test_each_button_of_a_donation_with_three_one_time_amounts_buys_its_own_amount(): void
     {
-        $this->listing([self::donation('snacks', 'Snacks for the space', [self::price('snackA', 'once', 100), self::price('snackB', 'once', 150), self::price('snackC', 'once', 200)])]);
+        $this->listing([self::donation('snacks', 'Snacks for the shelf', [self::price('snackA', 'once', 100), self::price('snackB', 'once', 150), self::price('snackC', 'once', 200)])]);
         $this->api->answer('POST', '/api/v1/items/'.A::id('snacks').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());

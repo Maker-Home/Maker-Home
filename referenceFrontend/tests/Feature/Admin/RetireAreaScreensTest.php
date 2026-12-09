@@ -35,7 +35,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['hardware' => [], 'retiredAt' => PlaceScreensTest::moment()] + $wood);
         $this->api->answer('GET', '/api/v1/areas/'.$id.'/retirementPreview', 200, self::preview([
             'areas' => self::part(['room' => 'Wood room']),
-            'tools' => self::part(['saw' => 'Table saw']),
+            'tools' => self::part(['saw' => 'Track saw']),
             'hardware' => self::part(['door' => 'Shop door reader']),
             'comingEvents' => ['total' => 2, 'items' => [['id' => A::id('night'), 'etag' => '"r1"', 'name' => 'Open shop night', 'nextMeetingStart' => PlaceScreensTest::moment()]]],
             'eventAccess' => self::part(['fair' => 'Maker fair']),
@@ -55,7 +55,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $dialog = $this->get('/admin/areas/'.$id.'/delete');
 
         self::assertAdminPage($dialog);
-        $dialog->assertSeeInOrder(['Delete Wood shop', 'It is kept in the history and can no longer be used.', 'These move to the area you choose:', 'Area: Wood room, with everything inside it', 'Tool: Table saw', 'Hardware: Shop door reader',
+        $dialog->assertSeeInOrder(['Delete Wood shop', 'It is kept in the history and can no longer be used.', 'These move to the area you choose:', 'Area: Wood room, with everything inside it', 'Tool: Track saw', 'Hardware: Shop door reader',
             'Event: Open shop night, ', 'and 1 more you can&#039;t see', 'Access of the event Maker fair', 'Access of the course Lathe basics', 'Certification managed here: Saw sign-off', 'and 2 more you can&#039;t see',
             'Keeping the door unlocked is turned off for:', 'Event: Maker fair', 'and 1 more you can&#039;t see', 'Course: Lathe basics', 'Turn it on again on the event or course after the delete.',
             '14 people registered for 2 of these events are told of the move, and may cancel for a full refund.',
@@ -150,7 +150,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $shed = PlaceScreensTest::area('shed', 'Shed');
         $room = PlaceScreensTest::area('room', 'Paint room');
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([$room, $shed, $wood]));
-        $this->api->answer('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('saw', 'Table saw', area: ['id' => A::id('wood'), 'etag' => '"r780ca3c4b272090fed6272e0296af927"', 'name' => 'Wood shop'])]));
+        $this->api->answer('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('saw', 'Track saw', area: ['id' => A::id('wood'), 'etag' => '"r780ca3c4b272090fed6272e0296af927"', 'name' => 'Wood shop'])]));
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['location' => ['type' => 'area', 'id' => A::id('room'), 'etag' => '"r15ce9ab954e46e13734079096b387fcc"', 'name' => 'Paint room']] + self::piece('door', 'Room reader')]));
 
         $html = (string) $this->get('/admin/areas')->assertOk()->getContent();
@@ -209,7 +209,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $this->signInHolding($permissions);
         $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['hardware' => $reader ? [self::piece('door', 'Shop door reader')] : []] + $wood);
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([$wood]));
-        $this->api->answer('GET', '/api/v1/tools', 200, A::list($tool ? [PlaceScreensTest::tool('saw', 'Table saw', area: ['id' => $id, 'etag' => '"r780ca3c4b272090fed6272e0296af927"', 'name' => 'Wood shop'])] : []));
+        $this->api->answer('GET', '/api/v1/tools', 200, A::list($tool ? [PlaceScreensTest::tool('saw', 'Track saw', area: ['id' => $id, 'etag' => '"r780ca3c4b272090fed6272e0296af927"', 'name' => 'Wood shop'])] : []));
 
         return $this->get('/admin/areas/'.$id)->assertOk();
     }

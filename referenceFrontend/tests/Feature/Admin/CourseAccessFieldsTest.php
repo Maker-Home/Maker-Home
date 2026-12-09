@@ -56,14 +56,14 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
     {
         $this->manageCourses(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->scriptPlaces();
-        $access = ['areas' => [['id' => A::id('shop'), 'etag' => '"r98b56d02a6811f803d653bbe35704e75"', 'name' => 'Wood shop']], 'tools' => [['tool' => ['id' => A::id('laser'), 'etag' => '"rdd756efaa984ba3a8489174c25f83d28"', 'name' => 'Laser cutter'], 'instructorFirst' => true, 'unlockSeconds' => null]], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => false, 'unlockAreas' => []];
+        $access = ['areas' => [['id' => A::id('shop'), 'etag' => '"r98b56d02a6811f803d653bbe35704e75"', 'name' => 'Wood shop']], 'tools' => [['tool' => ['id' => A::id('laser'), 'etag' => '"rdd756efaa984ba3a8489174c25f83d28"', 'name' => 'Laser engraver'], 'instructorFirst' => true, 'unlockSeconds' => null]], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => false, 'unlockAreas' => []];
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
         $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
 
         $html = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#<input type="hidden" name="access\[areaIds\]\[\]" value="'.A::id('shop').'"\s*>.*?<span class="mh-chosen__type">Area</span>\s*<span class="mh-chosen__name" data-mh-pill-name>Wood shop</span>#s', $html, 'The area is a pill that says it is an area.');
-        $this->assertMatchesRegularExpression('#<input type="hidden" name="access\[tools\]\['.A::id('laser').'\]\[on\]" value="1"\s*>.*?<span class="mh-chosen__type">Tool</span>\s*<span class="mh-chosen__name" data-mh-pill-name>Laser cutter</span>#s', $html, 'The tool is a pill that says it is a tool.');
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="access\[tools\]\['.A::id('laser').'\]\[on\]" value="1"\s*>.*?<span class="mh-chosen__type">Tool</span>\s*<span class="mh-chosen__name" data-mh-pill-name>Laser engraver</span>#s', $html, 'The tool is a pill that says it is a tool.');
         $this->assertStringContainsString('<label class="form-label required" for="course-access-startsBeforeMinutes">From, minutes before</label>', $html);
         $this->assertStringContainsString('<label class="form-label required" for="course-access-endsAfterMinutes">Until, minutes after</label>', $html);
         $this->assertStringContainsString('data-testid="eventAccessWindowHint">'.EventAccessWords::WINDOW_HINT.'</p>', $html);
@@ -86,7 +86,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
     {
         $this->manageCourses(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->scriptPlaces();
-        $access = ['areas' => [], 'tools' => [['tool' => ['id' => A::id('laser'), 'etag' => '"rdd756efaa984ba3a8489174c25f83d28"', 'name' => 'Laser cutter'], 'instructorFirst' => false, 'unlockSeconds' => 5400]], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => false, 'unlockAreas' => []];
+        $access = ['areas' => [], 'tools' => [['tool' => ['id' => A::id('laser'), 'etag' => '"rdd756efaa984ba3a8489174c25f83d28"', 'name' => 'Laser engraver'], 'instructorFirst' => false, 'unlockSeconds' => 5400]], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => false, 'unlockAreas' => []];
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
         $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
 
@@ -210,7 +210,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
     private function scriptPlaces(): void
     {
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('shop', 'Wood shop', 'building'), PlaceScreensTest::area('building', 'Main building')]));
-        $this->api->fallback('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('laser', 'Laser cutter')]));
+        $this->api->fallback('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('laser', 'Laser engraver')]));
     }
 
     /**

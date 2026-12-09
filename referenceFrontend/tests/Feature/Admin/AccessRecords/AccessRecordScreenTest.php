@@ -57,7 +57,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         self::assertAnAdminPage($response);
         self::assertMenuOffers($response, 'Access record', true);
         $response->assertSeeInOrder(['>Time</th>', '>Person</th>', '>Place</th>', '>Result</th>', '>Reason</th>', '>Agreements not asked</th>', '>Credential</th>', '>Hardware</th>'], false);
-        $response->assertSeeInOrder([self::shown('-5 minutes'), 'Sample Member', 'Laser cutter', 'Refused', 'Membership lapsed', 'Badge', 'Bench reader']);
+        $response->assertSeeInOrder([self::shown('-5 minutes'), 'Sample Member', 'Laser engraver', 'Refused', 'Membership lapsed', 'Badge', 'Bench reader']);
         $response->assertSeeInOrder([self::shown('-1 hour'), 'Sample Member', 'Wood shop', 'Allowed', '—', 'Badge', 'Bench reader']);
         $response->assertSee('href="http://localhost/admin/accessRecords?personId='.self::PERSON.'"', false);
         $response->assertSee('href="http://localhost/admin/accessRecords?toolId='.self::TOOL.'"', false);
@@ -219,7 +219,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $row = $this->rowOf((string) $response->getContent(), 'RecordId00000000000003');
         $this->assertStringContainsString('Unknown credential', $row);
         $this->assertStringContainsString('Refused', $row);
-        foreach (['Sample Member', 'Laser cutter', 'Wood shop', 'Bench reader', 'Badge', 'href='] as $absent) {
+        foreach (['Sample Member', 'Laser engraver', 'Wood shop', 'Bench reader', 'Badge', 'href='] as $absent) {
             $this->assertStringNotContainsString($absent, $row, 'Nothing the API gave as null is drawn.');
         }
         $this->assertSame(3, substr_count($row, '<span class="text-secondary">—</span>'), 'The person, the place and the hardware are each a dash.');
@@ -410,7 +410,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         bool $allowed = true,
         ?string $reason = null,
         ?array $person = ['id' => self::PERSON, 'etag' => '"r059a5252f6c78a5eaf10c09f9f11ab7f"', 'name' => 'Sample Member'],
-        ?array $tool = ['id' => self::TOOL, 'etag' => '"r3425f836645bf8f5cd84b704b2b4a1e5"', 'name' => 'Laser cutter'],
+        ?array $tool = ['id' => self::TOOL, 'etag' => '"r3425f836645bf8f5cd84b704b2b4a1e5"', 'name' => 'Laser engraver'],
         ?array $area = ['id' => self::AREA, 'etag' => '"r2840c4896378d0114b6cdcb2347bcd5d"', 'name' => 'Wood shop'],
         ?array $hardware = ['id' => self::HARDWARE, 'etag' => '"r370221b508d4146b22ae1f75d8ec773b"', 'name' => 'Bench reader'],
         ?string $credentialType = 'badge',

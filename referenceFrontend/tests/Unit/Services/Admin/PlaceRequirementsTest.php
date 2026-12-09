@@ -26,11 +26,11 @@ final class PlaceRequirementsTest extends TestCase
         $place = self::place(HardwareLocationType::Area, [
             new PlaceRequirement(new Reference('CertCertCertCertCert01', '"r3a53782f1b0be6fe406493f9d6502dfb"', 'Shop safety'), false, null),
             new PlaceRequirement(new Reference('CertCertCertCertCert02', '"r633d5f697bae12f57d9099cb32ac7cf3"', 'Orientation'), true, new Reference('AreaAreaAreaAreaArea01', '"rb12ac554bc0f052fa7b01408f4980e33"', 'Main building')),
-            new PlaceRequirement(new Reference('CertCertCertCertCert03', '"rf3e23095ba37d993158ad368980d3d55"', 'Table saw'), true, null),
+            new PlaceRequirement(new Reference('CertCertCertCertCert03', '"rf3e23095ba37d993158ad368980d3d55"', 'Track saw'), true, null),
         ]);
 
         $this->assertSame(['CertCertCertCertCert01' => false, 'CertCertCertCertCert03' => true], PlaceRequirements::own($place));
-        $this->assertSame(['Shop safety', 'Table saw'], array_map(static fn (PlaceRequirement $one): string => $one->certification->name, PlaceRequirements::ownRows($place)));
+        $this->assertSame(['Shop safety', 'Track saw'], array_map(static fn (PlaceRequirement $one): string => $one->certification->name, PlaceRequirements::ownRows($place)));
         $this->assertSame(['Orientation'], array_map(static fn (PlaceRequirement $one): string => $one->certification->name, PlaceRequirements::fromAbove($place)));
         $this->assertSame([], PlaceRequirements::own(self::place(HardwareLocationType::Tool, null)), 'A read that left them out lists none.');
     }
@@ -38,7 +38,7 @@ final class PlaceRequirementsTest extends TestCase
     public function test_setting_sends_a_tools_ids_and_an_areas_marks_and_names_the_operation_and_its_record(): void
     {
         $api = new ScriptedApi;
-        $tool = PlaceScreensTest::tool('laser', 'Laser cutter');
+        $tool = PlaceScreensTest::tool('laser', 'Laser engraver');
         $area = PlaceScreensTest::area('main', 'Main building');
         $api->answer('PUT', '/api/v1/tools/'.$tool['id'].'/requirements', 200, $tool);
         $api->answer('PUT', '/api/v1/areas/'.$area['id'].'/requirements', 200, $area);

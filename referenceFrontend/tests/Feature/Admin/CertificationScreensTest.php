@@ -45,7 +45,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create', 'access.accessRecord.view', 'access.toolSession.view', 'access.tool.view', 'access.area.view', 'access.hardware.view', 'access.hardwareRelease.view',
             'members.person.identify', 'members.personList.view', 'system.role.view', 'system.setting.view', 'system.job.view', 'system.scheduledJob.view', 'system.logEntry.view']);
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([
-            self::certification('laser', 'Laser cutter', ['area' => ['id' => A::id('wood'), 'etag' => '"ra968cefe7db981439808acf4d1e17b65"', 'name' => 'Wood shop'], 'validityDays' => 365]),
+            self::certification('laser', 'Laser engraver', ['area' => ['id' => A::id('wood'), 'etag' => '"ra968cefe7db981439808acf4d1e17b65"', 'name' => 'Wood shop'], 'validityDays' => 365]),
             self::certification('orient', 'Orientation', ['grantedByHand' => false]),
             ['retiredAt' => self::moment()] + self::certification('old', 'Old lathe'),
         ]));
@@ -55,7 +55,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         self::assertMenuEntryIn($page, 'Certifications', 'Access');
         $page->assertSeeInOrder(['Name', 'Managed from', 'Valid for', 'Granted by hand', 'Status']);
-        $page->assertSeeInOrder(['Laser cutter', 'Wood shop', '365 days', 'Yes', 'Active', 'Orientation', 'The whole organization', 'Does not expire', 'No', 'Active', 'Old lathe', 'Deleted']);
+        $page->assertSeeInOrder(['Laser engraver', 'Wood shop', '365 days', 'Yes', 'Active', 'Orientation', 'The whole organization', 'Does not expire', 'No', 'Active', 'Old lathe', 'Deleted']);
         $page->assertSee('href="http://localhost/admin/certifications/'.A::id('laser').'?from=%2Fadmin%2Fcertifications"', false);
         $page->assertSee('href="http://localhost/admin/certifications/new" data-testid="addCertification"', false);
     }
@@ -85,22 +85,22 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create', 'certifications.certificationHolding.revoke']);
         $id = A::id('laser');
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', [
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver', [
             'validityDays' => 365, 'renewalMethods' => ['refresherCourse', 'grant'], 'description' => "Safe use of the laser.\nAir assist on.",
             'course' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics'], 'refresherCourse' => ['id' => A::id('refresh'), 'etag' => '"r3ee4f7d5d3132b196b8b35fa56fdd711"', 'name' => 'Laser refresher'],
-            'requiredBy' => ['tools' => [['id' => A::id('laserTool'), 'etag' => '"r158e8521bbae17df59acc2e6f9990172"', 'name' => 'Laser cutter one']], 'areas' => [['id' => A::id('wood'), 'etag' => '"ra968cefe7db981439808acf4d1e17b65"', 'name' => 'Wood shop']], 'courses' => []],
+            'requiredBy' => ['tools' => [['id' => A::id('laserTool'), 'etag' => '"r158e8521bbae17df59acc2e6f9990172"', 'name' => 'Laser engraver one']], 'areas' => [['id' => A::id('wood'), 'etag' => '"ra968cefe7db981439808acf4d1e17b65"', 'name' => 'Wood shop']], 'courses' => []],
         ]));
         $this->api->answer('GET', '/api/v1/certificationHoldings', 200, A::list([
-            self::holding('ada', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current', ['note' => 'Cut a test piece <b>safely</b>.']),
-            self::holding('bo', 'bo', 'Bo Member', 'laser', 'Laser cutter', 'revoked', revocation: ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Left it running.']),
+            self::holding('ada', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current', ['note' => 'Cut a test piece <b>safely</b>.']),
+            self::holding('bo', 'bo', 'Bo Member', 'laser', 'Laser engraver', 'revoked', revocation: ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Left it running.']),
         ]));
 
         $page = $this->get('/admin/certifications/'.$id);
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Laser cutter', 'Details', 'Name', 'value="Laser cutter"', 'Description', 'Safe use of the laser.', 'Air assist on.', 'Managed from', 'The whole organization', 'Valid for, in days', 'value="365"',
+        $page->assertSeeInOrder(['Laser engraver', 'Details', 'Name', 'value="Laser engraver"', 'Description', 'Safe use of the laser.', 'Air assist on.', 'Managed from', 'The whole organization', 'Valid for, in days', 'value="365"',
             'Renews by', 'value="refresherCourse" checked', 'value="grant" checked', 'Course', 'Laser basics', 'Refresher course', 'Laser refresher', 'name="grantedByHand" value="1" checked', 'Status', 'Active'], false);
-        $page->assertSeeInOrder(['Required by', 'Laser cutter one', 'Wood shop']);
+        $page->assertSeeInOrder(['Required by', 'Laser engraver one', 'Wood shop']);
         $page->assertSee('href="http://localhost/admin/tools/'.A::id('laserTool').'"', false);
         $page->assertSee('href="http://localhost/admin/areas/'.A::id('wood').'"', false);
         $page->assertSeeInOrder(['Holders', 'Grant', 'Name', 'Status', 'Valid until', 'Last granted', 'Note', 'Ada Member', 'Current', 'Granted by hand', 'Cut a test piece &lt;b&gt;safely&lt;/b&gt;.', 'Bo Member', 'Revoked', 'Reason: Left it running.'], false);
@@ -115,7 +115,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['certifications.certification.view', 'messages.directorySync.view']);
         $id = A::id('laser');
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', [
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver', [
             'course' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics'], 'removesFromCourseChannel' => true,
         ]));
         $this->api->answer('GET', '/api/v1/directorySyncs', 200, A::list([[
@@ -138,12 +138,12 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['certifications.certification.view']);
         $id = A::id('laser');
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver'));
 
         $page = $this->get('/admin/certifications/'.$id);
 
         self::assertAdminPage($page);
-        $page->assertSee('Laser cutter')->assertDontSee('data-testid="certificationHolders"', false);
+        $page->assertSee('Laser engraver')->assertDontSee('data-testid="certificationHolders"', false);
         $page->assertDontSee('certificationRequiresIdCheck', false);
         PlaceScreensTest::assertDrawnDisabled($page, 'deleteCertification');
         $page->assertDontSee('/edit"', false)->assertDontSee(' id="deleteCertification"', false);
@@ -183,13 +183,13 @@ final class CertificationScreensTest extends AdminScreenTestCase
         foreach (['courseId', 'refresherCourseId'] as $field) {
             $this->assertMatchesRegularExpression('/<select [^>]*name="'.$field.'"[^>]* disabled[^>]*>\s*<option value="" selected>None<\/option>\s*<\/select>\s*<div class="form-hint" id="certification'.ucfirst($field).'-hint">'.preg_quote(NoPermission::WORDS, '/').'<\/div>/', (string) $form->getContent(), 'A field whose choices the caller may not list is drawn disabled.');
         }
-        $this->api->answer('POST', '/api/v1/certifications', 201, self::certification('laser', 'Laser cutter', ['validityDays' => 365]));
+        $this->api->answer('POST', '/api/v1/certifications', 201, self::certification('laser', 'Laser engraver', ['validityDays' => 365]));
         $this->post('/admin/certifications', [
-            'name' => 'Laser cutter', 'description' => 'Safe use.', 'areaDrawn' => '1', 'areaId' => A::id('wood'), 'validityDays' => '365', 'renewalOpensDays' => '', 'renewableDaysAfterExpiry' => '30',
+            'name' => 'Laser engraver', 'description' => 'Safe use.', 'areaDrawn' => '1', 'areaId' => A::id('wood'), 'validityDays' => '365', 'renewalOpensDays' => '', 'renewableDaysAfterExpiry' => '30',
             'renewalMethods' => ['grant', 'refresherCourse', 'grant'], 'grantedByHand' => '1', 'removesFromCourseChannel' => '1', 'idempotencyKey' => str_repeat('a', 32),
         ])->assertRedirect('/admin/certifications/'.A::id('laser'));
         $sent = $this->api->callsTo('POST', '/api/v1/certifications')[0];
-        $this->assertSame(['name' => 'Laser cutter', 'description' => 'Safe use.', 'areaId' => A::id('wood'), 'validityDays' => 365, 'renewableDaysAfterExpiry' => 30, 'renewalMethods' => ['grant', 'refresherCourse'], 'grantedByHand' => true, 'removesFromCourseChannel' => true], $sent['body']);
+        $this->assertSame(['name' => 'Laser engraver', 'description' => 'Safe use.', 'areaId' => A::id('wood'), 'validityDays' => 365, 'renewableDaysAfterExpiry' => 30, 'renewalMethods' => ['grant', 'refresherCourse'], 'grantedByHand' => true, 'removesFromCourseChannel' => true], $sent['body']);
         $this->assertSame(str_repeat('a', 32), $sent['headers']['Idempotency-Key'] ?? null);
     }
 
@@ -199,7 +199,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
 
-        $answer = $this->from('/admin/certifications/new')->post('/admin/certifications', ['name' => 'Laser cutter', 'validityDays' => 'a year', 'idempotencyKey' => str_repeat('b', 32)]);
+        $answer = $this->from('/admin/certifications/new')->post('/admin/certifications', ['name' => 'Laser engraver', 'validityDays' => 'a year', 'idempotencyKey' => str_repeat('b', 32)]);
 
         $this->assertBackWithRefusal($answer, '/admin/certifications/new', 'Some of what you entered is not right.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/certifications'));
@@ -211,20 +211,20 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
         $id = A::id('laser');
         $page = 'http://localhost/admin/certifications/'.$id;
-        $drawn = self::certification('laser', 'Laser cutter')['etag'];
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', ['validityDays' => 365]));
+        $drawn = self::certification('laser', 'Laser engraver')['etag'];
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver', ['validityDays' => 365]));
         $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, ['etag' => '"r0000000000000000000000000000beef"'] + self::certification('laser', 'Laser cutter', ['validityDays' => 400]));
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, ['etag' => '"r0000000000000000000000000000beef"'] + self::certification('laser', 'Laser engraver', ['validityDays' => 400]));
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
 
         $this->get($page)->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
-        $this->call('PATCH', $page, ['name' => 'Laser cutter 2', 'validityDays' => '365', 'drawnValidityDays' => '365', 'grantedByHand' => '1', 'fieldsDrawn' => 'drawn', 'etag' => $drawn], [], [], InPlace::pressed(ShowCertification::DETAILS, $page))
+        $this->call('PATCH', $page, ['name' => 'Laser engraver 2', 'validityDays' => '365', 'drawnValidityDays' => '365', 'grantedByHand' => '1', 'fieldsDrawn' => 'drawn', 'etag' => $drawn], [], [], InPlace::pressed(ShowCertification::DETAILS, $page))
             ->assertRedirect($page);
 
         $this->assertSame($drawn, $this->api->callsTo('PATCH', '/api/v1/certifications/'.$id)[0]['headers']['If-Match'] ?? null);
         $form = $this->get($page)->assertOk();
         $form->assertSeeInOrder(['data-testid="refusal"', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
-        $form->assertSee('value="Laser cutter 2"', false)->assertSee('name="drawnValidityDays" value="400"', false)->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
+        $form->assertSee('value="Laser engraver 2"', false)->assertSee('name="drawnValidityDays" value="400"', false)->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
     }
 
     public function test_editing_a_certification_starts_from_it_and_sends_the_validity_only_where_it_changed(): void
@@ -232,21 +232,21 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create']);
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
         $id = A::id('laser');
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', ['validityDays' => 365, 'renewalMethods' => ['grant'], 'removesFromCourseChannel' => true]));
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver', ['validityDays' => 365, 'renewalMethods' => ['grant'], 'removesFromCourseChannel' => true]));
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
 
         $form = $this->get('/admin/certifications/'.$id);
 
         self::assertAdminPage($form);
-        $form->assertSee('value="Laser cutter"', false)->assertSee('name="drawnValidityDays" value="365"', false);
+        $form->assertSee('value="Laser engraver"', false)->assertSee('name="drawnValidityDays" value="365"', false);
         $form->assertSee('value="grant" checked', false)->assertDontSee('name="areaDrawn"', false);
         $form->assertDontSee('name="requiresIdCheck"', false)->assertSee('name="removesFromCourseChannel" value="1" checked', false);
-        $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter 2'));
-        $this->patch('/admin/certifications/'.$id, ['name' => 'Laser cutter 2', 'description' => '', 'validityDays' => '365', 'drawnValidityDays' => '365', 'renewalOpensDays' => '60', 'renewableDaysAfterExpiry' => '90', 'grantedByHand' => '0', 'removesFromCourseChannel' => '0', 'fieldsDrawn' => 'drawn', 'etag' => self::TAG])
+        $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver 2'));
+        $this->patch('/admin/certifications/'.$id, ['name' => 'Laser engraver 2', 'description' => '', 'validityDays' => '365', 'drawnValidityDays' => '365', 'renewalOpensDays' => '60', 'renewableDaysAfterExpiry' => '90', 'grantedByHand' => '0', 'removesFromCourseChannel' => '0', 'fieldsDrawn' => 'drawn', 'etag' => self::TAG])
             ->assertRedirect('/admin/certifications/'.$id);
-        $this->assertSame(['name' => 'Laser cutter 2', 'description' => '', 'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'grantedByHand' => false, 'removesFromCourseChannel' => false], $this->api->callsTo('PATCH', '/api/v1/certifications/'.$id)[0]['body']);
-        $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter 2'));
-        $this->patch('/admin/certifications/'.$id, ['name' => 'Laser cutter 2', 'validityDays' => '', 'drawnValidityDays' => '365', 'grantedByHand' => '1', 'fieldsDrawn' => 'drawn', 'etag' => self::TAG])->assertRedirect('/admin/certifications/'.$id);
+        $this->assertSame(['name' => 'Laser engraver 2', 'description' => '', 'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'grantedByHand' => false, 'removesFromCourseChannel' => false], $this->api->callsTo('PATCH', '/api/v1/certifications/'.$id)[0]['body']);
+        $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver 2'));
+        $this->patch('/admin/certifications/'.$id, ['name' => 'Laser engraver 2', 'validityDays' => '', 'drawnValidityDays' => '365', 'grantedByHand' => '1', 'fieldsDrawn' => 'drawn', 'etag' => self::TAG])->assertRedirect('/admin/certifications/'.$id);
         $body = $this->api->callsTo('PATCH', '/api/v1/certifications/'.$id)[1]['body'];
         $this->assertIsArray($body);
         $this->assertArrayHasKey('validityDays', $body);
@@ -257,9 +257,9 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $id = A::id('laser');
         $script = function () use ($id): void {
-            $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter')]));
-            $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', ['course' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics']]));
-            $this->api->fallback('GET', '/api/v1/certificationHoldings', 200, A::list([self::holding('ada', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current')]));
+            $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser engraver')]));
+            $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver', ['course' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics']]));
+            $this->api->fallback('GET', '/api/v1/certificationHoldings', 200, A::list([self::holding('ada', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current')]));
             $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building')]));
             $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/people', 200, A::list([]));
@@ -279,12 +279,12 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create']);
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
         $id = A::id('laser');
-        $this->api->answer('DELETE', '/api/v1/certifications/'.$id, 200, ['retiredAt' => self::moment()] + self::certification('laser', 'Laser cutter'));
+        $this->api->answer('DELETE', '/api/v1/certifications/'.$id, 200, ['retiredAt' => self::moment()] + self::certification('laser', 'Laser engraver'));
         $this->api->answer('DELETE', '/api/v1/certifications/'.$id, 422, A::refusal('certificationInUse', 'A tool or an area still requires this certification. Remove it there first.'));
         $this->delete('/admin/certifications/'.$id, ['etag' => self::TAG])->assertRedirect('/admin/certifications');
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/certifications/'.$id));
 
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver'));
         $this->from('/admin/certifications/'.$id)->delete('/admin/certifications/'.$id, ['etag' => self::TAG])->assertRedirect('/admin/certifications/'.$id);
         $this->get('/admin/certifications/'.$id)->assertSee('A tool or an area still requires this certification. Remove it there first.');
     }
@@ -293,7 +293,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['certifications.certification.view', 'certifications.certificationHolding.create', 'members.person.identify', 'members.personList.view']);
         $id = A::id('laser');
-        $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+        $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver'));
 
         $this->get('/admin/certifications/'.$id.'/holders/new')->assertOk()->assertSee('Name or email')->assertDontSee('data-testid="found"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'), 'The roll is searched only once something is typed.');
@@ -302,7 +302,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $found = $this->get('/admin/certifications/'.$id.'/holders/new?search=ada');
 
         self::assertAdminPage($found);
-        $found->assertSeeInOrder(['Grant Laser cutter', 'Name or email', 'Ada Member', 'Grant']);
+        $found->assertSeeInOrder(['Grant Laser engraver', 'Name or email', 'Ada Member', 'Grant']);
         $found->assertSee('href="http://localhost/admin/people/'.A::id('ada').'/certifications/new?certificationId='.$id.'" data-mh-modal', false);
         $this->assertSame('ada', $this->api->callsTo('GET', '/api/v1/people')[0]['query']['search']);
     }
@@ -311,7 +311,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['certifications.certification.view', 'certifications.certificationHolding.create']);
         $id = A::id('laser');
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver'));
 
         $page = $this->get('/admin/certifications/'.$id.'/holders/new?search=ada');
 
@@ -327,7 +327,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $personId = A::id('ada');
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([
-            self::certification('laser', 'Laser cutter', ['validityDays' => 365]),
+            self::certification('laser', 'Laser engraver', ['validityDays' => 365]),
             self::certification('orient', 'Orientation', ['grantedByHand' => false]),
             ['retiredAt' => self::moment()] + self::certification('old', 'Old lathe'),
         ]));
@@ -335,10 +335,10 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/people/'.$personId.'/certifications/new?certificationId='.A::id('laser'));
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Grant certification', 'For Ada Member.', 'Certification', 'Laser cutter (365 days)', 'Note', 'Grant it']);
+        $form->assertSeeInOrder(['Grant certification', 'For Ada Member.', 'Certification', 'Laser engraver (365 days)', 'Note', 'Grant it']);
         $form->assertSee('value="'.A::id('laser').'" selected', false)->assertSee('name="fromCertification" value="1"', false)->assertSee('name="idempotencyKey"', false);
         $form->assertDontSee('Orientation')->assertDontSee('Old lathe');
-        $granted = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');
+        $granted = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current');
         $formPath = '/admin/people/'.$personId.'/certifications/new?certificationId='.A::id('laser');
         $action = '/admin/people/'.$personId.'/certifications';
         $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, $granted, $formPath, 'POST', $action,
@@ -354,11 +354,11 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $this->api->answer('GET', '/api/v1/people/'.$personId, 403, A::refusal('permissionMissing', 'You do not have permission to see this person.'));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter', ['validityDays' => 365])]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser engraver', ['validityDays' => 365])]));
 
         $form = $this->get('/admin/people/'.$personId.'/certifications/new')->assertOk();
 
-        $form->assertSeeInOrder(['Grant certification', 'For this person.', 'Laser cutter (365 days)', 'Grant it']);
+        $form->assertSeeInOrder(['Grant certification', 'For this person.', 'Laser engraver (365 days)', 'Grant it']);
         $form->assertSee('action="http://localhost/admin/people/'.$personId.'/certifications"', false);
         $form->assertDontSee('You do not have permission to see this person.');
 
@@ -371,7 +371,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
-        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current'));
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current'));
 
         $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Checked.', 'fromCertification' => '1', 'idempotencyKey' => str_repeat('e', 32)])
             ->assertRedirect('/admin/certifications/'.A::id('laser'));
@@ -384,7 +384,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $personId = A::id('ada');
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 409, A::refusal('certificationHeld', 'They hold it already, and it is not yet due for renewal.'));
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter')]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser engraver')]));
 
         $answer = $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Again.', 'idempotencyKey' => str_repeat('d', 32)]);
 
@@ -406,10 +406,10 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->assertSame(['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.'], $sent[0]['body'], 'The first press sends no override.');
         $form = $this->get('/admin/people/'.$personId.'/certifications/new')->assertOk();
         $this->assertSame(['certificationId' => A::id('laser')], $this->api->callsTo('GET', '/api/v1/people/'.$personId.'/requirements')[0]['query']);
-        $form->assertSeeInOrder(['data-testid="unmetRequirements"', 'Ada Member doesn&#039;t have everything Laser cutter requires.',
-            'Shop rules signed', '(Required by Laser cutter)', 'An ID check', '(Required by the area Wood shop)', 'An access card or a scanned QR badge', '(Required by the area Wood shop)',
+        $form->assertSeeInOrder(['data-testid="unmetRequirements"', 'Ada Member doesn&#039;t have everything Laser engraver requires.',
+            'Shop rules signed', '(Required by Laser engraver)', 'An ID check', '(Required by the area Wood shop)', 'An access card or a scanned QR badge', '(Required by the area Wood shop)',
             'Grant anyway grants it without them, and the grant records what was missing.',
-            'This warning is about Laser cutter alone. Another certification is granted only where Ada Member has what it requires.', 'Showed safe start-up.', 'Cancel', 'Grant anyway'], false);
+            'This warning is about Laser engraver alone. Another certification is granted only where Ada Member has what it requires.', 'Showed safe start-up.', 'Cancel', 'Grant anyway'], false);
         $form->assertDontSee('Lathe rules')->assertDontSee('data-testid="refusal"', false);
         $form->assertSee('name="overrideUnmetRequirements" value="'.A::id('laser').'"', false);
         $form->assertSee('data-mh-shown-when="certificationId:'.A::id('laser').'">', false);
@@ -423,7 +423,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $this->drawTheWarning($personId);
-        $granted = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current', ['unmetRequirements' => [self::unmetAgreement(), ['type' => 'identityCheck', 'document' => null, 'accepts' => null]]]);
+        $granted = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current', ['unmetRequirements' => [self::unmetAgreement(), ['type' => 'identityCheck', 'document' => null, 'accepts' => null]]]);
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, $granted);
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, $granted);
         $anyway = ['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.', 'overrideUnmetRequirements' => A::id('laser'), 'fromCertification' => '1', 'idempotencyKey' => str_repeat('e', 32)];
@@ -444,7 +444,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
-        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current'));
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current'));
 
         $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Checked.', 'overrideUnmetRequirements' => A::id('laser'), 'idempotencyKey' => str_repeat('e', 32)])
             ->assertRedirect('/admin/people/'.$personId.'#access');
@@ -457,7 +457,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $this->drawTheWarning(A::id('ada'));
         $otherId = A::id('bo');
-        $this->api->answer('POST', '/api/v1/people/'.$otherId.'/certificationHoldings', 200, self::holding('boLaser', 'bo', 'Bo Member', 'laser', 'Laser cutter', 'current'));
+        $this->api->answer('POST', '/api/v1/people/'.$otherId.'/certificationHoldings', 200, self::holding('boLaser', 'bo', 'Bo Member', 'laser', 'Laser engraver', 'current'));
 
         $this->post('/admin/people/'.$otherId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Checked.', 'overrideUnmetRequirements' => A::id('laser'), 'idempotencyKey' => str_repeat('e', 32)]);
 
@@ -483,7 +483,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->drawTheWarning($personId);
         $grants = '/api/v1/people/'.$personId.'/certificationHoldings';
         $this->api->answer('POST', $grants, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', $grants, 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current', ['unmetRequirements' => [self::unmetAgreement()]]));
+        $this->api->answer('POST', $grants, 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current', ['unmetRequirements' => [self::unmetAgreement()]]));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
         $formPath = '/admin/people/'.$personId.'/certifications/new';
@@ -509,13 +509,13 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->drawTheWarning($personId);
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 503, A::refusal('unavailable', 'The member system is not answering. Try again in a moment.'));
         $this->scriptTheFormAgain($personId);
-        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current', ['unmetRequirements' => [self::unmetAgreement()]]));
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current', ['unmetRequirements' => [self::unmetAgreement()]]));
         $anyway = ['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.', 'overrideUnmetRequirements' => A::id('laser'), 'idempotencyKey' => str_repeat('e', 32)];
 
         $this->post('/admin/people/'.$personId.'/certifications', $anyway)->assertRedirect('/admin/people/'.$personId.'/certifications/new');
         $form = $this->get('/admin/people/'.$personId.'/certifications/new')->assertOk();
 
-        $form->assertSeeInOrder(['data-testid="refusal"', 'The member system is not answering. Try again in a moment.', 'Ada Member doesn&#039;t have everything Laser cutter requires.', 'Shop rules signed', 'Grant anyway'], false);
+        $form->assertSeeInOrder(['data-testid="refusal"', 'The member system is not answering. Try again in a moment.', 'Ada Member doesn&#039;t have everything Laser engraver requires.', 'Shop rules signed', 'Grant anyway'], false);
         $form->assertSee('name="overrideUnmetRequirements" value="'.A::id('laser').'"', false)->assertSee('name="idempotencyKey" value="'.str_repeat('e', 32).'"', false);
         $this->post('/admin/people/'.$personId.'/certifications', $anyway)->assertSessionMissing(AdminFeedback::DONE);
         $sent = $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/certificationHoldings');
@@ -538,7 +538,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/people/'.$personId.'/certifications/new')->assertOk();
 
         $form->assertSeeInOrder(['data-testid="refusal"', 'You can&#039;t grant past missing requirements. An admin who grants certifications through their role can.',
-            'Ada Member doesn&#039;t have everything Laser cutter requires.', 'Shop rules signed', 'Cancel'], false);
+            'Ada Member doesn&#039;t have everything Laser engraver requires.', 'Shop rules signed', 'Cancel'], false);
         $form->assertSee('<button type="button" class="btn btn-outline-secondary" data-mh-shown-when="certificationId:'.A::id('laser').'" disabled title="'.e(ShowGrantCertification::NO_OVERRIDE).'" data-testid="modalSave">Grant anyway<span class="visually-hidden">, '.e(ShowGrantCertification::NO_OVERRIDE).'</span></button>', false);
         $form->assertDontSee('name="overrideUnmetRequirements"', false)->assertDontSee('<button type="submit" class="btn btn-primary" data-mh', false)
             ->assertDontSee('Grant anyway grants it without them');
@@ -551,7 +551,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->drawTheWarning($personId);
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 409, A::refusal('certificationHeld', 'They hold it already, and it is not yet due for renewal.'));
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter')]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser engraver')]));
 
         $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Again.', 'overrideUnmetRequirements' => A::id('laser'), 'idempotencyKey' => str_repeat('e', 32)]);
         $form = $this->get('/admin/people/'.$personId.'/certifications/new')->assertOk();
@@ -566,12 +566,12 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $personId = A::id('ada');
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 422, self::requirementsNotMet());
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter')]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser engraver')]));
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/requirements', 503, A::refusal('unavailable', 'The member system is not answering.'));
 
         $answer = $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Again.', 'idempotencyKey' => str_repeat('d', 32)]);
 
-        $this->assertBackWithRefusal($answer, '/admin/people/'.$personId.'/certifications/new', 'You can\'t grant Laser cutter until this person has: Shop rules signed, an ID check.');
+        $this->assertBackWithRefusal($answer, '/admin/people/'.$personId.'/certifications/new', 'You can\'t grant Laser engraver until this person has: Shop rules signed, an ID check.');
         $form = $this->get('/admin/people/'.$personId.'/certifications/new');
         $form->assertDontSee('data-testid="unmetRequirements"', false)->assertDontSee('name="overrideUnmetRequirements"', false)->assertSee('<button type="submit" class="btn btn-primary">Grant it</button>', false);
     }
@@ -586,7 +586,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Again.', 'idempotencyKey' => str_repeat('d', 32)]);
         $form = $this->get('/admin/people/'.$personId.'/certifications/new')->assertOk();
 
-        $form->assertSee('You can&#039;t grant Laser cutter until this person has: Shop rules signed, an ID check.', false);
+        $form->assertSee('You can&#039;t grant Laser engraver until this person has: Shop rules signed, an ID check.', false);
         $form->assertDontSee('data-testid="unmetRequirements"', false)->assertDontSee('name="overrideUnmetRequirements"', false)->assertDontSee('Grant anyway')
             ->assertSee('<button type="submit" class="btn btn-primary">Grant it</button>', false);
     }
@@ -604,7 +604,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->assertSame(1, substr_count((string) $form->getContent(), 'data-testid="unmetRequirement"'));
         $form->assertSee('Shop rules signed')->assertDontSee('<li data-testid="unmetRequirement">An ID check', false);
         $this->api->forgetAnswers();
-        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current', ['unmetRequirements' => [self::unmetAgreement(), ['type' => 'identityCheck', 'document' => null, 'accepts' => null]]]));
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current', ['unmetRequirements' => [self::unmetAgreement(), ['type' => 'identityCheck', 'document' => null, 'accepts' => null]]]));
         $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Again.', 'overrideUnmetRequirements' => A::id('laser'), 'idempotencyKey' => str_repeat('e', 32)])
             ->assertSessionMissing(AdminFeedback::DONE);
     }
@@ -613,10 +613,10 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['certifications.certification.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create']);
         $id = A::id('laser');
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver'));
         $this->api->answer('GET', '/api/v1/certificationHoldings', 200, A::list([
-            self::holding('ada', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current', ['unmetRequirements' => [self::unmetAgreement(), ['type' => 'credential', 'document' => null, 'accepts' => 'accessCard']]]),
-            self::holding('bo', 'bo', 'Bo Member', 'laser', 'Laser cutter', 'current'),
+            self::holding('ada', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current', ['unmetRequirements' => [self::unmetAgreement(), ['type' => 'credential', 'document' => null, 'accepts' => 'accessCard']]]),
+            self::holding('bo', 'bo', 'Bo Member', 'laser', 'Laser engraver', 'current'),
         ]));
 
         $page = $this->get('/admin/certifications/'.$id)->assertOk();
@@ -629,13 +629,13 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['certifications.certificationHolding.view', 'certifications.certificationHolding.revoke']);
         $id = A::id('adaLaser');
-        $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');
+        $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current');
         $this->api->answer('GET', '/api/v1/certificationHoldings/'.$id, 200, $holding);
 
         $form = $this->get('/admin/certificationHoldings/'.$id.'/revoke');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Revoke Laser cutter', 'From Ada Member.', 'It stops opening anything at once.', 'Reason', 'Revoke it']);
+        $form->assertSeeInOrder(['Revoke Laser engraver', 'From Ada Member.', 'It stops opening anything at once.', 'Reason', 'Revoke it']);
         $form->assertDontSee('name="fromCertification"', false);
         $this->api->answer('POST', '/api/v1/certificationHoldings/'.$id.'/revoke', 200, ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Left it running.']] + $holding);
         $this->put('/admin/certificationHoldings/'.$id.'/revocation', ['reason' => 'Left it running.', 'etag' => self::TAG])->assertRedirect('/admin/people/'.A::id('ada').'#access');
@@ -646,7 +646,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['certifications.certificationHolding.view', 'certifications.certificationHolding.revoke']);
         $id = A::id('adaLaser');
-        $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');
+        $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current');
         $this->api->fallback('GET', '/api/v1/certificationHoldings/'.$id, 200, $holding);
         $this->get('/admin/certificationHoldings/'.$id.'/revoke?from=certification')->assertOk()->assertSee('name="fromCertification" value="1"', false);
         $this->api->answer('POST', '/api/v1/certificationHoldings/'.$id.'/revoke', 200, ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Unsafe.']] + $holding);
@@ -662,14 +662,14 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'certifications.certification.view']);
         $id = A::id('laser');
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['certifications' => [
-            ['certification' => ['id' => A::id('cert'), 'etag' => '"r53946b304c31266196d858c9c241c889"', 'name' => 'Laser cutter'], 'required' => true, 'area' => null],
+            ['certification' => ['id' => A::id('cert'), 'etag' => '"r53946b304c31266196d858c9c241c889"', 'name' => 'Laser engraver'], 'required' => true, 'area' => null],
             ['certification' => ['id' => A::id('orient'), 'etag' => '"rf5c4c50fcc59095aea7a57ebb8da8b86"', 'name' => 'Orientation'], 'required' => true, 'area' => ['id' => A::id('main'), 'etag' => '"r34eab55e5234f89710f40a65c3b5e0e9"', 'name' => 'Main building']],
-        ]] + PlaceScreensTest::tool('laser', 'Laser cutter'));
+        ]] + PlaceScreensTest::tool('laser', 'Laser engraver'));
 
         $page = $this->get('/admin/tools/'.$id);
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Facts', 'Requires', 'Add', 'Certification', 'From', 'Laser cutter', 'This tool', 'Remove', 'Orientation', 'Required by Main building', 'Hardware']);
+        $page->assertSeeInOrder(['Facts', 'Requires', 'Add', 'Certification', 'From', 'Laser engraver', 'This tool', 'Remove', 'Orientation', 'Required by Main building', 'Hardware']);
         $page->assertSee('href="http://localhost/admin/tools/'.$id.'/requirements/new" data-mh-modal data-mh-target="placeHead placeRequires" data-testid="addRequirement"', false);
         $page->assertSee('href="http://localhost/admin/certifications/'.A::id('cert').'"', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="removeRequirement"'), 'One from an area above is that area\'s, and offers no Remove.');
@@ -680,8 +680,8 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view']);
         $id = A::id('laser');
-        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['certifications' => []] + PlaceScreensTest::tool('laser', 'Laser cutter'));
-        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, PlaceScreensTest::tool('laser', 'Laser cutter'));
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['certifications' => []] + PlaceScreensTest::tool('laser', 'Laser engraver'));
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, PlaceScreensTest::tool('laser', 'Laser engraver'));
         $page = $this->get('/admin/tools/'.$id);
         $page->assertSee('This tool requires no certification.')->assertDontSee('/requirements/new"', false);
         PlaceScreensTest::assertDrawnDisabled($page, 'addRequirement');
@@ -694,8 +694,8 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
         $id = A::id('wood');
         $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['hardware' => [], 'requirements' => [], 'certifications' => [
-            ['certification' => ['id' => A::id('saw'), 'etag' => '"red454e0a4057fae18ccb8bb06cca4564"', 'name' => 'Table saw'], 'required' => false, 'area' => null],
-            ['certification' => ['id' => A::id('shop'), 'etag' => '"r57f596c0fb51338789406c203a9062c0"', 'name' => 'Wood shop safety'], 'required' => true, 'area' => null],
+            ['certification' => ['id' => A::id('saw'), 'etag' => '"red454e0a4057fae18ccb8bb06cca4564"', 'name' => 'Track saw'], 'required' => false, 'area' => null],
+            ['certification' => ['id' => A::id('shop'), 'etag' => '"r57f596c0fb51338789406c203a9062c0"', 'name' => 'Wood shop basics'], 'required' => true, 'area' => null],
             ['certification' => ['id' => A::id('orient'), 'etag' => '"rf5c4c50fcc59095aea7a57ebb8da8b86"', 'name' => 'Orientation'], 'required' => true, 'area' => ['id' => A::id('main'), 'etag' => '"r34eab55e5234f89710f40a65c3b5e0e9"', 'name' => 'Main building']],
         ]] + PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'));
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building'), PlaceScreensTest::area('wood', 'Wood shop', parent: 'main')]));
@@ -703,7 +703,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/areas/'.$id);
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Requires', 'Certification', 'Required', 'Table saw', 'No', 'Wood shop safety', 'Yes', 'Orientation', 'Yes, by Main building', 'A person who holds one attached here']);
+        $page->assertSeeInOrder(['Requires', 'Certification', 'Required', 'Track saw', 'No', 'Wood shop basics', 'Yes', 'Orientation', 'Yes, by Main building', 'A person who holds one attached here']);
         $page->assertDontSee('href="http://localhost/admin/certifications/', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="removeRequirement"'));
     }
@@ -712,16 +712,16 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'certifications.certification.view']);
         $id = A::id('laser');
-        $tool = ['certifications' => [['certification' => ['id' => A::id('cert'), 'etag' => '"r53946b304c31266196d858c9c241c889"', 'name' => 'Laser cutter'], 'required' => true, 'area' => null]]] + PlaceScreensTest::tool('laser', 'Laser cutter');
+        $tool = ['certifications' => [['certification' => ['id' => A::id('cert'), 'etag' => '"r53946b304c31266196d858c9c241c889"', 'name' => 'Laser engraver'], 'required' => true, 'area' => null]]] + PlaceScreensTest::tool('laser', 'Laser engraver');
         $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, $tool);
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([
-            self::certification('cert', 'Laser cutter'), self::certification('fire', 'Fire safety'), ['retiredAt' => self::moment()] + self::certification('old', 'Old lathe'),
+            self::certification('cert', 'Laser engraver'), self::certification('fire', 'Fire safety'), ['retiredAt' => self::moment()] + self::certification('old', 'Old lathe'),
         ]));
 
         $form = $this->get('/admin/tools/'.$id.'/requirements/new');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Add a certification to Laser cutter', 'A person must hold it', 'Certification', 'Fire safety (The whole organization)', 'Add it']);
+        $form->assertSeeInOrder(['Add a certification to Laser engraver', 'A person must hold it', 'Certification', 'Fire safety (The whole organization)', 'Add it']);
         $form->assertDontSee('Old lathe')->assertDontSee('value="'.A::id('cert').'"', false)->assertDontSee('name="required"', false);
         $this->sendThroughReauthentication('PUT', '/api/v1/tools/'.$id.'/requirements', 200, $tool, '/admin/tools/'.$id.'/requirements/new', 'POST', '/admin/tools/'.$id.'/requirements',
             ['certificationId' => A::id('fire'), 'etag' => self::TAG], 'setToolRequirements', ['toolId' => $id])
@@ -751,7 +751,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'certifications.certification.view']);
         $id = A::id('laser');
-        $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, ['certifications' => []] + PlaceScreensTest::tool('laser', 'Laser cutter'));
+        $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, ['certifications' => []] + PlaceScreensTest::tool('laser', 'Laser engraver'));
         $this->api->answer('PUT', '/api/v1/tools/'.$id.'/requirements', 422, A::refusal('unknownReference', 'That certification was not found.', ['certificationIds' => 'Choose another certification.']));
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('fire', 'Fire safety')]));
 
@@ -769,7 +769,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->api->answer('DELETE', '/api/v1/certifications/'.$id, 422, A::refusal('certificationInUse', 'A tool or an area still requires this certification. Remove it there first.'));
 
         $this->call('DELETE', '/admin/certifications/'.$id, ['etag' => self::TAG], [], [], InPlace::pressed('certificationDeleteRefusal', $page))->assertRedirect($page);
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver'));
         $after = (string) $this->get($page, InPlace::read('certificationDeleteRefusal'))->assertOk()->getContent();
 
         $this->assertStringContainsString('A tool or an area still requires this certification. Remove it there first.', InPlace::part($after, 'certificationDeleteRefusal'));
@@ -781,13 +781,13 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['certifications.certification.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.revoke']);
         $id = A::id('laser');
         $page = 'http://localhost/admin/certifications/'.$id;
-        $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');
+        $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current');
         $revoked = ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Unsafe.']] + $holding;
         $this->api->answer('POST', '/api/v1/certificationHoldings/'.A::id('adaLaser').'/revoke', 200, $revoked);
 
         $this->call('PUT', '/admin/certificationHoldings/'.A::id('adaLaser').'/revocation', ['reason' => 'Unsafe.', 'fromCertification' => '1', 'etag' => self::TAG], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver'));
         $this->api->answer('GET', '/api/v1/certificationHoldings', 200, A::list([$revoked]));
         $after = $this->get($page, InPlace::read(ShowCertification::HOLDERS))->assertOk();
 
@@ -802,8 +802,8 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.person.identify', 'members.personList.view', 'certifications.certification.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create']);
         $id = A::id('laser');
         $page = 'http://localhost/admin/certifications/'.$id;
-        $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');
-        $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+        $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current');
+        $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver'));
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('ada', 'Ada Member')]));
         $this->api->answer('POST', '/api/v1/people/'.A::id('ada').'/certificationHoldings', 200, $holding);
         $this->api->answer('GET', '/api/v1/certificationHoldings', 200, A::list([$holding]));
@@ -823,7 +823,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create', 'certifications.certificationHolding.revoke']);
         $personId = A::id('ada');
         $page = 'http://localhost/admin/people/'.$personId;
-        $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');
+        $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current');
         $revoked = ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Unsafe.']] + $holding;
         $this->api->fallback('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
         $this->api->fallback('GET', '/api/v1/people/'.$personId.'/privatePhoto', 404, A::refusal('notFound', 'There is no private photo.'));
@@ -837,7 +837,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $after = $this->get($page, InPlace::read('personCertifications'))->assertOk();
 
         $card = InPlace::part((string) $after->getContent(), 'personCertifications');
-        $this->assertStringContainsString('Laser cutter', $card);
+        $this->assertStringContainsString('Laser engraver', $card);
         $this->assertStringContainsString('data-mh-target="personCertifications personSummary personGettingStarted" data-testid="revokeCertification"', $card, 'Revoke names the card too.');
         $after->assertDontSee('data-testid="done"', false);
 
@@ -854,8 +854,8 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'certifications.certification.view']);
         $id = A::id('laser');
         $page = 'http://localhost/admin/tools/'.$id;
-        $none = ['certifications' => []] + PlaceScreensTest::tool('laser', 'Laser cutter');
-        $fire = ['certifications' => [['certification' => ['id' => A::id('fire'), 'etag' => '"r1e3094d2aad3a1d8bb89ff52aa739287"', 'name' => 'Fire safety'], 'required' => true, 'area' => null]]] + PlaceScreensTest::tool('laser', 'Laser cutter');
+        $none = ['certifications' => []] + PlaceScreensTest::tool('laser', 'Laser engraver');
+        $fire = ['certifications' => [['certification' => ['id' => A::id('fire'), 'etag' => '"r1e3094d2aad3a1d8bb89ff52aa739287"', 'name' => 'Fire safety'], 'required' => true, 'area' => null]]] + PlaceScreensTest::tool('laser', 'Laser engraver');
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, $none);
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, $fire);
         $this->api->answer('PUT', '/api/v1/tools/'.$id.'/requirements', 200, $fire);
@@ -886,7 +886,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * Send a plain grant to Laser cutter that is refused for missing requirements, and draw the form again
+     * Send a plain grant to Laser engraver that is refused for missing requirements, and draw the form again
      * with its warning, which offers Grant anyway; then forget what was scripted, so the test scripts the
      * next answers from the start.
      *
@@ -903,7 +903,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     /**
      * Script the reads of the grant's form drawn again after its refusal: the person, the certifications,
-     * and what Laser cutter requires of them, from the certification and an area: Shop rules, the lathe's
+     * and what Laser engraver requires of them, from the certification and an area: Shop rules, the lathe's
      * rules, which are met, and the area's ID check and card.
      *
      * @param  string  $personId  The person's id.
@@ -913,8 +913,8 @@ final class CertificationScreensTest extends AdminScreenTestCase
     private function scriptTheFormAgain(string $personId, bool $shopRulesMet = false, bool $areaMet = false): void
     {
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter'), self::certification('lathe', 'Wood lathe')]));
-        $laser = ['id' => A::id('laser'), 'etag' => '"r9fa68c70f924ee0d49e4c64c74d6a9d7"', 'name' => 'Laser cutter'];
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser engraver'), self::certification('lathe', 'Wood lathe')]));
+        $laser = ['id' => A::id('laser'), 'etag' => '"r9fa68c70f924ee0d49e4c64c74d6a9d7"', 'name' => 'Laser engraver'];
         $fromLaser = ['type' => 'certification'] + $laser;
         $fromWood = ['type' => 'area', 'id' => A::id('wood'), 'etag' => '"ra968cefe7db981439808acf4d1e17b65"', 'name' => 'Wood shop'];
         $document = static fn (string $word, string $title): array => ['id' => A::id($word), 'etag' => '"r1b2c3d4e5f60718293a4b5c6d7e8f901"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkAddress' => null];
@@ -928,17 +928,17 @@ final class CertificationScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * The API's refusal of a grant to a person who does not meet Laser cutter's requirements, naming them.
+     * The API's refusal of a grant to a person who does not meet Laser engraver's requirements, naming them.
      *
      * @return array<string, mixed>
      */
     private static function requirementsNotMet(): array
     {
-        $refusal = A::refusal('requirementsNotMet', 'You can\'t grant Laser cutter until this person has: Shop rules signed, an ID check.');
+        $refusal = A::refusal('requirementsNotMet', 'You can\'t grant Laser engraver until this person has: Shop rules signed, an ID check.');
         // A refusal names the certification and the document with no version tag.
         $refusedCertification = A::id('laser');
         $refusedDocument = A::id('rules');
-        $refusal['error']['certifications'] = [['id' => $refusedCertification, 'name' => 'Laser cutter', 'unmetRequirements' => [
+        $refusal['error']['certifications'] = [['id' => $refusedCertification, 'name' => 'Laser engraver', 'unmetRequirements' => [
             ['type' => 'agreement', 'document' => ['id' => $refusedDocument, 'title' => 'Shop rules', 'mustBeSigned' => true], 'accepts' => null],
             ['type' => 'identityCheck', 'document' => null, 'accepts' => null],
         ]]];

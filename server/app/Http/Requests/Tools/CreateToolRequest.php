@@ -20,7 +20,7 @@ use Illuminate\Validation\Rule;
 #[Describes('The area it belongs to, by its id, which the caller must reach. Left out or null for none, which makes it a system admin\'s alone; an area\'s steward names their own area or one inside it.', field: 'areaId')]
 #[Describes('How its sessions run: `onOnly`, on only for a set time, which the holder\'s scan again extends, or `onAndOff`, which the holder\'s scan again ends. Left out for `onAndOff`.', field: 'sessionMode')]
 #[Describes('How long a session runs, in seconds, from 60 to 86400. Left out for 14400, four hours.', field: 'sessionSeconds')]
-#[Example(['name' => 'Laser cutter', 'areaId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'sessionMode' => 'onAndOff', 'sessionSeconds' => 14400])]
+#[Example(['name' => 'Laser engraver', 'areaId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'sessionMode' => 'onAndOff', 'sessionSeconds' => 14400])]
 final class CreateToolRequest extends ApiRequest
 {
     /**

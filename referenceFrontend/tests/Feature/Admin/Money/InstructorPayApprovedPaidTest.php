@@ -54,7 +54,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"',
             'instructor' => ['id' => A::id('instructor'), 'etag' => '"r629a19f285e160960c2251905c46908e"', 'name' => 'Sample Instructor'],
-            'event' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser cutter basics'],
+            'event' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser engraver basics'],
             'type' => 'pay',
             'amount' => ['amount' => 5000, 'currency' => 'USD'],
             'corrects' => null,
@@ -133,7 +133,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['>Waiting<', '>Approved<', '>Paid<'], false);
         $page->assertSeeInOrder(['Sample Instructor', '$75.00', 'Pay', 'Class', 'Worked from', 'Amount',
-            'Laser cutter basics', 'Flat fee: $50.00 for the class', '$50.00', 'Welding one', '$25.00',
+            'Laser engraver basics', 'Flat fee: $50.00 for the class', '$50.00', 'Welding one', '$25.00',
             'Owed in all:', '$75.00', 'The payment is the total of the lines ticked.', 'Record payment']);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('instructor').'"', false)->assertSee('id="earning-'.A::id('weld').'"', false);
         $page->assertSee('name="earnings[]" value="'.A::id('pay').'" checked', false)->assertSee('The payment is the total of the lines ticked.');
@@ -164,7 +164,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
 
         $shown = $this->get($form);
 
-        $shown->assertSee('Pay Sample Instructor')->assertSeeInOrder(['Laser cutter basics: $50.00', 'Lathe safety: $25.00', 'Method', 'Check', 'Bank transfer', 'Cash', 'Reference', 'Check number or transfer reference', 'Date paid', 'Note', 'Record']);
+        $shown->assertSee('Pay Sample Instructor')->assertSeeInOrder(['Laser engraver basics: $50.00', 'Lathe safety: $25.00', 'Method', 'Check', 'Bank transfer', 'Cash', 'Reference', 'Check number or transfer reference', 'Date paid', 'Note', 'Record']);
         $shown->assertDontSee('Welding one')->assertDontSee('$100.00');
         $this->assertMatchesRegularExpression('/name="paidOn"\s+value="\d{4}-\d{2}-\d{2}"/', (string) $shown->getContent(), 'Date paid starts at today.');
 
@@ -303,7 +303,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
 
         $shown = $this->get('/admin/instructorPay/payments/'.A::id('paid'));
         $shown->assertSee('Payment to Sample Instructor')->assertSeeInOrder(['Date paid', '15 Jan 2030', 'Method', 'Check', 'Reference', '1042', 'Amount', '$75.00',
-            'Note', 'Handed over at the shop.', 'Recorded by', 'Sample Treasurer', 'Class', 'Worked from', 'Amount', 'Laser cutter basics', 'Flat fee: $50.00 for the class', '$50.00']);
+            'Note', 'Handed over at the shop.', 'Recorded by', 'Sample Treasurer', 'Class', 'Worked from', 'Amount', 'Laser engraver basics', 'Flat fee: $50.00 for the class', '$50.00']);
     }
 
     public function test_the_paid_tabs_bar_draws_instructor_and_paid_and_an_instructors_link_sets_instructor(): void
@@ -335,7 +335,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
         $this->get('/admin/instructorPay/paid?personId='.A::id('instructor'))->assertSee('href="http://localhost'.str_replace('&', '&amp;', $form).'" data-mh-modal="" data-mh-target="paidList"', false);
         $shown = $this->get($form);
         $shown->assertSee('Void the payment to Sample Instructor')->assertSee('The payment is kept, marked void, and its lines are owed again.')
-            ->assertSeeInOrder(['Instructor', 'Sample Instructor', 'Amount', '$75.00', 'Laser cutter basics: $50.00', 'Reason', 'Void']);
+            ->assertSeeInOrder(['Instructor', 'Sample Instructor', 'Amount', '$75.00', 'Laser engraver basics: $50.00', 'Reason', 'Void']);
         $shown->assertSee('<input type="hidden" name="personId" value="'.A::id('instructor').'">', false);
 
         $path = self::PAYMENTS.'/'.A::id('paid').'/void';
@@ -435,14 +435,14 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
             'etag' => '"r17c932f4646ad209ec641eb0556be9f0"', 'taskListKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"'],
             'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'violationReview' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null,
-            'instructorEarning' => ['event' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser cutter basics'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'status' => $status],
+            'instructorEarning' => ['event' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser engraver basics'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'status' => $status],
             'eventListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ];
         $this->api->answer('GET', '/api/v1/taskLists/instructorPay/tasks', 200, A::list([$item('waits', 'waiting'), $item('owed', 'approved')]));
 
         $page = $this->get('/admin/taskLists/instructorPay');
 
-        $page->assertSeeInOrder(['Sample Instructor: $50.00 for Laser cutter basics, waiting for approval', 'Sample Instructor: $50.00 for Laser cutter basics, approved, not paid']);
+        $page->assertSeeInOrder(['Sample Instructor: $50.00 for Laser engraver basics, waiting for approval', 'Sample Instructor: $50.00 for Laser engraver basics, approved, not paid']);
         $page->assertSee('href="http://localhost/admin/instructorPay#earning-'.A::id('waits').'" data-testid="itemLeadsTo"', false);
         $page->assertSee('href="http://localhost/admin/instructorPay/approved#earning-'.A::id('owed').'" data-testid="itemLeadsTo"', false);
     }

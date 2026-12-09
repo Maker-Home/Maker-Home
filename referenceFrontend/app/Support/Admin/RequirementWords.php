@@ -105,7 +105,7 @@ final class RequirementWords
     }
 
     /**
-     * What asks a requirement: `Required by Laser cutter`, or `Required by the area Wood shop`.
+     * What asks a requirement: `Required by Laser engraver`, or `Required by the area Wood shop`.
      *
      * @param  RequirementFrom  $from  Its holder, as the API gives it.
      */

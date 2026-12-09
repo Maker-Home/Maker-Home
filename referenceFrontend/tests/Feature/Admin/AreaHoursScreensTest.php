@@ -33,7 +33,7 @@ final class AreaHoursScreensTest extends AdminScreenTestCase
         $page->assertDontSee('Edit hours');
 
         $tool = A::id('saw');
-        $this->api->answer('GET', '/api/v1/tools/'.$tool, 200, PlaceScreensTest::tool('saw', 'Table saw'));
+        $this->api->answer('GET', '/api/v1/tools/'.$tool, 200, PlaceScreensTest::tool('saw', 'Track saw'));
         $this->get('/admin/tools/'.$tool)->assertOk()->assertDontSee('placeHoursGroup', false);
     }
 

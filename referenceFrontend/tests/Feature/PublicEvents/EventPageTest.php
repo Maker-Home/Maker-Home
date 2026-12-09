@@ -269,23 +269,23 @@ final class EventPageTest extends PortalTestCase
 
     public function test_a_class_that_requires_certifications_names_them_under_the_price(): void
     {
-        $this->scriptEvent(['requiredCertifications' => [['id' => A::id('laser'), 'etag' => '"rd0dd2ff8707ec7d1fad1ad247fde7783"', 'name' => 'Laser cutter safety'], ['id' => A::id('shop'), 'etag' => '"r2b933e5f8427ca776c6a806755b4298b"', 'name' => 'Shop safety']]]);
+        $this->scriptEvent(['requiredCertifications' => [['id' => A::id('laser'), 'etag' => '"rd0dd2ff8707ec7d1fad1ad247fde7783"', 'name' => 'Laser engraver safety'], ['id' => A::id('shop'), 'etag' => '"r2b933e5f8427ca776c6a806755b4298b"', 'name' => 'Shop safety']]]);
 
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
-        $this->assertSeeInOrder($panel, ['data-testid="eventFacts"', '<p class="mh-event-page__line" data-testid="eventRequires">Requires: Laser cutter safety, Shop safety.</p>']);
+        $this->assertSeeInOrder($panel, ['data-testid="eventFacts"', '<p class="mh-event-page__line" data-testid="eventRequires">Requires: Laser engraver safety, Shop safety.</p>']);
     }
 
     public function test_a_class_that_grants_certifications_names_them_beside_what_it_requires(): void
     {
         $this->scriptEvent([
             'requiredCertifications' => [['id' => A::id('shop'), 'etag' => '"r2b933e5f8427ca776c6a806755b4298b"', 'name' => 'Shop safety']],
-            'grantedCertifications' => [['id' => A::id('router'), 'etag' => '"r7355b044e52eec799bbb2bcdfd2798c2"', 'name' => 'Router table'], ['id' => A::id('saw'), 'etag' => '"r53579aa8c13513f50c857f7a1b1fd17b"', 'name' => 'Table saw']],
+            'grantedCertifications' => [['id' => A::id('router'), 'etag' => '"r7355b044e52eec799bbb2bcdfd2798c2"', 'name' => 'CNC router'], ['id' => A::id('saw'), 'etag' => '"r53579aa8c13513f50c857f7a1b1fd17b"', 'name' => 'Track saw']],
         ]);
 
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
-        $this->assertSeeInOrder($panel, ['data-testid="eventRequires">Requires: Shop safety.</p>', '<p class="mh-event-page__line" data-testid="eventGrants">Grants: Router table, Table saw.</p>']);
+        $this->assertSeeInOrder($panel, ['data-testid="eventRequires">Requires: Shop safety.</p>', '<p class="mh-event-page__line" data-testid="eventGrants">Grants: CNC router, Track saw.</p>']);
     }
 
     public function test_a_canceled_event_says_so_with_its_reason_and_draws_no_sides(): void

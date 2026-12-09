@@ -47,7 +47,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('steward', 'Shop steward')]));
-        $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([S::certification('laser', 'Laser cutter')]));
+        $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([S::certification('laser', 'Laser engraver')]));
         $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable());
         $this->api->fallback('GET', '/api/v1/items/'.A::id('tote').'/units', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/items/'.A::id('tote').'/waitlistEntries', 200, A::list([]));
@@ -467,7 +467,7 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.item.create', 'members.item.edit']);
         $kitId = A::id('kit');
-        $this->api->answer('GET', '/api/v1/items/'.$kitId, 200, S::item('kit', 'Sticker pack', ['numbered' => false, 'units' => null, 'freeUnits' => null,
+        $this->api->answer('GET', '/api/v1/items/'.$kitId, 200, S::item('kit', 'Sticker sheet', ['numbered' => false, 'units' => null, 'freeUnits' => null,
             'prices' => [S::term('kitO', 'once', 2500), S::term('kitM', 'monthly', 300)]]));
 
         $form = $this->get('/admin/store/'.$kitId);
@@ -475,11 +475,11 @@ final class StoreScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['value="once" selected', 'value="25.00"', 'value="monthly" selected', 'value="3.00"'], false);
         $this->assertDoesNotMatchRegularExpression('/<option value="once"[^>]*disabled/', (string) $form->getContent(), 'An item with no numbered units is offered one time.');
         $form->assertDontSee('data-mh-enabled-when="numbered', false)->assertSee('name="numbered" value="0" checked', false);
-        $this->api->answer('PATCH', '/api/v1/items/'.$kitId, 200, S::item('kit', 'Sticker pack', ['numbered' => false]));
-        $this->patch('/admin/store/'.$kitId, ['name' => 'Sticker pack', 'prices' => [['term' => 'once', 'amount' => '25.00'], ['term' => 'once', 'amount' => '20'], ['term' => 'once', 'amount' => '']], 'etag' => self::TAG,
+        $this->api->answer('PATCH', '/api/v1/items/'.$kitId, 200, S::item('kit', 'Sticker sheet', ['numbered' => false]));
+        $this->patch('/admin/store/'.$kitId, ['name' => 'Sticker sheet', 'prices' => [['term' => 'once', 'amount' => '25.00'], ['term' => 'once', 'amount' => '20'], ['term' => 'once', 'amount' => '']], 'etag' => self::TAG,
             'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0', 'offered' => '1'])->assertRedirect('/admin/store/'.$kitId);
 
-        $this->assertSame(['name' => 'Sticker pack', 'description' => null, 'prices' => [['term' => 'once', 'price' => 2500], ['term' => 'once', 'price' => 2000]], 'takenBy' => 'membersInGoodStanding',
+        $this->assertSame(['name' => 'Sticker sheet', 'description' => null, 'prices' => [['term' => 'once', 'price' => 2500], ['term' => 'once', 'price' => 2000]], 'takenBy' => 'membersInGoodStanding',
             'gracePeriodSeconds' => 0, 'offered' => true, 'shownInStore' => false], $this->api->callsTo('PATCH', '/api/v1/items/'.$kitId)[0]['body']);
     }
 

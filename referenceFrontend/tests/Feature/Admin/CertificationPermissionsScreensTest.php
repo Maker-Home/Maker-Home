@@ -51,7 +51,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $id = A::id('guide');
         $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', [
             'permissions' => ['members.courseField.edit', 'members.identityCheck.create', 'members.identityCheck.view'], 'permissionsWithin' => 'course',
-            'requiredBy' => ['tools' => [['id' => A::id('laser'), 'etag' => self::SAMPLE_TAG, 'name' => 'Laser cutter']], 'areas' => [['id' => A::id('wood'), 'etag' => self::SAMPLE_TAG, 'name' => 'Wood shop']], 'courses' => []],
+            'requiredBy' => ['tools' => [['id' => A::id('laser'), 'etag' => self::SAMPLE_TAG, 'name' => 'Laser engraver']], 'areas' => [['id' => A::id('wood'), 'etag' => self::SAMPLE_TAG, 'name' => 'Wood shop']], 'courses' => []],
         ]));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
@@ -60,7 +60,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $card = InPlace::part((string) $page->getContent(), ShowCertification::FORM_PART);
         $this->assertStringContainsString('What it gives', $card);
-        $this->assertStringContainsString('Opens: Laser cutter, Wood shop.', $card);
+        $this->assertStringContainsString('Opens: Laser engraver, Wood shop.', $card);
         $this->assertStringContainsString('Permissions: Members 3 of 83, within its course.', $card);
         $this->assertTrue(self::permissionBoxes($card)['members.identityCheck.view']['checked'], 'What it carries is ticked in the group of the form.');
         $this->assertStringContainsString('Who may grant it: people who hold these permissions by a role.', $card);
@@ -93,7 +93,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create', 'system.role.view']);
         $id = A::id('laser');
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver'));
 
         $card = InPlace::part((string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent(), ShowCertification::FORM_PART);
 

@@ -52,7 +52,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"rad6e01b67aa0eccd5893014cb4193e35"',
             'instructor' => ['id' => A::id('instructor'), 'etag' => '"ra77ab3bfea17814815f195d91e9af8d8"', 'name' => 'Sample Instructor'],
-            'event' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser cutter basics'],
+            'event' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser engraver basics'],
             'type' => 'pay',
             'amount' => ['amount' => 5000, 'currency' => 'USD'],
             'corrects' => null,
@@ -126,7 +126,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('<h1', false)->assertSee('Instructor pay')->assertSee('aria-current="page"', false);
         $page->assertSeeInOrder([
-            'Laser cutter basics', 'Instructor', 'Worked from', 'Amount', 'Type',
+            'Laser engraver basics', 'Instructor', 'Worked from', 'Amount', 'Type',
             'Sample Instructor', 'Flat fee: $50.00 for the class', '$50.00', 'Pay',
             'Second Instructor', 'Percent of fees: 100%, $480.00 in fees, 50% share', '$240.00', 'Pay',
             'Sample Instructor', 'A seat was refunded.', '-$15.00', 'Correction of the pay of $50.00',
@@ -180,7 +180,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
 
         $this->get('/admin/instructorPay?cursor=pageTwo')->assertSee('href="http://localhost'.$form.'" data-mh-modal="" data-mh-target="waitingList"', false);
         $shown = $this->get($form);
-        $shown->assertSee('Sample Instructor&#039;s pay for Laser cutter basics', false)->assertSeeInOrder(['Amount', 'What Sample Instructor is to get for this class in all', 'Reason', 'Save']);
+        $shown->assertSee('Sample Instructor&#039;s pay for Laser engraver basics', false)->assertSeeInOrder(['Amount', 'What Sample Instructor is to get for this class in all', 'Reason', 'Save']);
         $shown->assertSeeInOrder(['Sample Instructor&#039;s lines for this class', 'Pay: $50.00, Waiting', 'Correction of the pay of $50.00: -$15.00, Waiting'], false)->assertDontSee('$99.00');
         $this->assertMatchesRegularExpression('/id="changeAmount-amount" name="amount"\s+value=""/', (string) $shown->getContent(), 'Amount is left empty: the page adds nothing up.');
         $shown->assertSee('<input type="hidden" name="cursor" value="pageTwo">', false);

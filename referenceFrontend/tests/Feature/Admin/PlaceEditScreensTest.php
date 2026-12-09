@@ -54,7 +54,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/tools/'.self::saw());
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Table saw', 'Save', 'Details', 'Name', 'Session', 'Time limit', 'Access', 'Age rules',
+        $form->assertSeeInOrder(['Track saw', 'Save', 'Details', 'Name', 'Session', 'Time limit', 'Access', 'Age rules',
             'Under 16', 'Alone: let in by themselves', 'With a guardian: let in only while their guardian is present', 'Not at all: shut out',
             'Wood shop</a>', 'sets “Shut out” for this age, which holds here whatever is chosen.',
             '16 to 17', '18 and over'], false);
@@ -185,7 +185,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
         $form = self::fieldsOf((string) $this->get('/admin/tools/'.self::saw())->assertOk()->getContent());
         $this->api->answer('PATCH', '/api/v1/tools/'.self::saw(), 200, ['etag' => self::TAG_TWO] + PlaceScreensTest::tool('saw', 'Panel saw'));
 
-        $this->sendThroughReauthentication('PUT', '/api/v1/tools/'.self::saw().'/ageLines', 200, ['etag' => self::TAG_ONE] + PlaceScreensTest::tool('saw', 'Table saw') + self::lines(['notAtAll', 'withGuardian', 'alone']),
+        $this->sendThroughReauthentication('PUT', '/api/v1/tools/'.self::saw().'/ageLines', 200, ['etag' => self::TAG_ONE] + PlaceScreensTest::tool('saw', 'Track saw') + self::lines(['notAtAll', 'withGuardian', 'alone']),
             '/admin/tools/'.self::saw(), 'PATCH', '/admin/tools/'.self::saw(), [...$form, 'name' => 'Panel saw', 'ageLines' => self::chosen(['notAtAll', 'withGuardian', 'alone'])],
             'setToolAgeLines', ['toolId' => self::saw()])
             ->assertRedirect('/admin/tools/'.self::saw());
@@ -225,7 +225,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
     public function test_a_save_of_all_four_groups_goes_age_rules_hours_requirements_then_the_area_each_with_the_tag_the_call_before_answered(): void
     {
         $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
-        $own = ['certification' => ['id' => A::id('saw'), 'etag' => '"red454e0a4057fae18ccb8bb06cca4564"', 'name' => 'Table saw'], 'required' => false, 'area' => null];
+        $own = ['certification' => ['id' => A::id('saw'), 'etag' => '"red454e0a4057fae18ccb8bb06cca4564"', 'name' => 'Track saw'], 'required' => false, 'area' => null];
         $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]) + ['requirements' => [], 'certifications' => [$own]]);
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
         $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood())->assertOk()->getContent());
@@ -297,8 +297,8 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
     public function test_after_a_refusal_the_frontend_made_a_second_press_over_lines_changed_meanwhile_goes_with_the_first_tag(): void
     {
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.view']);
-        $this->api->answer('GET', '/api/v1/tools/'.self::saw(), 200, PlaceScreensTest::tool('saw', 'Table saw') + self::lines(['alone', 'alone', 'alone']));
-        $this->api->answer('GET', '/api/v1/tools/'.self::saw(), 200, ['etag' => self::NEWER] + PlaceScreensTest::tool('saw', 'Table saw') + self::lines(['notAtAll', 'notAtAll', 'alone']));
+        $this->api->answer('GET', '/api/v1/tools/'.self::saw(), 200, PlaceScreensTest::tool('saw', 'Track saw') + self::lines(['alone', 'alone', 'alone']));
+        $this->api->answer('GET', '/api/v1/tools/'.self::saw(), 200, ['etag' => self::NEWER] + PlaceScreensTest::tool('saw', 'Track saw') + self::lines(['notAtAll', 'notAtAll', 'alone']));
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([self::area()]));
         $this->api->answer('PATCH', '/api/v1/tools/'.self::saw(), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $form = self::fieldsOf((string) $this->get('/admin/tools/'.self::saw())->assertOk()->getContent());
@@ -351,8 +351,8 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
     public function test_after_a_refusal_a_choice_is_put_back_only_on_the_band_it_was_chosen_for(): void
     {
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.view']);
-        $this->api->answer('GET', '/api/v1/tools/'.self::saw(), 200, PlaceScreensTest::tool('saw', 'Table saw') + self::lines(['alone', 'alone', 'alone']));
-        $this->api->answer('GET', '/api/v1/tools/'.self::saw(), 200, PlaceScreensTest::tool('saw', 'Table saw') + ['etag' => '"rc4c0b096378f066ce76602f4f5416a36"', 'ageLines' => [
+        $this->api->answer('GET', '/api/v1/tools/'.self::saw(), 200, PlaceScreensTest::tool('saw', 'Track saw') + self::lines(['alone', 'alone', 'alone']));
+        $this->api->answer('GET', '/api/v1/tools/'.self::saw(), 200, PlaceScreensTest::tool('saw', 'Track saw') + ['etag' => '"rc4c0b096378f066ce76602f4f5416a36"', 'ageLines' => [
             ['fromAge' => 0, 'untilAge' => 14, 'line' => 'alone', 'lineInForce' => 'alone', 'lineInForceFrom' => null],
             ['fromAge' => 14, 'untilAge' => 18, 'line' => 'alone', 'lineInForce' => 'alone', 'lineInForceFrom' => null],
             ['fromAge' => 18, 'untilAge' => null, 'line' => 'alone', 'lineInForce' => 'alone', 'lineInForceFrom' => null],
@@ -372,7 +372,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.view']);
         $this->scriptTool(self::lines(['alone', 'alone', 'alone']));
-        $this->api->answer('PUT', '/api/v1/tools/'.self::saw().'/ageLines', 200, PlaceScreensTest::tool('saw', 'Table saw') + self::lines(['notAtAll', 'alone', 'alone']));
+        $this->api->answer('PUT', '/api/v1/tools/'.self::saw().'/ageLines', 200, PlaceScreensTest::tool('saw', 'Track saw') + self::lines(['notAtAll', 'alone', 'alone']));
         $form = self::fieldsOf((string) $this->get('/admin/tools/'.self::saw())->assertOk()->getContent());
 
         $this->patch('/admin/tools/'.self::saw(), [...$form, 'etag' => '', 'ageLines' => self::chosen(['notAtAll', 'alone', 'alone'])])->assertRedirect('/admin/tools/'.self::saw());
@@ -446,8 +446,8 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_manage_tools_and_not_see_areas_sets_a_tools_age_rules_with_its_area_in_words_and_never_sent(): void
     {
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
-        $this->api->fallback('GET', '/api/v1/tools/'.self::saw(), 200, PlaceScreensTest::tool('saw', 'Table saw', ['id' => self::wood(), 'etag' => '"ra47cf0e5b40af1b21ea8e9848e598129"', 'name' => 'Wood shop']) + self::lines(['alone', 'alone', 'alone']));
-        $this->api->answer('PUT', '/api/v1/tools/'.self::saw().'/ageLines', 200, ['etag' => self::TAG_ONE] + PlaceScreensTest::tool('saw', 'Table saw') + self::lines(['notAtAll', 'alone', 'alone']));
+        $this->api->fallback('GET', '/api/v1/tools/'.self::saw(), 200, PlaceScreensTest::tool('saw', 'Track saw', ['id' => self::wood(), 'etag' => '"ra47cf0e5b40af1b21ea8e9848e598129"', 'name' => 'Wood shop']) + self::lines(['alone', 'alone', 'alone']));
+        $this->api->answer('PUT', '/api/v1/tools/'.self::saw().'/ageLines', 200, ['etag' => self::TAG_ONE] + PlaceScreensTest::tool('saw', 'Track saw') + self::lines(['notAtAll', 'alone', 'alone']));
         $this->api->answer('PATCH', '/api/v1/tools/'.self::saw(), 200, ['etag' => self::TAG_TWO] + PlaceScreensTest::tool('saw', 'Panel saw'));
 
         $html = (string) $this->get('/admin/tools/'.self::saw())->assertOk()->getContent();
@@ -469,7 +469,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.view']);
         $this->scriptTool(self::lines(['alone', 'alone', 'alone']));
-        $this->api->answer('PUT', '/api/v1/tools/'.self::saw().'/ageLines', 200, ['etag' => self::TAG_ONE] + PlaceScreensTest::tool('saw', 'Table saw') + self::lines(['notAtAll', 'alone', 'alone']));
+        $this->api->answer('PUT', '/api/v1/tools/'.self::saw().'/ageLines', 200, ['etag' => self::TAG_ONE] + PlaceScreensTest::tool('saw', 'Track saw') + self::lines(['notAtAll', 'alone', 'alone']));
         $form = self::fieldsOf((string) $this->get('/admin/tools/'.self::saw())->assertOk()->getContent());
 
         $this->patch('/admin/tools/'.self::saw(), [...$form, 'ageLines' => self::chosen(['notAtAll', 'alone', 'alone'])])->assertRedirect('/admin/tools/'.self::saw());
@@ -551,7 +551,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
      */
     private function scriptTool(array $extra): void
     {
-        $this->api->fallback('GET', '/api/v1/tools/'.self::saw(), 200, PlaceScreensTest::tool('saw', 'Table saw') + $extra);
+        $this->api->fallback('GET', '/api/v1/tools/'.self::saw(), 200, PlaceScreensTest::tool('saw', 'Track saw') + $extra);
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([self::area()]));
     }
 

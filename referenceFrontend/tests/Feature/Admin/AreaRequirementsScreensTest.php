@@ -80,7 +80,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $id = A::id('wood');
         $area = $this->answerArea([self::agreementRow('shop', 'Shop rules')], [
-            ['certification' => ['id' => A::id('saw'), 'etag' => '"red454e0a4057fae18ccb8bb06cca4564"', 'name' => 'Table saw'], 'required' => true, 'area' => null],
+            ['certification' => ['id' => A::id('saw'), 'etag' => '"red454e0a4057fae18ccb8bb06cca4564"', 'name' => 'Track saw'], 'required' => true, 'area' => null],
             ['certification' => ['id' => A::id('orient'), 'etag' => '"rf5c4c50fcc59095aea7a57ebb8da8b86"', 'name' => 'Orientation'], 'required' => true, 'area' => self::areaSummary('main', 'Main building')],
         ], fallback: true);
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules']), A::agreement('shop', 1, ['title' => 'Shop rules'])]));
@@ -215,7 +215,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['hardware' => [], 'certifications' => [], 'requirements' => [
             self::agreementRow('shop', 'Shop rules', 'wood', 'Wood shop'),
             ['type' => 'identityCheck', 'document' => null, 'from' => self::areaSummary('main', 'Main building')],
-        ]] + PlaceScreensTest::tool('saw', 'Table saw', self::areaSummary('wood', 'Wood shop')));
+        ]] + PlaceScreensTest::tool('saw', 'Track saw', self::areaSummary('wood', 'Wood shop')));
 
         $page = $this->get('/admin/tools/'.$id)->assertOk();
 

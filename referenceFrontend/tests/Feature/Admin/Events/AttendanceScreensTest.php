@@ -478,7 +478,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_an_event_granting_two_certifications_opens_the_form_on_the_admins_side(): void
     {
         $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $granted = [['id' => A::id('router'), 'etag' => '"r8158af1a2cd765c2ff8032213d297e49"', 'name' => 'Router table'], ['id' => A::id('saw'), 'etag' => '"raf6036639819de6d8eefd4105faecac9"', 'name' => 'Table saw']];
+        $granted = [['id' => A::id('router'), 'etag' => '"r8158af1a2cd765c2ff8032213d297e49"', 'name' => 'CNC router'], ['id' => A::id('saw'), 'etag' => '"raf6036639819de6d8eefd4105faecac9"', 'name' => 'Track saw']];
         $event = self::readable(true, null, ['grantedCertifications' => $granted]);
         $amy = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']);
         $this->scriptRoster($event, [$amy], [self::checkIn('amy', 'Amy Arrived')]);
@@ -491,7 +491,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $form = $this->get(self::person('amy').'/completion');
 
         self::assertAdminPage($form);
-        $form->assertSeeTextInOrder(['Mark completed', 'Amy Arrived', 'Router table', 'Table saw', 'Mark completed']);
+        $form->assertSeeTextInOrder(['Mark completed', 'Amy Arrived', 'CNC router', 'Track saw', 'Mark completed']);
         $form->assertSee('action="'.self::person('amy').'/completion"', false);
         $form->assertSee('<input type="hidden" name="etag" value="'.e($amy['etag']).'">', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.A::id('amy')), 'The form carries the tag of the person\'s row of the roster, and no registration is read for it.');
@@ -500,7 +500,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_the_admins_sheet_offers_did_not_complete_whose_form_sends_the_note(): void
     {
         $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $event = self::readable(true, null, ['grantedCertifications' => [['id' => A::id('router'), 'etag' => '"r8158af1a2cd765c2ff8032213d297e49"', 'name' => 'Router table']]]);
+        $event = self::readable(true, null, ['grantedCertifications' => [['id' => A::id('router'), 'etag' => '"r8158af1a2cd765c2ff8032213d297e49"', 'name' => 'CNC router']]]);
         $amy = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']);
         $this->scriptRoster($event, [$amy], [self::checkIn('amy', 'Amy Arrived')]);
 

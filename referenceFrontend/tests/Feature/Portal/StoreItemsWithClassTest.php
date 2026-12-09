@@ -23,11 +23,11 @@ final class StoreItemsWithClassTest extends PortalTestCase
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $items = [S::item('blades', 'Spare blades', ['shownInStore' => false]), S::item('glasses', 'Safety glasses')];
         $this->api->answer('GET', '/api/v1/items', 200, A::list($items));
-        $this->api->answer('GET', '/api/v1/events/'.A::id('saw'), 200, C::event('saw', 'Table saw basics', $starts));
+        $this->api->answer('GET', '/api/v1/events/'.A::id('saw'), 200, C::event('saw', 'Track saw basics', $starts));
 
         $page = $this->get('/portal/store?eventId='.A::id('saw'))->assertOk();
 
-        $page->assertSeeInOrder(['These items go with Table saw basics.', 'href="'.url('/portal/store').'"', 'All of the Store', 'Spare blades', 'Safety glasses'], false);
+        $page->assertSeeInOrder(['These items go with Track saw basics.', 'href="'.url('/portal/store').'"', 'All of the Store', 'Spare blades', 'Safety glasses'], false);
         $this->assertSame(A::id('saw'), $this->api->callsTo('GET', '/api/v1/items')[0]['query']['eventId']);
         $this->assertStringNotContainsString('data-testid="recurring"', (string) $page->getContent());
 

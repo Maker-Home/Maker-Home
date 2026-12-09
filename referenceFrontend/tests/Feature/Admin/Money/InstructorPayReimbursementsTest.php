@@ -46,7 +46,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         return [
             'id' => A::id($word), 'etag' => self::TAG,
             'instructor' => ['id' => A::id('instructor'), 'etag' => '"ra77ab3bfea17814815f195d91e9af8d8"', 'name' => 'Sample Instructor'],
-            'event' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser cutter basics'],
+            'event' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser engraver basics'],
             'amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and glue',
             'receipts' => [['id' => A::id('receipt'), 'etag' => '"r9decc5e5bf3883cf5259f7c30ba2b843"', 'url' => 'https://server.example.org/api/v1/reimbursementRequests/'.A::id($word).'/receipts/'.A::id('receipt'), 'width' => 600, 'height' => 800]],
             'state' => 'waiting', 'createdAt' => A::MOMENT, 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'endedByIntegrationKey' => null,
@@ -62,7 +62,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         $page = $this->get('/admin/instructorPay');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Reimbursements waiting', 'Instructor', 'Class', 'Amount', 'What for', 'Receipt', 'Asked', 'Sample Instructor', 'Laser cutter basics', '$42.50', 'Plywood and glue']);
+        $page->assertSeeInOrder(['Reimbursements waiting', 'Instructor', 'Class', 'Amount', 'What for', 'Receipt', 'Asked', 'Sample Instructor', 'Laser engraver basics', '$42.50', 'Plywood and glue']);
         $page->assertSee('id="reimbursementRequest-'.A::id('asked').'"', false);
         $page->assertSee('href="/photos/reimbursementRequests/'.A::id('asked').'/receipts/'.A::id('receipt').'" target="_blank"', false);
         $page->assertSee('href="http://localhost/admin/instructorPay/reimbursements/'.A::id('asked').'/approve" data-mh-modal="" data-mh-target="reimbursementsWaiting"', false);
@@ -76,7 +76,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', self::REQUESTS.'/'.A::id('asked'), 200, self::request('asked'));
         $form = $this->get('/admin/instructorPay/reimbursements/'.A::id('asked').'/approve')->assertOk();
-        $form->assertSeeInOrder(['Approve the reimbursement for Sample Instructor', 'Laser cutter basics', '$42.50', 'Plywood and glue', 'Amount', 'Reason', 'Approve']);
+        $form->assertSeeInOrder(['Approve the reimbursement for Sample Instructor', 'Laser engraver basics', '$42.50', 'Plywood and glue', 'Amount', 'Reason', 'Approve']);
         $form->assertSee('value="42.50"', false);
         $path = self::REQUESTS.'/'.A::id('asked').'/approve';
         $this->api->answer('POST', $path, 200, self::request('asked', ['state' => 'approved', 'approvedAmount' => ['amount' => 4250, 'currency' => 'USD']]));
@@ -125,7 +125,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         $line = [
             'id' => A::id('back'), 'etag' => '"rad6e01b67aa0eccd5893014cb4193e35"',
             'instructor' => ['id' => A::id('instructor'), 'etag' => '"ra77ab3bfea17814815f195d91e9af8d8"', 'name' => 'Sample Instructor'],
-            'event' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser cutter basics'],
+            'event' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser engraver basics'],
             'type' => 'reimbursement', 'amount' => ['amount' => 4250, 'currency' => 'USD'], 'corrects' => null, 'reason' => null, 'madeByIntegrationKey' => null, 'facts' => null,
             'status' => 'approved', 'approvedByIntegrationKey' => null, 'payment' => null,
         ];
@@ -134,7 +134,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/instructorPay/approved');
 
-        $page->assertSeeInOrder(['Type', 'Laser cutter basics', 'Reimbursement', 'Supplies paid back against a receipt', '$42.50', 'Void']);
+        $page->assertSeeInOrder(['Type', 'Laser engraver basics', 'Reimbursement', 'Supplies paid back against a receipt', '$42.50', 'Void']);
         $page->assertSee('href="http://localhost/admin/instructorPay/reimbursements/'.A::id('asked').'/void" data-mh-modal="" data-mh-target="approvedList"', false);
         $this->assertSame('approved', $this->api->callsTo('GET', self::REQUESTS)[0]['query']['state'] ?? null);
         $path = self::REQUESTS.'/'.A::id('asked').'/void';

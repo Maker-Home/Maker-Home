@@ -42,14 +42,14 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([
             $this->piece('front', 'Front reader', ['type' => 'area', 'id' => A::id('door'), 'etag' => '"r1"', 'name' => 'Front door']),
-            $this->piece('laserA', 'Left reader', ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"r1"', 'name' => 'Laser cutter']),
-            $this->piece('laserB', 'Right reader', ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"r1"', 'name' => 'Laser cutter']),
+            $this->piece('laserA', 'Left reader', ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"r1"', 'name' => 'Laser engraver']),
+            $this->piece('laserB', 'Right reader', ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"r1"', 'name' => 'Laser engraver']),
             ['cannotUnlockReason' => 'noLocation'] + $this->piece('spare', 'Spare reader', null),
         ]));
 
         $form = $this->get('/admin/hardware/unlock')->assertOk();
 
-        $form->assertSeeInOrder(['Front door', 'Laser cutter (Left reader)', 'Laser cutter (Right reader)', 'Spare reader', 'No location', 'Hours', 'Minutes']);
+        $form->assertSeeInOrder(['Front door', 'Laser engraver (Left reader)', 'Laser engraver (Right reader)', 'Spare reader', 'No location', 'Hours', 'Minutes']);
         $form->assertSee('Up to 8 hours. Anyone can use it until then, and nobody is recorded.');
         $spare = HTMLDocument::createFromString((string) $form->getContent(), LIBXML_NOERROR)->querySelector('[data-testid="unlockChoice-'.A::id('spare').'"]');
         $this->assertNotNull($spare);

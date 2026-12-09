@@ -214,7 +214,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     public function test_a_certifications_card_lists_its_documents_offers_new_document_and_no_other_press_and_the_old_form_is_gone(): void
     {
         $this->signInHolding(self::STEWARD);
-        $this->api->answer('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification(['documents' => [self::summary('procedure', 'Table saw procedure', false)]]));
+        $this->api->answer('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification(['documents' => [self::summary('procedure', 'Track saw procedure', false)]]));
 
         $html = (string) $this->get($this->certificationPage())->assertOk()->getContent();
         $card = InPlace::part($html, self::CERTIFICATION_PART);
@@ -249,8 +249,8 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/certifications/'.A::id('saw').'/documents/new')->assertOk()->getContent();
 
-        $this->assertStringContainsString('href="'.url('/admin/certifications/'.A::id('saw')).'" title="Back to Table saw" data-testid="back"', $html);
-        $this->assertStringContainsString('For Table saw. It is kept as version 1, not in the menu', $html);
+        $this->assertStringContainsString('href="'.url('/admin/certifications/'.A::id('saw')).'" title="Back to Track saw" data-testid="back"', $html);
+        $this->assertStringContainsString('For Track saw. It is kept as version 1, not in the menu', $html);
         $this->assertStringContainsString('action="'.url('/admin/certifications/'.A::id('saw').'/documents').'"', $html);
         $this->assertStringNotContainsString('name="bodyType"', $html);
         $this->assertStringNotContainsString('name="inMenu"', $html);
@@ -260,12 +260,12 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     public function test_a_certifications_page_draws_its_documents_and_sends_them_in_the_one_change_only_where_they_changed(): void
     {
         $this->signInHolding(self::STEWARD);
-        $this->api->answer('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification(['documents' => [self::summary('procedure', 'Table saw procedure', false), self::summary('handbook', 'Handbook', false)]]));
+        $this->api->answer('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification(['documents' => [self::summary('procedure', 'Track saw procedure', false), self::summary('handbook', 'Handbook', false)]]));
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('handbook', 'Handbook'), self::heading('procedure', 'Table saw procedure')]));
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('handbook', 'Handbook'), self::heading('procedure', 'Track saw procedure')]));
         $this->api->answer('PATCH', '/api/v1/certifications/'.A::id('saw'), 200, self::certification());
         $this->api->answer('PATCH', '/api/v1/certifications/'.A::id('saw'), 200, self::certification());
-        $carried = ['etag' => self::TAG, 'name' => 'Table saw', 'fieldsDrawn' => 'drawn', 'documentIdsDrawn' => '1', 'documentIdsCarried' => A::id('procedure').' '.A::id('handbook')];
+        $carried = ['etag' => self::TAG, 'name' => 'Track saw', 'fieldsDrawn' => 'drawn', 'documentIdsDrawn' => '1', 'documentIdsCarried' => A::id('procedure').' '.A::id('handbook')];
 
         $form = (string) $this->get($this->certificationPage())->assertOk()->getContent();
         $this->patch($this->certificationPage(), [...$carried, 'documentIds' => [A::id('procedure'), A::id('handbook')], 'documentPositions' => [A::id('procedure') => '1', A::id('handbook') => '2']])
@@ -304,20 +304,20 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
         $form = $this->get($this->certificationPage().'/documents/new');
         $made = $this->from(url($this->certificationPage()))->post($this->certificationPage().'/documents', [
-            'title' => 'Table saw procedure', 'body' => "Keep the guard on.\n", 'audience' => 'certificationHolders', 'certificationId' => A::id('saw'), IdempotencyKeys::FIELD => self::KEY,
+            'title' => 'Track saw procedure', 'body' => "Keep the guard on.\n", 'audience' => 'certificationHolders', 'certificationId' => A::id('saw'), IdempotencyKeys::FIELD => self::KEY,
         ]);
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['New document', 'For Table saw. It is kept as version 1, not in the menu', 'Title', 'Text', 'Preview', 'Who can read it']);
+        $form->assertSeeInOrder(['New document', 'For Track saw. It is kept as version 1, not in the menu', 'Title', 'Text', 'Preview', 'Who can read it']);
         $html = (string) $form->getContent();
         $this->assertMatchesRegularExpression('#name="audience" value="certificationHolders" required checked[ >]#', $html);
-        $this->assertMatchesRegularExpression('#<option value="'.A::id('saw').'" selected>Table saw</option>#', $html);
+        $this->assertMatchesRegularExpression('#<option value="'.A::id('saw').'" selected>Track saw</option>#', $html);
         $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', $html);
         $this->assertStringContainsString('action="'.url($this->certificationPage().'/documents').'"', $html);
         $this->assertStringNotContainsString('data-testid="documentInMenu"', $html);
         $made->assertRedirect('/admin/documents/'.A::id('made'));
         $sent = $this->api->callsTo('POST', '/api/v1/certifications/'.A::id('saw').'/documents');
-        $this->assertSame(['title' => 'Table saw procedure', 'body' => "Keep the guard on.\n", 'audience' => ['set' => 'certificationHolders', 'recordId' => A::id('saw')]], $sent[0]['body']);
+        $this->assertSame(['title' => 'Track saw procedure', 'body' => "Keep the guard on.\n", 'audience' => ['set' => 'certificationHolders', 'recordId' => A::id('saw')]], $sent[0]['body']);
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
         $this->assertArrayNotHasKey('If-Match', $sent[0]['headers']);
     }
@@ -431,18 +431,18 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     public function test_a_stewards_document_page_leads_back_to_the_certification_that_carries_it(): void
     {
         $this->signInHolding(self::STEWARD);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['certifications' => [['id' => A::id('saw'), 'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Table saw']]]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['certifications' => [['id' => A::id('saw'), 'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Track saw']]]));
 
         $head = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentHead');
 
-        $this->assertStringContainsString('href="'.url($this->certificationPage()).'" title="Back to Table saw" data-testid="back"', $head);
+        $this->assertStringContainsString('href="'.url($this->certificationPage()).'" title="Back to Track saw" data-testid="back"', $head);
         $this->assertStringNotContainsString('href="'.url('/admin/documents').'"', $head);
     }
 
     public function test_an_admin_who_reads_every_document_is_led_back_to_the_list(): void
     {
         $this->signInHolding(['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create']);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['certifications' => [['id' => A::id('saw'), 'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Table saw']]]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['certifications' => [['id' => A::id('saw'), 'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Track saw']]]));
 
         $head = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentHead');
 
@@ -454,14 +454,14 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create']);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document([
             'courses' => [['id' => A::id('course'), 'etag' => '"r69a781824cc8105f0dce0d8d8e1d2e2d"', 'name' => 'Safety class one']],
-            'certifications' => [['id' => A::id('saw'), 'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Table saw']],
+            'certifications' => [['id' => A::id('saw'), 'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Track saw']],
         ]));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
 
         $carried = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentDetails');
         $alone = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentDetails');
 
-        $this->assertMatchesRegularExpression('#Carried by:\s*<a href="'.preg_quote(url('/admin/courses/'.A::id('course')), '#').'">Safety class one</a>,\s*<a href="'.preg_quote(url('/admin/certifications/'.A::id('saw')), '#').'">Table saw</a>#', $carried);
+        $this->assertMatchesRegularExpression('#Carried by:\s*<a href="'.preg_quote(url('/admin/courses/'.A::id('course')), '#').'">Safety class one</a>,\s*<a href="'.preg_quote(url('/admin/certifications/'.A::id('saw')), '#').'">Track saw</a>#', $carried);
         $this->assertMatchesRegularExpression('#id="documentInMenu" name="inMenu" value="1" checked#', $carried);
         $this->assertStringNotContainsString('Carried by', $alone);
     }
@@ -585,7 +585,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id('saw'),
-            'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Table saw', 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
+            'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Track saw', 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
             'grantedByHand' => false, 'removesFromCourseChannel' => false,
             'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields,

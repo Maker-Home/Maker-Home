@@ -46,7 +46,7 @@ final class RolePageTest extends AdminScreenTestCase
     public function test_the_page_is_its_form_under_the_head_with_every_tick_and_steps_through_the_list_it_was_opened_from(): void
     {
         $this->signInHolding(self::ADMIN);
-        $this->script(self::role(needs: ['laser' => 'Laser cutter']), others: [A::role('board', 'Board member', ['events.event.publish'])], holders: [A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee')]);
+        $this->script(self::role(needs: ['laser' => 'Laser engraver']), others: [A::role('board', 'Board member', ['events.event.publish'])], holders: [A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee')]);
         $this->api->answer('GET', '/api/v1/roles/'.self::id().'/neighbors', 200, [
             'etag' => '"r5e3a163a961535d1bce369dbf44b351d"',
             'previous' => ['id' => A::id('board'), 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'Board member'], 'next' => null, 'place' => 2, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true,
@@ -152,7 +152,7 @@ final class RolePageTest extends AdminScreenTestCase
     public function test_the_page_posted_back_as_it_was_drawn_calls_nothing(): void
     {
         $this->signInHolding(self::ADMIN);
-        $this->script(self::role(['system.globalAdmin', 'system.signIn.pass'], ['laser' => 'Laser cutter']));
+        $this->script(self::role(['system.globalAdmin', 'system.signIn.pass'], ['laser' => 'Laser engraver']));
 
         $drawn = self::drawnForm((string) $this->get(self::page())->assertOk()->getContent());
         $this->from(self::page())->patch(self::page(), $drawn)->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
@@ -319,7 +319,7 @@ final class RolePageTest extends AdminScreenTestCase
     public function test_the_reviews_own_form_sends_what_it_listed_applied_to_the_role_as_it_stood_and_the_carried_fields_decide_what_is_sent(): void
     {
         $this->signInHolding(self::ADMIN);
-        $this->script(self::role(needs: ['laser' => 'Laser cutter']));
+        $this->script(self::role(needs: ['laser' => 'Laser engraver']));
         $this->api->answer('PATCH', '/api/v1/roles/'.self::id(), 200, A::role('front', 'Front of house'));
         $this->api->answer('PATCH', '/api/v1/roles/'.self::id(), 200, A::role('front', 'Front of house'));
 

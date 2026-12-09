@@ -211,7 +211,7 @@
                     @if ($whyOff !== null)
                         <div class="form-hint mb-2" data-testid="placeOwnFieldsNoPermission">{{ $whyOff }}</div>
                     @endif
-                    <x-field :form="$form" :faults="$faults" field="name" label="Name" width="medium" :value="$place?->name" :required="$fieldsOpen" :hint="$tools ? 'Such as Laser cutter or Table saw. Name it the way people here call it.' : 'Such as Main building, Wood shop or Wood room. Name it the way people here call it.'" autocomplete="off" />
+                    <x-field :form="$form" :faults="$faults" field="name" label="Name" width="medium" :value="$place?->name" :required="$fieldsOpen" :hint="$tools ? 'Such as Laser engraver or Track saw. Name it the way people here call it.' : 'Such as Main building, Wood shop or Wood room. Name it the way people here call it.'" autocomplete="off" />
                     @if ($tools)
                         @if ($areas === null)
                             <fieldset class="mb-3" disabled data-testid="placeAreaGroup">

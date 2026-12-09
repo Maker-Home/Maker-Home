@@ -60,7 +60,7 @@ final readonly class DonationReceipts
         'name' => 'Sample Person',
         'organization' => 'Organization name',
         'amount' => '$25.00',
-        'item' => 'Snacks for the space',
+        'item' => 'Sample donation',
         'day' => 'the day it was given',
         self::STOP => self::STOP_WORDS['monthly'].' by signing in at https://members.example.org'.RecurringItemStopSentences::STORE_PATH.'.',
     ];

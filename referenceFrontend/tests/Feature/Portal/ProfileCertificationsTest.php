@@ -23,10 +23,10 @@ final class ProfileCertificationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
-            self::holding('laser', 'Laser cutter', 'expired', self::day('-10 days')),
-            self::holding('lathe', 'Metal lathe', 'current', self::day('+200 days')),
+            self::holding('laser', 'Laser engraver', 'expired', self::day('-10 days')),
+            self::holding('lathe', 'Wood lathe', 'current', self::day('+200 days')),
             self::holding('orient', 'Orientation', 'current', null),
-            self::holding('router', 'Router table', 'revoked', self::day('+100 days'), revocation: ['revokedAt' => self::day('-3 days').'T12:00:00Z', 'revokedBy' => null, 'reason' => 'Left it running.']),
+            self::holding('router', 'CNC router', 'revoked', self::day('+100 days'), revocation: ['revokedAt' => self::day('-3 days').'T12:00:00Z', 'revokedBy' => null, 'reason' => 'Left it running.']),
         ]));
 
         $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::CERTIFICATIONS);
@@ -35,8 +35,8 @@ final class ProfileCertificationsTest extends PortalTestCase
         $this->assertSame(2, substr_count($card, 'data-testid="certificationLine"'));
         $this->assertSame(2, substr_count($card, 'data-testid="certificationStopped"'));
         $this->assertSame(2, substr_count($card, 'class="list-group-item text-secondary"'), 'Those that stopped counting are muted.');
-        $order = ['Metal lathe', 'Expires '.MembershipWords::day(self::day('+200 days')), 'Orientation', 'Does not expire',
-            'Laser cutter', 'Expired '.MembershipWords::day(self::day('-10 days')), 'Router table', 'Revoked '.MembershipWords::day(self::day('-3 days'))];
+        $order = ['Wood lathe', 'Expires '.MembershipWords::day(self::day('+200 days')), 'Orientation', 'Does not expire',
+            'Laser engraver', 'Expired '.MembershipWords::day(self::day('-10 days')), 'CNC router', 'Revoked '.MembershipWords::day(self::day('-3 days'))];
         $at = 0;
         foreach ($order as $words) {
             $found = strpos($card, $words, $at);
@@ -51,8 +51,8 @@ final class ProfileCertificationsTest extends PortalTestCase
         $this->signInAsMember();
         $refresher = ['course' => ['id' => A::id('laserRefresh'), 'etag' => '"r3b3efd842f981b71a5f0c4a465eaa6b8"', 'name' => 'Laser refresher'], 'nextClass' => null];
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
-            self::holding('laser', 'Laser cutter', 'dueForRenewal', self::day('+20 days'), refresher: $refresher),
-            self::holding('lathe', 'Metal lathe', 'current', self::day('+200 days'), refresher: $refresher),
+            self::holding('laser', 'Laser engraver', 'dueForRenewal', self::day('+20 days'), refresher: $refresher),
+            self::holding('lathe', 'Wood lathe', 'current', self::day('+200 days'), refresher: $refresher),
             self::holding('mill', 'Milling machine', 'lapsed', self::day('-200 days'), refresher: $refresher),
         ]));
 
@@ -97,7 +97,7 @@ final class ProfileCertificationsTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
             ['carries' => ['members.person.identify', 'members.personList.view', 'system.role.view'], 'carriedPermissions' => [self::carried('members.personList.view', 'List people'), self::carried('system.role.view', 'See the roles')], 'lastUsedAt' => null] + self::holding('guide', 'Orientation instructor', 'current', self::day('+30 days')),
             ['carries' => ['members.person.identify', 'members.personList.view'], 'carriedPermissions' => [self::carried('members.personList.view', 'List people')], 'lastUsedAt' => null] + self::holding('steward', 'Wood shop steward', 'expired', self::day('-3 days')),
-            ['carries' => [], 'carriedPermissions' => [], 'lastUsedAt' => null] + self::holding('laser', 'Laser cutter', 'current', null),
+            ['carries' => [], 'carriedPermissions' => [], 'lastUsedAt' => null] + self::holding('laser', 'Laser engraver', 'current', null),
         ]));
 
         $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::CERTIFICATIONS);
@@ -129,7 +129,7 @@ final class ProfileCertificationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
-            ['neededBy' => [['roleId' => A::id('steward'), 'name' => 'Shop steward'], ['roleId' => A::id('keyholder'), 'name' => 'Keyholder']]] + self::holding('laser', 'Laser cutter', 'current', self::day('+30 days')),
+            ['neededBy' => [['roleId' => A::id('steward'), 'name' => 'Shop steward'], ['roleId' => A::id('keyholder'), 'name' => 'Keyholder']]] + self::holding('laser', 'Laser engraver', 'current', self::day('+30 days')),
             array_diff_key(self::holding('wood', 'Wood shop', 'current', null), ['neededBy' => true]),
         ]));
 
@@ -144,17 +144,17 @@ final class ProfileCertificationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
-            ['documents' => [self::document('sawProcedure', 'Table saw procedure', false), self::document('sawRules', 'Shop rules', true)]] + self::holding('saw', 'Table saw', 'current', self::day('+30 days')),
-            self::holding('laser', 'Laser cutter', 'current', null),
+            ['documents' => [self::document('sawProcedure', 'Track saw procedure', false), self::document('sawRules', 'Shop rules', true)]] + self::holding('saw', 'Track saw', 'current', self::day('+30 days')),
+            self::holding('laser', 'Laser engraver', 'current', null),
         ]));
 
         $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::CERTIFICATIONS);
 
         $this->assertSame(1, substr_count($card, 'data-testid="certificationDocuments"'), 'A certification that carries none draws nothing.');
         $this->assertSame(2, substr_count($card, 'data-testid="certificationDocumentsLink"'));
-        $this->assertStringContainsString('<a href="http://localhost/portal/documents/'.A::id('sawProcedure').'" data-testid="certificationDocumentsLink">Table saw procedure</a>', $card);
+        $this->assertStringContainsString('<a href="http://localhost/portal/documents/'.A::id('sawProcedure').'" data-testid="certificationDocumentsLink">Track saw procedure</a>', $card);
         $this->assertStringContainsString('<a href="http://localhost/portal/documents/'.A::id('sawRules').'" data-testid="certificationDocumentsLink">Shop rules</a>', $card);
-        $this->assertLessThan(strpos($card, 'Laser cutter'), strpos($card, 'Shop rules'), 'Each document stands under its own certification.');
+        $this->assertLessThan(strpos($card, 'Laser engraver'), strpos($card, 'Shop rules'), 'Each document stands under its own certification.');
     }
 
     public function test_a_guardian_reads_the_documents_of_their_childs_certification_the_same_way(): void
@@ -165,12 +165,12 @@ final class ProfileCertificationsTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([
-            ['documents' => [self::document('sawProcedure', 'Table saw procedure', false)]] + self::holding('saw', 'Table saw', 'current', null),
+            ['documents' => [self::document('sawProcedure', 'Track saw procedure', false)]] + self::holding('saw', 'Track saw', 'current', null),
         ]));
 
         $card = InPlace::part((string) $this->get('/portal/profile/children/'.$child)->assertOk()->getContent(), ShowChild::CERTIFICATIONS);
 
-        $this->assertStringContainsString('<a href="http://localhost/portal/documents/'.A::id('sawProcedure').'" data-testid="certificationDocumentsLink">Table saw procedure</a>', $card);
+        $this->assertStringContainsString('<a href="http://localhost/portal/documents/'.A::id('sawProcedure').'" data-testid="certificationDocumentsLink">Track saw procedure</a>', $card);
     }
 
     /**

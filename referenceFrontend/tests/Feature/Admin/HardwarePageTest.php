@@ -80,7 +80,7 @@ final class HardwarePageTest extends AdminScreenTestCase
             ['', 'None', false],
             ['area:'.A::id('main'), 'Main building', false],
             ['area:'.A::id('wood'), 'Wood shop', true],
-            ['tool:'.A::id('laser'), 'Laser cutter (tool)', false],
+            ['tool:'.A::id('laser'), 'Laser engraver (tool)', false],
         ], array_values(array_filter($options, static fn (array $option): bool => $option[1] !== 'Spare saw (tool)')), 'Each area under the one it is inside, its tools beneath it, where it is now chosen.');
         $page->assertSeeInOrder(['value="badge" checked', 'value="classPass" checked'], false)->assertDontSee('value="accessCard" checked', false);
         $this->assertSame('welcome', self::element($html, '#screenLayout')->getAttribute('value'));
@@ -427,7 +427,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $words = 'Give a shorter name.';
         $id = A::id('front');
-        $moved = ['etag' => self::TAG_ONE, 'location' => ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"rcbb6527118201ee9c502da65cfe2f546"', 'name' => 'Laser cutter']] + self::piece();
+        $moved = ['etag' => self::TAG_ONE, 'location' => ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"rcbb6527118201ee9c502da65cfe2f546"', 'name' => 'Laser engraver']] + self::piece();
         $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, self::piece());
         $this->scriptForm($moved);
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
@@ -634,7 +634,7 @@ final class HardwarePageTest extends AdminScreenTestCase
      */
     private function scriptTreeOfPlaces(): void
     {
-        $this->api->answer('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('spare', 'Spare saw'), PlaceScreensTest::tool('laser', 'Laser cutter', ['id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop'])]));
+        $this->api->answer('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('spare', 'Spare saw'), PlaceScreensTest::tool('laser', 'Laser engraver', ['id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop'])]));
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'), PlaceScreensTest::area('main', 'Main building')]));
     }
 

@@ -7,6 +7,7 @@ namespace Tests\Feature\Areas;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
+use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -96,7 +97,7 @@ final class AreaOperationsTest extends AreasTestCase
     {
         $admin = $this->manager();
         [$building, $shop, $room] = $this->chain($admin['headers'], 3);
-        $made = $this->callOperation('POST', '/api/v1/tools', ['name' => 'Laser cutter', 'areaId' => $room], $admin['headers'])->assertStatus(201);
+        $made = $this->callOperation('POST', '/api/v1/tools', ['name' => AccessBenchFixture::LASER, 'areaId' => $room], $admin['headers'])->assertStatus(201);
         $this->assertAnswersAsDeclared($made);
         $toolId = (string) $made->json('id');
         $this->assertSame([$room, true, null, null], [$made->json('area.id'), $made->json('inService'), $made->json('outOfServiceReason'), $made->json('outOfServiceInheritedFrom')]);
@@ -113,7 +114,7 @@ final class AreaOperationsTest extends AreasTestCase
         $this->assertNotContains($elsewhere, $inBuilding);
 
         $changed = $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$toolId, ['areaId' => null], $admin['headers'])->assertStatus(200);
-        $this->assertSame([null, 'Laser cutter'], [$changed->json('area'), $changed->json('name')], 'What is not sent is not changed.');
+        $this->assertSame([null, AccessBenchFixture::LASER], [$changed->json('area'), $changed->json('name')], 'What is not sent is not changed.');
         $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$toolId, ['name' => ''], $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$toolId, ['shopId' => $building], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/tools', ['name' => 'Lathe', 'type' => 'machine'], $admin['headers'])->assertStatus(400);

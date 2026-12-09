@@ -43,7 +43,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward', ['laser' => 'Laser cutter', 'wood' => 'Wood shop']));
+        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward', ['laser' => 'Laser engraver', 'wood' => 'Wood shop']));
 
         $needs = $this->get('/admin/roles/'.$roleId);
 
@@ -59,14 +59,14 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([
-            self::certification('laser', 'Laser cutter'),
+            self::certification('laser', 'Laser engraver'),
             self::certification('old', 'Old saw', A::MOMENT),
             self::certification('wood', 'Wood shop'),
         ]));
 
         $form = $this->get('/admin/roles/new')->assertOk();
 
-        $form->assertSeeInOrder(['data-testid="rolePermissions"', 'Needs', 'Laser cutter', 'Wood shop', 'Create the role'], false);
+        $form->assertSeeInOrder(['data-testid="rolePermissions"', 'Needs', 'Laser engraver', 'Wood shop', 'Create the role'], false);
         $form->assertSee('name="needsDrawn" value="1"', false)->assertSee('name="needsCertifications[]" value="'.A::id('wood').'"', false)->assertDontSee('Old saw');
         $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/certifications')[0]['query']['limit']);
 
@@ -96,11 +96,11 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', self::ADMIN]);
         $roleId = A::id('steward');
-        $this->api->fallback('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward', ['laser' => 'Laser cutter']));
+        $this->api->fallback('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward', ['laser' => 'Laser engraver']));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([A::givenRole('first', 'sam', 'Sample Holder', 'steward', 'Shop steward')]));
-        $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter'), self::certification('wood', 'Wood shop')]));
+        $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser engraver'), self::certification('wood', 'Wood shop')]));
         $sent = ['name' => 'Shop steward', 'drawnName' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('laser'), A::id('wood')], 'drawnNeeds' => [A::id('laser')], 'etag' => self::TAG];
         $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 200, ['stopping' => [A::personSummary('sam', 'Sample Holder'), A::personSummary('alex', 'Another Holder')]]);
         $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 200, ['stopping' => []]);
@@ -110,7 +110,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($review);
         $review->assertSee('data-testid="roleNeedsStopping">2 holders would stop now: Sample Holder, Another Holder.</p>', false);
         $html = (string) preg_replace('/\s+/', ' ', (string) $review->getContent());
-        $this->assertStringContainsString('<th scope="row" data-label="What">Needs</th> <td data-label="Now">Laser cutter</td> <td data-label="After saving">Laser cutter, Wood shop</td>', $html);
+        $this->assertStringContainsString('<th scope="row" data-label="What">Needs</th> <td data-label="Now">Laser engraver</td> <td data-label="After saving">Laser engraver, Wood shop</td>', $html);
         $this->assertStringContainsString('<input type="hidden" name="needsCertifications[1]" value="'.A::id('wood').'">', $html);
         $this->assertSame(['needsCertifications' => [A::id('laser'), A::id('wood')]], $this->api->callsTo('POST', '/api/v1/roles/'.$roleId.'/previewNeeds')[0]['body']);
 
@@ -145,7 +145,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view']);
         $ran = CarbonImmutable::now('UTC')->modify('-3 days')->format('Y-m-d');
         $stops = CarbonImmutable::now('UTC')->modify('+20 days')->format('Y-m-d');
-        $stopped = ['status' => 'stopped', 'unmetNeeds' => [['certificationId' => A::id('laser'), 'name' => 'Laser cutter', 'since' => $ran, 'reason' => 'expired'], ['certificationId' => A::id('wood'), 'name' => 'Wood shop', 'since' => null, 'reason' => 'neverHeld']]] + A::givenRole('kim', 'kim', 'Kim Sample', 'steward', 'Shop steward');
+        $stopped = ['status' => 'stopped', 'unmetNeeds' => [['certificationId' => A::id('laser'), 'name' => 'Laser engraver', 'since' => $ran, 'reason' => 'expired'], ['certificationId' => A::id('wood'), 'name' => 'Wood shop', 'since' => null, 'reason' => 'neverHeld']]] + A::givenRole('kim', 'kim', 'Kim Sample', 'steward', 'Shop steward');
         $keeps = ['unmetNeeds' => [['certificationId' => A::id('first'), 'name' => 'First aid', 'since' => $ran, 'reason' => 'expired']]] + A::givenRole('lee', 'lee', 'Lee Sample', 'admins', 'System admin');
         $due = ['stopsOn' => $stops] + A::givenRole('max', 'max', 'Max Sample', 'steward', 'Shop steward');
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([$keeps, $due, $stopped]));
@@ -155,7 +155,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
 
         $card = InPlace::part((string) $page->getContent(), 'stoppedList');
         $this->assertStringContainsString('Roles stopped by training', $card);
-        $this->assertMatchesRegularExpression('#Kim Sample.*Shop steward.*Training out of date: Laser cutter ran out on '.preg_quote(MembershipWords::day($ran), '#').'\.#s', $card);
+        $this->assertMatchesRegularExpression('#Kim Sample.*Shop steward.*Training out of date: Laser engraver ran out on '.preg_quote(MembershipWords::day($ran), '#').'\.#s', $card);
         $this->assertStringContainsString('Training out of date: they do not hold Wood shop.', $card, 'A need never held has no day.');
         $this->assertSame(['status' => 'stopped', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/givenRoles')[1]['query']);
         $this->assertStringContainsString(ListGivenRoles::STOPPED_CURSOR.'=nextStopped', $card, 'Its pager reads the next ten.');
@@ -179,8 +179,8 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $since = CarbonImmutable::now('UTC')->modify('-5 days')->format('Y-m-d');
         $day = MembershipWords::day($since);
         $needs = [
-            ['certificationId' => A::id('laser'), 'name' => 'Laser cutter', 'since' => $since, 'reason' => 'expired'],
-            ['certificationId' => A::id('lathe'), 'name' => 'Metal lathe', 'since' => $since, 'reason' => 'lapsed'],
+            ['certificationId' => A::id('laser'), 'name' => 'Laser engraver', 'since' => $since, 'reason' => 'expired'],
+            ['certificationId' => A::id('lathe'), 'name' => 'Wood lathe', 'since' => $since, 'reason' => 'lapsed'],
             ['certificationId' => A::id('weld'), 'name' => 'Welding', 'since' => $since, 'reason' => 'revoked'],
             ['certificationId' => A::id('wood'), 'name' => 'Wood shop', 'since' => null, 'reason' => 'neverHeld'],
             ['certificationId' => A::id('old'), 'name' => 'Old saw', 'since' => $since, 'reason' => 'deleted'],
@@ -193,8 +193,8 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
 
         $main = InPlace::part((string) $this->get('/admin/roles/holdings')->assertOk()->getContent(), 'holdingsList');
 
-        $this->assertStringContainsString('Training out of date: Laser cutter ran out on '.$day.'.', $main);
-        $this->assertStringContainsString('Training out of date: Metal lathe ran out on '.$day.'.', $main);
+        $this->assertStringContainsString('Training out of date: Laser engraver ran out on '.$day.'.', $main);
+        $this->assertStringContainsString('Training out of date: Wood lathe ran out on '.$day.'.', $main);
         $this->assertStringContainsString('Training out of date: Welding was revoked on '.$day.'.', $main);
         $this->assertStringContainsString('Training out of date: they do not hold Wood shop.', $main);
         $this->assertStringContainsString('Training out of date: Old saw was deleted.', $main);
@@ -208,16 +208,16 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $stops = CarbonImmutable::now('UTC')->modify('+20 days')->format('Y-m-d');
         $day = MembershipWords::day($stops);
         $named = static fn (array $names): array => array_map(static fn (string $word, string $name): array => ['certificationId' => A::id($word), 'name' => $name], array_keys($names), array_values($names));
-        $one = ['stopsOn' => $stops, 'stopsOnCertifications' => $named(['laser' => 'Laser cutter'])] + A::givenRole('kim', 'kim', 'Kim Sample', 'steward', 'Shop steward');
-        $three = ['stopsOn' => $stops, 'stopsOnCertifications' => $named(['first' => 'First aid', 'laser' => 'Laser cutter', 'wood' => 'Wood shop'])] + A::givenRole('lee', 'lee', 'Lee Sample', 'steward', 'Shop steward');
+        $one = ['stopsOn' => $stops, 'stopsOnCertifications' => $named(['laser' => 'Laser engraver'])] + A::givenRole('kim', 'kim', 'Kim Sample', 'steward', 'Shop steward');
+        $three = ['stopsOn' => $stops, 'stopsOnCertifications' => $named(['first' => 'First aid', 'laser' => 'Laser engraver', 'wood' => 'Wood shop'])] + A::givenRole('lee', 'lee', 'Lee Sample', 'steward', 'Shop steward');
         $none = ['stopsOn' => $stops] + A::givenRole('max', 'max', 'Max Sample', 'steward', 'Shop steward');
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([$one, $three, $none]));
         $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
 
         $main = InPlace::part((string) $this->get('/admin/roles/holdings')->assertOk()->getContent(), 'holdingsList');
 
-        $this->assertStringContainsString('Stops on '.$day.' unless Laser cutter is renewed.', $main);
-        $this->assertStringContainsString('Stops on '.$day.' unless First aid, Laser cutter and Wood shop are renewed.', $main);
+        $this->assertStringContainsString('Stops on '.$day.' unless Laser engraver is renewed.', $main);
+        $this->assertStringContainsString('Stops on '.$day.' unless First aid, Laser engraver and Wood shop are renewed.', $main);
         $this->assertStringContainsString('Stops on '.$day.' unless its training is renewed.', $main, 'A holding that names none keeps the general words.');
     }
 
@@ -225,11 +225,11 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create']);
         $id = A::id('laser');
-        $words = 'Laser cutter is needed by the role Shop steward. Remove it there first.';
+        $words = 'Laser engraver is needed by the role Shop steward. Remove it there first.';
         $this->api->answer('DELETE', '/api/v1/certifications/'.$id, 422, A::refusal('certificationInUse', $words));
-        $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+        $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver'));
 
-        $this->from('/admin/certifications/'.$id)->delete('/admin/certifications/'.$id, ['etag' => self::certification('laser', 'Laser cutter')['etag']])->assertRedirect('/admin/certifications/'.$id);
+        $this->from('/admin/certifications/'.$id)->delete('/admin/certifications/'.$id, ['etag' => self::certification('laser', 'Laser engraver')['etag']])->assertRedirect('/admin/certifications/'.$id);
 
         $this->assertMatchesRegularExpression('#id="deleteCertification".*'.preg_quote($words, '#').'#s', (string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent());
     }

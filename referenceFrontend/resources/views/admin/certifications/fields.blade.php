@@ -31,7 +31,7 @@
     @if ($certification !== null)
         <input type="hidden" name="{{ CertificationInput::DRAWN_VALIDITY }}" value="{{ $drawnValidity }}">
     @endif
-    <x-field :form="$form" :faults="$faults" field="name" label="Name" width="long" :value="$certification?->name" required autocomplete="off" hint="Name it the way people here call it, such as Laser cutter or Orientation." />
+    <x-field :form="$form" :faults="$faults" field="name" label="Name" width="long" :value="$certification?->name" required autocomplete="off" hint="Name it the way people here call it, such as Laser engraver or Orientation." />
     <x-field :form="$form" :faults="$faults" field="description" label="Description" type="textarea" :value="$certification?->description" hint="What it covers, as plain text." />
     @if ($areas !== null)
         <input type="hidden" name="{{ CertificationInput::AREA_DRAWN }}" value="1">

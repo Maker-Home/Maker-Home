@@ -148,11 +148,11 @@ final class StoreIncludedTest extends CheckoutTestCase
         $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
         $this->api->answer('POST', $this->person().'/recurringItems/previewTake', 200, ['includedWith' => S::includedWith('role', 'steward', 'Shop steward')] + S::preview(0));
         $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
-        $this->api->answer('POST', $this->person().'/recurringItems/previewTake', 200, ['includedWith' => S::includedWith('certification', 'laser', 'Laser cutter')] + S::preview(0));
+        $this->api->answer('POST', $this->person().'/recurringItems/previewTake', 200, ['includedWith' => S::includedWith('certification', 'laser', 'Laser engraver')] + S::preview(0));
         $this->api->fallback('GET', $this->person().'/paymentMethods', 200, A::list([]));
 
         $this->get('/portal/store/'.A::id('tote').'/prices/'.A::id('toteM'))->assertSee('data-testid="buyIncluded">Included with your role Shop steward. No charge.<', false);
-        $this->get('/portal/store/'.A::id('tote').'/prices/'.A::id('toteM'))->assertSee('data-testid="buyIncluded">Included with your Laser cutter certification. No charge.<', false);
+        $this->get('/portal/store/'.A::id('tote').'/prices/'.A::id('toteM'))->assertSee('data-testid="buyIncluded">Included with your Laser engraver certification. No charge.<', false);
     }
 
     public function test_the_page_that_buys_without_included_with_shows_the_charge_as_before(): void

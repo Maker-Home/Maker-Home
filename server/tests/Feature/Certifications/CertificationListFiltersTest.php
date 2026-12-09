@@ -8,6 +8,7 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationPermission;
+use Database\Fixtures\Samples\CertificationSamples;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -22,7 +23,7 @@ final class CertificationListFiltersTest extends CertificationsTestCase
     {
         $admin = $this->keeper();
         $word = $this->ids->next()->value;
-        $both = $this->certification($admin['headers'], ['name' => "Table saw {$word}"]);
+        $both = $this->certification($admin['headers'], ['name' => CertificationSamples::CERTIFICATIONS['tableSaw'][0]." {$word}"]);
         $this->certification($admin['headers'], ['name' => "Band saw {$word}", 'description' => 'A table to cut on.']);
         $this->certification($admin['headers'], ['name' => 'Table router '.$this->ids->next()->value]);
 

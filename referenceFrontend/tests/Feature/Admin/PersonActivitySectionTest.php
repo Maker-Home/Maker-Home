@@ -70,11 +70,11 @@ final class PersonActivitySectionTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::activity([
-            self::line('scan', 'allowed', ['credentialType' => 'badge', 'toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser cutter']),
+            self::line('scan', 'allowed', ['credentialType' => 'badge', 'toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser engraver']),
             self::line('scan', 'allowed', ['credentialType' => 'badge', 'areaId' => 'AreaAreaAreaAreaArea01', 'area' => 'Wood shop'], 'Wood shop'),
             self::line('scan', 'refused', ['credentialType' => 'badge', 'reason' => 'membershipLapsed', 'tool' => 'Lathe']),
             self::line('scan', 'refused', ['reason' => 'credentialUnknown']),
-            self::line('scan', 'sessionEnded', ['credentialType' => 'badge', 'toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser cutter', 'seconds' => '4320']),
+            self::line('scan', 'sessionEnded', ['credentialType' => 'badge', 'toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser engraver', 'seconds' => '4320']),
             self::line('message', 'sent', ['notificationKey' => 'events.reminder', 'channel' => 'email', 'status' => 'delivered']),
             self::line('message', 'sent', ['channel' => 'text', 'status' => 'failed', 'test' => 'true']),
             self::line('invoice', 'raised', ['reference' => 'INV-1001', 'invoiceType' => 'membership', 'total' => '5000', 'currency' => 'USD']),
@@ -94,14 +94,14 @@ final class PersonActivitySectionTest extends AdminTestCase
             self::line('change', 'changed', ['fields' => 'displayName,updatedAt'], null, 'KeyKeyKeyKeyKeyKeyKey1'),
             self::line('change', 'changed', ['fields' => 'updatedAt', 'byPersonId' => 'ByByByByByByByByByBy01', 'by' => 'Sample Admin']),
             self::line('change', 'merged', ['fields' => 'mergedIntoPersonId', 'byPersonId' => 'ByByByByByByByByByBy02']),
-            self::line('certification', 'granted', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser cutter', 'method' => 'checkout']),
-            self::line('certification', 'renewed', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser cutter']),
-            self::line('certification', 'revoked', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser cutter']),
+            self::line('certification', 'granted', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser engraver', 'method' => 'checkout']),
+            self::line('certification', 'renewed', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser engraver']),
+            self::line('certification', 'revoked', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser engraver']),
             self::line('registration', 'registered', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
             self::line('registration', 'canceled', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
             self::line('registration', 'attended', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics', 'meetingId' => 'MeetingMeetingMeeting1']),
             self::line('registration', 'completed', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
-            self::line('registration', 'missed', ['eventId' => 'EventEventEventEvent01', 'event' => 'Wood shop safety']),
+            self::line('registration', 'missed', ['eventId' => 'EventEventEventEvent01', 'event' => 'Wood shop basics']),
         ]));
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -109,11 +109,11 @@ final class PersonActivitySectionTest extends AdminTestCase
         $this->assertSame(['limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::ACTIVITY)[0]['query']);
         $page->assertSeeInOrder([
             'data-testid="sectionActivity"', 'data-testid="activity"', '<time',
-            'Let in at Laser cutter with badge.',
+            'Let in at Laser engraver with badge.',
             'Let in at Wood shop with badge.',
             'Turned away at Lathe: Membership lapsed.',
             'Turned away at a reader: Unknown credential.',
-            'Ended a session at Laser cutter (1 h 12 min).',
+            'Ended a session at Laser engraver (1 h 12 min).',
             'Events: reminder, by email: Delivered.',
             'Broadcast, by text message: Failed. Test.',
             'Invoice INV-1001 raised for $50.00.',
@@ -133,14 +133,14 @@ final class PersonActivitySectionTest extends AdminTestCase
             'Record changed by an integration key: display name.',
             'Record changed by Sample Admin.',
             'Another record was merged into this one.',
-            'Certified on Laser cutter.',
-            'Certification renewed: Laser cutter.',
-            'Certification revoked: Laser cutter.',
+            'Certified on Laser engraver.',
+            'Certification renewed: Laser engraver.',
+            'Certification revoked: Laser engraver.',
             'Registered for Welding basics.',
             'Registration canceled: Welding basics.',
             'Checked in at Welding basics.',
             'Completed Welding basics.',
-            'Missed Wood shop safety.',
+            'Missed Wood shop basics.',
             'data-testid="history"',
         ], false);
         $this->assertSame(32, substr_count((string) $page->getContent(), 'data-testid="activityLine"'));
@@ -154,15 +154,15 @@ final class PersonActivitySectionTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView, PermissionKey::AccessToolView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', self::ACTIVITY, 200, self::activity([
-            self::line('toolSession', 'open', ['toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser cutter']),
-            self::line('toolSession', 'ended', ['toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser cutter', 'seconds' => '4320', 'endReason' => 'done']),
+            self::line('toolSession', 'open', ['toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser engraver']),
+            self::line('toolSession', 'ended', ['toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser engraver', 'seconds' => '4320', 'endReason' => 'done']),
             self::line('toolSession', 'ended', ['seconds' => '30', 'endReason' => 'timeUp']),
         ], null, ['scan', 'toolSession']));
 
         $page = $this->get(self::PAGE)->assertOk();
 
         $since = CarbonImmutable::now('UTC')->modify('-1 hour')->setTimezone(new \DateTimeZone(self::ZONE))->format('g:i A');
-        $page->assertSeeInOrder(['>Tool sessions</a>', 'Using Laser cutter since '.$since.'.', 'View tool', 'Used Laser cutter for 1 h 12 min.', 'View tool', 'Used a tool for under 1 min.'], false);
+        $page->assertSeeInOrder(['>Tool sessions</a>', 'Using Laser engraver since '.$since.'.', 'View tool', 'Used Laser engraver for 1 h 12 min.', 'View tool', 'Used a tool for under 1 min.'], false);
         $page->assertSee('href="http://localhost/admin/tools/ToolToolToolToolTool01" data-testid="activityLink">View tool</a>', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="activityLink"'), 'A line naming no tool has no link.');
     }
@@ -419,7 +419,7 @@ final class PersonActivitySectionTest extends AdminTestCase
             self::line('payment', 'received', ['reference' => 'PAY-2001', 'amount' => '2500', 'currency' => 'USD', 'method' => 'cash'], null, null, 'PaymentPaymentPayment1'),
             self::line('payment', 'refunded', ['amount' => '1000', 'currency' => 'USD', 'paymentId' => 'PaymentPaymentPayment1', 'paymentReference' => 'PAY-2001'], null, null, 'RefundRefundRefundRef1'),
             self::line('registration', 'registered', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
-            self::line('certification', 'granted', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser cutter']),
+            self::line('certification', 'granted', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser engraver']),
             self::line('change', 'changed', ['fields' => 'displayName,updatedAt', 'byPersonId' => 'ByByByByByByByByByBy01', 'by' => 'Sample Admin']),
             self::line('change', 'changed', ['fields' => 'displayName,updatedAt', 'byPersonId' => 'ByByByByByByByByByBy02']),
             self::line('message', 'sent', ['notificationKey' => 'events.reminder', 'channel' => 'email', 'status' => 'delivered']),

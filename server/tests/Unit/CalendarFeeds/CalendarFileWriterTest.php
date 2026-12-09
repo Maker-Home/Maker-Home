@@ -6,6 +6,7 @@ namespace Tests\Unit\CalendarFeeds;
 
 use App\Support\CalendarFeeds\CalendarFeedEntry;
 use App\Support\CalendarFeeds\CalendarFileWriter;
+use Database\Fixtures\Samples\CertificationSamples;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -87,7 +88,7 @@ final class CalendarFileWriterTest extends TestCase
     public function test_every_line_of_a_long_title_ends_in_crlf_within_75_octets(): void
     {
         $starts = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
-        $title = str_repeat('Laser cutter, safety; and basics ', 6);
+        $title = str_repeat(CertificationSamples::CERTIFICATIONS['laserCutter'][0].', safety; and basics ', 6);
 
         $file = CalendarFileWriter::write('Sample feed', [new CalendarFeedEntry('sampleEventId-1', $title, $starts, $starts->modify('+1 hour'), false, $starts)]);
 

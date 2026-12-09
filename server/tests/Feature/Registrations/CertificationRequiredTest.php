@@ -28,6 +28,7 @@ use App\Support\Events\EventInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Refusal;
 use Database\Fixtures\EventFixture;
+use Database\Fixtures\Samples\CertificationSamples;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -48,7 +49,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
     {
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
-        $safety = $this->certificationNamed('Laser cutter safety');
+        $safety = $this->certificationNamed(CertificationSamples::CERTIFICATIONS['laserCutter'][0].' safety');
         $event = $this->requiring($this->ground->membersCourse($this->money(2500)), [$safety], members: true);
 
         $refused = $this->register($member, $event, $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
@@ -81,7 +82,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
     {
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
         [, $as] = $this->signedIn(person: $guardian);
-        $safety = $this->certificationNamed('Wood shop safety');
+        $safety = $this->certificationNamed(CertificationSamples::CERTIFICATIONS['woodSafety'][0]);
         $event = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$safety]);
         $this->hold($guardian, $safety);
 
@@ -95,7 +96,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
     public function test_a_nonmembers_purchase_is_refused_at_a_class_that_requires_a_certification(): void
     {
-        $safety = $this->certificationNamed('Laser cutter safety');
+        $safety = $this->certificationNamed(CertificationSamples::CERTIFICATIONS['laserCutter'][0].' safety');
         $required = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$safety]);
         $free = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), []);
 
@@ -108,7 +109,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
     {
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
-        $safety = $this->certificationNamed('Wood shop safety');
+        $safety = $this->certificationNamed(CertificationSamples::CERTIFICATIONS['woodSafety'][0]);
         $event = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$safety]);
         $holding = $this->hold($member, $safety);
         $started = $this->buy($event, [], $as)->assertStatus(201);
@@ -121,7 +122,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
     public function test_a_waitlist_offer_is_taken_only_by_a_person_who_holds_the_certification(): void
     {
-        $safety = $this->certificationNamed('Laser cutter safety');
+        $safety = $this->certificationNamed(CertificationSamples::CERTIFICATIONS['laserCutter'][0].' safety');
         $event = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [], seats: 1);
         $first = $this->member();
         $this->register($first, $event, $this->signedIn(person: $first)[1])->assertStatus(201);
@@ -145,7 +146,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
     {
         [, $asAdmin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
         $member = $this->member();
-        $event = $this->requiring($this->ground->membersCourse($this->money(2500)), [$this->certificationNamed('Laser cutter safety')], members: true);
+        $event = $this->requiring($this->ground->membersCourse($this->money(2500)), [$this->certificationNamed(CertificationSamples::CERTIFICATIONS['laserCutter'][0].' safety')], members: true);
 
         $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'Signed off at the machine already.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
             ->assertStatus(201);
@@ -153,7 +154,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
     public function test_the_calendar_names_what_a_class_requires(): void
     {
-        $safety = $this->certificationNamed('Wood shop safety');
+        $safety = $this->certificationNamed(CertificationSamples::CERTIFICATIONS['woodSafety'][0]);
         $dust = $this->certificationNamed('Dust collection');
         $event = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$safety, $dust]);
 
@@ -163,7 +164,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
     public function test_a_class_whose_course_requires_a_certification_takes_no_guests(): void
     {
-        $safety = $this->certificationNamed('Laser cutter safety');
+        $safety = $this->certificationNamed(CertificationSamples::CERTIFICATIONS['laserCutter'][0].' safety');
         $course = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 10, [], EventAudience::Everyone, false, [$this->category->id]));
         $this->assertInstanceOf(Course::class, $course);
         $class = $this->guestClass($course, 2);
@@ -189,7 +190,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
     public function test_a_purchase_with_guests_opened_before_the_course_required_a_certification_seats_no_guests(): void
     {
-        $safety = $this->certificationNamed('Laser cutter safety');
+        $safety = $this->certificationNamed(CertificationSamples::CERTIFICATIONS['laserCutter'][0].' safety');
         $course = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 10, [], EventAudience::Everyone, false, [$this->category->id]));
         $this->assertInstanceOf(Course::class, $course);
         $class = $this->guestClass($course, 2);
@@ -211,7 +212,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
     {
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
         [, $as] = $this->signedIn(person: $guardian);
-        $safety = $this->certificationNamed('Wood shop safety');
+        $safety = $this->certificationNamed(CertificationSamples::CERTIFICATIONS['woodSafety'][0]);
         $event = $this->requiring($this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0)), [$safety]);
         $this->hold($guardian, $safety);
 
@@ -226,7 +227,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
     public function test_a_person_on_record_takes_an_offer_only_while_holding_the_certification_both_ways(): void
     {
-        $safety = $this->certificationNamed('Laser cutter safety');
+        $safety = $this->certificationNamed(CertificationSamples::CERTIFICATIONS['laserCutter'][0].' safety');
         $event = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [], seats: 2);
         $seated = [$this->registrations->registered($event, $this->member())->registrations[0], $this->registrations->registered($event, $this->member())->registrations[0]];
         $this->work();
@@ -253,7 +254,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
     public function test_joining_the_waitlist_of_a_class_asks_what_its_course_requires(): void
     {
-        $safety = $this->certificationNamed('Laser cutter safety');
+        $safety = $this->certificationNamed(CertificationSamples::CERTIFICATIONS['laserCutter'][0].' safety');
         $event = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$safety], seats: 1);
         $first = $this->member();
         $this->hold($first, $safety);
@@ -274,7 +275,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
     {
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
-        $safety = $this->certificationNamed('Wood shop safety');
+        $safety = $this->certificationNamed(CertificationSamples::CERTIFICATIONS['woodSafety'][0]);
         $priced = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$safety]);
         $free = $this->requiring($this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0)), [$safety]);
         $holding = $this->hold($member, $safety);
@@ -294,7 +295,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
     {
         $event = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), []);
         $started = $this->buy($event, $this->nonmember())->assertStatus(201);
-        $this->requireNow($event, [$this->certificationNamed('Laser cutter safety')]);
+        $this->requireNow($event, [$this->certificationNamed(CertificationSamples::CERTIFICATIONS['laserCutter'][0].' safety')]);
 
         $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');

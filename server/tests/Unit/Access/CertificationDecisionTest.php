@@ -27,6 +27,7 @@ use App\Support\Access\RegistrationAccess;
 use App\Support\Areas\AreaChain;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\MeetingSpan;
+use Database\Fixtures\Samples\CertificationSamples;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Access\ScriptedAccessCertifications;
 use Tests\Support\Access\ScriptedAccessDoors;
@@ -81,8 +82,8 @@ final class CertificationDecisionTest extends TestCase
         $this->saw = new Tool;
         $this->saw->id = 11;
         $this->orientation = $this->certification(1, 'Orientation', 'New member orientation', null);
-        $this->sawCertification = $this->certification(2, 'Table saw', 'Saw 101', 'Saw again');
-        $this->shopSafety = $this->certification(3, 'Wood shop safety', null, null);
+        $this->sawCertification = $this->certification(2, CertificationSamples::CERTIFICATIONS['tableSaw'][0], 'Saw 101', 'Saw again');
+        $this->shopSafety = $this->certification(3, CertificationSamples::CERTIFICATIONS['woodSafety'][0], null, null);
     }
 
     public function test_a_tool_asks_for_what_it_lists_and_each_state_counts_as_the_table_says(): void
@@ -114,12 +115,12 @@ final class CertificationDecisionTest extends TestCase
         $this->certifications->asked = new PlaceCertifications([], [$this->level($this->building, [$this->sawCertification], [2])]);
         // The same people are let in and refused, for the same reasons, as before the required one was named.
         $expected = [
-            [null, false, [AccessReason::CertificationMissing], ['Table saw needed', 'Take Saw 101']],
+            [null, false, [AccessReason::CertificationMissing], [CertificationSamples::CERTIFICATIONS['tableSaw'][0].' needed', 'Take Saw 101']],
             [CertificationState::Current, true, [], ['Sam Rivera', 'Go ahead']],
             [CertificationState::DueForRenewal, true, [], ['Sam Rivera', 'Cert expires soon']],
             [CertificationState::Expired, false, [AccessReason::CertificationExpired], ['Cert expired', 'Take Saw again']],
-            [CertificationState::Lapsed, false, [AccessReason::CertificationMissing], ['Table saw needed', 'Take Saw 101']],
-            [CertificationState::Revoked, false, [AccessReason::CertificationMissing], ['Table saw needed', 'Take Saw 101']],
+            [CertificationState::Lapsed, false, [AccessReason::CertificationMissing], [CertificationSamples::CERTIFICATIONS['tableSaw'][0].' needed', 'Take Saw 101']],
+            [CertificationState::Revoked, false, [AccessReason::CertificationMissing], [CertificationSamples::CERTIFICATIONS['tableSaw'][0].' needed', 'Take Saw 101']],
         ];
 
         foreach ($expected as [$state, $allowed, $reasons, $lines]) {

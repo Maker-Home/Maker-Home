@@ -22,6 +22,7 @@ use App\Support\Api\MergedBound;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
+use Database\Fixtures\Samples\CertificationSamples;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
@@ -163,7 +164,7 @@ final class CertificationRecordsTest extends CertificationsTestCase
     {
         $admin = $this->keeper();
         $person = $this->people->person();
-        $name = 'Laser cutter '.$this->ids->next()->value;
+        $name = CertificationSamples::CERTIFICATIONS['laserCutter'][0].' '.$this->ids->next()->value;
         $id = $this->certification($admin['headers'], ['name' => $name, 'validityDays' => 180]);
         $holding = $this->grant($admin['headers'], $person, $id)->assertStatus(200);
         $forever = $this->grant($admin['headers'], $person, $this->certification($admin['headers']))->assertStatus(200);

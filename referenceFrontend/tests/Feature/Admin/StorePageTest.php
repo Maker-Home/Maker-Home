@@ -58,7 +58,7 @@ final class StorePageTest extends AdminScreenTestCase
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('steward', 'Shop steward')]));
-        $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([S::certification('laser', 'Laser cutter')]));
+        $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([S::certification('laser', 'Laser engraver')]));
         $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'lineTypes' => []]);
         $this->api->fallback('GET', '/api/v1/items/'.A::id('tote').'/units', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/items/'.A::id('tote').'/waitlistEntries', 200, A::list([]));

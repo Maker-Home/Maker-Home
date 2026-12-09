@@ -202,8 +202,8 @@ final readonly class ActivityWords
     }
 
     /**
-     * A tool session's sentence: "Used Laser cutter for 1 h 12 min" (or "for under 1 min") for one that
-     * ended, or "Using Laser cutter since 2:04 PM" for one open, from the line's moment in the organization's time zone; "a
+     * A tool session's sentence: "Used Laser engraver for 1 h 12 min" (or "for under 1 min") for one that
+     * ended, or "Using Laser engraver since 2:04 PM" for one open, from the line's moment in the organization's time zone; "a
      * tool" where the line names none, and no length where it gives none.
      *
      * @param  PersonActivityLine  $line  The line.

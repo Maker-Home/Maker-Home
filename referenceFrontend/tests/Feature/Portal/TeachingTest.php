@@ -601,7 +601,7 @@ final class TeachingTest extends PortalTestCase
     {
         $this->signInTeaching();
         $meeting = A::id(self::CLASS_WORD.'m0');
-        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Router table']];
+        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'CNC router']];
         $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['grantedCertifications' => $granted]);
         $people = [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']), self::registrant('cat', 'Cat Completed', ['etag' => '"r5d395e3d6f537c018c803c83bf3b98e7"', 'attendance' => 'attended', 'completedAt' => A::MOMENT, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => $granted]), self::registrant('dan', 'Dan Coming')];
         $checkIns = [self::checkIn('amy', 'Amy Arrived', $meeting), self::checkIn('cat', 'Cat Completed', $meeting)];
@@ -626,7 +626,7 @@ final class TeachingTest extends PortalTestCase
         $this->travelTo($this->now->setTime(18, 30));
         $this->signInTeaching();
         $meeting = A::id(self::CLASS_WORD.'m0');
-        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Router table'], ['id' => A::id('saw'), 'etag' => '"r98f1733a8e92ec0ace5edbf87a755df0"', 'name' => 'Table saw']];
+        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'CNC router'], ['id' => A::id('saw'), 'etag' => '"r98f1733a8e92ec0ace5edbf87a755df0"', 'name' => 'Track saw']];
         $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['grantedCertifications' => $granted]);
         $amy = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']);
         $cat = self::registrant('cat', 'Cat Completed', ['attendance' => 'attended', 'completedAt' => A::MOMENT, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [$granted[1]]]);
@@ -636,13 +636,13 @@ final class TeachingTest extends PortalTestCase
 
         $roster->assertSee('<a class="btn btn-outline-primary" href="'.self::person('amy').'/completion" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'">Mark completed', false);
         $roster->assertDontSee('<form method="post" action="'.self::person('amy').'/completion"', false);
-        $roster->assertSeeTextInOrder(['Cat Completed', 'Table saw', 'Completed']);
+        $roster->assertSeeTextInOrder(['Cat Completed', 'Track saw', 'Completed']);
 
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $event);
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/registrations', 200, A::list([$amy, $cat]));
         $form = $this->get(self::person('amy').'/completion')->assertOk();
 
-        $form->assertSee('data-mh-modal-body', false)->assertSeeTextInOrder(['Mark completed', 'Amy Arrived', 'Router table', 'Table saw', 'Cancel', 'Mark completed']);
+        $form->assertSee('data-mh-modal-body', false)->assertSeeTextInOrder(['Mark completed', 'Amy Arrived', 'CNC router', 'Track saw', 'Cancel', 'Mark completed']);
         $this->assertSame(2, substr_count((string) $form->getContent(), ' checked>'));
 
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $amy);
@@ -778,7 +778,7 @@ final class TeachingTest extends PortalTestCase
         $this->signInTeaching();
         $meeting = A::id(self::CLASS_WORD.'m0');
         $script = function (bool $mayTake) use ($meeting): void {
-            $event = $this->tonightWithGuests(['grantedCertifications' => [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Router table']]]);
+            $event = $this->tonightWithGuests(['grantedCertifications' => [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'CNC router']]]);
             $event['yours']['mayTakeAttendance'] = $mayTake;
             $event['yours']['maySubmitAttendance'] = $mayTake;
             $this->scriptRoster($event, [
@@ -924,7 +924,7 @@ final class TeachingTest extends PortalTestCase
         $this->travelTo($this->now->setTime(18, 30));
         $this->signInTeaching();
         $meeting = A::id(self::CLASS_WORD.'m0');
-        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Router table']];
+        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'CNC router']];
         $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['grantedCertifications' => $granted]);
         $done = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'completedAt' => A::MOMENT, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => $granted]);
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $done);
@@ -988,7 +988,7 @@ final class TeachingTest extends PortalTestCase
         $this->travelTo($this->now->setTime(18, 30));
         $this->signInTeaching();
         $meeting = A::id(self::CLASS_WORD.'m0');
-        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Router table']];
+        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'CNC router']];
         $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['grantedCertifications' => $granted]);
         $amy = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']);
         $this->scriptRoster($event, [$amy], [self::checkIn('amy', 'Amy Arrived', $meeting)]);
@@ -1010,7 +1010,7 @@ final class TeachingTest extends PortalTestCase
         $this->travelTo($this->now->setTime(18, 30));
         $this->signInTeaching();
         $meeting = A::id(self::CLASS_WORD.'m0');
-        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Router table']];
+        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'CNC router']];
         $event = self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), 1, true, ['grantedCertifications' => $granted]);
         $earlier = ['event' => ['id' => A::id('earlierClass'), 'etag' => '"r2ae9fdeec76eaae25a88f428cc7e582b"', 'name' => 'Woodshop basics'], 'endsAt' => $this->now->subDays(14)->setTime(21, 0)->format(C::MOMENT), 'note' => 'Left before the router practice.'];
         $people = [

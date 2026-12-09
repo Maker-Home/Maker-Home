@@ -28,6 +28,7 @@ use App\Support\Events\MeetingSpan;
 use App\Support\Hours\WeeklyHours;
 use App\Support\Hours\WeeklyPeriod;
 use App\Support\People\AgeBand;
+use Database\Fixtures\Samples\CertificationSamples;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Access\ScriptedAccessCertifications;
 use Tests\Support\Access\ScriptedAccessDoors;
@@ -427,7 +428,7 @@ final class PlanAndHoursDecisionTest extends TestCase
     {
         $certification = new Certification;
         $certification->id = $key;
-        $certification->name = 'Table saw';
+        $certification->name = CertificationSamples::CERTIFICATIONS['tableSaw'][0];
         $certification->setRelation('course', null);
         $certification->setRelation('refresherCourse', null);
 

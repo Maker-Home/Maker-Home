@@ -24,7 +24,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The area it now belongs to, by its id, which the caller must reach too; null for none, which makes it a system admin\'s alone.', field: 'areaId')]
 #[Describes('How its sessions now run: `onOnly`, on only for a set time, which the holder\'s scan again extends, or `onAndOff`, which the holder\'s scan again ends. A session open now keeps how it runs.', field: 'sessionMode')]
 #[Describes('How long a session now runs, in seconds, from 60 to 86400. A session open now keeps its limit, and an extension of one that runs on only takes the new time.', field: 'sessionSeconds')]
-#[Example(['name' => 'Laser cutter 2', 'areaId' => null, 'sessionMode' => 'onOnly', 'sessionSeconds' => 1800])]
+#[Example(['name' => 'Laser engraver 2', 'areaId' => null, 'sessionMode' => 'onOnly', 'sessionSeconds' => 1800])]
 final class ChangeToolRequest extends ApiRequest
 {
     /**

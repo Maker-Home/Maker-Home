@@ -154,7 +154,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<form id="mailingListNewForm"[^>]*action="http://localhost/admin/mailingLists"[^>]*data-mh-page#', $html);
         $form->assertSeeInOrder(['New mailing list', 'Name', 'Description', 'Type', 'Computed', 'Subscribed', 'People', 'Members in good standing', 'The holders of one certification', 'Instructors']);
         $form->assertSee('name="type" value="computed" required checked', false);
-        $form->assertSeeInOrder(['Plan', 'Monthly plan', 'Role', 'Front desk', 'Certification', 'Laser cutter', 'Event', 'Intro to welding, 20 Jan 2030', 'Course', 'Lathe basics', 'Open to the public']);
+        $form->assertSeeInOrder(['Plan', 'Monthly plan', 'Role', 'Front desk', 'Certification', 'Laser engraver', 'Event', 'Intro to welding, 20 Jan 2030', 'Course', 'Lathe basics', 'Open to the public']);
         $form->assertDontSee('Old saw')->assertDontSee('Old forge');
         $form->assertSee('The people who completed one course')->assertSee('data-mh-shown-when="set:completedCourse"', false);
         $form->assertSee('data-mh-shown-when="set:certificationHolders"', false)->assertSee('data-mh-shown-when="type:subscribed"', false);
@@ -234,7 +234,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([...self::ALL, 'members.person.view']);
         $id = A::id('laser');
-        $this->api->answer('GET', self::LISTS.'/'.$id, 200, self::list('laser', 'Laser people', 'computed', ['set' => 'certificationHolders', 'record' => ['id' => A::id('cert'), 'etag' => '"rf6572dd0ba4f5d5ce8a9256f2c6cb8d2"', 'name' => 'Laser cutter']], size: 2, description: 'Who may use the laser.'));
+        $this->api->answer('GET', self::LISTS.'/'.$id, 200, self::list('laser', 'Laser people', 'computed', ['set' => 'certificationHolders', 'record' => ['id' => A::id('cert'), 'etag' => '"rf6572dd0ba4f5d5ce8a9256f2c6cb8d2"', 'name' => 'Laser engraver']], size: 2, description: 'Who may use the laser.'));
         $this->api->answer('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->answer('GET', self::LISTS.'/'.$id.'/members', 200, A::list([
             ['etag' => '"r44a22a7b84c472ab6783e988601a0bcd"', 'address' => 'alex@example.org', 'person' => A::personSummary('alex', 'Alex Sample')],
@@ -264,7 +264,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#name="description"[^>]*>Who may use the laser\.</textarea>#', $form);
         $this->assertStringNotContainsString('name="openToPublic"', $form, 'A computed list asks nobody to join.');
         $this->assertStringNotContainsString('name="type"', $form, 'The type is fixed once the list is made.');
-        $this->assertMatchesRegularExpression('#Type</dt>\s*<dd[^>]*>Computed</dd>\s*<dt class="col-5">People</dt>\s*<dd[^>]*>The holders of one certification: Laser cutter</dd>#', $form);
+        $this->assertMatchesRegularExpression('#Type</dt>\s*<dd[^>]*>Computed</dd>\s*<dt class="col-5">People</dt>\s*<dd[^>]*>The holders of one certification: Laser engraver</dd>#', $form);
         $this->assertStringContainsString('The type and the people are fixed once the list is made.', $form);
         $this->assertSame(1, substr_count($html, 'In use'), 'Its status is drawn once, in the head.');
         $page->assertSeeInOrder(['Recipients', 'Everyone on the list now', '2 recipients', 'Email address', 'Person', 'alex@example.org', 'Alex Sample', 'sub@example.org', '—']);
@@ -500,7 +500,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         } else {
             $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('role', 'Front desk')]));
         }
-        $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter'), self::certification('saw', 'Old saw', A::MOMENT)]));
+        $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser engraver'), self::certification('saw', 'Old saw', A::MOMENT)]));
         $this->api->fallback('GET', '/api/v1/events', 200, A::list([CalendarAnswers::event('weld', 'Intro to welding', new \DateTimeImmutable('2030-01-20T18:00:00Z'))]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course('lathe', 'Lathe basics'), self::course('forge', 'Old forge', A::MOMENT)]));
     }

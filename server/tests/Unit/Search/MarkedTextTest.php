@@ -6,6 +6,7 @@ namespace Tests\Unit\Search;
 
 use App\Support\Search\MarkedText;
 use App\Support\Search\SearchMark;
+use Database\Fixtures\Samples\CertificationSamples;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -40,6 +41,6 @@ final class MarkedTextTest extends TestCase
     public function test_marks_that_overlap_are_refused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new MarkedText('Laser cutter', [new SearchMark(0, 5), new SearchMark(3, 2)]);
+        new MarkedText(CertificationSamples::CERTIFICATIONS['laserCutter'][0], [new SearchMark(0, 5), new SearchMark(3, 2)]);
     }
 }

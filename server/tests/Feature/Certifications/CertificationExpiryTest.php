@@ -25,6 +25,7 @@ use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventCategoryFixture;
 use Database\Fixtures\EventFixture;
+use Database\Fixtures\Samples\CertificationSamples;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\StaticSettings;
 
@@ -172,7 +173,7 @@ final class CertificationExpiryTest extends CertificationsTestCase
         $withClass = $this->course();
         $withoutClass = $this->course();
         $class = $this->app->make(EventFixture::class)->event('Class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Online, onlineLink: 'https://meet.example.org/refresher'), $start->addDays(40)->setTime(14, 0)->toDateTimeImmutable(), ['courseId' => $withClass]);
-        $name = 'Laser cutter '.$this->ids->next()->value;
+        $name = CertificationSamples::CERTIFICATIONS['laserCutter'][0].' '.$this->ids->next()->value;
         $holding = $this->grant($admin['headers'], $person, $this->certification($admin['headers'], [...self::FIGURES, 'name' => $name, 'refresherCourseId' => $withClass]))->assertStatus(200);
         $noClass = $this->grant($admin['headers'], $person, $this->certification($admin['headers'], [...self::FIGURES, 'refresherCourseId' => $withoutClass]))->assertStatus(200);
         $noCourse = $this->grant($admin['headers'], $person, $this->certification($admin['headers'], self::FIGURES))->assertStatus(200);

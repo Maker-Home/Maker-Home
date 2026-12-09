@@ -61,7 +61,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
 
         $this->assertStringContainsString('data-testid="eventEditAccess"', $section);
         $this->assertStringContainsString('Main building', $section);
-        $this->assertStringContainsString('Laser cutter', $section);
+        $this->assertStringContainsString('Laser engraver', $section);
         $this->assertStringContainsString('<legend class="form-label">'.EventAccessWords::LINE.'</legend>', $section);
         $this->assertStringContainsString('src="/assets/pillsField.js?v=', $html);
         $this->assertStringContainsString('data-mh-shown-when="registration:here"', $section, 'Its fields stand while people register here.');
@@ -113,7 +113,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $this->assertStringContainsString('<fieldset disabled data-testid="eventAccessGroup">', $html, 'Its group is closed with every other of a canceled event.');
-        $this->assertStringContainsString('Laser cutter', $html);
+        $this->assertStringContainsString('Laser engraver', $html);
         $this->assertStringNotContainsString('data-testid="eventAccessNoPermission"', $html, 'It is closed for its state, not for want of a permission.');
         $this->get(self::PAGE.'/access')->assertNotFound();
         $this->put(self::PAGE.'/access', ['etag' => self::EVENT_TAG, 'access' => ['sent' => '1', 'startsBeforeMinutes' => '15', 'endsAfterMinutes' => '15']]);
@@ -514,16 +514,16 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->scriptPage();
         $this->api->answer('GET', self::LOG, 200, A::list([
             self::record('first', '-5 minutes', true, null, ['id' => A::id('greta'), 'etag' => '"r199b86691db50e10851561f709a9770c"', 'name' => 'Greta Sample'], null, ['id' => A::id('building'), 'etag' => '"ra0fdaa3b74b0d6aada41b344625edaf1"', 'name' => 'Main building']),
-            self::record('second', '-10 minutes', false, 'passNotValidHere', null, ['id' => A::id('laser'), 'etag' => '"rb0eb5993a9fd0881456b65814f43e95e"', 'name' => 'Laser cutter'], null),
+            self::record('second', '-10 minutes', false, 'passNotValidHere', null, ['id' => A::id('laser'), 'etag' => '"rb0eb5993a9fd0881456b65814f43e95e"', 'name' => 'Laser engraver'], null),
         ]));
 
         $log = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventAccessLog');
 
         $this->assertSame(['limit' => '25', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LOG)[0]['query']);
         $this->assertSame(2, substr_count($log, 'data-testid="accessLogRow"'));
-        $this->assertLessThan(strpos($log, 'Laser cutter'), strpos($log, 'Greta Sample'), 'Newest first, as the server answers.');
+        $this->assertLessThan(strpos($log, 'Laser engraver'), strpos($log, 'Greta Sample'), 'Newest first, as the server answers.');
         $this->assertMatchesRegularExpression('#data-testid="accessLogWhere"[^>]*>Main building</td>#', $log);
-        $this->assertMatchesRegularExpression('#data-testid="accessLogWhere"[^>]*>Laser cutter</td>#', $log, 'A tool is named before an area.');
+        $this->assertMatchesRegularExpression('#data-testid="accessLogWhere"[^>]*>Laser engraver</td>#', $log, 'A tool is named before an area.');
         $this->assertMatchesRegularExpression('#data-testid="accessLogCredential"[^>]*>Class pass</td>#', $log);
         $this->assertStringContainsString('>Allowed</span>', $log);
         $this->assertStringContainsString('>Pass not valid here</span>', $log);
@@ -725,8 +725,8 @@ final class EventAccessScreensTest extends EventsScreenTestCase
             $retired,
         ]));
         $this->api->fallback('GET', '/api/v1/tools', 200, A::list([
-            PlaceScreensTest::tool('saw', 'Table saw'),
-            PlaceScreensTest::tool('laser', 'Laser cutter'),
+            PlaceScreensTest::tool('saw', 'Track saw'),
+            PlaceScreensTest::tool('laser', 'Laser engraver'),
             PlaceScreensTest::tool('drill', 'Drill'),
         ]));
     }
@@ -741,7 +741,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     {
         return [
             'areas' => [['id' => A::id('building'), 'etag' => '"ra0fdaa3b74b0d6aada41b344625edaf1"', 'name' => 'Main building'], ['id' => A::id('shop'), 'etag' => '"r2ab19db152729b0e520bd381759974c8"', 'name' => 'Wood shop']],
-            'tools' => [['tool' => ['id' => A::id('laser'), 'etag' => '"rb0eb5993a9fd0881456b65814f43e95e"', 'name' => 'Laser cutter'], 'instructorFirst' => true, 'unlockSeconds' => null], ['tool' => ['id' => A::id('saw'), 'etag' => '"rdb2b50b9c4fde98d087b000a9b0fb151"', 'name' => 'Table saw'], 'instructorFirst' => false, 'unlockSeconds' => null]],
+            'tools' => [['tool' => ['id' => A::id('laser'), 'etag' => '"rb0eb5993a9fd0881456b65814f43e95e"', 'name' => 'Laser engraver'], 'instructorFirst' => true, 'unlockSeconds' => null], ['tool' => ['id' => A::id('saw'), 'etag' => '"rdb2b50b9c4fde98d087b000a9b0fb151"', 'name' => 'Track saw'], 'instructorFirst' => false, 'unlockSeconds' => null]],
             'startsBeforeSeconds' => 1800,
             'endsAfterSeconds' => 60,
             'instructorFirstAtOutsideDoors' => false,

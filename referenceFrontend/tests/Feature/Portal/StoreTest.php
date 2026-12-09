@@ -259,11 +259,11 @@ final class StoreTest extends CheckoutTestCase
         $this->signInAsMember();
         $this->scriptStore([], [
             self::unnumbered('monthly', 'Monthly shelf', false, [self::price('monthlyM', 'monthly', 500)]),
-            self::unnumbered('snacks', 'Snacks for the space', true, [self::price('snackB', 'once', 150), self::price('snackA', 'once', 100), self::price('snackAny', 'once', null)]),
+            self::unnumbered('snacks', 'Snacks for the shelf', true, [self::price('snackB', 'once', 150), self::price('snackA', 'once', 100), self::price('snackAny', 'once', null)]),
             self::unnumbered('jar', 'Tip jar', true, [self::price('jarOnce', 'once', null), self::price('jarMonthly', 'monthly', null)]),
         ]);
 
-        $this->get('/portal/store')->assertSeeInOrder(['Monthly shelf', 'data-testid="tilePrice">$5.00 a month<', 'Snacks for the space', 'data-testid="tilePrice">From $1.00<',
+        $this->get('/portal/store')->assertSeeInOrder(['Monthly shelf', 'data-testid="tilePrice">$5.00 a month<', 'Snacks for the shelf', 'data-testid="tilePrice">From $1.00<',
             'Tip jar', 'data-testid="tilePrice">Any amount<'], false);
     }
 
@@ -323,12 +323,12 @@ final class StoreTest extends CheckoutTestCase
     public function test_a_donation_with_several_amounts_on_one_term_draws_a_button_for_each_in_the_order_answered(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/items/'.A::id('snacks'), 200, self::unnumbered('snacks', 'Snacks for the space', true, [self::price('snackA', 'once', 100),
+        $this->api->answer('GET', '/api/v1/items/'.A::id('snacks'), 200, self::unnumbered('snacks', 'Snacks for the shelf', true, [self::price('snackA', 'once', 100),
             self::price('snackB', 'once', 150), self::price('snackC', 'once', 200), self::price('snackD', 'once', 500)]));
 
         $page = $this->get(self::itemPage('snacks'));
 
-        $page->assertSeeInOrder(['Snacks for the space', 'Give $1.00', 'Give $1.50', 'Give $2.00', 'Give $5.00']);
+        $page->assertSeeInOrder(['Snacks for the shelf', 'Give $1.00', 'Give $1.50', 'Give $2.00', 'Give $5.00']);
         $this->assertSame(4, substr_count((string) $page->getContent(), 'data-testid="storeBuy"'));
         foreach (['snackA', 'snackB', 'snackC', 'snackD'] as $word) {
             $page->assertSee('/prices/'.A::id($word), false);

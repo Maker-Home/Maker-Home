@@ -156,7 +156,7 @@ final class IncludedWords
 
     /**
      * The admin's line of a holding: `Included with Supporting`, `Included with the role Shop steward` or
-     * `Included with the certification Laser cutter` while it is included; `No longer included.
+     * `Included with the certification Laser engraver` while it is included; `No longer included.
      * Kept until …` while it is in grace, and `No longer included. Expired after …` once it expired, its last day
      * before it expired being past; null where it was never included.
      *
@@ -195,7 +195,7 @@ final class IncludedWords
     /**
      * What the page that buys says in place of the charge lines, where the take would be included:
      * `Included with your Supporting membership. No charge.`, `Included with your role Shop steward. No
-     * charge.` or `Included with your Laser cutter certification. No charge.`; null where the record is not
+     * charge.` or `Included with your Laser engraver certification. No charge.`; null where the record is not
      * given or the type is one this client does not know.
      *
      * @param  IncludedWith  $included  What the preview says it would be included with.
