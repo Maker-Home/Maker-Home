@@ -2,14 +2,16 @@
 // menu opens as a sheet by its button and holds the bar's entries, the account menu under the person's
 // name holds their profile, their sign-in and security and signing out, and a member with no role sees no
 // switch to the admin pages; the manifest and the worker are valid and the portal installs; with the
-// network cut the shell opens with the stored name and standing and a banner; the worker's store holds no
-// answer to a signed-in request; signing out clears the stored name and keeps the mark of the offer to
-// install (POR-23); and each shell page passes the checks every page owes at 360 pixels.
+// network cut the portal opens as the badge, with the line that says the phone is offline; the worker's
+// store holds the badge page and its files and no answer to a signed-in request; signing out keeps the
+// mark of the offer to install (POR-23); and the page for an old browser passes the checks every page
+// owes at 360 pixels.
 
 import { openPage } from '../../helpers/pages.js';
 import { stage } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
-import { KEPT, openAccountMenu, openPortalMenu, openPortalPage, signInAsPortalMember, waitForTheWorker } from './portalPages.js';
+import { keptBadge, PHONE } from '../badge/badgePages.js';
+import { openAccountMenu, openPortalMenu, openPortalPage, signInAsPortalMember, waitForTheWorker } from './portalPages.js';
 
 test('the menu opens as a sheet on a phone, and the account menu holds the person\'s own pages and signing out', async ({ page, request }) => {
     await signInAsPortalMember(page, request);
@@ -51,27 +53,26 @@ test('the portal installs: its manifest names it and its icons, and its worker g
     expect(scope).toBe(`${stage.frontendUrl}/portal`);
 });
 
-test('with the network cut the portal opens with the stored name and standing and a banner', async ({ page, context, request }) => {
-    await signInAsPortalMember(page, request);
-    await openPortalPage(page, '/portal');
-    await waitForTheWorker(page);
-    const name = await page.getByTestId('standing').getAttribute('data-name');
-    expect(name).not.toBe('');
-    await expect(page.getByTestId('standingWords')).toHaveText('Your membership is in good standing.');
+test.describe('at a phone\'s width', () => {
+    test.use({ viewport: PHONE });
 
-    await context.setOffline(true);
-    await page.goto('/portal');
+    test('with the network cut the portal opens as the badge, with the line that says the phone is offline', async ({ page, context, request }) => {
+        await signInAsPortalMember(page, request);
+        await openPortalPage(page, '/portal');
+        await waitForTheWorker(page);
+        await expect.poll(() => keptBadge(page).then((kept) => kept?.enrollmentId ?? null)).not.toBeNull();
 
-    await expect(page.getByTestId('offlineBanner')).toBeVisible();
-    const shell = page.getByTestId('offlineShell');
-    await expect(shell.locator('[data-field="name"]')).toHaveText(name);
-    await expect(shell.locator('[data-field="standing"]')).toHaveText('Your membership is in good standing.');
-    await expect(shell.locator('[data-field="checked"]')).toHaveText(/just now|minute/);
-    await expect(page.getByRole('link', { name: 'Profile' })).toHaveCount(0);
-    await context.setOffline(false);
+        await context.setOffline(true);
+        await page.goto('/portal/profile');
+
+        await expect(page.locator('.mh-badge__drawing svg')).toHaveAttribute('data-modules', '49');
+        await expect(page.locator('[data-mh-badge-network]')).toHaveText('You are offline. Your badge still works.');
+        await expect(page.locator('[data-mh-badge-network]')).toBeVisible();
+        await context.setOffline(false);
+    });
 });
 
-test('the worker keeps the two generic pages and their files and no answer to a signed-in request', async ({ page, request }) => {
+test('the worker keeps the badge page and its files and no answer to a signed-in request', async ({ page, request }) => {
     await signInAsPortalMember(page, request);
     await openPortalPage(page, '/portal');
     await waitForTheWorker(page);
@@ -92,32 +93,27 @@ test('the worker keeps the two generic pages and their files and no answer to a 
 
     expect(kept.length).toBeGreaterThan(1);
     for (const entry of kept) {
-        expect(['/portal/offline', '/portal/badge'].includes(entry.path) || entry.path.startsWith('/assets/'), `${entry.path} is a generic page or a static file`).toBe(true);
+        expect(entry.path === '/portal/badge' || entry.path.startsWith('/assets/'), `${entry.path} is the badge page or a static file`).toBe(true);
     }
-    expect(kept.map((entry) => entry.path)).toContain('/portal/offline');
+    expect(kept.map((entry) => entry.path)).toContain('/portal/badge');
     for (const generic of kept.filter((entry) => !entry.path.startsWith('/assets/'))) {
         expect(generic.body).not.toContain('name="_token"');
         expect(generic.body).not.toContain(email);
     }
 });
 
-test('signing out clears the name and standing kept on the phone, and keeps the mark of the offer to install', async ({ page, request }) => {
+test('signing out keeps the mark of the offer to install', async ({ page, request }) => {
     await signInAsPortalMember(page, request);
     await openPortalPage(page, '/portal');
-    await expect.poll(() => page.evaluate((key) => window.localStorage.getItem(key), KEPT)).not.toBeNull();
     await page.evaluate(() => window.localStorage.setItem('mhPortalInstallOffered', '1'));
 
     await (await openAccountMenu(page)).getByRole('button', { name: 'Sign out' }).click();
 
     await expect(page.getByTestId('signInLink')).toBeVisible();
-    expect(await page.evaluate((key) => window.localStorage.getItem(key), KEPT)).toBeNull();
     expect(await page.evaluate(() => window.localStorage.getItem('mhPortalInstallOffered'))).toBe('1');
 });
 
-test('the offline page and the page for an old browser pass the checks every page owes', async ({ page }) => {
-    await openPortalPage(page, '/portal/offline');
-    await expect(page.getByTestId('offlineShell')).toContainText('Nothing about you is kept on this phone.');
-
+test('the page for an old browser passes the checks every page owes', async ({ page }) => {
     await openPage(page, '/portal/updateBrowser');
     await expect(page.getByTestId('updateBrowser')).toBeVisible();
 });

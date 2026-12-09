@@ -60,7 +60,6 @@ final class OnboardingTest extends PortalTestCase
             ->assertSee('<span>Roster<span class="visually-hidden">,</span></span><span class="mh-icon-tile__words">For instructors</span></button>', false);
         $this->assertSame([], array_filter($this->api->callsTo('GET', '/api/v1/events'), static fn (array $call): bool => isset($call['query']['instructorId'])), 'Roster asks nothing for one who teaches nothing.');
         $this->assertStringNotContainsString('Onboarding', self::barOf($home));
-        $this->get('/portal/offline')->assertDontSee('<span class="nav-link-title">Onboarding</span>', false);
 
         $page = $this->get(self::PAGE)->assertOk();
         $this->assertStringNotContainsString('aria-current="page"', self::barOf($page));

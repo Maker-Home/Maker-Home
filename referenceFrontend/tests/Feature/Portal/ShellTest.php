@@ -12,8 +12,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The portal's installable, offline shell (App\Http\Controllers\Portal\Shell; docs/design.md POR-2,
- * POR-3): the manifest, the service worker and the offline page are answered under /portal, to anyone,
- * with the policy headers, and the offline page holds nothing of a person.
+ * POR-3): the manifest and the service worker are answered under /portal, to anyone, with the policy
+ * headers, and the worker keeps the badge page alone and answers a page opened with no network from it.
  */
 final class ShellTest extends PortalTestCase
 {
@@ -103,49 +103,25 @@ final class ShellTest extends PortalTestCase
         $this->signInAsMember();
         $this->app->make('session.store')->flash('portalShellSample', 'kept for the next page');
 
-        foreach (['/portal/serviceWorker.js', '/portal/manifest.webmanifest', '/portal/offline', '/portal/serviceWorker.js'] as $path) {
+        foreach (['/portal/serviceWorker.js', '/portal/manifest.webmanifest', '/portal/updateBrowser', '/portal/serviceWorker.js'] as $path) {
             $this->get($path)->assertOk()->assertCookieMissing((string) config('session.cookie'));
         }
 
         $this->assertSame('kept for the next page', $this->app->make('session.store')->get('portalShellSample'));
+        $this->get('/portal/offline')->assertNotFound();
     }
 
-    public function test_the_worker_keeps_only_what_it_fetched_itself_with_no_cookie(): void
+    public function test_the_worker_keeps_only_the_badge_page_fetched_with_no_cookie_and_answers_a_page_opened_with_no_network_from_it(): void
     {
         $source = (string) file_get_contents(public_path(PortalShell::WORKER));
 
-        $this->assertSame(2, substr_count($source, '.put('), 'The worker stores in two places: the offline page and its files.');
+        $this->assertSame(2, substr_count($source, '.put('), 'The worker stores in two places: the badge page and its files.');
         $this->assertStringContainsString("credentials: 'omit'", $source);
-        $this->assertStringContainsString("var OFFLINE = '/portal/offline';", $source);
+        $this->assertStringContainsString("var BADGE = '/portal/badge';", $source);
+        $this->assertStringContainsString('return keepPage(store, BADGE);', $source, 'The badge page is the one page kept.');
+        $this->assertMatchesRegularExpression('/event\.respondWith\(fetch\(request\)\.catch\(function \(\) \{\s*return caches\.open\(STORE\)\.then\(function \(store\) \{\s*return store\.match\(BADGE\);/', $source, 'A navigation that cannot be fetched is answered with the kept badge page.');
+        $this->assertStringNotContainsString('/portal/offline', $source);
         $this->assertDoesNotMatchRegularExpression('/(localStorage|sessionStorage|indexedDB)/', $source, 'The worker keeps nothing but its store of the shell.');
-    }
-
-    public function test_the_offline_page_is_generic_to_anyone_and_reads_nothing_from_the_api(): void
-    {
-        $response = $this->get('/portal/offline');
-
-        self::assertShellAnswer($response, 'text/html; charset=utf-8');
-        $html = (string) $response->getContent();
-        $response->assertSee('data-testid="offlineBanner"', false)->assertSee('data-mh-offline', false);
-        $response->assertSee('data-field="name"', false)->assertSee('data-field="standing"', false)->assertSee('data-field="checked"', false);
-        $this->assertStringNotContainsString('<form', $html, 'The page the worker keeps carries no form and so no forgery secret.');
-        $this->assertStringNotContainsString('name="_token"', $html);
-        $this->assertStringNotContainsString('<a class="nav-link"', $html, 'Every menu entry is greyed out.');
-        $response->assertSee('<span class="nav-link disabled" aria-disabled="true"><span class="nav-link-title">Home</span></span>', false);
-        $this->assertStringNotContainsString('data-testid="accountMenu"', $html, 'The offline page draws no account menu.');
-        $this->assertStringNotContainsString('mh-switch', $html, 'The offline page draws no switch.');
-        $this->assertStringNotContainsString('Signed in', $html);
-        $this->assertSame([], $this->api->callsBesideTheOrganization());
-    }
-
-    public function test_the_offline_page_holds_nothing_of_a_signed_in_person(): void
-    {
-        $this->signInAsMember(['displayName' => 'Ada Sample']);
-
-        $response = $this->get('/portal/offline');
-
-        $response->assertOk()->assertDontSee('Ada Sample')->assertDontSee('member@example.org');
-        $this->assertSame([], $this->api->callsBesideTheOrganization());
     }
 
     public function test_a_portal_page_carries_the_offer_to_install_hidden_with_its_script(): void
@@ -160,14 +136,6 @@ final class ShellTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#<button type="button" class="btn btn-outline-primary" data-mh-install-later hidden>Not now</button>#', $html);
         $this->assertMatchesRegularExpression('#<button type="button" class="btn btn-outline-primary" data-mh-install-ok hidden>Got it</button>#', $html);
         $this->assertLessThan(strpos($html, '<h1'), strpos($html, 'data-mh-install'), 'The offer stands above the page\'s header.');
-    }
-
-    public function test_the_offline_page_carries_no_offer_to_install(): void
-    {
-        $html = (string) $this->get('/portal/offline')->assertOk()->getContent();
-
-        $this->assertStringNotContainsString('data-mh-install', $html);
-        $this->assertStringNotContainsString(PortalShell::INSTALL_SCRIPT, $html);
     }
 
     public function test_the_offer_to_install_shows_once_on_a_phone_and_never_in_the_installed_portal(): void

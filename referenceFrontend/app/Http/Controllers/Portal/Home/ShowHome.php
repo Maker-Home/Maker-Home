@@ -43,8 +43,7 @@ use Psr\Clock\ClockInterface;
  *   person or stops it counting (`readPerson`, which carries the memberships not ended, and the standing of
  *   one that has ended): none ever, with "Become a member"; lapsed or ended, with "Join again"; canceled,
  *   with the day it ends and "Keep membership" (`reactivateMembership`); suspended. The membership's facts
- *   are on Billing (POR-19). It hands the name and the standing to the portal's own script, which keeps
- *   them on the phone for the offline page (POR-3).
+ *   are on Billing (POR-19).
  * - **Announcements:** at the top, the newest current announcements, read in one call
  *   ({@see HomeAnnouncements}); not drawn where there is none (MSG-12).
  * - **The calendar:** the events the server lists for the person, those for members among them, each
@@ -171,7 +170,6 @@ final readonly class ShowHome
         $agreements = $person !== null ? $this->person->agreements() : null;
 
         return new Response($this->views->make('portal.home', [
-            'person' => $person,
             'recordRefused' => $record instanceof Refusal ? $this->refusals->forPerson($record, 'readPerson') : null,
             'told' => $told,
             'standing' => is_array($memberships) ? ($ended ? StandingWords::ENDED : StandingWords::sentence($told)) : null,

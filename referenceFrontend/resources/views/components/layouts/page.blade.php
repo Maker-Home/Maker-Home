@@ -18,9 +18,9 @@
     which Preferences holds.
     At the end of every page stands one empty sign-out form (SignOut::FORM_ID), outside every other form,
     which a refusal's Sign in again and Sign out send by their `form` attribute (<x-refusal>), so a refusal
-    drawn inside a page's form holds no form of its own. A page the portal's service worker keeps to show
-    with no network (`kept`: the badge page, the offline page) draws none, so it carries no forgery secret;
-    no refusal is drawn on it.
+    drawn inside a page's form holds no form of its own. The page the portal's service worker keeps to show
+    with no network (`kept`: the badge page) draws none, so it carries no forgery secret; no refusal is
+    drawn on it.
     Every page loads the scripts every page shares: every POST form is sent once (assets/sendOnce.js), a
     form marked data-mh-sign-out forgets what the portal keeps on the device (assets/signOut.js), an
     open menu list closes on Escape or a press elsewhere (assets/menu.js), and a form's page opened by a

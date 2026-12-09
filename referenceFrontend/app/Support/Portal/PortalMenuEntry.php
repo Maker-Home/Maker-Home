@@ -88,15 +88,6 @@ final readonly class PortalMenuEntry
     }
 
     /**
-     * Whether the entry is offered to anyone signed in, so the offline page, which asks the API nothing,
-     * may draw it.
-     */
-    public function isForEveryone(): bool
-    {
-        return $this->offeredWhen === null;
-    }
-
-    /**
      * The route names the entry is marked on, as Laravel's `routeIs()` takes them.
      *
      * @return list<string>
