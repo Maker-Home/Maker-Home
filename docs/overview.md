@@ -332,7 +332,7 @@ Built: 24 of 28.
 | The home has no membership card, the membership being on Billing; a warning at its top stands only while the person may become a member, join again or keep a canceled membership, or is suspended | Launch | Asked | POR-19 | ✓ |
 | A Utilities card on the member's home holds the tools a person works with: Orientation, which opens onboarding, and Roster, which opens the teacher card, asking which of their classes where they teach more than one today; neither is in the menu | Launch | Asked | POR-22 | ✓ |
 | On a phone, the portal offers once to be added to the home screen, Install or Not now; on an iPhone the two taps instead; never again once answered or installed | Launch | Asked | POR-23 | ✓ |
-| Managing enrolled phones; a phone that sets itself up again replaces its own earlier enrollment, with no new-phone notice | Launch | Safe | POR-5, ACC-26 | Part |
+| Managing enrolled phones; a phone that sets itself up again replaces its own earlier enrollment, with no new-phone notice | Launch | Safe | POR-5, ACC-26 | ✓ |
 | Sign-in and security, on the portal's own pages: seeing where they are signed in and ending any one or all, changing a password or the sign-in address, turning a second factor on or off | Launch | Safe | POR-16, SEC-21 | ✓ |
 | Membership, services, payments, receipts. Each invoice opens a page of its own under Billing | Launch | WA | POR-6 | ✓ |
 | Events, registrations, class requests. The Classes page lists the courses with a class scheduled first, the soonest first, and then those with nothing scheduled | Launch | WA | POR-8, EVT-17 | ✓ |

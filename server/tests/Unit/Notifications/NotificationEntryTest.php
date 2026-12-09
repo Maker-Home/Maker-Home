@@ -138,6 +138,16 @@ final class NotificationEntryTest extends TestCase
         $this->assertTrue(self::entry()->isFor([]), 'An entry with no facts named is for every hook of its name.');
     }
 
+    public function test_a_null_named_is_met_only_where_the_hook_carries_no_such_id(): void
+    {
+        $entry = self::entry(samples: ['name' => 'N', 'when' => 'W'], onlyWhen: ['replacedBadgeEnrollmentId' => null]);
+
+        $this->assertTrue($entry->isFor([], ['personId' => 'h4Tq9ZsLw2RxK7nVb5McJp']));
+        $this->assertTrue($entry->isFor(['replacedBadgeEnrollmentId' => null]));
+        $this->assertFalse($entry->isFor([], ['replacedBadgeEnrollmentId' => 'h4Tq9ZsLw2RxK7nVb5McJp']));
+        $this->assertFalse($entry->isFor(['replacedBadgeEnrollmentId' => false]));
+    }
+
     public function test_the_catalogue_refuses_a_key_twice_and_lists_in_key_order(): void
     {
         $catalogue = new NotificationCatalogue;
@@ -180,7 +190,7 @@ final class NotificationEntryTest extends TestCase
      * @param  ?list<Wording>  $defaults  Its wording; null for a long and a short version.
      * @param  array<string, string>  $samples  Its made-up values.
      * @param  list<string>  $secretParameters  Its secret parameters.
-     * @param  array<string, string|int|bool>  $onlyWhen  The facts it is sent for.
+     * @param  array<string, string|int|bool|null>  $onlyWhen  The facts it is sent for.
      * @param  Timing  $timing  When it goes.
      * @param  list<string>  $alwaysCarried  The values every message of it carries.
      */

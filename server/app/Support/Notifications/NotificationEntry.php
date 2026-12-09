@@ -76,8 +76,10 @@ final readonly class NotificationEntry
      *                                          role (NTF-5, R108): a role is found by its key, which a
      *                                          rename does not change.
      * @param  bool  $askedFor  Whether it is a link a person asked for on the sign-in pages (R79).
-     * @param  array<string, string|int|bool>  $onlyWhen  The facts its hook must carry for it to be sent;
-     *                                                    empty for every hook of its name.
+     * @param  array<string, string|int|bool|null>  $onlyWhen  The facts its hook must carry for it to be
+     *                                                         sent, a null for a fact or an id the hook
+     *                                                         must carry none of; empty for every hook of
+     *                                                         its name.
      * @param  ?string  $namesRecord  For a notification to a role, the name of its hook's id of the record it
      *                                is about, which fills the parameter `record`; null for none.
      * @param  bool  $lastingLink  For a link a person asked for, whether it works for days (an undo, the
@@ -329,14 +331,17 @@ final readonly class NotificationEntry
     }
 
     /**
-     * Whether a hook carries the facts it is sent for.
+     * Whether a hook carries the facts it is sent for. A null it names is met where the hook carries no
+     * such fact or id, or carries it as null.
      *
      * @param  array<string, string|int|bool|null>  $facts  The hook's facts.
+     * @param  array<string, string>  $ids  The hook's ids of the records it is about.
      */
-    public function isFor(array $facts): bool
+    public function isFor(array $facts, array $ids = []): bool
     {
         foreach ($this->onlyWhen as $name => $value) {
-            if (! array_key_exists($name, $facts) || $facts[$name] !== $value) {
+            $carried = $facts[$name] ?? $ids[$name] ?? null;
+            if ($carried !== $value) {
                 return false;
             }
         }
