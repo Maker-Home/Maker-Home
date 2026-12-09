@@ -67,7 +67,7 @@ final readonly class CertificationSamples implements SampleChapter
      * @var array<string, array{0: string, 1: string, 2: ?string, 3: ?int, 4: int, 5: int, 6: list<RenewalMethod>, 7: ?string, 8: ?string, 9: bool, 10: bool}>
      */
     public const array CERTIFICATIONS = [
-        'orientation' => ['Orientation', 'The doors, the house rules, the fire exits and who to ask. Everyone takes it on their first night.', AccessBenchFixture::READER_AREA, null, 60, 90, [], self::ORIENTATION_COURSE, null, true, false],
+        'orientation' => ['Member orientation', 'The doors, the house rules, the fire exits and who to ask. Everyone takes it on their first night.', AccessBenchFixture::READER_AREA, null, 60, 90, [], self::ORIENTATION_COURSE, null, true, false],
         'woodSafety' => ['Wood shop safety', 'General safety in the wood shop: eye and ear protection, dust collection and the emergency stops.', 'Wood shop', 365, 60, 90, [RenewalMethod::Course, RenewalMethod::Grant], 'woodshopSafety', null, true, false],
         'tableSaw' => ['Table saw', 'The guard, the riving knife, the push sticks and where to stand.', 'Wood shop', 365, 60, 90, [RenewalMethod::Grant], null, null, true, false],
         'jointerPlanerBandsaw' => ['Jointer, planer and bandsaw', 'Feeding stock safely through the jointer, the planer and the bandsaw.', 'Wood shop', 730, 60, 90, [RenewalMethod::Course], 'jointerPlanerBandsaw', null, false, false],

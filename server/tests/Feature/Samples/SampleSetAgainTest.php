@@ -107,7 +107,7 @@ final class SampleSetAgainTest extends SampleSetTestCase
         $named = static fn (string $name): Certification => $certifications->where('name', $name)->sole();
         $this->assertNotNull($named('Router table')->retired_at);
         $this->assertSame('Wood shop', $named('Table saw')->area?->name);
-        $this->assertSame(AccessBenchFixture::READER_AREA, $named('Orientation')->area?->name);
+        $this->assertSame(AccessBenchFixture::READER_AREA, $named(CertificationSamples::CERTIFICATIONS['orientation'][0])->area?->name);
         $this->assertNull($named('Laser cutter')->area_id);
         $holdings = array_values((new CertificationHolding)->newQuery()->whereIn('certification_id', $certifications->pluck('id'))->get()->all());
         $service = $this->app->make(CertificationHoldings::class);

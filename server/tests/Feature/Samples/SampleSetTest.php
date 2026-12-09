@@ -329,7 +329,7 @@ final class SampleSetTest extends SampleSetTestCase
         $guide = $this->person(SampleRoster::people()[CertificationSamples::GUIDE]->firstName);
 
         $this->assertSame(['notCompleted', 'onboarding'], [$course->roster_scope, $course->roster_type]);
-        $this->assertSame(['Orientation'], DB::table('certifications')->where('course_id', $course->id)->pluck('name')->all(), 'It grants the orientation.');
+        $this->assertSame([CertificationSamples::CERTIFICATIONS['orientation'][0]], DB::table('certifications')->where('course_id', $course->id)->pluck('name')->all(), 'It grants the orientation.');
         $this->assertEqualsCanonicalizing(['certifications.certification.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create', 'members.courseField.edit', 'members.identityCheck.create', 'members.identityCheck.view'], DB::table('certification_permissions')->where('certification_id', $certification->id)->pluck('permission')->all());
         $this->assertSame(['privatePhoto', 'dateOfBirth', 'emergencyContact'], DB::table('course_editable_fields')->where('course_id', $course->id)->orderBy('position')->pluck('field')->all(), 'Its instructors take the private photo and confirm the date of birth and the emergency contact.');
         $this->assertSame('course', $certification->permissions_within);
@@ -852,7 +852,7 @@ final class SampleSetTest extends SampleSetTestCase
 
         $saw = (new Tool)->newQuery()->where('name', 'Table saw')->sole();
         $requirements = $this->app->make(PlaceRequirements::class)->ofTool($saw, $saw->area?->chain() ?? new AreaChain([]));
-        $this->assertSame([['Table saw', true, null], ['Orientation', true, AccessBenchFixture::READER_AREA]], array_map(static fn (PlaceRequirement $requirement): array => [$requirement->certification->name, $requirement->required, $requirement->from?->name], $requirements));
+        $this->assertSame([['Table saw', true, null], [CertificationSamples::CERTIFICATIONS['orientation'][0], true, AccessBenchFixture::READER_AREA]], array_map(static fn (PlaceRequirement $requirement): array => [$requirement->certification->name, $requirement->required, $requirement->from?->name], $requirements));
         $jointer = (new Course)->newQuery()->where('name', SampleSetWords::COURSES['jointerPlanerBandsaw'][0])->sole();
         $required = $this->app->make(CourseCertifications::class)->requiredOf([$jointer->id])[$jointer->id] ?? [];
         $this->assertSame([['Wood shop safety', SampleSetWords::COURSES['woodshopSafety'][0]]], array_map(static fn (Certification $certification): array => [$certification->name, $certification->course?->name], $required), 'A sample course requires what another sample course grants.');
@@ -862,8 +862,9 @@ final class SampleSetTest extends SampleSetTestCase
         $member = $actors->actingAs($system, fn (): Person => $this->app->make(AccessCheckFixture::class)->inGoodStanding());
         $refused = $ask($member, $building);
         $lines = AccessWords::of($refused, $member->display_name);
-        $this->assertSame([[AccessReason::CertificationMissing], 'Orientation needed', 'Orientation'], [$refused->reasons, $lines->line1, $lines->line2]);
-        $orientation = (new Certification)->newQuery()->where('name', 'Orientation')->sole();
+        // The orientation's name with ` needed` is longer than a line, and so is `Take ` and its course: the second line is the name.
+        $this->assertSame([[AccessReason::CertificationMissing], 'Not certified', CertificationSamples::CERTIFICATIONS['orientation'][0]], [$refused->reasons, $lines->line1, $lines->line2]);
+        $orientation = (new Certification)->newQuery()->where('name', CertificationSamples::CERTIFICATIONS['orientation'][0])->sole();
         // The member is given first what the orientation's joined list asks (CERT-15).
         $actors->actingAs($system, fn (): ?int => $this->app->make(SampleRequirements::class)->before($member, [$orientation], $this->app->make(SampleAdminFixture::class)->sampleAdmin()));
         $actors->actingAs($system, fn (): mixed => $this->app->make(CertificationHoldings::class)->grant($member, $orientation, GrantMethod::Hand, ActedBy::system(), 'Walked through the building.'));

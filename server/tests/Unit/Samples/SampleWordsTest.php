@@ -63,18 +63,15 @@ final class SampleWordsTest extends TestCase
 
     /**
      * Every name the sample set finds its records by: its items', donations', plans', certifications' and
-     * door readers'. The orientation's certification is left out, since Orientation is also the system's own
-     * word on its screens: the onboarding's step and the joining funnel's row.
+     * door readers'.
      *
      * @return list<string>
      */
     private static function names(): array
     {
-        $certifications = array_column(array_diff_key(CertificationSamples::CERTIFICATIONS, ['orientation' => true]), 0);
-
         return [
             ...array_column(SampleSetWords::ITEMS, 0), ...array_column(SampleSetWords::SOLD_ONCE, 0), ...array_column(SampleSetWords::DONATIONS, 0),
-            ...array_column(SampleSetWords::PLANS, 0), ...$certifications, SampleSetWords::MACHINE_SHOP_ACCESS[0],
+            ...array_column(SampleSetWords::PLANS, 0), ...array_column(CertificationSamples::CERTIFICATIONS, 0), SampleSetWords::MACHINE_SHOP_ACCESS[0],
             ...array_values(SampleSetWords::DOORS), ...array_values(SampleSetWords::LEGACY_DOORS),
         ];
     }
