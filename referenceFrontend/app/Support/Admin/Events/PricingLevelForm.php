@@ -10,6 +10,7 @@ use App\ApiClient\PricingLevelInput;
 use App\ApiClient\PricingLevelInputMaterialsFee;
 use App\ApiClient\PricingLevelInputMemberPrice;
 use App\ApiClient\PricingLevelInputNonmemberPrice;
+use App\Support\Admin\FormInput;
 use App\Support\Admin\MoneyAmount;
 use Illuminate\Http\Request;
 
@@ -23,6 +24,10 @@ use Illuminate\Http\Request;
  * is typed in whole units of the organization's currency and sent as minor units ({@see MoneyAmount}); an
  * empty one is none, never zero. The change form carries what it drew, as one text ({@see signatureOf()}),
  * so the levels are sent only where the rows were typed otherwise.
+ *
+ * Seats are limited in one of two ways, never both (EVT-43): one number for the record, or a number on each
+ * level. The form's select Seat limit ({@see SEAT_LIMIT}) says which is in use, and only that one is sent:
+ * {@see keptSeatLimit()} empties the other before the form is read.
  */
 final readonly class PricingLevelForm
 {
@@ -37,6 +42,21 @@ final readonly class PricingLevelForm
 
     /** What the field of keeping the materials fee says under it, on a course's form and a general event's (EVT-7). */
     public const string KEEPS_FEE_HINT = 'Yes: a person who cancels after the time for changing their option gets back what the cancellation terms give for the seat, and nothing of the materials fee, since the supplies are bought by then. Needs the hours above.';
+
+    /** The select of how seats are limited, `none`, `whole` or `each` (EVT-43). */
+    public const string SEAT_LIMIT = 'seatLimit';
+
+    /** No limit: neither the record's number nor a level's is sent. */
+    public const string NO_LIMIT = 'none';
+
+    /** One number for the whole record, its field `seats`. */
+    public const string WHOLE = 'whole';
+
+    /** A number on each level, its rows' `limit`. */
+    public const string EACH = 'each';
+
+    /** What the select Seat limit says under it, the rule, which stands with script off too, when both are drawn. */
+    public const string SEAT_LIMIT_HINT = 'Seats are limited by one number or by a number on each level, never both. Only the one chosen is saved.';
 
     /** A row's fields, as the operations name them. */
     public const array CELLS = ['id', 'name', 'description', 'memberPrice', 'nonmemberPrice', 'materialsFee', 'limit'];
@@ -231,6 +251,56 @@ final readonly class PricingLevelForm
         }
 
         return $places;
+    }
+
+    /**
+     * How a record's seats are limited as its form first draws them: one number where the record has one,
+     * a number on each level where any row has one, and no limit otherwise.
+     *
+     * @param  string  $seats  The record's number, as typed; empty for none.
+     * @param  array<int, array<string, string>>  $rows  The rows drawn, by place.
+     */
+    public static function seatLimitOf(string $seats, array $rows): string
+    {
+        if (trim($seats) !== '') {
+            return self::WHOLE;
+        }
+        foreach ($rows as $row) {
+            if (trim($row['limit'] ?? '') !== '') {
+                return self::EACH;
+            }
+        }
+
+        return self::NO_LIMIT;
+    }
+
+    /**
+     * Keep only the seat limit the form chose: empty the record's number unless one number was chosen, and
+     * each row's number unless a number on each level was, so what is drawn hidden is never sent. A form
+     * that sends no choice is read as it was typed.
+     *
+     * @param  Request  $request  The form.
+     */
+    public static function keptSeatLimit(Request $request): void
+    {
+        $chosen = FormInput::text($request, self::SEAT_LIMIT);
+        if (! in_array($chosen, [self::NO_LIMIT, self::WHOLE, self::EACH], true)) {
+            return;
+        }
+        $kept = [];
+        if ($chosen !== self::WHOLE) {
+            $kept['seats'] = '';
+        }
+        $rows = $request->input(self::FIELD);
+        if ($chosen !== self::EACH && is_array($rows)) {
+            foreach ($rows as $place => $row) {
+                if (is_array($row) && array_key_exists('limit', $row)) {
+                    $rows[$place]['limit'] = '';
+                }
+            }
+            $kept[self::FIELD] = $rows;
+        }
+        $request->merge($kept);
     }
 
     /**

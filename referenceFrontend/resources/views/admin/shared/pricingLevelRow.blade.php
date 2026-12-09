@@ -9,7 +9,9 @@
     $taxChoices, where given on the forms that make a record, draws the level's own tax class of the seat and
     of the materials fee in a second row under it, one cell across the table ($span columns), each a select of
     the tax table's classes with the class of its type as its empty choice, disabled with the kit's sentence
-    for a person who may not set them (App\Support\Admin\Events\LevelTaxClasses::IN_ROW).
+    for a person who may not set them (App\Support\Admin\Events\LevelTaxClasses::IN_ROW). $seatsWhen, where
+    given, marks the Seats cell data-mh-shown-when with it, so it shows only while the form's Seat limit is
+    a number for each level (admin.shared.pricingLevels).
 --}}
 @use('App\ApiClient\InvoiceLineType')
 @use('App\Support\Admin\Events\LevelTaxClasses')
@@ -27,7 +29,7 @@
     <td><x-field :form="$form" :faults="$faults" :field="$levelField.'.memberPrice'" :name="$levelName.'[memberPrice]'" label="A member's price" width="short" :value="$row['memberPrice']" :api-field="$levelField.'.memberPrice'" autocomplete="off" :readonly="$currency === ''" /></td>
     <td><x-field :form="$form" :faults="$faults" :field="$levelField.'.nonmemberPrice'" :name="$levelName.'[nonmemberPrice]'" label="A nonmember's price" width="short" :value="$row['nonmemberPrice']" autocomplete="off" :readonly="$currency === ''" /></td>
     <td><x-field :form="$form" :faults="$faults" :field="$levelField.'.materialsFee'" :name="$levelName.'[materialsFee]'" label="Materials fee" width="short" :value="$row['materialsFee']" placeholder="None" autocomplete="off" :readonly="$currency === ''" /></td>
-    <td><x-field :form="$form" :faults="$faults" :field="$levelField.'.limit'" :name="$levelName.'[limit]'" label="Seats at this level" type="number" width="short" :value="$row['limit']" placeholder="No limit" /></td>
+    <td @if (($seatsWhen ?? null) !== null) data-mh-shown-when="{{ $seatsWhen }}" @endif><x-field :form="$form" :faults="$faults" :field="$levelField.'.limit'" :name="$levelName.'[limit]'" label="Seats at this level" type="number" width="short" :value="$row['limit']" placeholder="No limit" /></td>
     {{ $remove }}
 </tr>
 @if (($taxChoices ?? null) !== null)

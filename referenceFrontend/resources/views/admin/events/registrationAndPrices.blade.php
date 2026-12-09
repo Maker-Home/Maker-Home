@@ -16,8 +16,10 @@
       on a new event that starts from none each level's in its row (admin.shared.pricingLevelRow)
       ($taxChoices, App\Http\Controllers\Admin\Events\EventTaxClasses::choices(), null where none is
       asked): only while at least one class is taxed, disabled with the kit's sentence for a person who may
-      not set them, and the table's refusal in their place where it could not be read; its seats, its change
-      of option and whether the materials fee is kept, with the levels that are sold out named under them.
+      not set them, and the table's refusal in their place where it could not be read; its change of option
+      and whether the materials fee is kept, with the levels that are sold out named under them. Its seat
+      limit, one number with its seats or a number on each level, stands above its levels, drawn with them;
+      on a duplicate, the first choice leaves the limit as in the event it starts from.
     - `guests`: for either, the guests each person may bring and when a seat frees (admin.events.guestFields),
       while people register here.
     - `items`: a general event's Store items (admin.store.listedFields, EVT-45), where $itemRows is given:
@@ -109,7 +111,9 @@
                 {{ $fromLabel !== null ? 'Left empty, its pricing levels are those of the event it starts from. ' : '' }}Where registration is not needed, none is sent. An event for members takes no nonmember's price.
             </p>
             @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $levels ?? null, 'currency' => $currency ?? '',
-                'rowTaxChoices' => ($levels ?? null) === null && $fromLabel === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null])
+                'rowTaxChoices' => ($levels ?? null) === null && $fromLabel === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null,
+                'seatLimit' => ['seats' => $values['seats'] ?? '', 'none' => $fromLabel !== null ? 'As in the event it starts from' : 'No limit', 'whole' => 'One number for the whole event',
+                    'hint' => 'How many people may attend. An instructor never takes a seat.'.($fromLabel !== null ? ' Left empty, it is as in the event it starts from.' : '')]])
             @if ($soldOut !== [])
                 <p class="mb-3" data-testid="pricingLevelsSoldOut">{{ $soldOutWords }}</p>
             @endif
@@ -160,7 +164,6 @@
                     <x-field :form="$form" :faults="$faults" :field="EventTaxClasses::ADVISED_BY" :name="EventTaxClasses::ADVISED_BY" label="Advised by" width="long" value="" autocomplete="off" :no-permission="! $taxChoices['mayTax']" />
                 </div>
             @endif
-            <x-field :form="$form" :faults="$faults" field="seats" label="Seats" type="number" width="short" :value="$values['seats'] ?? ''" :hint="'How many people may attend. An instructor never takes a seat. '.($fromLabel !== null ? 'Left empty, it is as in the event it starts from.' : 'Empty is no limit.')" />
             <x-field :form="$form" :faults="$faults" :field="\App\Http\Controllers\Admin\Events\EventInput::CHANGE_HOURS" label="Change of option, hours before the event" type="number" width="short" :value="$values[\App\Http\Controllers\Admin\Events\EventInput::CHANGE_HOURS] ?? ''" :hint="\App\Support\Admin\Events\PricingLevelForm::CHANGE_HOURS_HINT" />
             @include('admin.shared.keepsMaterialsFee', ['form' => $form, 'faults' => $faults, 'value' => $now(\App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE) === '1' ? '1' : '0'])
         </div>

@@ -3,7 +3,8 @@
     typed in minutes and sent in seconds (App\Http\Controllers\Admin\Courses\CourseInput): what it is, its
     name, text, categories and certifications; its rules, who can come (<x-who-can-come>) and whether its
     classes ask the agreements of the place they are held in, which every class of it follows; and its
-    pricing levels (admin.shared.pricingLevels), duration and seats, which every class of it takes. $course
+    pricing levels (admin.shared.pricingLevels), with its seat limit above them, one number or a number on
+    each level, and its duration, which every class of it takes. $course
     is the course they start from, or null for a new one; $currency is the organization's currency, which
     every price is typed in and which the form carries. With a course, the form also carries what each
     field was drawn with, so that only what is chosen otherwise is sent: its pricing levels are carried as
@@ -37,8 +38,8 @@
     (admin/courses/show.blade.php): `about` (the hidden fields, the name, the description and the four
     lines), `attend` (who can come, whether its classes ask the place's agreements and, on a course that
     exists, whether they ask attendees for a review), `roster` (the
-    roster type, its scope and the fields its instructors can edit), `prices` (the pricing levels to the
-    seats) and `access`. Unset or null, it draws them all, in the order above.
+    roster type, its scope and the fields its instructors can edit), `prices` (the seat limit and the
+    pricing levels to the duration) and `access`. Unset or null, it draws them all, in the order above.
 --}}
 @use('App\Http\Controllers\Admin\Courses\CourseInput')
 @use('App\Support\Events\RosterTypeWords')
@@ -150,12 +151,12 @@
 </div>
 @endif
 @if ($shows('prices'))
-@include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $course?->pricingLevels, 'currency' => $currency, 'rowTaxChoices' => $course === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null])
+@include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $course?->pricingLevels, 'currency' => $currency, 'rowTaxChoices' => $course === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null,
+    'seatLimit' => ['seats' => $drawn['seats'] ?? '', 'none' => 'No limit', 'whole' => 'One number for the whole class', 'hint' => 'The people who attend, never the instructor.']])
 <x-field :form="$form" :faults="$faults" :field="CourseInput::CHANGE_HOURS" label="Change of option, hours before the class" type="number" width="short" :hint="\App\Support\Admin\Events\PricingLevelForm::CHANGE_HOURS_HINT" :value="$drawn[CourseInput::CHANGE_HOURS] ?? ''" />
 @include('admin.shared.keepsMaterialsFee', ['form' => $form, 'faults' => $faults, 'value' => $keepsFee])
 @include('admin.courses.taxClassFields')
 <x-field :form="$form" :faults="$faults" :field="CourseInput::LENGTH" :name="CourseInput::LENGTH" label="Duration of a meeting, in minutes" type="number" width="short" :value="$drawn[CourseInput::LENGTH] ?? ''" hint="Empty is not set." :api-field="CourseInput::LENGTH_SENT" />
-<x-field :form="$form" :faults="$faults" field="seats" label="Seats" type="number" width="short" :value="$drawn['seats'] ?? ''" hint="The people who attend, never the instructor. Empty is no limit." />
 @endif
 @if ($shows('access'))
     @if ($course === null || $course->access !== null)

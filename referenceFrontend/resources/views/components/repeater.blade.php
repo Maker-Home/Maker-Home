@@ -36,12 +36,15 @@
     stays in the markup for a screen reader, the column's heading saying it on screen. Below 36rem, a phone,
     each row stands as a small bordered card, every field on its own line with its label. Not given, each
     row is a block of its fields with Remove beside them; `ordered` is for such rows alone.
+    `columnsShownWhen`, by heading, marks a column's heading data-mh-shown-when with the rule given
+    (public/assets/formFits.js), so the column shows only while a choice of the form fits it; the row's
+    view marks its cell of that column alike. With script off every column shows.
 --}}
-@props(['name', 'thing', 'rows', 'blank', 'row', 'with' => [], 'testid' => null, 'disabled' => null, 'most' => null, 'mostWords' => null, 'ordered' => false, 'mark' => \App\Support\Kit\Repeater::PLACE, 'columns' => null])
+@props(['name', 'thing', 'rows', 'blank', 'row', 'with' => [], 'testid' => null, 'disabled' => null, 'most' => null, 'mostWords' => null, 'ordered' => false, 'mark' => \App\Support\Kit\Repeater::PLACE, 'columns' => null, 'columnsShownWhen' => []])
 @php
     // Each row's view is given only what its form passes in `with`: the props are kept under names of the
     // list's own and taken out of the scope the rows are drawn in, so that none reaches one of its fields.
-    $repeater = ['name' => $name, 'thing' => $thing, 'blank' => $blank, 'view' => $row, 'with' => $with, 'testid' => $testid, 'disabled' => $disabled, 'most' => $most, 'mostWords' => $mostWords, 'ordered' => $ordered, 'mark' => $mark, 'columns' => $columns];
+    $repeater = ['name' => $name, 'thing' => $thing, 'blank' => $blank, 'view' => $row, 'with' => $with, 'testid' => $testid, 'disabled' => $disabled, 'most' => $most, 'mostWords' => $mostWords, 'ordered' => $ordered, 'mark' => $mark, 'columns' => $columns, 'columnsShownWhen' => $columnsShownWhen];
     $shown = $rows === [] ? [0 => $blank] : $rows;
     $next = max(array_map(intval(...), array_keys($shown))) + 1;
     $full = $repeater['most'] !== null && count($shown) >= $repeater['most'];
@@ -49,7 +52,7 @@
     $addDescribedBy = $repeater['disabled'] ?? ($full ? $mostId : null);
     $tabular = $repeater['columns'] !== null;
     $rowGiven = ['repeaterName' => $repeater['name'], 'repeaterView' => $repeater['view'], 'repeaterWith' => $repeater['with'], 'repeaterTestid' => $repeater['testid'], 'repeaterOrdered' => $repeater['ordered'], 'repeaterSpan' => $tabular ? count($repeater['columns']) + 1 : null];
-    unset($name, $thing, $rows, $blank, $row, $with, $testid, $disabled, $most, $mostWords, $ordered, $mark, $columns);
+    unset($name, $thing, $rows, $blank, $row, $with, $testid, $disabled, $most, $mostWords, $ordered, $mark, $columns, $columnsShownWhen);
 @endphp
 <div class="mh-repeater" data-mh-repeater="{{ $repeater['name'] }}" data-mh-repeater-mark="{{ $repeater['mark'] }}" data-mh-repeater-next="{{ $next }}"@if ($repeater['most'] !== null) data-mh-repeater-most="{{ $repeater['most'] }}"@endif @if ($repeater['ordered']) data-mh-order @endif>
     @if ($tabular)
@@ -57,7 +60,7 @@
             <thead>
                 <tr>
                     @foreach ($repeater['columns'] as $heading => $width)
-                        <th scope="col" class="mh-repeater-table__col--{{ $width }}">{{ $heading }}</th>
+                        <th scope="col" class="mh-repeater-table__col--{{ $width }}"@if (isset($repeater['columnsShownWhen'][$heading])) data-mh-shown-when="{{ $repeater['columnsShownWhen'][$heading] }}"@endif>{{ $heading }}</th>
                     @endforeach
                     <th scope="col" class="mh-repeater-table__col--actions"><span class="visually-hidden">{{ \App\Support\Kit\TableCells::ACTIONS }}</span></th>
                 </tr>

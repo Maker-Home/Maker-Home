@@ -134,6 +134,7 @@ final readonly class CourseInput
      */
     public function toCreate(): CreateCourseRequest|Refusal
     {
+        PricingLevelForm::keptSeatLimit($this->request);
         $faults = [];
         $read = $this->read($faults);
         $whoCanCome = WhoCanComeForm::read($this->request, $faults);
@@ -182,6 +183,7 @@ final readonly class CourseInput
      */
     public function toChange(): ChangeCourseRequest|Refusal|null
     {
+        PricingLevelForm::keptSeatLimit($this->request);
         $changed = static fn (string $field): bool => true;
         if (is_array($this->request->request->all()[self::DRAWN] ?? null)) {
             $drawn = FormInput::group($this->request, self::DRAWN);

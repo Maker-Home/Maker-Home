@@ -379,7 +379,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events/new')->assertOk();
 
-        $page->assertSeeInOrder(['Materials fee', 'Tax class of the seat', 'As class seats', 'Supplies', 'Tax class of the materials fee', 'As materials fees', 'Supplies', 'Advised by', 'Seats']);
+        $page->assertSeeInOrder(['Seat limit', 'Seats', 'Materials fee', 'Tax class of the seat', 'As class seats', 'Supplies', 'Tax class of the materials fee', 'As materials fees', 'Supplies', 'Advised by']);
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('/name="pricingLevels\[0\]\[taxClasses\]\[classSeat\]"[^>]*>\s*<option value="" selected>As class seats/', $html);
         $this->assertMatchesRegularExpression('/name="pricingLevels\[0\]\[taxClasses\]\[materialsFee\]"[^>]*>\s*<option value="" selected>As materials fees/', $html);

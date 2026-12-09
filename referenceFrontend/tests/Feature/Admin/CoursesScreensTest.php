@@ -940,7 +940,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('<input type="hidden" name="whoCanCome[ageLines][1][fromAge]" value="13">', $section);
         $this->assertStringContainsString('name="whoCanComeDrawn" value="members 0:notAtAll 13:withGuardian 18:alone"', $html);
         $withoutTax = (string) preg_replace('#<div data-testid="courseTaxClassFields">.*?data-testid="courseTaxClassesNote">[^<]*</div>\s*</div>#s', '', $html, -1, $cut);
-        $this->assertSame(1, $cut, 'The tax class fields, the only dropdowns, are cut out.');
+        $withoutTax = (string) preg_replace('#<select[^>]*name="seatLimit".*?</select>#s', '', $withoutTax, -1, $seatCut);
+        $this->assertSame([1, 1], [$cut, $seatCut], 'The tax class fields and the seat limit, the only dropdowns, are cut out.');
         $this->assertStringNotContainsString('<select', $withoutTax, 'No dropdown.');
         $this->assertStringContainsString('<input type="hidden" name="categoryIds[]" value="'.A::id('sewing').'"', self::line($html, 'courseCategories'));
         $this->assertStringNotContainsString('Woodworking', $html, 'A category the course does not name is not drawn.');
@@ -1106,6 +1107,55 @@ final class CoursesScreensTest extends AdminScreenTestCase
             ['id' => PricingLevelAnswers::ID, 'name' => 'Regular', 'memberPrice' => ['amount' => 2000, 'currency' => 'USD'], 'nonmemberPrice' => ['amount' => 3500, 'currency' => 'USD'], 'materialsFee' => ['amount' => 1500, 'currency' => 'USD']],
             ['name' => 'VIP', 'description' => 'With a kit to take home.', 'limit' => 4, 'memberPrice' => ['amount' => 4000, 'currency' => 'USD']],
         ]], $this->api->callsTo('PATCH', $this->coursePath('two'))[0]['body'], 'A row with an id keeps that level; a row with none is new.');
+    }
+
+    public function test_the_seat_limit_starts_as_the_course_stands_and_offers_a_number_on_each_level_only_with_several(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $limited = [
+            PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Regular', ['amount' => 2000, 'currency' => 'USD'], null, null, ['limit' => 8]),
+            PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', ['amount' => 4000, 'currency' => 'USD'], null, null, ['limit' => 2]),
+        ];
+        $this->api->fallback('GET', $this->coursePath('whole'), 200, self::course('whole'));
+        $noSeats = static fn (array $course): array => array_diff_key($course, ['seats' => true]);
+        foreach (['whole', 'each', 'none'] as $word) {
+            $this->api->fallback('GET', $this->coursePath($word).'/instructors', 200, A::list([]));
+        }
+        $this->api->fallback('GET', $this->coursePath('each'), 200, $noSeats(self::course('each', ['pricingLevels' => $limited])));
+        $this->api->fallback('GET', $this->coursePath('none'), 200, $noSeats(self::course('none')));
+
+        $whole = (string) $this->get('/admin/courses/'.A::id('whole'))->getContent();
+        $each = (string) $this->get('/admin/courses/'.A::id('each'))->getContent();
+        $none = (string) $this->get('/admin/courses/'.A::id('none'))->getContent();
+
+        $chosen = static fn (string $html): string => preg_match('#<select[^>]*name="seatLimit".*?<option value="(\w+)"[^>]*\bselected\b#s', $html, $match) === 1 ? $match[1] : '';
+        $this->assertSame(['whole', 'each', 'none'], [$chosen($whole), $chosen($each), $chosen($none)], 'A course with seats is one number, one with a number on a level is a number on each, and one with neither has no limit.');
+        $this->assertMatchesRegularExpression('#<option value="whole" selected>One number for the whole class</option>#', $whole);
+        $this->assertMatchesRegularExpression('#<option value="each" data-mh-rows-at-least="pricingLevels:2"\s+hidden\s*>A number for each level</option>#', $none, 'With one level, a number on each level is not offered until a second is added.');
+        $this->assertMatchesRegularExpression('#<option value="each" data-mh-rows-at-least="pricingLevels:2"\s+selected\s*>#', $each);
+        $this->assertSame(1, substr_count($whole, 'name="seats"'), 'Seats is drawn once, under the choice.');
+        $this->assertMatchesRegularExpression('#<div data-mh-shown-when="seatLimit:whole" data-testid="wholeSeats">\s*<div[^>]*>\s*<label[^>]*>Seats</label>\s*<input[^>]*name="seats" value="6"#', $whole);
+        $this->assertStringContainsString('<th scope="col" class="mh-repeater-table__col--count" data-mh-shown-when="seatLimit:each">Seats</th>', $each, 'The levels\' Seats column shows only for a number on each level.');
+        $this->assertMatchesRegularExpression('#<td\s+data-mh-shown-when="seatLimit:each"\s*>.*?name="pricingLevels\[1\]\[limit\]"[^>]*value="2"#s', $each);
+    }
+
+    public function test_only_the_seat_limit_chosen_is_sent_and_the_other_is_emptied(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->api->answer('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->fallback('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $typed = ['seats' => '10'];
+        $level = ['limit' => '5'];
+
+        foreach (['each', 'whole', 'none'] as $limit) {
+            $this->patch('/admin/courses/'.A::id('two'), self::edited([...$typed, 'seatLimit' => $limit], $level), self::FROM_MODAL)->assertNoContent();
+        }
+
+        $this->assertSame([
+            ['pricingLevels' => [['id' => PricingLevelAnswers::ID, 'limit' => 5, 'memberPrice' => ['amount' => 2000, 'currency' => 'USD'], 'nonmemberPrice' => ['amount' => 3500, 'currency' => 'USD'], 'materialsFee' => ['amount' => 1500, 'currency' => 'USD']]], 'seats' => null],
+            ['seats' => 10],
+            ['seats' => null],
+        ], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'), 'A number on each level sends the levels\' numbers and no seats; one number sends the seats alone; no limit sends neither.');
     }
 
     public function test_a_course_with_two_pricing_levels_shows_each_by_name_and_its_list_says_from_the_lowest(): void

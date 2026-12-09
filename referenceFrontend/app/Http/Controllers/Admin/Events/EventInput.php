@@ -132,6 +132,7 @@ final readonly class EventInput
      */
     public function toCreate(): CreateEventRequest|Refusal
     {
+        PricingLevelForm::keptSeatLimit($this->request);
         $faults = [];
         $general = $this->isGeneral();
         $whoCanCome = $general ? WhoCanComeForm::read($this->request, $faults) : null;
@@ -199,6 +200,7 @@ final readonly class EventInput
      */
     public function toChange(EventAccessInput|Omitted $access = Omitted::Field): ChangeEventRequest|Refusal|null
     {
+        PricingLevelForm::keptSeatLimit($this->request);
         $faults = [];
         $range = $this->choice(self::RANGE, EventRange::class, $faults);
         $alone = $range === null || $range === EventRange::ThisEvent;

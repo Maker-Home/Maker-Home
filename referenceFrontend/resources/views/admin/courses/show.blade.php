@@ -31,9 +31,10 @@
        certifications with what it refreshes, which each certification sets on its own page and is read
        here, and Agreements required, then when it was created, last updated and deleted), then Picture
        and Who can attend, one column (its Audience, the age bands, whether its classes ask the place's agreements, and whether they ask attendees for a review).
-    2. Prices and seats, the whole width: its pricing levels, each with its Seats at this level, the time
-       for changing one, the materials fee kept, the tax classes of its lines ($taxChoices), its duration
-       and its seats.
+    2. Prices and seats, the whole width: its seat limit, one number with its Seats or a number on each
+       level, then its pricing levels, each with its Seats at this level where that is the limit, the time
+       for changing one, the materials fee kept, the tax classes of its lines ($taxChoices) and its
+       duration.
     3. Access overrides: one card, the areas and tools its classes' registrations also unlock, as one line
        of pills, with the minutes around each meeting once one is added ($accessChoices).
     4. Roster and documents: Roster (its type, $rosterTypes, its scope and the fields its instructors can

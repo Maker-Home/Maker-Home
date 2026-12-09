@@ -104,10 +104,10 @@ final class ClassFormsTest extends EventsScreenTestCase
             'name="courseId"',
             '<p class="form-hint mb-3" data-testid="courseFactsLine" data-mh-shown-when="courseId:'.self::COURSE.'">Its name, description, categories, who can attend, whether agreements are required, prices, duration and seats are the course&#039;s.</p>',
             '<div data-testid="generalFacts" data-mh-shown-when="courseId:none">', 'name="title"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="agreementsAsked"',
-            'data-testid="ownPricesAndSeats" data-mh-shown-when="courseId:none"', 'name="pricingLevels[0][memberPrice]"', 'name="pricingLevels[0][nonmemberPrice]"', 'name="pricingLevels[0][materialsFee]"', 'name="seats"',
+            'data-testid="ownPricesAndSeats" data-mh-shown-when="courseId:none"', 'name="seatLimit"', 'name="seats"', 'name="pricingLevels[0][memberPrice]"', 'name="pricingLevels[0][nonmemberPrice]"', 'name="pricingLevels[0][materialsFee]"',
         ], false);
         $page->assertDontSee('data-testid="classCourseFacts"', false)->assertDontSee('data-testid="classPricesAndSeats"', false);
-        $page->assertSee('Pricing levels, in USD')->assertSee('Empty is no limit.')->assertDontSee('Left empty, it is the course');
+        $page->assertSee('Pricing levels, in USD')->assertSee('No limit')->assertDontSee('Left empty, it is the course');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/courses/'.self::COURSE));
     }
 
