@@ -24,6 +24,9 @@ final readonly class PortalShell
     /** The badge's script, which every signed-in portal page and the badge page load. */
     public const string BADGE_SCRIPT = 'assets/portal/badge.js';
 
+    /** The offer to add the portal to the home screen, which every portal page but the offline page loads. */
+    public const string INSTALL_SCRIPT = 'assets/portal/install.js';
+
     /** The QR code encoder the badge page draws the code with, committed as its package publishes it. */
     public const string ENCODER = 'assets/vendor/qrcode-generator/qrcode.js';
 

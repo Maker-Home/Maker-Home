@@ -330,7 +330,7 @@ Built: 24 of 28.
 | The badge's screen shows the code to scan, on a white panel, and says nothing of membership or standing. It asks the phone to keep its screen awake. The badge is opened from a button in the header at a phone's width, and from a tile on the home | Launch | Asked | POR-4 | ✓ |
 | The home has no membership card, the membership being on Billing; a warning at its top stands only while the person may become a member, join again or keep a canceled membership, or is suspended | Launch | Asked | POR-19 | ✓ |
 | A Utilities card on the member's home holds the tools a person works with: Orientation, which opens onboarding, and Roster, which opens the teacher card, asking which of their classes where they teach more than one today; neither is in the menu | Launch | Asked | POR-22 | ✓ |
-| On a phone, the portal offers once to be added to the home screen, Install or Not now; on an iPhone the two taps instead; never again once answered or installed | Launch | Asked | POR-23 | |
+| On a phone, the portal offers once to be added to the home screen, Install or Not now; on an iPhone the two taps instead; never again once answered or installed | Launch | Asked | POR-23 | ✓ |
 | Managing enrolled phones | Launch | Safe | POR-5 | ✓ |
 | Sign-in and security, on the portal's own pages: seeing where they are signed in and ending any one or all, changing a password or the sign-in address, turning a second factor on or off | Launch | Safe | POR-16, SEC-21 | ✓ |
 | Membership, services, payments, receipts. Each invoice opens a page of its own under Billing | Launch | WA | POR-6 | ✓ |

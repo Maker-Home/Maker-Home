@@ -148,6 +148,43 @@ final class ShellTest extends PortalTestCase
         $this->assertSame([], $this->api->callsBesideTheOrganization());
     }
 
+    public function test_a_portal_page_carries_the_offer_to_install_hidden_with_its_script(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+
+        $html = (string) $this->get('/portal')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<script src="/assets/portal/install\.js\?v=\d+" defer></script>#', $html);
+        $this->assertMatchesRegularExpression('#<div class="alert alert-info" role="status" data-mh-install hidden data-testid="installOffer">\s*<p class="mb-2">Add Sample organization to your home screen for your badge and your membership in one tap\.</p>\s*<p class="mb-2" data-mh-install-steps hidden>Tap Share, then Add to Home Screen\.</p>#', $html);
+        $this->assertMatchesRegularExpression('#<button type="button" class="btn btn-primary" data-mh-install-go hidden>Install</button>#', $html);
+        $this->assertMatchesRegularExpression('#<button type="button" class="btn btn-outline-primary" data-mh-install-later hidden>Not now</button>#', $html);
+        $this->assertMatchesRegularExpression('#<button type="button" class="btn btn-outline-primary" data-mh-install-ok hidden>Got it</button>#', $html);
+        $this->assertLessThan(strpos($html, '<h1'), strpos($html, 'data-mh-install'), 'The offer stands above the page\'s header.');
+    }
+
+    public function test_the_offline_page_carries_no_offer_to_install(): void
+    {
+        $html = (string) $this->get('/portal/offline')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-mh-install', $html);
+        $this->assertStringNotContainsString(PortalShell::INSTALL_SCRIPT, $html);
+    }
+
+    public function test_the_offer_to_install_shows_once_on_a_phone_and_never_in_the_installed_portal(): void
+    {
+        $script = (string) file_get_contents(public_path(PortalShell::INSTALL_SCRIPT));
+        $signOut = (string) file_get_contents(public_path('assets/signOut.js'));
+
+        $this->assertStringContainsString("const MARK = 'mhPortalInstallOffered';", $script);
+        $this->assertStringNotContainsString('mhPortalInstallOffered', $signOut, 'A sign-out leaves the mark.');
+        $this->assertStringContainsString("const WIDE = '(min-width: 62rem)';", $script, 'The badge button\'s width.');
+        $this->assertStringContainsString("window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true", $script);
+        $this->assertStringContainsString("window.addEventListener('beforeinstallprompt', (event) => {", $script);
+        $this->assertStringContainsString("window.addEventListener('appinstalled', answered);", $script);
+        $this->assertStringContainsString('const OTHER_IOS_BROWSER = /CriOS|FxiOS|EdgiOS|OPiOS/;', $script);
+        $this->assertStringNotContainsString('innerHTML', $script);
+    }
+
     public function test_the_page_for_an_old_browser_loads_no_script_of_the_portal(): void
     {
         $response = $this->get('/portal/updateBrowser');

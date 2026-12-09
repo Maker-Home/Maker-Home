@@ -3,8 +3,8 @@
 // name holds their profile, their sign-in and security and signing out, and a member with no role sees no
 // switch to the admin pages; the manifest and the worker are valid and the portal installs; with the
 // network cut the shell opens with the stored name and standing and a banner; the worker's store holds no
-// answer to a signed-in request; signing out clears the stored name; and each shell page passes the
-// checks every page owes at 360 pixels.
+// answer to a signed-in request; signing out clears the stored name and keeps the mark of the offer to
+// install (POR-23); and each shell page passes the checks every page owes at 360 pixels.
 
 import { openPage } from '../../helpers/pages.js';
 import { stage } from '../../helpers/stage.js';
@@ -101,15 +101,17 @@ test('the worker keeps the two generic pages and their files and no answer to a 
     }
 });
 
-test('signing out clears the name and standing kept on the phone', async ({ page, request }) => {
+test('signing out clears the name and standing kept on the phone, and keeps the mark of the offer to install', async ({ page, request }) => {
     await signInAsPortalMember(page, request);
     await openPortalPage(page, '/portal');
     await expect.poll(() => page.evaluate((key) => window.localStorage.getItem(key), KEPT)).not.toBeNull();
+    await page.evaluate(() => window.localStorage.setItem('mhPortalInstallOffered', '1'));
 
     await (await openAccountMenu(page)).getByRole('button', { name: 'Sign out' }).click();
 
     await expect(page.getByTestId('signInLink')).toBeVisible();
     expect(await page.evaluate((key) => window.localStorage.getItem(key), KEPT)).toBeNull();
+    expect(await page.evaluate(() => window.localStorage.getItem('mhPortalInstallOffered'))).toBe('1');
 });
 
 test('the offline page and the page for an old browser pass the checks every page owes', async ({ page }) => {

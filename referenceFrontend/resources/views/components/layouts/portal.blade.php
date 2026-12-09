@@ -33,6 +33,12 @@
     and no sign-out form, the shell's own among them (kept), so the page the worker keeps holds no forgery secret and no name, and asks the
     API nothing.
 
+    At the top of the content, above the banners and the page's header, every page but the offline page
+    draws the offer to add the portal to the home screen (POR-23), hidden: a sentence naming the
+    organization, the two taps for Safari on an iPhone or iPad, and Install, Not now and Got it. Its script
+    (public/assets/portal/install.js) shows it, with the parts that fit the browser, once on a phone and
+    never in the installed portal. The badge screen's own line to add the site (POR-4) stands apart.
+
     The header holds the search box (<x-search-box>) and its magnifier for a phone (<x-search-link>), which sends its words to the member's results page,
     with assets/search.js, its key "/"; the offline page draws neither, since a search needs the network.
 
@@ -63,6 +69,7 @@
         <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::SCRIPT) }}" data-service-worker="{{ $shell->workerAddress(route('portal.shell.worker', [], false)) }}" data-worker-scope="/portal" data-update-browser="{{ route('portal.shell.updateBrowser', [], false) }}" defer></script>
         @unless ($offline)
             <script src="/assets/search.js?v={{ (int) filemtime(public_path('assets/search.js')) }}" defer></script>
+            <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::INSTALL_SCRIPT) }}" defer></script>
             @if ($caller?->id() !== null)
                 <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::ENCODER) }}" defer></script>
                 <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::BADGE_SCRIPT) }}" data-mh-badge="portal" data-person-id="{{ $caller->id() }}" data-person-name="{{ $caller->name() }}" data-enroll-address="{{ route('portal.badge.enroll', [], false) }}" defer></script>
@@ -125,6 +132,15 @@
         </x-slot:actions>
     @endif
     @unless ($offline)
+        <x-alert tone="info" role="status" data-mh-install hidden data-testid="installOffer">
+            <p class="mb-2">Add {{ $organization->name() }} to your home screen for your badge and your membership in one tap.</p>
+            <p class="mb-2" data-mh-install-steps hidden>Tap Share, then Add to Home Screen.</p>
+            <div class="btn-list">
+                <x-button variant="primary" type="button" data-mh-install-go hidden>Install</x-button>
+                <x-button type="button" data-mh-install-later hidden>Not now</x-button>
+                <x-button type="button" data-mh-install-ok hidden>Got it</x-button>
+            </div>
+        </x-alert>
         @foreach ($slots->banners() as $banner)
             @include($banner)
         @endforeach

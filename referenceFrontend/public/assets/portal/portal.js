@@ -1,7 +1,7 @@
 // The member portal's own script (docs/design.md POR-1, POR-2, POR-3; docs/codingStandards.md, JavaScript).
 // Every portal page loads it from the frontend's own origin; it is a plain file with no build step.
 //
-// It does three things:
+// It does four things:
 // - It sends a browser that lacks what the kit's pages need to the page that says to update it. The kit
 //   needs light-dark() and relative colours in its stylesheet, so those are what is asked.
 // - It registers the portal's service worker, scoped to /portal (public/assets/portal/serviceWorker.js).
