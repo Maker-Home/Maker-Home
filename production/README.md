@@ -49,7 +49,7 @@ Each system admin has a login of their own on the host, with their own key, and 
 - Go, from Debian's package, which `mh update` builds the Go programs with (step 14).
 - PHP's command line program, at the release `server/composer.json` requires, with the posix extension. `mh` uses it to hand each command to the server's container. The shell that runs `mh` must not hold `MH_ENCRYPTION_KEY`.
 - The backup drive.
-- Two host names, the server's (the API and the sign-in pages) and the frontend's, with a certificate for each (SEC-19).
+- Two host names, the server's (the API and the sign-in pages) and the frontend's, with a certificate for each (SEC-19). The host resolves both to its own address in `/etc/hosts`, so nothing running on it looks its own names up by DNS.
 - The tunnel's credential from the front's account (SEC-52, OPS-32).
 
 ## The install
