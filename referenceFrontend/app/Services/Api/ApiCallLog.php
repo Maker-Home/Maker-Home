@@ -16,9 +16,9 @@ use App\Support\Api\ApiCallRecord;
  * transport writes here, and only once the log is begun, so a request that is not a browser's, or a
  * command, records nothing.
  *
- * A request on a development site begins it keeping: each call it makes is then given an id
+ * A request in a browser's session begins it keeping: each call it makes is then given an id
  * that cannot be guessed, and what the bar opens of it ({@see ApiCallDetail}) is held here until the
- * request ends, when {@see CarryApiCalls} keeps it for the session (D275, R665).
+ * request ends, when {@see CarryApiCalls} keeps it for the session where the person has the bar drawn.
  */
 final class ApiCallLog
 {
@@ -53,7 +53,7 @@ final class ApiCallLog
      *
      * @param  list<ApiCallRecord>  $carried  The calls of the request before.
      * @param  bool  $keeping  Whether the request keeps what the bar opens of each call: true where it
-     *                         runs in a browser's session on a development site.
+     *                         runs in a browser's session.
      */
     public function begin(array $carried, bool $keeping = false): void
     {

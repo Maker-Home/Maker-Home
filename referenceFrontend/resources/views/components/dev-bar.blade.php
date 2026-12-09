@@ -10,13 +10,11 @@
     transfer's. The summary gives the time the page waited beside the sum of the calls' times: a round is
     waited for once.
 
-    Where the call is kept for this browser's session (D275, R665), which is only where the frontend runs
-    in development, its line is a link to the page that
-    opens it, App\Http\Controllers\DevBar\ShowApiCall: its request and its response whole, masked. With
+    Where the call is kept for this browser's session (docs/design.md section 5.4), its line is a link to
+    the page that opens it, App\Http\Controllers\DevBar\ShowApiCall: its request and its response whole, masked. With
     script off the link opens that page; with script (assets/modal.js) the page is shown in the modal,
     over this one. The link carries the call's id and nothing else. The call's page changes nothing, so the
-    link is marked a page of its own (data-mh-page) and names no part of the page under it. On any other
-    site nothing is kept, and each line is the call's facts with no link.
+    link is marked a page of its own (data-mh-page) and names no part of the page under it.
 
     With script off it is a plain list at the foot of the page. With script (assets/devBar.js, with
     assets/devBar.css) it is a thin strip fixed to the foot of the window, closed until it is opened, that

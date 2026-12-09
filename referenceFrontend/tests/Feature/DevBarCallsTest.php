@@ -12,10 +12,9 @@ use App\Http\Middleware\ContentSecurityHeaders;
 use App\Services\Api\ApiCallLog;
 use App\Services\Api\KeptApiCalls;
 use App\Services\Api\RecordingApiTransport;
+use App\Services\DevBar\DevBarChoice;
 use App\Services\SignIn\SessionSignInStore;
-use App\Support\Api\ApiCallRecord;
 use App\Support\SignIn\TokenGrant;
-use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Session\EncryptedStore;
@@ -281,46 +280,26 @@ final class DevBarCallsTest extends TestCase
         $this->assertStringNotContainsString(' style=', $html);
     }
 
-    public function test_outside_development_nothing_is_recorded_nothing_is_kept_and_the_page_does_not_exist(): void
+    public function test_a_production_site_keeps_a_call_for_the_session_and_serves_its_page_as_a_development_one_does(): void
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Production);
         $this->answers->give(200, ['Content-Type' => 'application/json'], '{"etag":"\\"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b\\"","status":"ok"}');
         $this->app->instance(ApiTransport::class, $this->answers);
+        $this->withSession([DevBarChoice::CHECKED => true]);
         Route::middleware('web')->get('/aProductionPage', function (): string {
             $this->app->make(ApiClient::class)->readHealth();
 
             return 'drawn';
         });
 
-        $this->get('/aProductionPage')->assertOk()->assertSee('drawn');
+        $this->withCookie(DevBarChoice::COOKIE, DevBarChoice::ON)->get('/aProductionPage')->assertOk()->assertSee('drawn');
 
-        $this->assertNotSame([], $this->app->make(ApiCallLog::class)->shown(), 'The call is recorded, for a bar a person may have turned on.');
-        $this->assertSame([null], array_map(static fn (ApiCallRecord $call): ?string => $call->keptId, $this->app->make(ApiCallLog::class)->shown()), 'No line is given an id to open.');
-        $this->assertSame([], $this->app->make(ApiCallLog::class)->kept());
-        $this->assertSame([], $this->keptFiles(), 'Nothing is kept.');
-        $this->assertNull(session(KeptApiCalls::SESSION_KEY));
-        $this->assertFalse($this->productionApplicationHasTheRoute(), 'The page does not exist in production.');
-    }
-
-    /**
-     * Whether an application booted for production has the page, and answers its address.
-     */
-    private function productionApplicationHasTheRoute(): bool
-    {
-        $previous = (string) getenv('MH_ENVIRONMENT');
-        putenv('MH_ENVIRONMENT=production');
-        $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = 'production';
-        try {
-            $app = $this->createApplication();
-            $response = $app->make(Kernel::class)->handle(Request::create('/development/calls/'.bin2hex(random_bytes(16))));
-            $named = $app->make('router')->has('devBar.call');
-        } finally {
-            putenv('MH_ENVIRONMENT='.$previous);
-            $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = $previous;
-        }
-        $this->assertSame(404, $response->getStatusCode());
-
-        return $named;
+        $shown = $this->app->make(ApiCallLog::class)->shown();
+        $this->assertCount(1, $shown);
+        $this->assertNotNull($shown[0]->keptId, 'The line is given an id to open.');
+        $this->assertCount(1, $this->keptFiles(), 'The call is kept for the session.');
+        $this->answers->give(200, ['Content-Type' => 'application/json'], '{"etag":"\\"ra856beffb3057acb98efa5afcc9d15c2\\"","name":"Sample organization","timeZone":"UTC","currency":"USD","securityContact":null}');
+        $this->get('/development/calls/'.$shown[0]->keptId)->assertOk()->assertSee('GET /api/v1/health');
     }
 
     /**

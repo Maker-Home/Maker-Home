@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Enums\EnvironmentName;
 use App\Services\Api\ApiCallLog;
 use App\Services\Api\KeptApiCalls;
 use App\Services\DevBar\DevBarChoice;
@@ -23,10 +22,9 @@ use Symfony\Component\HttpFoundation\Response;
  * bar drawn: that page shows them before its own and takes them out, so they are shown once and kept no
  * longer.
  *
- * On a development site alone, where the person has the bar drawn, it also keeps what the bar opens of
- * each call the request made, for the browser's session alone (D275, R665, {@see KeptApiCalls}), so a
- * line of the bar, carried or not, opens its call; on any other site nothing of a call is kept beyond its
- * line. A request that signed the browser out has emptied the session: the calls the session kept before
+ * Where the person has the bar drawn, on any site, it also keeps what the bar opens of each call the
+ * request made, for the browser's session alone ({@see KeptApiCalls}), so a line of the bar, carried or
+ * not, opens its call. A request that signed the browser out has emptied the session: the calls the session kept before
  * it are forgotten then, and only the request's own are kept, for the session that follows.
  */
 final readonly class CarryApiCalls
@@ -35,13 +33,11 @@ final readonly class CarryApiCalls
     public const string SESSION_KEY = 'mhApiCallsCarried';
 
     /**
-     * @param  EnvironmentName  $environment  Where the frontend runs.
      * @param  ApiCallLog  $log  The request's calls.
      * @param  KeptApiCalls  $kept  The calls kept for the session to be opened.
      * @param  Container  $container  Makes the person's choice of the bar, which is the request's own.
      */
     public function __construct(
-        private EnvironmentName $environment,
         private ApiCallLog $log,
         private KeptApiCalls $kept,
         private Container $container,
@@ -59,7 +55,6 @@ final readonly class CarryApiCalls
         if (! $request->hasSession()) {
             return $next($request);
         }
-        $keeping = $this->environment->servesDevelopmentPages();
         $session = $request->session();
         $kept = $session->pull(self::SESSION_KEY);
         $carried = [];
@@ -69,14 +64,14 @@ final readonly class CarryApiCalls
                 $carried[] = $record;
             }
         }
-        $keptBefore = $keeping ? array_keys($this->kept->listed($session)) : [];
-        $this->log->begin($carried, $keeping);
+        $keptBefore = array_keys($this->kept->listed($session));
+        $this->log->begin($carried, true);
         $response = $next($request);
         $shown = $this->container->make(DevBarChoice::class)->shown();
-        if ($keeping && $keptBefore !== [] && ! $session->has(KeptApiCalls::SESSION_KEY)) {
+        if ($keptBefore !== [] && ! $session->has(KeptApiCalls::SESSION_KEY)) {
             $this->kept->forget($keptBefore);
         }
-        if ($keeping && $shown) {
+        if ($shown) {
             $this->kept->keep($session, $this->log->kept());
         }
         if ($response instanceof RedirectResponse && $shown && $this->log->made() !== []) {

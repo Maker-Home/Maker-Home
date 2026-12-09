@@ -10,8 +10,8 @@ use Illuminate\Contracts\Session\Session;
 use Psr\Clock\ClockInterface;
 
 /**
- * The calls the development bar can open, kept for the session that made them (docs/design.md D275,
- * R665), on a development site alone. Each is kept as the frontend keeps every short-lived thing of a
+ * The calls the development bar can open, kept for the session that made them (docs/design.md section
+ * 5.4), on any site. Each is kept as the frontend keeps every short-lived thing of a
  * session's apart from its entry ({@see KeptFields}): a file of its own on the frontend's own server,
  * encrypted with the frontend's key, whose name holds its end and a digest of its id, in a folder of its
  * own (config/session.php). The session holds the ids of its calls with their ends, and a call is read

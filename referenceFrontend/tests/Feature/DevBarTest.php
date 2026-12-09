@@ -33,7 +33,7 @@ use Tests\TestCase;
  * header's value and no query value. A call sent with others in one round says so, and the summary gives
  * the time the page waited beside the sum of the calls' times. It is on from the start on a development
  * site and off on a production one, and drawn on either for a person who turned it on, and on neither for
- * one who turned it off; on a production site its lines open nothing. A page for nobody signed in draws
+ * one who turned it off; on either, each line opens its call. A page for nobody signed in draws
  * none, and keeps nothing for the next page.
  */
 final class DevBarTest extends TestCase
@@ -195,7 +195,7 @@ final class DevBarTest extends TestCase
         $this->assertStringContainsString('data-testid="sourceLink"', $html, 'The page itself was drawn.');
     }
 
-    public function test_a_production_site_draws_the_bar_for_a_person_who_turned_it_on_and_its_lines_open_nothing(): void
+    public function test_a_production_site_draws_the_bar_for_a_person_who_turned_it_on_and_each_line_opens_its_call(): void
     {
         $this->onProduction();
         $this->signIn();
@@ -205,9 +205,9 @@ final class DevBarTest extends TestCase
 
         $bar = self::bar($html);
         $this->assertSame(count($this->api->calls), substr_count($bar, 'data-testid="devBarCall"'), 'One line for each call the page made.');
-        $this->assertStringNotContainsString('href=', $bar, 'Nothing of a call is kept, so no line opens one.');
+        $this->assertSame(count($this->api->calls), substr_count($bar, 'data-testid="devBarCallOpen"'), 'Each line opens its call, on a production site as on a development one.');
         $this->assertStringContainsString('<script src="/assets/devBar.js?v=', $html);
-        $this->assertSame([], $this->app->make(ApiCallLog::class)->kept());
+        $this->assertCount(count($this->api->calls), $this->app->make(ApiCallLog::class)->kept());
     }
 
     public function test_a_development_site_draws_no_bar_for_a_person_who_turned_it_off(): void

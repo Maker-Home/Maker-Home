@@ -15,7 +15,7 @@ use Illuminate\Http\Client\Response;
 
 /**
  * The one recorder of the development bar (docs/design.md D236, R571): it stands between the generated
- * client and the transport on a development site alone, passes every call on unchanged, and writes what
+ * client and the transport, passes every call on unchanged, and writes what
  * the bar shows of it to the request's {@see ApiCallLog}.
  *
  * What it keeps holds no secret and no body: the path with its own ids, the query's names and never their
@@ -24,7 +24,7 @@ use Illuminate\Http\Client\Response;
  * is the name of the client's method that made the call, read from the stack without its arguments, and
  * kept only where the contract has an operation of that name.
  *
- * Where the request keeps calls to be opened (D275, R665), it also writes what the bar opens of the call:
+ * Where the request keeps calls to be opened (docs/design.md section 5.4), it also writes what the bar opens of the call:
  * the request and the response whole, each masked so that no credential is kept ({@see ApiCallMasking}).
  * The headers of the request are those that went out, as the answer's record of its transfer gives
  * them, and where the answer has none (one the frontend made itself) the operation's own.

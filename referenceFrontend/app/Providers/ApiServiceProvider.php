@@ -28,9 +28,9 @@ use Psr\Clock\ClockInterface;
  * request's deadline and gives a write the whole wait config/frontend.php sets for it. The client reaches
  * the transport through {@see RecordingApiTransport}, which writes each call of a request that began the
  * log to the request's {@see ApiCallLog} for the development bar (D236, R571), which a signed-in person
- * may have drawn on any site (docs/design.md section 5.4). On a development site alone, what the bar
+ * may have drawn on any site (docs/design.md section 5.4). Where it is drawn, what the bar
  * opens of a call is kept for the browser's session by {@see KeptApiCalls}, within the bounds
- * config/frontend.php sets (D275, R665).
+ * config/frontend.php sets.
  *
  * The pool of reads sent together ({@see ApiPool}) is one for each request, bound scoped, so every reader
  * of a page adds its reads to the same round. It reaches the API through the client's own transport, the
