@@ -10,8 +10,10 @@ use App\Support\Billing\BillingSettings;
 use App\Support\Courses\CourseSettings;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\EventGround\WaitlistSettings;
+use App\Support\Memberships\MembershipSettings;
 use App\Support\Notifications\TextSettings;
 use App\Support\Referrals\ReferralSettings;
+use App\Support\Registrations\RegistrationSettings;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Tests\TestCase;
@@ -24,7 +26,7 @@ use Tests\TestCase;
 final class IntegerSettingFloorsTest extends TestCase
 {
     /** The whole-number settings for which nothing, 0, is a value the part works with: the first decent hour of texts, and the hour billing starts, may be midnight; an event's full refund may last until it starts, and nothing may be given back after it; a seat that opens may be for its waiting list alone for no time at all; and a course may need more instructors only once it has none active; who counts as new for a referral may be only a person no membership ever covered. */
-    private const array ZERO_WORKS = [DiskGuard::MARGIN_SETTING, TextSettings::DECENT_FROM, BillingSettings::CHARGE_FROM_HOUR, EventTermsSettings::CANCEL_HOURS_BEFORE, EventTermsSettings::REFUND_AFTER_DEADLINE, WaitlistSettings::WINDOW_MINUTES, CourseSettings::NEEDS_MORE_INSTRUCTORS_THRESHOLD, ReferralSettings::NEW_AFTER_DAYS];
+    private const array ZERO_WORKS = [DiskGuard::MARGIN_SETTING, TextSettings::DECENT_FROM, BillingSettings::CHARGE_FROM_HOUR, EventTermsSettings::CANCEL_HOURS_BEFORE, EventTermsSettings::REFUND_AFTER_DEADLINE, WaitlistSettings::WINDOW_MINUTES, CourseSettings::NEEDS_MORE_INSTRUCTORS_THRESHOLD, ReferralSettings::NEW_AFTER_DAYS, MembershipSettings::FIRST_TERM_STARTS_WITHIN_DAYS, RegistrationSettings::PREREQUISITE_WINDOW_HOURS];
 
     public function test_every_declared_whole_number_refuses_what_its_part_cannot_work_with(): void
     {
