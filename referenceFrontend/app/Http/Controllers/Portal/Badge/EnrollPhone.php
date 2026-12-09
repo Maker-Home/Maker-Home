@@ -13,6 +13,7 @@ use App\ApiClient\RefusalCode;
 use App\Enums\PageReason;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Portal\DeviceId;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\AnswersWith;
 use App\Support\Api\ShownRefusal;
@@ -25,7 +26,8 @@ use Illuminate\Http\Request;
  * `POST /portal/badge/enrollments`: enroll this phone for the signed-in person's badge (docs/design.md
  * ACC-5, ACC-26, `enrollBadge`). The badge's script sends the public key it made, as JSON:
  * `{"publicKey": "<32 bytes in base64url>"}`. The phone is listed by the browser's short name, as a
- * sign-in is. A repeat with the same key answers the first enrollment, so a phone that lost the answer
+ * sign-in is, and names this browser's device id where the browser holds one ({@see DeviceId}), so a
+ * phone set up again replaces its own earlier enrollment. A repeat with the same key answers the first enrollment, so a phone that lost the answer
  * sends it again.
  *
  * It answers JSON and is never stored: `201 {"personId", "enrollmentId", "name"}`, the person's name being
@@ -46,11 +48,13 @@ final readonly class EnrollPhone
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose phone it is.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what a person sees.
+     * @param  DeviceId  $deviceId  This browser's device id.
      */
     public function __construct(
         private ApiClient $api,
         private PortalPerson $person,
         private RefusalsForPeople $refusals,
+        private DeviceId $deviceId,
     ) {}
 
     /**
@@ -70,7 +74,7 @@ final readonly class EnrollPhone
         }
         $device = trim((string) $request->userAgent());
         $name = $device === '' ? Omitted::Field : mb_substr(DeviceName::of($device), 0, self::LONGEST_NAME);
-        $enrolled = $this->api->enrollBadge($token->person->id, new EnrollBadgeRequest($publicKey, $name), 'badge-'.$publicKey);
+        $enrolled = $this->api->enrollBadge($token->person->id, new EnrollBadgeRequest($publicKey, $name, $this->deviceId->held() ?? Omitted::Field), 'badge-'.$publicKey);
         if ($enrolled instanceof Refusal) {
             return self::refused($this->refusals->forPerson($enrolled, 'enrollBadge'));
         }

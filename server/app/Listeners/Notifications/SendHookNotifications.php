@@ -58,7 +58,7 @@ final readonly class SendHookNotifications implements HookListener
     {
         $failure = null;
         foreach ($this->catalogue->ofHook($hook->name) as $entry) {
-            if (! $entry->isFor($hook->facts)) {
+            if (! $entry->isFor($hook->facts, $hook->ids)) {
                 continue;
             }
             try {
