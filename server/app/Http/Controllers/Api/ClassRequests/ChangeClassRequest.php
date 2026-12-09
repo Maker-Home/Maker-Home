@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\ClassRequests;
 
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ClassRequests\ChangeClassRequestRequest;
 use App\Http\Resources\ClassRequests\ClassRequest;
 use App\Models\ClassRequests\ClassRequest as ClassRequestRecord;
 use App\Services\ClassRequests\ClassRequestAnswers;
+use App\Services\ClassRequests\ClassRequestReach;
 use App\Services\ClassRequests\ClassRequests;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -17,19 +17,21 @@ use App\Support\Refusal;
 /**
  * Change a class request (docs/design.md EVT-17): its person, or an admin who runs events, changes the
  * days and times that suit, from the portal's list of requests or the admins' list. An admin who runs
- * events also puts a suggestion under a course, after which it counts as an ask for that course.
+ * events also puts a suggestion under a course, after which it counts as an ask for that course, and changes
+ * or clears the area it names; a steward of the suggestion's area does the same, naming only an area of
+ * their own (PRM-5).
  */
 final readonly class ChangeClassRequest
 {
     /**
      * @param  ClassRequests  $requests  Changes it.
      * @param  ClassRequestAnswers  $answers  The answer.
-     * @param  PermissionAnswer  $permissions  Whether the caller manages every request.
+     * @param  ClassRequestReach  $reach  Whether the caller manages the request, and the areas they may name.
      */
     public function __construct(
         private ClassRequests $requests,
         private ClassRequestAnswers $answers,
-        private PermissionAnswer $permissions,
+        private ClassRequestReach $reach,
     ) {}
 
     /**
@@ -37,16 +39,17 @@ final readonly class ChangeClassRequest
      *
      * @param  ChangeClassRequestRequest  $request  What changes.
      * @param  ClassRequestRecord  $classRequestId  The request the path names.
-     * @return ClassRequest|Refusal A refusal: `malformed` for a course sent for a request that is no
-     *                              suggestion; `permissionMissing` for a course sent by its person;
-     *                              `unknownReference` for a course not offered; `classScheduled` while a
-     *                              class of the course is coming; `alreadyRequested` where the person has an
-     *                              open request for the course.
+     * @return ClassRequest|Refusal A refusal: `malformed` for a course or an area sent for a request that is no
+     *                              suggestion; `permissionMissing` for a course or an area sent by its person;
+     *                              `unknownReference` for a course not offered or an area the caller may not
+     *                              name; `classScheduled` while a class of the course is coming;
+     *                              `alreadyRequested` where the person has an open request for the course.
      */
     public function __invoke(ChangeClassRequestRequest $request, ClassRequestRecord $classRequestId): ClassRequest|Refusal
     {
-        $byRole = $this->permissions->holdsForEveryRecord(Caller::of($request), Permission::EventsClassRequestEdit) === true;
-        $changed = $this->requests->change($classRequestId, $request->change(), $byRole);
+        $caller = Caller::of($request);
+        $byRole = $this->reach->reaches($caller, Permission::EventsClassRequestEdit, $classRequestId);
+        $changed = $this->requests->change($classRequestId, $request->change(), $byRole, $this->reach->areaKeys($caller, Permission::EventsClassRequestEdit));
 
         return $changed instanceof Refusal ? $changed : $this->answers->of([$changed])[0];
     }

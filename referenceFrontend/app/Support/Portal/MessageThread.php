@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Portal;
 
+use App\ApiClient\ClassRequestMessage;
+use App\ApiClient\ClassRequestMessageWrittenAs;
 use App\ApiClient\RegistrationMessage;
 use App\ApiClient\RegistrationMessageDelivery;
 use App\ApiClient\RegistrationMessageWrittenAs;
@@ -16,9 +18,15 @@ use App\Support\Admin\RecoveryWords;
  * were to the registration: "Instructor", "Student", "Guardian", "Registered by" or "Admin". Neither side is
  * ever given an address. Where the server gives whom each message went to, as it does an admin who reads every
  * registration, each delivery is a line: the recipient, the channel and where it stands.
+ *
+ * A class suggestion's thread (EVT-17) is drawn the same way, between the person who suggested it and the
+ * stewards of its area: its writer is "You", their name, or "Member", "Steward" or "Admin".
  */
 final readonly class MessageThread
 {
+    /** Why the person may not write about a suggestion whose area has no steward now (EVT-17). */
+    public const string NO_STEWARD = 'This area has no steward yet.';
+
     /**
      * The rows of a thread.
      *
@@ -38,6 +46,44 @@ final readonly class MessageThread
             'dropped' => self::dropped($message->attachmentsDropped),
             'deliveries' => array_map(static fn (RegistrationMessageDelivery $delivery): string => ($delivery->recipient->name ?? 'Someone').', '.RecoveryWords::channel($delivery->channel).': '.RecoveryWords::messageState($delivery->state), $message->deliveries ?? []),
         ], $messages);
+    }
+
+    /**
+     * The rows of a class suggestion's thread, as {@see rows()} gives a registration's.
+     *
+     * @param  list<ClassRequestMessage>  $messages  The messages, newest first, as the server lists them.
+     * @param  ?string  $readerId  The id of the person reading.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     * @return list<array{id: string, who: string, as: string, when: string, text: string, dropped: ?string, deliveries: list<string>}>
+     */
+    public static function suggestionRows(array $messages, ?string $readerId, \DateTimeZone $zone): array
+    {
+        return array_map(static function (ClassRequestMessage $message) use ($readerId, $zone): array {
+            $as = match ($message->writtenAs) {
+                ClassRequestMessageWrittenAs::Member => 'Member',
+                ClassRequestMessageWrittenAs::Steward => 'Steward',
+                ClassRequestMessageWrittenAs::Admin => 'Admin',
+                default => 'Someone',
+            };
+            $who = match (true) {
+                $readerId !== null && $message->writtenBy?->id === $readerId => 'You',
+                $message->writtenBy !== null && $message->writtenBy->name !== '' => $message->writtenBy->name,
+                default => $as,
+            };
+
+            return ['id' => $message->id, 'who' => $who, 'as' => $as, 'when' => $message->createdAt->setTimezone($zone)->format('D j M, g:i a'), 'text' => $message->text, 'dropped' => null, 'deliveries' => []];
+        }, $messages);
+    }
+
+    /**
+     * The words of Message the steward, with how many messages the suggestion's thread has where it has any:
+     * "Message the steward (2)".
+     *
+     * @param  int  $count  How many messages there are about the suggestion.
+     */
+    public static function stewardButton(int $count): string
+    {
+        return 'Message the steward'.($count > 0 ? ' ('.$count.')' : '');
     }
 
     /**

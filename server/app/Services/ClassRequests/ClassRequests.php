@@ -92,7 +92,9 @@ final readonly class ClassRequests
      *                              `unknownReference` naming `courseId` for a course not found or retired;
      *                              `classScheduled` while a class of the course is coming;
      *                              `alreadyRequested` where the person has an open request for it;
-     *                              `overLimit` past the open suggestions one person may have.
+     *                              `overLimit` past the open suggestions one person may have;
+     *                              `unknownReference` naming `suggestion.areaId` for an area not found or
+     *                              retired.
      *
      * @throws \RuntimeException When another act on the person's requests did not finish in time.
      */
@@ -101,6 +103,9 @@ final readonly class ClassRequests
         $asker = $this->askerRefusal($notMember);
         if ($asker !== null) {
             return $asker;
+        }
+        if ($ask->courseId === null && ($ask->areaUnknown || $ask->area?->retired_at !== null)) {
+            return ResolveInputIds::unknown('suggestion.areaId');
         }
         try {
             return $this->connections->connection()->transaction(function () use ($person, $ask, $notMember): ClassRequest|Refusal {
@@ -134,9 +139,10 @@ final readonly class ClassRequests
                     'ended_by_person_id' => null,
                     'end_reason' => null,
                     'event_id' => null,
+                    'area_id' => $course === null ? $ask->area?->id : null,
                 ]);
                 $request->save();
-                $this->hooks->announce(HookName::ClassRequestCreated, ['classRequestId' => $request->public_id, 'personId' => $person->public_id, 'courseId' => $course?->public_id, 'suggestion' => $course === null]);
+                $this->hooks->announce(HookName::ClassRequestCreated, ['classRequestId' => $request->public_id, 'personId' => $person->public_id, 'courseId' => $course?->public_id, 'suggestion' => $course === null, 'areaId' => $course === null ? $ask->area?->public_id : null]);
                 $this->log->info('A class was asked for', ['classRequestId' => $request->public_id, 'courseId' => $course?->public_id]);
 
                 return $request;
@@ -147,30 +153,48 @@ final readonly class ClassRequests
     }
 
     /**
-     * Change a request's days and times, and put a suggestion under a course, under its person's lock.
-     * Only a caller who manages every request puts a suggestion under a course.
+     * Change a request's days and times, put a suggestion under a course and change the area it names, under its
+     * person's lock. Only a caller who manages the request, and not only their own, puts a suggestion under a
+     * course or changes its area; a steward of an area names only an area under their limits, and never none.
      *
      * @param  ClassRequest  $request  The request.
      * @param  ClassRequestChange  $change  What changes.
-     * @param  bool  $byRole  Whether the caller manages every request, and not only their own.
-     * @return ClassRequest|Refusal A refusal: `malformed` naming `courseId` for a request that is no
-     *                              suggestion; `permissionMissing` for a course sent by a caller who
-     *                              manages only their own; `unknownReference` naming `courseId` for a
-     *                              course not found or retired; for an open request, `classScheduled`
-     *                              while a class of the course is coming and `alreadyRequested` where
-     *                              its person has an open request for the course.
+     * @param  bool  $byRole  Whether the caller manages the request, and not only their own.
+     * @param  ?list<int>  $areaKeys  The row keys of the areas the caller may name; null for any.
+     * @return ClassRequest|Refusal A refusal: `malformed` naming `courseId` or `areaId` for a request that is no
+     *                              suggestion; `permissionMissing` for a course or an area sent by a caller
+     *                              who manages only their own, and for no area sent by a steward;
+     *                              `unknownReference` naming `courseId` for a course not found or retired,
+     *                              and naming `areaId` for an area not found, retired or not the caller's;
+     *                              for an open request, `classScheduled` while a class of the course is
+     *                              coming and `alreadyRequested` where its person has an open request for
+     *                              the course.
      *
      * @throws \RuntimeException When another act on the person's requests did not finish in time.
      */
-    public function change(ClassRequest $request, ClassRequestChange $change, bool $byRole): ClassRequest|Refusal
+    public function change(ClassRequest $request, ClassRequestChange $change, bool $byRole, ?array $areaKeys = null): ClassRequest|Refusal
     {
-        if ($change->courseId !== null && ! $byRole) {
+        if (($change->courseId !== null || $change->areaSent) && ! $byRole) {
             return StandardRefusals::permissionMissing(Permission::EventsClassRequestEdit);
+        }
+        if ($change->areaSent) {
+            if ($change->areaUnknown || $change->area?->retired_at !== null || ($areaKeys !== null && $change->area !== null && ! in_array($change->area->id, $areaKeys, true))) {
+                return ResolveInputIds::unknown('areaId');
+            }
+            if ($areaKeys !== null && $change->area === null) {
+                return StandardRefusals::permissionMissing(Permission::EventsClassRequestEdit);
+            }
         }
         try {
             return $this->connections->connection()->transaction(function () use ($request, $change): ClassRequest|Refusal {
                 $this->lockPerson($request->person_id);
                 $locked = ClassRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
+                if ($change->areaSent) {
+                    if ($locked->suggested_name === null) {
+                        return StandardRefusals::malformed(['areaId' => 'Only a suggestion names an area.'], 'The request asks for a course, and names no area.');
+                    }
+                    $locked->area_id = $change->area?->id;
+                }
                 if ($change->courseId !== null) {
                     if ($locked->suggested_name === null) {
                         return StandardRefusals::malformed(['courseId' => 'Only a suggestion is put under a course.'], 'The request asks for a course already, and its course does not change.');

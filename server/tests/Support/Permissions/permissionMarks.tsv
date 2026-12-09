@@ -53,13 +53,13 @@ events.checkInTablet.mine.create
 events.checkInTablet.mine.delete	
 events.checkInTablet.mine.view	
 events.checkInTablet.view	
-events.classRequest.delete	
-events.classRequest.edit	
+events.classRequest.delete	area
+events.classRequest.edit	area
 events.classRequest.mine.create	
 events.classRequest.mine.delete	
 events.classRequest.mine.edit	
 events.classRequest.mine.view	
-events.classRequest.view	
+events.classRequest.view	area
 events.classReview.mine.edit	
 events.classReview.mine.submit	
 events.classReview.mine.view	

@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\ClassRequests;
 
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ClassRequests\ListClassRequestsRequest;
 use App\Http\Resources\ClassRequests\ClassRequestList;
 use App\Services\ClassRequests\ClassRequestAnswers;
+use App\Services\ClassRequests\ClassRequestReach;
 use App\Services\ClassRequests\ClassRequestReader;
 use App\Services\Courses\Courses;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
  * List every class request (docs/design.md EVT-17), newest first: the admins' list of requests and
- * suggestions, for those who run events. A course named by no course on record lists nothing.
+ * suggestions, for those who run events. A steward whose holding is limited to an area is given the
+ * suggestions that name an area under it, and nothing else (PRM-5). A course named by no course on record
+ * lists nothing.
  */
 final readonly class ListClassRequests
 {
@@ -21,11 +26,13 @@ final readonly class ListClassRequests
      * @param  ClassRequestReader  $reader  The requests.
      * @param  ClassRequestAnswers  $answers  The answer for each.
      * @param  Courses  $courses  The course a filter names.
+     * @param  ClassRequestReach  $reach  What a limited caller reaches.
      */
     public function __construct(
         private ClassRequestReader $reader,
         private ClassRequestAnswers $answers,
         private Courses $courses,
+        private ClassRequestReach $reach,
     ) {}
 
     /**
@@ -37,7 +44,7 @@ final readonly class ListClassRequests
     public function __invoke(ListClassRequestsRequest $request): ClassRequestList|Refusal
     {
         $courseId = $request->courseId();
-        $page = $this->reader->page(null, $courseId === null ? null : ($this->courses->record($courseId)->id ?? 0), $request->status(), $request->suggestion(), $request->page());
+        $page = $this->reader->page(null, $courseId === null ? null : ($this->courses->record($courseId)->id ?? 0), $request->status(), $request->suggestion(), $request->page(), $this->reach->areaKeys(Caller::of($request), Permission::EventsClassRequestView));
         if ($page instanceof Refusal) {
             return $page;
         }

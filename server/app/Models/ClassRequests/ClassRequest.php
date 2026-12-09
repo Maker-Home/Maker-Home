@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Models\ClassRequests;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\LimitedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\ClassRequests\ClassRequestEnd;
 use App\Enums\ClassRequests\TimeOfDay;
 use App\Enums\ClassRequests\Weekday;
+use App\Models\Areas\Area;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Concerns\UnderAreaLimit;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -23,6 +26,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A class request (docs/design.md EVT-17): a person's ask for a course to be scheduled, or a suggestion of
@@ -30,7 +34,9 @@ use Illuminate\Database\Eloquent\Model;
  * whom, with an admin's reason and the class whose publishing ended it. Whether it is open is worked out
  * from how it ended, never stored apart. Written only through {@see ClassRequests}.
  *
- * It belongs to its person, whose relationship to a caller the permission function reads (PRM-15).
+ * It belongs to its person, whose relationship to a caller the permission function reads (PRM-15). A
+ * suggestion may name the area it belongs to, and is then under that area for a holding limited to an area
+ * (PRM-5): the area's stewards reach it. One that names no area is under no limit.
  *
  * @property int $id
  * @property string $public_id
@@ -38,6 +44,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $course_id The course asked for; null for a suggestion not yet put under one.
  * @property ?string $suggested_name The name of a class suggested, as the person typed it; null for an ask for a course.
  * @property ?string $suggested_description What the class suggested would teach, as the person typed it; null exactly where the name is.
+ * @property ?int $area_id The area a suggestion names, whose stewards are told of it; null for none, and for an ask for a course.
  * @property string $weekdays The days that suit, each a {@see Weekday} with a comma between; empty for any.
  * @property string $times_of_day The times that suit, each a {@see TimeOfDay} with a comma between; empty for any.
  * @property ?CarbonImmutable $ended_at When it ended; null while it is open.
@@ -48,13 +55,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $event_id The class whose publishing ended it; null for any other.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
+ * @property-read ?Area $area
  */
 #[Table('class_requests')]
-#[Fillable(['person_id', 'course_id', 'suggested_name', 'suggested_description', 'weekdays', 'times_of_day', 'ended_at', 'ended_as', 'ended_by_person_id', 'end_reason', 'event_id', 'ended_by_integration_key_id'])]
-final class ClassRequest extends Model implements AuditedRecord, RecordOfPerson
+#[Fillable(['person_id', 'course_id', 'suggested_name', 'suggested_description', 'weekdays', 'times_of_day', 'ended_at', 'ended_as', 'ended_by_person_id', 'end_reason', 'event_id', 'ended_by_integration_key_id', 'area_id'])]
+final class ClassRequest extends Model implements AuditedRecord, LimitedRecord, RecordOfPerson
 {
     use Audited;
     use HasPublicId;
+    use UnderAreaLimit;
     use WritesMoments;
 
     /** The columns that name a person, which a merge moves. */
@@ -69,7 +78,7 @@ final class ClassRequest extends Model implements AuditedRecord, RecordOfPerson
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_id', 'course_id', 'suggested_name', 'suggested_description', 'weekdays', 'times_of_day', 'ended_at', 'ended_as', 'ended_by_person_id', 'end_reason', 'event_id', 'ended_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_id', 'course_id', 'suggested_name', 'suggested_description', 'weekdays', 'times_of_day', 'ended_at', 'ended_as', 'ended_by_person_id', 'end_reason', 'event_id', 'ended_by_integration_key_id', 'area_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -90,7 +99,27 @@ final class ClassRequest extends Model implements AuditedRecord, RecordOfPerson
             'ended_by_person_id' => AuditReference::toRecord(Person::class),
             'event_id' => AuditReference::toRecord(Event::class),
             'ended_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
+            'area_id' => AuditReference::toRecord(Area::class),
         ];
+    }
+
+    /**
+     * The area a suggestion names; null for none.
+     */
+    #[\Override]
+    public function limitArea(): ?Area
+    {
+        return $this->area_id === null ? null : $this->area;
+    }
+
+    /**
+     * The area a suggestion names.
+     *
+     * @return BelongsTo<Area, $this>
+     */
+    public function area(): BelongsTo
+    {
+        return $this->belongsTo(Area::class, 'area_id');
     }
 
     /**
@@ -157,6 +186,7 @@ final class ClassRequest extends Model implements AuditedRecord, RecordOfPerson
             'ended_by_person_id' => 'integer',
             'event_id' => 'integer',
             'ended_by_integration_key_id' => 'integer',
+            'area_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

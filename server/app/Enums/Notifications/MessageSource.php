@@ -19,6 +19,9 @@ enum MessageSource: string
     /** A message the person's side of a registration wrote in its thread. */
     case Student = 'student';
 
+    /** A message the person who suggested a class wrote in the suggestion's thread, to the stewards of its area. */
+    case Member = 'member';
+
     /** A message an admin wrote to the person. */
     case Admin = 'admin';
 

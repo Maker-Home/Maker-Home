@@ -43,7 +43,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         $made->assertJsonPath('person.id', $person->public_id)->assertJsonPath('course.id', $course->id)->assertJsonPath('course.name', $course->name)
             ->assertJsonPath('suggestion', null)->assertJsonPath('weekdays', ['tuesday', 'saturday'])->assertJsonPath('timesOfDay', ['evening'])
             ->assertJsonPath('status', 'open')->assertJsonPath('event', null)->assertJsonPath('endedAt', null);
-        $this->assertSame([['classRequestId' => $id, 'personId' => $person->public_id, 'courseId' => $course->id, 'suggestion' => false]], $this->hooksAbout(HookName::ClassRequestCreated, $id));
+        $this->assertSame([['classRequestId' => $id, 'personId' => $person->public_id, 'courseId' => $course->id, 'suggestion' => false, 'areaId' => null]], $this->hooksAbout(HookName::ClassRequestCreated, $id));
     }
 
     public function test_another_persons_id_is_refused_as_one_that_names_nobody(): void

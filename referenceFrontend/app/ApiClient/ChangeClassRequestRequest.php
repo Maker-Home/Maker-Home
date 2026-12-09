@@ -12,12 +12,14 @@ final readonly class ChangeClassRequestRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string|Omitted  $courseId  The course a suggestion is put under, so that it counts as an ask for that course. Sent only by an admin who manages every request, and only for a suggestion.
+     * @param  string|Omitted  $courseId  The course a suggestion is put under, so that it counts as an ask for that course. Sent only by an admin who manages the request, and only for a suggestion.
+     * @param  string|null|Omitted  $areaId  The area a suggestion belongs to, whose stewards are told of it and answer it; null for none. Sent only by an admin who manages the request, and only for a suggestion. A steward names only an area of their own.
      * @param  list<Weekday>|Omitted  $weekdays  The days of the week that suit, each once, in place of those there. Empty for any.
      * @param  list<TimeOfDay>|Omitted  $timesOfDay  The times of day that suit, each once, in place of those there. Empty for any.
      */
     public function __construct(
         public string|Omitted $courseId = Omitted::Field,
+        public string|null|Omitted $areaId = Omitted::Field,
         public array|Omitted $weekdays = Omitted::Field,
         public array|Omitted $timesOfDay = Omitted::Field,
     ) {}
@@ -33,6 +35,7 @@ final readonly class ChangeClassRequestRequest
     {
         return new self(
             courseId: array_key_exists('courseId', $data) ? (Decode::asString($data['courseId'])) : Omitted::Field,
+            areaId: array_key_exists('areaId', $data) ? (($data['areaId']) === null ? null : Decode::asString($data['areaId'])) : Omitted::Field,
             weekdays: array_key_exists('weekdays', $data) ? (array_map(static fn (mixed $item): Weekday => Decode::case(Weekday::class, Decode::asString($item)), Decode::asList($data['weekdays']))) : Omitted::Field,
             timesOfDay: array_key_exists('timesOfDay', $data) ? (array_map(static fn (mixed $item): TimeOfDay => Decode::case(TimeOfDay::class, Decode::asString($item)), Decode::asList($data['timesOfDay']))) : Omitted::Field,
         );
@@ -48,6 +51,9 @@ final readonly class ChangeClassRequestRequest
         $fields = [];
         if ($this->courseId !== Omitted::Field) {
             $fields['courseId'] = $this->courseId;
+        }
+        if ($this->areaId !== Omitted::Field) {
+            $fields['areaId'] = $this->areaId;
         }
         if ($this->weekdays !== Omitted::Field) {
             $fields['weekdays'] = array_map(static fn (Weekday $item): string => $item->value, $this->weekdays);

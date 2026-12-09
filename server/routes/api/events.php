@@ -184,8 +184,9 @@ Route::post('/events/{eventId}/repeat', [RepeatEvent::class, '__invoke'])->middl
     // run's event that is no longer its last is refused there.
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
+// A member in good standing reads it too, to name the area of a class they suggest (EVT-17).
 Route::get('/eventAreas', [ListEventAreas::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::byPath(inGoodStanding: true),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

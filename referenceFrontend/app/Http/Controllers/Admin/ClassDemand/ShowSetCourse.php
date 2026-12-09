@@ -14,8 +14,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * `GET /admin/classDemand/suggestions/{classRequestId}/course`: Set course, the form that puts an open
  * suggestion under a course, so that it counts as an ask for that course (docs/design.md EVT-17,
- * changeClassRequest): the suggestion's name, Course with the courses to choose from, and Set course. It
- * is a form's own page, which the Suggestions tab opens in a modal; it opens only for a person whose role
+ * changeClassRequest): the suggestion's name, Course with the courses to choose from, Area with No area and
+ * the areas that are not retired (`listEventAreas`), the suggestion's own chosen, and Set course. It is a
+ * form's own page, which the Suggestions tab opens in a modal; it opens only for a person whose role
  * manages the requests.
  */
 final readonly class ShowSetCourse
@@ -60,6 +61,7 @@ final readonly class ShowSetCourse
         return new Response($this->views->make('admin.classDemand.setCourse', [
             'suggestion' => $suggestion,
             'courses' => $this->choices->courses(),
+            'areas' => $this->choices->areas(),
         ])->render());
     }
 }

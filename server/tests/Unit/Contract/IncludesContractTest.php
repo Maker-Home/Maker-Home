@@ -67,7 +67,7 @@ final class IncludesContractTest extends TestCase
         $this->assertIsArray($schemas);
 
         $this->assertSame(['messages', 'agreements', 'identityChecks', 'affiliations', 'accessCards', 'certificationHoldings', 'signatureRequests', 'recurringItems', 'signInSessions', 'personalTokens', 'badgeEnrollments', 'eventRegistrations', 'noShows'], array_keys($includable), 'In the order of the enum.');
-        $this->assertSame(['type' => 'list', 'permission' => 'messages.message.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 10, 'size' => 10, 'continuedBy' => 'listPersonMessages'], $includable['messages']);
+        $this->assertSame(['type' => 'list', 'permission' => 'messages.message.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 11, 'size' => 10, 'continuedBy' => 'listPersonMessages'], $includable['messages']);
         $this->assertSame([
             'messages' => ['$ref' => '#/components/schemas/messageRecordList'],
             'agreements' => ['$ref' => '#/components/schemas/personAgreementList'],

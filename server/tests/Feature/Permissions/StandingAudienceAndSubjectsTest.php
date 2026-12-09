@@ -168,9 +168,10 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $items = (array) $this->callOperation('GET', '/api/v1/people/'.$grace->public_id.'/permissions?limit=200', headers: $this->signedIn($grace))->assertStatus(200)->json('items');
         $this->assertSame([
             ['permission' => Permission::AccessToolView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
+            ['permission' => Permission::EventsEventAreaView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
             ['permission' => Permission::MembersPersonReferralMineView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
             ['permission' => Permission::MembersReferralCodeMineEdit->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
-        ], ApiTestCase::withoutTags($items), 'A member in grace may see the tools and refer new members, with no role.');
+        ], ApiTestCase::withoutTags($items), 'A member in grace may see the tools and the areas a class names, and refer new members, with no role.');
         $this->assertSame([], $this->callOperation('GET', '/api/v1/people/'.$lapsed->public_id.'/permissions?limit=200', headers: $this->signedIn($lapsed))->assertStatus(200)->json('items'), 'A lapsed member holds nothing by standing.');
     }
 

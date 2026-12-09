@@ -210,11 +210,15 @@ final readonly class ClassRequestReader
      * @param  ?ClassRequestStatus  $status  Only requests of this status; null for any.
      * @param  ?bool  $suggestion  Only suggestions, or only asks for a course; null for both.
      * @param  PageRequest  $page  The page.
+     * @param  ?list<int>  $areaKeys  Only the suggestions that name one of these areas, for a steward; null for every request.
      * @return Page<ClassRequest>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(?Person $person, ?int $courseKey, ?ClassRequestStatus $status, ?bool $suggestion, PageRequest $page): Page|Refusal
+    public function page(?Person $person, ?int $courseKey, ?ClassRequestStatus $status, ?bool $suggestion, PageRequest $page, ?array $areaKeys = null): Page|Refusal
     {
         $query = ClassRequest::query()->orderByDesc('id');
+        if ($areaKeys !== null) {
+            $query->whereIn('area_id', $areaKeys === [] ? [0] : $areaKeys);
+        }
         if ($person !== null) {
             $query->where('person_id', $person->id);
         }

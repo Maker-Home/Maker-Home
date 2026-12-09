@@ -415,6 +415,8 @@ final class OperationReauthentications
         'listClassRequests' => Reauthentication::None,
         'changeClassRequest' => Reauthentication::None,
         'withdrawClassRequest' => Reauthentication::None,
+        'listClassRequestMessages' => Reauthentication::None,
+        'sendClassRequestMessage' => Reauthentication::None,
         'listPersonClassRequests' => Reauthentication::None,
         'requestClass' => Reauthentication::None,
         'listPersonTeachingOffers' => Reauthentication::None,

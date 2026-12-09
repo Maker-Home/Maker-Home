@@ -8,7 +8,9 @@
     The kit's event card (<x-calendar.event>) is not used: it draws a line of when and where from a start
     and an end, which a course does not have, so the card is drawn with the kit's plain parts. The side:
     "You're interested in" ($requests), each open request by its course's name or the name typed, with the
-    days and times in one line and Not interested behind the kit's "are you sure", or "Nothing yet";
+    days and times in one line, Message the steward on a suggestion that names an area ($request['message'],
+    drawn disabled with its words where the area has no steward yet)
+    and Not interested behind the kit's "are you sure", or "Nothing yet";
     "Suggest a class", with the soft button that opens its form ($suggest) in the modal; and "Your
     applications" ($applications, portal.teaching.applications) where it is not null. The side stands on
     top on a narrow screen. A refusal of a list ($coursesRefused, $requestsRefused) is drawn in its place,
@@ -138,6 +140,15 @@
                                 <li data-testid="classRequest">
                                     <span class="d-block fw-bold">{{ $request['name'] }}</span>
                                     <span class="d-block text-secondary mb-2" data-testid="classRequestWhen">{{ $request['when'] }}</span>
+                                    @if ($request['message'] !== null)
+                                        <p class="mb-2">
+                                            @if ($request['message']['disabled'] === null)
+                                                <x-button small :href="$request['message']['href']" modal target="classRequests" testid="messageSteward">{{ $request['message']['words'] }}</x-button>
+                                            @else
+                                                <x-permitted-action :when="false" :label="$request['message']['words']" testid="messageSteward" :words="$request['message']['disabled']" small />
+                                            @endif
+                                        </p>
+                                    @endif
                                     <x-confirm-action :id="'withdrawClassRequest'.$loop->index" testid="withdrawClassRequest" label="Not interested" :title="'Remove your interest in '.$request['name'].'?'" confirm="Remove"
                                                       method="delete" :action="$request['withdraw']" small :target="\App\Http\Controllers\Portal\Classes\ShowClasses::LISTS"
                                                       :etag="\App\Support\Admin\RecordTags::forForm(request(), WithdrawClassRequest::FORM, $request['etag'])" />

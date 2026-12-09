@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Notifications\MessageOriginReader;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
@@ -13,9 +14,12 @@ use App\Listeners\ClassRequests\ReopenClassRequestsOfCanceledClass;
 use App\Listeners\ClassRequests\TellClassRequestsOfPublishedClass;
 use App\Models\ClassRequests\ClassRequest;
 use App\Services\ClassRequests\ClassRequestAnswers;
+use App\Services\ClassRequests\ClassRequestMessageNotices;
+use App\Services\ClassRequests\ClassRequestMessages;
 use App\Services\ClassRequests\ClassRequestNotices;
 use App\Services\ClassRequests\ClassRequestPathResolver;
 use App\Services\ClassRequests\ClassRequestReferenceHolder;
+use App\Services\Notifications\MessageOrigins;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
@@ -33,7 +37,8 @@ use Illuminate\Support\ServiceProvider;
  * published.
  *
  * It resolves the path parameter `classRequestId`, registers its holder of references to people for a
- * merge, and declares the setting of who may ask, with its check, and its three notices. It listens to
+ * merge, and declares the setting of who may ask, with its check, its three notices and the two of a
+ * suggestion's thread, whose writers the one list of messages reads (MSG-8). It listens to
  * `event.published`, to end the course's open requests and tell each person, and to `event.canceled`, to
  * open again the requests a canceled class ended.
  */
@@ -56,8 +61,9 @@ final class ClassRequestsServiceProvider extends ServiceProvider
         $listeners->listen(TellClassRequestsOfPublishedClass::HOOK, TellClassRequestsOfPublishedClass::class);
         $listeners->listen(ReopenClassRequestsOfCanceledClass::HOOK, ReopenClassRequestsOfCanceledClass::class);
         $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach (ClassRequestNotices::entries() as $entry) {
+        foreach ([...ClassRequestNotices::entries(), ...ClassRequestMessageNotices::entries()] as $entry) {
             $catalogue->declare($entry);
         }
+        $this->app->make(MessageOrigins::class)->add([ClassRequestMessageNotices::FROM_MEMBER, ClassRequestMessageNotices::FROM_STEWARD], fn (): MessageOriginReader => $this->app->make(ClassRequestMessages::class));
     }
 }

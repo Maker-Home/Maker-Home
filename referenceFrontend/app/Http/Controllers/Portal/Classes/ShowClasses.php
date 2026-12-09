@@ -24,6 +24,7 @@ use App\Services\Portal\TeachingWalkIns;
 use App\Support\Admin\FormFaults;
 use App\Support\Portal\ClassRequestWords;
 use App\Support\Portal\CourseCard;
+use App\Support\Portal\MessageThread;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
@@ -38,11 +39,14 @@ use Illuminate\Http\Response;
  * class scheduled first and the soonest first, then the rest by name, each one link to the course's page
  * in the modal ({@see CourseCard}); with none, "No classes to show". The side holds "You're interested
  * in", each open request of the person by its course's name or the name typed for a suggestion, with the
- * days and times in one line and Not interested behind the kit's "are you sure" ({@see WithdrawClassRequest}),
- * or "Nothing yet"; "Suggest a class", which opens its form ({@see ShowSuggestClass}); and, where the
- * person has an open application to teach, "Your applications", each with Withdraw
- * ({@see WithdrawInstructorApplication}). Both lists of classes are read whole ({@see ClassesReader}). A
- * refusal of a list is drawn in its place, in the server's words.
+ * days and times in one line, Message the steward on a suggestion that names an area, with the number of
+ * messages where there are some, which opens the thread in the modal ({@see ShowSuggestionMessages}), or is
+ * drawn disabled with "This area has no steward yet." where the server says the person may not write, and Not
+ * interested behind the kit's "are you sure" ({@see WithdrawClassRequest}), or "Nothing yet"; "Suggest a
+ * class", which opens its form ({@see ShowSuggestClass}); and, where the person has an open application to
+ * teach, "Your applications", each with Withdraw ({@see WithdrawInstructorApplication}). Both lists of
+ * classes are read whole ({@see ClassesReader}). A refusal of a list is drawn in its place, in the server's
+ * words.
  *
  * Teaching. An instructor is a person to whom the read of who is calling offers teaching
  * ({@see TeachingClasses::offered()}), or one whose list of courses holds any. For an instructor the
@@ -136,6 +140,11 @@ final readonly class ShowClasses
                 'when' => ClassRequestWords::when($request->weekdays, $request->timesOfDay),
                 'withdraw' => $this->urls->route('portal.classes.withdraw', ['classRequestId' => $request->id]),
                 'etag' => $request->etag,
+                'message' => $request->suggestion?->area !== null ? [
+                    'href' => $this->urls->route('portal.classes.suggestions.messages', ['classRequestId' => $request->id]),
+                    'words' => MessageThread::stewardButton($request->messageCount),
+                    'disabled' => $request->mayMessage ? null : MessageThread::NO_STEWARD,
+                ] : null,
             ], $requests) : [],
             'requestsRefused' => $requests instanceof Refusal ? $this->refusals->forPerson($requests, $token instanceof CurrentToken ? 'listPersonClassRequests' : 'readCurrentToken') : null,
             'suggest' => $this->urls->route('portal.classes.suggest'),

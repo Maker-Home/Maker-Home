@@ -546,6 +546,7 @@ enum PermissionKey: string
     {
         return match ($this) {
             self::AccessToolView => true,
+            self::EventsEventAreaView => true,
             self::MembersPersonReferralMineView => true,
             self::MembersReferralCodeMineEdit => true,
             default => false,

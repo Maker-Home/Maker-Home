@@ -226,6 +226,7 @@ final class PersonMergeCensusTest extends HolderWorldTestCase
             'calendar_feeds' => ['public_id' => $public(), 'person_id' => $id, 'fingerprint' => $fingerprint('calendar')],
             'chat_accounts' => ['public_id' => $public(), 'person_id' => $id, 'plugin_id' => $plugin, 'account' => 'UCENSUS1', 'tied_by' => 'hand'],
             'checkouts' => ['public_id' => $public(), 'person_id' => $id, 'started_by_person_id' => $id, 'plugin_id' => $plugin, 'purpose' => 'savedMethod', 'charge_reference' => 'census', 'amount' => 0, 'currency' => 'USD', 'description' => 'Save a card', 'method_saving' => 'save', 'secret_fingerprint' => $fingerprint('checkout'), 'attempt_address' => '192.0.2.1', 'attempt_signed_in' => true],
+            'class_request_messages' => ['public_id' => $public(), 'class_request_id' => $first('class_requests'), 'written_by_person_id' => $id, 'written_as' => 'admin', 'text' => 'Which shop?'],
             'credit_payouts' => ['public_id' => $public(), 'credit_payout_order_id' => $first('credit_payout_orders'), 'confirmed_by_person_id' => $id],
             'credit_releases' => ['public_id' => $public(), 'credit_id' => $first('credits'), 'reason' => 'Released.', 'released_by_person_id' => $id],
             'directory_sync_additions' => ['public_id' => $public(), 'directory_sync_id' => $directorySync, 'person_id' => $id, 'account' => 'UCENSUS1', 'added_at' => $at],

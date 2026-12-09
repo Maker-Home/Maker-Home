@@ -6,6 +6,8 @@ namespace App\Http\Requests\ClassRequests;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Courses\CourseFields;
+use App\Models\Areas\Area;
+use App\Support\Api\InputRecords;
 use App\Support\ClassRequests\ClassRequestChange;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
@@ -16,7 +18,8 @@ use App\Support\Contract\Example;
  */
 #[Describes('The days of the week that suit, each once, in place of those there. Empty for any.', field: 'weekdays')]
 #[Describes('The times of day that suit, each once, in place of those there. Empty for any.', field: 'timesOfDay')]
-#[Describes('The course a suggestion is put under, so that it counts as an ask for that course. Sent only by an admin who manages every request, and only for a suggestion.', field: 'courseId')]
+#[Describes('The course a suggestion is put under, so that it counts as an ask for that course. Sent only by an admin who manages the request, and only for a suggestion.', field: 'courseId')]
+#[Describes('The area a suggestion belongs to, whose stewards are told of it and answer it; null for none. Sent only by an admin who manages the request, and only for a suggestion. A steward names only an area of their own.', field: 'areaId')]
 #[Example(['weekdays' => ['saturday', 'sunday'], 'timesOfDay' => ['morning', 'afternoon']])]
 final class ChangeClassRequestRequest extends ApiRequest
 {
@@ -32,6 +35,7 @@ final class ChangeClassRequestRequest extends ApiRequest
     {
         return [
             'courseId' => ['sometimes', 'string', CourseFields::ID_PATTERN],
+            'areaId' => ['sometimes', 'nullable', 'string', CourseFields::ID_PATTERN],
             ...$this->suitRules(),
         ];
     }
@@ -42,7 +46,16 @@ final class ChangeClassRequestRequest extends ApiRequest
     public function change(): ClassRequestChange
     {
         $courseId = $this->validated('courseId');
+        $areaId = $this->validated('areaId');
+        $area = is_string($areaId) ? InputRecords::of($this)->one('areaId', Area::class) : null;
 
-        return new ClassRequestChange($this->sentWeekdays(), $this->sentTimesOfDay(), is_string($courseId) ? $courseId : null);
+        return new ClassRequestChange(
+            $this->sentWeekdays(),
+            $this->sentTimesOfDay(),
+            is_string($courseId) ? $courseId : null,
+            $this->has('areaId'),
+            $area instanceof Area ? $area : null,
+            is_string($areaId) && ! $area instanceof Area,
+        );
     }
 }

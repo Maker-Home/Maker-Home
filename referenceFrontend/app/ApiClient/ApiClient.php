@@ -10469,6 +10469,61 @@ final readonly class ApiClient
     }
 
     /**
+     * List the messages about a class suggestion, the newest first.
+     *
+     * `GET /api/v1/classRequests/{classRequestId}/messages`, permission events.classRequest.view.
+     *
+     * @param  string  $classRequestId  The class request's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listClassRequestMessages(string $classRequestId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ClassRequestMessageList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/classRequests/{classRequestId}/messages', ['{classRequestId}' => rawurlencode((string) $classRequestId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ClassRequestMessageList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Write a message about a class suggestion.
+     *
+     * `POST /api/v1/classRequests/{classRequestId}/messages`, permission events.classRequest.edit.
+     *
+     * @param  string  $classRequestId  The class request's id.
+     * @param  SendClassRequestMessageRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function sendClassRequestMessage(string $classRequestId, SendClassRequestMessageRequest $body, string $idempotencyKey): ClassRequestMessage|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/classRequests/{classRequestId}/messages', ['{classRequestId}' => rawurlencode((string) $classRequestId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ClassRequestMessage::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List a person's class requests, newest first.
      *
      * `GET /api/v1/people/{personId}/classRequests`, permission events.classRequest.view.

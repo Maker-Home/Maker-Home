@@ -1,7 +1,9 @@
 {{--
     Set course (App\Http\Controllers\Admin\ClassDemand\ShowSetCourse, EVT-17), a form's own page
     (<x-modal-page>): the suggestion's name ($suggestion), Course, a choice among $courses (what
-    listCourses gave, or a ShownRefusal), and Set course. A refusal is drawn at the top in the server's
+    listCourses gave, or a ShownRefusal), Area, No area or one of $areas (what listEventAreas gave; a
+    ShownRefusal draws it disabled with the kit's sentence), the suggestion's own area chosen, and Set course.
+    The area is sent only where it was changed. A refusal is drawn at the top in the server's
     words and at the course where it names it, with the choice kept.
 --}}
 @use('App\Http\Controllers\Admin\ClassDemand\SetCourse')
@@ -10,6 +12,7 @@
 @php
     $form = SetCourse::FORM;
     $chosen = $faults->form === $form && is_string(old('courseId')) ? old('courseId') : '';
+    $areaNow = $suggestion->suggestion?->area?->id ?? '';
 @endphp
 <x-layouts.admin :title="ShowSetCourse::TITLE" width="reading">
     <x-modal-page operation="changeClassRequest" :title="ShowSetCourse::TITLE" id="setCourse" testid="setCourseForm" save="Set course" method="patch"
@@ -26,5 +29,9 @@
                 @endforeach
             </x-field>
         @endif
+        <input type="hidden" name="{{ SetCourse::AREA_WAS }}" value="{{ $areaNow }}">
+        <x-field :form="$form" :faults="$faults" field="areaId" label="Area" type="select" testid="setCourseArea" :value="$areaNow"
+                 :options="['' => 'No area', ...($areas instanceof ShownRefusal ? [] : collect($areas)->mapWithKeys(static fn ($area): array => [$area->id => $area->name])->all())]"
+                 :no-permission="$areas instanceof ShownRefusal" />
     </x-modal-page>
 </x-layouts.admin>

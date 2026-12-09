@@ -92,18 +92,29 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
             'id' => self::REQUEST,
             'etag' => '"rd654420d2a3f4c628c5b7c103b3f5c38"', 'person' => A::personSummary('asker', 'Sample Asker'), 'course' => ['id' => self::COURSE, 'etag' => '"r55c5147669406a8534db06a27e0bc906"', 'name' => 'Sample course'],
             'suggestion' => null, 'weekdays' => ['saturday', 'monday'], 'timesOfDay' => ['evening'], 'status' => 'open', 'event' => null,
-            'createdAt' => self::at('-3 days'), 'endedAt' => null, ...$fields,
+            'createdAt' => self::at('-3 days'), 'endedAt' => null, 'messageCount' => 0, 'mayMessage' => false, ...$fields,
         ];
     }
 
     /**
-     * An open suggestion.
+     * An open suggestion that names an area.
+     *
+     * @param  int  $messages  How many messages its thread holds.
+     * @return array<string, mixed>
+     */
+    private static function suggestionInArea(int $messages): array
+    {
+        return ['etag' => '"r8baee2a116bb98e18ee5640a5e1d4f55"', ...self::suggestion(), 'suggestion' => ['name' => 'Chair caning', 'description' => 'Weaving a seat.', 'area' => self::area(self::AREA, 'Wood shop')], 'messageCount' => $messages];
+    }
+
+    /**
+     * An open suggestion that names no area.
      *
      * @return array<string, mixed>
      */
     private static function suggestion(): array
     {
-        return self::asked(['id' => self::SUGGESTION, 'course' => null, 'suggestion' => ['name' => 'Chair caning', 'description' => 'Weaving a seat.'], 'weekdays' => [], 'timesOfDay' => []]);
+        return self::asked(['id' => self::SUGGESTION, 'course' => null, 'suggestion' => ['name' => 'Chair caning', 'description' => 'Weaving a seat.', 'area' => null], 'weekdays' => [], 'timesOfDay' => []]);
     }
 
     /**
@@ -374,6 +385,55 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $page->assertSeeTextInOrder(['Name', 'Description', 'Suggested by', 'Days', 'Times', 'Since', 'Chair caning', 'Weaving a seat.', 'Sample Asker', 'Any day', 'Any time']);
         $page->assertSee('href="http://localhost/admin/classDemand/suggestions/'.self::SUGGESTION.'/course"', false)->assertSee('data-testid="setCourse">Set course</a>', false);
         $page->assertSee('data-testid="close"', false);
+    }
+
+    public function test_a_suggestion_that_names_an_area_draws_it_with_message_the_steward_and_its_count(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::suggestionInArea(3)]));
+
+        $page = $this->get('/admin/classDemand/suggestions');
+
+        $page->assertSeeTextInOrder(['Area', 'Chair caning', 'Wood shop']);
+        $page->assertSee('href="http://localhost/admin/classDemand/suggestions/'.self::SUGGESTION.'/messages"', false)->assertSeeText('Message the steward (3)');
+    }
+
+    public function test_set_course_sends_the_area_only_where_it_was_changed_and_no_area_as_none(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::suggestionInArea(0)]));
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::course(self::COURSE, 'Sample course')]));
+        $this->api->answer('GET', '/api/v1/eventAreas', 200, A::list([self::area(self::AREA, 'Area one')]));
+
+        $form = $this->get('/admin/classDemand/suggestions/'.self::SUGGESTION.'/course');
+        $form->assertSeeTextInOrder(['Course', 'Area', 'No area', 'Area one'])->assertSee('name="areaWas" value="'.self::AREA.'"', false);
+
+        $this->api->answer('PATCH', '/api/v1/classRequests/'.self::SUGGESTION, 200, ['etag' => '"rb0ccd53f7feb9659c4ae611b0e576182"', ...self::suggestionInArea(0), 'course' => ['id' => self::COURSE, 'etag' => '"r55c5147669406a8534db06a27e0bc906"', 'name' => 'Sample course']]);
+        $this->patch('/admin/classDemand/suggestions/'.self::SUGGESTION.'/course', ['etag' => self::ROW_TAG, 'courseId' => self::COURSE, 'areaId' => self::AREA, 'areaWas' => self::AREA]);
+        $this->api->answer('PATCH', '/api/v1/classRequests/'.self::SUGGESTION, 200, ['etag' => '"rb0ccd53f7feb9659c4ae611b0e576182"', ...self::suggestionInArea(0), 'course' => ['id' => self::COURSE, 'etag' => '"r55c5147669406a8534db06a27e0bc906"', 'name' => 'Sample course']]);
+        $this->patch('/admin/classDemand/suggestions/'.self::SUGGESTION.'/course', ['etag' => self::ROW_TAG, 'courseId' => self::COURSE, 'areaId' => '', 'areaWas' => self::AREA]);
+
+        $sent = $this->api->callsTo('PATCH', '/api/v1/classRequests/'.self::SUGGESTION);
+        $this->assertSame(['courseId' => self::COURSE], $sent[0]['body']);
+        $this->assertSame(['courseId' => self::COURSE, 'areaId' => null], $sent[1]['body']);
+    }
+
+    public function test_the_thread_of_a_suggestion_opens_for_its_stewards_and_send_writes_to_its_person(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::suggestionInArea(1)]));
+        $this->api->answer('GET', '/api/v1/classRequests/'.self::SUGGESTION.'/messages', 200, A::list([
+            ['id' => A::id('asked'), 'etag' => '"r9c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f"', 'classRequestId' => self::SUGGESTION, 'writtenBy' => A::personSummary('asker', 'Sample Asker'), 'writtenByIntegrationKey' => null, 'writtenAs' => 'member', 'text' => 'Could it use the bench room?', 'createdAt' => self::at('-1 hour')],
+        ]));
+
+        $page = $this->get('/admin/classDemand/suggestions/'.self::SUGGESTION.'/messages');
+
+        self::assertAdminPage($page);
+        $page->assertSeeTextInOrder(['Messages about Chair caning', 'With Sample Asker', 'Sample Asker', 'Could it use the bench room?', 'Your message', 'Send']);
+        $this->api->answer('POST', '/api/v1/classRequests/'.self::SUGGESTION.'/messages', 201, ['id' => A::id('reply'), 'etag' => '"r9c1d2e3f4a5b6c7d8e9f0a1b2c3d4e60"', 'classRequestId' => self::SUGGESTION, 'writtenBy' => A::personSummary('signedIn', 'Sample Admin'), 'writtenByIntegrationKey' => null, 'writtenAs' => 'steward', 'text' => 'Yes, on Saturdays.', 'createdAt' => self::at('-1 minute')]);
+        $this->post('/admin/classDemand/suggestions/'.self::SUGGESTION.'/messages', ['idempotencyKey' => str_repeat('m', 32), 'text' => 'Yes, on Saturdays.'])
+            ->assertRedirect('http://localhost/admin/classDemand/suggestions/'.self::SUGGESTION.'/messages');
+        $this->assertSame(['text' => 'Yes, on Saturdays.'], $this->api->callsTo('POST', '/api/v1/classRequests/'.self::SUGGESTION.'/messages')[0]['body']);
     }
 
     public function test_the_offers_tab_draws_each_open_offer_each_row_its_own_anchor(): void
@@ -676,7 +736,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $drawn = self::suggestion();
         $form = '/admin/classDemand/suggestions/'.self::SUGGESTION.'/course';
         $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([$drawn]));
-        $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([[...$drawn, 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"', 'suggestion' => ['name' => 'Chair caning and rushing', 'description' => 'Weaving a seat.']]]));
+        $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([[...$drawn, 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"', 'suggestion' => ['name' => 'Chair caning and rushing', 'description' => 'Weaving a seat.', 'area' => null]]]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course(self::COURSE, 'Sample course')]));
         $this->api->answer('PATCH', '/api/v1/classRequests/'.self::SUGGESTION, 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
 

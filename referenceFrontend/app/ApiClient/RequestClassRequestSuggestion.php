@@ -16,10 +16,12 @@ final readonly class RequestClassRequestSuggestion
      *
      * @param  string  $name  The name of the class suggested.
      * @param  string  $description  What the class suggested would teach.
+     * @param  string|null|Omitted  $areaId  The area the class suggested belongs to, whose stewards are told of it and answer it. Left out or null for none.
      */
     public function __construct(
         public string $name,
         public string $description,
+        public string|null|Omitted $areaId = Omitted::Field,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final readonly class RequestClassRequestSuggestion
         return new self(
             name: Decode::asString(Decode::field($data, 'name')),
             description: Decode::asString(Decode::field($data, 'description')),
+            areaId: array_key_exists('areaId', $data) ? (($data['areaId']) === null ? null : Decode::asString($data['areaId'])) : Omitted::Field,
         );
     }
 
@@ -47,6 +50,9 @@ final readonly class RequestClassRequestSuggestion
         $fields = [];
         $fields['name'] = $this->name;
         $fields['description'] = $this->description;
+        if ($this->areaId !== Omitted::Field) {
+            $fields['areaId'] = $this->areaId;
+        }
 
         return $fields;
     }

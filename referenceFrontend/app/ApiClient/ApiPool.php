@@ -4255,6 +4255,34 @@ final class ApiPool
     }
 
     /**
+     * List the messages about a class suggestion, the newest first.
+     *
+     * `GET /api/v1/classRequests/{classRequestId}/messages`, permission events.classRequest.view.
+     *
+     * @param  string  $classRequestId  The class request's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<ClassRequestMessageList>
+     */
+    public function listClassRequestMessages(string $classRequestId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listClassRequestMessages', strtr('/api/v1/classRequests/{classRequestId}/messages', ['{classRequestId}' => rawurlencode((string) $classRequestId)]), $query, [],
+            static fn (Response $response): ClassRequestMessageList => ClassRequestMessageList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List a person's class requests, newest first.
      *
      * `GET /api/v1/people/{personId}/classRequests`, permission events.classRequest.view.

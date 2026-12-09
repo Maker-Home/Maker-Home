@@ -6,6 +6,8 @@ namespace App\Http\Requests\ClassRequests;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Courses\CourseFields;
+use App\Models\Areas\Area;
+use App\Support\Api\InputRecords;
 use App\Support\ClassRequests\ClassRequestAsk;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
@@ -19,6 +21,7 @@ use Illuminate\Validation\Validator;
 #[Describes('A class that does not exist yet, which goes to the admins who run events to consider. Sent where no course is, and refused beside one.', field: 'suggestion', checkedBeyondRules: true)]
 #[Describes('The name of the class suggested.', field: 'suggestion.name')]
 #[Describes('What the class suggested would teach.', field: 'suggestion.description')]
+#[Describes('The area the class suggested belongs to, whose stewards are told of it and answer it. Left out or null for none.', field: 'suggestion.areaId')]
 #[Describes('The days of the week that suit, each once. Left out or empty for any.', field: 'weekdays')]
 #[Describes('The times of day that suit, each once. Left out or empty for any.', field: 'timesOfDay')]
 #[Example(['courseId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'weekdays' => ['tuesday', 'saturday'], 'timesOfDay' => ['evening']])]
@@ -39,6 +42,7 @@ final class RequestClassRequest extends ApiRequest
             'suggestion' => ['sometimes', 'array', 'min:1'],
             'suggestion.name' => ['required_with:suggestion', 'string', 'min:1', 'max:200'],
             'suggestion.description' => ['required_with:suggestion', 'string', 'min:1', 'max:2000'],
+            'suggestion.areaId' => ['sometimes', 'nullable', 'string', CourseFields::ID_PATTERN],
             ...$this->suitRules(),
         ];
     }
@@ -72,6 +76,8 @@ final class RequestClassRequest extends ApiRequest
         $courseId = $this->validated('courseId');
         $name = $this->validated('suggestion.name');
         $description = $this->validated('suggestion.description');
+        $areaId = $this->validated('suggestion.areaId');
+        $area = is_string($areaId) ? InputRecords::of($this)->one('suggestion.areaId', Area::class) : null;
 
         return new ClassRequestAsk(
             is_string($courseId) ? $courseId : null,
@@ -79,6 +85,8 @@ final class RequestClassRequest extends ApiRequest
             is_string($description) ? $description : null,
             $this->sentWeekdays() ?? [],
             $this->sentTimesOfDay() ?? [],
+            $area instanceof Area ? $area : null,
+            is_string($areaId) && ! $area instanceof Area,
         );
     }
 }

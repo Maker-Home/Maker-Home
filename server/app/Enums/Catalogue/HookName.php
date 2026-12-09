@@ -293,7 +293,8 @@ enum HookName: string
 
     /**
      * A person asked for a course to be scheduled, or suggested a class that does not exist yet. It carries
-     * the request's, the person's and the course's ids, and whether it is a suggestion (EVT-17).
+     * the request's, the person's and the course's ids, whether it is a suggestion, and the id of the area a
+     * suggestion names (EVT-17).
      */
     case ClassRequestCreated = 'classRequest.created';
 

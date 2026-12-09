@@ -50,6 +50,7 @@ return [
     'App\\Http\\Resources\\Checkouts\\CheckoutsScript' => null,
     'App\\Http\\Resources\\ClassRequests\\ClassRequest' => null,
     'App\\Http\\Resources\\ClassRequests\\ClassRequestList' => null,
+    'App\\Http\\Resources\\ClassRequests\\ClassRequestMessage' => null,
     'App\\Http\\Resources\\ClassReviews\\ClassReview' => null,
     'App\\Http\\Resources\\ClassReviews\\ClassReviewSummary' => null,
     'App\\Http\\Resources\\Closures\\Closure' => null,

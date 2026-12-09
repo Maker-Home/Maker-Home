@@ -29,8 +29,9 @@ use App\Support\Permissions\StartingRoles;
  * The three notices of class requests (docs/design.md EVT-17, MSG-2, NTF-5). The person who asked is told
  * when a class of the course is published, ahead of every listing, and when an admin closes the request,
  * with the reason; neither can be turned off, and each goes only while the request still ended as it says.
- * The events role is told of each class suggested, by the hook `classRequest.created`, naming the person
- * and the request's id. None carries a link or a secret.
+ * The events role is told of each class suggested, by the hook `classRequest.created`, naming the person,
+ * the request's id and the area a suggestion names, and the stewards of that area are told too
+ * ({@see ClassSuggestionReceivers}). None carries a link or a secret.
  */
 final readonly class ClassRequestNotices
 {
@@ -79,17 +80,17 @@ final readonly class ClassRequestNotices
             new NotificationEntry(
                 key: self::SUGGESTED,
                 hook: HookName::ClassRequestCreated,
-                receivers: RoleHoldersOfEntry::class,
+                receivers: ClassSuggestionReceivers::class,
                 audience: Audience::Role,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: true,
                 everywhere: false,
                 timing: Timing::AtOnce,
                 defaults: [
-                    Wording::long('{person} suggested a class', 'Hello {name}. {person} suggested a new class at {organization}. Find it among the class requests: {record}'),
-                    Wording::short('{person} suggested a new class. Find it among the class requests: {record}'),
+                    Wording::long('{person} suggested a class', 'Hello {name}. {person} suggested a new class{area} at {organization}. Find it among the class requests: {record}'),
+                    Wording::short('{person} suggested a new class{area}. Find it among the class requests: {record}'),
                 ],
-                samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'h4Tq9ZsLw2RxK7nVb5McJp'],
+                samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'h4Tq9ZsLw2RxK7nVb5McJp', ClassSuggestionReceivers::AREA => ' for the Wood shop'],
                 startingRoleKeys: [StartingRoles::keyOf(StartingRoles::EVENTS) ?? throw new \LogicException('The events role is a starting role with a key.')],
                 onlyWhen: ['suggestion' => true],
                 namesRecord: 'classRequestId',

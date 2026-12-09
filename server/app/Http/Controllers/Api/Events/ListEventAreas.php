@@ -13,7 +13,8 @@ use App\Support\Refusal;
 /**
  * List the areas an event can be held in (docs/design.md EVT-25, R410, PRM-3): for whoever manages events,
  * who need not be able to see areas. A client's form that schedules an event or moves one calls it as the
- * form is drawn. Every area that is not retired, in service or not, by name then id, each with its id and
+ * form is drawn, and so does the form of a class suggestion, which names an area, for a member in good
+ * standing (EVT-17). Every area that is not retired, in service or not, by name then id, each with its id and
  * its name and nothing else of it: the tree, the marks, the hardware and the stewards stay with the
  * permissions of access.
  */

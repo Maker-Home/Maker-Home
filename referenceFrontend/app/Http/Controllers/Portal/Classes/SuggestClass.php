@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Portal\Classes;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RequestClassRequest;
 use App\ApiClient\RequestClassRequestSuggestion;
@@ -20,8 +21,8 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/classes/suggestions`: Submit, on the form of a suggestion ({@see ShowSuggestClass}), which
- * suggests a class that does not exist yet, by the name and the description typed, with the days and the
- * times ticked (`requestClass`, docs/design.md EVT-17). It comes back to the page of classes, which says
+ * suggests a class that does not exist yet, by the name and the description typed, the area chosen, where one
+ * was, and the days and the times ticked (`requestClass`, docs/design.md EVT-17). It comes back to the page of classes, which says
  * "Suggestion sent" once; a refusal goes back to the form in the server's words, with what was typed kept.
  * The form carries the key its page drew, so a second press suggests once (API-4).
  */
@@ -61,7 +62,7 @@ final readonly class SuggestClass
         $typed = FormInput::group($request, self::FIELD);
         $text = static fn (string $name): string => is_string($typed[$name] ?? null) ? trim($typed[$name]) : '';
         $sent = $this->api->requestClass($token->person->id, new RequestClassRequest(
-            suggestion: new RequestClassRequestSuggestion($text('name'), $text('description')),
+            suggestion: new RequestClassRequestSuggestion($text('name'), $text('description'), $text('areaId') === '' ? Omitted::Field : $text('areaId')),
             weekdays: SuitingTimes::weekdays($request),
             timesOfDay: SuitingTimes::timesOfDay($request),
         ), FormInput::text($request, IdempotencyKeys::FIELD));

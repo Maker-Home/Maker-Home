@@ -3,7 +3,8 @@
 /*
  * The operations of the class requests tag (docs/design.md EVT-17, POR-8): a person asking for a course
  * to be scheduled or suggesting a class, a person's own requests and every one for an admin who runs
- * events, changing a request, and withdrawing or closing one. Loaded under /api/v1 in the api group.
+ * events, changing a request, withdrawing or closing one, and the thread of messages of a suggestion that
+ * names an area. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -15,9 +16,11 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\ClassRequests\ChangeClassRequest;
+use App\Http\Controllers\Api\ClassRequests\ListClassRequestMessages;
 use App\Http\Controllers\Api\ClassRequests\ListClassRequests;
 use App\Http\Controllers\Api\ClassRequests\ListPersonClassRequests;
 use App\Http\Controllers\Api\ClassRequests\RequestClass;
+use App\Http\Controllers\Api\ClassRequests\SendClassRequestMessage;
 use App\Http\Controllers\Api\ClassRequests\WithdrawClassRequest;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -26,6 +29,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIdempotencyKey;
 use App\Http\Middleware\RequireIfMatch;
 use App\Services\ClassRequests\CourseAsks;
 use Illuminate\Support\Facades\Route;
@@ -49,8 +53,9 @@ Route::get('/people/{personId}/classRequests', [ListPersonClassRequests::class, 
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
+// A steward limited to an area is given the suggestions that name an area under it, which the operation's own code asks (PRM-5).
 Route::get('/classRequests', [ListClassRequests::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
+    CheckPermission::byPath(eachRecord: true),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -71,4 +76,28 @@ Route::delete('/classRequests/{classRequestId}', [WithdrawClassRequest::class, '
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
     RequireIfMatch::of('classRequestId'),
+]);
+// The messages about a suggestion that names an area (EVT-17, EVT-46), one thread between the person who suggested it and
+// the stewards of its area: the person reads their own, and a steward of the area, by the permission limited to it, or
+// an admin who views every request reads it.
+Route::get('/classRequests/{classRequestId}/messages', [ListClassRequestMessages::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'classRequest', alsoFor: [Relationship::Own]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// The person writes to the stewards, and a steward or an admin to the person, by the permission to change the request.
+// A repeat with the same key writes one message.
+Route::post('/classRequests/{classRequestId}/messages', [SendClassRequestMessage::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'classRequest', action: 'edit', alsoFor: [Relationship::Own]),
+    // Counted at the door by the messages a person wrote, as in a registration's thread.
+    RateLimit::using(RateLimitClass::RegistrationMessage),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::MessagingClosed),
+    KeepIdempotency::class,
+    // A repeat sent without a key would write the message, and tell its recipients, twice.
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

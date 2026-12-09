@@ -106,14 +106,54 @@ final class ClassesTest extends PortalTestCase
             'id' => A::id($word),
             'etag' => '"ra3bf401e6aa071788ac791516b1a43c4"',
             'course' => $course,
-            'suggestion' => $course === null ? ['name' => 'Sample suggested class', 'description' => 'Something new.'] : null,
+            'suggestion' => $course === null ? ['name' => 'Sample suggested class', 'description' => 'Something new.', 'area' => null] : null,
             'weekdays' => $weekdays,
             'timesOfDay' => $times,
             'status' => 'open',
             'event' => null,
             'createdAt' => A::MOMENT,
             'endedAt' => null,
+            'messageCount' => 0,
+            'mayMessage' => false,
         ];
+    }
+
+    /**
+     * An open suggestion that names the wood shop, as the server answers it.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  int  $messages  How many messages its thread holds.
+     * @param  bool  $mayMessage  Whether the person may write now: false where the area has no steward.
+     * @return array<string, mixed>
+     */
+    private static function suggestionInArea(string $word, int $messages, bool $mayMessage = true): array
+    {
+        return ['etag' => '"ra7dbab68441c223164f8fe3ddd0dfc6b"', ...self::request($word, null), 'suggestion' => ['name' => 'Dovetails', 'description' => 'Hand-cut joints.', 'area' => ['id' => A::id('wood'), 'etag' => '"rf371eb1b77066eaae54a8f29a4c8ff01"', 'name' => 'Wood shop']], 'messageCount' => $messages, 'mayMessage' => $mayMessage];
+    }
+
+    /**
+     * A message of a suggestion's thread, as the server answers it.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  array<string, mixed>  $writer  Who wrote it.
+     * @param  string  $as  What they wrote as.
+     * @param  string  $text  Its words.
+     * @return array<string, mixed>
+     */
+    private static function suggestionMessage(string $word, array $writer, string $as, string $text): array
+    {
+        return ['id' => A::id($word), 'etag' => '"ra3bf401e6aa071788ac791516b1a43c4"', 'classRequestId' => A::id('inArea'), 'writtenBy' => $writer, 'writtenByIntegrationKey' => null, 'writtenAs' => $as, 'text' => $text, 'createdAt' => A::MOMENT];
+    }
+
+    /**
+     * Script the areas a suggestion may name.
+     */
+    private function scriptAreas(): void
+    {
+        $this->api->answer('GET', '/api/v1/eventAreas', 200, A::list([
+            ['id' => A::id('wood'), 'etag' => '"rf371eb1b77066eaae54a8f29a4c8ff01"', 'name' => 'Wood shop'],
+            ['id' => A::id('metal'), 'etag' => '"rf371eb1b77066eaae54a8f29a4c8ff02"', 'name' => 'Metal shop'],
+        ]));
     }
 
     /**
@@ -414,14 +454,59 @@ final class ClassesTest extends PortalTestCase
     public function test_the_form_of_a_suggestion_asks_its_fields(): void
     {
         $this->signInAsMember();
+        $this->scriptAreas();
 
         $page = $this->get('/portal/classes/suggest');
 
         self::assertPortalPage($page);
-        $page->assertSeeTextInOrder(['Suggest a class', 'Name', 'Description', 'Days that suit you', 'Times that suit you', 'Send']);
+        $page->assertSeeTextInOrder(['Suggest a class', 'Name', 'Description', 'Area', 'No area', 'Wood shop', 'Metal shop', 'Days that suit you', 'Times that suit you', 'Send']);
         $page->assertSee('action="'.url('/portal/classes/suggestions').'"', false)
             ->assertSee('name="suggestion[name]"', false)->assertSee('name="suggestion[description]"', false)
+            ->assertSee('name="suggestion[areaId]"', false)->assertSee('value="'.A::id('wood').'"', false)
             ->assertSee('data-mh-modal-body', false);
+    }
+
+    public function test_a_suggestion_sends_the_area_chosen(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', $this->requestsPath(), 201, self::request('suggested', null));
+
+        $this->post('/portal/classes/suggestions', ['idempotencyKey' => str_repeat('s', 32), 'suggestion' => ['name' => 'Dovetails', 'description' => 'Hand-cut joints.', 'areaId' => A::id('wood')]])
+            ->assertStatus(303)->assertRedirect(url('/portal/classes'));
+
+        $this->assertSame(['suggestion' => ['name' => 'Dovetails', 'description' => 'Hand-cut joints.', 'areaId' => A::id('wood')], 'weekdays' => [], 'timesOfDay' => []], $this->api->callsTo('POST', $this->requestsPath())[0]['body']);
+    }
+
+    public function test_a_suggestion_that_names_an_area_offers_message_the_steward_with_its_count_and_one_that_names_none_does_not(): void
+    {
+        $this->signInAsMember();
+        $this->scriptList([], [self::suggestionInArea('inArea', 2), self::request('suggested', null), self::suggestionInArea('noSteward', 0, false)]);
+
+        $page = $this->get('/portal/classes');
+
+        $page->assertSee('href="'.url('/portal/classes/suggestions/'.A::id('inArea').'/messages').'" data-mh-modal data-mh-target="classRequests" data-testid="messageSteward">Message the steward (2)</a>', false);
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="messageSteward"'));
+        $page->assertDontSee(url('/portal/classes/suggestions/'.A::id('noSteward').'/messages'), false)->assertSeeText('This area has no steward yet.');
+    }
+
+    public function test_the_thread_of_a_suggestion_draws_its_messages_newest_first_and_send_writes_one(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', $this->requestsPath(), 200, A::list([self::suggestionInArea('inArea', 2)]));
+        $this->api->answer('GET', '/api/v1/classRequests/'.A::id('inArea').'/messages', 200, A::list([
+            self::suggestionMessage('reply', A::personSummary('steward', 'Sample Steward'), 'steward', 'Yes, on Saturdays.'),
+            self::suggestionMessage('asked', A::personSummary('signedIn', 'Sample Member'), 'member', 'Could it use the bench room?'),
+        ]));
+
+        $page = $this->get('/portal/classes/suggestions/'.A::id('inArea').'/messages');
+
+        self::assertPortalPage($page);
+        $page->assertSeeTextInOrder(['Messages about Dovetails', 'With the stewards of Wood shop', 'Sample Steward', 'Yes, on Saturdays.', 'You', 'Could it use the bench room?', 'Your message', 'Send']);
+
+        $this->api->answer('POST', '/api/v1/classRequests/'.A::id('inArea').'/messages', 201, self::suggestionMessage('third', A::personSummary('signedIn', 'Sample Member'), 'member', 'Thanks.'));
+        $this->post('/portal/classes/suggestions/'.A::id('inArea').'/messages', ['idempotencyKey' => str_repeat('m', 32), 'text' => 'Thanks.'])
+            ->assertRedirect(url('/portal/classes/suggestions/'.A::id('inArea').'/messages'));
+        $this->assertSame(['text' => 'Thanks.'], $this->api->callsTo('POST', '/api/v1/classRequests/'.A::id('inArea').'/messages')[0]['body']);
     }
 
     public function test_a_suggestion_is_sent_and_the_list_says_suggestion_sent_once(): void
@@ -471,6 +556,7 @@ final class ClassesTest extends PortalTestCase
     public function test_a_suggestion_refused_goes_back_to_its_form_with_what_was_typed(): void
     {
         $this->signInAsMember();
+        $this->scriptAreas();
         $this->api->answer('POST', $this->requestsPath(), 429, A::refusal('overLimit', 'You have five suggestions waiting already.'));
 
         $this->post('/portal/classes/suggestions', ['idempotencyKey' => str_repeat('s', 32), 'suggestion' => ['name' => 'Sample suggested class', 'description' => 'Something new.']])

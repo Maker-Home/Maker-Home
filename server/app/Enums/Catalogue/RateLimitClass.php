@@ -103,7 +103,8 @@ enum RateLimitClass: string
 
     /**
      * A person writing a message about a registration, to its class's instructors or to its person's side
-     * (EVT-46): counted for the person, a number of messages written an hour, by the portal and as replies
+     * (EVT-46), or about a class suggestion, to the stewards of its area or to the person who suggested it
+     * (EVT-17): counted for the person, a number of messages written an hour, by the portal and as replies
      * alike. A call that writes nothing is not counted.
      */
     case RegistrationMessage = 'registrationMessage';

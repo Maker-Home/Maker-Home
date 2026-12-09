@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Classes;
 
+use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\Events\EventChoices;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -14,9 +16,10 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/classes/suggest`: the form of a suggestion (docs/design.md EVT-17), a page of its own that
- * the page of classes opens in the modal: Name, Description, the days and the times that suit, and Submit
- * ({@see SuggestClass}). It asks the API nothing. A refusal comes back in the server's words, with what
- * was typed kept.
+ * the page of classes opens in the modal: Name, Description, Area, a choice among every area that is not
+ * retired (`listEventAreas`), the days and the times that suit, and Submit ({@see SuggestClass}). Area is
+ * optional and starts at No area; for a person not given the list of areas it is drawn disabled, with the
+ * kit's sentence. A refusal comes back in the server's words, with what was typed kept.
  */
 final readonly class ShowSuggestClass
 {
@@ -24,12 +27,16 @@ final readonly class ShowSuggestClass
     public const string TITLE = 'Suggest a class';
 
     /**
+     * @param  CurrentPerson  $access  Who is calling, read first.
+     * @param  EventChoices  $choices  The areas to choose from.
      * @param  IdempotencyKeys  $keys  The key the form carries, so a second press suggests once.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
      * @param  Session  $session  What the last sending of the form left.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private CurrentPerson $access,
+        private EventChoices $choices,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
         private Session $session,
@@ -43,8 +50,11 @@ final readonly class ShowSuggestClass
      */
     public function __invoke(Request $request): Response
     {
+        $this->access->token();
+
         return new Response($this->views->make('portal.classes.suggest', [
             'faults' => FormFaults::fromSession($this->session),
+            'areas' => $this->choices->areas(),
             'form' => SuggestClass::FORM,
             'action' => $this->urls->route('portal.classes.suggestions'),
             'back' => $this->urls->route('portal.classes'),
