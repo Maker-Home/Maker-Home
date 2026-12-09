@@ -14,6 +14,10 @@ namespace App\Support\Api;
  * A call sent with others in one round (App\ApiClient\ApiPool) holds its round's number in the request,
  * how many calls the round sent, and how long the page waited for the round: its own time is then the
  * call's own transfer, and the page waited for the round once, not for the sum of its calls.
+ *
+ * Where the answer said how the server spent its time ({@see ServerTiming}), it holds the server's time
+ * whole and before its API's steps began, the time of its statements and their count; each is null where
+ * the answer said nothing of it, as one the frontend made itself.
  */
 final readonly class ApiCallRecord
 {
@@ -35,6 +39,10 @@ final readonly class ApiCallRecord
      * @param  int  $roundSize  How many calls its round sent together; 0 for a call sent alone through the client.
      * @param  int  $roundMilliseconds  How long the page waited for its round, in whole milliseconds; 0 for
      *                                  a call sent alone through the client.
+     * @param  ?float  $serverMilliseconds  The server's own time for the call, its boot included.
+     * @param  ?float  $bootMilliseconds  The server's time before its API's steps began.
+     * @param  ?float  $databaseMilliseconds  The time of the statements the server ran for the call.
+     * @param  ?int  $statements  How many statements the server ran for the call.
      */
     public function __construct(
         public string $operation,
@@ -50,7 +58,27 @@ final readonly class ApiCallRecord
         public ?int $round = null,
         public int $roundSize = 0,
         public int $roundMilliseconds = 0,
+        public ?float $serverMilliseconds = null,
+        public ?float $bootMilliseconds = null,
+        public ?float $databaseMilliseconds = null,
+        public ?int $statements = null,
     ) {}
+
+    /**
+     * The same record, with what the server said of its time.
+     *
+     * @param  ?ServerTiming  $timing  What the answer's header said; null where it said nothing.
+     */
+    public function timedBy(?ServerTiming $timing): self
+    {
+        if ($timing === null) {
+            return $this;
+        }
+
+        return new self($this->operation, $this->method, $this->path, $this->queryNames, $this->status, $this->refusalCode,
+            $this->milliseconds, $this->requestId, $this->beforeRedirect, $this->keptId, $this->round, $this->roundSize, $this->roundMilliseconds,
+            $timing->bootMilliseconds + $timing->appMilliseconds, $timing->bootMilliseconds, $timing->databaseMilliseconds, $timing->statements);
+    }
 
     /**
      * The same record, kept under an id.
@@ -60,7 +88,8 @@ final readonly class ApiCallRecord
     public function keptAs(string $keptId): self
     {
         return new self($this->operation, $this->method, $this->path, $this->queryNames, $this->status, $this->refusalCode,
-            $this->milliseconds, $this->requestId, $this->beforeRedirect, $keptId, $this->round, $this->roundSize, $this->roundMilliseconds);
+            $this->milliseconds, $this->requestId, $this->beforeRedirect, $keptId, $this->round, $this->roundSize, $this->roundMilliseconds,
+            $this->serverMilliseconds, $this->bootMilliseconds, $this->databaseMilliseconds, $this->statements);
     }
 
     /**
@@ -92,7 +121,7 @@ final readonly class ApiCallRecord
     /**
      * The record as plain values, to keep in the session for the next page.
      *
-     * @return array{operation: string, method: string, path: string, queryNames: list<string>, status: int, refusalCode: ?string, milliseconds: int, requestId: ?string, keptId: ?string, round: ?int, roundSize: int, roundMilliseconds: int}
+     * @return array{operation: string, method: string, path: string, queryNames: list<string>, status: int, refusalCode: ?string, milliseconds: int, requestId: ?string, keptId: ?string, round: ?int, roundSize: int, roundMilliseconds: int, serverMilliseconds: ?float, bootMilliseconds: ?float, databaseMilliseconds: ?float, statements: ?int}
      */
     public function toArray(): array
     {
@@ -109,6 +138,10 @@ final readonly class ApiCallRecord
             'round' => $this->round,
             'roundSize' => $this->roundSize,
             'roundMilliseconds' => $this->roundMilliseconds,
+            'serverMilliseconds' => $this->serverMilliseconds,
+            'bootMilliseconds' => $this->bootMilliseconds,
+            'databaseMilliseconds' => $this->databaseMilliseconds,
+            'statements' => $this->statements,
         ];
     }
 
@@ -131,6 +164,10 @@ final readonly class ApiCallRecord
         $round = $kept['round'] ?? null;
         $roundSize = $kept['roundSize'] ?? null;
         $roundMilliseconds = $kept['roundMilliseconds'] ?? null;
+        $server = $kept['serverMilliseconds'] ?? null;
+        $boot = $kept['bootMilliseconds'] ?? null;
+        $database = $kept['databaseMilliseconds'] ?? null;
+        $statements = $kept['statements'] ?? null;
 
         return new self(
             $kept['operation'],
@@ -146,6 +183,10 @@ final readonly class ApiCallRecord
             is_int($round) ? $round : null,
             is_int($roundSize) ? $roundSize : 0,
             is_int($roundMilliseconds) ? $roundMilliseconds : 0,
+            is_float($server) || is_int($server) ? (float) $server : null,
+            is_float($boot) || is_int($boot) ? (float) $boot : null,
+            is_float($database) || is_int($database) ? (float) $database : null,
+            is_int($statements) ? $statements : null,
         );
     }
 }

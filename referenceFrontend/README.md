@@ -26,7 +26,7 @@ It runs in the development containers (`dev/README.md`), at <https://frontend.lo
 | Path | What it holds |
 |---|---|
 | `app/ApiClient/` | The API client, generated from `api/openapi.json` by `mh api generate`. Never edited by hand |
-| `app/Services/Api/` | The client's transport over Laravel's HTTP client, the caller-address function, the refusal as a page shows it, and on a development site the recorder of the calls the bar at the foot of each page lists |
+| `app/Services/Api/` | The client's transport over Laravel's HTTP client, the caller-address function, the refusal as a page shows it, and the recorder of the calls the bar at the foot of each page lists, with the server's time and statements from each answer's `Server-Timing` |
 | `app/Services/SignIn/` | The frontend's half of signing in: passing on what a person typed, exchanging the one-time code for the token, the session store, renewal and sign-out |
 | `app/Http/Middleware/` | The layer every request passes through: the request id, the content security policy, the forgery check that sends no cookie, no-store for a signed-in person, the sign-in door, the dialog's answer and the modal's answer |
 | `app/Support/Admin/`, `app/Support/Portal/` | The admin menu and the member's menu, which each screen's service provider adds its entry to |

@@ -132,6 +132,25 @@ final class DevBarTest extends TestCase
         $this->assertStringContainsString('Request id <code>serverIdOfTheCall</code>', Blade::render('<x-dev-bar />'));
     }
 
+    public function test_a_call_shows_the_server_s_time_and_statements_and_the_totals_add_them_up(): void
+    {
+        $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
+        $health = ['etag' => '"r54506b733c22f93dfc50c2b8804c61ef"', 'status' => 'ok'];
+        $this->api->answerWithHeaders('GET', '/api/v1/health', 200, $health, ['Server-Timing' => 'boot;dur=10.2, app;dur=30.1, db;dur=2.5;desc="3 statements", mem;desc="8 MB"']);
+        $this->api->answerWithHeaders('GET', '/api/v1/health', 200, $health, ['Server-Timing' => 'boot;dur=9.8, app;dur=19.9, db;dur=1.0;desc="2 statements", mem;desc="8 MB"']);
+        $log = $this->app->make(ApiCallLog::class);
+        $log->begin([]);
+        $recorder = new RecordingApiTransport($this->api, $log);
+
+        $recorder->send('GET', '/api/v1/health', [], null, []);
+        $recorder->send('GET', '/api/v1/health', [], null, []);
+        $bar = Blade::render('<x-dev-bar />');
+
+        $this->assertStringContainsString('server 40 ms (boot 10) · db 2.5 ms / 3 stmts', $bar);
+        $this->assertStringContainsString('server 30 ms (boot 10) · db 1.0 ms / 2 stmts', $bar);
+        $this->assertMatchesRegularExpression('/2 calls · server 70 ms · db 3\.5 ms \/ 5 stmts · page − server = [\d,]+ ms/', $bar);
+    }
+
     public function test_calls_sent_together_say_so_and_the_summary_gives_the_time_waited_beside_the_sum(): void
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Local);

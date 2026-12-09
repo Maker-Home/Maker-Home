@@ -211,6 +211,9 @@ page (SEC-19). Every answer carries `MH-Request-Id`, the id that
 ties the request to its log lines and audit entries (LOG-2). A frontend may send the id of its
 own request in the same header: from a frontend's key, and in the shape of an id, the server
 keeps it in its log beside its own, so one click can be followed through both logs.
+Every answer carries `Server-Timing` (https://www.w3.org/TR/server-timing/) with four metrics and
+nothing else: `boot` and `app`, the server's time before and inside its API's steps; `db`, the
+time of its database statements, with their count; and `mem`, its peak memory.
 
 **Origins** (SEC-49). The origin rule is a courtesy to browsers and stops no request. Any
 origin may read the answer of a public operation that is not marked `x-firstParty`, which

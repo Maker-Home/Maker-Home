@@ -43,6 +43,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\AddServerTiming;
 use App\Http\Middleware\AnswerOrigins;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\AnswerUnknownInputIds;
@@ -107,6 +108,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->use([
+            AddServerTiming::class,
             SecureOnConnector::class,
             AnswerInOAuthTerms::class,
             TraceRequest::class,

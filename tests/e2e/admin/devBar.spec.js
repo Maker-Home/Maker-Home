@@ -49,6 +49,8 @@ test.describe('with script off', () => {
         await expect(bar.getByRole('button')).toHaveCount(0);
         await expect(bar.getByTestId('devBarCall').first()).toBeVisible();
         await expect(bar).toContainText('GET /api/v1/');
+        await expect(bar.getByTestId('devBarCallServer').first()).toContainText(/server [\d,]+ ms \(boot [\d,]+\) · db [\d.,]+ ms \/ \d+ stmts/);
+        await expect(bar.getByTestId('devBarTotals')).toContainText(/page − server = [\d,]+ ms/);
     });
 
     test('a call of the list opens as a page of its own, with no Copy button', async ({ page }) => {

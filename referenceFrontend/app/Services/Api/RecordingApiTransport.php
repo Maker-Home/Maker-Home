@@ -11,6 +11,7 @@ use App\ApiClient\PendingCall;
 use App\Http\Middleware\TraceRequest;
 use App\Support\Api\ApiCallMasking;
 use App\Support\Api\ApiCallRecord;
+use App\Support\Api\ServerTiming;
 use Illuminate\Http\Client\Response;
 
 /**
@@ -20,7 +21,8 @@ use Illuminate\Http\Client\Response;
  *
  * What it keeps holds no secret and no body: the path with its own ids, the query's names and never their
  * values, the status, a refusal's code read from the answer's envelope, the time taken, and the server's
- * id for the call from the answer's `MH-Request-Id`. No header that was sent is read. The operation's id
+ * id for the call from the answer's `MH-Request-Id`, and the server's account of its time from the answer's
+ * `Server-Timing` ({@see ServerTiming}). No header that was sent is read. The operation's id
  * is the name of the client's method that made the call, read from the stack without its arguments, and
  * kept only where the contract has an operation of that name.
  *
@@ -71,7 +73,7 @@ final readonly class RecordingApiTransport implements ApiTransport
             self::refusalCode($answer),
             $milliseconds,
             $requestId === '' ? null : $requestId,
-        ), $this->log->keeping()
+        )->timedBy(ServerTiming::read($answer->header(ServerTiming::HEADER))), $this->log->keeping()
             ? ApiCallMasking::detail($operation, $method, $path, $query, $body, $headers, $answer, $milliseconds, $this->log->bodyMostBytes())
             : null);
 
@@ -110,7 +112,7 @@ final readonly class RecordingApiTransport implements ApiTransport
                 round: $round,
                 roundSize: count($calls),
                 roundMilliseconds: $waited,
-            ), $this->log->keeping()
+            )->timedBy(ServerTiming::read($answer->header(ServerTiming::HEADER))), $this->log->keeping()
                 ? ApiCallMasking::detail($call->operationId, 'GET', $call->path, $call->query, null, $call->headers, $answer, $milliseconds, $this->log->bodyMostBytes())
                 : null);
         }

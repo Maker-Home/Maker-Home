@@ -55,6 +55,11 @@
     margin: 0;
 }
 
+.mh-devbar__totals {
+    margin: 0.5rem 0 0;
+    font-weight: 600;
+}
+
 /* Live, with script. */
 
 body.mh-devbar-on {

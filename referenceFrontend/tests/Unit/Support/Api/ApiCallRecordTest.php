@@ -11,13 +11,15 @@ use App\ApiClient\Refusal;
 use App\Services\Api\ApiCallLog;
 use App\Services\Api\RecordingApiTransport;
 use App\Support\Api\ApiCallRecord;
+use App\Support\Api\ServerTiming;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\ScriptedApi;
 
 /**
  * What the development bar keeps of one call (docs/design.md D236, R571): kept in the session for the
  * next page as plain values and read back as made before the redirect, with anything of another shape
- * left out; each request begins its log again with what was carried to it; and the recorder names the
+ * left out; the server's account of its time read from the answer's `Server-Timing` header and kept
+ * with the rest; each request begins its log again with what was carried to it; and the recorder names the
  * operation by the generated client's method that made the call.
  */
 final class ApiCallRecordTest extends TestCase
@@ -33,6 +35,17 @@ final class ApiCallRecordTest extends TestCase
         $this->assertSame($record->toArray(), $back->toArray());
         $this->assertTrue($back->failed());
         $this->assertFalse((new ApiCallRecord('readHealth', 'GET', '/api/v1/health', [], 200, null, 1, null))->failed());
+    }
+
+    public function test_the_server_s_timing_header_is_read_into_the_record_and_kept_for_the_next_page(): void
+    {
+        $record = (new ApiCallRecord('readHealth', 'GET', '/api/v1/health', [], 200, null, 40, 'serverId'))
+            ->timedBy(ServerTiming::read('boot;dur=12.5, app;dur=20.0, db;dur=1.5;desc="4 statements", mem;desc="8 MB"'));
+
+        $this->assertSame([32.5, 12.5, 1.5, 4], [$record->serverMilliseconds, $record->bootMilliseconds, $record->databaseMilliseconds, $record->statements]);
+        $this->assertSame($record->toArray(), ApiCallRecord::carried($record->toArray())?->toArray());
+        $this->assertNull(ServerTiming::read(''), 'An answer the frontend made itself carries no timing.');
+        $this->assertNull((new ApiCallRecord('readHealth', 'GET', '/api/v1/health', [], 200, null, 1, null))->timedBy(null)->serverMilliseconds);
     }
 
     public function test_a_call_sent_with_others_is_kept_with_its_round_and_the_page_waited_for_each_round_once(): void

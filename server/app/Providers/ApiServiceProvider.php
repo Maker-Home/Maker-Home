@@ -48,6 +48,7 @@ use App\Support\Api\RefusingHookAnnouncer;
 use App\Support\Api\RefusingPermissionAnswer;
 use App\Support\Api\RequestMemo;
 use App\Support\Api\SeenClasses;
+use App\Support\Api\StatementTally;
 use App\Support\Contract\OutgoingWebhooks;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
@@ -57,6 +58,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Contracts\ControllerDispatcher;
@@ -87,6 +89,7 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->singleton(OperationDeclarations::class);
         $this->app->singleton(PathRecords::class);
         $this->app->singleton(SeenClasses::class);
+        $this->app->singleton(StatementTally::class);
         // Bound, so the answer writer is given it: the picture beside each person an answer mentions.
         $this->app->singleton(MentionPhotos::class);
         $this->app->singleton(RequestMemo::class);
@@ -118,12 +121,17 @@ final class ApiServiceProvider extends ServiceProvider
      * re-encryptable store, schedule their daily purge, and empty the request's memo whenever a record is
      * written, since every record is written by saving or deleting its model (AUD-1), and whenever a
      * transaction is rolled back, since what was read inside it may not stand, but for one that only read
-     * and says so ({@see RequestMemo::rollBackReads()}).
+     * and says so ({@see RequestMemo::rollBackReads()}). Every statement run, on any connection, is counted
+     * for the answer's `Server-Timing` header.
      */
     public function boot(): void
     {
         $memo = $this->app->make(RequestMemo::class);
         $events = $this->app->make(Dispatcher::class);
+        $tally = $this->app->make(StatementTally::class);
+        $events->listen(QueryExecuted::class, static function (QueryExecuted $query) use ($tally): void {
+            $tally->add($query->time ?? 0.0);
+        });
         $events->listen(['eloquent.saved: *', 'eloquent.deleted: *'], static function () use ($memo): void {
             $memo->forget();
         });
