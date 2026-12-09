@@ -452,12 +452,10 @@ enum PermissionKey: string
     case MoneyRefundOrderSettle = 'money.refundOrder.settle';
     case MoneyRefundOrderView = 'money.refundOrder.view';
     case MoneyReimbursementRequestApprove = 'money.reimbursementRequest.approve';
-    case MoneyReimbursementRequestDecline = 'money.reimbursementRequest.decline';
     case MoneyReimbursementRequestMineCreate = 'money.reimbursementRequest.mine.create';
     case MoneyReimbursementRequestMineDelete = 'money.reimbursementRequest.mine.delete';
     case MoneyReimbursementRequestMineView = 'money.reimbursementRequest.mine.view';
     case MoneyReimbursementRequestView = 'money.reimbursementRequest.view';
-    case MoneyReimbursementRequestVoid = 'money.reimbursementRequest.void';
     case MoneyTaxClassEdit = 'money.taxClass.edit';
     case MoneyTaxTableView = 'money.taxTable.view';
     case MoneyTimeEntryCorrect = 'money.timeEntry.correct';

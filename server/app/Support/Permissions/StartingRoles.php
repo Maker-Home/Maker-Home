@@ -34,7 +34,7 @@ final class StartingRoles
     /** The name of the starting role that runs events, which is told of a class suggested (EVT-17). */
     public const string EVENTS = 'Events';
 
-    /** The name of the starting role of the treasurer, which is told of a reimbursement request (INS-9). */
+    /** The name of the starting role of the treasurer, which is told of a reimbursement request (PAY-74). */
     public const string TREASURER = 'Treasurer';
 
     /**
@@ -499,9 +499,7 @@ final class StartingRoles
                 Permission::MoneyInstructorPaymentView,
                 Permission::MoneyInstructorPaymentVoid,
                 Permission::MoneyReimbursementRequestApprove,
-                Permission::MoneyReimbursementRequestDecline,
                 Permission::MoneyReimbursementRequestView,
-                Permission::MoneyReimbursementRequestVoid,
                 Permission::MoneyInvoiceAdjustmentCreate,
                 Permission::MoneyInvoiceCreate,
                 Permission::MoneyInvoicePay,

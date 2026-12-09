@@ -4,7 +4,8 @@
     ($lines, each with its amount as the server answers it, sent as `earningIds`). The payment's amount is
     the server's to work out, so no total is drawn. It asks how it was paid (Check, Bank transfer, Cash, as
     the invoice's form words them), the reference, the day it was paid ($today to start with) and a note.
-    It is a form's own page (<x-modal-page>), carrying $idempotencyKey.
+    It is a form's own page (<x-modal-page>), carrying $idempotencyKey. Opened from the To pay tab of the page
+    Reimbursements ($fromReimbursements), it carries that, and goes back there.
 
     The server names a refused line by its place in the list that was sent (`earningIds.N`), so each fault
     is matched to its line through that list (old('earningIds')): drawn beside the line where it is still
@@ -52,14 +53,17 @@
                 @endif
             </div>
             <footer class="mh-modal__actions">
-                <x-button :href="route('admin.instructorPay.approved')" data-mh-modal-close>Close</x-button>
+                <x-button :href="route($fromReimbursements ? 'admin.reimbursements.toPay' : 'admin.instructorPay.approved')" data-mh-modal-close>Close</x-button>
             </footer>
         </section>
     @else
-        <x-modal-page operation="recordInstructorPayment" :title="$title" id="recordInstructorPayment" testid="recordInstructorPaymentForm" save="Record" :back="route('admin.instructorPay.approved')"
+        <x-modal-page operation="recordInstructorPayment" :title="$title" id="recordInstructorPayment" testid="recordInstructorPaymentForm" save="Record" :back="route($fromReimbursements ? 'admin.reimbursements.toPay' : 'admin.instructorPay.approved')"
                       :action="route('admin.instructorPay.record', ['personId' => $personId])" :refusal="$faults->refusalFor($form)">
             <x-slot:line>Money paid to {{ $name }} outside this system. The payment is the total of the lines ticked.</x-slot:line>
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+            @if ($fromReimbursements)
+                <input type="hidden" name="{{ \App\Http\Controllers\Admin\Reimbursements\ReimbursementsTabs::FROM }}" value="{{ \App\Http\Controllers\Admin\Reimbursements\ReimbursementsTabs::FROM_REIMBURSEMENTS }}">
+            @endif
             <h2 class="h4">Lines ticked</h2>
             @foreach ($leftOut as $words)
                 <p class="text-danger" data-testid="lineLeftOut">A line ticked is left out: {{ $words }}</p>
@@ -68,7 +72,7 @@
                 @foreach ($lines as $line)
                     <li data-testid="paidLine">
                         <input type="hidden" name="earningIds[]" value="{{ $line->id }}">
-                        {{ $line->event->name }}: {{ EarningWords::amount($line) }}
+                        {{ EarningWords::about($line) }}: {{ EarningWords::amount($line) }}
                         @if (isset($lineFaults[$line->id]))
                             <div class="invalid-feedback d-block">{{ $lineFaults[$line->id] }}</div>
                         @endif

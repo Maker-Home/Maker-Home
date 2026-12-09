@@ -2220,8 +2220,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      *
      * The messages about a registration have a reach of their own (EVT-46): an instructor named on the class
      * reaches them until the class's time for messages passes, whatever its attendance, so the thread outlasts
-     * the roster. Asking for a reimbursement reaches every class the person is named on, canceled or submitted
-     * (INS-9). Every other permission keeps the one rule of who teaches now.
+     * the roster. Every other permission keeps the one rule of who teaches now.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  object  $record  The record.
@@ -2239,7 +2238,6 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
 
         return match ($reach) {
             InstructorReach::Messaging => $this->teaching->messagesAbout($person->id, $record->instructedEventKey()),
-            InstructorReach::Named => $this->teaching->namedOn($person->id, $record->instructedEventKey()),
             InstructorReach::Teaching => $this->teaching->teachesEvent($person->id, $record->instructedEventKey()),
         };
     }
@@ -2443,7 +2441,6 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     {
         $what = match ($permission) {
             Permission::EventsEventChangeRequestMineCreate, Permission::EventsEventChangeRequestMineDelete, Permission::EventsEventChangeRequestMineView => 'ask for a change to a class you teach',
-            Permission::MoneyReimbursementRequestMineCreate => 'ask for a reimbursement on a class you teach',
             Permission::EventsTimeEntryMineEnd, Permission::EventsTimeEntryMineStart, Permission::EventsTimeEntryMineView => 'record or read the times of a class you teach',
             Permission::EventsEventWalkInCodeMineCreate => 'add a walk-in to an event you teach',
             Permission::EventsEventTextMineEdit => 'edit an event you teach',

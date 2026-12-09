@@ -14,6 +14,13 @@
     legal name it keeps, where the answer gives it (MEM-13). Every form works with script switched off; typing a card, on the checkout page
     the forms lead to, does not. A read the API refused says so in its place.
 
+    Last, the card Reimbursements ($reimbursements, PAY-74, PAY-78, the part ShowPayments::REIMBURSEMENTS): the
+    person's own requests, newest first, each its amount (with what was approved where it differs), what it was
+    for with its class where it names one, its way, where it stands and the treasurer's reason, and Withdraw behind
+    the kit's "are you sure" beside one that waits; then Ask for a reimbursement, which opens its form in the modal
+    (portal.reimbursements.ask) and is drawn disabled with the kit's sentence for a person who may not ask. Both
+    redraw the card in place.
+
     Remove the card acts in place (public/assets/parts.js), redrawing the saved card and To pay, the parts
     ShowPayments::METHOD; Keep membership redraws the membership's card, with its refusal, and What you owe
     (ShowPayments::MEMBERSHIP); End and Stop on the card Recurring redraw it and What you owe
@@ -29,6 +36,8 @@
 @use('App\Support\Admin\MoneyAmount')
 @use('App\Http\Controllers\Portal\Payments\ShowPayments')
 @use('App\Http\Controllers\Portal\Payments\PaymentWords')
+@use('App\ApiClient\Relationship')
+@use('App\Support\InstructorPay\ReimbursementWords')
 @php
     $money = static fn (\App\ApiClient\Money $amount): string => MoneyAmount::shown($amount->amount, $amount->currency);
 @endphp
@@ -194,4 +203,38 @@
         @endif
     </x-card>
     <x-recurring from="payments" :target="\App\Http\Controllers\Portal\Payments\ShowPayments::RECURRING" />
+
+    <x-card title="Reimbursements" id="reimbursementsTitle" part="billingReimbursements" testid="billingReimbursements">
+        <p class="text-secondary">Bought something for the space? Ask to be paid back, with a picture of the receipt.</p>
+        @if ($faults->form !== null && str_starts_with($faults->form, \App\Http\Controllers\Portal\Reimbursements\WithdrawReimbursement::FORM) && $faults->refusal !== null)
+            <div data-testid="reimbursementsRefused"><x-refusal :refusal="$faults->refusal" /></div>
+        @endif
+        @if ($reimbursements['refused'] !== null)
+            <x-refusal :refusal="$reimbursements['refused']" />
+        @elseif ($reimbursements['requests'] === [])
+            <x-empty icon="inbox" testid="noReimbursements">You have asked for no reimbursement.</x-empty>
+        @else
+            <ul class="list-unstyled mb-3" data-testid="reimbursementRequests">
+                @foreach ($reimbursements['requests'] as $one)
+                    @php($asked = $one['request'])
+                    <li class="d-flex flex-wrap align-items-center gap-2 py-2 border-bottom" data-testid="reimbursementRequest">
+                        <span class="fw-medium" data-testid="reimbursementAmount">{{ ReimbursementWords::amount($asked) }}</span>
+                        <span class="flex-grow-1" data-testid="reimbursementAbout">{{ ReimbursementWords::about($asked) }}</span>
+                        <span class="text-secondary small" data-testid="reimbursementMethod">{{ ReimbursementWords::method($asked) }}</span>
+                        <x-status :tone="ReimbursementWords::tone($asked)" data-testid="reimbursementState">{{ ReimbursementWords::state($asked) }}</x-status>
+                        @if ($asked->reason !== null)
+                            <span class="w-100 text-secondary small" data-testid="reimbursementReason">{{ $asked->reason }}</span>
+                        @endif
+                        @if ($one['withdraw'] !== null)
+                            <x-confirm-action :id="'withdrawReimbursement-'.$asked->id" testid="withdrawReimbursement" label="Withdraw" title="Withdraw this request?" confirm="Withdraw" method="delete"
+                                              :action="$one['withdraw']" small :target="\App\Http\Controllers\Portal\Payments\ShowPayments::REIMBURSEMENTS" :etag="$one['etag']" />
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+        <x-permitted-action operation="createReimbursementRequest" :relationships="[Relationship::Own]" :label="ShowPayments::ASK_FOR_REIMBURSEMENT" testid="askReimbursement">
+            <x-button variant="primary" :href="route('portal.payments.reimbursements.new')" modal :target="\App\Http\Controllers\Portal\Payments\ShowPayments::REIMBURSEMENTS" testid="askReimbursement">{{ ShowPayments::ASK_FOR_REIMBURSEMENT }}</x-button>
+        </x-permitted-action>
+    </x-card>
 </x-layouts.portal>

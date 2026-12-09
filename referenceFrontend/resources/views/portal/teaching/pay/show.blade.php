@@ -4,7 +4,7 @@
     added up here.
 
     The part #payFigures: "Waiting for approval", "Approved, not paid" and "Paid in {year}" ($figures,
-    readPersonInstructorPay), under it "of which reimbursements" where any of it reimbursed supplies (INS-12), and the year chooser ($years, this year first; $year chosen), a form sent with
+    readPersonInstructorPay), under it "of which reimbursements" where any of it reimbursed supplies (PAY-78), and the year chooser ($years, this year first; $year chosen), a form sent with
     GET that redraws the figures and the classes of the year in place (ShowPay::YEAR), the pages of the
     other lists kept in it.
 
@@ -84,7 +84,7 @@
             <x-table label="Your earnings" :headings="['Class', 'Type', 'Worked from', 'Amount', 'Status']">
                 @foreach ($earnings->items as $line)
                     <tr id="earning-{{ $line->id }}" data-testid="payEarning">
-                        <td data-testid="earningClass">{{ $line->event->name }}</td>
+                        <td data-testid="earningClass">{{ $line->event?->name ?? 'Reimbursement: '.($line->reimbursementRequest->name ?? '') }}</td>
                         <td data-testid="earningType">{{ EarningWords::type($line, $read) }}</td>
                         <td data-testid="workedFrom">{{ EarningWords::workedFrom($line) }}</td>
                         <td data-testid="earningAmount">{{ EarningWords::amount($line) }}</td>
@@ -156,12 +156,12 @@
         @if ($requestsRefused !== null)
             <div class="card-body"><x-refusal :refusal="$requestsRefused" /></div>
         @elseif ($requests === null || $requests->items === [])
-            <div class="card-body"><x-empty icon="inbox" testid="payNoReimbursements">You have asked for no reimbursements. Ask for one from a class's card.</x-empty></div>
+            <div class="card-body"><x-empty icon="inbox" testid="payNoReimbursements">You have asked for no reimbursements. Ask for one from Billing or a class's card.</x-empty></div>
         @else
             <x-table label="Your reimbursement requests" :headings="['Class', 'Amount', 'What for', 'Status', 'Reason']">
                 @foreach ($requests->items as $asked)
                     <tr data-testid="payReimbursement">
-                        <td><a href="{{ route('portal.teaching.class', ['eventId' => $asked->event->id]) }}">{{ $asked->event->name }}</a></td>
+                        <td>@if ($asked->event !== null)<a href="{{ route('portal.teaching.class', ['eventId' => $asked->event->id]) }}">{{ $asked->event->name }}</a>@else—@endif</td>
                         <td data-testid="reimbursementAmount">{{ ReimbursementWords::amount($asked) }}</td>
                         <td>{{ $asked->description }}</td>
                         <td data-testid="reimbursementState">{{ ReimbursementWords::state($asked) }}</td>

@@ -20,7 +20,7 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Instructor pay owed at the end of a day (docs/design.md INS-8, INS-5, INS-6, INS-13, REP-2): for each
+ * Instructor pay owed at the end of a day (docs/design.md INS-8, INS-5, INS-6, PAY-79, REP-2): for each
  * instructor and class, what its approved lines on no payment came to then, pay and reimbursements each a row
  * of its own with its type, as the part's reader states
  * each line's status at that moment ({@see InstructorEarningReader::ofStatusAt()}). A row whose lines come
@@ -224,7 +224,8 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
 
     /**
      * What each instructor was owed for each class at the query's moment, as pay and as reimbursements, in
-     * each currency, where it is not nothing.
+     * each currency, where it is not nothing. A reimbursement line that names no class is not counted here yet
+     * (PAY-79).
      *
      * @param  ReportQuery  $query  The day.
      * @return list<array{personKey: int, eventKey: int, type: string, currency: string, amount: int}>
@@ -232,7 +233,7 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
     private function owed(ReportQuery $query): array
     {
         $sums = [];
-        $lines = $this->earnings->ofStatusAt(InstructorEarningStatus::Approved, $query->at, $query->to)->where('amount', '<>', 0)->toBase()->get(['person_id', 'event_id', 'type', 'currency', 'amount'])->all();
+        $lines = $this->earnings->ofStatusAt(InstructorEarningStatus::Approved, $query->at, $query->to)->where('amount', '<>', 0)->whereNotNull('event_id')->toBase()->get(['person_id', 'event_id', 'type', 'currency', 'amount'])->all();
         foreach ($lines as $line) {
             /** @var object{person_id: int|string, event_id: int|string, type: string, currency: string, amount: int|string} $line */
             $type = $line->type === InstructorEarningType::Reimbursement->value ? InstructorEarningType::Reimbursement->value : InstructorEarningType::Pay->value;

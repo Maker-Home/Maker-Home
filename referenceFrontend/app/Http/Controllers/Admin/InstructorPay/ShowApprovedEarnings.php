@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\InstructorEarning;
+use App\ApiClient\InstructorPaymentDue;
 use App\ApiClient\Refusal;
 use App\ApiClient\ReimbursementRequestState;
 use App\Services\Admin\AdminAnswers;
@@ -15,7 +17,8 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/instructorPay/approved`: the Approved tab of the treasurer's page of instructor pay
  * (docs/design.md INS-6, listInstructorPaymentsDue): one card for each instructor and currency owed
- * approved lines not paid yet, in the API's order, with those lines and the total the server answers.
+ * approved lines not paid yet, in the API's order, with those lines and the total the server answers. A person
+ * owed reimbursements that name no class alone is left to the To pay tab of the page Reimbursements (PAY-75).
  * The page adds nothing up. Record payment, which opens the payment's form with the lines ticked, is
  * drawn where the server says the total can be paid, for a person who may manage instructor pay, and
  * disabled for one who may not.
@@ -53,7 +56,7 @@ final readonly class ShowApprovedEarnings
             return $unopened;
         }
         // The approved reimbursement requests name the lines Void is offered on, read beside what is owed.
-        $askedRequests = $this->pool->listReimbursementRequests(state: ReimbursementRequestState::Approved->value, limit: self::REQUESTS);
+        $askedRequests = $this->pool->listReimbursementRequests(onClass: true, state: ReimbursementRequestState::Approved->value, limit: self::REQUESTS);
         $due = $this->pool->listInstructorPaymentsDue()->answer();
         $requests = $askedRequests->answer();
         $voidable = [];
@@ -67,7 +70,8 @@ final readonly class ShowApprovedEarnings
         }
 
         return new Response($this->views->make('admin.instructorPay.approved', [
-            'due' => $due->items,
+            // A person owed reimbursements that name no class alone is paid from the page Reimbursements (PAY-75).
+            'due' => array_values(array_filter($due->items, static fn (InstructorPaymentDue $owed): bool => array_any($owed->earnings, static fn (InstructorEarning $line): bool => $line->event !== null))),
             'disabledTabs' => $this->tabs->disabled(),
             'mayRecord' => $this->access->mayCall('recordInstructorPayment'),
             'voidable' => $voidable,

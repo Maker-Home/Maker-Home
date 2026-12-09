@@ -98,7 +98,9 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-96 | What an instructor earned is worked out | System, treasurer |
 | W-97 | The treasurer reviews and pays instructors | Treasurer |
 | W-98 | An instructor checks what they taught and were paid | Instructor |
-| W-144 | An instructor asks for a reimbursement | Instructor, treasurer |
+| W-144 | A person asks for a reimbursement | Member, volunteer, instructor |
+| W-146 | The treasurer answers a reimbursement request and pays it back | Treasurer |
+| W-147 | An approved reimbursement is voided | Treasurer |
 | W-47 | A no-show | System, board |
 | W-48 | Appealing a no-show | Member, board |
 | W-49 | The hackerspace moves or cancels an event | Events, instructor |
@@ -1185,8 +1187,8 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 
 ### W-97 The treasurer reviews and pays instructors
 **Who:** the treasurer. **Starts when:** they open the instructor pay list, or their usual day for paying comes round.
-1. They open Instructor pay, under Money, on its Waiting tab, or a task of the list, which leads to its row. They see the earnings waiting for approval, class by class, each with the facts behind it, and under them the reimbursement requests waiting.
-2. They approve them. Where an amount is wrong they change it, stating the instructor's figure for the class with a reason, which approves that instructor's waiting lines for it, and the change is a new line. They answer the reimbursement requests waiting (W-144).
+1. They open Instructor pay, under Money, on its Waiting tab, or a task of the list, which leads to its row. They see the earnings waiting for approval, class by class, each with the facts behind it.
+2. They approve them. Where an amount is wrong they change it, stating the instructor's figure for the class with a reason, which approves that instructor's waiting lines for it, and the change is a new line. Reimbursement requests are answered on their own page (W-146).
 3. They open the Approved tab, or run the report Instructor pay owed: approved and unpaid earnings by instructor.
 4. They pay each instructor outside the system, by cash, check or transfer.
 5. They record each payment on the Approved tab, against the lines it covers: how it was paid and its reference. Its amount is the lines' total. Those lines now show as paid, to the treasurer and to the instructor.
@@ -1196,7 +1198,7 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 
 Built, every step (`design.md` INS-5 to INS-8). A payment is voided on the Paid tab.
 
-**Needs:** INS-2, INS-5, INS-6, INS-8, INS-10, QUE-3, AUD-1.
+**Needs:** INS-2, INS-5, INS-6, INS-8, PAY-76, QUE-3, AUD-1.
 
 ### W-98 An instructor checks what they taught and were paid
 1. The instructor opens Your pay, from the head of the Classes page in the portal: each class they taught in a year, its times, what it earned, and whether that is waiting, approved or paid, the payments made to them, and their reimbursement requests with where each stands. Each class leads to its card.
@@ -1204,22 +1206,51 @@ Built, every step (`design.md` INS-5 to INS-8). A payment is voided on the Paid 
 
 Built, every step.
 
-**Needs:** INS-7, INS-5, INS-12.
+**Needs:** INS-7, INS-5, PAY-78.
 
-### W-144 An instructor asks for a reimbursement
-**Who:** an instructor, then the treasurer. **Starts when:** an instructor paid for supplies for a class they teach.
-1. The instructor opens the class's card, from Classes you teach, or from Your pay for a class already taught, and presses Ask for a reimbursement.
-2. They type the amount and what it was for, and take a picture of the receipt or choose a screenshot of it, up to three pages, and send it. The request waits, listed on the card with Withdraw.
-3. The treasurer's role is told. The treasurer opens the Waiting tab of Instructor pay, or the task, and reads the request with its receipt.
-4. The treasurer approves it, for the amount asked or for another amount with a reason, or declines it with a reason. An approval is a line of the instructor's pay of the type reimbursement, owed on the Approved tab and paid with their pay (W-97). The instructor is told either way.
-5. An approval made by mistake is voided on the Approved tab with a reason while its line is not paid; a second line takes the amount off.
+### W-144 A person asks for a reimbursement
+**Who:** a person signed in: a member, a volunteer, an instructor. **Starts when:** they paid for something for the organization.
+1. They open Billing in the portal and press Ask for a reimbursement. An instructor who bought supplies for a class they teach may open the class's card instead, from Classes you teach, or from Your pay for a class already taught, and press it there: the class is then named.
+2. They type the amount and what it was for, and choose how it is paid back: Paid out, money handed to them by check, cash or transfer, or Credit, spent on their next invoice.
+3. They take a picture of the receipt or choose a screenshot of it, up to three pages, and send it.
+4. The request waits, listed on Billing, and on the class's card where it names the class, with Withdraw.
+5. The treasurer's role is told (W-146).
 
-**Ends with:** the supplies paid back with the instructor's pay, kept apart from their earnings in Your pay and in every report.
-**Goes wrong:** the receipt is not a picture (it is refused at the form, nothing is kept); the instructor sends the wrong amount (they withdraw it while it waits and ask again); the line was paid before the mistake was seen (the payment is voided first, then the request).
+**Ends with:** a request waiting on the treasurer's list, with its receipt.
+**Goes wrong:** the receipt is not a picture (it is refused at the form, nothing is kept); the person sends the wrong amount or the wrong way (they withdraw it while it waits and ask again); they are taken off the class (they name it no more, and a request they made stands).
 
-Built, every step.
+Built.
 
-**Needs:** INS-9, INS-10, INS-11, INS-12, INS-13, QUE-3, AUD-1.
+**Needs:** PAY-74, PAY-75, PAY-78, PRM-15, SEC-17, NTF-1.
+
+### W-146 The treasurer answers a reimbursement request and pays it back
+**Who:** the treasurer. **Starts when:** they are told of a new request, or open the list Reimbursements.
+1. They open Reimbursements, under Money, on its Waiting tab, or a task of the list, which leads to the request's row. They read the request with its receipt.
+2. They approve it, for the amount asked or for another amount with a reason, and keep the person's way or change it. Or they decline it with a reason. The person is told either way, a decline with its reason.
+3. Approved as credit, the amount is credit on the person's account at once. It comes off their next invoice by itself, and nothing more is done.
+4. Approved as paid out, the amount is a line owed to the person. The treasurer hands the money over outside the system, by check, cash or transfer.
+5. They record the payment on the To pay tab, against the person's lines it covers: how it was paid and its reference. An instructor's line on a class may instead be paid with their pay, on Instructor pay's Approved tab (W-97). The lines then show as paid, to the treasurer and to the person.
+
+**Ends with:** each request declined, credited, or paid out and recorded as paid, kept apart from pay in every report and in the accounting export.
+**Goes wrong:** the receipt does not show the amount asked (the treasurer approves the amount it shows, with a reason, or declines); a payment was recorded against the wrong lines (it is voided with a reason and kept, its lines are owed again, and the right payment is recorded; W-97).
+
+Built. A request on a class is answered from Instructor pay's Waiting tab as well, and the form goes back there.
+
+**Needs:** PAY-75, PAY-76, PAY-78, INS-6, PAY-5, PAY-32, QUE-3, AUD-1.
+
+### W-147 An approved reimbursement is voided
+**Who:** the treasurer. **Starts when:** an approval was made by mistake.
+1. They open the request on the All tab of Reimbursements and press Void, with a reason.
+2. Paid out: while its line is not paid, a second line takes the amount off, and nothing is owed. Where the line is on a payment, they void the payment first (W-97), and then the request.
+3. Credit: while none of the credit is spent or paid out, the credit is taken back whole. Where any of it is spent, the request is not voided.
+4. The person is told, with the reason.
+
+**Ends with:** the approval undone on the record, nothing edited or removed.
+**Goes wrong:** the credit was spent or paid out before the mistake was seen (the void is refused, and the approval stands).
+
+Built. A request on a class is voided from Instructor pay's Approved tab as well.
+
+**Needs:** PAY-77, PAY-5, INS-6, AUD-1.
 
 ### W-47 A no-show
 1. Attendance is in (W-95). A person who neither canceled in time nor was checked in is a no-show.

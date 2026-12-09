@@ -63,6 +63,7 @@ final class ApiTags
             ['name' => 'legacySubscriptions', 'area' => 'money', 'title' => 'Legacy subscriptions'],
             ['name' => 'billingSwitch', 'area' => 'money', 'title' => 'Billing switch'],
             ['name' => 'instructorPay', 'area' => 'money', 'title' => 'Instructor pay'],
+            ['name' => 'reimbursements', 'area' => 'money', 'title' => 'Reimbursements'],
             ['name' => 'payArrangements', 'area' => 'money', 'title' => 'Pay arrangements'],
             ['name' => 'eventCategories', 'area' => 'events', 'title' => 'Event categories'],
             ['name' => 'courses', 'area' => 'events', 'title' => 'Courses'],

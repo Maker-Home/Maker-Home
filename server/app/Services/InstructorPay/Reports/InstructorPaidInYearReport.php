@@ -30,7 +30,7 @@ use App\Support\Reports\ReportRowValues;
  * not what was known at the period's end, since it is the total handed on for tax: a payment recorded
  * after the year with a day paid in it belongs to that year, and one voided after the year is left out. A payment's amount is the total of its lines, as the part
  * states it. What was paid is split into pay and reimbursements, the `reimbursement` lines, so that the pay alone
- * is handed on for tax: an amount reimbursed against a receipt is not compensation (INS-13). It names each instructor with their legal name and email address, so it holds personal data;
+ * is handed on for tax: an amount reimbursed against a receipt is not compensation (PAY-79). It names each instructor with their legal name and email address, so it holds personal data;
  * a row tells what its instructor was paid, of the class `money`.
  */
 final readonly class InstructorPaidInYearReport implements ReportDefinition

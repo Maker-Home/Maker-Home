@@ -14,6 +14,8 @@ use App\ApiClient\ReimbursementRequestList;
 use App\ApiClient\ReimbursementRequestState;
 use App\ApiClient\Relationship;
 use App\Enums\ScanTone;
+use App\Http\Controllers\Portal\Reimbursements\ShowAskReimbursement;
+use App\Http\Controllers\Portal\Reimbursements\WithdrawReimbursement;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Events\ChangeRequestReader;
@@ -98,8 +100,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * a class, Edit the course ({@see CourseTextEntry}), drawn disabled for a
  * person not on the course's list of instructors.
  *
- * Under the foot, the person's own reimbursement requests on the class (`listPersonReimbursementRequests`, INS-9,
- * INS-12), each with its amount, what it was for and where it stands, the treasurer's reason beside one declined
+ * Under the foot, the person's own reimbursement requests on the class (`listPersonReimbursementRequests`, PAY-74,
+ * PAY-78), each with its amount, what it was for and where it stands, the treasurer's reason beside one declined
  * or voided, and Withdraw behind the kit's "are you sure" beside one that waits ({@see WithdrawReimbursement});
  * then Ask for a reimbursement, opening its form ({@see ShowAskReimbursement}), drawn disabled with the kit's
  * sentence for a person who may not ask, as their relationship to the class gives it. A class canceled or
@@ -660,7 +662,7 @@ final readonly class ShowTeachingCard
      */
     private function reimbursements(Request $request, CalendarEvent $event, ReimbursementRequestList|Refusal|null $listed): array
     {
-        // The person asks through their relationship to the class, which they hold where the class names them.
+        // The person asks for their own; a class is named on an ask only by a person the class names (PAY-74).
         $personId = $this->access->id();
         $named = $personId !== null && array_filter($event->instructors ?? [], static fn (object $instructor): bool => $instructor->id === $personId) !== [];
         $requests = [];
@@ -677,7 +679,7 @@ final readonly class ShowTeachingCard
             'requests' => $requests,
             'refused' => $listed instanceof Refusal ? ShownRefusal::of($listed) : null,
             'ask' => $this->urls->route('portal.teaching.reimbursements.new', ['eventId' => $event->id]),
-            'relationships' => $named ? [Relationship::Instructor] : [],
+            'relationships' => $named ? [Relationship::Own] : [],
         ];
     }
 

@@ -6,9 +6,9 @@ namespace Tests\Unit\Api;
 
 use App\Services\ClassReviews\ClassReviewPictures;
 use App\Services\Events\EventPictures;
-use App\Services\InstructorPay\ReimbursementReceipts;
 use App\Services\Items\ItemPictures;
 use App\Services\People\PersonPhotos;
+use App\Services\Reimbursements\ReimbursementReceipts;
 use PHPUnit\Framework\TestCase;
 
 /**

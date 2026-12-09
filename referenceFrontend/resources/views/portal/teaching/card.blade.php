@@ -39,11 +39,11 @@
     and quiet: the notice of a request that waits ($pending) with its reason, the day it was asked and
     Withdraw, the two buttons ($ask), each opening its form in the modal, Message the class
     ($message, portal.teaching.messageAct) and Links ($linksAct, portal.teaching.linksAct), before Edit the
-    course. Under the foot, on a real class, the person's own reimbursement requests ($reimbursements, INS-12,
-    #cardReimbursements): each one line, its amount (with what was approved where less), what it was for and
+    course. Under the foot, on a real class, the person's own reimbursement requests ($reimbursements, PAY-78,
+    #cardReimbursements): each one line, its amount (with what was approved where less), what it was for, its way and
     where it stands, the treasurer's reason under one that has one, and Withdraw behind the kit's "are you
     sure" beside one that waits; then Ask for a reimbursement, opening its form in the modal
-    (portal.teaching.askReimbursement), drawn disabled with the kit's sentence for a person who may not ask.
+    (portal.reimbursements.ask, the form Billing opens, with the class named), drawn disabled with the kit's sentence for a person who may not ask.
 
     Every press acts in place (public/assets/parts.js). The card's parts, each drawn always, empty where it
     shows nothing, so a press can name it: the place of a press too early (#cardEarly); the summary
@@ -384,6 +384,7 @@
                                 <li class="d-flex flex-wrap align-items-center gap-2 py-1 border-bottom" data-testid="reimbursementRequest">
                                     <span class="fw-medium" data-testid="reimbursementAmount">{{ ReimbursementWords::amount($asked) }}</span>
                                     <span class="flex-grow-1">{{ $asked->description }}</span>
+                                    <span class="text-secondary small" data-testid="reimbursementMethod">{{ ReimbursementWords::method($asked) }}</span>
                                     <x-status :tone="ReimbursementWords::tone($asked)" data-testid="reimbursementState">{{ ReimbursementWords::state($asked) }}</x-status>
                                     @if ($asked->reason !== null)
                                         <span class="w-100 text-secondary small" data-testid="reimbursementReason">{{ $asked->reason }}</span>

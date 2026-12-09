@@ -20,8 +20,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class LedgerOnlyAddedTest extends LedgerTestCase
 {
-    /** The fourteen tables of the ledger's rows. */
-    private const array TABLES = ['invoices', 'invoice_lines', 'invoice_line_price_changes', 'invoice_line_taxes', 'invoice_adjustments', 'payments', 'payment_allocations', 'credits', 'credit_releases', 'refunds', 'refund_lines', 'refund_credits', 'credit_payout_orders', 'credit_payouts'];
+    /** The fifteen tables of the ledger's rows. */
+    private const array TABLES = ['invoices', 'invoice_lines', 'invoice_line_price_changes', 'invoice_line_taxes', 'invoice_adjustments', 'payments', 'payment_allocations', 'credits', 'credit_releases', 'credit_voids', 'refunds', 'refund_lines', 'refund_credits', 'credit_payout_orders', 'credit_payouts'];
 
     public function test_a_statement_in_a_migration_cannot_change_or_delete_a_ledger_row_or_empty_a_table(): void
     {

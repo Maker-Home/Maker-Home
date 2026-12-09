@@ -53,6 +53,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
             'etag' => '"rad6e01b67aa0eccd5893014cb4193e35"',
             'instructor' => ['id' => A::id('instructor'), 'etag' => '"ra77ab3bfea17814815f195d91e9af8d8"', 'name' => 'Sample Instructor'],
             'event' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser engraver basics'],
+            'reimbursementRequest' => null,
             'type' => 'pay',
             'amount' => ['amount' => 5000, 'currency' => 'USD'],
             'corrects' => null,

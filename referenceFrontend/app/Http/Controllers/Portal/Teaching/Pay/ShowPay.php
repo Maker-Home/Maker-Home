@@ -32,7 +32,7 @@ use Psr\Clock\ClockInterface;
  * (`listPersonTaughtEvents`), each meeting with its scheduled times and, for a class paid by the hours
  * taught, the times they recorded, and what the class's lines earned, are approved and are paid; and their
  * payments (`listPersonInstructorPayments`); and their reimbursement requests (`listPersonReimbursementRequests`,
- * INS-12), each with its class, leading to the class's card, the amount, what it was for, where it stands and
+ * PAY-78), each with its class, leading to the class's card, the amount, what it was for, where it stands and
  * the treasurer's reason. Each class taught leads to its card too, where a reimbursement is asked for. Each list
  * pages by a cursor of its own, so one pages apart
  * from the others. A read the API refuses says so in its card, and the rest is drawn. A person who never

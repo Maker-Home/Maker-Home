@@ -14,14 +14,16 @@
     list is the part #waitingList, which both presses redraw in place. A refusal of Approve is drawn in its row, or at the top of the
     list where its row is no longer on it.
 
-    Under it, the card Reimbursements waiting ($requests, INS-10, INS-12, the part #reimbursementsWaiting, which the
-    bar's Apply and Clear all redraw with the list): each request a row and its own anchor
-    (`reimbursementRequest-` and its id), so a task leads to it: Instructor, Class, Amount, What for, the receipt,
-    each picture small and opening whole in a new tab, Asked (the day it was made), and Approve and Decline,
-    each opening its form in a modal (admin.instructorPay.reimbursementApprove, reimbursementDecline) and drawn disabled for a person who may
-    not make the call.
+    Under it, the card Reimbursements waiting ($requests, PAY-76, PAY-78, the part #reimbursementsWaiting, which the
+    bar's Apply and Clear all redraw with the list): the requests that wait and name a class, each the one request
+    the page Reimbursements shows too, a row and its own anchor (`reimbursementRequest-` and its id): Instructor,
+    Class, Amount, What for, Way, the receipt, each picture small and opening whole in a new tab, Asked (the day it
+    was made), and Approve and Decline, each opening the one form of that answer in a modal
+    (admin.reimbursements.approve, decline), marked as opened from here so it comes back here, and drawn disabled
+    for a person who may not make the call.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
+@use('App\Http\Controllers\Admin\Reimbursements\ReimbursementsTabs')
 @use('App\Support\InstructorPay\ReimbursementWords')
 @php
     $refusedRow = $faults->form !== null && str_starts_with($faults->form, 'approveEarning-') ? substr($faults->form, strlen('approveEarning-')) : null;
@@ -84,17 +86,18 @@
                 @elseif ($requests === null || $requests->items === [])
                     <x-empty icon="inbox" testid="noReimbursementsWait">{{ $filtered ? 'No reimbursement request in this list waits.' : 'No reimbursement request waits.' }}</x-empty>
                 @else
-                    <x-table label="Reimbursement requests waiting" :headings="['Instructor', 'Class', 'Amount', 'What for', 'Receipt', 'Asked', 'Actions']" actions>
+                    <x-table label="Reimbursement requests waiting" :headings="['Instructor', 'Class', 'Amount', 'What for', 'Way', 'Receipt', 'Asked', 'Actions']" actions>
                         @foreach ($requests->items as $asked)
                             <tr id="reimbursementRequest-{{ $asked->id }}" data-testid="reimbursementRow">
-                                <td><x-person-link :person="$asked->instructor" data-testid="reimbursementInstructor" /></td>
-                                <td><a href="{{ route('admin.events.show', ['eventId' => $asked->event->id]) }}">{{ $asked->event->name }}</a></td>
+                                <td><x-person-link :person="$asked->person" data-testid="reimbursementInstructor" /></td>
+                                <td>@if ($asked->event !== null)<a href="{{ route('admin.events.show', ['eventId' => $asked->event->id]) }}">{{ $asked->event->name }}</a>@endif</td>
                                 <td data-testid="reimbursementAmount">{{ ReimbursementWords::amount($asked) }}</td>
                                 <td>{{ $asked->description }}</td>
+                                <td data-testid="reimbursementMethod">{{ ReimbursementWords::method($asked) }}</td>
                                 <td>
                                     <div class="d-flex gap-1">
                                         @foreach ($asked->receipts as $receipt)
-                                            <x-picture :picture="$receipt" opens size="thumb" :alt="'Receipt of '.$asked->instructor->name.', page '.($loop->index + 1)" lazy testid="reimbursementReceipt" />
+                                            <x-picture :picture="$receipt" opens size="thumb" :alt="'Receipt of '.$asked->person->name.', page '.($loop->index + 1)" lazy testid="reimbursementReceipt" />
                                         @endforeach
                                     </div>
                                 </td>
@@ -102,10 +105,10 @@
                                 <td>
                                     <div class="btn-list flex-nowrap">
                                         <x-permitted-action operation="approveReimbursementRequest" label="Approve" testid="approveReimbursement" small>
-                                            <x-button variant="primary" small :href="route('admin.instructorPay.reimbursements.approveForm', ['reimbursementRequestId' => $asked->id])" :of="($asked->instructor->name).'\'s reimbursement'" modal target="reimbursementsWaiting" testid="approveReimbursement">Approve</x-button>
+                                            <x-button variant="primary" small :href="route('admin.reimbursements.approveForm', ['reimbursementRequestId' => $asked->id, ReimbursementsTabs::FROM => ReimbursementsTabs::FROM_INSTRUCTOR_PAY])" :of="($asked->person->name).'\'s reimbursement'" modal target="reimbursementsWaiting" testid="approveReimbursement">Approve</x-button>
                                         </x-permitted-action>
                                         <x-permitted-action operation="declineReimbursementRequest" label="Decline" testid="declineReimbursement" small>
-                                            <x-button small :href="route('admin.instructorPay.reimbursements.declineForm', ['reimbursementRequestId' => $asked->id])" :of="($asked->instructor->name).'\'s reimbursement'" modal target="reimbursementsWaiting" testid="declineReimbursement">Decline</x-button>
+                                            <x-button small :href="route('admin.reimbursements.declineForm', ['reimbursementRequestId' => $asked->id, ReimbursementsTabs::FROM => ReimbursementsTabs::FROM_INSTRUCTOR_PAY])" :of="($asked->person->name).'\'s reimbursement'" modal target="reimbursementsWaiting" testid="declineReimbursement">Decline</x-button>
                                         </x-permitted-action>
                                     </div>
                                 </td>

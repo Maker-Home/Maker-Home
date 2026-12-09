@@ -18,6 +18,7 @@ use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\Ledger\CreditRelease;
+use App\Models\Ledger\CreditVoid;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\InvoiceLine;
@@ -739,10 +740,11 @@ final readonly class LedgerReader
     }
 
     /**
-     * What refunds took back of each of some credits, by the credit's row key.
+     * What refunds took back of each of some credits, by the credit's row key, and the whole of each credit a void
+     * took back (PAY-77).
      *
      * @param  list<int>  $creditKeys  The credits' row keys.
-     * @return array<int, int> In minor units; a credit refunds took nothing of is left out.
+     * @return array<int, int> In minor units; a credit nothing took anything of is left out.
      */
     private function takenBack(array $creditKeys): array
     {
@@ -752,6 +754,9 @@ final readonly class LedgerReader
         $taken = [];
         foreach (RefundCredit::query()->whereIn('credit_id', $creditKeys)->selectRaw('credit_id, sum(amount) as amount')->groupBy('credit_id')->get() as $row) {
             $taken[(int) $row->getAttribute('credit_id')] = (int) $row->getAttribute('amount');
+        }
+        foreach (Credit::query()->whereIn('id', CreditVoid::query()->whereIn('credit_id', $creditKeys)->select('credit_id'))->get(['id', 'amount']) as $voided) {
+            $taken[$voided->id] = ($taken[$voided->id] ?? 0) + $voided->amount;
         }
 
         return $taken;
@@ -812,7 +817,8 @@ final readonly class LedgerReader
         $given = $sum((int) (clone $spendable)->sum('amount'));
         $held = $sum((int) (clone $awaiting)->sum('amount'))->minus($sum((int) RefundCredit::query()->whereIn('credit_id', (clone $awaiting)->select('id'))->sum('amount')));
         $used = $sum((int) PaymentAllocation::query()->whereIn('credit_id', (clone $credits)->select('id'))->sum('amount'));
-        $takenBack = $sum((int) RefundCredit::query()->whereIn('credit_id', (clone $spendable)->select('id'))->sum('amount'));
+        $takenBack = $sum((int) RefundCredit::query()->whereIn('credit_id', (clone $spendable)->select('id'))->sum('amount'))
+            ->plus($sum((int) (clone $spendable)->whereIn('id', CreditVoid::query()->select('credit_id'))->sum('amount')));
         $paidOut = $sum((int) CreditPayoutOrder::query()->where('payer_person_id', $payer->id)
             ->whereIn('id', CreditPayout::query()->select('credit_payout_order_id'))->sum('amount'));
         $onItsWay = $sum(array_sum($this->underWay->creditsHeld(array_values(array_map(static fn (mixed $key): int => (int) $key, (clone $spendable)->pluck('id')->all())))));
@@ -843,6 +849,26 @@ final readonly class LedgerReader
     public function creditsToSpend(Person $payer, bool $keepHeld = false, ?int $exceptPurchaseKey = null): array
     {
         return $this->leftToSpend($payer, $keepHeld, $keepHeld ? 0 : $this->holds->heldOf($payer->id, $exceptPurchaseKey));
+    }
+
+    /**
+     * What is left to spend of each credit of some payers, by the credit's row key, as {@see creditsToSpend()}
+     * works it out before what purchases open now hold: for a page that says whether a credit is still whole,
+     * which the act that needs it asks again under the payer's lock. Each fact is read once for every payer.
+     *
+     * @param  list<int>  $payerKeys  The payers' row keys.
+     * @return array<int, int> In minor units; a credit with nothing left is left out.
+     */
+    public function creditLeftOfEach(array $payerKeys): array
+    {
+        $left = [];
+        foreach ($this->leftToSpendOfEach(array_fill_keys($payerKeys, 0), false) as $credits) {
+            foreach ($credits as ['credit' => $credit, 'left' => $room]) {
+                $left[$credit->id] = $room;
+            }
+        }
+
+        return $left;
     }
 
     /**

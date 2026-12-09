@@ -27,12 +27,14 @@ trait LocalStorageInTest
 
     /**
      * Read plugins from folders of the test's own, from the test's setUp, before it makes anything
-     * that reads them.
+     * that reads them, beside any folders of plugins the test placed before.
+     *
+     * @param  list<string>  $alsoRoots  Folders of the test's own that already hold plugins it placed, such as a fake payment plugin, which are read as well.
      */
-    protected function useLocalStorageRoot(): void
+    protected function useLocalStorageRoot(array $alsoRoots = []): void
     {
         $this->localStorageRoot = self::newStorageFolder('plugins');
-        $this->swap(PluginFolders::class, new PluginFolders([$this->localStorageRoot], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([...$alsoRoots, $this->localStorageRoot], $this->app->make(LoggerInterface::class)));
         // The base's setUp may have made the registry already, with the application's own plugin folders,
         // and the store of files that reads it.
         $this->app->forgetInstance(PluginRegistry::class);

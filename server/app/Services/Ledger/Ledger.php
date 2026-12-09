@@ -22,6 +22,7 @@ use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\Ledger\CreditRelease;
+use App\Models\Ledger\CreditVoid;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\InvoiceLine;
@@ -1097,6 +1098,60 @@ final readonly class Ledger
                 }
 
                 return $this->credit($payer, $amount->amount, $reason, awaitingDecision: false, silent: false, sourceRecord: $sourceRecord);
+            });
+        } catch (PayerNoLongerStands) {
+            return StandardRefusals::notFound();
+        }
+    }
+
+    /**
+     * Void a credit a reimbursement request gave, taking it back whole (PAY-5, PAY-77): a row of its own names the
+     * credit, why, and who voided it, and the credit is spent and paid out no more. It is written only while the
+     * whole of the credit is left to spend: none of it spent on a line, taken back by a refund, paid out, held by a
+     * refund on its way or by a purchase open now ({@see LedgerReader::creditsToSpend()}). It takes the payer's
+     * payment-methods lock, then their ledger lock, as a release of credit does, so no charge spends it meanwhile.
+     * A credit voided already is answered as it is, and nothing more is written.
+     *
+     * @param  Credit  $credit  The credit, given for a reimbursement request.
+     * @param  string  $reason  Why.
+     * @param  ActedBy  $by  The person or the integration key who voids it.
+     * @return CreditVoid|Refusal A refusal with code `notEnoughCredit` where any of the credit is spent, paid out or
+     *                            held, or `notFound` for a payer merged into another person while it was on its way.
+     *
+     * @throws \LogicException When an import run calls it, the system voids it, or the credit's payer is not on file.
+     */
+    public function voidCredit(Credit $credit, string $reason, ActedBy $by): CreditVoid|Refusal
+    {
+        $this->refuseImport();
+        if ($by->isSystem()) {
+            throw new \LogicException('A credit is voided by a person or a key, never by the system.');
+        }
+        $payer = Person::query()->whereKey($credit->payer_person_id)->first();
+        if ($payer === null) {
+            throw new \LogicException('A credit\'s payer is always on file.');
+        }
+
+        try {
+            return $this->connections->connection()->transaction(function () use ($credit, $payer, $reason, $by): CreditVoid|Refusal {
+                $this->lockToCharge($payer->id);
+                $this->lock($payer);
+                $voided = CreditVoid::query()->where('credit_id', $credit->id)->first();
+                if ($voided instanceof CreditVoid) {
+                    return $voided;
+                }
+                $left = 0;
+                foreach ($this->reader->creditsToSpend($payer) as ['credit' => $each, 'left' => $room]) {
+                    if ($each->id === $credit->id) {
+                        $left = $room;
+                    }
+                }
+                if ($left !== $credit->amount) {
+                    return new Refusal(RefusalCode::NotEnoughCredit, 'Some of this credit is spent or paid out already, so it can\'t be taken back.', 'Of the credit, '.$left.' is left to spend of '.$credit->amount.'; a void takes it back only whole.');
+                }
+                $void = $this->create(new CreditVoid, ['credit_id' => $credit->id, 'reason' => $reason, ...$this->keyColumns->columns($by, 'credit_voids', 'voided')]);
+                $this->log->info('A credit was voided and taken back whole', ['creditId' => $credit->public_id, 'creditVoidId' => $void->public_id]);
+
+                return $void;
             });
         } catch (PayerNoLongerStands) {
             return StandardRefusals::notFound();
@@ -2489,7 +2544,7 @@ final readonly class Ledger
     /**
      * Save a new row.
      *
-     * @template TModel of Invoice|InvoiceLine|InvoiceLinePriceChange|InvoiceLineTax|InvoiceAdjustment|Payment|PaymentAllocation|Credit|CreditRelease|Refund|RefundLine|RefundCredit|CreditPayoutOrder|CreditPayout
+     * @template TModel of Invoice|InvoiceLine|InvoiceLinePriceChange|InvoiceLineTax|InvoiceAdjustment|Payment|PaymentAllocation|Credit|CreditRelease|CreditVoid|Refund|RefundLine|RefundCredit|CreditPayoutOrder|CreditPayout
      *
      * @param  TModel  $row  A new model.
      * @param  array<string, mixed>  $values  Its columns.

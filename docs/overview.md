@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 336 of 386. Partly built: 14. Not started: 36.
+In the whole section, built: 338 of 389. Partly built: 15. Not started: 36.
 
 ### Members and plans
 Built: 33 of 36.
@@ -106,7 +106,7 @@ Built: 10 of 13.
 | What is left in a unit: when a holding ends the holder has a set number of days to clear it and is told on a schedule, then the steward clears it, says what became of it and confirms it empty, and the next person waiting is offered it | Launch | Asked | SVC-15, SVC-8 | ✓ |
 
 ### Payments
-Built: 28 of 30.
+Built: 32 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -135,8 +135,12 @@ Built: 28 of 30.
 | Disputes recorded and put on a task list. A lost dispute goes on the ledger as a refund that names it, and a disputed payment is not refunded here | Launch | Safe | PAY-11 | ✓ |
 | Reconciliation: the ledger's payments compared with each payment company's, and with its payouts, the lump it sends to the bank less its fees, where its API reports them | Launch | Hand | PAY-14 | ✓ |
 | Plain file export for accounting | Launch | WA | PAY-15 | ✓ |
-| Direct export to the accounting package, QuickBooks Online first | Next | Hand | PAY-15 | |
+| Direct export to the accounting package, QuickBooks Online first. A reimbursement goes as the reimbursement of an expense with its receipt, never as pay | Next | Hand | PAY-15, PAY-79 | |
 | Discount codes | Launch | WA | PAY-17 | ✓ |
+| Anyone signed in asks for a reimbursement from Billing, with the amount, what it was for and the receipt; an instructor asks from the class's card, and the class is named | Launch | Asked | PAY-74, PAY-78 | ✓ |
+| The treasurer approves a reimbursement for the amount asked or another with a reason, or declines it with a reason, and the person is told; an approval made by mistake is voided | Launch | Asked | PAY-76, PAY-77, PAY-78 | ✓ |
+| A reimbursement is paid out, by check, cash or transfer recorded as handed over, or given as credit spent on the next invoice; the person chooses when asking and the treasurer may change it | Launch | Asked | PAY-75 | ✓ |
+| A reimbursement is never income: every report keeps it apart from pay | Launch | Asked | PAY-79 | Part: the instructor reports, for reimbursements on a class, and Instructor pay by year for every one. Missing: a reimbursement with no class in the reports by class |
 | A lower price for a student or an educator, on a membership and on a class: whoever checks IDs records an affiliation on the person with the day it expires, and a discount limited to it applies by itself, with no code typed | Launch | Asked | MEM-23, PAY-17 | ✓ |
 | A free month of membership | Launch | Asked | PAY-73 | ✓ |
 | Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; a recurring one is stopped signed in, and a giver with no sign-in is sent the link to set one up; register donations read in | Launch | Asked | PAY-18 | ✓ |
@@ -276,7 +280,7 @@ Built: 32 of 40.
 | A registered person messages the class's instructors from their registration, and the system keeps the conversation. Each instructor gets it on the channels they chose, answers from the roster or by replying in Slack, and neither is given the other's address | Launch | Asked | EVT-46 | ✓ |
 
 ### Check-in, completion and no-shows
-Built: 19 of 19.
+Built: 18 of 18.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -296,7 +300,6 @@ Built: 19 of 19.
 | Earnings worked out when attendance is handed in, each showing the facts behind it | Launch | Asked | INS-4 | ✓ |
 | The treasurer approves, records payments, and reports what is owed, what was paid and each year's totals | Launch | Asked | INS-5, INS-6, INS-8 | ✓ |
 | Instructors see what they taught, earned and were paid | Launch | Asked | INS-7 | ✓ |
-| An instructor asks for a reimbursement on a class, with the receipt; the treasurer approves it and it is paid as a line of their pay, apart from earnings in every report | Launch | Asked | INS-9 to INS-13 | ✓ |
 | A course may ask its attendees for a review: when attendance is handed in, each person who came is sent the organization's questions by their chosen channels, and admins read the figures and the comments as reports. With the review the person adds up to five pictures they took at the class; admins and the course's instructors see them, and the course's page shows those an admin approved | Launch | Asked | EVT-47 | ✓ |
 | A tip for the instructor on a person's review of a class, passed on to the instructor | Future | Asked | D274, `design.md` section 22.7 | |
 | An instructor marks a person who came as Did not complete, with a note for whoever teaches them next. They are granted no certification | Launch | Asked | EVT-10 | ✓ |
@@ -322,8 +325,8 @@ Built: 24 of 28.
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | Fully responsive | Launch | Asked | POR-1 | ✓ |
-| Installs on a phone like an app, named and iconed from the organization's settings | Launch | Asked | POR-2 | Part |
-| Opens with no network; badge works offline, one long press from the home screen | Launch | Asked | POR-3, POR-4 | Part |
+| Installs on a phone like an app | Launch | Asked | POR-2 | ✓ |
+| Opens with no network; badge works offline | Launch | Asked | POR-3, POR-4 | ✓ |
 | The badge's screen shows the code to scan, on a white panel, and says nothing of membership or standing. It asks the phone to keep its screen awake. The badge is opened from a button in the header at a phone's width, and from a tile on the home | Launch | Asked | POR-4 | ✓ |
 | The home has no membership card, the membership being on Billing; a warning at its top stands only while the person may become a member, join again or keep a canceled membership, or is suspended | Launch | Asked | POR-19 | ✓ |
 | A Utilities card on the member's home holds the tools a person works with: Orientation, which opens onboarding, and Roster, which opens the teacher card, asking which of their classes where they teach more than one today; neither is in the menu | Launch | Asked | POR-22 | ✓ |

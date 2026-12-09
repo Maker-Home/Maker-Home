@@ -106,7 +106,7 @@ enum TaskRecordType: string
     /** A line of what an instructor earned for a class, read in `/instructorEarnings` (INS-5). */
     case InstructorEarning = 'instructorEarning';
 
-    /** An instructor's reimbursement request that waits, read at `/reimbursementRequests/{reimbursementRequestId}` (INS-10). */
+    /** A reimbursement request that waits, or is approved paid out and owed, read at `/reimbursementRequests/{reimbursementRequestId}` (PAY-76). */
     case ReimbursementRequest = 'reimbursementRequest';
 
     // The event listings part.

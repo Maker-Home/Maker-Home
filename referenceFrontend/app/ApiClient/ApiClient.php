@@ -7262,29 +7262,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Ask for a reimbursement on a class.
-     *
-     * `POST /api/v1/events/{eventId}/reimbursementRequests`, built in for instructor.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  CreateReimbursementRequestRequest  $body  What the operation takes.
-     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function createReimbursementRequest(string $eventId, CreateReimbursementRequestRequest $body, string $idempotencyKey): ReimbursementRequest|Refusal
-    {
-        $headers = [];
-        $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/reimbursementRequests', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ReimbursementRequest::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * List what instructors earned.
      *
      * `GET /api/v1/instructorEarnings`, permission money.instructorEarning.view.
@@ -7591,7 +7568,43 @@ final readonly class ApiClient
     }
 
     /**
-     * List one instructor's reimbursement requests, oldest first.
+     * List the classes one instructor taught.
+     *
+     * `GET /api/v1/people/{personId}/taughtEvents`, permission money.instructorEarning.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  int|null  $year  Only the classes whose attendance was submitted in this calendar year, in the organization's time zone; this year when left out.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonTaughtEvents(string $personId, ?int $year = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): TaughtEventList|Refusal
+    {
+        $query = [];
+        if ($year !== null) {
+            $query['year'] = (string) $year;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/taughtEvents', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TaughtEventList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List one person's reimbursement requests, oldest first.
      *
      * `GET /api/v1/people/{personId}/reimbursementRequests`, permission money.reimbursementRequest.view.
      *
@@ -7631,39 +7644,26 @@ final readonly class ApiClient
     }
 
     /**
-     * List the classes one instructor taught.
+     * Ask for a reimbursement.
      *
-     * `GET /api/v1/people/{personId}/taughtEvents`, permission money.instructorEarning.view.
+     * `POST /api/v1/people/{personId}/reimbursementRequests`, built in for own.
      *
      * @param  string  $personId  The person's id.
-     * @param  int|null  $year  Only the classes whose attendance was submitted in this calendar year, in the organization's time zone; this year when left out.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @param  CreateReimbursementRequestRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonTaughtEvents(string $personId, ?int $year = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): TaughtEventList|Refusal
+    public function createReimbursementRequest(string $personId, CreateReimbursementRequestRequest $body, string $idempotencyKey): ReimbursementRequest|Refusal
     {
-        $query = [];
-        if ($year !== null) {
-            $query['year'] = (string) $year;
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/taughtEvents', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/reimbursementRequests', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return TaughtEventList::fromArray(Decode::asObject($response->object()));
+        return ReimbursementRequest::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -7671,8 +7671,10 @@ final readonly class ApiClient
      *
      * `GET /api/v1/reimbursementRequests`, permission money.reimbursementRequest.view.
      *
-     * @param  string|null  $personId  Only the requests of this instructor. An id that names nobody lists nothing.
+     * @param  string|null  $personId  Only the requests of this person. An id that names nobody lists nothing.
      * @param  string|null  $eventId  Only the requests on this class. An id that names no class lists nothing.
+     * @param  ReimbursementMethod|null  $method  Only the requests paid back this way: as approved once approved, and as asked before.
+     * @param  bool|null  $onClass  `true` for only the requests that name a class, as Instructor pay reads them, `false` for only those that name none. Left out for both.
      * @param  string|null  $state  Only requests that stand one of these ways, by their values with a comma between, as `waiting` or `approved,voided`. Left out for every request.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -7680,7 +7682,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listReimbursementRequests(?string $personId = null, ?string $eventId = null, ?string $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ReimbursementRequestList|Refusal
+    public function listReimbursementRequests(?string $personId = null, ?string $eventId = null, ?ReimbursementMethod $method = null, ?bool $onClass = null, ?string $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ReimbursementRequestList|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -7688,6 +7690,12 @@ final readonly class ApiClient
         }
         if ($eventId !== null) {
             $query['eventId'] = $eventId;
+        }
+        if ($method !== null) {
+            $query['method'] = $method->value;
+        }
+        if ($onClass !== null) {
+            $query['onClass'] = $onClass ? 'true' : 'false';
         }
         if ($state !== null) {
             $query['state'] = $state;
@@ -7774,9 +7782,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Decline a reimbursement request, with a reason the instructor is told.
+     * Decline a reimbursement request, with a reason the person who asked is told.
      *
-     * `POST /api/v1/reimbursementRequests/{reimbursementRequestId}/decline`, permission money.reimbursementRequest.decline.
+     * `POST /api/v1/reimbursementRequests/{reimbursementRequestId}/decline`, permission money.reimbursementRequest.approve.
      *
      * @param  string  $reimbursementRequestId  The reimbursement request's id.
      * @param  DeclineReimbursementRequestRequest  $body  What the operation takes.
@@ -7821,9 +7829,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Void an approval of a reimbursement request made by mistake, with a reason the instructor is told, while its line is not paid.
+     * Void an approval of a reimbursement request made by mistake, with a reason the person who asked is told.
      *
-     * `POST /api/v1/reimbursementRequests/{reimbursementRequestId}/void`, permission money.reimbursementRequest.void.
+     * `POST /api/v1/reimbursementRequests/{reimbursementRequestId}/void`, permission money.reimbursementRequest.approve.
      *
      * @param  string  $reimbursementRequestId  The reimbursement request's id.
      * @param  VoidReimbursementRequestRequest  $body  What the operation takes.

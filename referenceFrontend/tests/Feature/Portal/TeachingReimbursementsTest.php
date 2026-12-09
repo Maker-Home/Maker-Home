@@ -15,8 +15,8 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * An instructor's reimbursement requests on the class's card, on the member's side (docs/design.md INS-9,
- * INS-12, POR-12), with the client faked: the card lists the person's own requests on the class with where each
+ * An instructor's reimbursement requests on the class's card, on the member's side (docs/design.md PAY-74,
+ * PAY-78, POR-12), with the client faked: the card lists the person's own requests on the class with where each
  * stands and offers Ask for a reimbursement, drawn disabled for a person the class does not name; the form sends
  * the amount, what it was for and the receipt's pictures in base64 with its key, and a refusal comes back with what
  * was typed kept; Withdraw redraws the requests in place.
@@ -84,10 +84,10 @@ final class TeachingReimbursementsTest extends PortalTestCase
     {
         return [
             'id' => A::id($word), 'etag' => '"r4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c"',
-            'instructor' => A::personSummary('signedIn', 'Sample Member'),
+            'person' => A::personSummary('signedIn', 'Sample Member'),
             'event' => ['id' => A::id(self::CLASS_WORD), 'etag' => '"rcf884c848f7460625c3cd6bccd942a93"', 'name' => 'Woodshop basics'],
-            'amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and glue', 'receipts' => [], 'state' => 'waiting',
-            'createdAt' => $this->now->format(C::MOMENT), 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'endedByIntegrationKey' => null,
+            'amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and glue', 'method' => 'paidOut', 'receipts' => [], 'state' => 'waiting',
+            'createdAt' => $this->now->format(C::MOMENT), 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null,
             ...$fields,
         ];
     }
@@ -151,16 +151,16 @@ final class TeachingReimbursementsTest extends PortalTestCase
         $this->signInTeaching();
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $form = $this->get(self::card('/reimbursements/new'))->assertOk();
-        $form->assertSeeTextInOrder(['Ask for a reimbursement', 'Woodshop basics', 'Amount', 'What for', 'Receipt', 'Second page of the receipt', 'Third page of the receipt', 'Send request']);
+        $form->assertSeeTextInOrder(['Ask for a reimbursement', 'Woodshop basics', 'Amount', 'What for', 'How you\'re paid back', 'Paid out', 'Credit', 'Receipt', 'Second page of the receipt', 'Third page of the receipt', 'Send request']);
         $form->assertSee('enctype="multipart/form-data"', false)->assertSee('accept="image/png,image/jpeg,image/webp"', false);
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/reimbursementRequests', 201, $this->request('made'));
+        $this->api->answer('POST', self::theirs(), 201, $this->request('made'));
 
-        $this->call('POST', self::card('/reimbursements'), ['idempotencyKey' => str_repeat('k', 32), 'currency' => 'USD', 'amount' => '42.50', 'description' => 'Plywood and glue'], [], [
+        $this->call('POST', self::card('/reimbursements'), ['idempotencyKey' => str_repeat('k', 32), 'currency' => 'USD', 'amount' => '42.50', 'description' => 'Plywood and glue', 'method' => 'credit'], [], [
             'receipt' => UploadedFile::fake()->createWithContent('receipt.png', self::RECEIPT),
         ], InPlace::fromModal(self::card()))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
 
-        $call = $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/reimbursementRequests')[0];
-        $this->assertSame(['amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and glue', 'receiptsBase64' => [base64_encode(self::RECEIPT)]], $call['body']);
+        $call = $this->api->callsTo('POST', self::theirs())[0];
+        $this->assertSame(['amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and glue', 'method' => 'credit', 'receiptsBase64' => [base64_encode(self::RECEIPT)], 'eventId' => A::id(self::CLASS_WORD)], $call['body'], 'The form names the class it was opened from.');
         $this->assertSame(str_repeat('k', 32), $call['headers']['Idempotency-Key'] ?? null);
     }
 
@@ -171,14 +171,14 @@ final class TeachingReimbursementsTest extends PortalTestCase
         $this->from(self::card('/reimbursements/new'))->post(self::card('/reimbursements'), ['idempotencyKey' => str_repeat('k', 32), 'currency' => 'USD', 'amount' => '42.50', 'description' => 'Plywood'])
             ->assertRedirect(self::card('/reimbursements/new'));
 
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/reimbursementRequests'));
+        $this->assertSame([], $this->api->callsTo('POST', self::theirs()));
     }
 
     public function test_a_refusal_comes_back_to_the_form_in_the_servers_words_with_what_was_typed(): void
     {
         $this->signInTeaching();
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/reimbursementRequests', 422, A::refusal('fileRefused', 'That receipt can\'t be taken. A receipt is a PNG, JPEG or WebP picture.', ['receiptsBase64.0' => 'That file is not a picture.']));
-        $this->from(self::card('/reimbursements/new'))->post(self::card('/reimbursements'), ['idempotencyKey' => str_repeat('k', 32), 'currency' => 'USD', 'amount' => '42.50', 'description' => 'Plywood',
+        $this->api->answer('POST', self::theirs(), 422, A::refusal('fileRefused', 'That receipt can\'t be taken. A receipt is a PNG, JPEG or WebP picture.', ['receiptsBase64.0' => 'That file is not a picture.']));
+        $this->from(self::card('/reimbursements/new'))->post(self::card('/reimbursements'), ['idempotencyKey' => str_repeat('k', 32), 'currency' => 'USD', 'amount' => '42.50', 'description' => 'Plywood', 'method' => 'paidOut',
             'receipt' => UploadedFile::fake()->createWithContent('receipt.pdf', '%PDF-1.4'),
         ])->assertRedirect(self::card('/reimbursements/new'));
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
@@ -192,8 +192,8 @@ final class TeachingReimbursementsTest extends PortalTestCase
     public function test_a_receipts_fault_stands_beside_the_field_it_was_chosen_in(): void
     {
         $this->signInTeaching();
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/reimbursementRequests', 422, A::refusal('fileRefused', 'That receipt can\'t be taken.', ['receiptsBase64.1' => 'That file is not a picture.']));
-        $this->from(self::card('/reimbursements/new'))->post(self::card('/reimbursements'), ['idempotencyKey' => str_repeat('k', 32), 'currency' => 'USD', 'amount' => '42.50', 'description' => 'Plywood',
+        $this->api->answer('POST', self::theirs(), 422, A::refusal('fileRefused', 'That receipt can\'t be taken.', ['receiptsBase64.1' => 'That file is not a picture.']));
+        $this->from(self::card('/reimbursements/new'))->post(self::card('/reimbursements'), ['idempotencyKey' => str_repeat('k', 32), 'currency' => 'USD', 'amount' => '42.50', 'description' => 'Plywood', 'method' => 'paidOut',
             'receipt' => UploadedFile::fake()->createWithContent('one.png', self::RECEIPT),
             'receipt3' => UploadedFile::fake()->createWithContent('three.pdf', '%PDF-1.4'),
         ])->assertRedirect(self::card('/reimbursements/new'));

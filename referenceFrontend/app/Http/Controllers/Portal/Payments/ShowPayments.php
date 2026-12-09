@@ -16,8 +16,13 @@ use App\ApiClient\MembershipPlanChange;
 use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\PlanChangeState;
 use App\ApiClient\Refusal;
+use App\ApiClient\ReimbursementRequest;
+use App\ApiClient\ReimbursementRequestList;
+use App\ApiClient\ReimbursementRequestState;
 use App\Http\Controllers\Portal\Membership\CancelPlanChange;
 use App\Http\Controllers\Portal\Membership\ReactivateMembership;
+use App\Http\Controllers\Portal\Reimbursements\ShowAskReimbursement;
+use App\Http\Controllers\Portal\Reimbursements\WithdrawReimbursement;
 use App\Http\Controllers\Portal\Store\RecurringPage;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\CheckoutStarts;
@@ -29,11 +34,13 @@ use App\Services\Portal\PortalPerson;
 use App\Services\Portal\PortalRecurring;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\FreeMonthWords;
 use App\Support\Portal\MembershipChoices;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\StandingWords;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -60,6 +67,13 @@ use Illuminate\Http\Response;
  * scheduled for the next billing day is named, with its day, as the record gives it (MEM-7). Each list reads its
  * newest page. A read the API refuses says so where it would stand, and the rest is drawn. The sentence that
  * says what was done is drawn at the top, and the API's refusal of a form in the card of that form.
+ *
+ * Last, the section Reimbursements (PAY-74, PAY-78): the person's own reimbursement requests
+ * (`listPersonReimbursementRequests`), the newest page, each with its amount, what it was for, its class where it
+ * names one, its way, where it stands and the treasurer's reason, and Withdraw behind the kit's "are you sure"
+ * beside one that waits ({@see WithdrawReimbursement}); then Ask for a reimbursement, opening its form in the
+ * modal ({@see ShowAskReimbursement}), drawn disabled with the kit's sentence for a person who may not ask.
+ * Withdraw and a request sent redraw the section ({@see self::REIMBURSEMENTS}).
  *
  * Remove the card acts in place (public/assets/parts.js), redrawing the saved card and the invoices to pay,
  * whose buttons follow it ({@see self::METHOD}); Keep membership and Cancel change redraw the membership's card
@@ -88,6 +102,15 @@ final readonly class ShowPayments
 
     /** The parts Keep membership and Cancel change redraw: the membership's card, with its refusal, and What you owe, which says when a canceled membership ends. */
     public const string MEMBERSHIP = 'membershipCard paymentsOwedCard';
+
+    /** The part Withdraw and Ask for a reimbursement redraw: the person's reimbursement requests, with a refusal. */
+    public const string REIMBURSEMENTS = 'billingReimbursements';
+
+    /** What the button that opens the form asking for a reimbursement reads. */
+    public const string ASK_FOR_REIMBURSEMENT = 'Ask for a reimbursement';
+
+    /** How many reimbursement requests are read. */
+    public const int REIMBURSEMENTS_SHOWN = 25;
 
     /** The parts End and Stop redraw: the card Recurring, with its refusal, and What you owe, whose next charge holds what recurs. */
     public const string RECURRING = RecurringPage::PART.' paymentsOwedCard';
@@ -137,6 +160,7 @@ final readonly class ShowPayments
      * @param  Factory  $views  Blade.
      * @param  PlanPeopleSection  $planPeople  The people on the plan, for its payer.
      * @param  CheckoutStarts  $starts  The ways to pay each form that starts a checkout offers.
+     * @param  UrlGenerator  $urls  Where a reimbursement request's Withdraw goes.
      */
     public function __construct(
         private PortalRecurring $recurring,
@@ -150,6 +174,7 @@ final readonly class ShowPayments
         private Factory $views,
         private PlanPeopleSection $planPeople,
         private CheckoutStarts $starts,
+        private UrlGenerator $urls,
     ) {}
 
     /**
@@ -169,6 +194,7 @@ final readonly class ShowPayments
         $this->recurring->askWithRecord();
         $this->person->ask();
         $askedAccount = $this->pool->readAccount($personId, implode(',', [AccountInclude::PaymentMethods->value, AccountInclude::Invoices->value, AccountInclude::Payments->value]));
+        $askedReimbursements = $this->pool->listPersonReimbursementRequests($personId, limit: self::REIMBURSEMENTS_SHOWN);
         $account = $askedAccount->answer();
         $invoices = self::included($account, $account instanceof Refusal ? null : $account->included?->invoices);
         $payments = self::included($account, $account instanceof Refusal ? null : $account->included?->payments);
@@ -207,7 +233,31 @@ final readonly class ShowPayments
             'methodKey' => $this->keys->forForm($request, self::METHOD_FORM),
             'methodChoice' => $methods instanceof Refusal ? PaymentChoice::none() : $offered->choice(PaymentPluginUse::RecurringCharges, true),
             'payChoices' => $this->payChoices($offered, $toPay, $methods instanceof Refusal ? false : $method === null),
+            'reimbursements' => $this->reimbursements($request, $askedReimbursements->answer()),
         ])->render());
+    }
+
+    /**
+     * The person's own reimbursement requests, as the section draws them, each with where its Withdraw goes and
+     * the version tag that goes with it while it waits.
+     *
+     * @param  Request  $request  The request, for the version tag a form drew.
+     * @param  ReimbursementRequestList|Refusal  $listed  The person's requests.
+     * @return array{requests: list<array{request: ReimbursementRequest, withdraw: ?string, etag: ?string}>, refused: ?ShownRefusal}
+     */
+    private function reimbursements(Request $request, ReimbursementRequestList|Refusal $listed): array
+    {
+        $requests = [];
+        foreach ($listed instanceof Refusal ? [] : array_reverse($listed->items) as $asked) {
+            $waits = $asked->state === ReimbursementRequestState::Waiting;
+            $requests[] = [
+                'request' => $asked,
+                'withdraw' => $waits ? $this->urls->route('portal.payments.reimbursements.withdraw', ['reimbursementRequestId' => $asked->id]) : null,
+                'etag' => $waits ? RecordTags::forForm($request, WithdrawReimbursement::form($asked->id), $asked->etag) : null,
+            ];
+        }
+
+        return ['requests' => $requests, 'refused' => $listed instanceof Refusal ? $this->refusals->forPerson($listed, 'listPersonReimbursementRequests') : null];
     }
 
     /**

@@ -63,8 +63,8 @@ final readonly class WaitingList
     }
 
     /**
-     * The reimbursement requests that wait, under the tab's filters, asked in the page's first round: the tab's
-     * second card (INS-12).
+     * The reimbursement requests that wait and name a class, under the tab's filters, asked in the page's first
+     * round: the tab's second card, each the one request the page Reimbursements shows too (PAY-78).
      *
      * @param  ListQuery  $query  The list's query.
      * @return PendingCall<ReimbursementRequestList>
@@ -74,6 +74,7 @@ final readonly class WaitingList
         return $this->pool->listReimbursementRequests(
             personId: $query->get(self::INSTRUCTOR),
             eventId: $query->get(self::CLASS_FIELD),
+            onClass: true,
             state: ReimbursementRequestState::Waiting->value,
             limit: self::REQUESTS,
             returnTotalSize: true,

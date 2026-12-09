@@ -12,7 +12,7 @@ final readonly class VoidReimbursementRequestRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $reason  Why the approval is voided, as the instructor who asked reads it.
+     * @param  string  $reason  Why the approval is voided, as the person who asked reads it.
      */
     public function __construct(
         public string $reason,

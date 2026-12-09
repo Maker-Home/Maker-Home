@@ -23,7 +23,8 @@ use App\Support\Admin\Words;
  * the hour, the people of pay by the head, the fees of a percent of them, and the instructor's share of
  * what the class earned as a whole where it is not all of it. A correction says its reason instead. A
  * correction names the line it corrects by that line's type and amount, where the page has read it. A
- * line's status reads Waiting, Approved, or Paid with the day of its payment (INS-6).
+ * line's status reads Waiting, Approved, or Paid with the day of its payment (INS-6). A reimbursement line says
+ * what it was for, and one that names no class says so in place of the class (PAY-75).
  */
 final class EarningWords
 {
@@ -41,13 +42,24 @@ final class EarningWords
             return $line->reason;
         }
         if ($line->type === InstructorEarningType::Reimbursement) {
-            return 'Supplies paid back against a receipt';
+            return $line->reimbursementRequest === null ? 'Paid back against a receipt' : 'Paid back against a receipt: '.$line->reimbursementRequest->name;
         }
         if ($line->facts === null) {
             return $line->reason ?? '';
         }
 
         return implode(', ', [PayArrangementWords::line($line->facts->terms), ...self::facts($line->facts)]);
+    }
+
+    /**
+     * What a line is about, in a few words: its class, or, for a reimbursement that names no class, what it was
+     * for (PAY-75).
+     *
+     * @param  InstructorEarning  $line  The line.
+     */
+    public static function about(InstructorEarning $line): string
+    {
+        return $line->event->name ?? ('Reimbursement: '.($line->reimbursementRequest->name ?? 'no class'));
     }
 
     /**

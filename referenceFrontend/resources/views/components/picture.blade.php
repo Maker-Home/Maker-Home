@@ -12,7 +12,7 @@
     samples have no picture at the API, and on the page a class review's link opens, whose reader holds no
     person's credentials, so its thumbnails are read with the link's token. `opens` draws the picture as a link to itself whole, opened in a new tab,
     framed as a picture to press, and `size` draws it small: `thumb`, a square that crops it, or `small`, a narrow
-    column that keeps it whole, as a receipt is shown (INS-12).
+    column that keeps it whole, as a receipt is shown (PAY-78).
 --}}
 @use('App\Support\Kit\PictureAddress')
 @props(['picture' => null, 'public' => false, 'lazy' => false, 'alt' => '', 'icon' => null, 'tileClass' => null, 'testid' => null, 'tileTestid' => null, 'src' => null, 'opens' => false, 'size' => null])

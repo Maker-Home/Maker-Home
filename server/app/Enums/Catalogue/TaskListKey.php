@@ -102,6 +102,11 @@ enum TaskListKey: string
     /** A line of what an instructor earned for a class, waiting for the treasurer's approval (INS-5). */
     case InstructorPay = 'instructorPay';
 
+    // The reimbursements part.
+
+    /** A reimbursement request waiting for the treasurer's answer, or approved paid out and not paid yet (PAY-76). */
+    case Reimbursements = 'reimbursements';
+
     // The event listings part.
 
     /** A listing of an event at a place that takes it only by hand, with a post, a change or a cancel due (EVT-38). */
@@ -159,6 +164,7 @@ enum TaskListKey: string
             self::InstructorApplications => [],
             // The instructor pay part.
             self::InstructorPay => [VisibilityClass::Money],
+            self::Reimbursements => [VisibilityClass::Money],
             // The event listings part.
             self::ListingsToPost => [],
             // The feedback part.
@@ -207,6 +213,7 @@ enum TaskListKey: string
             self::InstructorApplications => 'Events',
             // The instructor pay part.
             self::InstructorPay => StartingRoles::TREASURER,
+            self::Reimbursements => StartingRoles::TREASURER,
             // The event listings part.
             self::ListingsToPost => 'Events',
             // The feedback part.

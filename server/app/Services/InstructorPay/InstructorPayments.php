@@ -27,7 +27,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * - A payment takes its lines under a lock of their rows, in the order of their row keys, so two payments
  *   of the same lines at once record one, and the other finds them paid. Each line must be the
  *   instructor's, approved, and on no payment that stands, and no reimbursement line voided or that voids
- *   one (INS-11), since the two net to nothing. The lines are in one currency, and their total
+ *   one (PAY-77), since the two net to nothing. The lines are in one currency, and their total
  *   is above nothing: a line below nothing, a correction after a payment, is netted against the others.
  *   Under the lock, a line's payment line names the line of the voided payment before it, where it was
  *   paid before, so the database holds a line of earnings to one payment that stands.

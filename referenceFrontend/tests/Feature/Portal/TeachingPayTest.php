@@ -89,6 +89,7 @@ final class TeachingPayTest extends PortalTestCase
             'etag' => '"r91c30ed2c256cead759f76098cbf1808"',
             'instructor' => ['id' => $this->personId, 'etag' => '"ra33ef4ca9329b9befdf9a64125d23e8b"', 'name' => 'Sample Member'],
             'event' => ['id' => A::id('laser'), 'etag' => '"r9a4cfdac4cd7fa46222704ff9bbe008e"', 'name' => 'Laser engraver basics'],
+            'reimbursementRequest' => null,
             'type' => 'pay',
             'amount' => self::money(5000),
             'corrects' => null,
@@ -251,10 +252,10 @@ final class TeachingPayTest extends PortalTestCase
         $this->signInAsMember();
         $request = [
             'id' => A::id('asked'), 'etag' => '"r2b1f0a9c8d7e6f5a4b3c2d1e0f9a8b7c"',
-            'instructor' => ['id' => $this->personId, 'etag' => '"ra33ef4ca9329b9befdf9a64125d23e8b"', 'name' => 'Sample Member'],
+            'person' => ['id' => $this->personId, 'etag' => '"ra33ef4ca9329b9befdf9a64125d23e8b"', 'name' => 'Sample Member'],
             'event' => ['id' => A::id('laser'), 'etag' => '"r9a4cfdac4cd7fa46222704ff9bbe008e"', 'name' => 'Laser engraver basics'],
-            'amount' => self::money(4250), 'description' => 'Plywood and glue', 'receipts' => [], 'state' => 'declined', 'createdAt' => A::MOMENT, 'endedAt' => A::MOMENT,
-            'reason' => 'The receipt is for a personal purchase.', 'approvedAmount' => null, 'earning' => null, 'endedByIntegrationKey' => null,
+            'amount' => self::money(4250), 'description' => 'Plywood and glue', 'method' => 'paidOut', 'receipts' => [], 'state' => 'declined', 'createdAt' => A::MOMENT, 'endedAt' => A::MOMENT,
+            'reason' => 'The receipt is for a personal purchase.', 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null,
         ];
         $this->scriptPage(['paidInYear' => [self::money(6250)], 'reimbursedInYear' => [self::money(1250)]], [
             $this->line('back', ['etag' => '"r3eb975d3901e2f70aeacf12e25e239a8"', 'type' => 'reimbursement', 'amount' => self::money(1250), 'facts' => null, 'status' => 'approved']),
@@ -266,7 +267,7 @@ final class TeachingPayTest extends PortalTestCase
         $page = $this->get(self::PAGE);
 
         $page->assertSeeInOrder(['Paid in', '$62.50', 'of which reimbursements', '$12.50']);
-        $page->assertSeeInOrder(['Type', 'Laser engraver basics', 'Reimbursement', 'Supplies paid back against a receipt', '$12.50', 'Approved']);
+        $page->assertSeeInOrder(['Type', 'Laser engraver basics', 'Reimbursement', 'Paid back against a receipt', '$12.50', 'Approved']);
         $page->assertSee('href="http://localhost/portal/teaching/'.A::id('flat').'" data-testid="taughtClassLink"', false);
         $page->assertSeeInOrder(['Reimbursements', 'Laser engraver basics', '$42.50', 'Plywood and glue', 'Declined', 'The receipt is for a personal purchase.']);
     }

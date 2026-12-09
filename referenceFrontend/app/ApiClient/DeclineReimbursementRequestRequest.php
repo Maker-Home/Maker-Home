@@ -12,7 +12,7 @@ final readonly class DeclineReimbursementRequestRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $reason  Why it is declined, as the instructor who asked reads it.
+     * @param  string  $reason  Why it is declined, as the person who asked reads it.
      */
     public function __construct(
         public string $reason,

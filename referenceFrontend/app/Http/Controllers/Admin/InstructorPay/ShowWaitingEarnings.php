@@ -31,7 +31,7 @@ use Illuminate\Http\Response;
  * Apply, then Clear all; an address the reader had to mend is answered with a redirect to the address as
  * mended. Approve and Change amount are drawn for a person who
  * may manage instructor pay, and disabled for one who may not. Under the lines, the card Reimbursements waiting
- * (`listReimbursementRequests`, INS-10, INS-12): the requests that wait, oldest first, under the bar's
+ * (`listReimbursementRequests`, PAY-76, PAY-78): the requests that wait and name a class, oldest first, under the bar's
  * Instructor and Class, read in the page's first round beside the lines.
  */
 final readonly class ShowWaitingEarnings
@@ -93,9 +93,13 @@ final readonly class ShowWaitingEarnings
         $groups = [];
         $read = [];
         foreach ($listed->items as $line) {
+            $read[$line->id] = $line;
+            // A line that waits is of pay, which always names its class; a reimbursement is approved as written.
+            if ($line->event === null) {
+                continue;
+            }
             $groups[$line->event->id] ??= ['event' => $line->event, 'lines' => []];
             $groups[$line->event->id]['lines'][] = $line;
-            $read[$line->id] = $line;
         }
 
         return new Response($this->views->make('admin.instructorPay.waiting', [
@@ -123,7 +127,7 @@ final readonly class ShowWaitingEarnings
     {
         $classes = [];
         foreach ($lines as $line) {
-            if ($line->type === InstructorEarningType::Correction && $line->corrects !== null && ! isset($read[$line->corrects])) {
+            if ($line->type === InstructorEarningType::Correction && $line->corrects !== null && $line->event !== null && ! isset($read[$line->corrects])) {
                 $classes[$line->event->id] = true;
             }
         }

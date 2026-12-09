@@ -378,7 +378,7 @@ final readonly class EventInstructors implements Teaching
     }
 
     /**
-     * Whether a person is named an instructor of a class now, whatever became of it (INS-9): an event that teaches
+     * Whether a person is named an instructor of a class now, whatever became of it (PAY-74): an event that teaches
      * a course, canceled, done with or not; one statement.
      *
      * @param  int  $personKey  The person's row key.

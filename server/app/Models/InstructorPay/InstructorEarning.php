@@ -42,7 +42,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $person_id The instructor.
- * @property int $event_id The class.
+ * @property ?int $event_id The class; null only for a reimbursement line whose request names none (INS-4).
  * @property InstructorEarningType $type
  * @property int $amount In minor units, with its sign: a `pay` line is never below nothing.
  * @property string $currency
@@ -80,7 +80,7 @@ final class InstructorEarning extends Model implements AuditedRecord, RecordOfPe
      * A new line, not yet saved.
      *
      * @param  Person|int  $person  The instructor, or their row key.
-     * @param  Event  $event  The class.
+     * @param  ?Event  $event  The class; null only for a reimbursement line of a request that names none.
      * @param  InstructorEarningType  $type  Its type.
      * @param  Money  $amount  Its amount, with its sign.
      * @param  ?EarningFacts  $facts  What the system worked it out from; null for a line made by hand.
@@ -89,11 +89,11 @@ final class InstructorEarning extends Model implements AuditedRecord, RecordOfPe
      * @param  array<string, ?int>  $madeBy  Who made a correction by hand, as the pair of columns that keep it, from
      *                                       {@see KeyColumns::columns()}; none for the system.
      */
-    public static function line(Person|int $person, Event $event, InstructorEarningType $type, Money $amount, ?EarningFacts $facts, ?self $corrects = null, ?string $reason = null, array $madeBy = []): self
+    public static function line(Person|int $person, ?Event $event, InstructorEarningType $type, Money $amount, ?EarningFacts $facts, ?self $corrects = null, ?string $reason = null, array $madeBy = []): self
     {
         $line = new self([
             'person_id' => $person instanceof Person ? $person->id : $person,
-            'event_id' => $event->id,
+            'event_id' => $event?->id,
             'type' => $type,
             'amount' => $amount->amount,
             'currency' => $amount->currency,

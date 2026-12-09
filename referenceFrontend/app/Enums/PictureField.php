@@ -27,7 +27,7 @@ enum PictureField: string
     /** A course's picture, which every class of it shows as its own. */
     case CoursePicture = 'coursePicture';
 
-    /** A picture of the receipt of a reimbursement request (INS-9). */
+    /** A picture of the receipt of a reimbursement request (PAY-74). */
     case ReimbursementReceipt = 'reimbursementReceipt';
 
     /** A picture the person took at a class, added to their review of it. */

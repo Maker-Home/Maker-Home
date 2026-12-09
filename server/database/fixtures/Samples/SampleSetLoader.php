@@ -53,7 +53,7 @@ final readonly class SampleSetLoader
      * @param  PayArrangementSamples  $payArrangements  How each course pays its instructors.
      * @param  InstructorEarningSamples  $instructorEarnings  One line of what the instructors earned, approved.
      * @param  InstructorPaymentSamples  $instructorPayments  Two payments to instructors, by check and by transfer.
-     * @param  ReimbursementRequestSamples  $reimbursementRequests  Two reimbursement requests, one waiting and one approved.
+     * @param  ReimbursementRequestSamples  $reimbursementRequests  Five reimbursement requests, on a class and from Billing, paid out and as credit.
      * @param  PayoutSamples  $payouts  The development payment plugin's payouts.
      * @param  ClassRequestSamples  $classRequests  The class requests and suggestions.
      * @param  TeachingOfferSamples  $teachingOffers  The offer to teach a course that needs a teacher.

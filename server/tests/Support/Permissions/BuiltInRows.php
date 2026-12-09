@@ -139,7 +139,7 @@ final class BuiltInRows
         'money.invoice.mine.pay' => 'own scopeSubject',
         'money.invoice.mine.view' => 'householdAdult own payer scopeSubject',
         'money.legacySubscription.mine.view' => 'own payer',
-        'money.reimbursementRequest.mine.create' => 'instructor',
+        'money.reimbursementRequest.mine.create' => 'own',
         'money.reimbursementRequest.mine.delete' => 'own',
         'money.reimbursementRequest.mine.view' => 'own',
         'money.payment.mine.view' => 'householdAdult own payer',

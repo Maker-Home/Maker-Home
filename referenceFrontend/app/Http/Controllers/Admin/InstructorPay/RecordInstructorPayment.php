@@ -10,6 +10,7 @@ use App\ApiClient\Omitted;
 use App\ApiClient\RecordInstructorPaymentRequest;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
+use App\Http\Controllers\Admin\Reimbursements\ReimbursementsTabs;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -49,7 +50,8 @@ final readonly class RecordInstructorPayment
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
         $lines = FormInput::values($request, 'earningIds');
-        $backTo = $this->urls->route('admin.instructorPay.payment', ['personId' => $personId, ShowRecordInstructorPayment::LINES => $lines]);
+        $fromReimbursements = ReimbursementsTabs::fromReimbursements($request);
+        $backTo = $this->urls->route('admin.instructorPay.payment', ['personId' => $personId, ShowRecordInstructorPayment::LINES => $lines, ...($fromReimbursements ? [ReimbursementsTabs::FROM => ReimbursementsTabs::FROM_REIMBURSEMENTS] : [])]);
         $method = LedgerOutsideMethod::tryFrom(FormInput::text($request, 'method'));
         $day = MoneyForms::day($request, 'paidOn');
         $faults = array_filter([
@@ -72,6 +74,6 @@ final readonly class RecordInstructorPayment
             return $this->outcome->refused($request, $recorded, 'recordInstructorPayment', ShowRecordInstructorPayment::FORM, $backTo, []);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.instructorPay.approved'), 'Payment recorded');
+        return $this->outcome->done($request, $this->urls->route($fromReimbursements ? 'admin.reimbursements.toPay' : 'admin.instructorPay.approved'), 'Payment recorded');
     }
 }

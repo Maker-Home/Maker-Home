@@ -531,7 +531,7 @@ enum RefusalCode: string
 
     // The ledger part.
 
-    /** That is more than the person has in credit, so it cannot be paid out (PAY-41). */
+    /** That is more than the person has in credit, so it cannot be paid out (PAY-41), or a credit given for a reimbursement is spent in part, so it cannot be taken back whole (PAY-77). */
     case NotEnoughCredit = 'notEnoughCredit';
 
     /**
@@ -1073,7 +1073,7 @@ enum RefusalCode: string
     /** The payment to an instructor is voided already (INS-6). */
     case PaymentVoided = 'paymentVoided';
 
-    /** The reimbursement request no longer waits: it was approved, declined or withdrawn already; or, for a void, it is not approved, or is voided already (INS-10, INS-11). */
+    /** The reimbursement request no longer waits: it was approved, declined or withdrawn already; or, for a void, it is not approved, or is voided already (PAY-76, PAY-77). */
     case ReimbursementRequestEnded = 'reimbursementRequestEnded';
 
     // The billing switch part.

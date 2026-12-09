@@ -3039,7 +3039,39 @@ final class ApiPool
     }
 
     /**
-     * List one instructor's reimbursement requests, oldest first.
+     * List the classes one instructor taught.
+     *
+     * `GET /api/v1/people/{personId}/taughtEvents`, permission money.instructorEarning.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  int|null  $year  Only the classes whose attendance was submitted in this calendar year, in the organization's time zone; this year when left out.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<TaughtEventList>
+     */
+    public function listPersonTaughtEvents(string $personId, ?int $year = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($year !== null) {
+            $query['year'] = (string) $year;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listPersonTaughtEvents', strtr('/api/v1/people/{personId}/taughtEvents', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): TaughtEventList => TaughtEventList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List one person's reimbursement requests, oldest first.
      *
      * `GET /api/v1/people/{personId}/reimbursementRequests`, permission money.reimbursementRequest.view.
      *
@@ -3075,51 +3107,21 @@ final class ApiPool
     }
 
     /**
-     * List the classes one instructor taught.
-     *
-     * `GET /api/v1/people/{personId}/taughtEvents`, permission money.instructorEarning.view.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  int|null  $year  Only the classes whose attendance was submitted in this calendar year, in the organization's time zone; this year when left out.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<TaughtEventList>
-     */
-    public function listPersonTaughtEvents(string $personId, ?int $year = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($year !== null) {
-            $query['year'] = (string) $year;
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listPersonTaughtEvents', strtr('/api/v1/people/{personId}/taughtEvents', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
-            static fn (Response $response): TaughtEventList => TaughtEventList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
      * List every reimbursement request.
      *
      * `GET /api/v1/reimbursementRequests`, permission money.reimbursementRequest.view.
      *
-     * @param  string|null  $personId  Only the requests of this instructor. An id that names nobody lists nothing.
+     * @param  string|null  $personId  Only the requests of this person. An id that names nobody lists nothing.
      * @param  string|null  $eventId  Only the requests on this class. An id that names no class lists nothing.
+     * @param  ReimbursementMethod|null  $method  Only the requests paid back this way: as approved once approved, and as asked before.
+     * @param  bool|null  $onClass  `true` for only the requests that name a class, as Instructor pay reads them, `false` for only those that name none. Left out for both.
      * @param  string|null  $state  Only requests that stand one of these ways, by their values with a comma between, as `waiting` or `approved,voided`. Left out for every request.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ReimbursementRequestList>
      */
-    public function listReimbursementRequests(?string $personId = null, ?string $eventId = null, ?string $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listReimbursementRequests(?string $personId = null, ?string $eventId = null, ?ReimbursementMethod $method = null, ?bool $onClass = null, ?string $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($personId !== null) {
@@ -3127,6 +3129,12 @@ final class ApiPool
         }
         if ($eventId !== null) {
             $query['eventId'] = $eventId;
+        }
+        if ($method !== null) {
+            $query['method'] = $method->value;
+        }
+        if ($onClass !== null) {
+            $query['onClass'] = $onClass ? 'true' : 'false';
         }
         if ($state !== null) {
             $query['state'] = $state;

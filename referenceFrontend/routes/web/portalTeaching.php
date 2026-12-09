@@ -13,7 +13,7 @@
  * Ask to move and Ask to cancel are each a form, which one press sends, and Withdraw takes back a request
  * still waiting; each lands on the class's roster. Ask for a reimbursement is a form sent with its receipt's
  * pictures, and Withdraw takes back a reimbursement request still waiting; each lands on the class's roster
- * (INS-9). Links is the form that sets the class's own links and
+ * (PAY-74). Links is the form that sets the class's own links and
  * the press that sends them whole, which lands on the class's roster. Point here and Release, on the card of the check-in
  * tablets (HW-11), point a tablet at the class and release it, and land there too.
  * The practice class (POR-21) is its card under `portal/teaching/practice`, with a person's sheet, one route
@@ -35,9 +35,11 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Hardware\Tablet\PointCheckInTablet;
 use App\Http\Controllers\Hardware\Tablet\ReleaseCheckInTablet;
+use App\Http\Controllers\Portal\Reimbursements\AskReimbursement;
+use App\Http\Controllers\Portal\Reimbursements\ShowAskReimbursement;
+use App\Http\Controllers\Portal\Reimbursements\WithdrawReimbursement;
 use App\Http\Controllers\Portal\Teaching\AddWalkIn;
 use App\Http\Controllers\Portal\Teaching\ApplyToTeach;
-use App\Http\Controllers\Portal\Teaching\AskReimbursement;
 use App\Http\Controllers\Portal\Teaching\ChangeActive;
 use App\Http\Controllers\Portal\Teaching\ChangeCheckIn;
 use App\Http\Controllers\Portal\Teaching\CheckIn;
@@ -62,7 +64,6 @@ use App\Http\Controllers\Portal\Teaching\SendClassMessage;
 use App\Http\Controllers\Portal\Teaching\SendTeachingMessage;
 use App\Http\Controllers\Portal\Teaching\SetClassLinks;
 use App\Http\Controllers\Portal\Teaching\ShowApplyToTeach;
-use App\Http\Controllers\Portal\Teaching\ShowAskReimbursement;
 use App\Http\Controllers\Portal\Teaching\ShowAskToCancel;
 use App\Http\Controllers\Portal\Teaching\ShowAskToMove;
 use App\Http\Controllers\Portal\Teaching\ShowClassLinks;
@@ -78,7 +79,6 @@ use App\Http\Controllers\Portal\Teaching\StartClass;
 use App\Http\Controllers\Portal\Teaching\SubmitAttendance;
 use App\Http\Controllers\Portal\Teaching\WithdrawChangeRequest;
 use App\Http\Controllers\Portal\Teaching\WithdrawInstructorApplication;
-use App\Http\Controllers\Portal\Teaching\WithdrawReimbursement;
 use App\Http\Controllers\Portal\Teaching\WithdrawTeachingOffer;
 use App\Http\Middleware\BackToRoster;
 use App\Http\Middleware\RequireSignIn;

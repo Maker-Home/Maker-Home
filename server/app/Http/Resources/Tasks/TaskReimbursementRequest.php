@@ -4,26 +4,30 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Tasks;
 
+use App\Enums\Reimbursements\ReimbursementRequestState;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 use App\Support\Tasks\ReimbursementRequestFacts;
 
 /**
- * What a reimbursement request that waits is, as the API gives it on a task of the list of instructor pay
- * (docs/design.md INS-10): its class, the amount asked and what it was for.
+ * What a reimbursement request is, as the API gives it on a task of the list Reimbursements (docs/design.md
+ * PAY-76, QUE-3): one that waits, or one approved paid out and owed, with its class where it names one, the
+ * amount and what it was for.
  */
 final readonly class TaskReimbursementRequest
 {
     /**
-     * @param  Reference  $event  The class it is for.
-     * @param  Money  $amount  What was asked.
-     * @param  string  $description  What it was for, as the instructor typed it.
+     * @param  ?Reference  $event  The class it names; null for none.
+     * @param  Money  $amount  What was asked, while it waits, or what was approved, once approved.
+     * @param  string  $description  What it was for, as the person typed it.
+     * @param  ReimbursementRequestState  $state  `waiting`, or `approved` for one paid out whose line is owed.
      */
     public function __construct(
-        #[References('event')] public Reference $event,
+        #[References('event')] public ?Reference $event,
         public Money $amount,
         public string $description,
+        public ReimbursementRequestState $state,
     ) {}
 
     /**
@@ -33,6 +37,6 @@ final readonly class TaskReimbursementRequest
      */
     public static function of(ReimbursementRequestFacts $facts): self
     {
-        return new self(Reference::byId($facts->eventId, $facts->eventTitle), Money::of($facts->amount), $facts->description);
+        return new self($facts->eventId === null ? null : Reference::byId($facts->eventId, $facts->eventTitle ?? ''), Money::of($facts->amount), $facts->description, $facts->state);
     }
 }

@@ -7,6 +7,7 @@ namespace App\Support\Admin;
 use App\ApiClient\EventListingDue;
 use App\ApiClient\InstructorEarningStatus;
 use App\ApiClient\RefundNotMadeCause;
+use App\ApiClient\ReimbursementRequestState;
 use App\ApiClient\SourceRollJudgedBy;
 use App\ApiClient\SourceRollWanted;
 use App\ApiClient\SourceRollWriteOutcome;
@@ -56,6 +57,7 @@ final class TaskListWords
         'noShows' => ['No-show to confirm', 'No-shows to confirm'],
         'instructorApplications' => ['Instructor application', 'Instructor applications'],
         'instructorPay' => ['Instructor pay to review', 'Instructor pay to review'],
+        'reimbursements' => ['Reimbursement to answer or pay', 'Reimbursements to answer or pay'],
         'sourceOutOfStep' => ['Out of step with the source', 'Out of step with the source'],
         'listingsToPost' => ['Listing to post', 'Listings to post'],
         'feedback' => ['Feedback report', 'Feedback reports'],
@@ -150,15 +152,20 @@ final class TaskListWords
     }
 
     /**
-     * What a reimbursement request's task of the list of instructor pay says (docs/design.md INS-10, QUE-3): the
-     * instructor, the amount asked, what it was for and its class.
+     * What a reimbursement request's task of the list Reimbursements says (docs/design.md PAY-76, QUE-3): the person,
+     * the amount, what it was for and its class where it names one, and whether it waits or is approved and not paid.
      *
      * @param  TaskReimbursementRequest  $asked  The task's request.
-     * @param  ?string  $instructor  The instructor's name; null where the task names nobody the person may see.
+     * @param  ?string  $person  The person's name; null where the task names nobody the person may see.
      */
-    public static function reimbursementRequest(TaskReimbursementRequest $asked, ?string $instructor): string
+    public static function reimbursementRequest(TaskReimbursementRequest $asked, ?string $person): string
     {
-        return ($instructor ?? 'An instructor').' asks to be paid back '.MoneyAmount::shown($asked->amount->amount, $asked->amount->currency).' for '.$asked->description.', for '.$asked->event->name;
+        $amount = MoneyAmount::shown($asked->amount->amount, $asked->amount->currency);
+        $about = $asked->description.($asked->event === null ? '' : ', for '.$asked->event->name);
+
+        return $asked->state === ReimbursementRequestState::Approved
+            ? ($person ?? 'Someone').': '.$amount.' paid out for '.$about.', approved, not paid'
+            : ($person ?? 'Someone').' asks to be paid back '.$amount.' for '.$about;
     }
 
     /**

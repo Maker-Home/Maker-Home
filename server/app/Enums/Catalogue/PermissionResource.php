@@ -498,7 +498,7 @@ enum PermissionResource: string
             self::MoneyRecoveryCase => 'recovery',
             self::MoneyRefund => 'refunds',
             self::MoneyRefundOrder => 'refunds',
-            self::MoneyReimbursementRequest => 'instructorPay',
+            self::MoneyReimbursementRequest => 'reimbursements',
             self::MoneyTaxClass => 'pricing',
             self::MoneyTaxTable => 'pricing',
             self::MoneyTimeEntry => 'instructorPay',

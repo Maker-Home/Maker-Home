@@ -11,12 +11,16 @@
     be paid, the card says what the lines come to and offers nothing. Record payment and the boxes are
     drawn disabled, with the kit's sentence, for a person who may not record a payment
     ($mayRecord). A line's type is under Type (EarningWords::type): a reimbursement line of an approved request
-    ($voidable, the request by the line's id) carries Void, opening the void's form in a modal
-    (admin.instructorPay.reimbursementVoid), drawn disabled for a person who may not void one (INS-11). The cards are
+    ($voidable, the request by the line's id) carries Void, opening the one void's form in a modal
+    (admin.reimbursements.void), marked as opened from here so it comes back here, drawn disabled for a person who
+    may not void one (PAY-77). A reimbursement line that names no class says what it was for in place of the class
+    (EarningWords::about). The tab holds the cards of people owed a line on a class; a person owed reimbursements
+    that name no class alone is paid from the page Reimbursements' To pay tab. The cards are
     the part #approvedList, which a payment recorded redraws in place.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
 @use('App\Http\Controllers\Admin\InstructorPay\InstructorPayTabs')
+@use('App\Http\Controllers\Admin\Reimbursements\ReimbursementsTabs')
 @use('App\Support\Admin\MoneyAmount')
 @php
     $boxesOff = ! $mayRecord;
@@ -48,10 +52,10 @@
                                         <td>
                                             <input class="form-check-input" type="checkbox" name="earnings[]" value="{{ $line->id }}" checked
                                                    form="pay-{{ $key }}" @disabled($boxesOff)
-                                                   aria-label="Pay {{ $line->event->name }}, {{ EarningWords::amount($line) }}" data-testid="payLine">
+                                                   aria-label="Pay {{ EarningWords::about($line) }}, {{ EarningWords::amount($line) }}" data-testid="payLine">
                                         </td>
                                     @endif
-                                    <td><a href="{{ route('admin.events.show', ['eventId' => $line->event->id]) }}" data-testid="dueClass">{{ $line->event->name }}</a></td>
+                                    <td>@if ($line->event !== null)<a href="{{ route('admin.events.show', ['eventId' => $line->event->id]) }}" data-testid="dueClass">{{ $line->event->name }}</a>@else<span data-testid="dueClass">{{ EarningWords::about($line) }}</span>@endif</td>
                                     <td data-testid="earningType">{{ EarningWords::type($line, []) }}</td>
                                     <td data-testid="workedFrom">{{ EarningWords::workedFrom($line) }}</td>
                                     <td data-testid="earningAmount">{{ EarningWords::amount($line) }}</td>
@@ -59,7 +63,7 @@
                                         <td>
                                             @if (isset($voidable[$line->id]))
                                                 <x-permitted-action operation="voidReimbursementRequest" label="Void" testid="voidReimbursement" small>
-                                                    <x-button small :href="route('admin.instructorPay.reimbursements.voidForm', ['reimbursementRequestId' => $voidable[$line->id]])" :of="'the reimbursement for '.$line->event->name" modal target="approvedList" testid="voidReimbursement">Void</x-button>
+                                                    <x-button small :href="route('admin.reimbursements.voidForm', ['reimbursementRequestId' => $voidable[$line->id], ReimbursementsTabs::FROM => ReimbursementsTabs::FROM_INSTRUCTOR_PAY])" :of="'the reimbursement for '.EarningWords::about($line)" modal target="approvedList" testid="voidReimbursement">Void</x-button>
                                                 </x-permitted-action>
                                             @endif
                                         </td>

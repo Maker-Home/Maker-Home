@@ -35,6 +35,7 @@ final class Tasks
         'teachingOffers' => ['startingRole' => 'Events', 'tells' => []],
         'instructorApplications' => ['startingRole' => 'Events', 'tells' => []],
         'instructorPay' => ['startingRole' => 'Treasurer', 'tells' => ['money']],
+        'reimbursements' => ['startingRole' => 'Treasurer', 'tells' => ['money']],
         'listingsToPost' => ['startingRole' => 'Events', 'tells' => []],
         'feedback' => ['startingRole' => 'System admin', 'tells' => []],
         'violationsToReview' => ['startingRole' => 'Board member', 'tells' => ['violations']],

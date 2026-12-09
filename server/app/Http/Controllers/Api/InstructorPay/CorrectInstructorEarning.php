@@ -50,7 +50,7 @@ final readonly class CorrectInstructorEarning
      * @param  CorrectInstructorEarningRequest  $request  The figure and the reason.
      * @param  InstructorEarning  $instructorEarningId  The line the path names.
      * @return Answer|Refusal The correction, or a refusal: `malformed` naming `instructorEarningId` for a
-     *                        reimbursement line, which is voided and never corrected (INS-10); `malformed` naming `amount.amount` for a figure
+     *                        reimbursement line, which is voided and never corrected (PAY-76); `malformed` naming `amount.amount` for a figure
      *                        below nothing, or naming `amount.currency` for a figure in another currency
      *                        than the line's; `noCredential` for a caller who is neither a person on record
      *                        nor an integration key; `unavailable` for a key while the update that keeps it has not run.
@@ -58,7 +58,7 @@ final readonly class CorrectInstructorEarning
     public function __invoke(CorrectInstructorEarningRequest $request, InstructorEarning $instructorEarningId): Answer|Refusal
     {
         if ($instructorEarningId->type === InstructorEarningType::Reimbursement) {
-            return StandardRefusals::malformed(['instructorEarningId' => 'A reimbursement is voided, not corrected.'], 'The line is a reimbursement, which a figure for pay never corrects (INS-10).');
+            return StandardRefusals::malformed(['instructorEarningId' => 'A reimbursement is voided, not corrected.'], 'The line is a reimbursement, which a figure for pay never corrects (PAY-76).');
         }
         $amount = $request->amount();
         if ($amount->currency !== $instructorEarningId->currency) {

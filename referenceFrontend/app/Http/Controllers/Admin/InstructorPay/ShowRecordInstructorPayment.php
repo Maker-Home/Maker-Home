@@ -8,6 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\InstructorEarning;
 use App\ApiClient\InstructorPaymentDue;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Reimbursements\ReimbursementsTabs;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\IdempotencyKeys;
@@ -26,7 +27,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * total. A line ticked that is no longer owed is left out; where none is still owed (a payment of them
  * recorded by an answer that did not arrive, or by another treasurer), the page says so and leads to the
  * Paid tab, and offers no form. It reads what is owed once. A modal shows it; it is a page of its own
- * with script off.
+ * with script off. Opened from the To pay tab of the page Reimbursements, for a person's reimbursement lines
+ * (PAY-75), it goes back there.
  */
 final readonly class ShowRecordInstructorPayment
 {
@@ -98,6 +100,7 @@ final readonly class ShowRecordInstructorPayment
             'lines' => $owed === null ? [] : array_values(array_filter($owed->earnings, static fn (InstructorEarning $line): bool => isset($ticked[$line->id]))),
             'today' => \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->organization->zone())->format('Y-m-d'),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
+            'fromReimbursements' => ReimbursementsTabs::fromReimbursements($request),
         ])->render());
     }
 }

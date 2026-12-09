@@ -13,11 +13,13 @@ final readonly class ApproveReimbursementRequestRequest
      * The fields, as the contract names them.
      *
      * @param  ApproveReimbursementRequestRequestAmount|Omitted  $amount  What is approved, any amount not below nothing, in the request's currency. Left out for the amount asked.
-     * @param  string|Omitted  $reason  Why the amount approved differs from what was asked, as the instructor reads it. Required where it differs, or it is refused with malformed.
+     * @param  string|Omitted  $reason  Why the amount approved differs from what was asked, as the person who asked reads it. Required where it differs, or it is refused with malformed.
+     * @param  ReimbursementMethod|Omitted  $method  How it is paid back: paidOut, a line owed to the person, paid by the payment that pays instructors, or credit on their account. Left out for the way the person asked. Credit is above nothing: approving nothing as credit is refused with malformed.
      */
     public function __construct(
         public ApproveReimbursementRequestRequestAmount|Omitted $amount = Omitted::Field,
         public string|Omitted $reason = Omitted::Field,
+        public ReimbursementMethod|Omitted $method = Omitted::Field,
     ) {}
 
     /**
@@ -32,6 +34,7 @@ final readonly class ApproveReimbursementRequestRequest
         return new self(
             amount: array_key_exists('amount', $data) ? (ApproveReimbursementRequestRequestAmount::fromArray(Decode::asObject($data['amount']))) : Omitted::Field,
             reason: array_key_exists('reason', $data) ? (Decode::asString($data['reason'])) : Omitted::Field,
+            method: array_key_exists('method', $data) ? (Decode::case(ReimbursementMethod::class, Decode::asString($data['method']))) : Omitted::Field,
         );
     }
 
@@ -48,6 +51,9 @@ final readonly class ApproveReimbursementRequestRequest
         }
         if ($this->reason !== Omitted::Field) {
             $fields['reason'] = $this->reason;
+        }
+        if ($this->method !== Omitted::Field) {
+            $fields['method'] = $this->method->value;
         }
 
         return $fields;

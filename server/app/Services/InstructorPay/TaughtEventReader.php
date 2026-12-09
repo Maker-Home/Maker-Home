@@ -113,7 +113,9 @@ final readonly class TaughtEventReader
         $paid = $this->earnings->paymentsOf($lineKeys);
         $byEvent = [];
         foreach ($lines as $line) {
-            $byEvent[$line->event_id][] = $line;
+            if ($line->event_id !== null) {
+                $byEvent[$line->event_id][] = $line;
+            }
         }
 
         return array_map(static function (Event $event) use ($titles, $timed, $meetings, $entries, $byEvent, $approved, $paid): TaughtEvent {

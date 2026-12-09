@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\TaskLists;
 
 use App\ApiClient\InstructorEarningStatus;
+use App\ApiClient\ReimbursementRequestState;
 use App\ApiClient\Task;
 use App\ApiClient\TaskListKey;
 use App\ApiClient\TaskRecordType;
@@ -59,7 +60,8 @@ final readonly class RecordLinks
         'instructorApplication' => ['admin.classDemand.applications', 'listInstructorApplications', 'The application'],
         'instructorEarning' => ['admin.instructorPay.index', 'listInstructorEarnings', 'The instructor\'s pay'],
         'instructorEarningApproved' => ['admin.instructorPay.approved', 'listInstructorPaymentsDue', 'The instructor\'s pay'],
-        'reimbursementRequest' => ['admin.instructorPay.index', 'listReimbursementRequests', 'The reimbursement request'],
+        'reimbursementRequest' => ['admin.reimbursements.index', 'listReimbursementRequests', 'The reimbursement request'],
+        'reimbursementRequestOwed' => ['admin.reimbursements.toPay', 'listInstructorPaymentsDue', 'The reimbursement to pay'],
         'sourceRoll' => ['admin.memberships.show', 'readMembership', 'The membership'],
         'eventListing' => ['admin.events.show', 'readEventNeighbors', 'The event'],
         'feedbackReport' => ['admin.feedback.show', 'readFeedbackReport', 'The report'],
@@ -74,7 +76,8 @@ final readonly class RecordLinks
      * applied, is on the Applications tab (EVT-41), and a block from registering and an appeal of a
      * no-show, each about its person, are decided on their own pages (EVT-21, EVT-22), and a line of what
      * an instructor earned, about its instructor, is reviewed on the treasurer's page of instructor pay
-     * (INS-5), as a reimbursement request, about its instructor, is answered on that page's Waiting tab (INS-10),
+     * (INS-5), as a reimbursement request, about its person, is answered on the Waiting tab of the page
+     * Reimbursements, and paid, where it is paid out, from its To pay tab (PAY-76, PAY-78),
      * and a feedback report, about the person who sent it, is read and closed on its own page (ADM-19),
      * and a person's newest counting violation, about the person, is reviewed on its own page (VIO-5).
      */
@@ -123,6 +126,7 @@ final readonly class RecordLinks
             $type === 'course' && $taskList === TaskListKey::NeedsTeacher->value => 'courseNeedsTeacher',
             $type === 'event' && $taskList === TaskListKey::NeedsTeacher->value => 'classNeedsTeacher',
             $type === 'instructorEarning' && $item->instructorEarning?->status === InstructorEarningStatus::Approved => 'instructorEarningApproved',
+            $type === 'reimbursementRequest' && $item->reimbursementRequest?->state === ReimbursementRequestState::Approved => 'reimbursementRequestOwed',
             default => $type,
         };
         $to = self::SCREENS[$screen] ?? null;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\InstructorPay;
 
+use App\ApiClient\ReimbursementMethod;
 use App\ApiClient\ReimbursementRequest;
 use App\ApiClient\ReimbursementRequestState;
 use App\Enums\Tone;
@@ -11,7 +12,7 @@ use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\Words;
 
 /**
- * What a page says of a reimbursement request (docs/design.md INS-9 to INS-12): where it stands in a word, and
+ * What a page says of a reimbursement request (docs/design.md PAY-74 to PAY-78): where it stands in a word, and
  * its amount, the amount approved beside it where that differs from what was asked. Nothing here works anything out
  * beyond the words.
  */
@@ -64,5 +65,29 @@ final class ReimbursementWords
         }
 
         return $asked.', '.MoneyAmount::shown($approved->amount, $approved->currency).' approved';
+    }
+
+    /**
+     * The way a request is paid back, as approved once it is approved and as asked before.
+     *
+     * @param  ReimbursementRequest  $request  The request.
+     */
+    public static function method(ReimbursementRequest $request): string
+    {
+        return match ($request->method) {
+            ReimbursementMethod::PaidOut => 'Paid out',
+            ReimbursementMethod::Credit => 'Credit',
+            default => Words::of($request->method),
+        };
+    }
+
+    /**
+     * What a request is for, with the class it names where it names one, for a line about it.
+     *
+     * @param  ReimbursementRequest  $request  The request.
+     */
+    public static function about(ReimbursementRequest $request): string
+    {
+        return $request->event === null ? $request->description : $request->description.', '.$request->event->name;
     }
 }

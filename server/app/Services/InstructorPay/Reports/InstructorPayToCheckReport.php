@@ -18,12 +18,12 @@ use App\Models\Events\EventMeeting;
 use App\Models\InstructorPay\CoursePayArrangement;
 use App\Models\InstructorPay\EventPayArrangement;
 use App\Models\InstructorPay\InstructorEarning;
-use App\Models\InstructorPay\ReimbursementRequest;
 use App\Models\InstructorPay\SubmittedPayArrangement;
+use App\Models\Reimbursements\ReimbursementRequest;
 use App\Services\InstructorPay\InstructorEarningReader;
 use App\Services\InstructorPay\PayArrangementReader;
 use App\Services\InstructorPay\PayTimedClasses;
-use App\Services\InstructorPay\ReimbursementRequestReader;
+use App\Services\Reimbursements\ReimbursementRequestReader;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -38,7 +38,7 @@ use Illuminate\Database\Eloquent\Builder;
  * yet to be held; each meeting held of a class paid by the hours really taught at which an instructor's
  * start or stop was not recorded, as the class times answer it ({@see ClassTimes::notRecordedOf()}); and
  * each line that has waited for approval longer than a number of days, by the part's reader; and each
- * reimbursement request that has waited as long (INS-13). Each row says which of the four it is. A row about a class names no one person, so the report is given only to
+ * reimbursement request that has waited as long (PAY-79). Each row says which of the four it is. A row about a class names no one person, so the report is given only to
  * a caller who reads instructor pay for everyone ({@see WholeReport}); it names instructors, so it holds
  * personal data, and a row about one tells of their pay, of the class `money`.
  */
@@ -364,7 +364,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
         $lines = $this->earnings->ofStatusAt(InstructorEarningStatus::Waiting, $query->at, $query->to)->where('created_at', '<', $before)->get()->all();
         $lines = array_values($lines);
         $people = $this->classes->people(array_map(static fn (InstructorEarning $line): int => $line->person_id, $lines));
-        $events = $this->classes->classes(array_map(static fn (InstructorEarning $line): int => $line->event_id, $lines));
+        $events = $this->classes->classes(array_values(array_filter(array_map(static fn (InstructorEarning $line): ?int => $line->event_id, $lines), static fn (?int $key): bool => $key !== null)));
         $names = $this->classes->names(array_values($events));
         $rows = [];
         foreach ($lines as $line) {
@@ -375,7 +375,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
             $since = $this->classes->dayOf($line->created_at);
             $rows[] = [[self::ORDER[self::WAITING_LONG], $since, $line->id, $person->id], new ReportRowValues($person->publicId(), [
                 'type' => self::WAITING_LONG,
-                'class' => $names[$line->event_id][0] ?? '',
+                'class' => $line->event_id === null ? '' : ($names[$line->event_id][0] ?? ''),
                 'meeting' => null,
                 'instructor' => $person->display_name,
                 'since' => $since,
@@ -387,7 +387,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
 
     /**
      * The reimbursement requests on file and waiting at the query's moment that were made more than the days
-     * given before it (INS-13).
+     * given before it (PAY-79).
      *
      * @param  ReportQuery  $query  The day, and the days a request may wait.
      * @return list<array{0: array{int, string, int, int}, 1: ReportRowValues}>
@@ -399,7 +399,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
         $before = $query->at->sub(new \DateInterval("P{$days}D"))->format('Y-m-d H:i:s.uP');
         $requests = array_values($this->requests->waitingAt($query->at)->where('created_at', '<', $before)->get()->all());
         $people = $this->classes->people(array_map(static fn (ReimbursementRequest $request): int => $request->person_id, $requests));
-        $events = $this->classes->classes(array_map(static fn (ReimbursementRequest $request): int => $request->event_id, $requests));
+        $events = $this->classes->classes(array_values(array_filter(array_map(static fn (ReimbursementRequest $request): ?int => $request->event_id, $requests), static fn (?int $key): bool => $key !== null)));
         $names = $this->classes->names(array_values($events));
         $rows = [];
         foreach ($requests as $request) {
@@ -410,7 +410,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
             $since = $this->classes->dayOf($request->created_at);
             $rows[] = [[self::ORDER[self::REQUEST_WAITING_LONG], $since, $request->id, $person->id], new ReportRowValues($person->publicId(), [
                 'type' => self::REQUEST_WAITING_LONG,
-                'class' => $names[$request->event_id][0] ?? '',
+                'class' => $request->event_id === null ? '' : ($names[$request->event_id][0] ?? ''),
                 'meeting' => null,
                 'instructor' => $person->display_name,
                 'since' => $since,

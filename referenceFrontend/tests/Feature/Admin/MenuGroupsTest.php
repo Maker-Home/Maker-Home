@@ -37,7 +37,7 @@ final class MenuGroupsTest extends TestCase
         $this->assertSame(['Plans', 'Store', 'Units', 'Discount codes', 'Tax rates', 'Event categories', 'Profile fields', 'Affiliations', 'Violation types', 'Documents', 'Hardware', 'Roles', 'Task lists', 'Settings'], $in(AdminMenuGroup::SetUp), 'What the organization offers, then how it runs.');
         $this->assertSame(['Plugins', 'Jobs', 'System status', 'System log', 'Backups', 'Limits and blocks', 'Search', 'Feedback'], $in(AdminMenuGroup::System));
         $this->assertSame(['API documentation', 'API keys', 'Apps', 'Webhooks', 'Personal access tokens', 'Components'], $in(AdminMenuGroup::Developer), 'What a person writing against the API reads, then their own tokens, then the kit where it is served.');
-        $this->assertSame(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Payment settings'], $in(AdminMenuGroup::Money));
+        $this->assertSame(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Reimbursements', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Payment settings'], $in(AdminMenuGroup::Money));
         $this->assertSame(['Access record', "Who's here", 'Tools', 'Areas', 'Certifications'], $in(AdminMenuGroup::Access));
         $this->assertSame(['Notifications', 'Messages', 'Mailing lists', 'Broadcasts', 'Announcements', 'Directory sync'], $in(AdminMenuGroup::Communications));
         $this->assertSame(['Reports', 'Audit trail', 'Violations'], $in(AdminMenuGroup::ReportsAndRecords));
@@ -53,7 +53,7 @@ final class MenuGroupsTest extends TestCase
         $map = array_merge(
             array_fill_keys(['Home', 'People'], AdminMenuGroup::Alone),
             array_fill_keys(['Events', 'Closures', 'Courses', 'Class demand', 'No-shows', 'Class reviews'], AdminMenuGroup::Events),
-            array_fill_keys(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Payment settings'], AdminMenuGroup::Money),
+            array_fill_keys(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Reimbursements', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Payment settings'], AdminMenuGroup::Money),
             array_fill_keys(['Access record', "Who's here", 'Tools', 'Areas', 'Certifications'], AdminMenuGroup::Access),
             array_fill_keys(['Notifications', 'Messages', 'Mailing lists', 'Broadcasts', 'Announcements', 'Directory sync'], AdminMenuGroup::Communications),
             array_fill_keys(['Reports', 'Audit trail', 'Violations'], AdminMenuGroup::ReportsAndRecords),

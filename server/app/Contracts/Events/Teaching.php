@@ -66,7 +66,8 @@ interface Teaching
 
     /**
      * Whether a person is named an instructor of one class now, an event that teaches a course, whatever became
-     * of it: canceled, done with or its attendance submitted (INS-9). A person taken off it is named no more.
+     * of it: canceled, done with or its attendance submitted, as a reimbursement request names it (PAY-74). A person
+     * taken off it is named no more.
      *
      * @param  int  $personKey  The person's row key.
      * @param  int  $eventKey  The event's row key.

@@ -33,7 +33,7 @@ use Illuminate\Database\Eloquent\Builder;
  * REP-2): a row for each instructor and class whose attendance was submitted on the period's days, with the
  * arrangement the class kept, its meetings and hours, the people registered, who showed up and who
  * passed, the fees collected, what the instructor's lines of pay came to by their status at the period's
- * end, and what their `reimbursement` lines came to, apart, since a reimbursement is not earnings (INS-13). The head count and the fees are read as the part works them out ({@see EarningFigures}), the hours
+ * end, and what their `reimbursement` lines came to, apart, since a reimbursement is not earnings (PAY-79). The head count and the fees are read as the part works them out ({@see EarningFigures}), the hours
  * taught as the class times answer them ({@see ClassTimes}), and each line's status by the part's reader
  * ({@see InstructorEarningReader::statusesAt()}). A row for each class with its arrangement is how the
  * earnings by arrangement are given. It asks the permission that reads instructor pay and names each
@@ -264,6 +264,9 @@ final readonly class InstructorActivityReport implements ReportDefinition
         }
         $sums = [];
         foreach ($lines as $line) {
+            if ($line->event_id === null) {
+                continue;
+            }
             $teachers[$line->event_id][$line->person_id] = true;
             $sum = $sums[$line->event_id][$line->person_id][$line->currency] ?? ['earned' => 0, 'approved' => 0, 'paid' => 0, 'owed' => 0, 'reimbursed' => 0];
             if ($line->type === InstructorEarningType::Reimbursement) {

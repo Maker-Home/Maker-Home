@@ -368,19 +368,19 @@ enum HookName: string
 
     // The instructor pay part.
 
-    /** An instructor asked for a reimbursement on a class, with the receipt. It carries the request's, the instructor's and the class's ids (INS-9). */
+    /** A person asked for a reimbursement, with the receipt. It carries the request's and the person's ids, and the class's where it names one (PAY-74). */
     case ReimbursementRequestCreated = 'reimbursementRequest.created';
 
-    /** The treasurer approved a reimbursement request, which wrote a line of the instructor's pay. It carries the request's, the instructor's and the class's ids (INS-10). */
+    /** The treasurer approved a reimbursement request, which wrote a line owed to its person or a credit. It carries the request's and the person's ids, the class's where it names one, and `method`, the way it is paid back (PAY-76). */
     case ReimbursementRequestApproved = 'reimbursementRequest.approved';
 
-    /** The treasurer declined a reimbursement request, with a reason. It carries the request's, the instructor's and the class's ids (INS-10). */
+    /** The treasurer declined a reimbursement request, with a reason. It carries the request's and the person's ids, and the class's where it names one (PAY-76). */
     case ReimbursementRequestDeclined = 'reimbursementRequest.declined';
 
-    /** The instructor withdrew a reimbursement request that waited. It carries the request's, the instructor's and the class's ids (INS-9). */
+    /** The person withdrew a reimbursement request that waited. It carries the request's and the person's ids, and the class's where it names one (PAY-74). */
     case ReimbursementRequestWithdrawn = 'reimbursementRequest.withdrawn';
 
-    /** The treasurer voided an approved reimbursement request whose line was not paid, with a reason. It carries the request's, the instructor's and the class's ids (INS-11). */
+    /** The treasurer voided an approved reimbursement request whose line was not paid or whose credit was not spent, with a reason. It carries the request's and the person's ids, and the class's where it names one (PAY-77). */
     case ReimbursementRequestVoided = 'reimbursementRequest.voided';
 
     // The closures part.

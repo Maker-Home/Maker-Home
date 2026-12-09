@@ -12,9 +12,10 @@ use App\Enums\InstructorPay\PayArrangementType;
 use App\Models\Events\Event;
 use App\Models\InstructorPay\InstructorEarning;
 use App\Models\InstructorPay\InstructorEarningApproval;
-use App\Models\InstructorPay\ReimbursementRequest;
 use App\Models\People\Person;
+use App\Models\Reimbursements\ReimbursementRequest;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\Reimbursements\ReimbursementRequests;
 use App\Support\ActedBy;
 use App\Support\InstructorPay\EarningFacts;
 use App\Support\Ledger\LedgerAmounts;
@@ -45,11 +46,12 @@ use Illuminate\Database\ConnectionResolverInterface;
  *   the permission approves and sets as the treasurer does, and the approval and the correction name the
  *   key as who did it (API-22): every write of who did it goes through {@see KeyColumns}.
  *
- * - A reimbursement request approved writes one `reimbursement` line for the amount approved, made and
- *   approved by who approved it, under the class's lock ({@see reimburse()}); a void of one not paid writes a
+ * - A reimbursement request approved paid out writes one `reimbursement` line owed to its person, naming the
+ *   class where the request does, for the amount approved, made and approved by who approved it, under the
+ *   class's lock where there is one ({@see reimburse()}); a void of one not paid writes a
  *   second for the negated amount, naming the first and saying why ({@see voidReimbursement()}). A
  *   reimbursement line is not pay: what is worked out, and a figure the treasurer sets, read the `pay` and
- *   `correction` lines alone, so a reimbursement is never corrected away (INS-10, INS-11).
+ *   `correction` lines alone, so a reimbursement is never corrected away (PAY-76, PAY-77).
  *
  * Each act is audited as every record is. While the migration that adds the tables is pending, nothing is
  * worked out.
@@ -111,7 +113,7 @@ final readonly class InstructorEarnings
 
     /**
      * Approve a line, once: a line approved already is left as it is. The class's row is locked first, as a
-     * set locks it, and then the line's, so two approvals at once, or an approval beside a set, approve it
+     * set locks it, where the line names one, and then the line's, so two approvals at once, or an approval beside a set, approve it
      * once.
      *
      * @param  InstructorEarning  $earning  The line.
@@ -121,7 +123,9 @@ final readonly class InstructorEarnings
     public function approve(InstructorEarning $earning, ActedBy $by): InstructorEarning
     {
         return $this->connections->connection()->transaction(function () use ($earning, $by): InstructorEarning {
-            Event::query()->whereKey($earning->event_id)->lockForUpdate()->firstOrFail();
+            if ($earning->event_id !== null) {
+                Event::query()->whereKey($earning->event_id)->lockForUpdate()->firstOrFail();
+            }
             $locked = InstructorEarning::query()->whereKey($earning->id)->lockForUpdate()->firstOrFail();
             if (! InstructorEarningApproval::query()->where('instructor_earning_id', $locked->id)->exists()) {
                 new InstructorEarningApproval(['instructor_earning_id' => $locked->id, ...$this->approvedBy($by)])->save();
@@ -138,7 +142,7 @@ final readonly class InstructorEarnings
      * their lines of the class total, of nothing where the figure is the total, naming the line given, made
      * by the treasurer, and approved as it is made; and every line of theirs for the class that waits, of
      * any type of pay, is approved with it, since the treasurer has decided, so the lines approved total the
-     * figure. A reimbursement line is not pay: the total and the lines approved leave it out (INS-10). The line of nothing where the figure is the total is still written: it names who set the
+     * figure. A reimbursement line is not pay: the total and the lines approved leave it out (PAY-76). The line of nothing where the figure is the total is still written: it names who set the
      * figure, which is what stops the system adjusting it. From then on the system adjusts that
      * instructor's amount for the class no more.
      *
@@ -169,9 +173,10 @@ final readonly class InstructorEarnings
     }
 
     /**
-     * Write the line of pay a reimbursement request's approval makes, inside the approval's transaction: one
-     * `reimbursement` line for the instructor and the class, for the amount approved, made by who approved it
-     * and approved as it is written, under the class's lock as an approval takes it.
+     * Write the line a paid-out reimbursement request's approval makes, inside the approval's transaction: one
+     * `reimbursement` line owed to the request's person, naming the class where the request does, for the amount
+     * approved, made by who approved it and approved as it is written, under the class's lock as an approval takes
+     * it where there is a class (PAY-76).
      *
      * @param  ReimbursementRequest  $request  The request, its row locked by the caller.
      * @param  Money  $amount  What is approved, at least nothing, in the request's currency.
@@ -181,7 +186,7 @@ final readonly class InstructorEarnings
     public function reimburse(ReimbursementRequest $request, Money $amount, ActedBy $by): InstructorEarning
     {
         return $this->connections->connection()->transaction(function () use ($request, $amount, $by): InstructorEarning {
-            $event = Event::query()->whereKey($request->event_id)->lockForUpdate()->firstOrFail();
+            $event = $request->event_id === null ? null : Event::query()->whereKey($request->event_id)->lockForUpdate()->firstOrFail();
             $line = InstructorEarning::line($request->person_id, $event, InstructorEarningType::Reimbursement, $amount, null, null, null, $this->keyColumns->columns($by, 'instructor_earnings', 'made'));
             $line->save();
             new InstructorEarningApproval(['instructor_earning_id' => $line->id, ...$this->approvedBy($by)])->save();
@@ -192,8 +197,9 @@ final readonly class InstructorEarnings
 
     /**
      * Void a reimbursement line not paid, with a reason: a second `reimbursement` line for the negated
-     * amount, naming the first, made by who voids it and approved as it is written, so the two net to
-     * nothing and nothing is changed (P7). Under the class's lock, then the line's.
+     * amount, naming the first and its class where it has one, made by who voids it and approved as it is
+     * written, so the two net to nothing and nothing is changed (P7). Under the class's lock where there is one,
+     * then the line's (PAY-77).
      *
      * @param  InstructorEarning  $line  The approval's line.
      * @param  string  $reason  Why.
@@ -205,7 +211,7 @@ final readonly class InstructorEarnings
     public function voidReimbursement(InstructorEarning $line, string $reason, ActedBy $by): InstructorEarning|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($line, $reason, $by): InstructorEarning|Refusal {
-            $event = Event::query()->whereKey($line->event_id)->lockForUpdate()->firstOrFail();
+            $event = $line->event_id === null ? null : Event::query()->whereKey($line->event_id)->lockForUpdate()->firstOrFail();
             $locked = InstructorEarning::query()->whereKey($line->id)->lockForUpdate()->firstOrFail();
             if ($locked->type !== InstructorEarningType::Reimbursement || $locked->corrects_earning_id !== null) {
                 throw new \LogicException('Only the line a reimbursement request\'s approval wrote is voided.');
@@ -236,7 +242,7 @@ final readonly class InstructorEarnings
      */
     private function workOut(Event $event): int
     {
-        // A reimbursement line is not pay, so it is never worked out or corrected (INS-10).
+        // A reimbursement line is not pay, so it is never worked out or corrected (PAY-76).
         $lines = InstructorEarning::query()->where('event_id', $event->id)->whereIn('type', InstructorEarningType::pay())->orderBy('id')->get()->all();
         $figures = $this->figures->of($event);
         if ($lines === []) {

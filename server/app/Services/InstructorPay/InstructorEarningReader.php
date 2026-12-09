@@ -101,7 +101,7 @@ final readonly class InstructorEarningReader
      * The approved lines on no payment that stands whose amount is not nothing, the oldest first: what is
      * owed to instructors and not paid yet. A line of nothing is never owed, and one below nothing, a
      * correction after a payment, is owed back and netted against the others. A reimbursement line that is
-     * voided, and the line that voids it, net to nothing and are owed by neither (INS-11).
+     * voided, and the line that voids it, net to nothing and are owed by neither (PAY-77).
      *
      * @return Builder<InstructorEarning>
      */
@@ -139,7 +139,7 @@ final readonly class InstructorEarningReader
 
     /**
      * The row keys of the reimbursement lines that are voided and of the lines that void them, as a query to
-     * filter by (INS-11): each pair nets to nothing.
+     * filter by (PAY-77): each pair nets to nothing.
      *
      * @return Builder<InstructorEarning>
      */

@@ -32,7 +32,7 @@ final class FileUploadsTest extends TestCase
         'Portal/ClassReviews/AddClassReviewPicture.php',
         'Portal/Onboarding/SetPrivatePhoto.php',
         'Portal/Profile/UpdateProfile.php',
-        'Portal/Teaching/AskReimbursement.php',
+        'Portal/Reimbursements/AskReimbursement.php',
         'Public/ClassReviews/AddClassReviewLinkPicture.php',
     ];
 

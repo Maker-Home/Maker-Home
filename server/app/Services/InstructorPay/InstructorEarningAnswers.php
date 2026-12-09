@@ -13,12 +13,13 @@ use App\Http\Resources\Reference;
 use App\Models\Events\Event;
 use App\Models\InstructorPay\InstructorEarning;
 use App\Models\People\Person;
+use App\Models\Reimbursements\ReimbursementRequest;
 use App\Services\Events\EventRules;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 
 /**
  * The answer for each of some lines of what instructors earned (docs/design.md INS-4, INS-5, INS-6,
- * API-22): its instructor, its class by its title, the line it corrects, the key that made it, its status,
+ * API-22): its person, its class by its title where it names one, the reimbursement request that wrote it, the line it corrects, the key that made it, its status,
  * the key that approved it and the payment it is on, read for a page in a fixed number of statements
  * however many lines it holds.
  */
@@ -65,7 +66,11 @@ final readonly class InstructorEarningAnswers
         }
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id');
         $keyIds = $this->keys->referencesOf($keyKeys);
-        $events = array_values(Event::query()->whereKey(array_values(array_unique(array_map(static fn (InstructorEarning $line): int => $line->event_id, $earnings))))->get()->all());
+        $events = array_values(Event::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (InstructorEarning $line): ?int => $line->event_id, $earnings), static fn (?int $key): bool => $key !== null))))->get()->all());
+        $requests = [];
+        foreach (ReimbursementRequest::query()->whereIn('earning_id', $keys)->get(['public_id', 'earning_id', 'description'])->all() as $request) {
+            $requests[(int) $request->earning_id] = Reference::byId($request->publicId(), $request->description);
+        }
         $byKey = [];
         foreach ($events as $event) {
             $byKey[$event->id] = $event;
@@ -87,7 +92,7 @@ final readonly class InstructorEarningAnswers
             $corrected[$key] = $line->publicId();
         }
 
-        return array_map(static function (InstructorEarning $line) use ($people, $byKey, $titles, $approved, $approvingKeys, $payments, $corrected, $keyIds): Answer {
+        return array_map(static function (InstructorEarning $line) use ($people, $byKey, $titles, $requests, $approved, $approvingKeys, $payments, $corrected, $keyIds): Answer {
             $person = $people->get($line->person_id);
             if (! $person instanceof Person) {
                 throw new \LogicException('An instructor of a line of earnings is never removed.');
@@ -103,7 +108,8 @@ final readonly class InstructorEarningAnswers
             return new Answer(
                 $line->publicId(),
                 Reference::of($person),
-                Reference::byId($byKey[$line->event_id]->publicId(), $titles[$line->event_id] ?? ''),
+                $line->event_id === null ? null : Reference::byId($byKey[$line->event_id]->publicId(), $titles[$line->event_id] ?? ''),
+                $requests[$line->id] ?? null,
                 $line->type,
                 Money::of($line->money()),
                 $line->corrects_earning_id === null ? null : $corrected[$line->corrects_earning_id] ?? null,

@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
  * their lines, the approvals and the payments each time, in three statements: what waits for approval and
  * what is approved and on no payment that stands, as they are now, and what the payments that stand of
  * one calendar year come to, by the day each was paid, and the part of that which the `reimbursement` lines
- * came to (INS-13). Each is added up for each currency. While the
+ * came to (PAY-79). Each is added up for each currency. While the
  * migration that adds the lines is pending there are none, and while the one that adds the payments is
  * pending nothing is paid.
  */
