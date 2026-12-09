@@ -61,7 +61,7 @@
             </x-card>
         </div>
         <div class="col-12">
-            <x-card title="Permissions" id="mayTitle" part="mayList" testid="personPermissions">
+            <x-card title="Permissions" id="mayTitle" part="mayList" testid="personPermissions" subtitle="Read only: what their roles give them. A role's permissions are changed on the role's page.">
                 @if (array_intersect($given, $grid->keys()) === [])
                     <x-empty>No role gives them any permission.</x-empty>
                 @else
