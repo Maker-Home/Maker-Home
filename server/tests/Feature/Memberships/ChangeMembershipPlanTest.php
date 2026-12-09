@@ -485,7 +485,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         // A price rule keyed on what each line is for: it adds 1.00 to a charge for the change itself, which
         // the preview's quote, keyed on the membership, never sees.
         $inner = $this->app->make(PriceQuotes::class);
-        $this->app->instance(PriceQuotes::class, new class($inner, $membership->public_id) implements PriceQuotes
+        $this->swap(PriceQuotes::class, new class($inner, $membership->public_id) implements PriceQuotes
         {
             /**
              * @param  PriceQuotes  $inner  The quote it adds to.

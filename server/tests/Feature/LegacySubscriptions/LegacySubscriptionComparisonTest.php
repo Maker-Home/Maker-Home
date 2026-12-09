@@ -74,7 +74,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         parent::setUp();
         $this->billingToday();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $this->days = $this->app->make(MembershipDays::class);
     }
 

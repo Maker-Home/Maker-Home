@@ -135,7 +135,7 @@ final class DatabaseCommandsTest extends TestCase
 
     public function test_reapply_release_and_samples_are_refused_in_production(): void
     {
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
         $this->useCopiedDatabaseFolder(false);
 
         [$reapplyExitCode, $reapplyOutput] = $this->runCommand('mh:db:reapply', ['name' => 'create_framework_tables']);

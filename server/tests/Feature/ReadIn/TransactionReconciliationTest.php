@@ -707,7 +707,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
      */
     private function importSource(): InstalledPlugin
     {
-        $this->app->instance(HeldRecords::class, new HeldRecords);
+        $this->swap(HeldRecords::class, new HeldRecords);
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
             'contractVersion' => '1',
@@ -718,7 +718,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
             'webhook' => null,
             'listensTo' => [],
         ]);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
 
         return $this->enable($name);

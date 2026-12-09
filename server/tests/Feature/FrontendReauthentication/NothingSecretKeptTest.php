@@ -29,7 +29,7 @@ final class NothingSecretKeptTest extends FrontendReauthenticationTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
     }
 
     public function test_passwords_and_codes_sent_right_and_wrong_are_kept_nowhere(): void
@@ -65,8 +65,8 @@ final class NothingSecretKeptTest extends FrontendReauthenticationTestCase
         $this->app->make('config')->set('app.debug', true);
         $browser = $this->browser();
         $reauthenticationId = (string) $this->begin($browser)->json('id');
-        $this->app->instance(Hasher::class, new ThrowingHasher);
-        $this->app->instance('hash', new ThrowingHasher);
+        $this->swap(Hasher::class, new ThrowingHasher);
+        $this->swap('hash', new ThrowingHasher);
 
         $failed = $this->dialog($browser, "/frontendReauthentications/{$reauthenticationId}/answers", ['way' => 'password', 'answer' => self::PASSWORD]);
 
@@ -81,7 +81,7 @@ final class NothingSecretKeptTest extends FrontendReauthenticationTestCase
         $browser = $this->browser();
         $reauthenticationId = (string) $this->begin($browser)->json('id');
         $failing = new FailingNotifier;
-        $this->app->instance(Notifier::class, $failing);
+        $this->swap(Notifier::class, $failing);
 
         $this->dialog($browser, "/frontendReauthentications/{$reauthenticationId}/links")->assertStatus(500);
 

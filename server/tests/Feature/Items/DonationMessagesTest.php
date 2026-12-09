@@ -58,12 +58,12 @@ final class DonationMessagesTest extends RecurringItemsTestCase
         $this->assertNotContains(LedgerNotices::PAYMENT_RECEIVED, $this->noticesQueued($payment->public_id), 'The donation\'s receipt is its one message.');
 
         $outbox = new TransportOutbox;
-        $this->app->instance(TransportOutbox::class, $outbox);
+        $this->swap(TransportOutbox::class, $outbox);
         $abilities = ['carriesEmail'];
         $name = $this->folders->place([...RecordingTransport::placedWith($abilities), 'abilities' => $abilities, 'settings' => [], 'webhook' => null, 'listensTo' => []]);
         $this->readFolders();
         $this->enable($name);
-        $this->app->instance(Notifier::class, $this->app->make(CatalogueNotifier::class));
+        $this->swap(Notifier::class, $this->app->make(CatalogueNotifier::class));
         $this->app->forgetInstance(DonationReceipts::class);
         $job = new SendDonationReceipt($line->public_id, $this->fixture->day(0));
         for ($run = 0; $run < 2; $run++) {

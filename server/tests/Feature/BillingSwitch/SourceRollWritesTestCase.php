@@ -56,7 +56,7 @@ abstract class SourceRollWritesTestCase extends BillingSwitchTestCase
      */
     protected function inEnvironment(?string $variable): void
     {
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::fromVariable($variable), $variable));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::fromVariable($variable), $variable));
         foreach ([PluginRegistry::class, ImportRuns::class, ImportEngine::class, SourceRollWrites::class] as $service) {
             $this->app->forgetInstance($service);
         }
@@ -90,7 +90,7 @@ abstract class SourceRollWritesTestCase extends BillingSwitchTestCase
             'listensTo' => [],
             ...$manifest,
         ]);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $this->enable($this->source->name(), PluginState::Off);
         $this->source = $this->enable($name, PluginState::InUse);

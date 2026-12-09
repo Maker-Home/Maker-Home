@@ -59,7 +59,7 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
     {
         parent::setUp();
         $this->folders = new TestPluginFolders;
-        $this->app->instance(HeldRecords::class, new HeldRecords);
+        $this->swap(HeldRecords::class, new HeldRecords);
     }
 
     public function test_an_imported_invoice_is_billed_at_its_source_while_the_source_is_on(): void
@@ -151,7 +151,7 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
             'webhook' => null,
             'listensTo' => [],
         ]);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $installed = null;
         foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {

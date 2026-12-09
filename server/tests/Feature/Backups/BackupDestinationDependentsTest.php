@@ -53,7 +53,7 @@ final class BackupDestinationDependentsTest extends BackupsTestCase
         $this->settings->set(BackupSettings::DESTINATION, '');
         $manifest = $this->pluginRoot.'/'.$this->destination.'/manifest.json';
         file_put_contents($manifest, str_replace('"version":"', '"version":"9.', (string) file_get_contents($manifest)));
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
         $this->app->forgetInstance(PluginRegistry::class);
         $this->app->forgetInstance(BackupDestinations::class);
 

@@ -11,13 +11,18 @@ use App\Enums\EnvironmentName;
 use App\Enums\SettingType;
 use App\Listeners\Database\InstallDiskProbe;
 use App\Listeners\Database\RecordDeferredSteps;
+use App\Services\Database\CommitBeforeCallOut;
+use App\Services\Database\DeferredStepRunner;
 use App\Services\Database\DeferredStepStore;
 use App\Services\Database\DiskGuard;
+use App\Services\Database\DiskProbeInstaller;
 use App\Services\Database\ForegroundStepScheduler;
 use App\Services\Database\MigrationCatalogue;
 use App\Services\Database\MigrationRecord;
+use App\Services\Database\MigrationStatus;
 use App\Services\Database\PostgresHostDisk;
 use App\Services\Database\RecordedSteps;
+use App\Support\Database\BulkEnd;
 use App\Support\Database\DatabaseFailure;
 use App\Support\Database\PostgresNamedLock;
 use App\Support\Database\RuntimeEnvironment;
@@ -70,7 +75,7 @@ final class DatabaseServiceProvider extends ServiceProvider
 
             return new RuntimeEnvironment(EnvironmentName::fromVariable(is_string($environment) ? $environment : null), is_string($variable) ? $variable : null);
         });
-        $this->app->bind(MigrationCatalogue::class, function (): MigrationCatalogue {
+        $this->app->singleton(MigrationCatalogue::class, function (): MigrationCatalogue {
             return new MigrationCatalogue($this->app->make('migrator'), $this->app->make(Filesystem::class), database_path('migrations'));
         });
         // Laravel's record of migrations, which its migrator writes, keeps the moment each one applied.
@@ -79,9 +84,17 @@ final class DatabaseServiceProvider extends ServiceProvider
 
             return new MigrationRecord($this->app->make(ConnectionResolverInterface::class), is_string($table) ? $table : 'migrations', $this->app->make(ClockInterface::class));
         });
-        $this->app->bind(MigrationRecord::class, function (): MigrationRecord {
+        $this->app->singleton(MigrationRecord::class, function (): MigrationRecord {
             return $this->app->make('migration.repository');
         });
+        $this->app->singleton(BulkEnd::class);
+        $this->app->singleton(CommitBeforeCallOut::class);
+        $this->app->singleton(DeferredStepRunner::class);
+        $this->app->singleton(DiskProbeInstaller::class);
+        $this->app->singleton(ForegroundStepScheduler::class);
+        $this->app->singleton(PostgresHostDisk::class);
+        $this->app->singleton(PostgresNamedLock::class);
+        $this->app->singleton(MigrationStatus::class);
     }
 
     /**

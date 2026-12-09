@@ -131,7 +131,7 @@ final class RestoreChecksTest extends BackupsTestCase
     public function test_the_command_takes_the_keys_from_a_file_or_asks_for_them(): void
     {
         $this->app->make(BackupMaker::class)->run();
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $master = config('app.keyring.master_key');
         $this->assertIsString($master);
         $file = sys_get_temp_dir().'/keys-'.bin2hex(random_bytes(6));

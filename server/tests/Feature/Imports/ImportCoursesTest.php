@@ -293,7 +293,7 @@ final class ImportCoursesTest extends ImportsTestCase
 
     public function test_completing_a_class_of_a_made_course_grants_its_certification_and_one_held_already_is_refused_while_the_completion_stands(): void
     {
-        $this->app->instance(PermissionAnswer::class, $this->app->make(PermissionFunction::class));
+        $this->swap(PermissionAnswer::class, $this->app->make(PermissionFunction::class));
         $source = $this->classSource();
         $tail = $this->tail();
         $certification = $this->certification("Orientation - Metal Shop {$tail}");
@@ -375,7 +375,7 @@ final class ImportCoursesTest extends ImportsTestCase
     public function test_a_run_that_made_a_course_tells_each_holder_of_the_membership_role_with_the_count(): void
     {
         $notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $notifier);
+        $this->swap(Notifier::class, $notifier);
         $holder = $this->people->person();
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf(StartingRoles::MEMBERSHIP))->whereNull('retired_at')->firstOrFail();
         $this->assertInstanceOf(RoleGrant::class, $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()))));

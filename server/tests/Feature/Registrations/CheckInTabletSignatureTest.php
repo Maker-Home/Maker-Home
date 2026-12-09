@@ -51,7 +51,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
     }
 
     public function test_a_badge_scanned_at_a_tablet_signs_there_with_the_badge_and_who_pointed_it_and_a_release_and_a_new_pointing_change_nothing(): void

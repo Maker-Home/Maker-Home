@@ -54,9 +54,9 @@ abstract class JobsTestCase extends ApiTestCase
         $this->callers = new ScriptedCallerIdentifier;
         $this->permissions = new JobsPermissions;
         $this->reauthentications = new ScriptedReauthentications;
-        $this->app->instance(CallerIdentifier::class, $this->callers);
-        $this->app->instance(PermissionAnswer::class, $this->permissions);
-        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
+        $this->swap(CallerIdentifier::class, $this->callers);
+        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->app->make(SchedulableJobs::class)->register(RecordingSchedulableJob::class);
     }

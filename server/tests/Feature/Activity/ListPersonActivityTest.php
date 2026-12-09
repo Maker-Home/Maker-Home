@@ -56,7 +56,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $this->payments = new FakeActivitySource(ActivityType::Payment, [Permission::MoneyPaymentView, Permission::MoneyPaymentMineView]);
         // A registry of the test's own sources alone, in place of the one the parts filled.
         $sources = new ActivitySources;
-        $this->app->instance(ActivitySources::class, $sources);
+        $this->swap(ActivitySources::class, $sources);
         // Added out of the types' order, so the order of the answer is the types' and not the parts'.
         $sources->add(ActivityType::Payment, fn (): ActivitySource => $this->payments);
         $sources->add(ActivityType::Message, fn (): ActivitySource => $this->messages);

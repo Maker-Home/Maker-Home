@@ -10,6 +10,7 @@ use App\Enums\SettingType;
 use App\Services\Files\StoragePluginSetting;
 use App\Services\Files\StoredFileKeys;
 use App\Services\Files\StoredFiles;
+use App\Services\Files\StoredFilesBackup;
 use App\Services\Integrations\PluginDependents;
 use App\Support\Audit\DeleteGuards;
 use App\Support\Files\FilePurposes;
@@ -54,6 +55,8 @@ final class FilesServiceProvider extends ServiceProvider
         $this->app->singleton(FilesQueue::class, static fn (): FilesQueue => new FilesQueue);
         $this->app->singleton(StoredFiles::class);
         $this->app->singleton(StoredFileKeys::class);
+        $this->app->singleton(StoragePluginSetting::class);
+        $this->app->singleton(StoredFilesBackup::class);
     }
 
     /**

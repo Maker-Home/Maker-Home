@@ -45,7 +45,7 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
         $this->atFrontend();
         $challenge = $here->beginPasskeyCheck($browser['person']);
         $this->assertTrue($here->checkPasskey($browser['person'], $challenge->kept, $device->answer($challenge->forBrowser)), 'It answers at the frontend\'s address.');
-        $this->app->instance('request', Request::create('/'));
+        $this->swap('request', Request::create('/'));
         $this->assertSame([], array_map(static fn (Passkey $key): string => $key->public_id, $this->factors->passkeysHere($browser['person'])), 'It is not offered at the server\'s address.');
     }
 
@@ -174,7 +174,7 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
     {
         $request = Request::create('/');
         $request->attributes->set(PasskeyAddress::FIRST_PARTY_ORIGIN, $this->frontend->origin);
-        $this->app->instance('request', $request);
+        $this->swap('request', $request);
         $this->assertSame(FirstPartyCall::ORIGIN_ATTRIBUTE, PasskeyAddress::FIRST_PARTY_ORIGIN);
     }
 }

@@ -61,9 +61,9 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
     {
         parent::setUp();
         $this->company = new FakePaymentCompany;
-        $this->app->instance(FakePaymentCompany::class, $this->company);
+        $this->swap(FakePaymentCompany::class, $this->company);
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
     }
 
     public function test_the_job_is_schedulable_and_scheduled_daily(): void
@@ -407,7 +407,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
      */
     private function tableAsked(): void
     {
-        $this->app->instance(CompanyTransactionsTable::class, new CompanyTransactionsTable($this->app->make(ConnectionResolverInterface::class)));
+        $this->swap(CompanyTransactionsTable::class, new CompanyTransactionsTable($this->app->make(ConnectionResolverInterface::class)));
         $this->app->forgetInstance(CompanyTransactionReading::class);
     }
 

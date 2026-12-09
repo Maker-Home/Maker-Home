@@ -58,7 +58,7 @@ final class TwoReleaseActsAtOnceTest extends HardwareTestCase
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         BuildingNetwork::allowLoopback($this->address);
         foreach ([StoredFiles::class, HardwareService::class, HardwareAnswers::class] as $reads) {
             $this->app->forgetInstance($reads);

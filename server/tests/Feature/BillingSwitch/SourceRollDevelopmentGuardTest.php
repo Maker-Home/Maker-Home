@@ -61,7 +61,7 @@ final class SourceRollDevelopmentGuardTest extends SourceRollWritesTestCase
     {
         parent::setUp();
         $this->sources = new RecordedSources;
-        $this->app->instance(RecordedSources::class, $this->sources);
+        $this->swap(RecordedSources::class, $this->sources);
         $manifest = json_decode((string) file_get_contents(base_path('plugins/WildApricot/manifest.json')), true, 8, JSON_THROW_ON_ERROR);
         $this->assertIsArray($manifest);
         $this->useSource(['class' => RecordedImportSource::class, 'abilities' => $manifest['abilities'], 'devModeReadsOnly' => true]);

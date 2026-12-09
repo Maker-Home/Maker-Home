@@ -86,7 +86,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $this->newAgreement();
     }
 

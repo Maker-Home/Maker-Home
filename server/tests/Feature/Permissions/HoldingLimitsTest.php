@@ -66,7 +66,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
         $this->lists = [$this->ids->next()->value, $this->ids->next()->value];
         $records = new HoldingLimitRecords;
         $records->add(HoldingLimitType::MailingList, fn (string $recordId): bool => in_array($recordId, $this->lists, true));
-        $this->app->instance(HoldingLimitRecords::class, $records);
+        $this->swap(HoldingLimitRecords::class, $records);
         foreach ([RoleGrantService::class, RolesReferenceHolder::class] as $service) {
             $this->app->forgetInstance($service);
         }
@@ -217,7 +217,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
     public function test_a_limited_holding_asks_for_the_second_factor_as_any_role_does(): void
     {
         $powers = new SwitchedRolePowers;
-        $this->app->instance(RolePowers::class, $powers);
+        $this->swap(RolePowers::class, $powers);
         $answers = $this->answers();
         $person = $this->person();
         $this->giveLimited($person, $this->sender(), $this->lists[0]);

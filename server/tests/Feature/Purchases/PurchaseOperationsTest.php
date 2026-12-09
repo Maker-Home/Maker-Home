@@ -95,7 +95,7 @@ final class PurchaseOperationsTest extends PurchasesTestCase
     {
         $guard = new FakeCheckoutGuard;
         $guard->pause();
-        $this->app->instance(CheckoutGuard::class, $guard);
+        $this->swap(CheckoutGuard::class, $guard);
         $free = $this->purchases->made([]);
         $paid = $this->purchases->made([600]);
 
@@ -146,7 +146,7 @@ final class PurchaseOperationsTest extends PurchasesTestCase
     public function test_the_guard_is_asked_with_the_email_and_the_event_and_a_buyer_signed_in_is_counted_as_themselves(): void
     {
         $guard = new FakeCheckoutGuard;
-        $this->app->instance(CheckoutGuard::class, $guard);
+        $this->swap(CheckoutGuard::class, $guard);
         $this->type->eventId = 'anEventOfTheTest';
         $email = 'guarded-'.bin2hex(random_bytes(5)).'@example.org';
         $typed = $this->purchases->made([400], email: $email);

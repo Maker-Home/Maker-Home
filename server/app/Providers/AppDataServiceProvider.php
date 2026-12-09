@@ -11,6 +11,7 @@ use App\Services\AppData\AppDataInclude;
 use App\Services\AppData\AppDataReferenceHolder;
 use App\Services\AppData\AppDataService;
 use App\Services\Includes\RecordIncludes;
+use App\Support\AppData\AppDataCaller;
 use App\Support\People\PersonReferenceHolders;
 use Illuminate\Support\ServiceProvider;
 
@@ -29,6 +30,9 @@ final class AppDataServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(AppDataService::class);
+        $this->app->singleton(AppDataCaller::class);
+        $this->app->singleton(AppDataInclude::class);
+        $this->app->singleton(AppDataReferenceHolder::class);
     }
 
     /**

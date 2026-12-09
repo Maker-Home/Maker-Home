@@ -66,7 +66,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
     public function test_it_is_refused_beside_a_date_of_birth_on_the_callers_own_record_without_the_permission_and_while_the_import_is_in_charge(): void
     {
         $charged = $this->noAge();
-        $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$charged->id]));
+        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$charged->id]));
         $born = $this->person();
         $editor = $this->staff(self::everyPermissionOf([Area::Members]));
         $as = $this->signedIn($editor);
@@ -108,7 +108,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE people DROP COLUMN stated_age');
             });
-            $this->app->instance(StatedAgeColumn::class, new StatedAgeColumn($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(StatedAgeColumn::class, new StatedAgeColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(PersonRecords::class);
 
             $this->state($person, 'adult', $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');

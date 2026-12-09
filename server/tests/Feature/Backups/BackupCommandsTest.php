@@ -27,7 +27,7 @@ final class BackupCommandsTest extends BackupsTestCase
 {
     public function test_run_restore_test_and_status_print_what_they_did(): void
     {
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'admin as makerhome'));
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'admin as makerhome'));
         $this->travelPastEveryRun();
         $before = ['backup' => $this->runsForNobody('backup'), 'restoreTest' => $this->runsForNobody('restoreTest')];
 

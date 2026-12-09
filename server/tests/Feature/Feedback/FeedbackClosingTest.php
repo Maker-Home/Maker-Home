@@ -112,7 +112,7 @@ final class FeedbackClosingTest extends FeedbackTestCase
 
         $this->travelTo($start->copy()->addDays(FeedbackSettings::DEFAULT_FILE_KEEP_DAYS)->addHour());
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->call([new DeleteClosedFeedbackFiles, 'handle']);
 
         $this->assertSame([0, 2, 2], array_map(fn (string $id): int => $this->filesOf($id), [$old, $recent, $new]));

@@ -65,7 +65,7 @@ final class AccessCardAssignedByTest extends AccessCardsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE access_cards DROP COLUMN assigned_by_person_id');
             });
-            $this->app->instance(AssignedByColumn::class, new AssignedByColumn($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(AssignedByColumn::class, new AssignedByColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(AccessCards::class);
 
             $card = $this->cardOf($person, assignedBy: $assigner);

@@ -48,7 +48,7 @@ final class DatePresetReportsTest extends ReportsTestCase
     {
         parent::setUp();
         // The ledger is used by itself: no part's handler of a type of line is called.
-        $this->app->instance(PaidLineHandlers::class, new PaidLineHandlers);
+        $this->swap(PaidLineHandlers::class, new PaidLineHandlers);
         $this->app->forgetInstance(Ledger::class);
         $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, 'USD');
         $this->settings->set(SystemSettings::ORGANIZATION_TIME_ZONE, self::ZONE);

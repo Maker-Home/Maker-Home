@@ -71,9 +71,9 @@ final class PhoneConfirmationAnswerTest extends FirstPartyTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $this->outbox = new TransportOutbox;
-        $this->app->instance(TransportOutbox::class, $this->outbox);
+        $this->swap(TransportOutbox::class, $this->outbox);
         $this->address = '2001:db8:64:'.dechex(++self::$addresses).'::1';
         $this->texts();
         foreach (self::LEAK_TABLES as $table) {
@@ -195,7 +195,7 @@ final class PhoneConfirmationAnswerTest extends FirstPartyTestCase
     {
         $folders = new TestPluginFolders;
         $name = $folders->place([...RecordingTransport::placedWith(['carriesText']), 'abilities' => ['carriesText'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$folders->root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $installed = null;
         foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {

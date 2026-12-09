@@ -271,7 +271,7 @@ final class ReauthenticationTest extends SignInTestCase
 
     public function test_a_person_with_a_second_factor_gives_a_reauthentication_only_with_it(): void
     {
-        $this->app->instance(SecondFactorStates::class, new class implements SecondFactorStates
+        $this->swap(SecondFactorStates::class, new class implements SecondFactorStates
         {
             /**
              * Everyone has one set up.

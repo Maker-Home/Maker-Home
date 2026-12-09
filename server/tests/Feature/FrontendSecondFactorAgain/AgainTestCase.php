@@ -78,11 +78,11 @@ abstract class AgainTestCase extends FirstPartyTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         // The test's time stands still, and the app's codes are made and checked by its clock alone.
         $this->freezeTime();
         $this->codes = new ClockedAppCodes($this->app->make(ClockInterface::class));
-        $this->app->instance(AuthenticatorCodes::class, new TwoFactorAuthenticationProvider($this->codes));
+        $this->swap(AuthenticatorCodes::class, new TwoFactorAuthenticationProvider($this->codes));
         // What the run's first test made holds the announcer, the settings and the log that were bound then.
         foreach ([
             SecondFactorService::class, SecondFactorStates::class, SecondFactorCheckService::class, SecondFactorChecks::class, WrongAnswers::class,
@@ -195,7 +195,7 @@ abstract class AgainTestCase extends FirstPartyTestCase
         if ($origin === $this->frontend->origin) {
             $request->attributes->set(PasskeyAddress::FIRST_PARTY_ORIGIN, $origin);
         }
-        $this->app->instance('request', $request);
+        $this->swap('request', $request);
         $device = new SoftwareAuthenticator($origin);
         $registration = $this->factors->beginPasskey($person);
         $this->assertInstanceOf(FactorSetUp::class, $this->factors->registerPasskey($person, 'Security key', $registration->kept, $device->register($registration->forBrowser)));

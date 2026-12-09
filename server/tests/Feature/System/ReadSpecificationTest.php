@@ -81,7 +81,7 @@ final class ReadSpecificationTest extends SystemTestCase
             $values[$name] = $declaration->default;
         }
         $values[RateLimitSettings::perSource(RateLimitClass::PublicReading)] = 2;
-        $this->app->instance(SettingsReader::class, new StaticSettings($values));
+        $this->swap(SettingsReader::class, new StaticSettings($values));
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:'.implode(':', str_split(bin2hex(random_bytes(6)), 4)).'::1']);
 
         $this->get('/specification')->assertStatus(200);

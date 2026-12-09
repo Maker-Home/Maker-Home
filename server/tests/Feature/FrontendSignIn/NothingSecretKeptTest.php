@@ -52,7 +52,7 @@ final class NothingSecretKeptTest extends FrontendSignInTestCase
         $password = 'a password that meets a failure '.$person->public_id;
         $this->givePassword($person, $password);
         $this->app->make('config')->set('app.debug', true);
-        $this->app->instance(Hasher::class, new ThrowingHasher($this->app->make('hash')->driver()));
+        $this->swap(Hasher::class, new ThrowingHasher($this->app->make('hash')->driver()));
 
         $failed = $this->withArgumentsInTraces(fn (): TestResponse => $this->signIn($this->addressOf($person), $password));
 

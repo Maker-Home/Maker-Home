@@ -39,7 +39,7 @@ final class AgeLineDefaultsTest extends AreasTestCase
         }
         $this->settings = new StaticSettings($values);
         $this->settings->set(PeopleSettings::AGE_BANDS, [0, 16, 18]);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         foreach ([PersonAges::class, Tools::class, Areas::class] as $made) {
             $this->app->forgetInstance($made);
         }

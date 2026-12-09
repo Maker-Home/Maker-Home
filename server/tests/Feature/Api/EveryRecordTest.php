@@ -114,7 +114,7 @@ final class EveryRecordTest extends ApiTestCase
             $this->assertInstanceOf(SavedView::class, $actors->actingAs(FakeActorContext::person(), fn (): SavedView|Refusal => DB::transaction(fn (): SavedView|Refusal => $this->app->make(SavedViews::class)->create($signedIn['person'], $report, 'A view', null, []))));
 
             $route->flushController();
-            $this->app->instance(PermissionAnswer::class, new AllOrNoRecordsPermissionAnswer(true));
+            $this->swap(PermissionAnswer::class, new AllOrNoRecordsPermissionAnswer(true));
             $allowed = $this->callOperation('GET', '/'.$declared->path, headers: $headers);
             if ($allowed->getStatusCode() === 400 && $allowed->json('error.fields.search') !== null) {
                 // A search across the system needs its words, and each line it gives is read through the permission of its record's own list, as the search part's own tests hold.
@@ -130,7 +130,7 @@ final class EveryRecordTest extends ApiTestCase
 
             // The route keeps the controller it made, with the permission function it was given.
             $route->flushController();
-            $this->app->instance(PermissionAnswer::class, new AllOrNoRecordsPermissionAnswer(false));
+            $this->swap(PermissionAnswer::class, new AllOrNoRecordsPermissionAnswer(false));
             $refused = $this->callOperation('GET', '/'.$declared->path, headers: $headers);
             $this->assertFalse($refused->getStatusCode() === 200 && self::holdsARecord($refused), "{$declared->operationId}: it answered a record the permission function refused.");
             $this->assertContains($refused->getStatusCode(), [200, 404], $declared->operationId);
@@ -180,9 +180,9 @@ final class EveryRecordTest extends ApiTestCase
         $ids = $this->app->make(PublicIdGenerator::class);
         $callers = new ScriptedCallerIdentifier;
         $callers->accept('member', new Caller(CredentialType::Token, $ids->next(), $ids->next(), [TokenScope::Everything]));
-        $this->app->instance(CallerIdentifier::class, $callers);
+        $this->swap(CallerIdentifier::class, $callers);
         $answers = new EveryRecordPermissionAnswer($forEveryRecord);
-        $this->app->instance(PermissionAnswer::class, $answers);
+        $this->swap(PermissionAnswer::class, $answers);
 
         return $answers;
     }

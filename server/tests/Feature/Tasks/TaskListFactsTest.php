@@ -123,7 +123,7 @@ final class TaskListFactsTest extends TasksTestCase
         $worker = $this->signedIn();
         $this->giveTaskList(TaskListKey::SystemFaults, [$worker['role']], $manager['headers']);
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(PluginFaults::class);
         $summary = 'Sample fault '.$this->ids->next()->value;
 

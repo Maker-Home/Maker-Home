@@ -53,8 +53,8 @@ final class CallerAddressCasesTest extends TestCase
     public function test_each_case_gives_the_facts_it_expects(array $case): void
     {
         $permissions = new RateLimitsPermissions;
-        $this->app->instance(PermissionAnswer::class, $permissions);
-        $this->app->instance(SettingsReader::class, $this->settings([RateLimitSettings::FRONT_ADDRESS_HEADER => self::file()['frontAddressHeader']]));
+        $this->swap(PermissionAnswer::class, $permissions);
+        $this->swap(SettingsReader::class, $this->settings([RateLimitSettings::FRONT_ADDRESS_HEADER => self::file()['frontAddressHeader']]));
         $addresses = $this->app->make(CallerAddress::class);
         $this->assertInstanceOf(TrustedCallerAddress::class, $addresses);
 
@@ -97,8 +97,8 @@ final class CallerAddressCasesTest extends TestCase
     public function test_until_the_front_header_is_set_nothing_a_request_carries_is_believed(): void
     {
         $this->assertSame('', $this->app->make(SettingsReader::class)->text(RateLimitSettings::FRONT_ADDRESS_HEADER));
-        $this->app->instance(PermissionAnswer::class, new RateLimitsPermissions);
-        $this->app->instance(SettingsReader::class, $this->settings([]));
+        $this->swap(PermissionAnswer::class, new RateLimitsPermissions);
+        $this->swap(SettingsReader::class, $this->settings([]));
         $header = 'HTTP_'.strtoupper(str_replace('-', '_', self::file()['frontAddressHeader']));
         $request = Request::create('/api/v1/anything', 'GET', [], [], [], ['REMOTE_ADDR' => '198.51.100.7', 'MH_LISTENER' => 'connector', $header => '203.0.113.9']);
 

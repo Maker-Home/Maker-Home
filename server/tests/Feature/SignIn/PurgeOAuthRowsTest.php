@@ -131,7 +131,7 @@ final class PurgeOAuthRowsTest extends SignInTestCase
     private function purge(): MemoryLogger
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->call([new PurgeOAuthRows, 'handle']);
 
         return $log;

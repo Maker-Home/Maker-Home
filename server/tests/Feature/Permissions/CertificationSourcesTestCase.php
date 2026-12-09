@@ -56,7 +56,7 @@ abstract class CertificationSourcesTestCase extends KeyActsTestCase
     {
         parent::setUp();
         $this->powers = new SwitchedRolePowers;
-        $this->app->instance(RolePowers::class, $this->powers);
+        $this->swap(RolePowers::class, $this->powers);
         $this->app->forgetInstance(PermissionFunction::class);
     }
 

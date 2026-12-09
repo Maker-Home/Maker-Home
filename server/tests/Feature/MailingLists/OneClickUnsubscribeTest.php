@@ -51,7 +51,7 @@ final class OneClickUnsubscribeTest extends MailingListsTestCase
     public function test_the_secret_is_in_no_log_no_audit_entry_and_no_kept_answer(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(SinglePurposeLinkService::class);
         $address = $this->lists->subscribedTo($this->lists->subscribed());
         $secret = $this->lists->manageSecret($address);

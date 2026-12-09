@@ -112,7 +112,7 @@ final class SignatureRequestSigningTest extends SignatureRequestsTestCase
     public function test_the_secret_is_in_no_log_line_hook_job_or_kept_row_after_the_press(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $at = $this->arrivedWaiting();
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
         $secret = (string) $made->json('secret');

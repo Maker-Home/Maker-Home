@@ -24,11 +24,14 @@ use App\Services\Ledger\Ledger;
 use App\Services\Payments\AccountPaymentMethodsInclude;
 use App\Services\Payments\ChargeableLines;
 use App\Services\Payments\ChargeHolds;
+use App\Services\Payments\ChargeList;
+use App\Services\Payments\ChargeMatters;
 use App\Services\Payments\ChargePathResolver;
 use App\Services\Payments\Charger;
 use App\Services\Payments\ChargeRecordAnswer;
 use App\Services\Payments\ChargeSettling;
 use App\Services\Payments\ChargeWorker;
+use App\Services\Payments\CreditFirstCharges;
 use App\Services\Payments\MethodWorker;
 use App\Services\Payments\PaymentMethodPathResolver;
 use App\Services\Payments\PaymentMethods;
@@ -36,6 +39,7 @@ use App\Services\Payments\PaymentMethodTokens;
 use App\Services\Payments\PaymentPluginUses;
 use App\Services\Payments\PaymentsReader;
 use App\Services\Payments\PaymentsReferenceHolder;
+use App\Services\Payments\StuckAge;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Integrations\InstalledPlugin;
@@ -90,6 +94,18 @@ final class PaymentsServiceProvider extends ServiceProvider
         $this->app->singleton(MethodWorker::class);
         $this->app->singleton(ChargeSettling::class);
         $this->app->singleton(PaymentsReader::class);
+        $this->app->singleton(AccountPaymentMethodsInclude::class);
+        $this->app->singleton(ChargeHolds::class);
+        $this->app->singleton(ChargeList::class);
+        $this->app->singleton(ChargeMatters::class);
+        $this->app->singleton(ChargePathResolver::class);
+        $this->app->singleton(ChargeableLines::class);
+        $this->app->singleton(CreditFirstCharges::class);
+        $this->app->singleton(PaymentMethodPathResolver::class);
+        $this->app->singleton(PaymentMethodTokens::class);
+        $this->app->singleton(PaymentPluginUses::class);
+        $this->app->singleton(PaymentsReferenceHolder::class);
+        $this->app->singleton(StuckAge::class);
     }
 
     /**

@@ -139,7 +139,7 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
         DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->delete();
         $throwing = $this->createStub(FailureLimit::class);
         $throwing->method('takeBack')->willThrowException(new \RuntimeException('The count could not be taken back.'));
-        $this->app->instance(FailureLimit::class, $throwing);
+        $this->swap(FailureLimit::class, $throwing);
         $job = new WorkIncomingWebhooks($plugin->id->value, $this->recordKey('r4'));
 
         try {
@@ -158,11 +158,11 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
     public function test_a_failed_job_whose_call_cannot_be_settled_is_logged_and_still_reaches_the_listeners_after_it(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $plugin = $this->receiver();
         $locks = $this->createStub(NamedLock::class);
         $locks->method('takeForSession')->willThrowException(new \RuntimeException('The database went away.'));
-        $this->app->instance(NamedLock::class, $locks);
+        $this->swap(NamedLock::class, $locks);
         $after = 0;
         Event::listen(JobFailed::class, static function () use (&$after): void {
             $after++;

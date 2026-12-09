@@ -34,7 +34,7 @@ final class PluginServicesTest extends IntegrationsTestCase
     public function test_no_service_a_plugin_is_given_has_a_public_way_to_the_container(): void
     {
         $given = new ServicesGiven;
-        $this->app->instance(ServicesGiven::class, $given);
+        $this->swap(ServicesGiven::class, $given);
         // A message transport that carries text and receives replies, the one type of plugin given both takers of replies.
         $plugin = $this->enable($this->placePlugin(['class' => ServiceTaker::class, 'abilities' => ['carriesEmail', 'carriesText', 'receivesReplies'], 'services' => PluginFolders::SERVICES, 'webhook' => null]));
 

@@ -43,7 +43,7 @@ final class NothingSecretKeptTest extends FrontendPasskeysTestCase
         $browser = $this->signedInBrowser();
         $options = $this->optionsOf($this->beginSetUp($browser));
         $answer = (new SoftwareAuthenticator($this->frontend->origin))->register($options);
-        $this->app->instance(HookAnnouncer::class, new class implements HookAnnouncer
+        $this->swap(HookAnnouncer::class, new class implements HookAnnouncer
         {
             /**
              * Fail, as a collaborator breaking in the middle of the change would.

@@ -80,7 +80,7 @@ final class DeleteDocumentVersionTest extends SignedDocumentsTestCase
         $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, 'USD');
         $types = new PurchaseTypes;
         $types->add(PurchaseType::EventRegistration, fn (): TestPurchaseType => new TestPurchaseType($this->app->make(PersonRecords::class), $this->app->make(NamedLock::class)));
-        $this->app->instance(PurchaseTypes::class, $types);
+        $this->swap(PurchaseTypes::class, $types);
         $started = $this->app->make(PurchaseFixture::class)->made();
         $details = $this->app->make(PurchaseDetailsStore::class);
         $kept = $details->of($started->view->purchase) ?? new PurchaseDetails('Sample Buyer', 'buyer@example.org');

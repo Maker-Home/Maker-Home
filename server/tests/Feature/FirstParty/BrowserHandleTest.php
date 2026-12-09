@@ -135,7 +135,7 @@ final class BrowserHandleTest extends FirstPartyTestCase
     public function test_from_the_address_its_key_is_established_at_a_frontend_past_its_browsers_a_minute_is_never_refused_and_alerts_once(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->settings->set(FirstPartySettings::BROWSERS_PER_KEY_PER_MINUTE, 2);
 
         foreach ([1, 2, 3, 4] as $browser) {
@@ -153,7 +153,7 @@ final class BrowserHandleTest extends FirstPartyTestCase
     {
         $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers())->assertStatus(200);
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->settings->set(FirstPartySettings::BROWSERS_PER_KEY_PER_MINUTE, 2);
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.23']);
         $known = $this->handleOf($this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers()));

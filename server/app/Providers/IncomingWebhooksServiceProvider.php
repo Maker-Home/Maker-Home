@@ -10,7 +10,9 @@ use App\Jobs\IncomingWebhooks\PurgeIncomingWebhooks;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\IncomingWebhooks\IncomingWebhookBodies;
 use App\Services\IncomingWebhooks\IncomingWebhookDigestKey;
+use App\Services\IncomingWebhooks\IncomingWebhookDoor;
 use App\Services\IncomingWebhooks\IncomingWebhookPathResolver;
+use App\Services\IncomingWebhooks\IncomingWebhookReplays;
 use App\Services\IncomingWebhooks\IncomingWebhookRows;
 use App\Services\IncomingWebhooks\IncomingWebhookWorker;
 use App\Services\IncomingWebhooks\SenderCallIdColumn;
@@ -49,6 +51,12 @@ final class IncomingWebhooksServiceProvider extends ServiceProvider
     {
         $this->app->singleton(SenderCallIds::class, SenderCallIdColumn::class);
         $this->app->singleton(IncomingWebhookDigestKey::class);
+        $this->app->singleton(IncomingWebhookBodies::class);
+        $this->app->singleton(IncomingWebhookDoor::class);
+        $this->app->singleton(IncomingWebhookPathResolver::class);
+        $this->app->singleton(IncomingWebhookReplays::class);
+        $this->app->singleton(IncomingWebhookRows::class);
+        $this->app->singleton(IncomingWebhookWorker::class);
     }
 
     /**

@@ -27,7 +27,7 @@ final class QueuedJobLogTest extends TestCase
         $queue = 'test-'.$this->app->make(PublicIdGenerator::class)->next()->value;
         DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch((new WriteThingJob('logged-'.$queue))->onQueue($queue)));
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(ActAsQueuedJob::class);
 
         $exitCode = $this->app->make(Kernel::class)->call('queue:work', ['--queue' => $queue, '--once' => true, '--sleep' => 0, '--tries' => 0]);

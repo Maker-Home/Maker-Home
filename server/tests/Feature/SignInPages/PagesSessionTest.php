@@ -155,7 +155,7 @@ final class PagesSessionTest extends SignInPagesTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $this->app->instance(HookAnnouncer::class, new class implements HookAnnouncer
+        $this->swap(HookAnnouncer::class, new class implements HookAnnouncer
         {
             /**
              * Fail to announce a new device.

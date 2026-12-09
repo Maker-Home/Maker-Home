@@ -56,8 +56,8 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
     {
         parent::setUp();
         $this->pricing = $this->app->make(PricingFixture::class);
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
-        $this->app->instance(DonationOffers::class, new FakeDonationOffers(self::CURRENCY));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(DonationOffers::class, new FakeDonationOffers(self::CURRENCY));
         // The totals here are untaxed, and the table of which class each type of line is in is shared by
         // the run, so every type is put in no class, whatever an earlier test put it in.
         $table = $this->app->make(TaxTable::class);
@@ -288,7 +288,7 @@ final class PurchaseCodeAndDonationTest extends PurchasesTestCase
 
     public function test_a_donation_is_refused_where_donations_are_not_taken(): void
     {
-        $this->app->instance(DonationOffers::class, new RefusingDonationOffers);
+        $this->swap(DonationOffers::class, new RefusingDonationOffers);
         $started = $this->purchases->made([2000]);
 
         $this->setDonation($started, 500)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');

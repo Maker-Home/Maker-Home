@@ -45,9 +45,9 @@ final class PersonGravatarTest extends PersonProfileTestCase
     {
         parent::setUp();
         $this->lookup = new FakeGravatarLookup;
-        $this->app->instance(GravatarLookup::class, $this->lookup);
+        $this->swap(GravatarLookup::class, $this->lookup);
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $this->app->forgetInstance(PersonGravatars::class);
     }
 

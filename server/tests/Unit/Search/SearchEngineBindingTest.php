@@ -45,8 +45,8 @@ final class SearchEngineBindingTest extends TestCase
     {
         parent::setUp();
         $this->http = new RecordedTypesense;
-        $this->app->instance(OwnServiceHttp::class, $this->http);
-        $this->app->instance(SettingsReader::class, new StaticSettings([
+        $this->swap(OwnServiceHttp::class, $this->http);
+        $this->swap(SettingsReader::class, new StaticSettings([
             SearchSettings::FIND_SECONDS => SearchSettings::DEFAULT_FIND_SECONDS,
             SearchSettings::FAILURES_BEFORE_PAUSE => SearchSettings::DEFAULT_FAILURES_BEFORE_PAUSE,
             SearchSettings::PAUSE_SECONDS => SearchSettings::DEFAULT_PAUSE_SECONDS,

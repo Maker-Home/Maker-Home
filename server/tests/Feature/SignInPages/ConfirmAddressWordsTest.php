@@ -42,7 +42,7 @@ final class ConfirmAddressWordsTest extends SignInPagesTestCase
     public function test_the_page_says_nothing_of_messages_under_the_imports_charge(): void
     {
         $person = $this->withOneEmail();
-        $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$person->id]));
+        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$person->id]));
 
         $this->opened($person, $this->address())->assertDontSee(self::MESSAGES_MOVE);
     }

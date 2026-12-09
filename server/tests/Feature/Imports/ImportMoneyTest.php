@@ -173,7 +173,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $source = $this->moneySource();
         $handler = new RecordingPaidLineHandler;
         // The billing part's own handler of a membership's term is set aside for the recording one.
-        $this->app->instance(PaidLineHandlers::class, new PaidLineHandlers);
+        $this->swap(PaidLineHandlers::class, new PaidLineHandlers);
         $this->app->forgetInstance(Ledger::class);
         $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::MembershipTerm, static fn (): RecordingPaidLineHandler => $handler);
         $plan = $this->memberships->plan(1);
@@ -222,7 +222,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $payments = $this->rows('payments');
         $details = $this->rows('imported_payment_details');
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(ImportEngine::class);
         $audit = DB::table('audit_entries')->max('id');
 
@@ -584,7 +584,7 @@ final class ImportMoneyTest extends ImportsTestCase
             'webhook' => null,
             'listensTo' => [],
         ]);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $installed = null;
         foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {

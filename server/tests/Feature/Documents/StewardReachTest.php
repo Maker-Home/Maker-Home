@@ -101,7 +101,7 @@ final class StewardReachTest extends AttachedDocumentsTestCase
         $this->carriedBy($certification, [$document]);
         $headers = $this->withTagOf(self::pathOf($document), $steward);
         $window = $this->app->make(MigrationWindow::class);
-        $this->app->instance(DocumentLocks::class, new CrossingDocumentLocks($this->app->make(DocumentRowLocks::class), static function () use ($window, $document): void {
+        $this->swap(DocumentLocks::class, new CrossingDocumentLocks($this->app->make(DocumentRowLocks::class), static function () use ($window, $document): void {
             $window->during(static fn (): int => DB::table('documents')->where('id', $document->id)->update(['in_menu' => true]));
         }));
 

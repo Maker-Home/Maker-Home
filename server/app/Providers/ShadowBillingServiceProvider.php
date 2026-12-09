@@ -10,7 +10,10 @@ use App\Jobs\ShadowBilling\WorkShadowBilling;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Services\ShadowBilling\ShadowBillingReport;
+use App\Services\ShadowBilling\ShadowBillingRun;
+use App\Services\ShadowBilling\ShadowChargeList;
 use App\Services\ShadowBilling\ShadowCharges;
+use App\Services\ShadowBilling\ShadowComparison;
 use App\Services\ShadowBilling\SourceTaxReport;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
@@ -26,6 +29,20 @@ use Illuminate\Support\ServiceProvider;
  */
 final class ShadowBillingServiceProvider extends ServiceProvider
 {
+    /**
+     * Bind each of the part's stateless services once.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(ShadowBillingReport::class);
+        $this->app->singleton(ShadowBillingRun::class);
+        $this->app->singleton(ShadowChargeList::class);
+        $this->app->singleton(ShadowCharges::class);
+        $this->app->singleton(ShadowComparison::class);
+        $this->app->singleton(SourceTaxReport::class);
+    }
+
     /**
      * Register the holder of references to people, the reports and the job with its schedule.
      */

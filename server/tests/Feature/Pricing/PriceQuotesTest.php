@@ -120,7 +120,7 @@ final class PriceQuotesTest extends PricingTestCase
     public function test_a_line_set_apart_in_a_class_there_is_none_of_is_refused_as_unpriced_and_logged_at_error(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(PriceQuotes::class);
         $item = $this->item(InvoiceLineType::Fee, 1000, 'noSuchClass');
 
@@ -134,7 +134,7 @@ final class PriceQuotesTest extends PricingTestCase
     public function test_a_refused_code_is_the_payers_answer_and_is_not_logged(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(PriceQuotes::class);
 
         $this->assertRefusal(RefusalCode::CodeRefused, $this->quoteOrRefusal([$this->item(InvoiceLineType::Fee, 1000)], code: 'NO-SUCH-CODE'));
@@ -322,7 +322,7 @@ final class PriceQuotesTest extends PricingTestCase
                 throw new \RuntimeException('The sample rule cannot read what it needs.');
             }
         };
-        $this->app->instance(PricingRules::class, new PricingRules([$throwing], [$this->app->make(TableTaxRule::class)]));
+        $this->swap(PricingRules::class, new PricingRules([$throwing], [$this->app->make(TableTaxRule::class)]));
         $this->app->forgetInstance(PriceQuotes::class);
         $entries = $this->auditEntries();
 
@@ -358,7 +358,7 @@ final class PriceQuotesTest extends PricingTestCase
                 return PriceVerdict::priced([new PriceAdjustment(new Money(-100, 'EUR'), 'A sample amount off', 'sampleForeign')]);
             }
         };
-        $this->app->instance(PricingRules::class, new PricingRules([$foreign], [$this->app->make(TableTaxRule::class)]));
+        $this->swap(PricingRules::class, new PricingRules([$foreign], [$this->app->make(TableTaxRule::class)]));
         $this->app->forgetInstance(PriceQuotes::class);
 
         $this->assertRefusal(RefusalCode::PriceUnavailable, $this->app->make(PriceQuotes::class)->quote(new PriceRequest([$this->item(InvoiceLineType::Fee, 1000)], $this->fixture->day(0))));

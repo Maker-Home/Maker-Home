@@ -16,19 +16,31 @@ use App\Jobs\Billing\ChargeDueAccounts;
 use App\Jobs\Billing\OpenUnpaidInvoiceCases;
 use App\Jobs\Billing\VoidEndedTerms;
 use App\Models\Payments\Charge;
+use App\Services\Billing\BillingAccounts;
 use App\Services\Billing\BillingDays;
 use App\Services\Billing\BillingNotices;
 use App\Services\Billing\BillingRunRows;
 use App\Services\Billing\BillingSchedule;
+use App\Services\Billing\ChargeableMethods;
+use App\Services\Billing\ComingCharges;
+use App\Services\Billing\DueAccounts;
+use App\Services\Billing\EndedTerms;
+use App\Services\Billing\EndedTermVoids;
+use App\Services\Billing\FirstTermInvoices;
 use App\Services\Billing\GivenBackTerms;
 use App\Services\Billing\MembershipDueItems;
 use App\Services\Billing\MembershipTermPaid;
 use App\Services\Billing\RenewalCases;
 use App\Services\Billing\RenewalResumptions;
+use App\Services\Billing\RenewalsByInvoice;
 use App\Services\Billing\ReversedTermHold;
+use App\Services\Billing\UnpaidRenewalInvoices;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Billing\BillingSettings;
+use App\Support\Billing\CardExpiringReason;
+use App\Support\Billing\NoSavedMethodReason;
+use App\Support\Billing\RenewalComingReason;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\People\PersonReferenceHolders;
@@ -66,6 +78,26 @@ final class BillingServiceProvider extends ServiceProvider
     {
         $this->app->singleton(BillingDays::class);
         $this->app->singleton(TermsGivenBack::class, GivenBackTerms::class);
+        $this->app->singleton(BillingAccounts::class);
+        $this->app->singleton(BillingNotices::class);
+        $this->app->singleton(BillingRunRows::class);
+        $this->app->singleton(BillingSchedule::class);
+        $this->app->singleton(CardExpiringReason::class);
+        $this->app->singleton(ChargeableMethods::class);
+        $this->app->singleton(ComingCharges::class);
+        $this->app->singleton(DueAccounts::class);
+        $this->app->singleton(EndedTermVoids::class);
+        $this->app->singleton(EndedTerms::class);
+        $this->app->singleton(FirstTermInvoices::class);
+        $this->app->singleton(GivenBackTerms::class);
+        $this->app->singleton(MembershipDueItems::class);
+        $this->app->singleton(MembershipTermPaid::class);
+        $this->app->singleton(NoSavedMethodReason::class);
+        $this->app->singleton(RenewalCases::class);
+        $this->app->singleton(RenewalComingReason::class);
+        $this->app->singleton(RenewalResumptions::class);
+        $this->app->singleton(RenewalsByInvoice::class);
+        $this->app->singleton(UnpaidRenewalInvoices::class);
     }
 
     /**

@@ -74,14 +74,14 @@ abstract class HooksTestCase extends ApiTestCase
         $this->reauthentications = new ScriptedReauthentications;
         $this->reauthentications->given = true;
         $this->resolver = new FixedHostResolver(['listener.example.org' => ['93.184.215.14'], 'other.example.org' => ['2606:2800:21f:cb07:6820:80da:af6b:8b2c']]);
-        $this->app->instance(CallerIdentifier::class, $this->callers);
-        $this->app->instance(PermissionAnswer::class, $this->permissions);
-        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
-        $this->app->instance(HostResolver::class, $this->resolver);
+        $this->swap(CallerIdentifier::class, $this->callers);
+        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
+        $this->swap(HostResolver::class, $this->resolver);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->queue = 'test-'.$this->ids->next()->value;
         $this->deliveryQueue = $this->queue.'-deliveries';
-        $this->app->instance(HookQueue::class, new HookQueue($this->queue, $this->deliveryQueue));
+        $this->swap(HookQueue::class, new HookQueue($this->queue, $this->deliveryQueue));
         // The first test of a run migrates its database, and a commit there can build the announcer on the default queue.
         $this->app->forgetInstance(HookAnnouncer::class);
         $this->listener = 'https://listener.example.org/hooks/'.$this->ids->next()->value;

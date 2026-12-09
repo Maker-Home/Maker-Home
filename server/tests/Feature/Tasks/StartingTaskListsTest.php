@@ -83,7 +83,7 @@ final class StartingTaskListsTest extends TestCase
     public function test_a_task_list_declared_later_is_given_its_starting_role_by_its_key_whatever_it_is_called_now(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(TaskListSettings::class);
         $actors = $this->app->make(ActorContext::class);
         DB::beginTransaction();

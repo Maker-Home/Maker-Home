@@ -120,7 +120,7 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $this->travelTo($start->copy()->addDays(8)->addHours(9));
         $this->calls($key, 21);
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
 
         $this->travelTo($start->copy()->addDays(9)->addMinutes(5));
         $this->runVolumes();
@@ -275,7 +275,7 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $this->app->call([new PurgeKeyAddresses, 'handle']);
         $lately = $this->newAddressEvents($key, '198.51.100.79');
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(KeyAddresses::class);
 
         $this->calls($key, 1);
@@ -471,7 +471,7 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
             $values[$name] = $declaration->default;
         }
         $settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $settings);
+        $this->swap(SettingsReader::class, $settings);
 
         return $settings;
     }

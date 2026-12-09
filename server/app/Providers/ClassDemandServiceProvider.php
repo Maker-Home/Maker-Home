@@ -29,6 +29,17 @@ use Illuminate\Support\ServiceProvider;
 final class ClassDemandServiceProvider extends ServiceProvider
 {
     /**
+     * Bind each of the part's stateless services once.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(ClassDemand::class);
+        $this->app->singleton(ClassDemandTaskList::class);
+        $this->app->singleton(CourseDemandReport::class);
+    }
+
+    /**
      * Declare the part's settings, task list and report.
      */
     public function boot(): void

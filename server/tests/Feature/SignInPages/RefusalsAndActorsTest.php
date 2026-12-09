@@ -26,7 +26,7 @@ final class RefusalsAndActorsTest extends SignInPagesTestCase
     public function test_a_wrong_password_is_logged_and_counted_the_same_for_a_known_and_an_unknown_address(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $known = $this->addressOf($person);

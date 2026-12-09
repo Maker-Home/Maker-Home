@@ -49,7 +49,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
     }
 
     public function test_the_frontends_key_is_made_for_the_admin_printed_once_and_works_as_a_frontends_key(): void
@@ -57,7 +57,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
         $this->app->forgetInstance(HookAnnouncer::class);
         $this->app->forgetInstance(IntegrationKeyService::class);
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
         $this->app->make(SystemAdmins::class)->make($admin);
         $returnAddress = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
@@ -182,7 +182,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
     {
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
         $this->app->make(SystemAdmins::class)->make($admin);
-        $this->app->instance(HookAnnouncer::class, new class implements HookAnnouncer
+        $this->swap(HookAnnouncer::class, new class implements HookAnnouncer
         {
             /**
              * Refuse the key's hook, as a failure while the key is made.
@@ -266,7 +266,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
         $name = 'Frontend '.$this->ids->next()->value;
         $options = [...$this->commandOptions($admin->public_id), '--name' => $name, '--frontend-key' => true];
         $keys = $this->app->make(IntegrationKeyService::class);
-        $this->app->instance(NamedLock::class, new WorkBeforeLock($this->app->make(NamedLock::class), static function () use ($keys, $name, $admin): void {
+        $this->swap(NamedLock::class, new WorkBeforeLock($this->app->make(NamedLock::class), static function () use ($keys, $name, $admin): void {
             $keys->make($name, [Permission::SystemCallerAddressState], null, null, $admin->publicId());
         }));
         $before = $this->counts();

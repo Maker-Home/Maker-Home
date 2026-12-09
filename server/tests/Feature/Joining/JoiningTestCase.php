@@ -53,7 +53,7 @@ abstract class JoiningTestCase extends CheckoutsTestCase
         $this->app->forgetInstance(PriceQuotes::class);
         // Every part announces to the one recorder the memberships' base binds, so a test reads the hooks
         // of a join in the order they were announced.
-        $this->app->instance(HookAnnouncer::class, $this->hooks);
+        $this->swap(HookAnnouncer::class, $this->hooks);
         $this->app->forgetInstance(Ledger::class);
         // The agreements part keeps its book and its signatures as one each, which hold the settings and the
         // announcer bound when they were first made.

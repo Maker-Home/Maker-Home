@@ -42,7 +42,7 @@ final class AffiliationDiscountPurchaseTest extends PurchasesTestCase
     {
         parent::setUp();
         $this->pricing = $this->app->make(PricingFixture::class);
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         // What opens and reads a purchase prices it by the price quote of the server too.
         foreach ([Purchases::class, PurchasePrices::class, PurchaseFixture::class] as $prices) {
             $this->app->forgetInstance($prices);

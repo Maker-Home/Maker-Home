@@ -62,7 +62,7 @@ final class StoredFilesArchiveRoomTest extends BackupsTestCase
      */
     private function roomOf(float $free): void
     {
-        $this->app->instance(TemporaryRoom::class, new TemporaryRoom($this->app->make(DiskGuard::class), static fn (string $folder): float => $free));
+        $this->swap(TemporaryRoom::class, new TemporaryRoom($this->app->make(DiskGuard::class), static fn (string $folder): float => $free));
         foreach ([BackupMaker::class, RestoreTester::class, BackupRestorer::class] as $made) {
             $this->app->forgetInstance($made);
         }

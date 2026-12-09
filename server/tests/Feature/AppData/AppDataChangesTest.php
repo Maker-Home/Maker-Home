@@ -91,7 +91,7 @@ final class AppDataChangesTest extends AppDataTestCase
     {
         [$person, $as, $client] = $this->throughApp();
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $marker = 'nul'.bin2hex(random_bytes(6));
 
         foreach (['{"data":{"note":"'.$marker.'\\u0000"}}', '{"data":{"'.$marker.'":1e400}}'] as $body) {

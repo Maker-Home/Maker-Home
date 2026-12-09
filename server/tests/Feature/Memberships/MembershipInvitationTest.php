@@ -50,7 +50,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
     public function test_the_invitation_goes_to_the_address_with_its_link_and_carries_nothing_the_payer_typed(): void
     {
         $notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $notifier);
+        $this->swap(Notifier::class, $notifier);
         $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://members.example.org');
         [$membership, , $as] = $this->familyOfOne();
         $email = $this->address();

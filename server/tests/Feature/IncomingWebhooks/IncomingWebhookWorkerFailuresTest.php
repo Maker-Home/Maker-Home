@@ -45,7 +45,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
     public function test_an_unproven_call_whose_sender_cannot_be_asked_is_asked_again_only_once_each_delay_has_passed_and_waits_with_its_body_for_as_long_as_it_takes(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
         $this->script->misbehave($plugin->name(), 'askBack', 'throw');
         $this->travelTo(CarbonImmutable::now()->setMicrosecond(0));
@@ -90,7 +90,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
     public function test_the_calls_of_one_plugin_waiting_for_their_sender_log_one_error_and_a_later_outage_another(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
         $this->script->misbehave($plugin->name(), 'askBack', 'throw');
         $this->travelTo(CarbonImmutable::now()->setMicrosecond(0));
@@ -148,7 +148,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $stale->found();
         $plugin = $this->receiver();
         $this->signed($plugin, ['record' => 'r2', 'id' => 'new'])->assertStatus(204);
-        $this->app->instance(PluginFolders::class, $stale);
+        $this->swap(PluginFolders::class, $stale);
         $this->app->forgetInstance(PluginRegistry::class);
 
         $this->workCalls($plugin->id);

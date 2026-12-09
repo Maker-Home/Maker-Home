@@ -66,7 +66,7 @@ final class EachTimeReauthenticationTest extends FrontendSecurityTestCase
     private function passkeyOf(Person $person): Passkey
     {
         $factors = $this->app->make(SecondFactorService::class);
-        $this->app->instance('request', Request::create('/'));
+        $this->swap('request', Request::create('/'));
         $device = new SoftwareAuthenticator($this->app->make(PasskeyAddress::class)->serverOrigin());
         $registration = $factors->beginPasskey($person);
         $setUp = $factors->registerPasskey($person, 'A key', $registration->kept, $device->register($registration->forBrowser));

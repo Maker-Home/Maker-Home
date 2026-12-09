@@ -104,26 +104,26 @@ abstract class NotificationsTestCase extends ApiTestCase
     {
         parent::setUp();
         $this->actors = new FakeActorContext(FakeActorContext::person());
-        $this->app->instance(ActorContext::class, $this->actors);
+        $this->swap(ActorContext::class, $this->actors);
         $this->hooks = new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class));
-        $this->app->instance(HookAnnouncer::class, $this->hooks);
+        $this->swap(HookAnnouncer::class, $this->hooks);
         $values = [];
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         $this->callers = new ScriptedCallerIdentifier;
         $this->permissions = new NotificationsPermissions;
         $this->reauthentications = new ScriptedReauthentications;
         $this->reauthentications->given = true;
-        $this->app->instance(CallerIdentifier::class, $this->callers);
-        $this->app->instance(PermissionAnswer::class, $this->permissions);
-        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
+        $this->swap(CallerIdentifier::class, $this->callers);
+        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $this->outbox = new TransportOutbox;
-        $this->app->instance(TransportOutbox::class, $this->outbox);
+        $this->swap(TransportOutbox::class, $this->outbox);
         $this->folders = new TestPluginFolders;
         $this->readFolders();
         $this->ids = $this->app->make(PublicIdGenerator::class);
@@ -387,7 +387,7 @@ abstract class NotificationsTestCase extends ApiTestCase
      */
     private function readFolders(): void
     {
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
     }
 }

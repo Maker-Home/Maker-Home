@@ -27,7 +27,7 @@ final class ItemPurchaseCodeTaxTest extends ItemPurchasesTestCase
     {
         parent::setUp();
         $this->pricing = $this->app->make(PricingFixture::class);
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
     }
 
     public function test_an_item_in_a_taxed_class_of_its_own_keeps_its_tax_when_a_code_is_set_and_cleared(): void

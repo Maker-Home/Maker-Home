@@ -138,25 +138,25 @@ abstract class BackupsTestCase extends ApiTestCase
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->callers = new ScriptedCallerIdentifier;
         $this->permissions = new BackupsPermissions;
-        $this->app->instance(CallerIdentifier::class, $this->callers);
-        $this->app->instance(PermissionAnswer::class, $this->permissions);
+        $this->swap(CallerIdentifier::class, $this->callers);
+        $this->swap(PermissionAnswer::class, $this->permissions);
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
 
         $values = [];
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
 
         $this->disk = new FakeDatabaseHostDisk(1 << 50);
-        $this->app->instance(DatabaseHostDisk::class, $this->disk);
+        $this->swap(DatabaseHostDisk::class, $this->disk);
         $this->useKey('1:'.bin2hex(random_bytes(32)));
         $this->pluginRoot = $this->newFolder('plugins');
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
         $this->code = new CheckoutVersion($this->newFolder('noCheckout'));
-        $this->app->instance(CheckoutVersion::class, $this->code);
+        $this->swap(CheckoutVersion::class, $this->code);
         $this->folder = $this->newFolder('backups');
         touch($this->folder.'/'.FolderBackupDestination::MARKER);
         $this->destination = $this->placeDestination($this->folder);
@@ -200,7 +200,7 @@ abstract class BackupsTestCase extends ApiTestCase
     {
         $this->keyText = $text;
         $this->previousKeys = $previous;
-        $this->app->instance(BackupKeySource::class, new BackupKeySource($text, $previous));
+        $this->swap(BackupKeySource::class, new BackupKeySource($text, $previous));
         $this->forgetBackupServices();
     }
 
@@ -230,13 +230,13 @@ abstract class BackupsTestCase extends ApiTestCase
      */
     protected function bindWorld(): void
     {
-        $this->app->instance(CallerIdentifier::class, $this->callers);
-        $this->app->instance(PermissionAnswer::class, $this->permissions);
-        $this->app->instance(LoggerInterface::class, $this->log);
-        $this->app->instance(SettingsReader::class, $this->settings);
-        $this->app->instance(DatabaseHostDisk::class, $this->disk);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
-        $this->app->instance(CheckoutVersion::class, $this->code);
+        $this->swap(CallerIdentifier::class, $this->callers);
+        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(LoggerInterface::class, $this->log);
+        $this->swap(SettingsReader::class, $this->settings);
+        $this->swap(DatabaseHostDisk::class, $this->disk);
+        $this->swap(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
+        $this->swap(CheckoutVersion::class, $this->code);
         $this->useKey($this->keyText, $this->previousKeys);
     }
 
@@ -251,7 +251,7 @@ abstract class BackupsTestCase extends ApiTestCase
         mkdir($root.'/.git');
         file_put_contents($root.'/.git/HEAD', $commit."\n");
         $this->code = new CheckoutVersion($root);
-        $this->app->instance(CheckoutVersion::class, $this->code);
+        $this->swap(CheckoutVersion::class, $this->code);
         $this->forgetBackupServices();
     }
 
@@ -286,7 +286,7 @@ abstract class BackupsTestCase extends ApiTestCase
         $manifest['name'] = $name;
         file_put_contents($this->pluginRoot.'/'.$name.'/manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
         $this->app->forgetInstance(PluginFolders::class);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
         $this->app->forgetInstance(PluginRegistry::class);
         $this->forgetBackupServices();
 

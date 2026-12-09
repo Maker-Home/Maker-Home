@@ -34,9 +34,9 @@ final class StuckJobWatchTest extends TestCase
             $values[$name] = $declaration->default;
         }
         $values[StuckJobWatch::STUCK_AFTER_SETTING] = 600;
-        $this->app->instance(SettingsReader::class, new StaticSettings($values));
+        $this->swap(SettingsReader::class, new StaticSettings($values));
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $queue = 'test-'.$this->app->make(PublicIdGenerator::class)->next()->value;
         DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch((new WriteThingJob('held'))->onQueue($queue)));
         $taken = $this->app->make(QueueFactory::class)->connection()->pop($queue);
@@ -72,9 +72,9 @@ final class StuckJobWatchTest extends TestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $this->app->instance(SettingsReader::class, new StaticSettings($values));
+        $this->swap(SettingsReader::class, new StaticSettings($values));
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $queue = 'test-'.$this->app->make(PublicIdGenerator::class)->next()->value;
         DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch((new LongLimitJob)->onQueue($queue)));
         $this->assertNotNull($this->app->make(QueueFactory::class)->connection()->pop($queue), 'A worker has taken the job.');

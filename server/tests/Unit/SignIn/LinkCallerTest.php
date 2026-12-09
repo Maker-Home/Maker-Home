@@ -66,11 +66,11 @@ final class LinkCallerTest extends TestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $this->app->instance(SettingsReader::class, new StaticSettings($values));
+        $this->swap(SettingsReader::class, new StaticSettings($values));
         $links = new FakeSinglePurposeLinks;
         $link = $this->id(9);
         $links->exchanged = [$this->id(2)->value => $link, $this->id(4)->value => $link];
-        $this->app->instance(SinglePurposeLinks::class, $links);
+        $this->swap(SinglePurposeLinks::class, $links);
 
         foreach ([[null, $this->id(2)], [$this->id(1), $this->id(4)]] as [$person, $session]) {
             $this->assertSame([[CountedBy::Token, $link->value, 120]], $this->countsFor(RateLimitClass::SignedInMember, new Caller(CredentialType::Link, $person, $session, [TokenScope::PayLink])));

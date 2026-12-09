@@ -77,10 +77,10 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(PluginFolders::class, new PluginFolders([base_path('plugins'), base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([base_path('plugins'), base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $this->preferences = new ChosenPreferences;
-        $this->app->instance(NotificationPreferences::class, $this->preferences);
+        $this->swap(NotificationPreferences::class, $this->preferences);
     }
 
     #[\Override]
@@ -160,7 +160,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
     {
         $amazon = new RecordedAmazon;
         $key = new SigningKey;
-        $this->app->instance(OutboundHttp::class, $key->outbound);
+        $this->swap(OutboundHttp::class, $key->outbound);
         $this->app->bind(AmazonClients::class, fn (): AmazonClients => new AmazonClients($this->app->make(Mailers::class), $amazon->handler()));
         $ses = $this->enablePlugin('SesEmail', [
             'region' => 'us-east-1',
@@ -205,11 +205,11 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
         $listener = TlsListener::start($amazonsCertificate, 'body', $key->certificate);
         $this->listeners[] = $listener;
         $this->settings->set(OutboundHttpSettings::PRIVATE_HOSTS, [$host]);
-        $this->app->instance(OutboundHttp::class, new CheckedOutboundHttp($this->app->make(Factory::class), new FixedHostResolver([$host => ['127.0.0.1']]), $this->settings, $amazonsCertificate['authority']));
+        $this->swap(OutboundHttp::class, new CheckedOutboundHttp($this->app->make(Factory::class), new FixedHostResolver([$host => ['127.0.0.1']]), $this->settings, $amazonsCertificate['authority']));
         $this->app->bind(SigningCertificates::class, fn (): SigningCertificates => new SigningCertificates($this->app->make(OutboundHttp::class), $listener->port));
         /** @var CacheRepository $store The cache store in the database, as production keeps a plugin's memory. */
         $store = $this->app->make('cache')->store('database');
-        $this->app->instance(CacheRepository::class, $store);
+        $this->swap(CacheRepository::class, $store);
         $this->app->forgetInstance(PluginRegistry::class);
         $ses = $this->enablePlugin('SesEmail', [
             'region' => 'us-east-1',
@@ -251,15 +251,15 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
         $listener = TlsListener::start($amazonsCertificate, 'body', $key->certificate);
         $this->listeners[] = $listener;
         $this->settings->set(OutboundHttpSettings::PRIVATE_HOSTS, [$host]);
-        $this->app->instance(OutboundHttp::class, new CheckedOutboundHttp($this->app->make(Factory::class), new FixedHostResolver([$host => ['127.0.0.1']]), $this->settings, $amazonsCertificate['authority']));
+        $this->swap(OutboundHttp::class, new CheckedOutboundHttp($this->app->make(Factory::class), new FixedHostResolver([$host => ['127.0.0.1']]), $this->settings, $amazonsCertificate['authority']));
         $this->app->bind(SigningCertificates::class, fn (): SigningCertificates => new SigningCertificates($this->app->make(OutboundHttp::class), $listener->port));
         /** @var CacheRepository $store The cache store in the database, as production keeps a plugin's memory. */
         $store = $this->app->make('cache')->store('database');
         // The plugin's record is shared by the run's tests: a certificate an earlier one fetched is forgotten.
         $store->flush();
-        $this->app->instance(CacheRepository::class, $store);
+        $this->swap(CacheRepository::class, $store);
         config(['database.connections.claimsOfTheTest' => config('database.connections.'.config('database.default'))]);
-        $this->app->instance(PluginClaims::class, PluginClaims::onConnectionOfTheirOwn(DB::connection('claimsOfTheTest'), 'test-'.bin2hex(random_bytes(4)).'-'));
+        $this->swap(PluginClaims::class, PluginClaims::onConnectionOfTheirOwn(DB::connection('claimsOfTheTest'), 'test-'.bin2hex(random_bytes(4)).'-'));
         $this->app->forgetInstance(PluginRegistry::class);
         $ses = $this->enablePlugin('SesEmail', [
             'region' => 'us-east-1',

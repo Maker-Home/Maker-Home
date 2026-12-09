@@ -85,7 +85,7 @@ final class RosterScopeTest extends StudentsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE courses DROP COLUMN roster_scope');
             });
-            $this->app->instance(RosterScopeColumn::class, new RosterScopeColumn($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(RosterScopeColumn::class, new RosterScopeColumn($this->app->make(ConnectionResolverInterface::class)));
 
             $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Made while pending'], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('rosterScope', 'registered');
             $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$made->json('id'), ['name' => 'Changed while pending', 'rosterScope' => 'registered'], $as)->assertStatus(200)

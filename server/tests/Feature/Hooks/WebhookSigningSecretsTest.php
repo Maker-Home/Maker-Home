@@ -73,8 +73,8 @@ final class WebhookSigningSecretsTest extends HooksTestCase
         $this->useKeyring(new Keyring($current, [$retired], $random));
         $stores = new ReencryptableStores;
         $stores->add('webhookSigningSecrets', fn (): ReencryptableStore => new OneValueStore($this->app->make(WebhookSigningSecrets::class), [$first, $second, $readers]));
-        $this->app->instance(ReencryptableStores::class, $stores);
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(ReencryptableStores::class, $stores);
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $this->resetArtisan();
 
         $forPerson = SystemAdminFor::make($this->app);
@@ -96,7 +96,7 @@ final class WebhookSigningSecretsTest extends HooksTestCase
         $this->assertNotNull($entry);
         $this->assertSame(['commandLine', $forPerson->public_id], [$entry->actor_type, $entry->for_person_id]);
         $calls = new FakeOutboundHttp;
-        $this->app->instance(OutboundHttp::class, $calls);
+        $this->swap(OutboundHttp::class, $calls);
         $this->app->forgetInstance(WebhookSender::class);
         $this->announce(HookName::PersonCreated, ['personId' => $this->ids->next()->value]);
         $this->workAll();
@@ -122,7 +122,7 @@ final class WebhookSigningSecretsTest extends HooksTestCase
      */
     private function useKeyring(Keyring $keyring): void
     {
-        $this->app->instance(Keyring::class, $keyring);
+        $this->swap(Keyring::class, $keyring);
         $this->app->forgetInstance(WebhookSubscriptions::class);
         $this->app->forgetInstance(WebhookSender::class);
         $this->resetArtisan();

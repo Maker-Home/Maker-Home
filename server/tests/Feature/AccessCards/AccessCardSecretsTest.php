@@ -27,7 +27,7 @@ final class AccessCardSecretsTest extends AccessCardsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(HookAnnouncer::class, $this->app->make(OutboxHookAnnouncer::class));
+        $this->swap(HookAnnouncer::class, $this->app->make(OutboxHookAnnouncer::class));
         $this->app->forgetInstance(AccessCards::class);
     }
 

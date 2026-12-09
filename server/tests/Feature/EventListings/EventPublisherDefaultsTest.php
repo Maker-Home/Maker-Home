@@ -181,6 +181,6 @@ final class EventPublisherDefaultsTest extends EventListingsTestCase
      */
     private function tableAsked(): void
     {
-        $this->app->instance(EventPublisherDefaultsTable::class, new EventPublisherDefaultsTable($this->app->make(ConnectionResolverInterface::class)));
+        $this->swap(EventPublisherDefaultsTable::class, new EventPublisherDefaultsTable($this->app->make(ConnectionResolverInterface::class)));
     }
 }

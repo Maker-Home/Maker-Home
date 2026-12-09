@@ -79,7 +79,7 @@ final class RateLimitTargetTest extends ApiTestCase
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         foreach ([RateLimitClass::SignedInMember, RateLimitClass::PublicWriting] as $class) {
             $this->settings->set(RateLimitSettings::perTarget($class), 2);
             $this->settings->set(RateLimitSettings::perSource($class), 100);
@@ -90,11 +90,11 @@ final class RateLimitTargetTest extends ApiTestCase
         $this->memberId = $this->ids->next();
         $this->callers = new ScriptedCallerIdentifier;
         $this->callers->accept('member', new Caller(CredentialType::Token, $this->memberId, $this->ids->next(), [TokenScope::Everything]));
-        $this->app->instance(CallerIdentifier::class, $this->callers);
+        $this->swap(CallerIdentifier::class, $this->callers);
         $this->permissions = new ScriptedPermissionAnswer;
         $this->permissions->hold($this->memberId, Permission::SystemGlobalAdmin);
         $this->permissions->reach($this->memberId, $this->sample->id);
-        $this->app->instance(PermissionAnswer::class, $this->permissions);
+        $this->swap(PermissionAnswer::class, $this->permissions);
 
         $declared = [CheckPermission::allPermissions(), RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $public = [CheckPermission::public(), RateLimit::using(RateLimitClass::PublicWriting), CheckReauthentication::using(Reauthentication::None), CheckScope::none()];

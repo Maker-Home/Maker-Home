@@ -86,7 +86,7 @@ final class GuardedWebhookReceiverTest extends IncomingWebhooksTestCase
         $company = new FakePaymentCompany;
         $company->signsCalls = false;
         $company->answersWrong['keep'] = 'cardNumber';
-        $this->app->instance(FakePaymentCompany::class, $company);
+        $this->swap(FakePaymentCompany::class, $company);
         $plugin = $this->enable($this->placePlugin([
             'capability' => Capability::PaymentInterface->value, 'contractVersion' => PaymentInterface::VERSION, 'class' => FakePaymentPlugin::class,
             'abilities' => [...array_map(static fn (PaymentAbility $ability): string => $ability->value, PaymentAbility::cases()), 'asksBack'],

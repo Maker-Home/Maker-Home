@@ -20,6 +20,7 @@ use App\Services\Hardware\HardwareHealth;
 use App\Services\Hardware\HardwareKeySend;
 use App\Services\Hooks\CheckedBuildingHttp;
 use App\Services\Hooks\CheckedOutboundHttp;
+use App\Services\Hooks\HardwareSubscriptions;
 use App\Services\Hooks\HookFanOut;
 use App\Services\Hooks\HookOutbox;
 use App\Services\Hooks\OutboxHookAnnouncer;
@@ -84,6 +85,14 @@ final class HooksServiceProvider extends ServiceProvider
         // Only the sender of hooks, the report that places a piece's address and the send of a key are given the call into the building (SEC-65, HW-4).
         $this->app->when([WebhookSender::class, HardwareHealth::class, HardwareKeySend::class])->needs(BuildingHttp::class)->give(CheckedBuildingHttp::class);
         $this->app->singleton(HookAnnouncer::class, OutboxHookAnnouncer::class);
+        $this->app->singleton(CheckedBuildingHttp::class);
+        $this->app->singleton(CheckedOutboundHttp::class);
+        $this->app->singleton(HardwareSubscriptions::class);
+        $this->app->singleton(OutboxHookAnnouncer::class);
+        $this->app->singleton(SystemHostResolver::class);
+        $this->app->singleton(WebhookDeliveryPathResolver::class);
+        $this->app->singleton(WebhookSigningSecrets::class);
+        $this->app->singleton(WebhookSubscriptionPathResolver::class);
     }
 
     /**

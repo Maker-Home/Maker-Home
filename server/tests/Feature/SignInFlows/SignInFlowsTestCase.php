@@ -59,7 +59,7 @@ abstract class SignInFlowsTestCase extends SecondFactorPagesTestCase
         foreach ($attributes as $name => $value) {
             $request->attributes->set($name, $value);
         }
-        $this->app->instance('request', $request);
+        $this->swap('request', $request);
 
         return $request;
     }

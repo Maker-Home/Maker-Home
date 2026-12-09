@@ -183,8 +183,8 @@ final class AnnounceStandingChangesTest extends MembershipsTestCase
         $broken = $this->paidFromToday(1, 0);
         $after = $this->paidFromToday(1, 0);
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
-        $this->app->instance(HookAnnouncer::class, new BrokenForOneAnnouncer($this->hooks, $broken->public_id));
+        $this->swap(LoggerInterface::class, $log);
+        $this->swap(HookAnnouncer::class, new BrokenForOneAnnouncer($this->hooks, $broken->public_id));
         $this->app->forgetInstance(MembershipAnnouncements::class);
 
         $this->travelTo(CarbonImmutable::now()->addDays(3));
@@ -195,7 +195,7 @@ final class AnnounceStandingChangesTest extends MembershipsTestCase
         $this->assertSame(0, DB::table('membership_announcements')->where('membership_id', $broken->id)->count(), 'Nothing is claimed for it, so the next run tries it again.');
         $this->assertTrue($log->has('error', 'A membership\'s changes of standing could not be announced'));
 
-        $this->app->instance(HookAnnouncer::class, $this->hooks);
+        $this->swap(HookAnnouncer::class, $this->hooks);
         $this->app->forgetInstance(MembershipAnnouncements::class);
         $this->runTheJob();
         $this->assertCount(1, $this->announced(HookName::MembershipLapsed, $broken->public_id));

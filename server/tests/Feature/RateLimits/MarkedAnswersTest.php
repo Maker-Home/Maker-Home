@@ -41,7 +41,7 @@ final class MarkedAnswersTest extends RateLimitsTestCase
         parent::setUp();
         $this->settings = $this->useStaticSettings();
         $this->script = FailureSamples::register($this->app);
-        $this->app->instance(CallerIdentifier::class, new KeyBesideRefusedToken($this->callers));
+        $this->swap(CallerIdentifier::class, new KeyBesideRefusedToken($this->callers));
         $this->travelTo(now()->addMinute()->startOfMinute());
         $this->freezeTime();
     }

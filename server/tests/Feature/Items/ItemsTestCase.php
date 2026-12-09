@@ -34,7 +34,7 @@ abstract class ItemsTestCase extends PricingTestCase
     {
         parent::setUp();
         $this->occupancy = new FakeUnitOccupancy;
-        $this->app->instance(UnitOccupancy::class, $this->occupancy);
+        $this->swap(UnitOccupancy::class, $this->occupancy);
         $this->items = $this->app->make(ItemFixture::class);
     }
 

@@ -132,7 +132,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
     {
         $person = $this->callers->signedIn()['person'];
         $callers = new ScriptedCallerIdentifier;
-        $this->app->instance(CallerIdentifier::class, $callers);
+        $this->swap(CallerIdentifier::class, $callers);
         foreach ([TokenScope::PayLink, TokenScope::HandOver] as $scope) {
             $token = $this->ids->next()->value;
             $callers->accept($token, new Caller(CredentialType::Token, $person->publicId(), $this->ids->next(), [$scope]));

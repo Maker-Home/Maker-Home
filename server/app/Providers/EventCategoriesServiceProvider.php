@@ -35,6 +35,8 @@ final class EventCategoriesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(EventCategoryBook::class, EventCategories::class);
+        $this->app->singleton(EventCategories::class);
+        $this->app->singleton(EventCategoryPathResolver::class);
     }
 
     /**

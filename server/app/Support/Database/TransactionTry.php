@@ -21,7 +21,9 @@ use App\Services\RateLimits\AfterTransactions;
  * ({@see RollbackProofWrites}). While the step rolls back a try it will run again, a count that waits for
  * the transaction to end is dropped, since the next try asks it again ({@see AfterTransactions}).
  *
- * One per request, held in memory, and nothing is open outside the step.
+ * One per request, held in memory, and nothing is open outside the step. The services that hold it are
+ * shared for the life of the process, which is safe: only {@see WrapInTransaction}
+ * begins a try, on an HTTP request, so a job or a command never sees its state.
  */
 final class TransactionTry
 {

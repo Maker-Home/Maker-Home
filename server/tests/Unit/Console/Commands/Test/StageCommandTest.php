@@ -20,7 +20,7 @@ final class StageCommandTest extends TestCase
     public function test_it_is_refused_in_production_and_starts_nothing(): void
     {
         $run = $this->openRun();
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
 
         [$exit, $printed] = $this->runCommand('mh:test:stage', ['folder' => $run->path]);
 

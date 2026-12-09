@@ -23,7 +23,7 @@ final class FakePermissionAnswersTest extends PermissionsTestCase
         $this->give($person, $this->role());
         $as = $this->signedIn($admin);
         $fake = new ScriptedPermissionAnswer;
-        $this->app->instance(PermissionAnswer::class, $fake);
+        $this->swap(PermissionAnswer::class, $fake);
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
@@ -36,7 +36,7 @@ final class FakePermissionAnswersTest extends PermissionsTestCase
     {
         $admin = $this->admin();
         $as = $this->signedIn($admin);
-        $this->app->instance(PermissionAnswer::class, new RefusingPermissionAnswer);
+        $this->swap(PermissionAnswer::class, new RefusingPermissionAnswer);
 
         $this->callOperation('GET', '/api/v1/people/'.$admin->public_id.'/permissions', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }

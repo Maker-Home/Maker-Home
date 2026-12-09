@@ -159,7 +159,7 @@ final class IncludesContractTest extends TestCase
         $this->addCaseIncludes($includes);
         $this->addAccountIncludes($includes);
         $this->addRecordIncludes($includes);
-        $this->app->instance(RecordIncludes::class, $includes);
+        $this->swap(RecordIncludes::class, $includes);
 
         $contract = $this->app->make(ContractGenerator::class)->generate($this->app->make(Router::class)->getRoutes()->getRoutes(), new ContractFrame);
         $read = $contract['paths']['/api/v1/people/{personId}']['get'] ?? null;
@@ -260,7 +260,7 @@ final class IncludesContractTest extends TestCase
      */
     private function problems(RecordIncludes $includes): array
     {
-        $this->app->instance(RecordIncludes::class, $includes);
+        $this->swap(RecordIncludes::class, $includes);
         try {
             $this->app->make(ContractGenerator::class)->generate($this->app->make(Router::class)->getRoutes()->getRoutes(), new ContractFrame);
         } catch (ContractError $error) {

@@ -73,7 +73,7 @@ final class AnnouncementScheduleTest extends AnnouncementsTestCase
         $path = '/api/v1/announcements/'.$id;
         $this->callOperationFromRead('PATCH', $path, ['title' => 'Notice changed'], $limited)->assertStatus(403);
         $permissions = new LapsingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::MessagesAnnouncementEdit);
-        $this->app->instance(PermissionAnswer::class, $permissions);
+        $this->swap(PermissionAnswer::class, $permissions);
         // A change that leaves the broadcast alone is asked the permission by the layer alone: count how often.
         $this->callOperationFromRead('PATCH', $path, ['websiteVisibility' => 'everyone'], $as)->assertStatus(200);
         $byTheLayer = $permissions->asked;

@@ -49,7 +49,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
     }
 
     public function test_a_first_and_a_second_card_are_brought_for_a_person_made_and_a_second_run_changes_nothing(): void
@@ -138,7 +138,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
     {
         $source = $this->source();
         $children = new ScriptedChildrenAwaitingSignIn;
-        $this->app->instance(ChildrenAwaitingSignIn::class, $children);
+        $this->swap(ChildrenAwaitingSignIn::class, $children);
         $this->app->forgetInstance(AccessCards::class);
         $this->held->hold($source->name(), self::personRecord('c5', 'Chive Sample'));
         $this->importFrom($source);
@@ -330,7 +330,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
     {
         $source = $this->source();
         $children = new ScriptedChildrenAwaitingSignIn;
-        $this->app->instance(ChildrenAwaitingSignIn::class, $children);
+        $this->swap(ChildrenAwaitingSignIn::class, $children);
         $this->held->hold($source->name(), self::personRecord('k1', 'Kale Sample'));
         $this->importFrom($source);
         $child = $this->person($source, 'k1');
@@ -356,7 +356,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('y1', 'Yarrow Sample', [ImportFields::ACCESS_CARD => $shared]), self::personRecord('y2', 'Yew Sample', [ImportFields::ACCESS_CARD => self::number(), ImportFields::SECOND_ACCESS_CARD => $shared]), self::personRecord('y3', 'Yucca Sample', [ImportFields::ACCESS_CARD => $taken]));
         $free = [];
-        $this->app->instance(ChildrenAwaitingSignIn::class, new class($free, $this->otherConnection()) implements ChildrenAwaitingSignIn
+        $this->swap(ChildrenAwaitingSignIn::class, new class($free, $this->otherConnection()) implements ChildrenAwaitingSignIn
         {
             /**
              * @param  list<bool>  $free  Whether an admin's assign could take the cards' lock, at each ask.

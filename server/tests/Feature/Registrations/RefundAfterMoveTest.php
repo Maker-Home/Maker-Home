@@ -524,7 +524,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE event_registrations DROP COLUMN full_refund_until');
             });
-            $this->app->instance(RegistrationFullRefundColumn::class, new RegistrationFullRefundColumn($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(RegistrationFullRefundColumn::class, new RegistrationFullRefundColumn($this->app->make(ConnectionResolverInterface::class)));
 
             $this->cancel($this->registrationOf($class, $member), $as)->assertStatus(200)->assertJsonPath('givenBack.amount', self::PRICE);
             $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->registrationOf($class, $member)->public_id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'canceled');

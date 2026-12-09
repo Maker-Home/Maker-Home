@@ -20,7 +20,9 @@ use App\Services\Backups\BackupRuns;
 use App\Services\Backups\BackupStatus;
 use App\Services\Backups\BackupWatch;
 use App\Services\Backups\BackupWork;
+use App\Services\Backups\EarlierVersion;
 use App\Services\Backups\RestoreTester;
+use App\Services\Backups\TemporaryRoom;
 use App\Services\Integrations\PluginDependents;
 use App\Support\Backups\ApplicationFolders;
 use App\Support\Backups\BackupKeyRules;
@@ -92,6 +94,8 @@ final class BackupsServiceProvider extends ServiceProvider
         $this->app->singleton(RestoreTester::class);
         $this->app->singleton(BackupStatus::class);
         $this->app->singleton(BackupWatch::class);
+        $this->app->singleton(EarlierVersion::class);
+        $this->app->singleton(TemporaryRoom::class);
     }
 
     /**

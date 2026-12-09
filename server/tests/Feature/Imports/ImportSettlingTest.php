@@ -101,7 +101,7 @@ final class ImportSettlingTest extends ImportsTestCase
         $this->assertSame($links + 1, $this->rows('import_links'), 'Only the one link was made.');
 
         $reauthentications = new ScriptedReauthentications;
-        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $reauthentications);
         $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'k3'], $as)
             ->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         [, $without] = $this->signedIn();

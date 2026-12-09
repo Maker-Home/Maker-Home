@@ -20,6 +20,8 @@ use App\Jobs\IntegrationKeys\RaiseUnusualKeyVolumes;
 use App\Jobs\IntegrationKeys\SendKeySummaries;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\AuditReader;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\CallerKeyBehindFrontend;
 use App\Services\IntegrationKeys\IntegrationKeyPathResolver;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
@@ -28,8 +30,10 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\KeyGrantRules;
 use App\Services\IntegrationKeys\KeyHealth;
 use App\Services\IntegrationKeys\KeySummaries;
+use App\Services\IntegrationKeys\KeyUnusualUses;
 use App\Services\IntegrationKeys\KeyVolumes;
 use App\Services\IntegrationKeys\QuietKeyAnnouncements;
+use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\IntegrationKeys\StoredKeyPermissions;
 use App\Services\IntegrationKeys\StoredKeyVerifier;
 use App\Services\Tasks\Facts\GoneQuiet;
@@ -84,6 +88,16 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
         $this->app->when(PeopleThroughKeyCommand::class)->needs(AuditReader::class)->give(static fn (Application $app): AuditReader => (new \ReflectionClass(AuditReader::class))
             ->newLazyProxy(static fn (): AuditReader => $app->make(AuditReader::class)));
         $this->app->singleton(KeyPermissions::class, StoredKeyPermissions::class);
+        $this->app->singleton(ActedByCaller::class);
+        $this->app->singleton(CallerKeyBehindFrontend::class);
+        $this->app->singleton(HashedSecretCheck::class);
+        $this->app->singleton(IntegrationKeyPathResolver::class);
+        $this->app->singleton(KeyAnswers::class);
+        $this->app->singleton(KeySummaries::class);
+        $this->app->singleton(KeyUnusualUses::class);
+        $this->app->singleton(ResponsiblePerson::class);
+        $this->app->singleton(StoredKeyPermissions::class);
+        $this->app->singleton(StoredKeyVerifier::class);
     }
 
     /**

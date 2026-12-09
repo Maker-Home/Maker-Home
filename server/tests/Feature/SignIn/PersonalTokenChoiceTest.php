@@ -269,7 +269,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE sign_in_sessions DROP COLUMN scopes');
             });
-            $this->app->instance(PersonalTokenScopesColumn::class, new PersonalTokenScopesColumn($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(PersonalTokenScopesColumn::class, new PersonalTokenScopesColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(PersonalTokenService::class);
             $this->app->forgetInstance(PersonalTokenScopes::class);
 

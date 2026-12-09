@@ -429,7 +429,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
      */
     private function inCharge(Person $person): void
     {
-        $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$person->id]));
+        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$person->id]));
     }
 
     /**

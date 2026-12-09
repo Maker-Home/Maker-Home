@@ -105,7 +105,7 @@ final class KeyStartCheckoutTest extends CheckoutsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE checkouts DROP COLUMN started_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
 
             $this->start($invoice, $plugin, KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
                 ->assertJsonPath('error.message', "You can't start checkouts with an integration key until the update finishes.");

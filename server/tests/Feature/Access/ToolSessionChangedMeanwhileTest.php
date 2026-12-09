@@ -83,7 +83,7 @@ final class ToolSessionChangedMeanwhileTest extends ToolSessionsTestCase
         };
         $resolvers = new CredentialResolvers;
         $resolvers->add(AccessCredentialType::Badge, fn (): ActsAfterResolving => new ActsAfterResolving($this->app->make(BadgeResolver::class), $run));
-        $this->app->instance(CredentialResolvers::class, $resolvers);
+        $this->swap(CredentialResolvers::class, $resolvers);
     }
 
     /**

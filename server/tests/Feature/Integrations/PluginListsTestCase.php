@@ -43,8 +43,8 @@ abstract class PluginListsTestCase extends SignInTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(PluginScript::class, new PluginScript);
-        $this->app->instance(HeldRecords::class, new HeldRecords);
+        $this->swap(PluginScript::class, new PluginScript);
+        $this->swap(HeldRecords::class, new HeldRecords);
         $this->folders = new TestPluginFolders;
         $this->readFolders();
         TestPluginFolders::switchOffTheGone($this->app->make(PluginFolders::class), $this->app->make(PluginRecords::class), $this->app->make(ActorContext::class));
@@ -101,7 +101,7 @@ abstract class PluginListsTestCase extends SignInTestCase
      */
     protected function readFolders(): void
     {
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
     }
 

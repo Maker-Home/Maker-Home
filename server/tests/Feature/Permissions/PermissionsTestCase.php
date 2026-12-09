@@ -85,15 +85,15 @@ abstract class PermissionsTestCase extends ApiTestCase
         $this->callers = new ScriptedCallerIdentifier;
         $this->reauthentications = new ScriptedReauthentications;
         $this->reauthentications->given = true;
-        $this->app->instance(CallerIdentifier::class, $this->callers);
-        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
-        $this->app->instance(HookAnnouncer::class, new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class)));
+        $this->swap(CallerIdentifier::class, $this->callers);
+        $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
+        $this->swap(HookAnnouncer::class, new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class)));
         $values = [];
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         $this->fixture = $this->app->make(PersonFixture::class);
         $this->ids = $this->app->make(PublicIdGenerator::class);
     }
@@ -268,7 +268,7 @@ abstract class PermissionsTestCase extends ApiTestCase
      */
     protected function crossing(?Closure $crossing = null): void
     {
-        $this->app->instance(NamedLock::class, new CrossingRolesLock($this->app->make(PostgresNamedLock::class), $crossing));
+        $this->swap(NamedLock::class, new CrossingRolesLock($this->app->make(PostgresNamedLock::class), $crossing));
         foreach ([RoleService::class, RoleGrantService::class, SystemAdmins::class, RolesReferenceHolder::class, StartingRoleSeeder::class] as $service) {
             $this->app->forgetInstance($service);
         }

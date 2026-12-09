@@ -133,7 +133,7 @@ final class EmailedLinkTest extends SignInPagesTestCase
     public function test_a_link_s_secret_is_kept_in_no_record_log_line_audit_entry_or_page(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $person = $this->people->withSignIn();
         $this->browse('POST', '/signIn/link', ['address' => $this->addressOf($person)]);
         $this->workQueue();

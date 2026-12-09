@@ -127,7 +127,7 @@ final class InstructorApplicationRecordsTest extends InstructorApplicationsTestC
                 DB::statement('DROP TABLE instructor_applications');
             });
             $tables = new InstructorApplicationTables($this->app->make(ConnectionResolverInterface::class));
-            $this->app->instance(InstructorApplicationTables::class, $tables);
+            $this->swap(InstructorApplicationTables::class, $tables);
 
             $yours = $this->yours($course, $as);
             $this->assertSame([null, true], [$yours['instructorApplication'], $yours['mayApply']]);

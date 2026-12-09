@@ -46,7 +46,7 @@ final class ReadSystemStatusTest extends SystemTestCase
     {
         parent::setUp();
         $this->disk = new FakeDatabaseHostDisk(100 * 1073741824);
-        $this->app->instance(DatabaseHostDisk::class, $this->disk);
+        $this->swap(DatabaseHostDisk::class, $this->disk);
         $this->app->forgetInstance(Health::class);
         $this->app->forgetInstance(SchedulerRuns::class);
     }

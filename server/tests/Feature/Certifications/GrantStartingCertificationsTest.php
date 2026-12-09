@@ -366,7 +366,7 @@ final class GrantStartingCertificationsTest extends CertificationSourcesTestCase
     private function afterFirstGrantOf(Certification $certification, \Closure $then): void
     {
         $after = $this->app->make(NewlyCertified::class);
-        $this->app->instance(NewlyCertified::class, new class($after, $certification->id, $then) implements NewlyCertified
+        $this->swap(NewlyCertified::class, new class($after, $certification->id, $then) implements NewlyCertified
         {
             private bool $done = false;
 

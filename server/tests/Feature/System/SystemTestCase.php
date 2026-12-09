@@ -50,9 +50,9 @@ abstract class SystemTestCase extends ApiTestCase
         $this->permissions = new SystemPermissions;
         $this->reauthentications = new ScriptedReauthentications;
         $this->reauthentications->given = true;
-        $this->app->instance(CallerIdentifier::class, $this->callers);
-        $this->app->instance(PermissionAnswer::class, $this->permissions);
-        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
+        $this->swap(CallerIdentifier::class, $this->callers);
+        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $this->ids = $this->app->make(PublicIdGenerator::class);
     }
 

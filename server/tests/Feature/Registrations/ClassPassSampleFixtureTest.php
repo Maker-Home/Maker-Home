@@ -54,7 +54,7 @@ final class ClassPassSampleFixtureTest extends EventPurchasesTestCase
     public function test_production_issues_no_pass_of_a_given_text(): void
     {
         $registration = $this->registrations->byAdmin($this->twoPriceClass(), $this->people->person(), $this->people->person());
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
         $this->app->forgetInstance(ClassPasses::class);
         $text = ClassPassText::parse('mhp_'.bin2hex(random_bytes(21)).'0') ?? throw new \LogicException('A text of the shape of a pass.');
 

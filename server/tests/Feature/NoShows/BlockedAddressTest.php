@@ -208,7 +208,7 @@ final class BlockedAddressTest extends BlockedRegisteringTestCase
     private function countingTargets(): CountingTargets
     {
         $counting = new CountingTargets;
-        $this->app->instance(TargetLimit::class, $counting);
+        $this->swap(TargetLimit::class, $counting);
 
         return $counting;
     }

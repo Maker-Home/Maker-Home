@@ -37,7 +37,7 @@ final class ReferralCodeTest extends MembershipsTestCase
     public function test_a_member_in_good_standing_gets_a_code_and_its_link_and_a_second_ask_answers_the_same_code(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://frontend.example.org/');
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);

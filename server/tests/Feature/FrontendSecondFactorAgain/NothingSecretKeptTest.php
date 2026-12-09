@@ -52,7 +52,7 @@ final class NothingSecretKeptTest extends AgainTestCase
     {
         $browser = $this->signedInWithApp(roleHolder: true);
         $this->idleUntilPowersPause();
-        $this->app->instance(SecondFactorChecks::class, new ThrowingSecondFactorChecks($this->app->make(SecondFactorChecks::class)));
+        $this->swap(SecondFactorChecks::class, new ThrowingSecondFactorChecks($this->app->make(SecondFactorChecks::class)));
         $this->app->forgetInstance(SecondFactorPagesStep::class);
         $code = $this->nextCode($browser['secret']);
         $recovery = $browser['recoveryCodes'][0];

@@ -81,7 +81,7 @@ final class SendingTest extends NotificationsTestCase
         $optional = $this->declareNotification(canBeTurnedOff: true);
         $preferences = new ChosenPreferences;
         $preferences->off = [$optional->key, 'security.passwordChanged'];
-        $this->app->instance(NotificationPreferences::class, $preferences);
+        $this->swap(NotificationPreferences::class, $preferences);
         $person = $this->people->person();
 
         $this->listen($this->hook(HookName::PersonUpdated, ['personId' => $person->public_id]));
@@ -99,7 +99,7 @@ final class SendingTest extends NotificationsTestCase
         $this->transport();
         $preferences = new ChosenPreferences;
         $preferences->channels['security.passwordChanged'] = [];
-        $this->app->instance(NotificationPreferences::class, $preferences);
+        $this->swap(NotificationPreferences::class, $preferences);
         $person = $this->people->person();
 
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
@@ -159,7 +159,7 @@ final class SendingTest extends NotificationsTestCase
         $chat = $this->transport(['carriesChat']);
         $preferences = new ChosenPreferences;
         $preferences->channels['security.secondFactorReset'] = [Channel::Email];
-        $this->app->instance(NotificationPreferences::class, $preferences);
+        $this->swap(NotificationPreferences::class, $preferences);
         $person = $this->people->person();
         $account = $this->tieChat($person, $chat);
 
@@ -175,7 +175,7 @@ final class SendingTest extends NotificationsTestCase
         $chat = $this->transport(['carriesChat']);
         $preferences = new ChosenPreferences;
         $preferences->channels['security.passwordChanged'] = [Channel::ChatDirectMessage, Channel::Email];
-        $this->app->instance(NotificationPreferences::class, $preferences);
+        $this->swap(NotificationPreferences::class, $preferences);
         $person = $this->people->person();
         $this->tieChat($person, $chat);
 
@@ -188,7 +188,7 @@ final class SendingTest extends NotificationsTestCase
     {
         $this->transport();
         $reason = new ScriptedReason;
-        $this->app->instance(ScriptedReason::class, $reason);
+        $this->swap(ScriptedReason::class, $reason);
         $entry = $this->declareNotification(reason: ScriptedReason::class);
         $person = $this->people->person();
         $notifier = $this->app->make(Notifier::class);

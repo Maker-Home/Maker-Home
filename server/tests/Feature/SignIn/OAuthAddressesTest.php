@@ -226,7 +226,7 @@ final class OAuthAddressesTest extends SignInTestCase
                 parent::persistNewAccessToken($accessTokenEntity);
             }
         };
-        $this->app->instance(AccessTokenRepository::class, $failing);
+        $this->swap(AccessTokenRepository::class, $failing);
         $this->app->forgetInstance(AuthorizationServer::class);
 
         $failed = $this->tokenAddress($this->codeForm($client, $code, $verifier));
@@ -513,8 +513,8 @@ final class OAuthAddressesTest extends SignInTestCase
             }
         };
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
-        $this->app->instance(RateLimiter::class, $limiter);
+        $this->swap(LoggerInterface::class, $log);
+        $this->swap(RateLimiter::class, $limiter);
         foreach ([SourceLimiter::class, FailureLimit::class, TokenAddressLimiter::class, AuthorizationServer::class] as $made) {
             $this->app->forgetInstance($made);
         }
@@ -641,7 +641,7 @@ final class OAuthAddressesTest extends SignInTestCase
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::SignIn), 1);
         $this->stopTheClock();
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         [$client] = $this->frontend();
         $secret = Str::random(43);
         $renewal = Str::random(40);
@@ -677,7 +677,7 @@ final class OAuthAddressesTest extends SignInTestCase
             $stored->setRawAttributes([...$stored->getAttributes(), 'secret' => $slow]);
             $stored->save();
         });
-        $this->app->instance(Hasher::class, $hasher);
+        $this->swap(Hasher::class, $hasher);
         $this->app->forgetInstance(AuthorizationServer::class);
         $checks = $hasher->checks;
 

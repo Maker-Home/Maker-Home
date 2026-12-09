@@ -39,7 +39,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
     {
         parent::setUp();
         $this->confirmations = new RecordingSignInAddressConfirmations;
-        $this->app->instance(SignInAddressConfirmations::class, $this->confirmations);
+        $this->swap(SignInAddressConfirmations::class, $this->confirmations);
     }
 
     public function test_without_the_identity_check_the_change_is_refused_and_nothing_is_kept(): void

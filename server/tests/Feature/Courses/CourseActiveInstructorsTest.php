@@ -244,7 +244,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
      */
     private function tableAsked(): void
     {
-        $this->app->instance(CourseActiveInstructorsTable::class, new CourseActiveInstructorsTable($this->app->make(ConnectionResolverInterface::class)));
+        $this->swap(CourseActiveInstructorsTable::class, new CourseActiveInstructorsTable($this->app->make(ConnectionResolverInterface::class)));
         foreach ([NewlyCertified::class, CertificationGrants::class, CourseInstructorList::class] as $shared) {
             $this->app->forgetInstance($shared);
         }

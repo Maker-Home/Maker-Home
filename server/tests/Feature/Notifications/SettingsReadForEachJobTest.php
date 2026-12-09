@@ -36,7 +36,7 @@ final class SettingsReadForEachJobTest extends NotificationsTestCase
     public function test_a_link_is_sent_by_the_transport_named_since_the_worker_read_its_settings_with_the_old_one_off(): void
     {
         $reader = $this->app->make(StoredSettings::class);
-        $this->app->instance(SettingsReader::class, $reader);
+        $this->swap(SettingsReader::class, $reader);
         $old = $this->transport(['carriesEmail']);
         $new = $this->transport(['carriesEmail']);
         $before = $this->app->make(SettingsStore::class)->view($this->declaration());
@@ -66,7 +66,7 @@ final class SettingsReadForEachJobTest extends NotificationsTestCase
     public function test_a_switch_off_is_refused_while_the_stored_setting_names_the_transport_though_the_process_read_it_before(): void
     {
         $reader = $this->app->make(StoredSettings::class);
-        $this->app->instance(SettingsReader::class, $reader);
+        $this->swap(SettingsReader::class, $reader);
         $named = $this->transport(['carriesEmail']);
         $this->transport(['carriesEmail']);
         $before = $this->app->make(SettingsStore::class)->view($this->declaration());

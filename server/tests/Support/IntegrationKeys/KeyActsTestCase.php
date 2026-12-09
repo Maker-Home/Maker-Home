@@ -68,18 +68,18 @@ abstract class KeyActsTestCase extends ApiTestCase
         parent::setUp();
         $this->freezeTime();
         $this->actors = new FakeActorContext(FakeActorContext::person());
-        $this->app->instance(ActorContext::class, $this->actors);
+        $this->swap(ActorContext::class, $this->actors);
         $this->hooks = new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class));
-        $this->app->instance(HookAnnouncer::class, $this->hooks);
+        $this->swap(HookAnnouncer::class, $this->hooks);
         $values = [];
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         $this->reauthentications = new ScriptedReauthentications;
         $this->reauthentications->given = true;
-        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $keys = $this->app->make(SigningKeys::class);
         if (! $keys->exist()) {
             $keys->make();
@@ -243,7 +243,7 @@ abstract class KeyActsTestCase extends ApiTestCase
             $this->app->make(MigrationWindow::class)->during(static function () use ($table, $column): void {
                 DB::statement("ALTER TABLE {$table} DROP COLUMN {$column}");
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
             foreach ($holders as $holder) {
                 $this->app->forgetInstance($holder);
             }

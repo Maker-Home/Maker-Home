@@ -142,14 +142,14 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         $random = $this->app->make(RandomSource::class);
         $old = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
         $new = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
-        $this->app->instance(Keyring::class, new Keyring($old, [], $random));
+        $this->swap(Keyring::class, new Keyring($old, [], $random));
         $this->app->forgetInstance(FaultGroups::class);
         $this->app->forgetInstance(SecurityAlerts::class);
         $subject = $this->ownAddress();
         $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventType::BadCredential, $subject);
         $before = $this->itemOf($subject);
 
-        $this->app->instance(Keyring::class, new Keyring($new, [$old], $random));
+        $this->swap(Keyring::class, new Keyring($new, [$old], $random));
         $this->app->forgetInstance(FaultGroups::class);
         $this->app->forgetInstance(SecurityAlerts::class);
         $after = $this->itemOf($subject);
@@ -167,14 +167,14 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         $random = $this->app->make(RandomSource::class);
         $old = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
         $new = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
-        $this->app->instance(Keyring::class, new Keyring($old, [], $random));
+        $this->swap(Keyring::class, new Keyring($old, [], $random));
         $this->app->forgetInstance(FaultGroups::class);
         $this->app->forgetInstance(SecurityAlerts::class);
         $subject = $this->ownAddress();
         $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventType::BadCredential, $subject);
         $before = $this->itemOf($subject);
 
-        $this->app->instance(Keyring::class, new Keyring($new, [$old], $random));
+        $this->swap(Keyring::class, new Keyring($new, [$old], $random));
         $this->app->forgetInstance(FaultGroups::class);
         $this->app->forgetInstance(SecurityAlerts::class);
         $after = $this->itemOf($subject);

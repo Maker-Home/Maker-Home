@@ -333,7 +333,7 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
      */
     private function tableAsked(): void
     {
-        $this->app->instance(OutsideSalesTable::class, new OutsideSalesTable($this->app->make(ConnectionResolverInterface::class)));
+        $this->swap(OutsideSalesTable::class, new OutsideSalesTable($this->app->make(ConnectionResolverInterface::class)));
         foreach ([LedgerPeriods::class, Reconciliation::class, IncomeByTypeReport::class, RefundsAndDisputesReport::class] as $holding) {
             $this->app->forgetInstance($holding);
         }

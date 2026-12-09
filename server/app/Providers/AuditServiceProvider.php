@@ -11,19 +11,23 @@ use App\Contracts\OperatorFacts;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Activity\ActivityType;
 use App\Services\Activity\ActivitySources;
+use App\Services\Audit\AuditChainVerifier;
 use App\Services\Audit\AuditChainWriter;
 use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\AuditFingerprinter;
 use App\Services\Audit\AuditPath;
+use App\Services\Audit\AuditReader;
 use App\Services\Audit\AuditSensitiveValueSecrets;
 use App\Services\Audit\AuditTrailColumns;
 use App\Services\Audit\ChangeActivitySource;
 use App\Services\Audit\ChangedRecordsSeam;
+use App\Services\Audit\CommandLineActors;
 use App\Services\Audit\CurrentActorContext;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\RequestReach;
 use App\Services\Audit\StatementClassifier;
 use App\Services\Audit\SystemOperatorFacts;
+use App\Services\Audit\WorkingStore;
 use App\Services\Audit\WriteGuard;
 use App\Support\Audit\ChangedRecordsListeners;
 use App\Support\Audit\PersonFieldRecords;
@@ -32,11 +36,13 @@ use App\Support\Audit\RecordServices;
 use App\Support\PublicIdGenerator;
 use App\Support\Settings\ReencryptableStores;
 use Illuminate\Console\Events\CommandFinished;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Database\Events\MigrationsStarted;
 use Illuminate\Database\Events\MigrationStarted;
+use Illuminate\Log\Context\Repository as ContextRepository;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -99,6 +105,16 @@ final class AuditServiceProvider extends ServiceProvider
                 ),
             );
         });
+        $this->app->singleton(AuditChainVerifier::class);
+        $this->app->singleton(AuditReader::class);
+        $this->app->singleton(AuditSensitiveValueSecrets::class);
+        $this->app->singleton(ChangeActivitySource::class);
+        $this->app->singleton(CommandLineActors::class, static fn (Application $app): CommandLineActors => new CommandLineActors(
+            $app->make(OperatorFacts::class),
+            static fn (): ContextRepository => $app->make(ContextRepository::class),
+        ));
+        $this->app->singleton(RecordServices::class);
+        $this->app->singleton(WorkingStore::class);
     }
 
     /**

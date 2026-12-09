@@ -70,13 +70,13 @@ final class HooksRealPermissionsTest extends ApiTestCase
         }
         $reauthentications = new ScriptedReauthentications;
         $reauthentications->given = true;
-        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
-        $this->app->instance(HostResolver::class, new FixedHostResolver(['listener.example.org' => ['93.184.215.14']]));
+        $this->swap(ReauthenticationVerifier::class, $reauthentications);
+        $this->swap(HostResolver::class, new FixedHostResolver(['listener.example.org' => ['93.184.215.14']]));
         $this->calls = new FakeOutboundHttp;
-        $this->app->instance(OutboundHttp::class, $this->calls);
+        $this->swap(OutboundHttp::class, $this->calls);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->queue = 'test-'.$this->ids->next()->value;
-        $this->app->instance(HookQueue::class, new HookQueue($this->queue, $this->queue.'-deliveries'));
+        $this->swap(HookQueue::class, new HookQueue($this->queue, $this->queue.'-deliveries'));
         $this->app->forgetInstance(HookAnnouncer::class);
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
         $this->callers = $this->app->make(CallerFixture::class);

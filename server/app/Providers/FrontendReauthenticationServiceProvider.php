@@ -17,6 +17,15 @@ use Illuminate\Support\ServiceProvider;
 final class FrontendReauthenticationServiceProvider extends ServiceProvider
 {
     /**
+     * Bind each of the part's stateless services once.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(ReauthenticationPathResolver::class);
+    }
+
+    /**
      * Resolve `reauthenticationId`.
      */
     public function boot(): void

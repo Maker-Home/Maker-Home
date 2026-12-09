@@ -42,9 +42,9 @@ final class MessageAddressHooksTest extends PeopleOperationsTestCase
     {
         parent::setUp();
         $this->notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $this->notifier);
+        $this->swap(Notifier::class, $this->notifier);
         $this->hookQueue = 'messageAddressHooks'.Str::random(12);
-        $this->app->instance(HookQueue::class, new HookQueue($this->hookQueue, $this->hookQueue.'-deliveries'));
+        $this->swap(HookQueue::class, new HookQueue($this->hookQueue, $this->hookQueue.'-deliveries'));
         $this->app->forgetInstance(HookAnnouncer::class);
         foreach ([Suspensions::class, PersonRecords::class, SignInAddresses::class, PersonMerger::class, Guardianships::class, Households::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);

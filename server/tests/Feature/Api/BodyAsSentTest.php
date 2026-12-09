@@ -66,18 +66,18 @@ final class BodyAsSentTest extends ApiTestCase
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         $ids = $this->app->make(PublicIdGenerator::class);
         $this->book = SampleOperations::register($this->app);
         $this->sample = $this->book->add(new SampleRecord($ids->next(), 'Sample Person', CarbonImmutable::now()->subYears(30)->toDateString()));
         $memberId = $ids->next();
         $callers = new ScriptedCallerIdentifier;
         $callers->accept('member', new Caller(CredentialType::Token, $memberId, $ids->next(), [TokenScope::Everything]));
-        $this->app->instance(CallerIdentifier::class, $callers);
+        $this->swap(CallerIdentifier::class, $callers);
         $permissions = new ScriptedPermissionAnswer;
         $permissions->hold($memberId, Permission::SystemGlobalAdmin);
         $permissions->reach($memberId, $this->sample->id);
-        $this->app->instance(PermissionAnswer::class, $permissions);
+        $this->swap(PermissionAnswer::class, $permissions);
         $this->asMember = ['Authorization' => 'Bearer member'];
 
         $declared = [CheckPermission::allPermissions(), RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];

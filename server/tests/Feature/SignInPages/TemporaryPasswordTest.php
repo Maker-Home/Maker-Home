@@ -43,7 +43,7 @@ final class TemporaryPasswordTest extends FrontendSignInTestCase
         parent::setUp();
         $this->reauthentications = new ScriptedReauthentications;
         $this->reauthentications->given = true;
-        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
     }
 
     public function test_it_is_answered_once_kept_as_a_hash_ends_the_sessions_and_links_and_is_recorded_without_its_value(): void

@@ -142,6 +142,6 @@ final class ClassPictureMoveTest extends EventsTestCase
      */
     private function tableAsked(): void
     {
-        $this->app->instance(CoursePicturesTable::class, new CoursePicturesTable($this->app->make(ConnectionResolverInterface::class)));
+        $this->swap(CoursePicturesTable::class, new CoursePicturesTable($this->app->make(ConnectionResolverInterface::class)));
     }
 }

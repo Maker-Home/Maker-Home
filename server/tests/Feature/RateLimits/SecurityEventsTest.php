@@ -63,9 +63,9 @@ final class SecurityEventsTest extends TestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $this->app->instance(SettingsReader::class, new StaticSettings([...$values, RateLimitSettings::SECURITY_EVENT_KEEP_DAYS => 10]));
+        $this->swap(SettingsReader::class, new StaticSettings([...$values, RateLimitSettings::SECURITY_EVENT_KEEP_DAYS => 10]));
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
 
         $this->app->call([new PurgeSecurityEvents, 'handle']);
 

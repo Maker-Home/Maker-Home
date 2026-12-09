@@ -91,8 +91,8 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $keyId = $this->ids->next();
         $token = $this->ids->next()->value;
         $this->callers->accept($token, new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
-        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::MembersPersonCreate]]));
-        $this->app->instance(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
+        $this->swap(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::MembersPersonCreate]]));
+        $this->swap(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
         $this->app->forgetInstance(PermissionFunction::class);
         $this->app->forgetInstance(PermissionAnswer::class);
         $name = 'Sample Keyed '.$this->ids->next()->value;
@@ -155,11 +155,11 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $path = '/api/v1/people/'.$subject->public_id;
         $updates = $this->ids->next();
         $corrects = $this->ids->next();
-        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([
+        $this->swap(KeyPermissions::class, new FixedKeyPermissions([
             $updates->value => [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonEdit],
             $corrects->value => [Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersPersonEdit, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit],
         ]));
-        $this->app->instance(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
+        $this->swap(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
         $this->app->forgetInstance(PermissionFunction::class);
         $this->app->forgetInstance(PermissionAnswer::class);
         $as = function (PublicId $keyId): array {
@@ -180,7 +180,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
     public function test_update_person_details_refuses_an_empty_change_an_undeclared_field_and_a_change_while_the_import_is_in_charge(): void
     {
         $person = $this->person();
-        $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$person->id]));
+        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$person->id]));
         $as = $this->signedIn($person);
 
         $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, [], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -196,7 +196,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
     public function test_while_the_import_is_in_charge_the_postal_address_and_the_emergency_contact_are_still_entered(): void
     {
         $person = $this->person();
-        $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$person->id]));
+        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$person->id]));
         $as = $this->signedIn($person);
         $address = ['lines' => ['2 Sample Street'], 'city' => 'Sample City', 'region' => 'Sample Region', 'postalCode' => '00000', 'country' => 'US'];
 
@@ -254,7 +254,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
     {
         $person = $this->person();
         $charged = $this->person();
-        $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$charged->id]));
+        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$charged->id]));
         $own = $this->signedIn($person);
         $admin = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $path = '/api/v1/people/'.$person->public_id;

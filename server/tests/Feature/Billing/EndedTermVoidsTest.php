@@ -145,7 +145,7 @@ final class EndedTermVoidsTest extends CheckoutsTestCase
         $holder = $this->holderOf($lapsed);
         $old = $this->termInvoice($holder, $lapsed, -29, 0);
         $paidMeanwhile = false;
-        $this->app->instance(ChargesUnderWay::class, new class(function () use ($old, &$paidMeanwhile): void {
+        $this->swap(ChargesUnderWay::class, new class(function () use ($old, &$paidMeanwhile): void {
             if (! $paidMeanwhile) {
                 $paidMeanwhile = true;
                 $this->ledgerRows->pay($old);

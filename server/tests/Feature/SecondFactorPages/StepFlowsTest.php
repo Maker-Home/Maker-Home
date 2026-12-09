@@ -276,7 +276,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
         $origin = 'https://front-'.bin2hex(random_bytes(4)).'.example.org';
         $request = Request::create(rtrim((string) config('app.url'), '/').'/api/v1/frontendPasskeys', 'POST');
         $request->attributes->set(PasskeyAddress::FIRST_PARTY_ORIGIN, $origin);
-        $this->app->instance('request', $request);
+        $this->swap('request', $request);
         $device = new SoftwareAuthenticator($origin);
         $registration = $this->factors->beginPasskey($person);
         $setUp = $this->factors->registerPasskey($person, 'Security key', $registration->kept, $device->register($registration->forBrowser));
@@ -284,7 +284,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
         foreach ($setUp->recoveryCodes as $code) {
             $this->assertTrue($this->factors->useRecoveryCode($person, $code));
         }
-        $this->app->instance('request', Request::create(rtrim((string) config('app.url'), '/').'/signIn'));
+        $this->swap('request', Request::create(rtrim((string) config('app.url'), '/').'/signIn'));
         $this->assertTrue($this->factors->isSetUp($person));
         $this->assertSame([], $this->factors->passkeysHere($person));
 

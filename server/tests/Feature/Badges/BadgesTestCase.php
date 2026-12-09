@@ -32,7 +32,7 @@ abstract class BadgesTestCase extends AccessTestCase
     {
         parent::setUp();
         $this->hooks = new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class));
-        $this->app->instance(HookAnnouncer::class, $this->hooks);
+        $this->swap(HookAnnouncer::class, $this->hooks);
         $this->app->forgetInstance(BadgeEnrollments::class);
     }
 

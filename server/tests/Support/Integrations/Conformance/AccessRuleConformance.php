@@ -65,7 +65,7 @@ abstract class AccessRuleConformance extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->pluginFolders()], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->pluginFolders()], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
     }
 

@@ -60,11 +60,11 @@ abstract class SignInPagesTestCase extends SignInTestCase
         parent::setUp();
         $this->app->make('config')->set('session.driver', 'database');
         $this->notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $this->notifier);
+        $this->swap(Notifier::class, $this->notifier);
         $this->hasher = new CountingHasher($this->app->make('hash')->driver());
-        $this->app->instance(Hasher::class, $this->hasher);
+        $this->swap(Hasher::class, $this->hasher);
         $this->queue = new SignInPagesQueue('signInPages'.Str::random(12));
-        $this->app->instance(SignInPagesQueue::class, $this->queue);
+        $this->swap(SignInPagesQueue::class, $this->queue);
         $this->browserAddress = self::randomAddress('2001:db8:20', '7');
     }
 

@@ -50,7 +50,7 @@ abstract class ClassRequestsTestCase extends EventsTestCase
         parent::setUp();
         $this->jobsBefore = (int) DB::table('jobs')->max('id');
         $this->notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $this->notifier);
+        $this->swap(Notifier::class, $this->notifier);
         $this->category = $this->ground->category();
     }
 

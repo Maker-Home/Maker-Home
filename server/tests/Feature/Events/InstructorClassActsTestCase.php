@@ -55,10 +55,10 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
         $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://members.example.org');
         $this->settings->set(SystemSettings::ORGANIZATION_POSTAL_ADDRESS, "12 Sample Street\nSample Town");
         $this->outbox = new TransportOutbox;
-        $this->app->instance(TransportOutbox::class, $this->outbox);
+        $this->swap(TransportOutbox::class, $this->outbox);
         $name = $this->folders->place([...RecordingTransport::placedWith(['carriesEmail']), 'abilities' => ['carriesEmail'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
         // The store of files, the payment plugin and the transport are each in a folder of the test's own.
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->localStorageRoot, $this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->localStorageRoot, $this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $this->app->forgetInstance(MessageTransports::class);
         $this->placeLocalStorage();

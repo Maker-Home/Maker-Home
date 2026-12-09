@@ -115,7 +115,7 @@ final class AgainFlowsTest extends FlowsTestCase
     {
         $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
         try {
-            $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
+            $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
             $this->app->forgetInstance(SignInSessionService::class);
             $this->app->forgetInstance(SignInSessions::class);
             $this->signInWithPassword(SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);

@@ -144,7 +144,7 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE charges DROP COLUMN ordered_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
             // The charger, made before, keeps the columns it found; a new one asks again, as after a deploy.
             $this->app->forgetInstance(Charger::class);
 

@@ -182,7 +182,7 @@ final class PasskeyAddressTest extends SecondFactorTestCase
     {
         $request = Request::create($this->serverOrigin().'/api/v1/frontendSignIns/passwords', 'POST');
         $request->attributes->set(PasskeyAddress::FIRST_PARTY_ORIGIN, $origin);
-        $this->app->instance('request', $request);
+        $this->swap('request', $request);
     }
 
     /**
@@ -190,7 +190,7 @@ final class PasskeyAddressTest extends SecondFactorTestCase
      */
     private function atServer(): void
     {
-        $this->app->instance('request', Request::create($this->serverOrigin().'/signIn/secondFactor'));
+        $this->swap('request', Request::create($this->serverOrigin().'/signIn/secondFactor'));
     }
 
     /**

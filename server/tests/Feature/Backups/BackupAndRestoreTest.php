@@ -135,7 +135,7 @@ final class BackupAndRestoreTest extends BackupsTestCase
 
     public function test_a_backup_that_fails_is_recorded_and_reported_and_leaves_nothing_behind(): void
     {
-        $this->app->instance(PostgresTools::class, new PostgresTools([]));
+        $this->swap(PostgresTools::class, new PostgresTools([]));
 
         $failed = $this->app->make(BackupMaker::class)->run();
 

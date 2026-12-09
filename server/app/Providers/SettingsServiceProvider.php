@@ -13,6 +13,7 @@ use App\Contracts\SettingsReader;
 use App\Services\Api\IdempotentAnswerSecrets;
 use App\Services\Audit\AuditSensitiveValueSecrets;
 use App\Services\Audit\WorkingStore;
+use App\Services\Settings\KeyReplacementAdmins;
 use App\Services\Settings\ProcessMasterKeys;
 use App\Services\Settings\SettingPathResolver;
 use App\Services\Settings\SettingRecordAnswer;
@@ -22,6 +23,7 @@ use App\Services\Settings\StoredSettings;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Secrets\Keyring;
+use App\Support\Settings\AnyValue;
 use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Events\CommandStarting;
@@ -98,6 +100,11 @@ final class SettingsServiceProvider extends ServiceProvider
                     ! $app->runningUnitTests(),
                 );
             }));
+        $this->app->singleton(AnyValue::class);
+        $this->app->singleton(KeyReplacementAdmins::class);
+        $this->app->singleton(SettingPathResolver::class);
+        $this->app->singleton(SettingSecrets::class);
+        $this->app->singleton(SettingRecordAnswer::class);
     }
 
     /**

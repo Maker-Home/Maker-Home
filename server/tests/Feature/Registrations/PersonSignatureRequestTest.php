@@ -95,7 +95,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
     public function test_the_link_goes_to_the_address_on_record_or_one_typed_and_names_nobody(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         ['as' => $as, 'person' => $person] = $this->onboarding();
         $address = $this->addressOf($person);
 

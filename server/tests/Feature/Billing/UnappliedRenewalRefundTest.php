@@ -41,7 +41,7 @@ final class UnappliedRenewalRefundTest extends BillingTestCase
         $billingDay = new BillingDay($today);
         $this->paidMembership($payer, $this->planOf(), $today, MembershipTermDays::lastOf($billingDay, $today));
         // The membership's own handler of a term paid is set aside for one that throws.
-        $this->app->instance(PaidLineHandlers::class, new PaidLineHandlers);
+        $this->swap(PaidLineHandlers::class, new PaidLineHandlers);
         foreach ([Ledger::class, ChargeWorker::class, BillingSchedule::class, RefundOrders::class, RefundWorker::class] as $holdsLedger) {
             $this->app->forgetInstance($holdsLedger);
         }

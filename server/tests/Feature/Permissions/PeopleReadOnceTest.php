@@ -79,10 +79,10 @@ final class PeopleReadOnceTest extends PermissionsTestCase
 
     public function test_a_try_run_again_finds_the_callers_person_afresh(): void
     {
-        $this->app->instance(LoggerInterface::class, new MemoryLogger);
+        $this->swap(LoggerInterface::class, new MemoryLogger);
         $operation = new PeopleMemoTry;
         $operation->people = [$this->person(), $this->person()];
-        $this->app->instance(PeopleMemoTry::class, $operation);
+        $this->swap(PeopleMemoTry::class, $operation);
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
             Route::post('/peopleMemoTries', PeopleMemoTry::class)->middleware([
                 CheckPermission::allPermissions(),

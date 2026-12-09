@@ -104,7 +104,7 @@ final class SampleAdminSignInTest extends SignInPagesTestCase
      */
     private function inEnvironment(EnvironmentName $name): void
     {
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment($name));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment($name));
     }
 
     /**

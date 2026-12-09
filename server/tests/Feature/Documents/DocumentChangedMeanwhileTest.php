@@ -83,7 +83,7 @@ final class DocumentChangedMeanwhileTest extends SignedDocumentsTestCase
     private function signedMeanwhile(Document $document): void
     {
         $window = $this->app->make(MigrationWindow::class);
-        $this->app->instance(DocumentLocks::class, new CrossingDocumentLocks($this->app->make(DocumentRowLocks::class), static function () use ($window, $document): void {
+        $this->swap(DocumentLocks::class, new CrossingDocumentLocks($this->app->make(DocumentRowLocks::class), static function () use ($window, $document): void {
             $window->during(static fn (): int => DB::table('documents')->where('id', $document->id)->update(['signing' => true]));
         }));
     }

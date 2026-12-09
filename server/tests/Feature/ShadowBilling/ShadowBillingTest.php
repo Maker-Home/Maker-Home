@@ -370,10 +370,10 @@ final class ShadowBillingTest extends BillingTestCase
             'webhook' => null,
             'listensTo' => [],
         ]);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
-        $this->app->instance(HeldRecords::class, new HeldRecords);
-        $this->app->instance(ReadPause::class, new RecordingReadPause);
+        $this->swap(HeldRecords::class, new HeldRecords);
+        $this->swap(ReadPause::class, new RecordingReadPause);
         $source = $this->enable($name, PluginState::InUse);
         $run = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(ImportEngine::class)->runNow($source, false, null, null));
         $this->assertInstanceOf(ImportRunRecord::class, $run);

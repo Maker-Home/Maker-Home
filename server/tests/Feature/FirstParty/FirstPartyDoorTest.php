@@ -82,7 +82,7 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
     public function test_a_marked_key_the_permission_function_says_does_not_hold_the_mark_is_answered_permission_missing(): void
     {
         $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers())->assertStatus(200);
-        $this->app->instance(PermissionAnswer::class, new WithholdingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::SystemSignInPass));
+        $this->swap(PermissionAnswer::class, new WithholdingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::SystemSignInPass));
         $this->app->forgetInstance(FirstPartyOnly::class);
 
         $response = $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers());
@@ -127,7 +127,7 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
         $handle = $this->frontends->signedInHandle($this->frontend, $admin['session']);
         $headers = $this->frontend->headers($handle, $admin['headers']);
         $this->callOperation('GET', FirstPartySampleOperations::READ_OWN, headers: $headers)->assertStatus(200);
-        $this->app->instance(PermissionAnswer::class, new WithholdingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::SystemSignInPass));
+        $this->swap(PermissionAnswer::class, new WithholdingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::SystemSignInPass));
         $this->app->forgetInstance(FirstPartyOnly::class);
 
         $response = $this->callOperation('GET', FirstPartySampleOperations::READ_OWN, headers: $headers);

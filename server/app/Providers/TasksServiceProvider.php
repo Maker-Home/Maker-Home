@@ -13,6 +13,14 @@ use App\Jobs\Tasks\PostTaskListSummaries;
 use App\Listeners\Tasks\MakeStartingTaskLists;
 use App\Listeners\Tasks\MarkFailedJobTries;
 use App\Services\Integrations\PluginDependents;
+use App\Services\Tasks\CountedTasks;
+use App\Services\Tasks\Facts\GoneQuiet;
+use App\Services\Tasks\Facts\GuardianMissing;
+use App\Services\Tasks\Facts\MembersWithoutAccessYet;
+use App\Services\Tasks\Facts\SystemFaults;
+use App\Services\Tasks\Facts\Unreachable;
+use App\Services\Tasks\FaultGroups;
+use App\Services\Tasks\StartingTaskListSeeder;
 use App\Services\Tasks\TaskListPathResolver;
 use App\Services\Tasks\TaskListRecordAnswer;
 use App\Services\Tasks\TaskListSettings;
@@ -20,6 +28,7 @@ use App\Services\Tasks\TaskListSummaries;
 use App\Services\Tasks\TaskPathResolver;
 use App\Services\Tasks\TaskRecordAnswer;
 use App\Services\Tasks\Tasks;
+use App\Services\Tasks\TasksGiven;
 use App\Services\Tasks\TasksReferenceHolder;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
@@ -67,6 +76,20 @@ final class TasksServiceProvider extends ServiceProvider
         $this->app->singleton(Tasks::class);
         $this->app->singleton(TaskListSummaries::class);
         $this->app->singleton(ReportedFaults::class);
+        $this->app->singleton(CountedTasks::class);
+        $this->app->singleton(FaultGroups::class);
+        $this->app->singleton(GoneQuiet::class);
+        $this->app->singleton(GuardianMissing::class);
+        $this->app->singleton(MembersWithoutAccessYet::class);
+        $this->app->singleton(StartingTaskListSeeder::class);
+        $this->app->singleton(SystemFaults::class);
+        $this->app->singleton(TaskListPathResolver::class);
+        $this->app->singleton(TaskPathResolver::class);
+        $this->app->singleton(TasksGiven::class);
+        $this->app->singleton(TasksReferenceHolder::class);
+        $this->app->singleton(Unreachable::class);
+        $this->app->singleton(TaskListRecordAnswer::class);
+        $this->app->singleton(TaskRecordAnswer::class);
     }
 
     /**

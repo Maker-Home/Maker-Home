@@ -37,7 +37,7 @@ final class SourceLimiterTest extends TestCase
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
     }
 
     public function test_a_call_with_no_credential_is_counted_by_its_address_an_ipv6_one_by_its_64(): void

@@ -28,15 +28,20 @@ use App\Services\Ledger\InvoiceRecordAnswer;
 use App\Services\Ledger\InvoiceSearchSource;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerNotices;
+use App\Services\Ledger\LedgerPeriods;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\LedgerReferenceHolder;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Ledger\PayerLegalNameColumns;
+use App\Services\Ledger\PayerLegalNames;
+use App\Services\Ledger\PayerListSight;
+use App\Services\Ledger\PayerSight;
 use App\Services\Ledger\PaymentActivitySource;
 use App\Services\Ledger\PaymentPathResolver;
 use App\Services\Ledger\PaymentRecordAnswer;
 use App\Services\Ledger\PaymentsAwaitingDecision;
 use App\Services\Ledger\PaymentSearchSource;
+use App\Services\Ledger\PayoutOrders;
 use App\Services\Ledger\PayoutReauthenticationWords;
 use App\Services\Ledger\ReceiptSentences;
 use App\Services\SignInPages\ReauthenticationWords;
@@ -81,6 +86,22 @@ final class LedgerServiceProvider extends ServiceProvider
         $this->app->singleton(Ledger::class);
         $this->app->singleton(LedgerNotices::class);
         $this->app->singleton(PayerLegalNameColumns::class);
+        $this->app->singleton(AccountInvoicesInclude::class);
+        $this->app->singleton(AccountPaymentsInclude::class);
+        $this->app->singleton(CreditPayoutOrderPathResolver::class);
+        $this->app->singleton(InvoicePathResolver::class);
+        $this->app->singleton(InvoiceSearchSource::class);
+        $this->app->singleton(LedgerPeriods::class);
+        $this->app->singleton(LedgerReferenceHolder::class);
+        $this->app->singleton(PayerLegalNames::class);
+        $this->app->singleton(PayerListSight::class);
+        $this->app->singleton(PayerSight::class);
+        $this->app->singleton(PaymentPathResolver::class);
+        $this->app->singleton(PaymentSearchSource::class);
+        $this->app->singleton(PaymentsAwaitingDecision::class);
+        $this->app->singleton(PayoutOrders::class);
+        $this->app->singleton(PayoutReauthenticationWords::class);
+        $this->app->singleton(InvoiceRecordAnswer::class);
     }
 
     /**

@@ -201,7 +201,7 @@ final class StoredFilesTest extends FilesTestCase
     {
         $person = $this->people->person();
         $opened = new OpenedFiles;
-        $this->app->instance(OpenedFiles::class, $opened);
+        $this->swap(OpenedFiles::class, $opened);
         $bytes = str_repeat("A paper a job reads.\n", 100);
         $files = $this->app->make(StoredFiles::class);
         $jobs = $this->app->make(Dispatcher::class);

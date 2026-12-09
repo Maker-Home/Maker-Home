@@ -18,6 +18,7 @@ use App\Models\SecondFactor\PasskeyOwner;
 use App\Services\Notifications\NoticeValues;
 use App\Services\SecondFactor\AuthenticatorSecrets;
 use App\Services\SecondFactor\PasskeyCeremonies;
+use App\Services\SecondFactor\PasskeyPathResolver;
 use App\Services\SecondFactor\ResetToSystemAdmins;
 use App\Services\SecondFactor\SecondFactorCheckService;
 use App\Services\SecondFactor\SecondFactorReferenceHolder;
@@ -91,6 +92,11 @@ final class SecondFactorServiceProvider extends ServiceProvider
         $this->app->singleton(SecondFactorCheckService::class);
         $this->app->singleton(SecondFactorChecks::class, SecondFactorCheckService::class);
         $this->app->singleton(RolePowers::class, SessionRolePowers::class);
+        $this->app->singleton(AuthenticatorSecrets::class);
+        $this->app->singleton(PasskeyPathResolver::class);
+        $this->app->singleton(ResetToSystemAdmins::class);
+        $this->app->singleton(SecondFactorReferenceHolder::class);
+        $this->app->singleton(SessionRolePowers::class);
     }
 
     /**

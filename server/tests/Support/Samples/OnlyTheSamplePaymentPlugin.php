@@ -35,7 +35,7 @@ trait OnlyTheSamplePaymentPlugin
     private function withTheDevelopmentPlugins(): void
     {
         $development = [base_path(IntegrationsServiceProvider::DEVELOPMENT_PLUGINS)];
-        $this->app->instance(PluginFolders::class, new PluginFolders([base_path('plugins'), ...$development], $this->app->make(LoggerInterface::class), $development));
+        $this->swap(PluginFolders::class, new PluginFolders([base_path('plugins'), ...$development], $this->app->make(LoggerInterface::class), $development));
         $this->app->forgetInstance(PluginRegistry::class);
         $this->offerOnlyTheSamplePaymentPlugin();
     }

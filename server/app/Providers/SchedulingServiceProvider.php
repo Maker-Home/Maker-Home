@@ -13,6 +13,7 @@ use App\Jobs\Scheduling\PurgeSchedulerRuns;
 use App\Jobs\Scheduling\RunDeferredSteps;
 use App\Listeners\Scheduling\RecordSchedulerRuns;
 use App\Models\Scheduling\ScheduledJob as ScheduledJobRecord;
+use App\Services\Scheduling\BuiltInSchedule;
 use App\Services\Scheduling\ScheduledDeferredSteps;
 use App\Services\Scheduling\ScheduledJobAnswers;
 use App\Services\Scheduling\ScheduledJobEvents;
@@ -23,6 +24,7 @@ use App\Services\Scheduling\SchedulerRuns;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
+use App\Support\Scheduling\JobParameterValue;
 use App\Support\Scheduling\ProcessFacts;
 use App\Support\Scheduling\SchedulableJobs;
 use Illuminate\Console\Events\ScheduledBackgroundTaskFinished;
@@ -70,6 +72,10 @@ final class SchedulingServiceProvider extends ServiceProvider
         });
         $this->app->when(ScheduledDeferredSteps::class)->needs('$everyProcessFolder')->give(static fn (): string => database_path('migrations'));
         $this->app->singleton(DeferredStepScheduler::class, ScheduledDeferredSteps::class);
+        $this->app->singleton(BuiltInSchedule::class);
+        $this->app->singleton(JobParameterValue::class);
+        $this->app->singleton(ScheduledJobAnswers::class);
+        $this->app->singleton(ScheduledJobPathResolver::class);
     }
 
     /**

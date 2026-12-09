@@ -8,12 +8,20 @@ use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
 use App\Enums\EnvironmentName;
 use App\Enums\LogContextKey;
+use App\Services\Activity\ActivityReader;
+use App\Services\Includes\IncludeReader;
+use App\Services\Lists\DayRanges;
 use App\Support\CarbonClock;
 use App\Support\DeclaredDefaultSettings;
+use App\Support\Dev\DevelopmentCredentials;
+use App\Support\Dev\DevelopmentSite;
+use App\Support\Lists\DatePresetRule;
 use App\Support\PublicIdGenerator;
 use App\Support\Secrets\Keyring;
+use App\Support\Secrets\MasterKeyGenerator;
 use App\Support\SettingDeclarations;
 use App\Support\SystemRandomSource;
+use App\Support\WebAddress;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Event;
@@ -62,6 +70,15 @@ final class SupportServiceProvider extends ServiceProvider
 
             return Keyring::fromText($keys['master_key'], $keys['retired_master_keys'], $this->app->make(RandomSource::class));
         });
+        $this->app->singleton(ActivityReader::class);
+        $this->app->singleton(DatePresetRule::class);
+        $this->app->singleton(DayRanges::class);
+        $this->app->singleton(DeclaredDefaultSettings::class);
+        $this->app->singleton(DevelopmentCredentials::class);
+        $this->app->singleton(DevelopmentSite::class);
+        $this->app->singleton(IncludeReader::class);
+        $this->app->singleton(MasterKeyGenerator::class);
+        $this->app->singleton(WebAddress::class);
     }
 
     /**

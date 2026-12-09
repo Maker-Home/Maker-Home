@@ -28,7 +28,7 @@ final class AppDataNeverShownTest extends AppDataTestCase
         [$person, $as, $client] = $this->throughApp();
         $marker = 'marker'.bin2hex(random_bytes(8));
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
 
         $this->change($person, $client, ['note' => $marker, 'inside' => [$marker => $marker]], $as)->assertStatus(200);
         $this->assertStringContainsString($marker, (string) $this->read($person, $client, $as)->assertStatus(200)->getContent(), 'The marker is kept, so its absence elsewhere means something.');

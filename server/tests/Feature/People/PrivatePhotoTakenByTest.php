@@ -118,7 +118,7 @@ final class PrivatePhotoTakenByTest extends PersonProfileTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE person_private_photos DROP COLUMN taken_by_person_id, DROP COLUMN taken_at');
             });
-            $this->app->instance(TakenColumns::class, new TakenColumns($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(TakenColumns::class, new TakenColumns($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(PersonPrivatePhotos::class);
 
             $this->kept($person, $taker);

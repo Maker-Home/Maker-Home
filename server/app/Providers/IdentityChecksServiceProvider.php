@@ -8,6 +8,8 @@ use App\Contracts\Includes\RecordInclude;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\People\PersonInclude;
 use App\Services\IdentityChecks\IdentityCheckReferenceHolder;
+use App\Services\IdentityChecks\IdentityChecks;
+use App\Services\IdentityChecks\LegalNameAcceptance;
 use App\Services\IdentityChecks\PersonIdentityChecksInclude;
 use App\Services\Includes\RecordIncludes;
 use App\Support\People\PersonReferenceHolders;
@@ -22,6 +24,18 @@ use Illuminate\Support\ServiceProvider;
  */
 final class IdentityChecksServiceProvider extends ServiceProvider
 {
+    /**
+     * Bind each of the part's stateless services once.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(IdentityCheckReferenceHolder::class);
+        $this->app->singleton(IdentityChecks::class);
+        $this->app->singleton(LegalNameAcceptance::class);
+        $this->app->singleton(PersonIdentityChecksInclude::class);
+    }
+
     /**
      * Add the include and the holder.
      */

@@ -64,7 +64,7 @@ abstract class MailingListsTestCase extends MembershipsTestCase
         parent::setUp();
         $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
         $this->outbox = new TransportOutbox;
-        $this->app->instance(TransportOutbox::class, $this->outbox);
+        $this->swap(TransportOutbox::class, $this->outbox);
         $this->placeTransport();
         $this->lists = $this->app->make(MailingListFixture::class);
     }
@@ -220,7 +220,7 @@ abstract class MailingListsTestCase extends MembershipsTestCase
     {
         $folders = new TestPluginFolders;
         $name = $folders->place(['class' => RecordingTransport::class, 'abilities' => ['carriesEmail'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$folders->root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $installed = null;
         foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {

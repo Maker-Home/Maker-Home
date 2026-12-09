@@ -141,7 +141,7 @@ final class DevelopmentMachineTest extends IntegrationsTestCase
      */
     private function onMachine(EnvironmentName $environment): void
     {
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment($environment));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment($environment));
         $this->app->forgetInstance(PluginRegistry::class);
     }
 

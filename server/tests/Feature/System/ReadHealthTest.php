@@ -42,7 +42,7 @@ final class ReadHealthTest extends SystemTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $this->app->forgetInstance(Health::class);
         $this->app->forgetInstance(SchedulerRuns::class);
     }
@@ -227,7 +227,7 @@ final class ReadHealthTest extends SystemTestCase
             $values[$name] = $declaration->default;
         }
         $values[SystemSettings::HEALTH_SCHEDULER_QUIET_SECONDS] = 'a setting read wrong';
-        $this->app->instance(SettingsReader::class, new StaticSettings($values));
+        $this->swap(SettingsReader::class, new StaticSettings($values));
         $this->app->forgetInstance(Health::class);
 
         $this->assertEquals(['status' => 'failing'], self::withoutTags($this->callOperation('GET', '/api/v1/health')->assertStatus(200)->json()));

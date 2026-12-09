@@ -139,7 +139,7 @@ final class BillerSwitchListTest extends BillingSwitchTestCase
         $this->runSchedule();
         // The permission function is asked of each person a row names, as every list's answer is; here it
         // asks nothing, so what is counted is the list's own reads.
-        $this->app->instance(PermissionAnswer::class, new EveryClassPermissionAnswer);
+        $this->swap(PermissionAnswer::class, new EveryClassPermissionAnswer);
         $this->forgetPart();
         $this->statementsOf();
         $before = $this->statementsOf();

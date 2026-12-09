@@ -28,8 +28,11 @@ use App\Services\Integrations\PluginDependents;
 use App\Services\Notifications\MessageTransports;
 use App\Services\RateLimits\AfterTransactions;
 use App\Services\System\ChannelAlerts;
+use App\Services\System\ExpiredCacheEntries;
+use App\Services\System\Health;
 use App\Services\System\OrganizationLogoPathResolver;
 use App\Services\System\OrganizationLogos;
+use App\Services\System\Specification;
 use App\Services\System\StoredLog;
 use App\Services\Tasks\Facts\SystemFaults;
 use App\Support\Api\CursorPager;
@@ -168,7 +171,7 @@ final class SystemServiceProvider extends ServiceProvider
 
         // Makes the file store only when a file is asked for, so a part that takes it as it is made never
         // makes the store early.
-        $this->app->bind(OrganizationLogos::class, static fn (Application $app): OrganizationLogos => new OrganizationLogos(
+        $this->app->singleton(OrganizationLogos::class, static fn (Application $app): OrganizationLogos => new OrganizationLogos(
             static fn (): StoredFiles => $app->make(StoredFiles::class),
             $app->make(ConnectionResolverInterface::class),
             $app->make(NamedLock::class),
@@ -187,6 +190,13 @@ final class SystemServiceProvider extends ServiceProvider
             $app->make(ClockInterface::class),
             static fn (): LoggerInterface => $app->make(LoggerInterface::class),
         ));
+        $this->app->singleton(AttachAlert::class);
+        $this->app->singleton(AttachStoredLog::class);
+        $this->app->singleton(ChannelAlerts::class);
+        $this->app->singleton(ExpiredCacheEntries::class);
+        $this->app->singleton(Health::class);
+        $this->app->singleton(OrganizationLogoPathResolver::class);
+        $this->app->singleton(Specification::class);
     }
 
     /**

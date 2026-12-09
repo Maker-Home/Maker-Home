@@ -211,7 +211,7 @@ abstract class FrontendSignInTestCase extends SecondFactorPagesTestCase
      */
     protected function inEnvironment(EnvironmentName $name): void
     {
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment($name));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment($name));
         foreach ([SignInSessionService::class, SignInSessions::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, PermissionAnswer::class] as $holds) {
             $this->app->forgetInstance($holds);
         }

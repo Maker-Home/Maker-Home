@@ -48,7 +48,7 @@ final class PayerLegalNameMigrationTest extends LedgerTestCase
                 DB::statement('ALTER TABLE invoices DROP COLUMN payer_legal_name');
                 DB::statement('ALTER TABLE payments DROP COLUMN payer_legal_name');
             });
-            $this->app->instance(PayerLegalNameColumns::class, new PayerLegalNameColumns($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(PayerLegalNameColumns::class, new PayerLegalNameColumns($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(LedgerReader::class);
             $this->app->forgetInstance(Ledger::class);
             $this->ledgerRows = $this->app->make(LedgerFixture::class);

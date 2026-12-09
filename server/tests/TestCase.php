@@ -48,6 +48,14 @@ use Tests\Support\Permissions\AnswersOneKey;
  * Every application a test makes looks Gravatars up through the tests' fake ({@see FakeGravatarLookup}),
  * so no test reaches the service, the tests that run every built-in job and load the samples among them.
  * A test that asks what the lookup was asked takes the fake from the application.
+ *
+ * A request a test sends meets the shared services it would meet in production, where each request
+ * builds its own: the stateless services the container built since the application booted
+ * ({@see forgetBuiltServices()}) are
+ * forgotten as it starts, so a collaborator the test put in place between two requests is the one the
+ * next request meets. A command a test runs starts the same way, as a process of its own would. A test
+ * that puts a collaborator in place and then asks for services itself does so with {@see swap()}. A
+ * service the test put in place itself is kept.
  */
 abstract class TestCase extends LaravelTestCase
 {
@@ -68,6 +76,9 @@ abstract class TestCase extends LaravelTestCase
 
     /** The moment the test began, which {@see travelBack()} returns to. */
     private CarbonImmutable $began;
+
+    /** @var \WeakMap<object, true> Each stateless service the container built, as against one a test put in place. */
+    private \WeakMap $builtServices;
 
     /**
      * Back to the moment the test began, the clock stopped there, and never to the machine's own time: a
@@ -97,6 +108,13 @@ abstract class TestCase extends LaravelTestCase
         $app = require dirname(__DIR__).'/bootstrap/app.php';
         $app->make(Kernel::class)->bootstrap();
         $app->singleton(GravatarLookup::class, static fn (): GravatarLookup => new FakeGravatarLookup);
+        // What the parts took while the application booted is held by what they registered, so it stays.
+        $this->builtServices = new \WeakMap;
+        $app->afterResolving(function (mixed $object): void {
+            if (is_object($object) && preg_match('/^App\\\\(Services|Support)\\\\/', $object::class) === 1 && self::keepsNothing($object)) {
+                $this->builtServices[$object] = true;
+            }
+        });
 
         return $app;
     }
@@ -123,8 +141,69 @@ abstract class TestCase extends LaravelTestCase
         if (! array_key_exists('MH_LISTENER', $server) && ! array_key_exists('MH_LISTENER', $this->serverVariables)) {
             $server['MH_LISTENER'] = PlainHttp::DIRECT_LISTENER;
         }
+        $this->forgetBuiltServices();
 
         return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
+    }
+
+    /**
+     * Put a collaborator in place of the one the container gives, as Laravel's own swap does, and forget
+     * the stateless services built so far, so that every service asked for after it takes this one. The
+     * collaborator is the test's from then on, even where the container built it.
+     *
+     * @template TSwap of object
+     *
+     * @param  string  $abstract  The class or interface it stands for.
+     * @param  TSwap  $instance  The collaborator.
+     * @return TSwap
+     */
+    #[\Override]
+    protected function swap(mixed $abstract, mixed $instance): mixed
+    {
+        $this->app->instance($abstract, $instance);
+        unset($this->builtServices[$instance]);
+        $this->forgetBuiltServices();
+
+        return $instance;
+    }
+
+    /**
+     * Whether a service keeps nothing between two uses: it is read-only and keeps no memo. One that keeps
+     * a memo by the objects of one request, as the subjects of a token's scope are kept, is shared as the
+     * other memos are.
+     *
+     * @param  object  $service  The service.
+     */
+    private static function keepsNothing(object $service): bool
+    {
+        $class = new \ReflectionClass($service::class);
+        if (! $class->isReadOnly()) {
+            return false;
+        }
+        foreach ($class->getProperties() as $property) {
+            $type = $property->getType();
+            if ($type instanceof \ReflectionNamedType && $type->getName() === \WeakMap::class) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Forget each stateless service the container built and still shares, under every name it is shared
+     * by, so the next one asked for is built anew with the collaborators in place now. One the test put in
+     * place instead is kept. The container keeps what it shares out of sight, so it is read from inside it.
+     */
+    protected function forgetBuiltServices(): void
+    {
+        /** @var array<string, mixed> $shared */
+        $shared = (fn (): array => $this->instances)->call($this->app);
+        foreach ($shared as $name => $object) {
+            if (is_object($object) && isset($this->builtServices[$object])) {
+                $this->app->forgetInstance($name);
+            }
+        }
     }
 
     /**
@@ -178,7 +257,7 @@ abstract class TestCase extends LaravelTestCase
      */
     protected function reachFromTheDouble(): void
     {
-        $this->app->instance(RecordReach::class, $this->app->make(PermissionAnswer::class));
+        $this->swap(RecordReach::class, $this->app->make(PermissionAnswer::class));
     }
 
     /**
@@ -286,6 +365,7 @@ abstract class TestCase extends LaravelTestCase
      */
     protected function runCommand(string $command, array $parameters = [], ?string $typed = null): array
     {
+        $this->forgetBuiltServices();
         $input = new ArrayInput(['command' => $command, ...$parameters]);
         $input->setInteractive($typed !== null);
         if ($typed !== null) {

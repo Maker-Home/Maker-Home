@@ -59,13 +59,13 @@ abstract class FrontendPasskeysTestCase extends FirstPartyTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         foreach ([SecondFactorService::class, SecondFactorStates::class, SecondFactorCheckService::class, SecondFactorChecks::class, WrongAnswers::class] as $holds) {
             $this->app->forgetInstance($holds);
         }
         $this->reauthentications = new ScriptedReauthentications;
         $this->reauthentications->given = true;
-        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $this->factors = $this->app->make(SecondFactorService::class);
         foreach (self::LEAK_TABLES as $table) {
             $this->before[$table] = (int) DB::table($table)->max('id');
@@ -159,7 +159,7 @@ abstract class FrontendPasskeysTestCase extends FirstPartyTestCase
      */
     protected function serverPasskey(Person $person): Passkey
     {
-        $this->app->instance('request', Request::create('/'));
+        $this->swap('request', Request::create('/'));
         $device = new SoftwareAuthenticator($this->app->make(PasskeyAddress::class)->serverOrigin());
         $registration = $this->factors->beginPasskey($person);
         $setUp = $this->factors->registerPasskey($person, 'Server key', $registration->kept, $device->register($registration->forBrowser));

@@ -91,7 +91,7 @@ final class ChangeActivityTest extends MembershipsTestCase
         $this->travel(1)->minutes();
         $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Sample Hidden By'], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200);
         // The source is made the first time the type is asked, with whose names the caller may see: here, nobody's.
-        $this->app->instance(VisibleClassesOfMany::class, new class implements VisibleClassesOfMany
+        $this->swap(VisibleClassesOfMany::class, new class implements VisibleClassesOfMany
         {
             /**
              * No class of anyone's fields.

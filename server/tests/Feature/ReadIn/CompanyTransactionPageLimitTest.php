@@ -37,11 +37,11 @@ final class CompanyTransactionPageLimitTest extends IntegrationsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(PluginFolders::class, new PluginFolders([base_path('plugins'), base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([base_path('plugins'), base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $this->gateway = new RecordedGateway($this->app->make(ClockInterface::class));
         // The plugin's own HTTP client would reach the gateway; it is given the recorded one instead.
-        $this->app->instance(GatewayApi::class, new GatewayApi($this->gateway->http, $this->app->make(LoggerInterface::class)));
+        $this->swap(GatewayApi::class, new GatewayApi($this->gateway->http, $this->app->make(LoggerInterface::class)));
     }
 
     public function test_a_full_page_with_a_voided_charge_is_read_through_the_guard_both_are_written_and_the_mark_moves(): void

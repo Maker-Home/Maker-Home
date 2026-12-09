@@ -66,7 +66,7 @@ final class AccessCardSamplesTest extends AccessCardsTestCase
 
     public function test_production_assigns_no_sample_card(): void
     {
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
         $before = $this->stored(AccessCard::class)->count();
 
         try {

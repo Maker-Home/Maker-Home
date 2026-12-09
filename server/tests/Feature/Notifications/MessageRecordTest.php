@@ -87,7 +87,7 @@ final class MessageRecordTest extends NotificationsTestCase
         $person = $this->people->person();
         $account = $this->tieChat($person, $chat);
         $secret = 'https://example.org/link/'.bin2hex(random_bytes(16));
-        $this->app->instance(SecretReceivers::class, new SecretReceivers($person, $secret));
+        $this->swap(SecretReceivers::class, new SecretReceivers($person, $secret));
         $entry = new NotificationEntry(
             key: 'test.secret'.ucfirst(strtr(bin2hex(random_bytes(6)), '0123456789', 'ghijklmnop')),
             hook: HookName::PersonUpdated,

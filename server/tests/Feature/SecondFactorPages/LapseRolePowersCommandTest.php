@@ -60,13 +60,13 @@ final class LapseRolePowersCommandTest extends SecondFactorPagesTestCase
         $made = $this->withAuthenticator();
         $this->app->make(SystemAdmins::class)->make($made['person']);
         [$headers] = $this->tokenFor($this->signInWithCode($made));
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
 
         [$exitCode, $output] = $this->runCommand('mh:dev:lapse-role-powers', ['address' => $this->addressOf($made['person'])]);
 
         $this->assertSame(1, $exitCode);
         $this->assertStringContainsString('refused outside a developer\'s machine', $output);
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Testing));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Testing));
         $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(200);
     }
 
@@ -79,7 +79,7 @@ final class LapseRolePowersCommandTest extends SecondFactorPagesTestCase
         $sessions = $this->app->make(SignInSessions::class);
         $before = $sessions->rolePowersUntil($session);
         $this->assertNotNull($before);
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
         $inProduction = $this->app->build(SignInSessionService::class);
 
         try {
@@ -89,7 +89,7 @@ final class LapseRolePowersCommandTest extends SecondFactorPagesTestCase
             $this->assertStringContainsString('developer\'s machine', $refused->getMessage());
         }
 
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Testing));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Testing));
         $this->assertEquals($before, $sessions->rolePowersUntil($session), 'No stamp changed.');
         $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(200);
     }

@@ -41,7 +41,7 @@ final class PurchaseCodeRacesTest extends PurchasesTestCase
 
     public function test_of_two_purchases_ordered_together_for_a_codes_last_use_one_is_refused(): void
     {
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $code = $this->app->make(PricingFixture::class)->shareCode(usesAllowed: 1);
         $purchases = [$this->purchases->made([1000]), $this->purchases->made([1000])];
         foreach ($purchases as $started) {

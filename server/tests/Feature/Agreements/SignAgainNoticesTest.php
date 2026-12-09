@@ -75,7 +75,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $this->organizationBehindUtc();
         $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
         $this->notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $this->notifier);
+        $this->swap(Notifier::class, $this->notifier);
     }
 
     public function test_a_signer_of_the_earlier_version_is_told_once_reminded_once_from_the_7th_day_before_and_told_nothing_from_the_day(): void
@@ -462,7 +462,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE agreement_announcements');
             });
-            $this->app->instance(AgreementAnnouncementsTable::class, new AgreementAnnouncementsTable($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(AgreementAnnouncementsTable::class, new AgreementAnnouncementsTable($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(SignAgainMoments::class);
             $this->app->forgetInstance(AgreementReferenceHolder::class);
 

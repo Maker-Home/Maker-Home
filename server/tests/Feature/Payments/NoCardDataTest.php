@@ -42,7 +42,7 @@ final class NoCardDataTest extends PaymentsTestCase
     {
         parent::setUp();
         $this->logger = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->logger);
+        $this->swap(LoggerInterface::class, $this->logger);
         foreach ([PaymentMethods::class, Charger::class, ChargeWorker::class, MethodWorker::class, Ledger::class] as $logs) {
             $this->app->forgetInstance($logs);
         }

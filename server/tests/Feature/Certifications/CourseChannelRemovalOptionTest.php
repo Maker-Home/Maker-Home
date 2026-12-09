@@ -45,7 +45,7 @@ final class CourseChannelRemovalOptionTest extends CertificationsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE certifications DROP COLUMN removes_from_course_channel');
             });
-            $this->app->instance(CourseChannelRemovalColumn::class, new CourseChannelRemovalColumn($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(CourseChannelRemovalColumn::class, new CourseChannelRemovalColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(Certifications::class);
             $certifications = $this->app->make(Certifications::class);
 

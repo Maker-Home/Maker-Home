@@ -100,12 +100,12 @@ final class JoinAsYourselfTest extends JoiningTestCase
     public function test_on_a_screen_handed_over_the_person_joins_as_themselves_and_the_admins_record_is_untouched(): void
     {
         $subjects = new FixedScopeSubjects;
-        $this->app->instance(ScopeSubjects::class, $subjects);
+        $this->swap(ScopeSubjects::class, $subjects);
         foreach ([PermissionFunction::class, PermissionAnswer::class, RecordReach::class] as $holdsSubjects) {
             $this->app->forgetInstance($holdsSubjects);
         }
         $identified = new ScriptedCallerIdentifier;
-        $this->app->instance(CallerIdentifier::class, $identified);
+        $this->swap(CallerIdentifier::class, $identified);
         $admin = $this->people->withSignIn();
         $person = $this->people->person();
         $caller = $this->callers->caller($person, TokenScope::HandOver);

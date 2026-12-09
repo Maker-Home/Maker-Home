@@ -39,7 +39,7 @@ final class CheckSignInCommandTest extends TestCase
         $this->certificate = (string) tempnam(sys_get_temp_dir(), 'certificate');
         // The second address is the test's to give: the machine's own, from its environment, is not read.
         config(['app.url' => self::SERVER, 'app.development.second_address' => null]);
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
     }
 
     #[\Override]
@@ -61,7 +61,7 @@ final class CheckSignInCommandTest extends TestCase
     public function test_it_is_refused_outside_a_developers_machine_and_sends_nothing(EnvironmentName $environment): void
     {
         Http::fake();
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment($environment));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment($environment));
 
         [$exit, $printed] = $this->runCommand('mh:dev:check-sign-in', ['--certificate' => $this->certificate]);
 

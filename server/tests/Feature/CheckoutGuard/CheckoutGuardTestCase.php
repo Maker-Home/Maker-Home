@@ -85,15 +85,15 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         $this->alerts = new RecordingAlerts;
-        $this->app->instance(Alerts::class, $this->alerts);
+        $this->swap(Alerts::class, $this->alerts);
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $this->callers = new ScriptedCallerIdentifier;
-        $this->app->instance(CallerIdentifier::class, $this->callers);
+        $this->swap(CallerIdentifier::class, $this->callers);
         $this->permissions = new ScriptedPermissionAnswer;
-        $this->app->instance(PermissionAnswer::class, $this->permissions);
+        $this->swap(PermissionAnswer::class, $this->permissions);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         TestChallengePlugin::$refusing = false;
         TestChallengePlugin::$lastAddress = null;
@@ -279,7 +279,7 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
             'listensTo' => [],
             'local' => true,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
-        $this->app->instance(PluginFolders::class, new PluginFolders([$root], $this->log));
+        $this->swap(PluginFolders::class, new PluginFolders([$root], $this->log));
         $this->app->forgetInstance(PluginRegistry::class);
         $this->app->forgetInstance(CheckoutGuard::class);
         $registry = $this->app->make(PluginRegistry::class);

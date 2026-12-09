@@ -119,7 +119,7 @@ final class ClassSchedulingFormTest extends ClassSchedulingTestCase
     private function recording(): RecordingNotifier
     {
         $notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $notifier);
+        $this->swap(Notifier::class, $notifier);
 
         return $notifier;
     }

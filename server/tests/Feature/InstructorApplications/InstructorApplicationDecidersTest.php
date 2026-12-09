@@ -118,7 +118,7 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->assertSame($person->id, $this->applicationRecord($id)->person_id);
 
         [$second] = $this->opened();
-        $this->app->instance(PermissionAnswer::class, new WithholdingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::EventsCourseInstructorCreate));
+        $this->swap(PermissionAnswer::class, new WithholdingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::EventsCourseInstructorCreate));
         foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
             if ($route->getControllerClass() === AcceptInstructorApplication::class) {
                 $route->flushController();

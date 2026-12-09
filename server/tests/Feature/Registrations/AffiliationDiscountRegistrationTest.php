@@ -35,7 +35,7 @@ final class AffiliationDiscountRegistrationTest extends EventWalkInsTestCase
     {
         parent::setUp();
         $this->pricing = $this->app->make(PricingFixture::class);
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $this->app->forgetInstance(Registrations::class);
         // The totals here are untaxed, and the table of which class each type of line is in is shared by
         // the run, so every type is put in no class, whatever an earlier test put it in.

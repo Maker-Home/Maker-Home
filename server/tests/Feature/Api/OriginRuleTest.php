@@ -45,9 +45,9 @@ final class OriginRuleTest extends ApiTestCase
         parent::setUp();
         $this->callers = new ScriptedCallerIdentifier;
         $this->permissions = new ScriptedPermissionAnswer;
-        $this->app->instance(CallerIdentifier::class, $this->callers);
-        $this->app->instance(PermissionAnswer::class, $this->permissions);
-        $this->app->instance(ReauthenticationVerifier::class, new ScriptedReauthentications);
+        $this->swap(CallerIdentifier::class, $this->callers);
+        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(ReauthenticationVerifier::class, new ScriptedReauthentications);
         $book = SampleOperations::register($this->app);
         $ids = $this->app->make(PublicIdGenerator::class);
         $this->memberId = $ids->next();

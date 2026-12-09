@@ -216,7 +216,7 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $this->assertSame([$teacher->id => 7200], $this->totalsOf($event));
 
         // Times that would work out below nothing, as no class time records.
-        $this->app->instance(ClassTimes::class, new class implements ClassTimes
+        $this->swap(ClassTimes::class, new class implements ClassTimes
         {
             /**
              * An hour below nothing for each instructor.

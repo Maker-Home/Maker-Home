@@ -136,7 +136,7 @@ final class MessageContentTest extends BroadcastsTestCase
             secretParameters: ['link'],
         );
         $this->app->make(NotificationCatalogue::class)->declare($entry);
-        $this->app->instance(Notifier::class, $this->app->make(CatalogueNotifier::class));
+        $this->swap(Notifier::class, $this->app->make(CatalogueNotifier::class));
 
         return $entry;
     }

@@ -320,7 +320,7 @@ final class EventOperationsTest extends EventsTestCase
         $category = $this->ground->category();
         $rolledBack = $this->events->event('Rolled back', [$category], self::elsewhere(), $this->at(3), ['registration' => EventRegistration::None], publish: false);
         $committed = $this->events->event('Committed', [$category], self::elsewhere(), $this->at(3), ['registration' => EventRegistration::None], publish: false);
-        $this->app->instance(HookAnnouncer::class, $this->app->make(OutboxHookAnnouncer::class));
+        $this->swap(HookAnnouncer::class, $this->app->make(OutboxHookAnnouncer::class));
         $book = $this->app->make(EventBook::class);
 
         try {

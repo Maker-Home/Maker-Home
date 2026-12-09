@@ -77,14 +77,14 @@ final class WriteRunAgainTest extends ApiTestCase
         $callers = new ScriptedCallerIdentifier;
         $ids = $this->app->make(PublicIdGenerator::class);
         $callers->accept('memberToken', new Caller(CredentialType::Token, $ids->next(), $ids->next(), [TokenScope::Everything]));
-        $this->app->instance(CallerIdentifier::class, $callers);
-        $this->app->instance(PermissionAnswer::class, new EveryRecordPermissionAnswer(true));
+        $this->swap(CallerIdentifier::class, $callers);
+        $this->swap(PermissionAnswer::class, new EveryRecordPermissionAnswer(true));
         $this->reauthentications = new ScriptedReauthentications;
-        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $this->refused = new RecordingRefusedPermissions;
-        $this->app->instance(RefusedPermissions::class, $this->refused);
+        $this->swap(RefusedPermissions::class, $this->refused);
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $this->script = RunAgainOperations::register($this->app);
     }
 

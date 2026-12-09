@@ -37,9 +37,9 @@ final class ShutdownStepsTest extends TestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $this->app->instance(SettingsReader::class, new StaticSettings([...$values, SystemSettings::ALERT_TRANSPORT => 'h4Tq9ZsLw2RxK7nVb5McJp', SystemSettings::ALERT_PLACE => 'placeholderAlerts']));
+        $this->swap(SettingsReader::class, new StaticSettings([...$values, SystemSettings::ALERT_TRANSPORT => 'h4Tq9ZsLw2RxK7nVb5McJp', SystemSettings::ALERT_PLACE => 'placeholderAlerts']));
         $alerts = new RecordingAlerts;
-        $this->app->instance(Alerts::class, $alerts);
+        $this->swap(Alerts::class, $alerts);
         $this->app->forgetInstance(AlertHandler::class);
         $handler = $this->app->make(AlertHandler::class);
         $database = $this->app->make(ConnectionInterface::class);

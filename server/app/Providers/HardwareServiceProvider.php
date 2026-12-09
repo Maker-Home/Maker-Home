@@ -13,16 +13,28 @@ use App\Http\Controllers\Api\Hardware\ReadHardware;
 use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
 use App\Models\Hardware\Hardware;
 use App\Services\Files\StoredFiles;
+use App\Services\Hardware\AccessCardReaders;
+use App\Services\Hardware\CheckInTabletAnswers;
 use App\Services\Hardware\CredentialTypesColumn;
 use App\Services\Hardware\HardwareAnswers;
+use App\Services\Hardware\HardwareChanges;
+use App\Services\Hardware\HardwareHealth;
+use App\Services\Hardware\HardwareKeySend;
+use App\Services\Hardware\HardwareList;
 use App\Services\Hardware\HardwarePathResolver;
+use App\Services\Hardware\HardwarePlaces;
+use App\Services\Hardware\HardwarePointing;
 use App\Services\Hardware\HardwareReferenceHolder;
 use App\Services\Hardware\HardwareSecretSettings;
 use App\Services\Hardware\HardwareService;
 use App\Services\Hardware\LegacyHardware;
+use App\Services\Hardware\PointedEvents;
+use App\Services\HardwareReleases\HardwareReleaseAnswers;
 use App\Services\HardwareReleases\HardwareReleaseKeys;
+use App\Services\HardwareReleases\HardwareReleaseOrders;
 use App\Services\HardwareReleases\HardwareReleasePathResolver;
 use App\Services\HardwareReleases\HardwareReleases;
+use App\Services\HardwareReleases\HardwareReleaseStatements;
 use App\Services\HardwareReleases\HardwareTypePathResolver;
 use App\Services\HardwareReleases\ReleaseVersionPathResolver;
 use App\Services\IntegrationKeys\KeyColumns;
@@ -33,6 +45,11 @@ use App\Support\Api\ReadPermission;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Files\FilePurposes;
 use App\Support\Hardware\HardwareSettings;
+use App\Support\Hardware\Types\CameraBarcodeReader;
+use App\Support\Hardware\Types\CheckInTablet;
+use App\Support\Hardware\Types\LegacyReader;
+use App\Support\Hardware\Types\Reader;
+use App\Support\Hardware\Types\WallDisplay;
 use App\Support\HardwareReleases\ReleaseVersion;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\SettingDeclarations;
@@ -68,12 +85,37 @@ final class HardwareServiceProvider extends ServiceProvider
         $this->app->singleton(CredentialTypesColumn::class);
         // Makes the file store only when a file is asked for, so a part that takes it as it is made never
         // makes the store early.
-        $this->app->bind(HardwareReleases::class, static fn (Application $app): HardwareReleases => new HardwareReleases(
+        $this->app->singleton(HardwareReleases::class, static fn (Application $app): HardwareReleases => new HardwareReleases(
             static fn (): StoredFiles => $app->make(StoredFiles::class),
             $app->make(ConnectionResolverInterface::class),
             $app->make(KeyColumns::class),
             $app->make(HardwareService::class),
         ));
+        $this->app->singleton(AccessCardReaders::class);
+        $this->app->singleton(CameraBarcodeReader::class);
+        $this->app->singleton(CheckInTablet::class);
+        $this->app->singleton(CheckInTabletAnswers::class);
+        $this->app->singleton(HardwareChanges::class);
+        $this->app->singleton(HardwareList::class);
+        $this->app->singleton(HardwarePathResolver::class);
+        $this->app->singleton(HardwarePlaces::class);
+        $this->app->singleton(HardwarePointing::class);
+        $this->app->singleton(HardwareReferenceHolder::class);
+        $this->app->singleton(HardwareSecretSettings::class);
+        $this->app->singleton(LegacyHardware::class);
+        $this->app->singleton(LegacyReader::class);
+        $this->app->singleton(PointedEvents::class);
+        $this->app->singleton(Reader::class);
+        $this->app->singleton(WallDisplay::class);
+        $this->app->singleton(HardwareReleaseAnswers::class);
+        $this->app->singleton(HardwareReleaseKeys::class);
+        $this->app->singleton(HardwareReleaseOrders::class);
+        $this->app->singleton(HardwareReleasePathResolver::class);
+        $this->app->singleton(HardwareReleaseStatements::class);
+        $this->app->singleton(HardwareTypePathResolver::class);
+        $this->app->singleton(ReleaseVersionPathResolver::class);
+        $this->app->singleton(HardwareHealth::class);
+        $this->app->singleton(HardwareKeySend::class);
     }
 
     /**

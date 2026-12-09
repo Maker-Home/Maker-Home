@@ -37,9 +37,9 @@ final class SendEmailConfirmationLinkTest extends PeopleOperationsTestCase
     {
         parent::setUp();
         $this->notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $this->notifier);
+        $this->swap(Notifier::class, $this->notifier);
         $this->queue = new SignInPagesQueue('emailConfirmation'.Str::random(12));
-        $this->app->instance(SignInPagesQueue::class, $this->queue);
+        $this->swap(SignInPagesQueue::class, $this->queue);
     }
 
     public function test_an_address_not_yet_confirmed_is_sent_a_new_link_and_the_person_reads_that_it_is_not_confirmed(): void

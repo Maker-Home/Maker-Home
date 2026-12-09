@@ -27,7 +27,7 @@ final class NothingSecretKeptTest extends FrontendSecurityTestCase
     public function test_a_new_password_sent_right_or_refused_is_kept_nowhere(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $browser = $this->throughFrontend();
         $path = $this->pathOf($browser['person'], 'password');
         $right = 'a right new password '.bin2hex(random_bytes(6));
@@ -49,11 +49,11 @@ final class NothingSecretKeptTest extends FrontendSecurityTestCase
     public function test_a_new_password_sent_while_a_collaborator_throws_with_debug_pages_on_is_kept_nowhere(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $browser = $this->throughFrontend();
         $failing = 'a failing new password '.bin2hex(random_bytes(6));
         $this->proven($browser['session'], 'changeOwnPassword', $browser['person']);
-        $this->app->instance(HookAnnouncer::class, new RefusingHookAnnouncer);
+        $this->swap(HookAnnouncer::class, new RefusingHookAnnouncer);
         $this->app->make('config')->set('app.debug', true);
 
         $answer = $this->callOperation('PUT', $this->pathOf($browser['person'], 'password'), ['password' => $failing], $browser['headers']);

@@ -14,9 +14,14 @@ use App\Jobs\Search\CatchUpSearch;
 use App\Services\Search\GuardedSearchEngine;
 use App\Services\Search\KeepSearchCurrent;
 use App\Services\Search\NoSearchEngine;
+use App\Services\Search\SearchAnswers;
 use App\Services\Search\SearchCircuitBreaker;
+use App\Services\Search\SearchCopy;
 use App\Services\Search\SearchGroupPathResolver;
+use App\Services\Search\SearchNeighbors;
+use App\Services\Search\SearchRebuilds;
 use App\Services\Search\SearchResultPathResolver;
+use App\Services\Search\SearchStateReader;
 use App\Services\Search\TypesenseSearchEngine;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\ChangedRecordsListeners;
@@ -59,6 +64,16 @@ final class SearchServiceProvider extends ServiceProvider
             return new GuardedSearchEngine(new TypesenseSearchEngine($configuration, $app->make(OwnServiceHttp::class), $app->make(SettingsReader::class), $app->make(SearchCircuitBreaker::class)), $app->make(LoggerInterface::class));
         });
         $this->app->singleton(SearchQueue::class, static fn (): SearchQueue => new SearchQueue);
+        $this->app->singleton(GuardedSearchEngine::class);
+        $this->app->singleton(KeepSearchCurrent::class);
+        $this->app->singleton(SearchAnswers::class);
+        $this->app->singleton(SearchCircuitBreaker::class);
+        $this->app->singleton(SearchCopy::class);
+        $this->app->singleton(SearchGroupPathResolver::class);
+        $this->app->singleton(SearchNeighbors::class);
+        $this->app->singleton(SearchRebuilds::class);
+        $this->app->singleton(SearchResultPathResolver::class);
+        $this->app->singleton(SearchStateReader::class);
     }
 
     /**

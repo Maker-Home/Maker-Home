@@ -41,7 +41,7 @@ final class DeferredStepsTest extends TestCase
     {
         parent::setUp();
         $this->disk = new FakeDatabaseHostDisk(100 * 1073741824);
-        $this->app->instance(DatabaseHostDisk::class, $this->disk);
+        $this->swap(DatabaseHostDisk::class, $this->disk);
     }
 
     public function test_an_upgrade_records_the_steps_and_runs_them_in_order_then_the_cleanup(): void
@@ -209,7 +209,7 @@ final class DeferredStepsTest extends TestCase
     {
         $migration = '0002_01_01_000009_deferred_cleanup_fails';
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
 
         [$exitCode, $output] = $this->runCommand('mh:db:upgrade', ['--path' => [$this->folder('cleanupFails')]]);
 
@@ -291,7 +291,7 @@ final class DeferredStepsTest extends TestCase
     {
         $migration = '0002_01_01_000010_deferred_count_changed';
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->runCommand('mh:db:upgrade', ['--path' => [$this->folder('countChanged/recorded')]]);
         $recorded = $this->states($migration);
 
@@ -322,7 +322,7 @@ final class DeferredStepsTest extends TestCase
     public function test_a_run_that_loses_its_session_stops_with_the_step_left_running_and_never_goes_on_unlocked(): void
     {
         $migration = '0002_01_01_000013_deferred_lose_session';
-        $this->app->instance(DeferredStepScheduler::class, new RecordingStepScheduler);
+        $this->swap(DeferredStepScheduler::class, new RecordingStepScheduler);
         $this->runCommand('mh:db:upgrade', ['--path' => [$this->folder('loseSession')]]);
 
         try {

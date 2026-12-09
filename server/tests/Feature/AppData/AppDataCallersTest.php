@@ -176,8 +176,8 @@ final class AppDataCallersTest extends AppDataTestCase
      */
     private function linkToken(Person $person): array
     {
-        $this->app->instance(LinkSubjects::class, new LinkSubjects);
-        $this->app->instance(SinglePurposeLinkTypes::class, new SinglePurposeLinkTypes);
+        $this->swap(LinkSubjects::class, new LinkSubjects);
+        $this->swap(SinglePurposeLinkTypes::class, new SinglePurposeLinkTypes);
         $this->app->forgetInstance(SinglePurposeLinkService::class);
         $this->app->forgetInstance(SinglePurposeLinks::class);
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::RecoveryCase, static fn (string $id): ?LinkSubject => $id === $person->public_id ? new LinkSubject($person, $person) : null);

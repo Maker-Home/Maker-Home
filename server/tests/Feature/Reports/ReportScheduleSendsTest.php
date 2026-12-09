@@ -168,7 +168,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
     public function test_a_schedule_that_outlived_its_maker_sends_nothing_logs_each_day_due_and_shows_so(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $role = $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $this->holders($role, 1);
         [$lost, $withoutPermission] = $this->scheduleToRole('peopleList', $role, ReportScheduleFrequency::Daily);

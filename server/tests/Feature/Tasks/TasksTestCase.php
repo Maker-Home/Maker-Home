@@ -89,17 +89,17 @@ abstract class TasksTestCase extends ApiTestCase
             $keys->make();
         }
         $this->hooks = new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class));
-        $this->app->instance(HookAnnouncer::class, $this->hooks);
+        $this->swap(HookAnnouncer::class, $this->hooks);
         // The run's first test migrates, and what that makes holds the announcer that was bound then.
         foreach ([RoleGrantService::class, SystemAdmins::class, RoleService::class, GuardianshipService::class, Guardianships::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
         $reauthentications = new ScriptedReauthentications;
         $reauthentications->given = true;
-        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $reauthentications);
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
         $this->outbox = new TransportOutbox;
-        $this->app->instance(TransportOutbox::class, $this->outbox);
+        $this->swap(TransportOutbox::class, $this->outbox);
         $this->folders = new TestPluginFolders;
         $this->readFolders();
         $this->callers = $this->app->make(CallerFixture::class);
@@ -320,7 +320,7 @@ abstract class TasksTestCase extends ApiTestCase
      */
     private function readFolders(): void
     {
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
     }
 }

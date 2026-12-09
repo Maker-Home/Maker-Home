@@ -67,8 +67,8 @@ abstract class DirectorySyncsTestCase extends NotificationsTestCase
         $this->fake = new FakeMessageTransportPlugin($this->app->make(ClockInterface::class));
         $this->kept = new KeptPlaces;
         $this->kept->fake = $this->fake;
-        $this->app->instance(KeptPlaces::class, $this->kept);
-        $this->app->instance(PermissionAnswer::class, new DirectorySyncsPermissions($this->permissions));
+        $this->swap(KeptPlaces::class, $this->kept);
+        $this->swap(PermissionAnswer::class, new DirectorySyncsPermissions($this->permissions));
         Bus::fake([SendDirectorySyncNotice::class]);
     }
 
@@ -108,7 +108,7 @@ abstract class DirectorySyncsTestCase extends NotificationsTestCase
             'webhook' => null,
             'listensTo' => [],
         ]);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $administration = $this->app->make(PluginAdministration::class);
         $plugin = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $administration->changeState($this->plugin($name), $state)));

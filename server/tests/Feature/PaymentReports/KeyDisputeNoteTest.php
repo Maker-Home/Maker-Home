@@ -97,7 +97,7 @@ final class KeyDisputeNoteTest extends PaymentReportsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE dispute_notes DROP COLUMN written_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
 
             $this->note($dispute, KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
                 ->assertJsonPath('error.message', "You can't note disputes with an integration key until the update finishes.");

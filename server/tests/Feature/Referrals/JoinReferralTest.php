@@ -94,7 +94,7 @@ final class JoinReferralTest extends JoiningTestCase
     public function test_a_holder_not_in_good_standing_or_grace_and_the_joiners_own_code_write_nothing_and_log_the_rule_never_the_code(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $holder = $this->member();
         $code = $this->codeOf($holder);
         $lapsed = $this->stored(Person::class)->whereKey($this->fixture->lapsed()->person_id)->sole();

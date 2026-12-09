@@ -68,7 +68,7 @@ final class FailureLimitTest extends RateLimitsTestCase
         parent::setUp();
         $this->settings = $this->useStaticSettings();
         $this->script = FailureSamples::register($this->app);
-        $this->app->instance(CallerIdentifier::class, new KeyBesideRefusedToken($this->callers));
+        $this->swap(CallerIdentifier::class, new KeyBesideRefusedToken($this->callers));
         $this->stopTheClock();
     }
 
@@ -362,7 +362,7 @@ final class FailureLimitTest extends RateLimitsTestCase
     public function test_a_failure_limit_reached_that_cannot_be_written_leaves_the_calls_own_answer_and_is_logged(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(SourceLimiter::class);
         $this->app->forgetInstance(FailureLimit::class);
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::PublicReading), 1);
@@ -410,7 +410,7 @@ final class FailureLimitTest extends RateLimitsTestCase
     public function test_no_credential_or_text_a_failing_caller_sent_is_in_an_event_a_log_line_or_an_answer(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::PublicReading), 2);
         $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
         $secret = 'sentSecret'.bin2hex(random_bytes(16));

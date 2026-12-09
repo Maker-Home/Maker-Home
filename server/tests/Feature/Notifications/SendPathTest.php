@@ -146,7 +146,7 @@ final class SendPathTest extends NotificationsTestCase
     {
         $email = $this->transport();
         $person = $this->people->person();
-        $this->app->instance(NamedLock::class, new SentByAnotherRunLock($this->app->make(NamedLock::class), $this->app->make(MessageRecords::class), (int) $email->recordId));
+        $this->swap(NamedLock::class, new SentByAnotherRunLock($this->app->make(NamedLock::class), $this->app->make(MessageRecords::class), (int) $email->recordId));
 
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
 
@@ -264,7 +264,7 @@ final class SendPathTest extends NotificationsTestCase
         $this->transport();
         $preferences = new ChosenPreferences;
         $preferences->channels['security.passwordChanged'] = [Channel::ChatDirectMessage];
-        $this->app->instance(NotificationPreferences::class, $preferences);
+        $this->swap(NotificationPreferences::class, $preferences);
         $person = $this->people->person();
 
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
@@ -278,7 +278,7 @@ final class SendPathTest extends NotificationsTestCase
         $chat = $this->transport(['carriesChat']);
         $preferences = new ChosenPreferences;
         $preferences->channels['people.merged'] = [Channel::ChatDirectMessage];
-        $this->app->instance(NotificationPreferences::class, $preferences);
+        $this->swap(NotificationPreferences::class, $preferences);
         $person = $this->people->person();
         $this->tieChat($person, $chat);
         $released = 'released-'.bin2hex(random_bytes(4)).'@example.org';

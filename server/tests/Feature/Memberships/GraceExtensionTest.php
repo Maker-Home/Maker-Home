@@ -204,7 +204,7 @@ final class GraceExtensionTest extends MembershipsTestCase
     {
         $this->freezeTime();
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $holder = $this->people->person();
         $membership = $this->paid(-33, -3, $holder);
         [$admin, $as] = $this->signedIn(self::ADMIN);
@@ -311,7 +311,7 @@ final class GraceExtensionTest extends MembershipsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE grace_extensions');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
             $extensions = new GraceExtensionService(new GraceExtensionsTable($this->app->make(ConnectionResolverInterface::class)), $this->app->make(MembershipDays::class));
 
             $this->assertSame([], $extensions->historiesOf([$membership]), 'No membership has an extension, so standing reads the plan\'s grace as before.');
@@ -321,10 +321,10 @@ final class GraceExtensionTest extends MembershipsTestCase
             $this->assertNull($extensions->newestOf($membership));
             $this->extend($membership, $this->fixture->day(20), KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
                 ->assertJsonPath('error.message', "You can't extend grace with an integration key until the update finishes.");
-            $this->app->instance(GraceExtensionsTable::class, new GraceExtensionsTable($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(GraceExtensionsTable::class, new GraceExtensionsTable($this->app->make(ConnectionResolverInterface::class)));
             $this->extend($membership, $this->fixture->day(20), $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
                 ->assertJsonPath('error.message', "You can't extend grace until the update finishes.");
-            $this->app->instance(GraceExtensions::class, $extensions);
+            $this->swap(GraceExtensions::class, $extensions);
             $standing = $this->app->build(StandingService::class)->factsOf([$membership])[$membership->id]->standingOn($this->fixture->day(12), false);
             $this->assertSame(Standing::Lapsed, $standing, 'Standing reads the spans alone, as before.');
         } finally {

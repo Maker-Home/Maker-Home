@@ -65,7 +65,7 @@ final class CheckInScanTest extends AttendanceTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
     }
 
     public function test_a_badge_of_a_person_registered_checks_them_in_and_a_new_code_of_theirs_answers_that_they_are(): void

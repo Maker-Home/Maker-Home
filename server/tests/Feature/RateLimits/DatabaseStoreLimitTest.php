@@ -41,7 +41,7 @@ final class DatabaseStoreLimitTest extends RateLimitsTestCase
                 $limiter->for($class->value, $named);
             }
         }
-        $this->app->instance(RateLimiter::class, $limiter);
+        $this->swap(RateLimiter::class, $limiter);
         RateLimiterFacade::clearResolvedInstance(RateLimiter::class);
         $this->app->forgetInstance(SourceLimiter::class);
         $this->app->forgetInstance(FailureLimit::class);

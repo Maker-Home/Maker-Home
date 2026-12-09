@@ -114,7 +114,7 @@ final class EventWalkInPriceShownTest extends EventWalkInsTestCase
     public function test_a_price_the_quote_refuses_is_left_out_of_the_read_and_a_free_seat_is_read_as_0(): void
     {
         $quotes = new FakePriceQuotes;
-        $this->app->instance(PriceQuotes::class, $quotes);
+        $this->swap(PriceQuotes::class, $quotes);
         $priced = $this->openClass(seats: 5, materials: 700);
         $free = $this->openClass(seats: 5, nonmember: 0, member: 0);
         $member = $this->member();

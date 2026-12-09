@@ -186,7 +186,7 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
      */
     private function tableAsked(): void
     {
-        $this->app->instance(IncludedUnitsTable::class, new IncludedUnitsTable($this->app->make(ConnectionResolverInterface::class)));
+        $this->swap(IncludedUnitsTable::class, new IncludedUnitsTable($this->app->make(ConnectionResolverInterface::class)));
         $this->forgetHoldings();
         foreach ([RecurringItems::class, RecurringItemReader::class, RecurringItemDues::class, Charger::class, ChargeWorker::class] as $shared) {
             $this->app->forgetInstance($shared);

@@ -211,7 +211,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
             $neverHeld->retired_at = now()->toImmutable();
             $neverHeld->save();
         });
-        $this->app->instance(HeldCertificationSources::class, new DeletedBetweenReads($this->app->make(HeldCertificationSources::class), $raced));
+        $this->swap(HeldCertificationSources::class, new DeletedBetweenReads($this->app->make(HeldCertificationSources::class), $raced));
         $this->app->forgetInstance(RoleNeeds::class);
 
         $unmet = $this->app->make(RoleNeeds::class)->lackingOf([$grant])[$grant->id]->unmet;

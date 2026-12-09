@@ -40,7 +40,7 @@ final class StoredSettingsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $this->swap(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $this->store = $this->app->make(SettingsStore::class);
     }
 

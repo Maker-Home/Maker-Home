@@ -28,7 +28,7 @@ final class ShowClientReturnTest extends TestCase
     public function test_outside_the_testing_environment_a_stray_registration_answers_not_found(): void
     {
         foreach ([EnvironmentName::Local, EnvironmentName::Production] as $environment) {
-            $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment($environment));
+            $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment($environment));
 
             $answer = $this->get('/stage/clientReturns/otherClient123?code=sampleCode&state=sampleState');
 

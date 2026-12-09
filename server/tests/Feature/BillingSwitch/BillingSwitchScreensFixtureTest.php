@@ -24,7 +24,7 @@ final class BillingSwitchScreensFixtureTest extends BillingSwitchTestCase
     public function test_its_member_is_ready_and_the_other_is_refused_as_the_source_still_renews_it(): void
     {
         $development = [base_path(IntegrationsServiceProvider::DEVELOPMENT_PLUGINS)];
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root, ...$development], $this->app->make(LoggerInterface::class), $development));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root, ...$development], $this->app->make(LoggerInterface::class), $development));
         $this->app->forgetInstance(PluginRegistry::class);
         $this->forgetPart();
 

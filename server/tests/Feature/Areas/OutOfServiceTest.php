@@ -92,7 +92,7 @@ final class OutOfServiceTest extends AreasTestCase
         $areaId = $this->area($admin['headers']);
         $key = $this->withKey($this->makeKey($admin['headers'], ['access.area.returnToService', 'access.area.takeOutOfService', 'access.tool.returnToService', 'access.tool.takeOutOfService'])['key']);
         // The real records of reauthentications, by which a key alone stands for one.
-        $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
+        $this->swap(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
 
         foreach (['tools/'.$toolId, 'areas/'.$areaId] as $path) {
             $this->callOperationFromRead('POST', '/api/v1/'.$path.'/takeOutOfService', ['reason' => 'Belt off'], $key)->assertStatus(200)->assertJsonPath('inService', false);

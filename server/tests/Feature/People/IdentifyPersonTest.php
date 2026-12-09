@@ -66,7 +66,7 @@ final class IdentifyPersonTest extends AttendanceTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
     }
 
     public function test_a_holder_of_membership_of_employee_and_of_the_system_admin_is_answered_the_person(): void

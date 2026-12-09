@@ -129,7 +129,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
         $this->app->make(SettingDeclarations::class)->declare($setting);
         $plugin = $this->enable($this->placePlugin(), settings: ['signingSecret' => 'census-secret']);
         $storage = $this->enable($this->placeStorage(), settings: [LocalDiskStorage::FOLDER_SETTING => $this->newFolder()]);
-        $this->app->instance(FakePaymentCompany::class, new FakePaymentCompany);
+        $this->swap(FakePaymentCompany::class, new FakePaymentCompany);
         $payments = $this->enable($this->placePlugin([
             'capability' => Capability::PaymentInterface->value, 'contractVersion' => PaymentInterface::VERSION, 'class' => FakePaymentPlugin::class,
             'abilities' => [PaymentAbility::ChargesSavedMethod->value], 'services' => [ClockInterface::class], 'presents' => 'fields', 'checkoutScript' => 'checkout.js',
@@ -171,7 +171,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
             $this->assertInstanceOf(Hardware::class, $pieces->setSettings($camera, ['address' => '192.0.2.1', 'password' => 'census-camera']));
             $types = new PurchaseTypes;
             $types->add(PurchaseType::EventRegistration, static fn (): TestPurchaseType => new TestPurchaseType);
-            $this->app->instance(PurchaseTypes::class, $types);
+            $this->swap(PurchaseTypes::class, $types);
             $this->app->make(PurchaseFixture::class)->made([]);
             $person = $this->app->make(PersonFixture::class)->personWithEveryDetail();
             $factors = $this->app->make(SecondFactorService::class);

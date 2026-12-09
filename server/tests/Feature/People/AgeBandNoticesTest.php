@@ -41,7 +41,7 @@ final class AgeBandNoticesTest extends PeopleTestCase
     {
         parent::setUp();
         $this->notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $this->notifier);
+        $this->swap(Notifier::class, $this->notifier);
     }
 
     public function test_a_birthday_into_another_band_is_told_once_to_the_person_and_each_guardian(): void

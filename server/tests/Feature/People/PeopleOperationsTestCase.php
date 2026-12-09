@@ -97,10 +97,10 @@ abstract class PeopleOperationsTestCase extends ApiTestCase
         $this->callers = new ScriptedCallerIdentifier;
         $this->reauthentications = new ScriptedReauthentications;
         $this->reauthentications->given = true;
-        $this->app->instance(CallerIdentifier::class, $this->callers);
-        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
+        $this->swap(CallerIdentifier::class, $this->callers);
+        $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $this->hooks = new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class));
-        $this->app->instance(HookAnnouncer::class, $this->hooks);
+        $this->swap(HookAnnouncer::class, $this->hooks);
         // The run's first test migrates, and what that makes holds the announcer that was bound then.
         foreach ([Suspensions::class, PersonRecords::class, SignInAddresses::class, PersonMerger::class, Guardianships::class, Households::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
@@ -110,7 +110,7 @@ abstract class PeopleOperationsTestCase extends ApiTestCase
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         $this->fixture = $this->app->make(PersonFixture::class);
         $this->ids = $this->app->make(PublicIdGenerator::class);
     }

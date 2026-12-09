@@ -77,14 +77,14 @@ abstract class IntegrationKeysTestCase extends ApiTestCase
             $keys->make();
         }
         $this->hooks = new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class));
-        $this->app->instance(HookAnnouncer::class, $this->hooks);
+        $this->swap(HookAnnouncer::class, $this->hooks);
         // The run's first test migrates, and what that makes holds the announcer that was bound then.
         foreach ([IntegrationKeyService::class, QuietKeyAnnouncements::class, RoleGrantService::class, SystemAdmins::class, RoleService::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
         $this->reauthentications = new ScriptedReauthentications;
         $this->reauthentications->given = true;
-        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
         $this->callers = $this->app->make(CallerFixture::class);
         $this->ids = $this->app->make(PublicIdGenerator::class);
@@ -196,7 +196,7 @@ abstract class IntegrationKeysTestCase extends ApiTestCase
         $listId = $this->ids->next()->value;
         $records = new HoldingLimitRecords;
         $records->add(HoldingLimitType::MailingList, static fn (string $recordId): bool => $recordId === $listId);
-        $this->app->instance(HoldingLimitRecords::class, $records);
+        $this->swap(HoldingLimitRecords::class, $records);
         $this->app->forgetInstance(RoleGrantService::class);
 
         return $listId;

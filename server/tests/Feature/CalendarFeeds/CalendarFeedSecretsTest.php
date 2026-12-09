@@ -24,7 +24,7 @@ final class CalendarFeedSecretsTest extends CalendarFeedsTestCase
     public function test_the_secret_is_in_no_table_no_audit_entry_no_log_line_and_no_job_once_made_and_read(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(CalendarFeeds::class);
         $member = $this->member();
         $replaced = $this->addressOf($member);

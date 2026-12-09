@@ -52,7 +52,7 @@ final class ImportedTermsTest extends ImportsTestCase
     {
         parent::setUp();
         $this->company = new FakePaymentCompany;
-        $this->app->instance(FakePaymentCompany::class, $this->company);
+        $this->swap(FakePaymentCompany::class, $this->company);
     }
 
     public function test_paid_invoices_dated_ahead_of_their_terms_give_consecutive_terms_ending_on_the_last_paid_day(): void

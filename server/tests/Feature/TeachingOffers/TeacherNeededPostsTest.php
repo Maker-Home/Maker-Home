@@ -45,9 +45,9 @@ final class TeacherNeededPostsTest extends TeachingOffersTestCase
     {
         parent::setUp();
         $this->outbox = new TransportOutbox;
-        $this->app->instance(TransportOutbox::class, $this->outbox);
+        $this->swap(TransportOutbox::class, $this->outbox);
         // The ledger's base records what is sent; here it goes through the real sender to the scripted transport.
-        $this->app->instance(Notifier::class, $this->app->make(CatalogueNotifier::class));
+        $this->swap(Notifier::class, $this->app->make(CatalogueNotifier::class));
     }
 
     public function test_a_place_set_for_each_post_receives_it_once_with_its_words_filled_and_no_person(): void
@@ -186,7 +186,7 @@ final class TeacherNeededPostsTest extends TeachingOffersTestCase
             'webhook' => null,
             'listensTo' => [],
         ]);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
 
         return $this->enable($name);

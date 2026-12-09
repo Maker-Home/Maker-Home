@@ -24,7 +24,7 @@ final class ClassReviewLinkTest extends ClassReviewsTestCase
     public function test_the_asks_link_reads_its_review_and_answers_it_once_which_spends_it(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $class = $this->reviewedClass();
         ['came' => [$registration]] = $this->handedIn($class, 1);
         $this->deliver($class);

@@ -45,7 +45,7 @@ abstract class MetricsTestCase extends ReportsTestCase
         $listId = $this->ids->next()->value;
         $records = new HoldingLimitRecords;
         $records->add(HoldingLimitType::MailingList, static fn (string $recordId): bool => $recordId === $listId);
-        $this->app->instance(HoldingLimitRecords::class, $records);
+        $this->swap(HoldingLimitRecords::class, $records);
         $this->app->forgetInstance(RoleGrantService::class);
         $this->grantPermissions($person, $permissions, new HoldingLimit(HoldingLimitType::MailingList, $listId));
     }

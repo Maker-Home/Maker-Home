@@ -82,10 +82,10 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         BuildingNetwork::allowLoopback($this->address);
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         foreach ([StoredFiles::class, HardwareService::class, HardwareAnswers::class] as $reads) {
             $this->app->forgetInstance($reads);
         }

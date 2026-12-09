@@ -83,7 +83,7 @@ final class LinkStepTest extends SecondFactorPagesTestCase
         $this->cookie = null;
         $this->browse('GET', self::linkPath($issued->address));
         $this->browse('POST', '/signIn/secondFactor/link/code', ['code' => $this->nextCode($made['secret'])]);
-        $this->app->instance(SecondFactorStep::class, new RefusingFinish($this->app->make(SecondFactorPagesStep::class)));
+        $this->swap(SecondFactorStep::class, new RefusingFinish($this->app->make(SecondFactorPagesStep::class)));
 
         $set = $this->browse('POST', '/signIn/newPassword', ['password' => 'the password after the reset', 'passwordAgain' => 'the password after the reset']);
 

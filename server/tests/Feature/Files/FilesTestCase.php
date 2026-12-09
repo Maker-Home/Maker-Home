@@ -84,27 +84,27 @@ abstract class FilesTestCase extends TestCase
     {
         parent::setUp();
         $this->actors = new FakeActorContext(FakeActorContext::person());
-        $this->app->instance(ActorContext::class, $this->actors);
-        $this->app->instance(HookAnnouncer::class, new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class)));
+        $this->swap(ActorContext::class, $this->actors);
+        $this->swap(HookAnnouncer::class, new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class)));
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $values = [];
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->people = $this->app->make(PersonFixture::class);
         $this->queue = 'test-'.$this->ids->next()->value;
-        $this->app->instance(FilesQueue::class, new FilesQueue($this->queue));
+        $this->swap(FilesQueue::class, new FilesQueue($this->queue));
 
         $purposes = $this->app->make(FilePurposes::class);
         $purposes->declare(new FilePurpose(self::PICTURES, Person::class, [StoredFileType::Png, StoredFileType::Jpeg], self::PICTURE_LIMIT, false));
         $purposes->declare(new FilePurpose(self::PAPERS, Person::class, [StoredFileType::Pdf, StoredFileType::Text], 10_000_000, true));
 
         $this->pluginRoot = $this->newFolder('plugins');
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
         $this->folder = $this->newFolder('files');
         if ($this->placesStorageFirst()) {
             $this->storage = $this->placeStorage($this->folder);

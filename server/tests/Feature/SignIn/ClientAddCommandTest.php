@@ -24,7 +24,7 @@ final class ClientAddCommandTest extends SignInTestCase
         parent::setUp();
         // The command line's actor names the host and the account, which a run in the server's container
         // is told only by mh: the test states them, so it passes wherever it runs.
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
     }
 
     public function test_a_client_is_registered_for_a_system_admin_and_its_id_and_secret_are_printed_once(): void

@@ -18,9 +18,8 @@ use Illuminate\Support\ServiceProvider;
  * of a link ({@see SignInLinkLimits}) and the numbers a frontend's key is held to ({@see
  * KeyAttemptLimits}).
  *
- * It binds nothing: a flow keeps no state and is made anew wherever it is asked for, as the pages'
- * services are, so a collaborator a test replaces between two requests is the one the next request
- * meets. It declares the settings of the key's numbers.
+ * It binds nothing: a flow keeps no state and is made anew wherever it is asked for, as the standards
+ * have it. It declares the settings of the key's numbers.
  */
 final class SignInFlowsServiceProvider extends ServiceProvider
 {

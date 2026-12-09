@@ -28,7 +28,7 @@ final class HasPublicIdTest extends TestCase
     {
         parent::setUp();
         AuditTestTables::ensure();
-        $this->app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $this->swap(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
     }
 
     public function test_the_public_id_is_made_at_the_first_save_from_the_random_source(): void
@@ -47,7 +47,7 @@ final class HasPublicIdTest extends TestCase
         $bits = random_bytes(16);
         $random = new FixedRandomSource;
         $random->queue($bits);
-        $this->app->instance(RandomSource::class, $random);
+        $this->swap(RandomSource::class, $random);
         $this->app->forgetInstance(PublicIdGenerator::class);
 
         $thing = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'fixed']));

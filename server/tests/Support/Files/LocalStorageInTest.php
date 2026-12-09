@@ -32,7 +32,7 @@ trait LocalStorageInTest
     protected function useLocalStorageRoot(): void
     {
         $this->localStorageRoot = self::newStorageFolder('plugins');
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->localStorageRoot], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->localStorageRoot], $this->app->make(LoggerInterface::class)));
         // The base's setUp may have made the registry already, with the application's own plugin folders,
         // and the store of files that reads it.
         $this->app->forgetInstance(PluginRegistry::class);

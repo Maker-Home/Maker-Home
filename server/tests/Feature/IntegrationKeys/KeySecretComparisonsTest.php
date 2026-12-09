@@ -23,7 +23,7 @@ final class KeySecretComparisonsTest extends IntegrationKeysTestCase
     public function test_a_short_id_that_names_no_key_does_the_same_work_as_one_that_does(): void
     {
         $comparisons = new CountingSecretCheck;
-        $this->app->instance(KeySecretCheck::class, $comparisons);
+        $this->swap(KeySecretCheck::class, $comparisons);
         $this->app->forgetInstance(IntegrationKeyService::class);
         $keys = $this->app->make(IntegrationKeyService::class);
         $made = $keys->make('Key '.$this->ids->next()->value, [Permission::SystemJobView, Permission::SystemScheduledJobView], null, null, $this->ids->next());

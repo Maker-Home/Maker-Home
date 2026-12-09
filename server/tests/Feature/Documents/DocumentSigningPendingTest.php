@@ -93,7 +93,7 @@ final class DocumentSigningPendingTest extends SignedDocumentsTestCase
      */
     private function guardedAgain(): void
     {
-        $this->app->instance(DocumentSigningColumns::class, new DocumentSigningColumns($this->app->make(ConnectionResolverInterface::class)));
+        $this->swap(DocumentSigningColumns::class, new DocumentSigningColumns($this->app->make(ConnectionResolverInterface::class)));
     }
 
     /**

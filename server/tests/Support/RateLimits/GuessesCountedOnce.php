@@ -66,7 +66,7 @@ trait GuessesCountedOnce
             $this->app->forgetInstance($limiter);
         }
         $this->guessLog = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->guessLog);
+        $this->swap(LoggerInterface::class, $this->guessLog);
         $this->travelTo(now()->addMinute()->startOfMinute()->addSeconds(self::INTO_THE_MINUTE));
         $this->freezeTime();
         $address = '203.0.113.'.random_int(1, 254);

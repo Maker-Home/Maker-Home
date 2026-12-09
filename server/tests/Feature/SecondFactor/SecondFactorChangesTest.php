@@ -129,7 +129,7 @@ final class SecondFactorChangesTest extends SecondFactorTestCase
         foreach ([SecondFactorService::class, SecondFactorStates::class, PersonMerger::class] as $holds) {
             $this->app->forgetInstance($holds);
         }
-        $this->app->instance(NamedLock::class, new ShortWaitLock($this->app->make(NamedLock::class)));
+        $this->swap(NamedLock::class, new ShortWaitLock($this->app->make(NamedLock::class)));
         $holder = new \PDO(
             'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
             (string) getenv('MH_DB_USERNAME'),
@@ -203,7 +203,7 @@ final class SecondFactorChangesTest extends SecondFactorTestCase
      */
     private function useKeyring(Keyring $keyring): void
     {
-        $this->app->instance(Keyring::class, $keyring);
+        $this->swap(Keyring::class, $keyring);
         foreach ([SecondFactorService::class, AuthenticatorSecrets::class, SecondFactorStates::class, SecondFactorCheckService::class, SecondFactorChecks::class] as $made) {
             $this->app->forgetInstance($made);
         }

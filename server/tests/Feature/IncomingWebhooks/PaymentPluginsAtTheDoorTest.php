@@ -37,7 +37,7 @@ final class PaymentPluginsAtTheDoorTest extends IncomingWebhooksTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(PluginFolders::class, new PluginFolders([base_path('plugins'), base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([base_path('plugins'), base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         // A /64 of each test's own, in a block no other test uses, so no other test's refused calls are
         // counted with its own, and numbered, so its digits never hold the card's that a test looks for.

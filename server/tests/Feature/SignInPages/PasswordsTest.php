@@ -31,8 +31,8 @@ final class PasswordsTest extends TestCase
     public function test_a_password_has_a_least_length_shorter_beside_a_second_factor_and_no_rule_about_characters(): void
     {
         $secondFactors = new ChosenSecondFactors;
-        $this->app->instance(SecondFactorStates::class, $secondFactors);
-        $this->app->instance(SettingsReader::class, new StaticSettings([SignInPagesSettings::PASSWORD_LEAST_LENGTH => 15, SignInPagesSettings::PASSWORD_LEAST_LENGTH_WITH_SECOND_FACTOR => 8]));
+        $this->swap(SecondFactorStates::class, $secondFactors);
+        $this->swap(SettingsReader::class, new StaticSettings([SignInPagesSettings::PASSWORD_LEAST_LENGTH => 15, SignInPagesSettings::PASSWORD_LEAST_LENGTH_WITH_SECOND_FACTOR => 8]));
         $passwords = $this->app->make(Passwords::class);
         $alone = new Person;
         $alone->id = 1;
@@ -51,14 +51,14 @@ final class PasswordsTest extends TestCase
 
     public function test_a_password_chosen_that_is_known_breached_is_refused_and_the_stand_in_knows_none(): void
     {
-        $this->app->instance(SecondFactorStates::class, new ChosenSecondFactors);
-        $this->app->instance(SettingsReader::class, new StaticSettings([SignInPagesSettings::PASSWORD_LEAST_LENGTH => 8, SignInPagesSettings::PASSWORD_LEAST_LENGTH_WITH_SECOND_FACTOR => 8]));
+        $this->swap(SecondFactorStates::class, new ChosenSecondFactors);
+        $this->swap(SettingsReader::class, new StaticSettings([SignInPagesSettings::PASSWORD_LEAST_LENGTH => 8, SignInPagesSettings::PASSWORD_LEAST_LENGTH_WITH_SECOND_FACTOR => 8]));
         $person = new Person;
         $person->id = 3;
         $this->assertNull($this->app->make(Passwords::class)->refusalOf($person, 'a password made public long ago'), 'The stand-in knows of no breach.');
 
         $breaches = new KnownBreaches(['a password made public long ago']);
-        $this->app->instance(BreachedPasswords::class, $breaches);
+        $this->swap(BreachedPasswords::class, $breaches);
         $passwords = $this->app->make(Passwords::class);
 
         $this->assertStringContainsString('made public', (string) $passwords->refusalOf($person, 'a password made public long ago'));
@@ -71,7 +71,7 @@ final class PasswordsTest extends TestCase
     {
         $real = $this->app->make('hash')->driver();
         $hasher = new CountingHasher($real);
-        $this->app->instance(Hasher::class, $hasher);
+        $this->swap(Hasher::class, $hasher);
         $passwords = $this->app->make(Passwords::class);
         $standIn = (new \ReflectionClassConstant(Passwords::class, 'STAND_IN_HASH'))->getValue();
         $this->assertIsString($standIn);

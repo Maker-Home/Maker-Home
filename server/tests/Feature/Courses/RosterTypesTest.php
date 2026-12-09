@@ -97,7 +97,7 @@ final class RosterTypesTest extends CoursesTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE courses DROP COLUMN roster_type');
             });
-            $this->app->instance(RosterTypeColumn::class, new RosterTypeColumn($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(RosterTypeColumn::class, new RosterTypeColumn($this->app->make(ConnectionResolverInterface::class)));
 
             $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Made while pending', 'rosterType' => 'onboarding'], $this->making($as))->assertStatus(201);
             $made->assertJsonPath('rosterType', 'standard')->assertJsonPath('rosterTypeDeclared', true);

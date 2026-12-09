@@ -132,7 +132,7 @@ final class CourseStudentsTest extends StudentsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE courses DROP COLUMN roster_scope');
             });
-            $this->app->instance(RosterScopeColumn::class, new RosterScopeColumn($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(RosterScopeColumn::class, new RosterScopeColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(CourseStudents::class);
             $this->app->forgetInstance(Courses::class);
 

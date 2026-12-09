@@ -32,7 +32,7 @@ final class AuditChainTest extends TestCase
     {
         parent::setUp();
         AuditTestTables::ensure();
-        $this->app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $this->swap(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
     }
 
     public function test_the_trail_as_written_is_one_unbroken_chain(): void

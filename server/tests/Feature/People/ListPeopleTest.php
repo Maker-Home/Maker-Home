@@ -312,9 +312,9 @@ final class ListPeopleTest extends PeopleOperationsTestCase
             $this->callers->accept($token, new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
             $headers[] = ['Authorization' => 'Bearer '.$token];
         }
-        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions($given));
+        $this->swap(KeyPermissions::class, new FixedKeyPermissions($given));
         // The keys are scripted and stored nowhere, so what the layer records of their reads is kept here.
-        $this->app->instance(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
+        $this->swap(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
         $this->app->forgetInstance(PermissionFunction::class);
         $this->app->forgetInstance(PermissionAnswer::class);
 

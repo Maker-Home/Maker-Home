@@ -109,7 +109,7 @@ final class ScanActivityTest extends AreasTestCase
         $person = $this->member();
         $this->scan($this->badgeOf($person), $this->readerAt($admin['headers'], 'tool', $toolId)['key']);
         $this->scan($this->badgeOf($person), $this->readerAt($admin['headers'], 'area', $areaId)['key']);
-        $this->app->instance(LimitedReach::class, new WithheldReach($this->app->make(LimitedReach::class), [Permission::AccessToolView, Permission::AccessAreaView]));
+        $this->swap(LimitedReach::class, new WithheldReach($this->app->make(LimitedReach::class), [Permission::AccessToolView, Permission::AccessAreaView]));
 
         $items = (array) $this->activity($person, $admin['headers'])->assertStatus(200)->json('items');
 

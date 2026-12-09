@@ -41,7 +41,7 @@ final class HookAnnouncerTest extends HooksTestCase
     {
         parent::setUp();
         $this->heard = new HookListenerLog;
-        $this->app->instance(HookListenerLog::class, $this->heard);
+        $this->swap(HookListenerLog::class, $this->heard);
     }
 
     public function test_a_hook_announced_in_a_change_that_rolls_back_leaves_no_outbox_row_and_no_job(): void

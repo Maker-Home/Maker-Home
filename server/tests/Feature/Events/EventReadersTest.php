@@ -595,8 +595,8 @@ final class EventReadersTest extends EventsTestCase
      */
     private function linkTokens(Person ...$people): array
     {
-        $this->app->instance(LinkSubjects::class, new LinkSubjects);
-        $this->app->instance(SinglePurposeLinkTypes::class, new SinglePurposeLinkTypes);
+        $this->swap(LinkSubjects::class, new LinkSubjects);
+        $this->swap(SinglePurposeLinkTypes::class, new SinglePurposeLinkTypes);
         $this->app->forgetInstance(SinglePurposeLinkService::class);
         $this->app->forgetInstance(SinglePurposeLinks::class);
         $named = [];

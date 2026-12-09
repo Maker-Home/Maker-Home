@@ -123,7 +123,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
         $agreement = $this->documents->agreement();
         [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $before = $this->leftBy($agreement);
-        $this->app->instance(HookAnnouncer::class, new class implements HookAnnouncer
+        $this->swap(HookAnnouncer::class, new class implements HookAnnouncer
         {
             /**
              * Fail, as a write after the file was kept may.
@@ -218,7 +218,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
     public function test_neither_the_bytes_nor_their_base64_are_kept_anywhere_but_the_stored_file_after_a_publish_or_a_refusal(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $agreement = $this->documents->agreement();
         $page = $this->documents->document();
         [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);

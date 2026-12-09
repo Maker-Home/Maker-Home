@@ -36,7 +36,7 @@ final class AnswerFieldCatalogueTest extends TestCase
 
     public function test_the_built_file_is_what_the_code_computes(): void
     {
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production, 'production'));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production, 'production'));
 
         [$exit] = $this->runCommand('mh:catalogues:cache');
 

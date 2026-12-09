@@ -77,11 +77,11 @@ abstract class FrontendAuthenticatorsTestCase extends FirstPartyTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         // The test's time stands still, and the app's codes are made and checked by its clock alone.
         $this->freezeTime();
         $this->codes = new ClockedAppCodes($this->app->make(ClockInterface::class));
-        $this->app->instance(AuthenticatorCodes::class, new TwoFactorAuthenticationProvider($this->codes));
+        $this->swap(AuthenticatorCodes::class, new TwoFactorAuthenticationProvider($this->codes));
         foreach ([
             SecondFactorService::class, SecondFactorStates::class, SecondFactorCheckService::class, SecondFactorChecks::class, WrongAnswers::class,
             SessionRolePowers::class, RolePowers::class, PermissionFunction::class, PermissionAnswer::class,
@@ -91,7 +91,7 @@ abstract class FrontendAuthenticatorsTestCase extends FirstPartyTestCase
         }
         $this->reauthentications = new ScriptedReauthentications;
         $this->reauthentications->given = true;
-        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $this->factors = $this->app->make(SecondFactorService::class);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->address = '2001:db8:47:'.dechex(++self::$addresses).'::1';

@@ -17,9 +17,11 @@ use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\SettingType;
 use App\Jobs\RateLimits\PurgeSecurityEvents;
 use App\Models\RateLimits\BlockedAddress;
+use App\Services\RateLimits\AfterTransactions;
 use App\Services\RateLimits\BlockedAddresses;
 use App\Services\RateLimits\BlockedAddressPathResolver;
 use App\Services\RateLimits\BlockedRangesMemo;
+use App\Services\RateLimits\RateLimitCounts;
 use App\Services\RateLimits\SecurityAlerts;
 use App\Services\RateLimits\SecurityEventPathResolver;
 use App\Services\RateLimits\SecurityEvents;
@@ -65,6 +67,12 @@ final class RateLimitsServiceProvider extends ServiceProvider
         $this->app->singleton(FailureLimit::class, SourceLimiter::class);
         $this->app->singleton(RefusedPermissions::class, SecurityEvents::class);
         $this->app->singleton(CallerAddress::class, TrustedCallerAddress::class);
+        $this->app->singleton(AfterTransactions::class);
+        $this->app->singleton(BlockedAddressPathResolver::class);
+        $this->app->singleton(RateLimitCounts::class);
+        $this->app->singleton(SecurityAlerts::class);
+        $this->app->singleton(SecurityEventPathResolver::class);
+        $this->app->singleton(TrustedCallerAddress::class);
     }
 
     /**

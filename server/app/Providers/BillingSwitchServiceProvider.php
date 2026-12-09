@@ -12,13 +12,16 @@ use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 use App\Jobs\BillingSwitch\SwitchReadyMemberships;
 use App\Jobs\BillingSwitch\WriteSourceRoll;
+use App\Services\BillingSwitch\AutomaticBillerSwitches;
 use App\Services\BillingSwitch\BillerSwitches;
 use App\Services\BillingSwitch\BillerSwitchList;
 use App\Services\BillingSwitch\BillerSwitchReadiness;
 use App\Services\BillingSwitch\BillerSwitchRecordAnswer;
 use App\Services\BillingSwitch\BroughtRecurringItems;
 use App\Services\BillingSwitch\SourceOutOfStepTaskList;
+use App\Services\BillingSwitch\SourceRoll;
 use App\Services\BillingSwitch\SourceRollWriteLog;
+use App\Services\BillingSwitch\SourceRollWrites;
 use App\Services\BillingSwitch\SourceStandings;
 use App\Services\Items\Items;
 use App\Services\Items\ItemUnits;
@@ -65,6 +68,12 @@ final class BillingSwitchServiceProvider extends ServiceProvider
             $this->app->when(BringRecurringItemsCommand::class)->needs($needed)->give(static fn (Application $app): object => (new \ReflectionClass($service))
                 ->newLazyProxy(static fn (): object => $app->make($needed)));
         }
+        $this->app->singleton(SourceRollWriteLog::class);
+        $this->app->singleton(BillerSwitchRecordAnswer::class);
+        $this->app->singleton(SourceOutOfStepTaskList::class);
+        $this->app->singleton(SourceRoll::class);
+        $this->app->singleton(AutomaticBillerSwitches::class);
+        $this->app->singleton(SourceRollWrites::class);
     }
 
     /**

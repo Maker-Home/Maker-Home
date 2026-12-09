@@ -8,10 +8,21 @@ use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\HoldingLimitType;
+use App\Services\Areas\AreaAccessHours;
+use App\Services\Areas\AreaHours;
+use App\Services\Areas\AreaList;
+use App\Services\Areas\AreaRequirements;
 use App\Services\Areas\Areas;
+use App\Services\Areas\RetireContents;
+use App\Services\Areas\RetireMoves;
+use App\Services\Areas\RetireUseMoves;
+use App\Services\Places\AreaRetirementPreviews;
+use App\Services\Places\NamedPlaces;
+use App\Services\Places\PlaceAnswers;
 use App\Services\Places\PlacePathResolver;
 use App\Services\Places\PlaceRecordAnswer;
 use App\Services\Places\PlaceReferenceHolder;
+use App\Services\Tools\ToolList;
 use App\Services\Tools\Tools;
 use App\Support\Api\PathRecords;
 use App\Support\People\PersonReferenceHolders;
@@ -38,6 +49,18 @@ final class PlacesServiceProvider extends ServiceProvider
     {
         $this->app->singleton(Tools::class);
         $this->app->singleton(Areas::class);
+        $this->app->singleton(NamedPlaces::class);
+        $this->app->singleton(PlaceAnswers::class);
+        $this->app->singleton(PlaceReferenceHolder::class);
+        $this->app->singleton(AreaAccessHours::class);
+        $this->app->singleton(AreaHours::class);
+        $this->app->singleton(AreaList::class);
+        $this->app->singleton(AreaRequirements::class);
+        $this->app->singleton(RetireContents::class);
+        $this->app->singleton(RetireMoves::class);
+        $this->app->singleton(RetireUseMoves::class);
+        $this->app->singleton(ToolList::class);
+        $this->app->singleton(AreaRetirementPreviews::class);
     }
 
     /**

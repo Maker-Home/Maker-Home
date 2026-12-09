@@ -12,8 +12,12 @@ use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
 use App\Jobs\Announcements\KeepPersistentPlaces;
 use App\Models\Announcements\Announcement;
 use App\Services\Announcements\AnnouncementAnswers;
+use App\Services\Announcements\AnnouncementBook;
+use App\Services\Announcements\AnnouncementList;
 use App\Services\Announcements\AnnouncementPathResolver;
 use App\Services\Announcements\AnnouncementReferenceHolder;
+use App\Services\Announcements\PersistentPlaceKeeping;
+use App\Services\Announcements\PersistentPlaceStates;
 use App\Support\Api\Caller;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
@@ -34,6 +38,21 @@ use Illuminate\Support\ServiceProvider;
  */
 final class AnnouncementsServiceProvider extends ServiceProvider
 {
+    /**
+     * Bind each of the part's stateless services once.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(AnnouncementAnswers::class);
+        $this->app->singleton(AnnouncementBook::class);
+        $this->app->singleton(AnnouncementList::class);
+        $this->app->singleton(AnnouncementPathResolver::class);
+        $this->app->singleton(AnnouncementReferenceHolder::class);
+        $this->app->singleton(PersistentPlaceKeeping::class);
+        $this->app->singleton(PersistentPlaceStates::class);
+    }
+
     /**
      * Declare the path parameter, its record's answer, the references and the job.
      */

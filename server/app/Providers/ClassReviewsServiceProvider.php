@@ -13,12 +13,19 @@ use App\Http\Resources\ClassReviews\ClassReviewPicture as ClassReviewPictureAnsw
 use App\Listeners\ClassReviews\AskForClassReviews;
 use App\Models\ClassReviews\ClassReviewPicture;
 use App\Services\ClassReviews\ClassReviewAnswers;
+use App\Services\ClassReviews\ClassReviewAskedReceivers;
 use App\Services\ClassReviews\ClassReviewLinks;
 use App\Services\ClassReviews\ClassReviewNotices;
 use App\Services\ClassReviews\ClassReviewPathResolver;
 use App\Services\ClassReviews\ClassReviewPicturePathResolver;
 use App\Services\ClassReviews\ClassReviewPictures;
+use App\Services\ClassReviews\ClassReviewReader;
 use App\Services\ClassReviews\ClassReviewRecordAnswer;
+use App\Services\ClassReviews\ClassReviews;
+use App\Services\ClassReviews\ClassReviewStanding;
+use App\Services\ClassReviews\ClassReviewStillOpen;
+use App\Services\ClassReviews\ClassReviewSummaries;
+use App\Services\ClassReviews\RegistrationClassReviews;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
@@ -46,6 +53,27 @@ use Illuminate\Support\ServiceProvider;
  */
 final class ClassReviewsServiceProvider extends ServiceProvider
 {
+    /**
+     * Bind each of the part's stateless services once.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(ClassReviewAnswers::class);
+        $this->app->singleton(ClassReviewAskedReceivers::class);
+        $this->app->singleton(ClassReviewLinks::class);
+        $this->app->singleton(ClassReviewPathResolver::class);
+        $this->app->singleton(ClassReviewPicturePathResolver::class);
+        $this->app->singleton(ClassReviewPictures::class);
+        $this->app->singleton(ClassReviewReader::class);
+        $this->app->singleton(ClassReviewStanding::class);
+        $this->app->singleton(ClassReviewStillOpen::class);
+        $this->app->singleton(ClassReviewSummaries::class);
+        $this->app->singleton(ClassReviews::class);
+        $this->app->singleton(RegistrationClassReviews::class);
+        $this->app->singleton(ClassReviewRecordAnswer::class);
+    }
+
     /**
      * Declare the part's settings, listener, notice, path parameters, link and the purpose its pictures are kept under.
      */

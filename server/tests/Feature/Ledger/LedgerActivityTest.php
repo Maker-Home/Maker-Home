@@ -230,7 +230,7 @@ final class LedgerActivityTest extends LedgerTestCase
         $payer = $this->people->person();
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer));
         [, $as] = $this->signedIn(self::READER);
-        $this->app->instance(PermissionAnswer::class, new WithholdingPermissionAnswer($this->app->make(PermissionAnswer::class), $permission, $class));
+        $this->swap(PermissionAnswer::class, new WithholdingPermissionAnswer($this->app->make(PermissionAnswer::class), $permission, $class));
 
         return $this->callOperation('GET', $this->activityOf($payer), headers: $as)->assertStatus(200);
     }

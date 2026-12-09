@@ -38,7 +38,7 @@ final class StoredLogTest extends TestCase
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         // The channel and its stored-log destination are made again, on these settings.
         $this->app->forgetInstance(StoredLogHandler::class);
         $this->app->make(LogManager::class)->forgetChannel();

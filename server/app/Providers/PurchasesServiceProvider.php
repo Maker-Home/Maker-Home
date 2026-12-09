@@ -12,14 +12,20 @@ use App\Enums\Checkouts\CheckoutPurpose;
 use App\Enums\Pricing\ClaimingOrderType;
 use App\Jobs\Purchases\PurgePurchaseDetails;
 use App\Models\Checkouts\Checkout;
+use App\Services\Purchases\PurchaseCallers;
+use App\Services\Purchases\PurchaseCheckouts;
 use App\Services\Purchases\PurchaseCreditColumn;
 use App\Services\Purchases\PurchaseCreditHolds;
+use App\Services\Purchases\PurchaseCredits;
 use App\Services\Purchases\PurchaseDetailsStore;
 use App\Services\Purchases\PurchasePathResolver;
 use App\Services\Purchases\PurchasePlacing;
+use App\Services\Purchases\PurchasePrices;
 use App\Services\Purchases\PurchaseRecordAnswer;
+use App\Services\Purchases\PurchaseRefunds;
 use App\Services\Purchases\Purchases;
 use App\Services\Purchases\PurchasesReferenceHolder;
+use App\Services\Purchases\SignInGivingPurchases;
 use App\Support\Api\PathRecords;
 use App\Support\Checkouts\CheckoutPurposes;
 use App\Support\People\PersonReferenceHolders;
@@ -53,7 +59,19 @@ final class PurchasesServiceProvider extends ServiceProvider
     {
         $this->app->singleton(PurchaseTypes::class);
         $this->app->singleton(PurchaseCreditColumn::class);
-        $this->app->bind(CreditHolds::class, PurchaseCreditHolds::class);
+        $this->app->singleton(CreditHolds::class, PurchaseCreditHolds::class);
+        $this->app->singleton(PurchaseCallers::class);
+        $this->app->singleton(PurchaseCheckouts::class);
+        $this->app->singleton(PurchaseCreditHolds::class);
+        $this->app->singleton(PurchaseCredits::class);
+        $this->app->singleton(PurchaseDetailsStore::class);
+        $this->app->singleton(PurchasePathResolver::class);
+        $this->app->singleton(PurchasePlacing::class);
+        $this->app->singleton(PurchasePrices::class);
+        $this->app->singleton(PurchaseRefunds::class);
+        $this->app->singleton(Purchases::class);
+        $this->app->singleton(PurchasesReferenceHolder::class);
+        $this->app->singleton(SignInGivingPurchases::class);
     }
 
     /**

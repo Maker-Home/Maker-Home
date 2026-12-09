@@ -156,7 +156,7 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         $first = $this->ordered($paid['payment'], 500);
         $second = $this->ordered($paid['payment'], 600);
         [, $as] = $this->admin();
-        $this->app->instance(ReauthenticationVerifier::class, new class implements ReauthenticationVerifier
+        $this->swap(ReauthenticationVerifier::class, new class implements ReauthenticationVerifier
         {
             /**
              * A standing reauthentication is there, given for another action; a reauthentication for one call never is.

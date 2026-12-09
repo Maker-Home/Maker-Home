@@ -30,7 +30,7 @@ final class PricingLevelChangeRacesTest extends EventWalkInsTestCase
 
     public function test_two_registrations_changing_to_the_last_seat_of_a_level_at_once_one_takes_it_and_the_other_is_refused(): void
     {
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $event = $this->leveledEvent([['Regular', 3000, 3000, 500], ['Twin', 3000, 3000, 500, 1]]);
         $ids = $this->levelIds($event);
         $registrations = [];
@@ -52,7 +52,7 @@ final class PricingLevelChangeRacesTest extends EventWalkInsTestCase
 
     public function test_two_people_paying_for_the_last_seat_of_a_level_with_their_saved_methods_at_once_one_is_charged_and_the_other_is_refused(): void
     {
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $event = $this->leveledEvent([['Regular', 3000, 3000, 500], ['Kit', 3000, 3000, 900, 1]]);
         $ids = $this->levelIds($event);
         $this->byHand($event, ['pricing_level_change_hours_before' => 24]);

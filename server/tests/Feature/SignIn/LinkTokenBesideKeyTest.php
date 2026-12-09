@@ -27,9 +27,9 @@ final class LinkTokenBesideKeyTest extends PermissionsTestCase
     public function test_a_token_with_no_person_beside_a_key_reaches_its_subject_and_nothing_the_key_was_given(): void
     {
         $keyId = $this->ids->next();
-        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyInvoiceView]]));
+        $this->swap(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyInvoiceView]]));
         $subjects = new FixedScopeSubjects;
-        $this->app->instance(ScopeSubjects::class, $subjects);
+        $this->swap(ScopeSubjects::class, $subjects);
         $this->app->forgetInstance(PermissionAnswer::class);
         $this->app->forgetInstance(PermissionFunction::class);
         $answers = $this->app->make(PermissionAnswer::class);

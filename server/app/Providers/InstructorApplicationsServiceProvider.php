@@ -12,13 +12,17 @@ use App\Enums\Catalogue\TaskListKey;
 use App\Http\Controllers\Api\InstructorApplications\ListPersonInstructorApplications;
 use App\Http\Resources\InstructorApplications\InstructorApplication as InstructorApplicationAnswer;
 use App\Models\InstructorApplications\InstructorApplication;
+use App\Services\InstructorApplications\CourseApplications;
 use App\Services\InstructorApplications\InstructorApplicationAnswers;
+use App\Services\InstructorApplications\InstructorApplicationLists;
 use App\Services\InstructorApplications\InstructorApplicationNotices;
 use App\Services\InstructorApplications\InstructorApplicationPathResolver;
 use App\Services\InstructorApplications\InstructorApplicationReader;
 use App\Services\InstructorApplications\InstructorApplicationReferenceHolder;
+use App\Services\InstructorApplications\InstructorApplications;
 use App\Services\InstructorApplications\InstructorApplicationsTaskList;
 use App\Services\InstructorApplications\InstructorApplicationTables;
+use App\Services\InstructorApplications\PersonOfInstructorApplication;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
@@ -47,6 +51,15 @@ final class InstructorApplicationsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(InstructorApplicationTables::class);
+        $this->app->singleton(CourseApplications::class);
+        $this->app->singleton(InstructorApplicationAnswers::class);
+        $this->app->singleton(InstructorApplicationLists::class);
+        $this->app->singleton(InstructorApplicationPathResolver::class);
+        $this->app->singleton(InstructorApplicationReader::class);
+        $this->app->singleton(InstructorApplicationReferenceHolder::class);
+        $this->app->singleton(InstructorApplications::class);
+        $this->app->singleton(InstructorApplicationsTaskList::class);
+        $this->app->singleton(PersonOfInstructorApplication::class);
     }
 
     /**

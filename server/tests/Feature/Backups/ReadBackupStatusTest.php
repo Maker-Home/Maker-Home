@@ -27,7 +27,7 @@ final class ReadBackupStatusTest extends BackupsTestCase
         $this->travelPastEveryRun();
         $good = $this->app->make(BackupMaker::class)->run();
         $this->travel(5)->minutes();
-        $this->app->instance(PostgresTools::class, new PostgresTools([]));
+        $this->swap(PostgresTools::class, new PostgresTools([]));
         $this->app->forgetInstance(BackupMaker::class);
         $this->app->forgetInstance(RestoreTester::class);
         $this->app->make(BackupMaker::class)->run();

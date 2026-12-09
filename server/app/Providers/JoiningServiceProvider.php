@@ -6,7 +6,9 @@ namespace App\Providers;
 
 use App\Enums\Purchases\PurchaseType;
 use App\Listeners\Joining\InviteToChatAtJoining;
+use App\Services\Joining\ChatInvitations;
 use App\Services\Joining\JoiningNotices;
+use App\Services\Joining\MembershipJoins;
 use App\Services\Joining\MembershipPurchaseType;
 use App\Support\Hooks\HookListeners;
 use App\Support\Joining\JoiningSettings;
@@ -26,6 +28,17 @@ use Illuminate\Support\ServiceProvider;
  */
 final class JoiningServiceProvider extends ServiceProvider
 {
+    /**
+     * Bind each of the part's stateless services once.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(ChatInvitations::class);
+        $this->app->singleton(MembershipJoins::class);
+        $this->app->singleton(MembershipPurchaseType::class);
+    }
+
     /**
      * Add the type, declare the settings and the notices, and listen for a membership's start.
      */

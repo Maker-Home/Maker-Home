@@ -48,7 +48,7 @@ final class BroadcastsCensusTest extends BroadcastsTestCase
     public function test_the_secret_of_the_link_an_email_carries_is_in_no_log_no_job_and_no_record(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(SinglePurposeLinkService::class);
         $list = $this->lists->subscribed();
         $address = $this->lists->subscribedTo($list);

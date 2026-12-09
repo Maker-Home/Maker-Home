@@ -66,7 +66,7 @@ final class ItemSoldOnceTest extends RecurringItemsTestCase
 
     public function test_an_item_that_names_no_class_has_its_once_line_taxed_in_the_class_of_an_item_s_term_by_the_real_tax_table(): void
     {
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $this->forgetHoldings();
         $this->holdings = $this->app->make(RecurringItemFixture::class);
         // The table of which class each type of line is in is shared by the run, so the two types are put

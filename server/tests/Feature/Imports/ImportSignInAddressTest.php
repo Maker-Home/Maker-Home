@@ -32,7 +32,7 @@ final class ImportSignInAddressTest extends ImportsTestCase
     public function test_a_person_made_signs_in_with_the_address_the_source_gives_and_forgot_password_finds_them(): void
     {
         $notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $notifier);
+        $this->swap(Notifier::class, $notifier);
         $source = $this->source();
         $address = 'brought-'.$this->tail().'@example.org';
         $this->held->hold($source->name(), self::personRecord('a1', 'Sample Brought', [ImportFields::EMAIL => $address]));

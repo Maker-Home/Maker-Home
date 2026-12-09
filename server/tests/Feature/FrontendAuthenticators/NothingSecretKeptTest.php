@@ -63,7 +63,7 @@ final class NothingSecretKeptTest extends FrontendAuthenticatorsTestCase
         $begun = $this->as('POST', $this->of($person, 'authenticatorSetUps'), $as);
         $secret = str_replace(' ', '', (string) $begun->json('secret'));
         $code = $this->codeFor($secret);
-        $this->app->instance(TwoFactorAuthenticationProvider::class, new FailingCodeChecker($this->app->make(TwoFactorAuthenticationProvider::class)));
+        $this->swap(TwoFactorAuthenticationProvider::class, new FailingCodeChecker($this->app->make(TwoFactorAuthenticationProvider::class)));
         $this->app->forgetInstance(SecondFactorService::class);
 
         $failed = $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $code]);

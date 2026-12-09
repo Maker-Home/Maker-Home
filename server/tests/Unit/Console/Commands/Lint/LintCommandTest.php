@@ -102,9 +102,9 @@ final class LintCommandTest extends TestCase
         foreach (['composer.json', 'vendor/bin/pint', 'vendor/bin/phpstan'] as $file) {
             file_put_contents($this->frontend.'/'.$file, '{}');
         }
-        $this->app->instance(FrontendCheckout::class, new FrontendCheckout($this->app, $this->frontend));
+        $this->swap(FrontendCheckout::class, new FrontendCheckout($this->app, $this->frontend));
         // The reports are kept in the test's own folder, never beside the checkout's.
-        $this->app->instance(KeptReports::class, new KeptReports($this->app, new MockClock, $this->frontend));
+        $this->swap(KeptReports::class, new KeptReports($this->app, new MockClock, $this->frontend));
     }
 
     #[\Override]

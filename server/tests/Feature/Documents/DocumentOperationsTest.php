@@ -464,7 +464,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
             $this->documents->document(new PeopleSetChoice(PeopleSetKey::OnPlan, $plan->public_id));
         }
         $counting = new CountingPermissionAnswer($this->app->make(PermissionAnswer::class));
-        $this->app->instance(PermissionAnswer::class, $counting);
+        $this->swap(PermissionAnswer::class, $counting);
 
         $this->callOperation('GET', '/api/v1/documents?limit=200', headers: $good)->assertStatus(200);
 

@@ -22,7 +22,7 @@ final class DatabaseFailureReportTest extends TestCase
     public function test_a_failed_statement_is_logged_without_the_rows_values(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $marker = 'private-'.bin2hex(random_bytes(6));
         $row = ['migration' => $marker, 'type' => 'cleanup', 'position' => 0, 'description' => 'Reported', 'state' => 'waiting', 'attempts' => 0];
         $store = $this->app->make(WorkingStore::class);
@@ -46,7 +46,7 @@ final class DatabaseFailureReportTest extends TestCase
     public function test_a_failed_statement_inside_another_exception_is_logged_without_the_rows_values(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $marker = 'wrapped-'.bin2hex(random_bytes(6));
         $row = ['migration' => $marker, 'type' => 'cleanup', 'position' => 0, 'description' => 'Reported', 'state' => 'waiting', 'attempts' => 0];
         $store = $this->app->make(WorkingStore::class);
@@ -72,7 +72,7 @@ final class DatabaseFailureReportTest extends TestCase
     public function test_an_exception_with_no_database_failure_is_left_to_laravels_report(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
 
         $this->app->make(ExceptionHandler::class)->report(new \RuntimeException('Not a database failure.'));
 

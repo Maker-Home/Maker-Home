@@ -181,7 +181,7 @@ final class FreeMonthsTest extends LedgerTestCase
     public function test_the_payer_and_the_holder_list_their_grants_newest_first_and_only_an_admin_is_shown_who_gave_them(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         ['membership' => $family, 'payer' => $payer, 'adult' => $adult] = $this->fixture->family();
         [$admin, $as] = $this->signedIn(self::ADMIN);
         $first = $this->giveMonths($family, 1, $as)->assertStatus(201)->json('id');

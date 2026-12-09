@@ -45,7 +45,7 @@ final class TaskListPostRefusedTest extends TasksTestCase
         $this->outbox->refused = [$place];
         $this->travel(1)->minutes();
         $before = (int) DB::table('log_entries')->max('id');
-        $this->app->instance(LoggerInterface::class, $this->app->make('log'));
+        $this->swap(LoggerInterface::class, $this->app->make('log'));
         $this->app->make(LoggerInterface::class)->error('A sample fault of the run '.$this->ids->next()->value);
 
         foreach (range(1, 5) as $run) {

@@ -51,7 +51,7 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
     }
 
     public function test_a_link_made_ahead_of_the_clock_is_used_up_at_its_own_moment_and_opens_nothing(): void
@@ -204,7 +204,7 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
         // Another process holds the chain's lock, and every commit that writes a trail entry waits for it
         // a moment only, in place of the whole wait.
         $real = $this->app->make(PostgresNamedLock::class);
-        $this->app->instance(NamedLock::class, new readonly class($real) implements NamedLock
+        $this->swap(NamedLock::class, new readonly class($real) implements NamedLock
         {
             /**
              * @param  NamedLock  $real  The real lock.
@@ -346,7 +346,7 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
         $link = $this->app->make(SignInLinks::class)->issue($this->people->withSignIn(), LinkType::SignIn)->link;
         $signedIn = $this->callers->signedIn();
         $phone = $this->enroll();
-        $this->app->instance(SignInSessions::class, $this->tokensThrow($this->app->make(SignInSessions::class)));
+        $this->swap(SignInSessions::class, $this->tokensThrow($this->app->make(SignInSessions::class)));
 
         [$exitCode, $output] = $this->signEveryoneOut();
 
@@ -604,7 +604,7 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
     private function memoryLog(): void
     {
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         foreach ([BulkEnd::class, SignInSessions::class, SignInSessionService::class, SignInLinks::class, BadgeEnrollments::class] as $made) {
             $this->app->forgetInstance($made);
         }

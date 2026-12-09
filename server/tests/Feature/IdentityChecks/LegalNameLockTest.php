@@ -129,7 +129,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
     {
         $person = $this->person();
         $charged = $this->person();
-        $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$charged->id]));
+        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$charged->id]));
         $checker = $this->staff(self::CHECKER);
         $as = $this->signedIn($checker);
 
@@ -165,7 +165,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE people DROP COLUMN legal_name_change_reason');
             });
-            $this->app->instance(LegalNameChangeReasonColumn::class, new LegalNameChangeReasonColumn($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(LegalNameChangeReasonColumn::class, new LegalNameChangeReasonColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(PersonRecords::class);
             $this->app->forgetInstance(SetPersonLegalName::class);
 

@@ -20,6 +20,7 @@ use App\Services\LegacySubscriptions\HeldPaymentsTaskList;
 use App\Services\LegacySubscriptions\LegacyShadowRows;
 use App\Services\LegacySubscriptions\LegacySubscriptionAnswers;
 use App\Services\LegacySubscriptions\LegacySubscriptionChanges;
+use App\Services\LegacySubscriptions\LegacySubscriptionComparison;
 use App\Services\LegacySubscriptions\LegacySubscriptionEnds;
 use App\Services\LegacySubscriptions\LegacySubscriptionHold;
 use App\Services\LegacySubscriptions\LegacySubscriptionListing;
@@ -74,6 +75,14 @@ final class LegacySubscriptionsServiceProvider extends ServiceProvider
         $this->app->singleton(LegacySubscriptionChanges::class);
         $this->app->singleton(LegacySubscriptionListing::class);
         $this->app->singleton(HeldPayments::class);
+        $this->app->singleton(HeldPaymentPathResolver::class);
+        $this->app->singleton(HeldPaymentsTaskList::class);
+        $this->app->singleton(LegacySubscriptionComparison::class);
+        $this->app->singleton(LegacySubscriptionHold::class);
+        $this->app->singleton(LegacySubscriptionPathResolver::class);
+        $this->app->singleton(LegacySubscriptionsReferenceHolder::class);
+        $this->app->singleton(HeldPaymentRecordAnswer::class);
+        $this->app->singleton(LegacySubscriptionRecordAnswer::class);
     }
 
     /**

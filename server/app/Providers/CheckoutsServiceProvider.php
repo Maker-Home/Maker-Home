@@ -10,11 +10,17 @@ use App\Enums\Integrations\Capability;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Jobs\Checkouts\SettleMethodCheckouts;
 use App\Models\Payments\Charge;
+use App\Services\Checkouts\CheckoutCallers;
+use App\Services\Checkouts\CheckoutEntries;
 use App\Services\Checkouts\CheckoutEntryStore;
 use App\Services\Checkouts\CheckoutOutcomes;
 use App\Services\Checkouts\CheckoutPathResolver;
+use App\Services\Checkouts\CheckoutReturnAddresses;
 use App\Services\Checkouts\Checkouts;
 use App\Services\Checkouts\CheckoutsReferenceHolder;
+use App\Services\Checkouts\MethodCheckouts;
+use App\Services\Checkouts\MethodCheckoutWorker;
+use App\Services\Checkouts\PaymentPluginOffers;
 use App\Services\Integrations\PluginDependents;
 use App\Support\Api\PathRecords;
 use App\Support\Checkouts\CheckoutPurposes;
@@ -46,6 +52,17 @@ final class CheckoutsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(CheckoutPurposes::class);
+        $this->app->singleton(CheckoutCallers::class);
+        $this->app->singleton(CheckoutEntries::class);
+        $this->app->singleton(CheckoutEntryStore::class);
+        $this->app->singleton(CheckoutOutcomes::class);
+        $this->app->singleton(CheckoutPathResolver::class);
+        $this->app->singleton(CheckoutReturnAddresses::class);
+        $this->app->singleton(Checkouts::class);
+        $this->app->singleton(CheckoutsReferenceHolder::class);
+        $this->app->singleton(MethodCheckoutWorker::class);
+        $this->app->singleton(MethodCheckouts::class);
+        $this->app->singleton(PaymentPluginOffers::class);
     }
 
     /**

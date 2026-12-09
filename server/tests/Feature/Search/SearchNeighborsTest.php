@@ -285,7 +285,7 @@ final class SearchNeighborsTest extends SearchTestCase
         $many = $this->events(260, 'Grinder night');
         $this->sources = new SearchSources;
         $this->sources->add(SearchGroup::Events, static fn (): SearchSource => $counted);
-        $this->app->instance(SearchSources::class, $this->sources);
+        $this->swap(SearchSources::class, $this->sources);
         foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
             $route->flushController();
         }

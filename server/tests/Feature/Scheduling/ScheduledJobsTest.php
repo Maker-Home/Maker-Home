@@ -147,7 +147,7 @@ final class ScheduledJobsTest extends TestCase
             $values[$name] = $declaration->default;
         }
         $values[SystemSettings::ORGANIZATION_TIME_ZONE] = 'America/Chicago';
-        $this->app->instance(SettingsReader::class, new StaticSettings($values));
+        $this->swap(SettingsReader::class, new StaticSettings($values));
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person($this->newId()));
         $row = $this->scheduleRow('scheduling.purgeRuns', ScheduleName::Daily);
         $schedule = $this->app->make(Schedule::class);

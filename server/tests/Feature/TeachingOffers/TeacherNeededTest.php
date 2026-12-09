@@ -156,7 +156,7 @@ final class TeacherNeededTest extends TeachingOffersTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE teaching_offers');
             });
-            $this->app->instance(TeachingOfferTables::class, new TeachingOfferTables($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(TeachingOfferTables::class, new TeachingOfferTables($this->app->make(ConnectionResolverInterface::class)));
 
             $demand = $this->demandOf($course, $admin);
             $this->assertSame(0, $demand['openOfferCount']);
@@ -198,7 +198,7 @@ final class TeacherNeededTest extends TeachingOffersTestCase
                 DB::statement('DROP TABLE teacher_needed_announcements, teaching_offers');
             });
             $tables = new TeachingOfferTables($this->app->make(ConnectionResolverInterface::class));
-            $this->app->instance(TeachingOfferTables::class, $tables);
+            $this->swap(TeachingOfferTables::class, $tables);
             $this->app->forgetInstance(TeacherNeededAnnouncements::class);
 
             $this->assertSame(0, $this->app->make(TeacherNeededAnnouncements::class)->announce());

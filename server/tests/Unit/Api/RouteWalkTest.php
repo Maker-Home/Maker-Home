@@ -153,7 +153,7 @@ final class RouteWalkTest extends TestCase
         $includes->add(RecoveryCaseInclude::Messages, fn (): RecordInclude => $this->app->make(RecoveryCaseMessagesInclude::class));
         $includes->add(RecoveryCaseInclude::Notes, fn (): RecordInclude => $this->app->make(RecoveryCaseNotesInclude::class));
         $includes->add(RegistrationInclude::Messages, fn (): RecordInclude => $this->app->make(RegistrationMessagesInclude::class));
-        $this->app->instance(RecordIncludes::class, $includes);
+        $this->swap(RecordIncludes::class, $includes);
 
         $findings = $walk->findings($walk->load(base_path('routes/api')), true);
 

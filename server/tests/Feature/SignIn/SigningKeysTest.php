@@ -66,7 +66,7 @@ final class SigningKeysTest extends SignInTestCase
     public function test_the_private_half_is_in_no_log_line_audit_entry_or_answer(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $private = (string) $this->app->make(SigningKeys::class)->load()?->privateKey;
         $marker = substr((string) preg_replace('/-----[^-]+-----|\s/', '', $private), 40, 48);
         $answers = [];
@@ -88,7 +88,7 @@ final class SigningKeysTest extends SignInTestCase
     public function test_with_no_sealed_pair_no_token_can_be_signed_or_checked(): void
     {
         $folder = sys_get_temp_dir().'/mh-no-pair-'.bin2hex(random_bytes(6));
-        $this->app->instance(SigningKeys::class, new SigningKeys($this->app->make(Keyring::class), $folder.'/pair'));
+        $this->swap(SigningKeys::class, new SigningKeys($this->app->make(Keyring::class), $folder.'/pair'));
         $this->restartServer();
 
         foreach ([AuthorizationServer::class, ResourceServer::class, PersonalAccessTokenFactory::class] as $needsKeys) {

@@ -108,7 +108,7 @@ final class ReadSecondFactorsTest extends FrontendAuthenticatorsTestCase
         if ($origin !== null) {
             $request->attributes->set(PasskeyAddress::FIRST_PARTY_ORIGIN, $origin);
         }
-        $this->app->instance('request', $request);
+        $this->swap('request', $request);
         $device = new SoftwareAuthenticator($origin ?? rtrim((string) config('app.url'), '/'));
         $begun = $this->factors->beginPasskey($person);
         $made = $this->factors->registerPasskey($person, $name, $begun->kept, $device->register($begun->forBrowser));

@@ -50,7 +50,7 @@ final class FirstPartyKeyWatchTest extends IntegrationKeysTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         foreach ([KeyAddresses::class, IntegrationKeyVerifier::class] as $logs) {
             $this->app->forgetInstance($logs);
         }

@@ -336,7 +336,7 @@ final class EventPictureTest extends EventsTestCase
             $window->during(static function (): void {
                 DB::statement('DROP TABLE event_pictures');
             });
-            $this->app->instance(EventPicturesTable::class, new EventPicturesTable($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(EventPicturesTable::class, new EventPicturesTable($this->app->make(ConnectionResolverInterface::class)));
 
             $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonMissingPath('picture');
             $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->admin)->assertStatus(200)->assertJsonMissingPath('picture');
@@ -344,7 +344,7 @@ final class EventPictureTest extends EventsTestCase
             $this->assertFalse(Schema::hasTable('event_pictures'), 'Nothing asked of a table that is not there.');
         } finally {
             DB::rollBack();
-            $this->app->instance(EventPicturesTable::class, new EventPicturesTable($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(EventPicturesTable::class, new EventPicturesTable($this->app->make(ConnectionResolverInterface::class)));
         }
     }
 

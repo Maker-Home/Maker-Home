@@ -325,7 +325,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
             $window->during(static function (): void {
                 DB::statement('DROP TABLE reimbursement_receipts, reimbursement_requests, instructor_payment_voids, instructor_payment_lines, instructor_payments, instructor_earning_approvals, instructor_earnings');
             });
-            $this->app->instance(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
             foreach ([InstructorEarnings::class, EarningsAtSubmission::class, EarningFactsListener::class] as $holder) {
                 $this->app->forgetInstance($holder);
             }
@@ -357,7 +357,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
             $window->during(static function (): void {
                 DB::statement('DROP TABLE reimbursement_receipts, reimbursement_requests, instructor_payment_voids, instructor_payment_lines, instructor_payments, instructor_earning_approvals, instructor_earnings');
             });
-            $this->app->instance(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
             foreach ($holders as $holder) {
                 $this->app->forgetInstance($holder);
             }
@@ -368,7 +368,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
             $window->during(static function () use ($added): void {
                 $added->up();
             });
-            $this->app->instance(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
             foreach ($holders as $holder) {
                 $this->app->forgetInstance($holder);
             }
@@ -396,7 +396,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
     public function test_a_percent_of_the_fees_counts_a_taxed_seat_before_tax_and_a_part_refund_by_what_it_gave_back_of_the_price(): void
     {
         // The price quote of the server, with its tax table, in place of the base's stand-in.
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $this->app->forgetInstance(Registrations::class);
         $this->registrations = $this->app->make(RegistrationFixture::class);
         $this->app->make(PricingFixture::class)->taxClass(['Sales tax' => 75200], [InvoiceLineType::ClassSeat]);

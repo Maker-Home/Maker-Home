@@ -98,7 +98,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $owing = $this->owingRegistration($event);
         $this->dispute($this->chargeOf($registration), PaymentDisputeState::Opened, '-1 hour');
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->forgetCancels();
 
         $this->cancelEvent($event);
@@ -391,7 +391,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
             $this->dispute($charge, PaymentDisputeState::Opened, '-1 minute');
         });
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->forgetCancels();
 
         $this->cancelEvent($event);

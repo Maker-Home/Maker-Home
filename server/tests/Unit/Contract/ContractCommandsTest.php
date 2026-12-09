@@ -48,10 +48,10 @@ final class ContractCommandsTest extends TestCase
         mkdir($root.'/server/bootstrap', 0o777, true);
         mkdir($root.'/server/app/Enums/Catalogue', 0o777, true);
         $this->files = new ContractFiles($root);
-        $this->app->instance(ContractFiles::class, $this->files);
-        $this->app->instance(ContractFrame::class, SampleSketches::frame());
+        $this->swap(ContractFiles::class, $this->files);
+        $this->swap(ContractFrame::class, SampleSketches::frame());
         // The samples are every route the command sees, so the facts of the permissions are theirs: none.
-        $this->app->instance(PermissionFacts::class, new PermissionFacts([], [], [], [], [], [], [], [], [], [], [], []));
+        $this->swap(PermissionFacts::class, new PermissionFacts([], [], [], [], [], [], [], [], [], [], [], []));
         $this->app->make(Router::class)->setRoutes(new RouteCollection);
         SampleSketches::register($this->app);
     }
@@ -224,7 +224,7 @@ final class ContractCommandsTest extends TestCase
     public function test_release_accepts_a_protection_made_weaker_and_the_check_then_finds_none(): void
     {
         $this->files = new ContractFiles(dirname($this->files->contractPath(), 2), released: true);
-        $this->app->instance(ContractFiles::class, $this->files);
+        $this->swap(ContractFiles::class, $this->files);
         $this->runCommand('mh:api:generate');
         $released = ContractFiles::decode($this->generated());
         $paths = $released['paths'];
@@ -246,7 +246,7 @@ final class ContractCommandsTest extends TestCase
     public function test_release_refuses_once_a_release_is_recorded_and_its_file_is_missing(): void
     {
         $this->files = new ContractFiles(dirname($this->files->contractPath(), 2), released: true);
-        $this->app->instance(ContractFiles::class, $this->files);
+        $this->swap(ContractFiles::class, $this->files);
         $this->runCommand('mh:api:generate');
 
         [$exitCode, $printed] = $this->runCommand('mh:api:release', ['--confirm' => true]);
@@ -259,7 +259,7 @@ final class ContractCommandsTest extends TestCase
     public function test_release_after_a_release_holds_no_reminder_and_keeps_what_it_was_held_to(): void
     {
         $this->files = new ContractFiles(dirname($this->files->contractPath(), 2), released: true);
-        $this->app->instance(ContractFiles::class, $this->files);
+        $this->swap(ContractFiles::class, $this->files);
         $this->runCommand('mh:api:generate');
         file_put_contents($this->files->releasedPath(), $this->generated());
 

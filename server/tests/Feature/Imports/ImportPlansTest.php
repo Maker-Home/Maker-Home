@@ -46,7 +46,7 @@ final class ImportPlansTest extends ImportsTestCase
         parent::setUp();
         $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, 'USD');
         $this->notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $this->notifier);
+        $this->swap(Notifier::class, $this->notifier);
     }
 
     public function test_a_level_the_map_does_not_name_becomes_a_plan_and_its_memberships_are_placed_in_the_same_run(): void

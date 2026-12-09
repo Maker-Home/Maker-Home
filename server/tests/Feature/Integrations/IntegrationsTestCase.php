@@ -66,10 +66,10 @@ abstract class IntegrationsTestCase extends ApiTestCase
         $this->reauthentications->given = true;
         $this->script = new PluginScript;
         $this->folders = new TestPluginFolders;
-        $this->app->instance(CallerIdentifier::class, $this->callers);
-        $this->app->instance(PermissionAnswer::class, $this->permissions);
-        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
-        $this->app->instance(PluginScript::class, $this->script);
+        $this->swap(CallerIdentifier::class, $this->callers);
+        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
+        $this->swap(PluginScript::class, $this->script);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->readFolders();
     }
@@ -229,7 +229,7 @@ abstract class IntegrationsTestCase extends ApiTestCase
      */
     protected function readFolders(): void
     {
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
     }
 

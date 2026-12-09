@@ -41,7 +41,7 @@ final class AffiliationDiscountRacesTest extends PurchasesTestCase
     {
         parent::setUp();
         $this->travelTo(new \DateTimeImmutable);
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         foreach ([Purchases::class, PurchasePrices::class, PurchaseFixture::class] as $prices) {
             $this->app->forgetInstance($prices);
         }

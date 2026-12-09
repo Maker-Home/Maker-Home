@@ -44,7 +44,7 @@ abstract class PricingTestCase extends MembershipsTestCase
     {
         parent::setUp();
         $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, 'USD');
-        $this->app->instance(ClaimingOrders::class, new ClaimingOrders);
+        $this->swap(ClaimingOrders::class, new ClaimingOrders);
         foreach ([PriceQuotes::class, DiscountCodes::class, DiscountRedemptions::class, PricingRules::class, FailureLimit::class, SourceLimiter::class, PricingFixture::class] as $readsSettings) {
             $this->app->forgetInstance($readsSettings);
         }

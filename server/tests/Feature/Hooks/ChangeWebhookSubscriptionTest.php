@@ -40,7 +40,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
     public function test_a_new_address_gets_a_new_signing_secret_shown_once_and_deliveries_are_signed_with_it_alone(): void
     {
         $calls = new FakeOutboundHttp;
-        $this->app->instance(OutboundHttp::class, $calls);
+        $this->swap(OutboundHttp::class, $calls);
         [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView]);
         [$id, $oldSecret] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
 

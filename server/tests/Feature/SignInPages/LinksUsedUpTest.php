@@ -80,7 +80,7 @@ final class LinksUsedUpTest extends SignInPagesTestCase
 
     public function test_signing_everyone_out_makes_every_unused_link_stop_working(): void
     {
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $person = $this->people->withSignIn();
         $for = $this->people->person();
         $address = $this->addressOf($person);
@@ -98,7 +98,7 @@ final class LinksUsedUpTest extends SignInPagesTestCase
 
     public function test_signing_everyone_out_ends_the_sessions_before_it_uses_up_the_links(): void
     {
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $this->signInWithPassword($this->addressOf($person));

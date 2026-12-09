@@ -234,7 +234,7 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
     private function heldWithCode(int $count): array
     {
         // The price quote of the server, which the processes use too, in place of the base's stand-in.
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $event = $this->openClass(seats: 4);
         $code = $this->app->make(PricingFixture::class)->shareCode(usesAllowed: 1);
         $held = [];

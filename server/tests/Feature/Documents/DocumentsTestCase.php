@@ -152,8 +152,8 @@ abstract class DocumentsTestCase extends MembershipsTestCase
      */
     protected function linkToken(Person $person): array
     {
-        $this->app->instance(LinkSubjects::class, new LinkSubjects);
-        $this->app->instance(SinglePurposeLinkTypes::class, new SinglePurposeLinkTypes);
+        $this->swap(LinkSubjects::class, new LinkSubjects);
+        $this->swap(SinglePurposeLinkTypes::class, new SinglePurposeLinkTypes);
         $this->app->forgetInstance(SinglePurposeLinkService::class);
         $this->app->forgetInstance(SinglePurposeLinks::class);
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::RecoveryCase, static fn (string $id): ?LinkSubject => $id === $person->public_id ? new LinkSubject($person, $person) : null);
@@ -238,7 +238,7 @@ abstract class DocumentsTestCase extends MembershipsTestCase
         $manifest = json_decode((string) file_get_contents(base_path('plugins/LocalDisk/manifest.json')), true, 16, JSON_THROW_ON_ERROR);
         $this->assertIsArray($manifest);
         file_put_contents($root.'/'.$name.'/manifest.json', json_encode([...$manifest, 'name' => $name], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
-        $this->app->instance(PluginFolders::class, new PluginFolders([$root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$root], $this->app->make(LoggerInterface::class)));
         // The base's setUp may have made the registry already, with the application's own plugin folders.
         $this->app->forgetInstance(PluginRegistry::class);
         $installed = null;

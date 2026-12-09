@@ -65,7 +65,7 @@ final class SampleAdminFixtureTest extends SignInPagesTestCase
 
     public function test_production_makes_no_sample_admin(): void
     {
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
         $address = 'refused-admin-'.Str::lower(Str::random(10)).'@example.org';
         $people = DB::table('people')->count();
 
@@ -82,7 +82,7 @@ final class SampleAdminFixtureTest extends SignInPagesTestCase
     public function test_production_makes_no_second_sample_sign_in(): void
     {
         $plan = $this->app->make(MembershipFixture::class)->plan();
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
         $people = DB::table('people')->count();
 
         try {

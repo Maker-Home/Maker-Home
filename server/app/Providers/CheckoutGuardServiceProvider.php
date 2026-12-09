@@ -8,7 +8,9 @@ use App\Contracts\ActorContext;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\Payments\CheckoutGuard;
 use App\Jobs\CheckoutGuard\PurgeCheckoutAttemptCounts;
+use App\Services\CheckoutGuard\CheckoutAttemptCounts;
 use App\Services\CheckoutGuard\CheckoutChallenges;
+use App\Services\CheckoutGuard\CheckoutConditions;
 use App\Services\CheckoutGuard\CheckoutPauses;
 use App\Services\CheckoutGuard\CheckoutStateAnswer;
 use App\Services\CheckoutGuard\CountingCheckoutGuard;
@@ -42,12 +44,17 @@ final class CheckoutGuardServiceProvider extends ServiceProvider
     {
         $this->app->singleton(CheckoutGuard::class, CountingCheckoutGuard::class);
         // The guard keeps the pauses for the life of a process, and a worker gets a new Context for each job.
-        $this->app->bind(CheckoutPauses::class, static fn (Application $app): CheckoutPauses => new CheckoutPauses(
+        $this->app->singleton(CheckoutPauses::class, static fn (Application $app): CheckoutPauses => new CheckoutPauses(
             $app->make(ClockInterface::class),
             $app->make(ConnectionResolverInterface::class),
             $app->make(ActorContext::class),
             static fn (): ContextRepository => $app->make(ContextRepository::class),
         ));
+        $this->app->singleton(CheckoutAttemptCounts::class);
+        $this->app->singleton(CheckoutChallenges::class);
+        $this->app->singleton(CheckoutConditions::class);
+        $this->app->singleton(CountingCheckoutGuard::class);
+        $this->app->singleton(CheckoutStateAnswer::class);
     }
 
     /**

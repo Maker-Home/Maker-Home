@@ -51,9 +51,9 @@ final class PermissionFormRecordStepTest extends ApiTestCase
         $this->person = $this->app->make(PersonFixture::class)->person();
         $callers = new ScriptedCallerIdentifier;
         $callers->accept('member', new Caller(CredentialType::Token, $this->person->publicId(), $ids->next(), [TokenScope::Everything]));
-        $this->app->instance(CallerIdentifier::class, $callers);
+        $this->swap(CallerIdentifier::class, $callers);
         $this->permissions = new HidingPermissionAnswer(new OwnPersonPermissionAnswer);
-        $this->app->instance(PermissionAnswer::class, $this->permissions);
+        $this->swap(PermissionAnswer::class, $this->permissions);
         $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use ($rest): void {
             Route::get('/people/{personId}/sampleCard', ReadPersonSampleCard::class)->middleware([CheckPermission::byPath(resource: 'person', addressesPerson: []), ...$rest]);

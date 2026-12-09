@@ -34,7 +34,7 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
     {
         parent::setUp();
         $this->refused = new RecordingRefusedPermissions;
-        $this->app->instance(RefusedPermissions::class, $this->refused);
+        $this->swap(RefusedPermissions::class, $this->refused);
     }
 
     public function test_each_caller_reads_and_lists_only_what_it_may_and_is_told_nothing_of_the_rest(): void

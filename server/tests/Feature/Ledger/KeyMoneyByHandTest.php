@@ -164,7 +164,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
                 DB::statement('ALTER TABLE refunds DROP COLUMN made_by_integration_key_id');
                 DB::statement('ALTER TABLE invoices DROP COLUMN raised_by_integration_key_id');
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
             // The ledger, made before, keeps the columns it found; a new one asks again, as after a deploy.
             $this->app->forgetInstance(Ledger::class);
             $this->app->forgetInstance(PaymentAnswers::class);

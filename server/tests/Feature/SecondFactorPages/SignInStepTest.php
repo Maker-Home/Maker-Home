@@ -243,7 +243,7 @@ final class SignInStepTest extends SecondFactorPagesTestCase
     {
         $made = $this->withAuthenticator();
         $this->signInWithPassword($this->addressOf($made['person']));
-        $this->app->instance(HookAnnouncer::class, new class implements HookAnnouncer
+        $this->swap(HookAnnouncer::class, new class implements HookAnnouncer
         {
             /**
              * Fail to announce a new device.

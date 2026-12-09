@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Contracts\CallerIdentifier;
+use App\Contracts\HookAnnouncer;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\Households;
@@ -122,7 +123,7 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
         $this->assertNull($this->fresh($person)->date_of_birth);
 
         $charged = $this->noAge();
-        $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$charged->id]));
+        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$charged->id]));
         $this->send($charged, $this->day(30), $this->headersOf($charged))->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
         $this->app->forgetInstance(ContactDetailsCharge::class);
 
@@ -149,7 +150,9 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
     {
         $family = $this->family();
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
+        // The hooks are recorded where the ledger's base gave them to the outbox of the run.
+        $this->swap(HookAnnouncer::class, $this->hooks);
         $day = $this->day(10);
 
         $this->send($family['child'], $day, $this->headersOf($family['child']))->assertStatus(200);
@@ -213,7 +216,7 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
 
         $scripted = new ScriptedCallerIdentifier;
         $scripted->accept('linkToken', new Caller(CredentialType::Link, $person->publicId(), $this->ids->next(), [TokenScope::PayLink]));
-        $this->app->instance(CallerIdentifier::class, $scripted);
+        $this->swap(CallerIdentifier::class, $scripted);
         $this->send($person, $this->day(30), ['Authorization' => 'Bearer linkToken'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
 
         $this->assertNull($this->fresh($person)->date_of_birth);

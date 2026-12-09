@@ -58,7 +58,7 @@ final class RemoveUnreadableValueCommandTest extends TestCase
         $made = $this->app->make(Keyring::class);
         $madeVersion = $made->currentMasterVersion();
         $next = MasterKey::fromText(($madeVersion + 1).':'.bin2hex(random_bytes(MasterKey::BYTES)));
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
         $retiredText = config('app.keyring.master_key');
         $this->assertIsString($retiredText);
@@ -111,7 +111,7 @@ final class RemoveUnreadableValueCommandTest extends TestCase
             $this->keeper($lost)->keep($claim, new Response('{"secret":"shown once"}', 201));
         });
         $row = (string) DB::table(WorkingTable::IdempotencyKeys->value)->where('key', $claim->key)->value('id');
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
         $log = new MemoryLogger;
         $this->app->when(RemoveUnreadableValueCommand::class)->needs(LoggerInterface::class)->give(static fn (): LoggerInterface => $log);
@@ -149,7 +149,7 @@ final class RemoveUnreadableValueCommandTest extends TestCase
      */
     private function useKeyring(Keyring $keyring): void
     {
-        $this->app->instance(Keyring::class, $keyring);
+        $this->swap(Keyring::class, $keyring);
         /** @var ConsoleKernel $console The application's own kernel, which the contract names. */
         $console = $this->app->make(Kernel::class);
         $console->setArtisan(null);

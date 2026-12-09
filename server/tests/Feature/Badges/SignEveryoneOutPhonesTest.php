@@ -17,7 +17,7 @@ final class SignEveryoneOutPhonesTest extends BadgesTestCase
 {
     public function test_a_phone_enrolled_ahead_of_the_clock_is_refused_at_the_reader_once_everyone_is_signed_out(): void
     {
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $reader = $this->reader();
         $person = $this->states->inGoodStanding();
         $now = CarbonImmutable::now('UTC');

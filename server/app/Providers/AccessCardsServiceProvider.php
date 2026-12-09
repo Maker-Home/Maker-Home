@@ -13,11 +13,13 @@ use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\People\PersonInclude;
 use App\Services\Access\CredentialResolvers;
+use App\Services\AccessCards\AccessCardClashes;
 use App\Services\AccessCards\AccessCardDigestKey;
 use App\Services\AccessCards\AccessCardNumbers;
 use App\Services\AccessCards\AccessCardPathResolver;
 use App\Services\AccessCards\AccessCardReferenceHolder;
 use App\Services\AccessCards\AccessCardResolver;
+use App\Services\AccessCards\AccessCards;
 use App\Services\AccessCards\AccessCardsInclude;
 use App\Services\AccessCards\AssignedByColumn;
 use App\Services\AccessCards\NoChildAwaitsSignIn;
@@ -52,9 +54,19 @@ final class AccessCardsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->bindIf(ChildrenAwaitingSignIn::class, NoChildAwaitsSignIn::class);
+        $this->app->singletonIf(ChildrenAwaitingSignIn::class, NoChildAwaitsSignIn::class);
         $this->app->singleton(AccessCardDigestKey::class);
         $this->app->singleton(AssignedByColumn::class);
+        $this->app->singleton(AccessCardClashes::class);
+        $this->app->singleton(AccessCardNumbers::class);
+        $this->app->singleton(AccessCardPathResolver::class);
+        $this->app->singleton(AccessCardReferenceHolder::class);
+        $this->app->singleton(AccessCardResolver::class);
+        $this->app->singleton(AccessCardUseReport::class);
+        $this->app->singleton(AccessCards::class);
+        $this->app->singleton(AccessCardsInclude::class);
+        $this->app->singleton(MembersWithoutBadgeReport::class);
+        $this->app->singleton(NoChildAwaitsSignIn::class);
     }
 
     /**

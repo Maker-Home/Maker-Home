@@ -29,7 +29,7 @@ final class TaxClassRefusedForReadTest extends EventWalkInsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $this->pricing = $this->app->make(PricingFixture::class);
     }
 

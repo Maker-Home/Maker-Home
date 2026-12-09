@@ -60,8 +60,8 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         parent::setUp();
         $this->memberships = $this->app->make(MembershipFixture::class);
         $this->subjects = new FixedScopeSubjects;
-        $this->app->instance(ScopeSubjects::class, $this->subjects);
-        $this->app->instance(RecordsUnderSubjects::class, new RecordsUnderSubjects);
+        $this->swap(ScopeSubjects::class, $this->subjects);
+        $this->swap(RecordsUnderSubjects::class, new RecordsUnderSubjects);
     }
 
     public function test_a_person_in_good_standing_or_grace_holds_the_directory_and_a_lapsed_one_does_not(): void
@@ -84,9 +84,9 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
     {
         $powers = new SwitchedRolePowers;
         $powers->live = false;
-        $this->app->instance(RolePowers::class, $powers);
+        $this->swap(RolePowers::class, $powers);
         $keyId = $this->ids->next();
-        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::from('members.websiteDirectory.view')]]));
+        $this->swap(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::from('members.websiteDirectory.view')]]));
         $answers = $this->answers();
         $good = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding()));
 
@@ -99,7 +99,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
     public function test_good_standing_gives_referrals_for_the_persons_own_record_alone_and_a_key_given_it_holds_it_for_everyone(): void
     {
         $keyId = $this->ids->next();
-        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::MembersPersonReferralView, Permission::MembersReferralCodeEdit]]));
+        $this->swap(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::MembersPersonReferralView, Permission::MembersReferralCodeEdit]]));
         $answers = $this->answers();
         $good = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding()));
         $other = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding()));
@@ -150,7 +150,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $lapsed = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->lapsed()));
         $nobody = $this->person();
         $keyId = $this->ids->next();
-        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => []]));
+        $this->swap(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => []]));
 
         $this->assertTrue($answers->forRecord($this->callerOf($lapsed), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone));
         $this->assertTrue($answers->forRecord($this->callerOf($nobody), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone), 'A person with no membership is signed in all the same.');

@@ -18,10 +18,15 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Services\Courses\CourseActiveInstructorReferenceHolder;
 use App\Services\Courses\CourseActiveInstructors;
 use App\Services\Courses\CourseActiveInstructorsTable;
+use App\Services\Courses\CourseAnswers;
+use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\CourseClassChanges;
+use App\Services\Courses\CourseEditableFieldChecks;
 use App\Services\Courses\CourseEditableFields;
 use App\Services\Courses\CourseInstructorCheck;
 use App\Services\Courses\CourseInstructorRecordAnswer;
+use App\Services\Courses\CourseInstructors;
+use App\Services\Courses\CourseListSight;
 use App\Services\Courses\CoursePathResolver;
 use App\Services\Courses\CoursePicturePathResolver;
 use App\Services\Courses\CoursePictures;
@@ -30,6 +35,8 @@ use App\Services\Courses\CourseRecordAnswer;
 use App\Services\Courses\Courses;
 use App\Services\Courses\CoursesSearchSource;
 use App\Services\Courses\CourseStudentSets;
+use App\Services\Courses\CourseTaxClasses;
+use App\Services\Courses\InstructorNeeds;
 use App\Services\Courses\RosterScopeColumn;
 use App\Services\Courses\RosterTypeColumn;
 use App\Services\Files\StoredFiles;
@@ -75,7 +82,7 @@ final class CoursesServiceProvider extends ServiceProvider
         $this->app->singleton(CoursePicturesTable::class);
         // Makes the file store only when a file is asked for, so a part that takes it as it is made never
         // makes the store early.
-        $this->app->bind(CoursePictures::class, static fn (Application $app): CoursePictures => new CoursePictures(
+        $this->app->singleton(CoursePictures::class, static fn (Application $app): CoursePictures => new CoursePictures(
             static fn (): StoredFiles => $app->make(StoredFiles::class),
             $app->make(ConnectionResolverInterface::class),
             $app->make(CourseClassChanges::class),
@@ -84,6 +91,24 @@ final class CoursesServiceProvider extends ServiceProvider
         $this->app->singleton(CourseEditableFields::class);
         $this->app->singleton(CourseFieldLists::class, CourseEditableFields::class);
         $this->app->singleton(RetiredProfileFieldUses::class, CourseEditableFields::class);
+        $this->app->singleton(CourseActiveInstructorReferenceHolder::class);
+        $this->app->singleton(CourseActiveInstructors::class);
+        $this->app->singleton(CourseAnswers::class);
+        $this->app->singleton(CourseCertifications::class);
+        $this->app->singleton(CourseClassChanges::class);
+        $this->app->singleton(CourseEditableFieldChecks::class);
+        $this->app->singleton(CourseInstructorCheck::class);
+        $this->app->singleton(CourseInstructors::class);
+        $this->app->singleton(CourseListSight::class);
+        $this->app->singleton(CoursePathResolver::class);
+        $this->app->singleton(CoursePicturePathResolver::class);
+        $this->app->singleton(CourseRecordAnswer::class);
+        $this->app->singleton(CourseStudentSets::class);
+        $this->app->singleton(CourseTaxClasses::class);
+        $this->app->singleton(Courses::class);
+        $this->app->singleton(CoursesSearchSource::class);
+        $this->app->singleton(InstructorNeeds::class);
+        $this->app->singleton(CourseInstructorRecordAnswer::class);
     }
 
     /**

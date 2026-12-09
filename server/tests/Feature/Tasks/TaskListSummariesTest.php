@@ -109,7 +109,7 @@ final class TaskListSummariesTest extends TasksTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $this->app->instance(SettingsReader::class, new StaticSettings([...$values, SystemSettings::FRONTEND_ADDRESS => 'https://frontend.example.org']));
+        $this->swap(SettingsReader::class, new StaticSettings([...$values, SystemSettings::FRONTEND_ADDRESS => 'https://frontend.example.org']));
         $said = new class implements TaskListSummary
         {
             /** @var ?array<string, string> What it says; null for nothing. */
@@ -143,7 +143,7 @@ final class TaskListSummariesTest extends TasksTestCase
                 ? new TaskListDeclaration($declaration->key, $declaration->name, $declaration->startingRoles, $declaration->reader, static fn (): TaskListSummary => $said)
                 : $declaration);
         }
-        $this->app->instance(TaskListDeclarations::class, $declarations);
+        $this->swap(TaskListDeclarations::class, $declarations);
         foreach ([TaskListSettings::class, Tasks::class, TaskListSummaries::class] as $made) {
             $this->app->forgetInstance($made);
         }
@@ -164,7 +164,7 @@ final class TaskListSummariesTest extends TasksTestCase
         $this->assertCount(1, $posts);
         $this->assertSame('Own words: 7 waiting. https://frontend.example.org/admin/taskLists/guardianMissing', $posts[0]->text);
         $this->postAs(TaskListKey::GuardianMissing, TaskListPosting::none());
-        $this->app->instance(TaskListDeclarations::class, $real);
+        $this->swap(TaskListDeclarations::class, $real);
     }
 
     public function test_a_place_that_cannot_take_the_summary_now_is_posted_by_a_later_run_that_day_and_stops_no_other(): void
@@ -319,7 +319,7 @@ final class TaskListSummariesTest extends TasksTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $this->app->instance(SettingsReader::class, new StaticSettings([...$values, TaskSettingNames::POSTS_PER_RUN => 2]));
+        $this->swap(SettingsReader::class, new StaticSettings([...$values, TaskSettingNames::POSTS_PER_RUN => 2]));
         $transport = $this->transport();
         $place = 'placeholderChannel'.$this->ids->next()->value;
         // Further ahead than the other tests of new items, whose young people are grown by then.
@@ -357,7 +357,7 @@ final class TaskListSummariesTest extends TasksTestCase
             $values[$name] = $declaration->default;
         }
         $settings = new StaticSettings([...$values, SystemSettings::FRONTEND_ADDRESS => 'https://members.example.org/']);
-        $this->app->instance(SettingsReader::class, $settings);
+        $this->swap(SettingsReader::class, $settings);
         $transport = $this->transport();
         $place = 'placeholderChannel'.$this->ids->next()->value;
         $taskLists = $this->app->make(TaskListSettings::class);

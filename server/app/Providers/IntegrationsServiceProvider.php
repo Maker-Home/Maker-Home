@@ -18,28 +18,42 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\EnvironmentName;
 use App\Enums\SettingType;
+use App\Http\Resources\Plugins\PluginAnswers;
 use App\Jobs\Integrations\PurgePluginFaults;
 use App\Services\Audit\WorkingStore;
 use App\Services\Integrations\CheckedOwnServiceHttp;
 use App\Services\Integrations\LaravelMailers;
+use App\Services\Integrations\PaymentReportHandOver;
 use App\Services\Integrations\PluginAccessRules;
+use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginClaims;
 use App\Services\Integrations\PluginDependents;
 use App\Services\Integrations\PluginFaults;
 use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginGuard;
+use App\Services\Integrations\PluginIds;
+use App\Services\Integrations\PluginListing;
+use App\Services\Integrations\PluginLog;
 use App\Services\Integrations\PluginPathResolver;
 use App\Services\Integrations\PluginRecordAnswer;
+use App\Services\Integrations\PluginRecords;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Integrations\PluginResumption;
 use App\Services\Integrations\PluginSearchSource;
 use App\Services\Integrations\PluginSecrets;
+use App\Services\Integrations\PluginSettingValues;
+use App\Services\Integrations\PluginStores;
+use App\Services\Integrations\PluginsWaiting;
 use App\Services\Integrations\RollbackProofWrites;
+use App\Services\Integrations\SettingAddressCheck;
+use App\Services\Integrations\UnfitPluginReports;
 use App\Support\Api\CursorPager;
 use App\Support\Api\PathRecords;
 use App\Support\Database\DatabaseCopies;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Integrations\IncomingWebhookAddresses;
 use App\Support\Integrations\IntegrationSettings;
+use App\Support\Integrations\PlainSettingValue;
 use App\Support\Integrations\RefusingDeliveryReports;
 use App\Support\Integrations\RefusingPaymentReports;
 use App\Support\Integrations\RefusingSubscriptionReports;
@@ -120,9 +134,9 @@ final class IntegrationsServiceProvider extends ServiceProvider
             return new PluginFolders([$app->basePath('plugins'), ...$development], $app->make(LoggerInterface::class), $development);
         });
         $this->app->singleton(PluginRegistry::class);
-        $this->app->bind(AccessRules::class, PluginAccessRules::class);
+        $this->app->singleton(AccessRules::class, PluginAccessRules::class);
         // The registry keeps this for the life of a process, and a worker gets a new Context for each job.
-        $this->app->bind(PluginFaults::class, static fn (Application $app): PluginFaults => new PluginFaults(
+        $this->app->singleton(PluginFaults::class, static fn (Application $app): PluginFaults => new PluginFaults(
             $app->make(WorkingStore::class),
             $app->make(RollbackProofWrites::class),
             $app->make(PublicIdGenerator::class),
@@ -173,6 +187,30 @@ final class IntegrationsServiceProvider extends ServiceProvider
         if (! $this->app->bound(SubscriptionReports::class)) {
             $this->app->singleton(SubscriptionReports::class, RefusingSubscriptionReports::class);
         }
+        $this->app->singleton(LaravelMailers::class);
+        $this->app->singleton(PaymentReportHandOver::class);
+        $this->app->singleton(PlainSettingValue::class);
+        $this->app->singleton(PluginAccessRules::class);
+        $this->app->singleton(PluginAdministration::class);
+        $this->app->singleton(PluginGuard::class);
+        $this->app->singleton(PluginIds::class);
+        $this->app->singleton(PluginLog::class);
+        $this->app->singleton(PluginPathResolver::class);
+        $this->app->singleton(PluginRecords::class);
+        $this->app->singleton(PluginSearchSource::class);
+        $this->app->singleton(PluginSecrets::class);
+        $this->app->singleton(PluginSettingValues::class);
+        $this->app->singleton(PluginStores::class);
+        $this->app->singleton(PluginsWaiting::class);
+        $this->app->singleton(RefusingDeliveryReports::class);
+        $this->app->singleton(RefusingPaymentReports::class);
+        $this->app->singleton(RefusingSubscriptionReports::class);
+        $this->app->singleton(RollbackProofWrites::class);
+        $this->app->singleton(SettingAddressCheck::class);
+        $this->app->singleton(UnfitPluginReports::class);
+        $this->app->singleton(PluginAnswers::class);
+        $this->app->singleton(PluginListing::class);
+        $this->app->singleton(PluginRecordAnswer::class);
     }
 
     /**

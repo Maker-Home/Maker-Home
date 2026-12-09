@@ -171,7 +171,7 @@ final class RuleSchemasTest extends TestCase
 
     public function test_an_assigned_membership_that_ends_before_today_is_refused_by_its_form_request_and_the_contract_says_so(): void
     {
-        $this->app->instance(SettingsReader::class, new StaticSettings([SystemSettings::ORGANIZATION_TIME_ZONE => 'America/New_York']));
+        $this->swap(SettingsReader::class, new StaticSettings([SystemSettings::ORGANIZATION_TIME_ZONE => 'America/New_York']));
         $input = $this->app->make(RuleSchemas::class)->input(AssignMembershipRequest::class, 'POST', new SchemaRegistry(ContractFrame::SCHEMAS));
         $sent = static fn (string $endsOn): string => (string) json_encode(['personId' => str_repeat('a', 22), 'planId' => str_repeat('b', 22), 'withoutCharge' => true, 'reason' => 'Given.', 'endsOn' => $endsOn]);
         $today = $this->app->make(MembershipDays::class)->today();
@@ -280,9 +280,9 @@ final class RuleSchemasTest extends TestCase
      */
     private function formRequestAccepts(string $class, string $json): bool
     {
-        $this->app->instance('request', Request::create('/api/v1/sketches', 'POST', server: ['CONTENT_TYPE' => 'application/json'], content: $json));
+        $this->swap('request', Request::create('/api/v1/sketches', 'POST', server: ['CONTENT_TYPE' => 'application/json'], content: $json));
         // A form request is handed a redirector it never uses here; this one needs no session.
-        $this->app->instance(Redirector::class, new Redirector($this->app->make(UrlGenerator::class)));
+        $this->swap(Redirector::class, new Redirector($this->app->make(UrlGenerator::class)));
         $this->app->forgetInstance($class);
         try {
             $this->app->make($class);

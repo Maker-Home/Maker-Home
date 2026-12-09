@@ -73,7 +73,7 @@ final class OutsideSalesTest extends PaymentReportsTestCase
         parent::setUp();
         Carbon::setTestNow(Carbon::now()->startOfSecond());
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $this->app->forgetInstance(OutsideSales::class);
     }
 
@@ -535,7 +535,7 @@ final class OutsideSalesTest extends PaymentReportsTestCase
      */
     private function tableAsked(): void
     {
-        $this->app->instance(OutsideSalesTable::class, new OutsideSalesTable($this->app->make(ConnectionResolverInterface::class)));
+        $this->swap(OutsideSalesTable::class, new OutsideSalesTable($this->app->make(ConnectionResolverInterface::class)));
         foreach ([ReadInReferenceHolder::class, OutsideSaleReading::class, OutsideSalesReport::class] as $holding) {
             $this->app->forgetInstance($holding);
         }

@@ -53,7 +53,7 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
     {
         parent::setUp();
         $this->company = new FakePaymentCompany;
-        $this->app->instance(FakePaymentCompany::class, $this->company);
+        $this->swap(FakePaymentCompany::class, $this->company);
     }
 
     public function test_the_job_is_schedulable_and_scheduled_daily(): void
@@ -134,7 +134,7 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
     public function test_a_sale_read_again_on_the_other_channel_keeps_its_first_channel_and_says_so(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $plugin = $this->payments();
         $installed = $this->now();
         $this->company->outside = [$this->sale('sq-channel-moved', $installed->modify('+1 day'), 1_000)];

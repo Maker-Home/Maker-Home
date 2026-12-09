@@ -66,7 +66,7 @@ final class SavedMethodPluginNameTest extends PaymentsTestCase
         $person = $this->people->person();
         $this->savedFake($person, $plugin);
         $this->removeFolder($this->folders->root.'/'.$plugin->name());
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         foreach ([PluginRegistry::class, PaymentMethods::class, PaymentsReader::class] as $holdsRegistry) {
             $this->app->forgetInstance($holdsRegistry);
         }

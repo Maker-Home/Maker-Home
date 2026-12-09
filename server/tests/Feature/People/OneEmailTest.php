@@ -140,7 +140,7 @@ final class OneEmailTest extends PeopleTestCase
     {
         $person = $this->withOneEmail();
         $old = (string) $this->signIns->of($person)?->value;
-        $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$person->id]));
+        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$person->id]));
         $this->hooks->announced = [];
 
         $this->assertSame(SignInAddressOutcome::Changed, $this->signIns->changeOwn($person, $this->address()));

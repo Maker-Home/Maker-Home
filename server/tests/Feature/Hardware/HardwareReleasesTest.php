@@ -83,9 +83,9 @@ final class HardwareReleasesTest extends TestCase
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
         $this->useLocalStorageRoot();
@@ -385,7 +385,7 @@ final class HardwareReleasesTest extends TestCase
     {
         $random = new FixedRandomSource;
         $random->queue($seed);
-        $this->app->instance(HardwareReleaseKeys::class, new HardwareReleaseKeys($this->app->make(WorkingStore::class), $this->app->make(Keyring::class), $random, $this->log));
+        $this->swap(HardwareReleaseKeys::class, new HardwareReleaseKeys($this->app->make(WorkingStore::class), $this->app->make(Keyring::class), $random, $this->log));
         $made = $this->runCommand('mh:hardware:make-release-key', ['--type' => 'reader']);
         $this->app->forgetInstance(HardwareReleaseKeys::class);
 

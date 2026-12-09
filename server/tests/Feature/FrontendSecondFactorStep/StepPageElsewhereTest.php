@@ -61,7 +61,7 @@ final class StepPageElsewhereTest extends SecondFactorPagesTestCase
         if ($origin !== null) {
             $request->attributes->set(FirstPartyCall::ORIGIN_ATTRIBUTE, $origin);
         }
-        $this->app->instance('request', $request);
+        $this->swap('request', $request);
         $device = new SoftwareAuthenticator($origin ?? rtrim((string) config('app.url'), '/'));
         $registration = $this->factors->beginPasskey($person);
         $this->assertInstanceOf(FactorSetUp::class, $this->factors->registerPasskey($person, 'Security key', $registration->kept, $device->register($registration->forBrowser)));

@@ -42,7 +42,7 @@ final class AuditedWriteTest extends TestCase
         parent::setUp();
         AuditTestTables::ensure();
         $this->actors = new FakeActorContext(FakeActorContext::person());
-        $this->app->instance(ActorContext::class, $this->actors);
+        $this->swap(ActorContext::class, $this->actors);
     }
 
     public function test_a_save_outside_a_transaction_is_refused_and_writes_nothing(): void
@@ -620,7 +620,7 @@ final class AuditedWriteTest extends TestCase
      */
     private function refuseTheChainLockOnce(): void
     {
-        $this->app->instance(NamedLock::class, new ChainLockRefusedOnce($this->app->make(PostgresNamedLock::class)));
+        $this->swap(NamedLock::class, new ChainLockRefusedOnce($this->app->make(PostgresNamedLock::class)));
         $this->app->forgetInstance(AuditChainWriter::class);
     }
 

@@ -23,7 +23,7 @@ final class FakeAccessRulePluginTest extends AccessRuleConformance
     {
         parent::setUp();
         $this->script = new PluginScript;
-        $this->app->instance(PluginScript::class, $this->script);
+        $this->swap(PluginScript::class, $this->script);
     }
 
     /**

@@ -294,7 +294,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $chat = $this->transport(['carriesChat']);
         $manifest = $this->folders->root.'/'.$chat->name().'/manifest.json';
         file_put_contents($manifest, (string) json_encode([...(array) json_decode((string) file_get_contents($manifest), true), 'contractVersion' => '9']));
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->log));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->log));
         $this->app->forgetInstance(PluginRegistry::class);
         $unfit = $this->plugin($chat->name());
         $this->assertNotNull($unfit->unfit);

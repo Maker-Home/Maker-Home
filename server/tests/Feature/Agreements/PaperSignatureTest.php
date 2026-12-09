@@ -390,7 +390,7 @@ final class PaperSignatureTest extends AgreementsTestCase
         $manifest = json_decode((string) file_get_contents(base_path('plugins/LocalDisk/manifest.json')), true, 16, JSON_THROW_ON_ERROR);
         $this->assertIsArray($manifest);
         file_put_contents($root.'/'.$name.'/manifest.json', json_encode([...$manifest, 'name' => $name], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
-        $this->app->instance(PluginFolders::class, new PluginFolders([$root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$root], $this->app->make(LoggerInterface::class)));
         // The base's setUp may have made the registry already, with the application's own plugin folders.
         $this->app->forgetInstance(PluginRegistry::class);
         $installed = null;

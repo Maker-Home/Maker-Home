@@ -45,7 +45,7 @@ final class RuleCallsTest extends TestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $database = $this->createStub(ConnectionInterface::class);
         $database->method('transactionLevel')->willReturnCallback(fn (): int => $this->level);
         $database->method('beginTransaction')->willReturnCallback(function (): void {

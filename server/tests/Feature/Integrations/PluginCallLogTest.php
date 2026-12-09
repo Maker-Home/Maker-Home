@@ -29,7 +29,7 @@ final class PluginCallLogTest extends IntegrationsTestCase
     {
         $plugin = $this->enable($this->placePlugin());
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(PluginGuard::class);
         $this->app->forgetInstance(PluginRegistry::class);
         $transport = $this->app->make(PluginRegistry::class)->messageTransport($plugin);

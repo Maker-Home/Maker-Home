@@ -13,13 +13,21 @@ use App\Http\Controllers\Api\TeachingOffers\ListPersonTeachingOffers;
 use App\Http\Resources\TeachingOffers\TeachingOffer as TeachingOfferAnswer;
 use App\Jobs\TeachingOffers\AnnounceTeacherNeeded;
 use App\Models\TeachingOffers\TeachingOffer;
+use App\Services\TeachingOffers\InstructorOfTeachingOffer;
+use App\Services\TeachingOffers\InstructorsOfTeacherNeeded;
 use App\Services\TeachingOffers\NeedsTeacherTaskList;
+use App\Services\TeachingOffers\TeacherNeededAnnouncements;
+use App\Services\TeachingOffers\TeacherNeededPlaces;
+use App\Services\TeachingOffers\TeacherNeededValues;
 use App\Services\TeachingOffers\TeacherNeededWarning;
+use App\Services\TeachingOffers\TeacherNeeds;
 use App\Services\TeachingOffers\TeachingOfferAnswers;
+use App\Services\TeachingOffers\TeachingOfferLists;
 use App\Services\TeachingOffers\TeachingOfferNotices;
 use App\Services\TeachingOffers\TeachingOfferPathResolver;
 use App\Services\TeachingOffers\TeachingOfferReader;
 use App\Services\TeachingOffers\TeachingOfferReferenceHolder;
+use App\Services\TeachingOffers\TeachingOffers;
 use App\Services\TeachingOffers\TeachingOffersTaskList;
 use App\Services\TeachingOffers\TeachingOfferTables;
 use App\Support\Api\LockedRowAnswer;
@@ -57,6 +65,21 @@ final class TeachingOffersServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(TeachingOfferTables::class);
+        $this->app->singleton(InstructorOfTeachingOffer::class);
+        $this->app->singleton(InstructorsOfTeacherNeeded::class);
+        $this->app->singleton(NeedsTeacherTaskList::class);
+        $this->app->singleton(TeacherNeededAnnouncements::class);
+        $this->app->singleton(TeacherNeededPlaces::class);
+        $this->app->singleton(TeacherNeededValues::class);
+        $this->app->singleton(TeacherNeededWarning::class);
+        $this->app->singleton(TeacherNeeds::class);
+        $this->app->singleton(TeachingOfferAnswers::class);
+        $this->app->singleton(TeachingOfferLists::class);
+        $this->app->singleton(TeachingOfferPathResolver::class);
+        $this->app->singleton(TeachingOfferReader::class);
+        $this->app->singleton(TeachingOfferReferenceHolder::class);
+        $this->app->singleton(TeachingOffers::class);
+        $this->app->singleton(TeachingOffersTaskList::class);
     }
 
     /**

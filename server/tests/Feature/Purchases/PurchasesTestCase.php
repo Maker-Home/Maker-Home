@@ -50,7 +50,7 @@ abstract class PurchasesTestCase extends CheckoutsTestCase
         $this->type = new TestPurchaseType($this->app->make(PersonRecords::class), $this->app->make(NamedLock::class));
         $types = new PurchaseTypes;
         $types->add(PurchaseType::EventRegistration, fn (): TestPurchaseType => $this->type);
-        $this->app->instance(PurchaseTypes::class, $types);
+        $this->swap(PurchaseTypes::class, $types);
         $this->purchases = $this->app->make(PurchaseFixture::class);
         $this->plugin = $this->fakePlugin();
     }

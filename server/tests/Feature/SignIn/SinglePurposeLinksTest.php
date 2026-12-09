@@ -81,8 +81,8 @@ final class SinglePurposeLinksTest extends SignInTestCase
         parent::setUp();
         $people = $this->app->make(PersonRecords::class);
         // The parts that own these types register their own; a person stands in for each record here.
-        $this->app->instance(LinkSubjects::class, new LinkSubjects);
-        $this->app->instance(SinglePurposeLinkTypes::class, new SinglePurposeLinkTypes);
+        $this->swap(LinkSubjects::class, new LinkSubjects);
+        $this->swap(SinglePurposeLinkTypes::class, new SinglePurposeLinkTypes);
         $this->app->forgetInstance(SinglePurposeLinkService::class);
         $this->app->forgetInstance(SinglePurposeLinks::class);
         $subjects = $this->app->make(LinkSubjects::class);
@@ -506,7 +506,7 @@ final class SinglePurposeLinksTest extends SignInTestCase
     public function test_the_secret_and_the_token_are_in_no_log_no_record_no_audit_entry_and_no_job(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(SinglePurposeLinkService::class);
         $this->app->forgetInstance(SinglePurposeLinks::class);
         $this->app->forgetInstance(SinglePurposeLinks::class);

@@ -14,11 +14,20 @@ use App\Listeners\ClassRequests\ReopenClassRequestsOfCanceledClass;
 use App\Listeners\ClassRequests\TellClassRequestsOfPublishedClass;
 use App\Models\ClassRequests\ClassRequest;
 use App\Services\ClassRequests\ClassRequestAnswers;
+use App\Services\ClassRequests\ClassRequestMessageAnswers;
 use App\Services\ClassRequests\ClassRequestMessageNotices;
 use App\Services\ClassRequests\ClassRequestMessages;
 use App\Services\ClassRequests\ClassRequestNotices;
 use App\Services\ClassRequests\ClassRequestPathResolver;
+use App\Services\ClassRequests\ClassRequestReach;
+use App\Services\ClassRequests\ClassRequestReader;
 use App\Services\ClassRequests\ClassRequestReferenceHolder;
+use App\Services\ClassRequests\ClassRequests;
+use App\Services\ClassRequests\ClassRequestStewards;
+use App\Services\ClassRequests\ClassSuggestionReceivers;
+use App\Services\ClassRequests\CourseAsks;
+use App\Services\ClassRequests\LastClasses;
+use App\Services\ClassRequests\NextClasses;
 use App\Services\Notifications\MessageOrigins;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
@@ -44,6 +53,29 @@ use Illuminate\Support\ServiceProvider;
  */
 final class ClassRequestsServiceProvider extends ServiceProvider
 {
+    /**
+     * Bind each of the part's stateless services once.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(ClassRequestAnswers::class);
+        $this->app->singleton(ClassRequestMessageAnswers::class);
+        $this->app->singleton(ClassRequestMessageNotices::class);
+        $this->app->singleton(ClassRequestMessages::class);
+        $this->app->singleton(ClassRequestNotices::class);
+        $this->app->singleton(ClassRequestPathResolver::class);
+        $this->app->singleton(ClassRequestReach::class);
+        $this->app->singleton(ClassRequestReader::class);
+        $this->app->singleton(ClassRequestReferenceHolder::class);
+        $this->app->singleton(ClassRequestStewards::class);
+        $this->app->singleton(ClassRequests::class);
+        $this->app->singleton(ClassSuggestionReceivers::class);
+        $this->app->singleton(CourseAsks::class);
+        $this->app->singleton(LastClasses::class);
+        $this->app->singleton(NextClasses::class);
+    }
+
     /**
      * Declare the part's path parameter, holder, setting, listeners and notices.
      */

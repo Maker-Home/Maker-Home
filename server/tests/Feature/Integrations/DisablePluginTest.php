@@ -106,7 +106,7 @@ final class DisablePluginTest extends IntegrationsTestCase
     {
         $plugin = $this->enable($this->placePlugin());
         $this->enable($this->placePlugin());
-        $this->app->instance(NamedLock::class, new ShortWaitLock($this->app->make(PostgresNamedLock::class)));
+        $this->swap(NamedLock::class, new ShortWaitLock($this->app->make(PostgresNamedLock::class)));
         $this->app->forgetInstance(PluginAdministration::class);
         config(['database.connections.otherChange' => config('database.connections.'.config('database.default'))]);
         $other = DB::connection('otherChange');
@@ -250,7 +250,7 @@ final class DisablePluginTest extends IntegrationsTestCase
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
 
         return $dependency;
     }

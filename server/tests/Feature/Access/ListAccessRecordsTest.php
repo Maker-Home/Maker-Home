@@ -297,7 +297,7 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->scan($code, $atTool['key']);
         $this->scan($this->badgeOf($person), $atArea['key']);
         // The levels give the three with the record's own, so the caller who holds the record's alone is made here.
-        $this->app->instance(LimitedReach::class, new WithheldReach($this->app->make(LimitedReach::class), [Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]));
+        $this->swap(LimitedReach::class, new WithheldReach($this->app->make(LimitedReach::class), [Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]));
 
         $held = $this->list('personId='.$person->public_id, $admin['headers'])->json('items');
         // Held within limits that reach none of them, a filter by one keeps nothing; held nowhere, it is refused (ListFilterRefusalsTest).

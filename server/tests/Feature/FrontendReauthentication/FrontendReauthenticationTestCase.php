@@ -40,7 +40,7 @@ abstract class FrontendReauthenticationTestCase extends FirstPartyTestCase
     {
         parent::setUp();
         $this->notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, new OutsideTransactionNotifier($this->notifier, $this->app->make(ConnectionInterface::class)));
+        $this->swap(Notifier::class, new OutsideTransactionNotifier($this->notifier, $this->app->make(ConnectionInterface::class)));
     }
 
     /**
@@ -123,7 +123,7 @@ abstract class FrontendReauthenticationTestCase extends FirstPartyTestCase
         if ($origin === $this->frontend->origin) {
             $request->attributes->set(PasskeyAddress::FIRST_PARTY_ORIGIN, $origin);
         }
-        $this->app->instance('request', $request);
+        $this->swap('request', $request);
         $device = new SoftwareAuthenticator($origin);
         $factors = $this->app->make(SecondFactorService::class);
         $registration = $factors->beginPasskey($person);

@@ -21,6 +21,16 @@ use Illuminate\Support\ServiceProvider;
 final class FrontendAuthenticatorsServiceProvider extends ServiceProvider
 {
     /**
+     * Bind each of the part's stateless services once.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(AuthenticatorPathResolver::class);
+        $this->app->singleton(OwnFactorWords::class);
+    }
+
+    /**
      * Register the resolver of `authenticatorId`, and the words of the app it names.
      */
     public function boot(): void

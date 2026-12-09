@@ -39,7 +39,7 @@ final class PurchaseCodeClaimEndsTest extends PurchasesTestCase
         parent::setUp();
         $this->freezeTime();
         $this->pricing = $this->app->make(PricingFixture::class);
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $table = $this->app->make(TaxTable::class);
         foreach (InvoiceLineType::cases() as $type) {
             $this->assertNotInstanceOf(Refusal::class, $table->putTypeInClass($type, null, null));

@@ -312,7 +312,7 @@ final class PlanAccessLimitsTest extends MembershipsTestCase
         $area = $this->area('Bike shop');
         $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit, Permission::MembersPlanView, Permission::AccessAreaView]));
         // The real records of reauthentications, by which a key alone stands for one.
-        $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
+        $this->swap(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
 
         $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['areaIds' => [$area->public_id]], $key)->assertStatus(200)->assertJsonPath('areas.0.id', $area->public_id);
         $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['hours' => self::WEEKDAYS], $key)->assertStatus(200)->assertJsonPath('hours', self::WEEKDAYS);

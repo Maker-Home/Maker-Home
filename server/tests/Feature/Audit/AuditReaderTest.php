@@ -50,7 +50,7 @@ final class AuditReaderTest extends TestCase
         parent::setUp();
         AuditTestTables::ensure();
         $this->actors = new FakeActorContext(FakeActorContext::person());
-        $this->app->instance(ActorContext::class, $this->actors);
+        $this->swap(ActorContext::class, $this->actors);
         $this->app->make(PersonFieldRecords::class)->add(AuditedThing::class);
         $this->reader = $this->app->make(AuditReader::class);
     }
@@ -197,7 +197,7 @@ final class AuditReaderTest extends TestCase
     public function test_a_sensitive_value_of_a_record_whose_fields_are_no_persons_is_shown_to_nobody(): void
     {
         $thing = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'nobody\'s', 'contact_email' => 'nobody@example.org']));
-        $this->app->instance(PersonFieldRecords::class, new PersonFieldRecords);
+        $this->swap(PersonFieldRecords::class, new PersonFieldRecords);
         $this->reader = $this->app->make(AuditReader::class);
 
         $entry = $this->page(AuditFilter::forRecord('auditedThing', $thing->public_id), new FixedAuditReadAllowance(true))->entries[0];

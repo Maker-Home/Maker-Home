@@ -54,8 +54,8 @@ abstract class RateLimitsTestCase extends ApiTestCase
         parent::setUp();
         $this->callers = new ScriptedCallerIdentifier;
         $this->permissions = new RateLimitsPermissions;
-        $this->app->instance(CallerIdentifier::class, $this->callers);
-        $this->app->instance(PermissionAnswer::class, $this->permissions);
+        $this->swap(CallerIdentifier::class, $this->callers);
+        $this->swap(PermissionAnswer::class, $this->permissions);
         $this->ids = $this->app->make(PublicIdGenerator::class);
     }
 
@@ -69,7 +69,7 @@ abstract class RateLimitsTestCase extends ApiTestCase
             $values[$name] = $declaration->default;
         }
         $settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $settings);
+        $this->swap(SettingsReader::class, $settings);
 
         return $settings;
     }

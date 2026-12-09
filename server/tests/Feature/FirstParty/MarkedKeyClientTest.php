@@ -53,7 +53,7 @@ final class MarkedKeyClientTest extends SignInTestCase
 
     public function test_the_command_makes_no_client_and_no_marked_key_where_no_return_address_can_be_matched(): void
     {
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
         $this->app->make(SystemAdmins::class)->make($admin);
         $before = [DB::table('oauth_clients')->count(), DB::table('integration_keys')->count()];

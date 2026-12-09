@@ -26,6 +26,7 @@ use App\Services\Pricing\TableTaxRule;
 use App\Services\Pricing\TaxClassAnswer;
 use App\Services\Pricing\TaxClassPathResolver;
 use App\Services\Pricing\TaxTable;
+use App\Services\Pricing\TaxTableAnswers;
 use App\Services\Pricing\TaxTableRecordAnswer;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
@@ -71,6 +72,19 @@ final class PricingServiceProvider extends ServiceProvider
             [$app->make(TableTaxRule::class)],
         ));
         $this->app->singleton(PriceQuotes::class, PricingQuotes::class);
+        $this->app->singleton(DiscountCodeAnswers::class);
+        $this->app->singleton(DiscountCodeClaimPathResolver::class);
+        $this->app->singleton(DiscountCodePathResolver::class);
+        $this->app->singleton(DiscountCodeRule::class);
+        $this->app->singleton(FreeMonthRule::class);
+        $this->app->singleton(LineTypePathResolver::class);
+        $this->app->singleton(PlanQuotes::class);
+        $this->app->singleton(PricingQuotes::class);
+        $this->app->singleton(TableTaxRule::class);
+        $this->app->singleton(TaxClassPathResolver::class);
+        $this->app->singleton(TaxTableAnswers::class);
+        $this->app->singleton(TaxClassAnswer::class);
+        $this->app->singleton(TaxTableRecordAnswer::class);
     }
 
     /**

@@ -23,6 +23,16 @@ use Illuminate\Support\ServiceProvider;
 final class FirstPartyServiceProvider extends ServiceProvider
 {
     /**
+     * Bind each of the part's stateless services once.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(BrowserSessions::class);
+        $this->app->singleton(KeyBrowserLimit::class);
+    }
+
+    /**
      * Declare the setting.
      */
     public function boot(): void

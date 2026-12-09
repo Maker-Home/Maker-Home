@@ -255,7 +255,7 @@ final class ReauthenticatingTest extends FlowsTestCase
      */
     private function inEnvironment(EnvironmentName $name): void
     {
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment($name));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment($name));
         foreach ([SignInSessionService::class, SignInSessions::class] as $holds) {
             $this->app->forgetInstance($holds);
         }

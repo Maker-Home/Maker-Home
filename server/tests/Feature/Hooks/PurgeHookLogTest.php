@@ -39,7 +39,7 @@ final class PurgeHookLogTest extends HooksTestCase
     public function test_old_deliveries_and_hooks_no_delivery_names_go_and_what_is_still_being_worked_stays(): void
     {
         $calls = new FakeOutboundHttp;
-        $this->app->instance(OutboundHttp::class, $calls);
+        $this->swap(OutboundHttp::class, $calls);
         [$adminId, $admin] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView]);
         $start = now()->utc()->addYear()->startOfHour();
         $this->travelTo($start);
@@ -79,7 +79,7 @@ final class PurgeHookLogTest extends HooksTestCase
     private function purge(): MemoryLogger
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->call([new PurgeHookLog, 'handle']);
 
         return $log;

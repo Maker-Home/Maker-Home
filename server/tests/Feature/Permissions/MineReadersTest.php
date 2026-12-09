@@ -37,7 +37,7 @@ final class MineReadersTest extends RegistrationsTestCase
 {
     public function test_a_guard_asks_a_recent_reauthentication_of_an_admin_and_not_of_the_person_acting_on_their_own_record(): void
     {
-        $this->app->instance(ReauthenticationVerifier::class, new ScriptedReauthentications);
+        $this->swap(ReauthenticationVerifier::class, new ScriptedReauthentications);
         [$member, $asMember] = $this->holding([]);
         $own = $this->cardOf($member);
         [, $asAdmin] = $this->holding([Permission::MembersPersonView, Permission::AccessAccessCardView, Permission::AccessAccessCardDelete]);

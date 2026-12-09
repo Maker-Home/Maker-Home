@@ -268,8 +268,8 @@ final class TasksCountedTest extends TasksTestCase
         }));
         $declarations->declare($security);
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
-        $this->app->instance(TaskListDeclarations::class, $declarations);
+        $this->swap(LoggerInterface::class, $log);
+        $this->swap(TaskListDeclarations::class, $declarations);
         $this->app->forgetInstance(TaskListSettings::class);
         $this->app->forgetInstance(TaskListSummaries::class);
         $this->travel(1)->minutes();
@@ -279,7 +279,7 @@ final class TasksCountedTest extends TasksTestCase
 
         $this->assertSame(['Security events: a new task is waiting.'], $this->textsAt($place));
         $this->assertTrue($log->has('error', 'A task list\'s new tasks could not be posted; the other lists are posted'));
-        $this->app->instance(TaskListDeclarations::class, $real);
+        $this->swap(TaskListDeclarations::class, $real);
         $this->app->forgetInstance(TaskListSettings::class);
         $this->postAs(TaskListKey::GuardianMissing, TaskListPosting::none());
     }
@@ -347,7 +347,7 @@ final class TasksCountedTest extends TasksTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $setting) {
             $values[$name] = $setting->default;
         }
-        $this->app->instance(SettingsReader::class, new StaticSettings([...$values, ...$changed]));
+        $this->swap(SettingsReader::class, new StaticSettings([...$values, ...$changed]));
         $this->app->forgetInstance(SecurityAlerts::class);
         $this->app->forgetInstance(TaskListSettings::class);
         $this->app->forgetInstance(TaskListSummaries::class);

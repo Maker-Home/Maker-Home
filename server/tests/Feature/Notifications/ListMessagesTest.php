@@ -59,11 +59,11 @@ final class ListMessagesTest extends AttendanceTestCase
     {
         parent::setUp();
         $outbox = new TransportOutbox;
-        $this->app->instance(TransportOutbox::class, $outbox);
-        $this->app->instance(Notifier::class, $this->app->make(CatalogueNotifier::class));
+        $this->swap(TransportOutbox::class, $outbox);
+        $this->swap(Notifier::class, $this->app->make(CatalogueNotifier::class));
         $abilities = ['carriesEmail', 'carriesChat', 'toSharedPlace'];
         $name = $this->folders->place([...RecordingTransport::placedWith($abilities), 'abilities' => $abilities, 'settings' => [], 'webhook' => null, 'listensTo' => []]);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $this->transport = $this->enable($name);
     }

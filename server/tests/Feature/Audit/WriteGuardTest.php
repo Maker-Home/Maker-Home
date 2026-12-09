@@ -31,7 +31,7 @@ final class WriteGuardTest extends TestCase
     {
         parent::setUp();
         AuditTestTables::ensure();
-        $this->app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $this->swap(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $this->thing = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'guarded-'.bin2hex(random_bytes(4))]));
     }
 

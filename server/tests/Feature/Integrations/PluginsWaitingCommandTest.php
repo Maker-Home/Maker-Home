@@ -53,7 +53,7 @@ final class PluginsWaitingCommandTest extends IntegrationsTestCase
     public function test_a_plugin_in_use_held_back_on_a_developers_machine_is_named(): void
     {
         $held = $this->enable($this->placePlugin(['services' => [ClockInterface::class, OutboundHttp::class]]));
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
         $this->app->forgetInstance(PluginRegistry::class);
 
         [$exit, $output] = $this->runCommand('mh:plugins:waiting');

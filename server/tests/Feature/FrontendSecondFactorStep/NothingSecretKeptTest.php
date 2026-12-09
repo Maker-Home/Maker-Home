@@ -81,7 +81,7 @@ final class NothingSecretKeptTest extends FrontendSecondFactorStepTestCase
             $made = $this->withAuthenticator();
             $code = $this->nextCode($made['secret']);
             $handle = $this->passwordGiven($made['person']);
-            $this->app->instance(HookAnnouncer::class, new class implements HookAnnouncer
+            $this->swap(HookAnnouncer::class, new class implements HookAnnouncer
             {
                 /**
                  * Fail to announce a new device.
@@ -107,7 +107,7 @@ final class NothingSecretKeptTest extends FrontendSecondFactorStepTestCase
             $this->assertSame([], $this->sessionsOf($made['person']), 'Nothing of the sign-in stands.');
             $this->assertStringContainsString('SensitiveParameterValue', $this->reportedArguments(), 'The trace keeps arguments, and the code\'s is hidden.');
             $this->assertNowhere([$code], [$answered]);
-            $this->app->instance(HookAnnouncer::class, $this->hooks);
+            $this->swap(HookAnnouncer::class, $this->hooks);
         }
     }
 
@@ -121,7 +121,7 @@ final class NothingSecretKeptTest extends FrontendSecondFactorStepTestCase
         $answer = $key['device']->answer((array) $this->begin($handle)->json('passkeyOptions'));
         $signature = (string) json_decode($answer, true, 512, JSON_THROW_ON_ERROR)['response']['signature'];
         $this->begin($handle)->assertStatus(200);
-        $this->app->instance(LoggerInterface::class, new class($this->log) extends AbstractLogger
+        $this->swap(LoggerInterface::class, new class($this->log) extends AbstractLogger
         {
             /**
              * @param  MemoryLogger  $kept  Where every other line is kept.
@@ -158,7 +158,7 @@ final class NothingSecretKeptTest extends FrontendSecondFactorStepTestCase
         $this->assertStringContainsString('SensitiveParameterValue', $arguments, 'The trace keeps arguments, and the answer\'s is hidden.');
         $this->assertStringNotContainsString($signature, $arguments);
         $this->assertNowhere([$signature], [$answered]);
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
     }
 
     /**

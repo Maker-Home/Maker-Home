@@ -332,7 +332,7 @@ final class FrontendFixtureTest extends SignInTestCase
 
     public function test_production_registers_no_client_and_makes_no_key_with_values_that_are_given(): void
     {
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
         $this->app->forgetInstance(ClientService::class);
         $this->app->forgetInstance(IntegrationKeyService::class);
         $clients = DB::table('oauth_clients')->count();
@@ -385,7 +385,7 @@ final class FrontendFixtureTest extends SignInTestCase
         $this->assertNotNull($this->app->make(IntegrationKeyService::class)->liveKeyOf(FrontendFixture::DEVELOPMENT_KEY));
         $this->assertTrue($this->app->make(FingerprintClientRepository::class)->validateClient(FrontendFixture::DEVELOPMENT_CLIENT_ID, FrontendFixture::DEVELOPMENT_CLIENT_SECRET, 'refresh_token'));
 
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
         foreach ([DevelopmentCredentials::class, IntegrationKeyService::class, ClientService::class, FingerprintClientRepository::class] as $holds) {
             $this->app->forgetInstance($holds);
         }

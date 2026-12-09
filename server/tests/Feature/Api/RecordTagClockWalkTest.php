@@ -76,7 +76,7 @@ final class RecordTagClockWalkTest extends ApiTestCase
         foreach (RateLimitClass::cases() as $class) {
             RateLimiter::for($class->value, static fn (): Limit => Limit::none());
         }
-        $this->app->instance(FailureLimit::class, new NoFailureLimit);
+        $this->swap(FailureLimit::class, new NoFailureLimit);
         $this->contract = ContractFiles::read($this->app->make(ContractFiles::class)->contractPath());
     }
 

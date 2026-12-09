@@ -49,8 +49,8 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
         parent::setUp();
         $this->freezeTime();
         $this->pricing = $this->app->make(PricingFixture::class);
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
-        $this->app->instance(DonationOffers::class, new FakeDonationOffers(self::CURRENCY));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(DonationOffers::class, new FakeDonationOffers(self::CURRENCY));
         // The totals here are untaxed, and the table of which class each type of line is in is shared by
         // the run, so every type is put in no class, whatever an earlier test put it in.
         $table = $this->app->make(TaxTable::class);
@@ -190,7 +190,7 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
             }
         };
         // Counted from before the first call: a route keeps the controller it made first, and a write reads its purchase.
-        $this->app->instance(PriceQuotes::class, $quotes);
+        $this->swap(PriceQuotes::class, $quotes);
         $this->app->forgetInstance(Purchases::class);
         $code = $this->pricing->shareCode();
         $live = $this->purchases->made([2000]);

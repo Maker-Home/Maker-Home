@@ -59,7 +59,7 @@ final class AuditSensitiveValueSecretsTest extends TestCase
     {
         parent::setUp();
         AuditTestTables::ensure();
-        $this->app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $this->swap(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $retiredText = config('app.keyring.master_key');
         $this->assertIsString($retiredText);
         $this->retired = MasterKey::fromText($retiredText);
@@ -129,7 +129,7 @@ final class AuditSensitiveValueSecretsTest extends TestCase
         );
         $this->assertIsResource($process);
         $said = fgets($pipes[1]);
-        $this->app->instance(NamedLock::class, new GateOpenedOnFirstLock($locks, $gate));
+        $this->swap(NamedLock::class, new GateOpenedOnFirstLock($locks, $gate));
         $this->app->forgetInstance(AuditPath::class);
 
         $removed = $said === "done\n" ? DB::transaction(fn (): int => $this->app->make(AuditPath::class)->removeSensitiveValues('auditedThing', $thing->public_id)) : 0;

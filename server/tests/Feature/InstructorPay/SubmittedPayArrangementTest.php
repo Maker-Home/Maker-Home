@@ -348,7 +348,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
             $this->assertFalse(Schema::hasTable('event_submitted_pay_arrangements'), 'Nothing asked of a table that is not there.');
             $this->assertSame('hourly', $reader->ofEvents([$locked])[$event->id]->type?->value);
             (new PayShareReferenceHolder($tables))->moveReferences(new PersonMerge($teacher, $this->people->person(), null));
-            $this->app->instance(PayArrangementTables::class, $tables);
+            $this->swap(PayArrangementTables::class, $tables);
             $this->managed($event, $as)->assertStatus(200)->assertJsonPath('payArrangement.type', 'hourly');
         } finally {
             DB::rollBack();

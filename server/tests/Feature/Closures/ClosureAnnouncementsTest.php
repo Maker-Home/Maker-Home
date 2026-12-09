@@ -178,7 +178,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $event = $this->aClass(3);
         $as = $this->boardAdmin();
         $permissions = new LapsingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::MessagesBroadcastSend);
-        $this->app->instance(PermissionAnswer::class, $permissions);
+        $this->swap(PermissionAnswer::class, $permissions);
         // A declaration that sends nowhere is asked the permission before anything else alone: count how often.
         $this->declareClosure($this->closureBody(), $as)->assertStatus(201);
         $byTheOperation = $permissions->asked;
@@ -293,7 +293,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $counted = $this->declareClosure($this->closureBody(), $as)->assertStatus(201);
         $declared = $this->declareClosure($this->closureBody(), $as)->assertStatus(201);
         $permissions = new LapsingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::MessagesBroadcastSend);
-        $this->app->instance(PermissionAnswer::class, $permissions);
+        $this->swap(PermissionAnswer::class, $permissions);
         // A lift that sends nowhere is asked the permission by the operation alone: count how often.
         $this->lift((string) $counted->json('id'), $as)->assertStatus(200);
         $byTheOperation = $permissions->asked;

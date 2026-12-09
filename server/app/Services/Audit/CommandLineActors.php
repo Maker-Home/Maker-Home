@@ -22,11 +22,12 @@ final readonly class CommandLineActors
 {
     /**
      * @param  OperatorFacts  $operator  Where the command was run from.
-     * @param  Repository  $context  Laravel's context, which holds the command run's request id.
+     * @param  \Closure(): Repository  $context  Laravel's context as it stands now, which holds the command
+     *                                           run's request id; the framework makes it again for each job.
      */
     public function __construct(
         private OperatorFacts $operator,
-        private Repository $context,
+        private \Closure $context,
     ) {}
 
     /**
@@ -36,7 +37,7 @@ final readonly class CommandLineActors
      */
     public function forPerson(PublicId $forPerson): Actor
     {
-        $requestId = $this->context->get(LogContextKey::RequestId->value);
+        $requestId = ($this->context)()->get(LogContextKey::RequestId->value);
 
         return new Actor(
             origin: ActorOrigin::CommandLine,

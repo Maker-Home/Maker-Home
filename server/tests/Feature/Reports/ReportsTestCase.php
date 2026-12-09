@@ -84,9 +84,9 @@ abstract class ReportsTestCase extends MembershipsTestCase
     {
         parent::setUp();
         $this->notifier = new RecordingNotifier($this->app->make(ConnectionInterface::class));
-        $this->app->instance(Notifier::class, $this->notifier);
+        $this->swap(Notifier::class, $this->notifier);
         $this->outbox = new TransportOutbox;
-        $this->app->instance(TransportOutbox::class, $this->outbox);
+        $this->swap(TransportOutbox::class, $this->outbox);
     }
 
     /**
@@ -142,7 +142,7 @@ abstract class ReportsTestCase extends MembershipsTestCase
     protected function useRealActors(): void
     {
         $real = new CurrentActorContext;
-        $this->app->instance(ActorContext::class, $real);
+        $this->swap(ActorContext::class, $real);
         foreach ([AuditPath::class, Ledger::class, MembershipService::class, QueuePayloads::class, ActAsQueuedJob::class] as $holdsActors) {
             $this->app->forgetInstance($holdsActors);
         }
@@ -301,7 +301,7 @@ abstract class ReportsTestCase extends MembershipsTestCase
     {
         if ($this->folders === null) {
             $this->folders = new TestPluginFolders;
-            $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+            $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
             // The registry may have been made already, with the application's own plugin folders.
             $this->app->forgetInstance(PluginRegistry::class);
         }

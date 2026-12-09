@@ -57,7 +57,7 @@ abstract class ItemPurchasesTestCase extends CheckoutsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(HookAnnouncer::class, $this->hooks);
+        $this->swap(HookAnnouncer::class, $this->hooks);
         $this->app->forgetInstance(Ledger::class);
         // The ledger's base sets every part's handler of a paid line aside; this one puts the items' back.
         foreach ([InvoiceLineType::ItemTerm, InvoiceLineType::Donation] as $type) {

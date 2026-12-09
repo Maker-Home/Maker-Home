@@ -11,9 +11,13 @@ use App\Contracts\Referrals\PersonReferrals;
 use App\Jobs\Referrals\SettleReferrals;
 use App\Services\Referrals\JoinReferralService;
 use App\Services\Referrals\PersonReferralService;
+use App\Services\Referrals\ReferralAnswers;
+use App\Services\Referrals\ReferralCodes;
 use App\Services\Referrals\ReferralNotices;
 use App\Services\Referrals\ReferralPathResolver;
 use App\Services\Referrals\ReferralReferenceHolder;
+use App\Services\Referrals\ReferralSettling;
+use App\Services\Referrals\ReferralStanding;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
 use App\Support\Notifications\NotificationCatalogue;
@@ -45,6 +49,15 @@ final class ReferralsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(JoinReferrals::class, JoinReferralService::class);
         $this->app->singleton(PersonReferrals::class, PersonReferralService::class);
+        $this->app->singleton(JoinReferralService::class);
+        $this->app->singleton(PersonReferralService::class);
+        $this->app->singleton(ReferralAnswers::class);
+        $this->app->singleton(ReferralCodes::class);
+        $this->app->singleton(ReferralNotices::class);
+        $this->app->singleton(ReferralPathResolver::class);
+        $this->app->singleton(ReferralReferenceHolder::class);
+        $this->app->singleton(ReferralSettling::class);
+        $this->app->singleton(ReferralStanding::class);
     }
 
     /**

@@ -188,7 +188,7 @@ final class WriteSourceRollTest extends SourceRollWritesTestCase
         $today = $this->billingToday();
         [$person, $membership] = $this->switched(MembershipTermDays::after($today, 10));
         $this->holdAtSource($person, $membership, MembershipTermDays::after($today, 10), false);
-        $this->app->instance(NamedLock::class, new HeldByAnotherRunLock($this->app->make(NamedLock::class), ImportRuns::RUN_LOCK.$this->sourceKey()));
+        $this->swap(NamedLock::class, new HeldByAnotherRunLock($this->app->make(NamedLock::class), ImportRuns::RUN_LOCK.$this->sourceKey()));
 
         $this->runJob();
 

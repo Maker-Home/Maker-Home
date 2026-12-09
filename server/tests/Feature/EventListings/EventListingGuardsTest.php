@@ -46,7 +46,7 @@ final class EventListingGuardsTest extends EventListingsTestCase
     {
         parent::setUp();
         $this->locks = new HeldNamedLock($this->app->make(NamedLock::class));
-        $this->app->instance(NamedLock::class, $this->locks);
+        $this->swap(NamedLock::class, $this->locks);
     }
 
     public function test_a_marking_while_the_job_holds_the_listing_is_refused_and_a_publication_whose_run_is_held_is_tried_again(): void

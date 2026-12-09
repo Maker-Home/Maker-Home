@@ -36,11 +36,11 @@ final class PublicOperationScopesTest extends ApiTestCase
             $credential = CredentialType::Token;
             $callers->accept($scope->value, new Caller($credential, $personId, $ids->next(), [$scope]));
         }
-        $this->app->instance(CallerIdentifier::class, $callers);
+        $this->swap(CallerIdentifier::class, $callers);
         $permissions = new ScriptedPermissionAnswer;
         $permissions->hold($personId, Permission::MembersPersonView);
         $permissions->reach($personId, $sample->id);
-        $this->app->instance(PermissionAnswer::class, $permissions);
+        $this->swap(PermissionAnswer::class, $permissions);
 
         foreach (TokenScope::cases() as $scope) {
             $this->callOperation('GET', '/api/v1/sampleStatus', headers: ['Authorization' => 'Bearer '.$scope->value])->assertStatus(200);

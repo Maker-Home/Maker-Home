@@ -62,7 +62,7 @@ abstract class RealSourcesTestCase extends SearchTestCase
         $this->sources->add(SearchGroup::Events, fn (): SearchSource => $this->app->make(EventsSearchSource::class));
         $this->sources->add(SearchGroup::Courses, fn (): SearchSource => $this->app->make(CoursesSearchSource::class));
         $this->sources->add(SearchGroup::Certifications, fn (): SearchSource => $this->app->make(CertificationsSearchSource::class));
-        $this->app->instance(SearchSources::class, $this->sources);
+        $this->swap(SearchSources::class, $this->sources);
         $this->listenAfresh();
     }
 

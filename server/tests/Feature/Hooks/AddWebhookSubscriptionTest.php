@@ -23,7 +23,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
     public function test_a_subscription_is_made_and_audited_and_its_secret_is_shown_once_and_in_nothing_else(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $calls = new FakeOutboundHttp;
         [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView, Permission::SystemWebhookDeliveryView]);
 
@@ -43,7 +43,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         $this->assertSame(['created'], DB::table('audit_entries')->where('record_type', 'webhookSubscription')->where('record_public_id', $id)->pluck('action')->all());
 
         $this->permissions->reach($adminId, $id);
-        $this->app->instance(OutboundHttp::class, $calls);
+        $this->swap(OutboundHttp::class, $calls);
         $read = $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(200);
         $list = $this->callOperation('GET', '/api/v1/webhookSubscriptions?limit=200', headers: $as)->assertStatus(200);
         $this->announce(HookName::PersonCreated, ['personId' => $this->ids->next()->value]);

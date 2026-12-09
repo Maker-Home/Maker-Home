@@ -271,11 +271,11 @@ final class EveryListTest extends ApiTestCase
         foreach (RateLimitClass::cases() as $class) {
             RateLimiter::for($class->value, static fn (): Limit => Limit::none());
         }
-        $this->app->instance(FailureLimit::class, new NoFailureLimit);
+        $this->swap(FailureLimit::class, new NoFailureLimit);
         // The admin has just proven who they are again, as a list of sensitive records asks.
         $reauthentications = new ScriptedReauthentications;
         $reauthentications->given = true;
-        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $reauthentications);
         $this->contract = ContractFiles::read($this->app->make(ContractFiles::class)->contractPath());
         $this->listenForStatements();
 
@@ -1000,7 +1000,7 @@ final class EveryListTest extends ApiTestCase
     private function loadWorld(): void
     {
         $development = [base_path(IntegrationsServiceProvider::DEVELOPMENT_PLUGINS)];
-        $this->app->instance(PluginFolders::class, new PluginFolders([base_path('plugins'), ...$development], $this->app->make(LoggerInterface::class), $development));
+        $this->swap(PluginFolders::class, new PluginFolders([base_path('plugins'), ...$development], $this->app->make(LoggerInterface::class), $development));
         foreach ([PluginRegistry::class, PaymentMethods::class, Charger::class] as $part) {
             $this->app->forgetInstance($part);
         }
@@ -1019,8 +1019,8 @@ final class EveryListTest extends ApiTestCase
     private function bindSearchEngine(): void
     {
         $state = new FakeSearchEngineState;
-        $this->app->instance(FakeSearchEngineState::class, $state);
-        $this->app->instance(SearchEngine::class, new GuardedSearchEngine(new FakeSearchEngine($state), $this->app->make(LoggerInterface::class)));
+        $this->swap(FakeSearchEngineState::class, $state);
+        $this->swap(SearchEngine::class, new GuardedSearchEngine(new FakeSearchEngine($state), $this->app->make(LoggerInterface::class)));
         foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
             $route->flushController();
         }

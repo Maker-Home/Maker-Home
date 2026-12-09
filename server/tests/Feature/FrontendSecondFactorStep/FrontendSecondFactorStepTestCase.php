@@ -88,13 +88,13 @@ abstract class FrontendSecondFactorStepTestCase extends FirstPartyTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         // The app's codes are made and checked at one time step, the one the test began in, as a phone and the
         // server would agree on, so a code drawn for a step is not gone stale when the machine's own clock
         // crosses into the next one. Moving the test's time moves no code, as it never moved the machine's.
         $this->codes = new ClockedAppCodes(new StoppedClock($this->app->make(ClockInterface::class)->now()));
-        $this->app->instance(AuthenticatorCodes::class, new TwoFactorAuthenticationProvider($this->codes));
-        $this->app->instance(Google2FA::class, $this->codes);
+        $this->swap(AuthenticatorCodes::class, new TwoFactorAuthenticationProvider($this->codes));
+        $this->swap(Google2FA::class, $this->codes);
         // What the run's first test made holds the announcer, the settings and the log that were bound then.
         foreach ([
             SecondFactorService::class, SecondFactorStates::class, SecondFactorCheckService::class, SecondFactorChecks::class, WrongAnswers::class,
@@ -162,7 +162,7 @@ abstract class FrontendSecondFactorStepTestCase extends FirstPartyTestCase
         if ($origin !== null) {
             $request->attributes->set(FirstPartyCall::ORIGIN_ATTRIBUTE, $origin);
         }
-        $this->app->instance('request', $request);
+        $this->swap('request', $request);
         $device = new SoftwareAuthenticator($origin ?? rtrim((string) config('app.url'), '/'));
         $registration = $this->factors->beginPasskey($person);
         $setUp = $this->factors->registerPasskey($person, 'Security key', $registration->kept, $device->register($registration->forBrowser));
@@ -280,7 +280,7 @@ abstract class FrontendSecondFactorStepTestCase extends FirstPartyTestCase
         $request->attributes->set(FirstPartyCall::ORIGIN_ATTRIBUTE, $this->frontend->origin);
         (new AddressFacts(self::FRONTEND_CONNECTION, '203.0.113.40', AddressVoucher::FrontendKey, $this->frontend->key->publicId()))->keepOn($request);
         (new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->frontend->key->publicId()))->keepOn($request);
-        $this->app->instance('request', $request);
+        $this->swap('request', $request);
         $done = null;
         $answer = $this->app->make(BrowserSessions::class)->run($request, $this->frontend->key->publicId(), static function (Request $request) use ($act, &$done): Response {
             $done = $act($request);

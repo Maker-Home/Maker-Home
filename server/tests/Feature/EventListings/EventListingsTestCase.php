@@ -67,9 +67,9 @@ abstract class EventListingsTestCase extends EventsTestCase
         parent::setUp();
         $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
         $this->script = new PluginScript;
-        $this->app->instance(PluginScript::class, $this->script);
+        $this->swap(PluginScript::class, $this->script);
         $this->outbox = new TransportOutbox;
-        $this->app->instance(TransportOutbox::class, $this->outbox);
+        $this->swap(TransportOutbox::class, $this->outbox);
         $this->folders = new TestPluginFolders;
         $this->readFolders();
         $this->category = $this->ground->category();
@@ -302,7 +302,7 @@ abstract class EventListingsTestCase extends EventsTestCase
      */
     protected function readFolders(): void
     {
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
     }
 }

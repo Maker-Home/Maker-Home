@@ -144,10 +144,10 @@ abstract class HolderWorldTestCase extends ApiTestCase
         $this->identifier = new ScriptedCallerIdentifier;
         $reauthentications = new ScriptedReauthentications;
         $reauthentications->given = true;
-        $this->app->instance(CallerIdentifier::class, new HolderCallerIdentifier($this->identifier, $this->app->make(CallerIdentifier::class)));
-        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
-        $this->app->instance(HookAnnouncer::class, new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class)));
-        $this->app->instance(HostResolver::class, new FixedHostResolver(HolderMakings::LISTENER));
+        $this->swap(CallerIdentifier::class, new HolderCallerIdentifier($this->identifier, $this->app->make(CallerIdentifier::class)));
+        $this->swap(ReauthenticationVerifier::class, $reauthentications);
+        $this->swap(HookAnnouncer::class, new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class)));
+        $this->swap(HostResolver::class, new FixedHostResolver(HolderMakings::LISTENER));
     }
 
     /**
@@ -207,7 +207,7 @@ abstract class HolderWorldTestCase extends ApiTestCase
         // what a payment plugin reports (charges, disputes, a payment held, saved cards) and a plugin's path
         // names one.
         $development = [base_path(IntegrationsServiceProvider::DEVELOPMENT_PLUGINS)];
-        $this->app->instance(PluginFolders::class, new PluginFolders([base_path('plugins'), ...$development], $this->app->make(LoggerInterface::class), $development));
+        $this->swap(PluginFolders::class, new PluginFolders([base_path('plugins'), ...$development], $this->app->make(LoggerInterface::class), $development));
         foreach ([PluginRegistry::class, PaymentMethods::class, Charger::class] as $part) {
             $this->app->forgetInstance($part);
         }
@@ -311,7 +311,7 @@ abstract class HolderWorldTestCase extends ApiTestCase
     {
         $reauthentications = new ScriptedReauthentications;
         $reauthentications->given = $given;
-        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $reauthentications);
     }
 
     /**

@@ -95,7 +95,7 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
         $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
         $this->settings->set(SystemSettings::ORGANIZATION_NAME, 'Sample Space');
         $this->notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $this->notifier);
+        $this->swap(Notifier::class, $this->notifier);
         $this->signedAgreements = $this->app->make(SignedAgreementFixture::class);
         $this->settings->set(ImportSettings::ASKING_ENABLED, true);
         DB::beginTransaction();
@@ -184,7 +184,7 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
                 $this->recorded->send($key, $target, $origin);
             }
         };
-        $this->app->instance(Notifier::class, $waiting);
+        $this->swap(Notifier::class, $waiting);
         $this->app->forgetInstance(ImportedMembersAsked::class);
         $this->list($this->top, identityCheck: true);
 
@@ -468,7 +468,7 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE imported_member_notices');
             });
-            $this->app->instance(ImportedMemberNoticesTable::class, new ImportedMemberNoticesTable($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(ImportedMemberNoticesTable::class, new ImportedMemberNoticesTable($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(ImportedMembersAsked::class);
             $this->app->forgetInstance(ImportsReferenceHolder::class);
             $other = $this->imported();

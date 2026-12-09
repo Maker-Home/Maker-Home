@@ -77,7 +77,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
     {
         parent::setUp();
         $this->company = new FakePaymentCompany;
-        $this->app->instance(FakePaymentCompany::class, $this->company);
+        $this->swap(FakePaymentCompany::class, $this->company);
     }
 
     public function test_the_application_boots_with_both_report_takers_bound_and_no_plugin_is_handed_either(): void
@@ -414,7 +414,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
     public function test_a_redirect_with_no_way_back_and_an_entry_that_holds_a_card_number_are_refused_before_the_plugin_is_asked(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(PluginLog::class);
         $this->app->forgetInstance(PluginRegistry::class);
         $this->company->presents = PaymentPresentationType::Redirect;
@@ -505,7 +505,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
     public function test_a_report_brought_in_twice_through_the_door_is_taken_once_with_the_plugin_s_name(): void
     {
         $reports = new RecordingPaymentReports;
-        $this->app->instance(PaymentReports::class, $reports);
+        $this->swap(PaymentReports::class, $reports);
         $plugin = $this->enable($this->placePayments());
         $charge = new PaymentCharge('reported-charge-1', 'fake-ch-reported', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
         $body = FakePaymentPlugin::chargeCallBody('event-reported', $charge);
@@ -570,7 +570,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
 
     public function test_a_report_the_core_cannot_take_leaves_its_call_failed_and_holding_its_record(): void
     {
-        $this->app->instance(PaymentReports::class, new RefusingPaymentReports);
+        $this->swap(PaymentReports::class, new RefusingPaymentReports);
         $plugin = $this->enable($this->placePayments());
         $charge = new PaymentCharge('unreported-charge', 'fake-ch-unreported', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
         $body = FakePaymentPlugin::chargeCallBody('event-unreported', $charge);

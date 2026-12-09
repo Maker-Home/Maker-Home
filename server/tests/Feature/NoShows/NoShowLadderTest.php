@@ -99,7 +99,7 @@ final class NoShowLadderTest extends NoShowsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE no_show_announcements');
             });
-            $this->app->instance(NoShowAnnouncementsTable::class, new NoShowAnnouncementsTable($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(NoShowAnnouncementsTable::class, new NoShowAnnouncementsTable($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(NoShowSettling::class);
             $this->app->make(NoShowSettling::class)->settle($class->public_id, null);
             $this->assertSame(2, $this->hooksOf('noShow.recorded', $registration->public_id), 'Announced as before there were claims.');

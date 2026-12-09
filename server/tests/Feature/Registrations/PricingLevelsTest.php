@@ -38,7 +38,7 @@ final class PricingLevelsTest extends EventWalkInsTestCase
     {
         parent::setUp();
         // The price quote of the server, so each line is priced as registering prices it.
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::PublicWriting), 1000);
         $this->settings->set(PurchasesSettings::OPEN_PER_ADDRESS, 1000);
     }

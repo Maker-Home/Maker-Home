@@ -105,7 +105,7 @@ final class SavedViewsTest extends ReportsTestCase
                 DB::statement('ALTER TABLE report_runs DROP COLUMN sort');
                 DB::statement('ALTER TABLE report_schedules DROP COLUMN sort');
             });
-            $this->app->instance(ReportOrderColumns::class, new ReportOrderColumns($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(ReportOrderColumns::class, new ReportOrderColumns($this->app->make(ConnectionResolverInterface::class)));
 
             $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Pending', 'sort' => '-displayName'], [...$owner, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->assertJsonPath('shared', false)->json('id');
             $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Still pending', 'shared' => true], $owner)->assertStatus(200);

@@ -344,7 +344,7 @@ final class EventListingRunTest extends EventListingsTestCase
     public function test_a_plugin_held_on_a_developers_machine_is_no_place(): void
     {
         $publisher = $this->publisher();
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
         $this->app->forgetInstance(PluginRegistry::class);
 
         $places = $this->app->make(EventListingPlaces::class)->all();

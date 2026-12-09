@@ -13,9 +13,13 @@ use App\Http\Controllers\Api\MailingLists\ReadMailingList;
 use App\Http\Resources\MailingLists\MailingListView;
 use App\Models\MailingLists\MailingList;
 use App\Services\MailingLists\AddressSubscriptionsAnswer;
+use App\Services\MailingLists\ListSubscriptions;
 use App\Services\MailingLists\MailingListAnswers;
 use App\Services\MailingLists\MailingListBook;
 use App\Services\MailingLists\MailingListPathResolver;
+use App\Services\MailingLists\MailingListRecipients;
+use App\Services\MailingLists\SubscriptionAnswers;
+use App\Services\MailingLists\SubscriptionChoices;
 use App\Services\MailingLists\SubscriptionLinks;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
@@ -43,6 +47,23 @@ use Illuminate\Support\ServiceProvider;
  */
 final class MailingListsServiceProvider extends ServiceProvider
 {
+    /**
+     * Bind each of the part's stateless services once.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(AddressSubscriptionsAnswer::class);
+        $this->app->singleton(ListSubscriptions::class);
+        $this->app->singleton(MailingListAnswers::class);
+        $this->app->singleton(MailingListBook::class);
+        $this->app->singleton(MailingListPathResolver::class);
+        $this->app->singleton(MailingListRecipients::class);
+        $this->app->singleton(SubscriptionAnswers::class);
+        $this->app->singleton(SubscriptionChoices::class);
+        $this->app->singleton(SubscriptionLinks::class);
+    }
+
     /**
      * Declare the path parameter, the records' answers, the links' records, the limit's records and the notice.
      */

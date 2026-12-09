@@ -97,7 +97,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
     {
         parent::setUp();
         $this->sources = new RecordedSources;
-        $this->app->instance(RecordedSources::class, $this->sources);
+        $this->swap(RecordedSources::class, $this->sources);
         $this->account = new RecordedAccount;
         $this->clock = new SteppingClock(new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
         $this->base = random_int(100, 9_000) * 1_000;
@@ -168,7 +168,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $email = 'payer-'.$payer.'@example.org';
         $paymentCompany = new FakePaymentCompany;
         $paymentCompany->subscriptionPayments[] = new PaymentSubscriptionPayment($reference, 'PAY-'.$reference, new Money(2500, 'USD'), $this->clock->now()->modify('-10 days'), $email);
-        $this->app->instance(FakePaymentCompany::class, $paymentCompany);
+        $this->swap(FakePaymentCompany::class, $paymentCompany);
         $due = RecordedAccount::renewalDue(new \DateTimeImmutable($this->day(20)));
         $this->account->hold(
             RecordedAccount::contact($payer, 'Ivy', $this->clock->now(), self::LEVEL, ['Renewal due' => $due, 'Paypal Subscription ID' => $reference, 'Paypal Email' => $email]),
@@ -345,7 +345,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
             new PluginContext('WildApricot', new PluginSettings(['apiKey' => RecordedAccount::KEY, 'fieldMap' => self::FIELD_MAP]), new MemoryPluginStore),
             new AccountApi($this->account->http, $this->clock, new RecordedPause($this->clock)),
         ), $slowSeconds);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $installed = null;
         foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {

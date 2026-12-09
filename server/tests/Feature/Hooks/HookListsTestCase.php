@@ -50,10 +50,10 @@ abstract class HookListsTestCase extends ApiTestCase
         }
         $this->reauthentications = new ScriptedReauthentications;
         $this->reauthentications->given = true;
-        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $queue = 'test-'.$this->ids->next()->value;
-        $this->app->instance(HookQueue::class, new HookQueue($queue, $queue.'-deliveries'));
+        $this->swap(HookQueue::class, new HookQueue($queue, $queue.'-deliveries'));
         $this->app->forgetInstance(HookAnnouncer::class);
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
     }

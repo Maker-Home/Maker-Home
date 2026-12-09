@@ -119,7 +119,7 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
         foreach ([TokenScope::HandOver, TokenScope::PayLink] as $scope) {
             $callers->accept($scope->value, new Caller(CredentialType::Token, $person->publicId(), $this->ids->next(), [$scope]));
         }
-        $this->app->instance(CallerIdentifier::class, $callers);
+        $this->swap(CallerIdentifier::class, $callers);
         foreach ([TokenScope::HandOver, TokenScope::PayLink] as $scope) {
             $this->callOperation('POST', $this->enrollmentsOf($person), $body, ['Authorization' => 'Bearer '.$scope->value])
                 ->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
@@ -249,6 +249,6 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
     {
         $reauthentications = new ScriptedReauthentications;
         $reauthentications->given = $given;
-        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $reauthentications);
     }
 }

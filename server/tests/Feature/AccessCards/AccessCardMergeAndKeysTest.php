@@ -116,7 +116,7 @@ final class AccessCardMergeAndKeysTest extends AccessCardsTestCase
      */
     private function useKeyring(Keyring $keyring): void
     {
-        $this->app->instance(Keyring::class, $keyring);
+        $this->swap(Keyring::class, $keyring);
         $this->app->forgetInstance(AccessCardDigestKey::class);
         $this->app->forgetInstance(AccessCardNumbers::class);
         $this->app->forgetInstance(AccessCards::class);

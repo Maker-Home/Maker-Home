@@ -92,6 +92,7 @@ final class UnlockClockTest extends AreasTestCase
         foreach ([UnlockChanges::class, EventBook::class] as $holdsBus) {
             $this->app->forgetInstance($holdsBus);
         }
+        $this->forgetBuiltServices();
 
         $toolKey = $this->toolKey($tool);
         $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, new EventAccess([], [$toolKey => false], 900, 900, false, [], [$toolKey => 1800])));

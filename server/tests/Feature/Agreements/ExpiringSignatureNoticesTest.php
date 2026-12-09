@@ -68,7 +68,7 @@ final class ExpiringSignatureNoticesTest extends AgreementsTestCase
         $this->organizationBehindUtc();
         $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
         $this->notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $this->notifier);
+        $this->swap(Notifier::class, $this->notifier);
     }
 
     public function test_while_the_setting_is_off_as_it_starts_a_run_announces_nothing_and_sends_nothing(): void

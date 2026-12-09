@@ -24,7 +24,7 @@ final class SampleAdminTest extends FrontendSignInLinksTestCase
     public function test_on_a_developers_machine_a_link_is_asked_for_the_sample_address_in_full_and_never_for_the_short_name(): void
     {
         $this->app->make(SampleAdminFixture::class)->sampleAdmin();
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
         $sent = count($this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, SampleAdmin::ADDRESS));
 
         $short = $this->pass('linkRequests', ['address' => SampleAdmin::SHORT_NAME, 'type' => 'signIn']);
@@ -42,7 +42,7 @@ final class SampleAdminTest extends FrontendSignInLinksTestCase
     public function test_on_a_developers_machine_the_sample_password_is_too_short_to_be_set_from_a_reset_link(): void
     {
         $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
-        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
+        $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
         $issued = $this->app->make(SignInLinks::class)->issue($admin, LinkType::Reset);
         $handle = $this->opened(self::secretOf($issued->address));
         $before = count($this->openSessionsOf($admin));

@@ -167,7 +167,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
         $this->makeKey($admin['headers'], ['system.integrationKey.view']);
         $notifier = new NotYetNotifier($this->app->make(Notifier::class));
         $notifier->notYetFor = [$admin['person']->public_id];
-        $this->app->instance(Notifier::class, $notifier);
+        $this->swap(Notifier::class, $notifier);
 
         $this->travelTo(CarbonImmutable::now('UTC')->addDay()->startOfDay()->addHours(KeySummaries::SENT_FROM_HOUR));
         $this->runJob();
@@ -287,7 +287,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $this->app->instance(SettingsReader::class, new StaticSettings([...$values, SystemSettings::ORGANIZATION_TIME_ZONE => $zone]));
+        $this->swap(SettingsReader::class, new StaticSettings([...$values, SystemSettings::ORGANIZATION_TIME_ZONE => $zone]));
         $this->app->forgetInstance(KeySummaries::class);
     }
 

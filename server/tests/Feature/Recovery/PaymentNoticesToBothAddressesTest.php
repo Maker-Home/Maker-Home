@@ -61,14 +61,14 @@ final class PaymentNoticesToBothAddressesTest extends RecoveryTestCase
     {
         parent::setUp();
         $this->outbox = new TransportOutbox;
-        $this->app->instance(TransportOutbox::class, $this->outbox);
-        $this->app->instance(Notifier::class, $this->app->make(CatalogueNotifier::class));
+        $this->swap(TransportOutbox::class, $this->outbox);
+        $this->swap(Notifier::class, $this->app->make(CatalogueNotifier::class));
         $reason = new ScriptedReason;
-        $this->app->instance(CardExpiringReason::class, $reason);
-        $this->app->instance(NoSavedMethodReason::class, $reason);
+        $this->swap(CardExpiringReason::class, $reason);
+        $this->swap(NoSavedMethodReason::class, $reason);
         $abilities = ['carriesEmail'];
         $name = $this->folders->place([...RecordingTransport::placedWith($abilities), 'abilities' => $abilities, 'settings' => [], 'webhook' => null, 'listensTo' => []]);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $this->enable($name);
     }

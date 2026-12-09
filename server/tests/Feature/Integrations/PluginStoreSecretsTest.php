@@ -107,7 +107,7 @@ final class PluginStoreSecretsTest extends IntegrationsTestCase
      */
     private function useKeyring(Keyring $keyring): void
     {
-        $this->app->instance(Keyring::class, $keyring);
+        $this->swap(Keyring::class, $keyring);
     }
 
     /**

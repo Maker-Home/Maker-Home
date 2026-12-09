@@ -135,7 +135,7 @@ final class AutomaticSwitchTest extends SourceRollWritesTestCase
     public function test_a_run_that_meets_the_claim_of_another_ends_at_once_and_switches_nothing(): void
     {
         $membership = $this->ready();
-        $this->app->instance(NamedLock::class, new HeldByAnotherRunLock($this->app->make(NamedLock::class), AutomaticBillerSwitches::CLAIM));
+        $this->swap(NamedLock::class, new HeldByAnotherRunLock($this->app->make(NamedLock::class), AutomaticBillerSwitches::CLAIM));
 
         $this->runAutomatic();
 

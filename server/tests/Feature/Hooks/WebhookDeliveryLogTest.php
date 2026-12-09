@@ -31,7 +31,7 @@ final class WebhookDeliveryLogTest extends HooksTestCase
     {
         parent::setUp();
         $this->calls = new FakeOutboundHttp;
-        $this->app->instance(OutboundHttp::class, $this->calls);
+        $this->swap(OutboundHttp::class, $this->calls);
         [$this->adminId, $this->admin] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookDeliveryView, Permission::SystemWebhookDeliveryReplay]);
     }
 

@@ -206,7 +206,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
     public function test_no_address_or_secret_is_in_a_log_line_or_a_job(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $at = $this->arrivedWaiting();
         $typed = 'typed-'.bin2hex(random_bytes(4)).'@example.net';
         $this->email($at['checkInId'], $at['as'], $typed)->assertStatus(201);
@@ -308,7 +308,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE signature_requests DROP COLUMN sent_to_person_id');
             });
-            $this->app->instance(SentToPersonColumn::class, new SentToPersonColumn($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(SentToPersonColumn::class, new SentToPersonColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(SignatureRequestEmails::class);
 
             $this->answered($this->email($at['checkInId'], $at['as']), 503, 'the email way before the migration')->assertJsonPath('error.code', 'unavailable');

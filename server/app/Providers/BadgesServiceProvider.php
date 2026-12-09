@@ -13,6 +13,7 @@ use App\Enums\People\PersonInclude;
 use App\Services\Access\CredentialResolvers;
 use App\Services\Badges\BadgeEnrollmentPathResolver;
 use App\Services\Badges\BadgeEnrollmentReferenceHolder;
+use App\Services\Badges\BadgeEnrollments;
 use App\Services\Badges\BadgeEnrollmentsInclude;
 use App\Services\Badges\BadgeResolver;
 use App\Services\Badges\NewPhoneNoticeColumn;
@@ -42,6 +43,11 @@ final class BadgesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(NewPhoneNoticeColumn::class);
+        $this->app->singleton(BadgeEnrollmentPathResolver::class);
+        $this->app->singleton(BadgeEnrollmentReferenceHolder::class);
+        $this->app->singleton(BadgeEnrollments::class);
+        $this->app->singleton(BadgeEnrollmentsInclude::class);
+        $this->app->singleton(BadgeResolver::class);
     }
 
     /**

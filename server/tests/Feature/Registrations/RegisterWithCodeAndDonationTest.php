@@ -64,7 +64,7 @@ final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
         parent::setUp();
         $this->pricing = $this->app->make(PricingFixture::class);
         $this->items = $this->app->make(ItemFixture::class);
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $this->app->forgetInstance(Registrations::class);
         $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::Donation, fn (): PaidLineHandler => $this->app->make(RecurringItemPaidLines::class));
         // The totals here are untaxed, and the table of which class each type of line is in is shared by

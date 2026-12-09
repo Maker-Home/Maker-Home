@@ -11,8 +11,12 @@ use App\Http\Controllers\Api\DirectorySyncs\ReadDirectorySync;
 use App\Http\Resources\DirectorySyncs\DirectorySync as DirectorySyncAnswer;
 use App\Jobs\DirectorySyncs\RunDirectorySyncs;
 use App\Models\DirectorySyncs\DirectorySync;
+use App\Services\DirectorySyncs\ChatChannelListing;
 use App\Services\DirectorySyncs\DirectorySyncAnswers;
+use App\Services\DirectorySyncs\DirectorySyncMarks;
+use App\Services\DirectorySyncs\DirectorySyncMemberMarks;
 use App\Services\DirectorySyncs\DirectorySyncPathResolver;
+use App\Services\DirectorySyncs\DirectorySyncRuns;
 use App\Services\DirectorySyncs\DirectorySyncs;
 use App\Services\DirectorySyncs\DirectorySyncsReferenceHolder;
 use App\Services\Integrations\PluginDependents;
@@ -43,6 +47,22 @@ use Illuminate\Support\ServiceProvider;
  */
 final class DirectorySyncsServiceProvider extends ServiceProvider
 {
+    /**
+     * Bind each of the part's stateless services once.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(ChatChannelListing::class);
+        $this->app->singleton(DirectorySyncAnswers::class);
+        $this->app->singleton(DirectorySyncMarks::class);
+        $this->app->singleton(DirectorySyncMemberMarks::class);
+        $this->app->singleton(DirectorySyncPathResolver::class);
+        $this->app->singleton(DirectorySyncRuns::class);
+        $this->app->singleton(DirectorySyncs::class);
+        $this->app->singleton(DirectorySyncsReferenceHolder::class);
+    }
+
     /**
      * Declare the path parameter, the setting, the job, the notices, the merge and what a plugin serves.
      */

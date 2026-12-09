@@ -13,8 +13,15 @@ use App\Listeners\EventListings\CancelListingsOfCanceledEvent;
 use App\Listeners\EventListings\ChangeListingsOfChangedEvent;
 use App\Listeners\EventListings\PostListingsOfPublishedEvent;
 use App\Services\EventListings\EventListingAnswers;
+use App\Services\EventListings\EventListingBook;
+use App\Services\EventListings\EventListingChoices;
+use App\Services\EventListings\EventListingContent;
 use App\Services\EventListings\EventListingNotices;
+use App\Services\EventListings\EventListingOptions;
+use App\Services\EventListings\EventListingPlaces;
 use App\Services\EventListings\EventListingReferenceHolder;
+use App\Services\EventListings\EventListingRun;
+use App\Services\EventListings\EventPublisherDefaultBook;
 use App\Services\EventListings\EventPublisherDefaultsTable;
 use App\Services\EventListings\EventPublisherRecordAnswer;
 use App\Services\EventListings\ListingsToPostTaskList;
@@ -52,6 +59,17 @@ final class EventListingsServiceProvider extends ServiceProvider
         $this->app->singleton(EventPublisherDefaultsTable::class);
         $this->app->when(EventAnswers::class)->needs(EventListingAnswers::class)->give(static fn (Application $app): EventListingAnswers => (new \ReflectionClass(EventListingAnswers::class))
             ->newLazyProxy(static fn (): EventListingAnswers => $app->make(EventListingAnswers::class)));
+        $this->app->singleton(EventListingAnswers::class);
+        $this->app->singleton(EventListingBook::class);
+        $this->app->singleton(EventListingChoices::class);
+        $this->app->singleton(EventListingContent::class);
+        $this->app->singleton(EventListingOptions::class);
+        $this->app->singleton(EventListingPlaces::class);
+        $this->app->singleton(EventListingReferenceHolder::class);
+        $this->app->singleton(EventListingRun::class);
+        $this->app->singleton(EventPublisherDefaultBook::class);
+        $this->app->singleton(ListingsToPostTaskList::class);
+        $this->app->singleton(EventPublisherRecordAnswer::class);
     }
 
     /**

@@ -122,7 +122,7 @@ final class ReadPluginTest extends IntegrationsTestCase
         [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         $this->permissions->reach($adminId, $plugin->id);
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(PluginLog::class);
         $this->app->forgetInstance(PluginRegistry::class);
 

@@ -57,9 +57,9 @@ final class SequencesTest extends NotificationChoicesTestCase
     {
         parent::setUp();
         $this->reason = new ScriptedReason;
-        $this->app->instance(ScriptedReason::class, $this->reason);
+        $this->swap(ScriptedReason::class, $this->reason);
         $this->receivers = new ScriptedSequenceReceivers;
-        $this->app->instance(ScriptedSequenceReceivers::class, $this->receivers);
+        $this->swap(ScriptedSequenceReceivers::class, $this->receivers);
     }
 
     public function test_each_step_is_sent_on_its_day_on_its_own_channels_and_once(): void

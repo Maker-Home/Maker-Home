@@ -30,6 +30,6 @@ final class LarastanCommandTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(FrontendCheckout::class, new FrontendCheckout($this->app, sys_get_temp_dir().'/noFrontend'.bin2hex(random_bytes(4))));
+        $this->swap(FrontendCheckout::class, new FrontendCheckout($this->app, sys_get_temp_dir().'/noFrontend'.bin2hex(random_bytes(4))));
     }
 }

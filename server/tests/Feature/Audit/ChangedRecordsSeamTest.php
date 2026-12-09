@@ -40,9 +40,9 @@ final class ChangedRecordsSeamTest extends TestCase
     {
         parent::setUp();
         AuditTestTables::ensure();
-        $this->app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $this->swap(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $this->first = new RecordingChangedRecords;
         $this->second = new RecordingChangedRecords;
         $listeners = $this->app->make(ChangedRecordsListeners::class);

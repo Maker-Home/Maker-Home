@@ -187,7 +187,7 @@ final class CatalogueAdditionsTest extends TestCase
             $values[$name] = $declaration->default;
         }
         $settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $settings);
+        $this->swap(SettingsReader::class, $settings);
         $person = PublicId::fromBits(str_repeat(chr(7), 16));
         $caller = new Caller(CredentialType::Token, $person, PublicId::fromBits(str_repeat(chr(8), 16)), [TokenScope::Everything]);
 
@@ -213,7 +213,7 @@ final class CatalogueAdditionsTest extends TestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $this->app->instance(SettingsReader::class, new StaticSettings($values));
+        $this->swap(SettingsReader::class, new StaticSettings($values));
         $caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat(chr(7), 16)), PublicId::fromBits(str_repeat(chr(8), 16)), [TokenScope::Everything]);
 
         $fingerprints = $this->app->make(AddressFingerprints::class);

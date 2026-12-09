@@ -50,9 +50,9 @@ abstract class FrontendSecurityTestCase extends FirstPartyTestCase
     {
         parent::setUp();
         $this->notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $this->notifier);
+        $this->swap(Notifier::class, $this->notifier);
         $this->queue = new SignInPagesQueue('frontendSecurity'.Str::random(12));
-        $this->app->instance(SignInPagesQueue::class, $this->queue);
+        $this->swap(SignInPagesQueue::class, $this->queue);
     }
 
     /**
@@ -191,7 +191,7 @@ abstract class FrontendSecurityTestCase extends FirstPartyTestCase
         $request->setLaravelSession($store);
         $request->attributes->set(Reauthenticating::FIRST_PARTY_ORIGIN, $this->frontend->origin);
         (new AddressFacts('203.0.113.40'))->keepOn($request);
-        $this->app->instance('request', $request);
+        $this->swap('request', $request);
         $outcome = $this->app->make(Reauthenticating::class)->byPassword($request, $reauthentication->public_id, $password);
         $store->save();
 

@@ -13,9 +13,18 @@ use App\Http\Resources\Broadcasts\Broadcast as BroadcastAnswer;
 use App\Jobs\Broadcasts\SendDueBroadcasts;
 use App\Models\Broadcasts\Broadcast;
 use App\Services\Broadcasts\BroadcastAnswers;
+use App\Services\Broadcasts\BroadcastAudience;
 use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Broadcasts\BroadcastHandOver;
 use App\Services\Broadcasts\BroadcastPathResolver;
+use App\Services\Broadcasts\BroadcastPreviews;
+use App\Services\Broadcasts\BroadcastRecipients;
 use App\Services\Broadcasts\BroadcastReferenceHolder;
+use App\Services\Broadcasts\BroadcastResults;
+use App\Services\Broadcasts\BroadcastSending;
+use App\Services\Broadcasts\BroadcastSendOrders;
+use App\Services\Broadcasts\BroadcastTests;
+use App\Services\Broadcasts\BroadcastWords;
 use App\Services\Notifications\MessageOrigins;
 use App\Support\Api\Caller;
 use App\Support\Api\LockedRowAnswer;
@@ -44,6 +53,19 @@ final class BroadcastsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(OneClickAddresses::class, static fn (): OneClickAddresses => new OneClickAddresses((string) config('app.url')));
+        $this->app->singleton(BroadcastAnswers::class);
+        $this->app->singleton(BroadcastAudience::class);
+        $this->app->singleton(BroadcastBook::class);
+        $this->app->singleton(BroadcastHandOver::class);
+        $this->app->singleton(BroadcastPathResolver::class);
+        $this->app->singleton(BroadcastPreviews::class);
+        $this->app->singleton(BroadcastRecipients::class);
+        $this->app->singleton(BroadcastReferenceHolder::class);
+        $this->app->singleton(BroadcastResults::class);
+        $this->app->singleton(BroadcastSendOrders::class);
+        $this->app->singleton(BroadcastSending::class);
+        $this->app->singleton(BroadcastTests::class);
+        $this->app->singleton(BroadcastWords::class);
     }
 
     /**

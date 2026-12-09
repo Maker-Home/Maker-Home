@@ -25,7 +25,7 @@ final class ProbeFailureStepErrorTest extends TestCase
     public function test_a_run_refused_because_the_probe_failed_stores_an_error_with_no_path_and_no_statement(): void
     {
         $migration = '0002_01_01_000030_deferred_probe_fails';
-        $this->app->instance(DeferredStepScheduler::class, new RecordingStepScheduler);
+        $this->swap(DeferredStepScheduler::class, new RecordingStepScheduler);
         $this->runCommand('mh:db:upgrade', ['--path' => [__DIR__.'/migrations/probeFails']]);
         $installer = $this->app->make(DiskProbeInstaller::class);
         $failing = str_replace('--output=avail', '--output=nosuchfield', DatabaseHostDiskProbe::installStatements()[0]);

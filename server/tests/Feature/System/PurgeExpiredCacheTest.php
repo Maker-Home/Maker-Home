@@ -41,7 +41,7 @@ final class PurgeExpiredCacheTest extends TestCase
         $cache->put($forAnHour, ['session' => 2, 'address' => '/signIn/security'], 3600);
         $this->travel(11)->seconds();
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
 
         $this->app->call([new PurgeExpiredCache, 'handle']);
 

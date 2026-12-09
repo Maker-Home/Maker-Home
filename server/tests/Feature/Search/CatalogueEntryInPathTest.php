@@ -42,7 +42,7 @@ final class CatalogueEntryInPathTest extends ApiTestCase
         $ids = $this->app->make(PublicIdGenerator::class);
         $callers = new ScriptedCallerIdentifier;
         $callers->accept('member', new Caller(CredentialType::Token, $ids->next(), $ids->next(), [TokenScope::Everything]));
-        $this->app->instance(CallerIdentifier::class, $callers);
+        $this->swap(CallerIdentifier::class, $callers);
         $person = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person());
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
             Routes::get('/people/{personId}/sampleSearch/{searchGroupKey}', ReadSampleStatus::class)->middleware([
@@ -55,10 +55,10 @@ final class CatalogueEntryInPathTest extends ApiTestCase
         $path = '/api/v1/people/'.$person->public_id.'/sampleSearch/events';
 
         $refusing = new RecordsAskedAbout(false);
-        $this->app->instance(PermissionAnswer::class, $refusing);
+        $this->swap(PermissionAnswer::class, $refusing);
         $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $reaching = new RecordsAskedAbout(true);
-        $this->app->instance(PermissionAnswer::class, $reaching);
+        $this->swap(PermissionAnswer::class, $reaching);
         $this->reachFromTheDouble();
         $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(200);
 
@@ -72,7 +72,7 @@ final class CatalogueEntryInPathTest extends ApiTestCase
         $ids = $this->app->make(PublicIdGenerator::class);
         $callers = new ScriptedCallerIdentifier;
         $callers->accept('member', new Caller(CredentialType::Token, $ids->next(), $ids->next(), [TokenScope::Everything]));
-        $this->app->instance(CallerIdentifier::class, $callers);
+        $this->swap(CallerIdentifier::class, $callers);
         $person = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person());
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
             Routes::get('/people/{personId}/sampleOwnSearch/{searchGroupKey}/{resultId}', ReadSampleStatus::class)->middleware([
@@ -85,10 +85,10 @@ final class CatalogueEntryInPathTest extends ApiTestCase
         $path = '/api/v1/people/'.$person->public_id.'/sampleOwnSearch/events/'.$ids->next()->value;
 
         $refusing = new RecordsAskedAbout(false);
-        $this->app->instance(PermissionAnswer::class, $refusing);
+        $this->swap(PermissionAnswer::class, $refusing);
         $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $reaching = new RecordsAskedAbout(true);
-        $this->app->instance(PermissionAnswer::class, $reaching);
+        $this->swap(PermissionAnswer::class, $reaching);
         $this->reachFromTheDouble();
         $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(200);
 

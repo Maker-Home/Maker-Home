@@ -33,7 +33,7 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
     public function test_a_key_is_made_audited_announced_and_its_text_is_shown_once_and_in_nothing_else(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $admin = $this->admin(self::everyPermissionOf([Area::System, Area::Members]));
 
         $response = $this->callOperation('POST', '/api/v1/integrationKeys', [

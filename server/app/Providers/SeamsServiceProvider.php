@@ -21,8 +21,10 @@ use App\Support\Seams\RefusingPriceQuotes;
 use App\Support\Seams\RefusingRecoveryCases;
 use App\Support\Seams\RefusingSinglePurposeLinks;
 use App\Support\Seams\RenewalHolds;
+use App\Support\Seams\RuleCalls;
 use App\Support\Seams\SeamDefaultsMade;
 use App\Support\Seams\SinglePurposeLinkTypes;
+use App\Support\Seams\WaitingSeams;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -65,5 +67,14 @@ final class SeamsServiceProvider extends ServiceProvider
         $this->app->afterResolving(SeamDefault::class, function (SeamDefault $default): void {
             $this->app->make(SeamDefaultsMade::class)->note($default);
         });
+        $this->app->singleton(NoGraceExtensions::class);
+        $this->app->singleton(PausedCheckoutGuard::class);
+        $this->app->singleton(PlanOnRecordTermPlans::class);
+        $this->app->singleton(RefusingDonationOffers::class);
+        $this->app->singleton(RefusingPriceQuotes::class);
+        $this->app->singleton(RefusingRecoveryCases::class);
+        $this->app->singleton(RefusingSinglePurposeLinks::class);
+        $this->app->singleton(RuleCalls::class);
+        $this->app->singleton(WaitingSeams::class);
     }
 }

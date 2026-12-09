@@ -105,7 +105,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
     public function test_while_the_column_for_the_sender_s_id_is_pending_every_proven_call_is_stored_with_none(): void
     {
         $this->assertTrue($this->app->make(SenderCallIdColumn::class)->areKept(), 'The column is there once its migration is applied.');
-        $this->app->instance(SenderCallIds::class, new StatedSenderCallIds(false));
+        $this->swap(SenderCallIds::class, new StatedSenderCallIds(false));
         $plugin = $this->receiver();
         $call = ['record' => 'subscription-8', 'id' => 'call-8', 'senderId' => 'Ev0123PENDING'];
 
@@ -180,7 +180,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
 
     public function test_a_call_carrying_an_authorization_header_of_its_own_reaches_its_plugin_and_is_no_refused_credential(): void
     {
-        $this->app->instance(CallerIdentifier::class, $this->app->make(PassportCallerIdentifier::class));
+        $this->swap(CallerIdentifier::class, $this->app->make(PassportCallerIdentifier::class));
         $plugin = $this->receiver();
         $address = '2001:db8:3:'.bin2hex(random_bytes(2)).'::7';
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
@@ -262,7 +262,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         }
         $settings = new StaticSettings($values);
         $settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::IncomingNotification), 2);
-        $this->app->instance(SettingsReader::class, $settings);
+        $this->swap(SettingsReader::class, $settings);
         $this->app->forgetInstance(SourceLimiter::class);
         $this->app->forgetInstance(FailureLimit::class);
         $plugin = $this->receiver();
@@ -332,7 +332,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         }
         $settings = new StaticSettings($values);
         $settings->set(IncomingWebhookSettings::UNPROVEN_WAITING_MAX, 2);
-        $this->app->instance(SettingsReader::class, $settings);
+        $this->swap(SettingsReader::class, $settings);
         $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
         $this->sendCall($plugin->id, (string) json_encode(['record' => 'w', 'id' => 'one', 'unsigned' => true]))->assertStatus(204);
         $this->signed($plugin, ['record' => 'w', 'id' => 'two', 'askBack' => true])->assertStatus(204);

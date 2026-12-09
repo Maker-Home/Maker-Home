@@ -72,7 +72,7 @@ final class EventWalkInCodeReadTest extends EventWalkInsTestCase
         $this->savedFake($lapsed, $this->plugin, 'succeeded');
         $this->signAgreement($lapsed);
         // The price quote of the server, with its tax table, in place of the base's stand-in.
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         // Every visitor here calls from one address, and each makes a purchase.
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::PublicWriting), 1000);
         $this->settings->set(PurchasesSettings::OPEN_PER_ADDRESS, 1000);
@@ -150,7 +150,7 @@ final class EventWalkInCodeReadTest extends EventWalkInsTestCase
     public function test_the_read_costs_the_same_statements_however_many_teach_the_event(): void
     {
         // The price quote of the server, whose statements the read's own count.
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $member = $this->member();
         $as = $this->signedIn(person: $member)[1];
         $costs = [];

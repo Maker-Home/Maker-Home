@@ -16,7 +16,9 @@ use App\Models\Feedback\FeedbackReport;
 use App\Services\Feedback\FeedbackFiles;
 use App\Services\Feedback\FeedbackReportAnswers;
 use App\Services\Feedback\FeedbackReportPathResolver;
+use App\Services\Feedback\FeedbackReportReader;
 use App\Services\Feedback\FeedbackReportReferenceHolder;
+use App\Services\Feedback\FeedbackReports;
 use App\Services\Feedback\FeedbackTaskList;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
@@ -42,6 +44,20 @@ use Illuminate\Support\ServiceProvider;
  */
 final class FeedbackServiceProvider extends ServiceProvider
 {
+    /**
+     * Bind each of the part's stateless services once.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(FeedbackReportAnswers::class);
+        $this->app->singleton(FeedbackReportPathResolver::class);
+        $this->app->singleton(FeedbackReportReader::class);
+        $this->app->singleton(FeedbackReportReferenceHolder::class);
+        $this->app->singleton(FeedbackReports::class);
+        $this->app->singleton(FeedbackTaskList::class);
+    }
+
     /**
      * Declare the part's path parameter with its record's answer, files, holder, task list, settings and job.
      */

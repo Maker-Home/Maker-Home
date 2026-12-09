@@ -21,6 +21,7 @@ use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Imports\HandLinks;
+use App\Services\Imports\ImportLinkColumns;
 use App\Services\Memberships\StandingService;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportTally;
@@ -163,10 +164,14 @@ final class ImportWritersTest extends ImportsTestCase
         $membership = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'w1:one')->sole()->localId())->sole();
         $window = $this->app->make(MigrationWindow::class);
         $app = $this->app;
+        // The link columns remember what they saw before the rename, and the services built hold them.
+        $forget = $this->forgetBuiltServices(...);
 
-        [$charged, $brought, $unlinked, $settled, $listed] = DB::transaction(static function () use ($window, $app, $source, $person, $membership): array {
+        [$charged, $brought, $unlinked, $settled, $listed] = DB::transaction(static function () use ($window, $app, $forget, $source, $person, $membership): array {
             $window->during(static fn (): bool => DB::statement('ALTER TABLE import_links RENAME COLUMN ended_at TO ended_at_aside'));
             $window->during(static fn (): bool => DB::statement('ALTER TABLE import_links RENAME COLUMN person_reference TO person_reference_aside'));
+            $app->forgetInstance(ImportLinkColumns::class);
+            $forget();
             $links = $app->make(HandLinks::class);
             $answer = [
                 $app->make(ContactDetailsCharge::class)->isInChargeElsewhere($person),
@@ -204,9 +209,13 @@ final class ImportWritersTest extends ImportsTestCase
         $other = $this->people->person();
         $window = $this->app->make(MigrationWindow::class);
         $app = $this->app;
+        // The link columns remember what they saw before the rename, and the services built hold them.
+        $forget = $this->forgetBuiltServices(...);
 
-        $answers = DB::transaction(static function () use ($window, $app, $source, $person, $other): array {
+        $answers = DB::transaction(static function () use ($window, $app, $forget, $source, $person, $other): array {
             $window->during(static fn (): bool => DB::statement('ALTER TABLE import_links RENAME COLUMN person_reference TO person_reference_aside'));
+            $app->forgetInstance(ImportLinkColumns::class);
+            $forget();
             $links = $app->make(HandLinks::class);
             $answer = [
                 $links->unlinkPerson($source, $person),

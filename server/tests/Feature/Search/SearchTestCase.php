@@ -50,9 +50,9 @@ abstract class SearchTestCase extends MembershipsTestCase
     {
         parent::setUp();
         $this->engine = new FakeSearchEngineState;
-        $this->app->instance(FakeSearchEngineState::class, $this->engine);
+        $this->swap(FakeSearchEngineState::class, $this->engine);
         $this->queue = 'test-'.$this->ids->next()->value;
-        $this->app->instance(SearchQueue::class, new SearchQueue($this->queue));
+        $this->swap(SearchQueue::class, new SearchQueue($this->queue));
         $this->bindEngine(new GuardedSearchEngine(new FakeSearchEngine($this->engine), $this->app->make(LoggerInterface::class)));
         $this->eventsSource = $this->app->make(EventsTestSource::class);
         $this->useSources($this->app->make(PeopleTestSource::class));
@@ -70,7 +70,7 @@ abstract class SearchTestCase extends MembershipsTestCase
         $this->sources->add(SearchGroup::People, static fn (): PeopleTestSource => $people);
         $events = $this->eventsSource;
         $this->sources->add(SearchGroup::Events, static fn (): EventsTestSource => $events);
-        $this->app->instance(SearchSources::class, $this->sources);
+        $this->swap(SearchSources::class, $this->sources);
         $this->listenAfresh();
     }
 
@@ -151,7 +151,7 @@ abstract class SearchTestCase extends MembershipsTestCase
      */
     protected function bindEngine(SearchEngine $engine): void
     {
-        $this->app->instance(SearchEngine::class, $engine);
+        $this->swap(SearchEngine::class, $engine);
         foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
             $route->flushController();
         }

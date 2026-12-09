@@ -84,6 +84,7 @@ final class JobQueueServiceProvider extends ServiceProvider
             return $store instanceof DatabaseUuidFailedJobProvider ? new CountedFailedJobs($store) : $store;
         });
         $this->app->bindIf(FailedJobProviderInterface::class, fn (): FailedJobProviderInterface => $this->app->make('queue.failer'));
+        $this->app->singleton(JobQueueItemPathResolver::class);
     }
 
     /**

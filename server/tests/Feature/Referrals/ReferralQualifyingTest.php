@@ -218,7 +218,7 @@ final class ReferralQualifyingTest extends ReferralSettlingTestCase
         $referral = $this->referralOf($this->referrer());
         $this->monthlyTerms($referral, [true, true, true]);
         $real = $this->app->make(FreeMonths::class);
-        $this->app->instance(FreeMonths::class, new class($real) implements FreeMonths
+        $this->swap(FreeMonths::class, new class($real) implements FreeMonths
         {
             /**
              * @param  FreeMonths  $real  The giver whose counts it answers.
@@ -253,7 +253,7 @@ final class ReferralQualifyingTest extends ReferralSettlingTestCase
         $this->assertSame(0, $this->stored(FreeMonthGrant::class)->where('source_record', 'referral:'.$referral->public_id)->count());
         $this->assertTrue($log->has('error', 'The free months of a referral were refused; it is tried again on the next run'));
 
-        $this->app->instance(FreeMonths::class, $real);
+        $this->swap(FreeMonths::class, $real);
         $this->settle();
 
         $this->assertSame(ReferralSettlement::Rewarded, $this->fresh($referral)->settlement, 'The next run gives it.');
@@ -334,7 +334,7 @@ final class ReferralQualifyingTest extends ReferralSettlingTestCase
     private function logged(): MemoryLogger
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
 
         return $log;
     }

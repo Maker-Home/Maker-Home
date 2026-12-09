@@ -9,11 +9,19 @@ use App\Contracts\Reports\ReportDefinition;
 use App\Jobs\ReadIn\ReadCompanyTransactions;
 use App\Jobs\ReadIn\ReadOutsideSales;
 use App\Jobs\ReadIn\ReadPayouts;
+use App\Services\ReadIn\CompanyTransactionReading;
+use App\Services\ReadIn\CompanyTransactions;
 use App\Services\ReadIn\CompanyTransactionsTable;
+use App\Services\ReadIn\OutsideSaleReading;
+use App\Services\ReadIn\OutsideSales;
 use App\Services\ReadIn\OutsideSalesReport;
 use App\Services\ReadIn\OutsideSalesTable;
+use App\Services\ReadIn\PayoutReading;
 use App\Services\ReadIn\PayoutReconciliationReport;
+use App\Services\ReadIn\Payouts;
+use App\Services\ReadIn\ReadInMarks;
 use App\Services\ReadIn\ReadInReferenceHolder;
+use App\Services\ReadIn\Reconciliation;
 use App\Services\ReadIn\ReconciliationDifferencesReport;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\People\PersonReferenceHolders;
@@ -46,6 +54,18 @@ final class ReadInServiceProvider extends ServiceProvider
     {
         $this->app->singleton(OutsideSalesTable::class);
         $this->app->singleton(CompanyTransactionsTable::class);
+        $this->app->singleton(CompanyTransactionReading::class);
+        $this->app->singleton(CompanyTransactions::class);
+        $this->app->singleton(OutsideSaleReading::class);
+        $this->app->singleton(OutsideSales::class);
+        $this->app->singleton(OutsideSalesReport::class);
+        $this->app->singleton(PayoutReading::class);
+        $this->app->singleton(PayoutReconciliationReport::class);
+        $this->app->singleton(Payouts::class);
+        $this->app->singleton(ReadInMarks::class);
+        $this->app->singleton(ReadInReferenceHolder::class);
+        $this->app->singleton(Reconciliation::class);
+        $this->app->singleton(ReconciliationDifferencesReport::class);
     }
 
     /**

@@ -63,7 +63,7 @@ final class PricingLevelChangeTest extends EventWalkInsTestCase
     {
         parent::setUp();
         // The price quote of the server, so each line is priced as registering prices it.
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::PublicWriting), 1000);
         $this->settings->set(PurchasesSettings::OPEN_PER_ADDRESS, 1000);
     }
@@ -363,7 +363,7 @@ final class PricingLevelChangeTest extends EventWalkInsTestCase
         $as = $this->signedIn(person: $member)[1];
         $other = $this->registered()[3];
         $notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $notifier);
+        $this->swap(Notifier::class, $notifier);
 
         $this->changeWith($registration, $ids['Kit'], $as, 2000)->assertStatus(200);
         $this->work();
@@ -402,7 +402,7 @@ final class PricingLevelChangeTest extends EventWalkInsTestCase
     public function test_an_admin_charges_the_payers_saved_method_only_with_the_permission_to_charge_and_a_recent_reauthentication(): void
     {
         $reauthentications = new ScriptedReauthentications;
-        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $reauthentications);
         [, $ids, $member, $registration] = $this->registered();
         [, $changer] = $this->signedIn([Permission::EventsEventRegistrationChangePricingLevel, Permission::EventsEventRegistrationView, Permission::MembersPersonView]);
         [$treasurer, $charger] = $this->signedIn([Permission::EventsEventRegistrationChangePricingLevel, Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MoneyInvoicePay, Permission::EventsEventRegistrationCreate]);

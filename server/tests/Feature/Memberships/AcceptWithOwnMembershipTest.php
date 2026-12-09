@@ -375,7 +375,7 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE membership_invitations DROP COLUMN ended_membership_id');
             });
-            $this->app->instance(EndedMembershipColumn::class, new EndedMembershipColumn($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(EndedMembershipColumn::class, new EndedMembershipColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(MembershipInvitations::class);
 
             $this->read($invited)->assertStatus(200)->assertJsonPath('ownMembership', null);

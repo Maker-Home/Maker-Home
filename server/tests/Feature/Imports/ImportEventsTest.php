@@ -855,7 +855,7 @@ final class ImportEventsTest extends ImportsTestCase
         $book = $this->app->make(CourseBook::class);
         $instructors = $this->app->make(EventInstructors::class);
         $saved = false;
-        $this->app->instance(CourseBook::class, new readonly class($book, static function () use (&$saved, $instructors, $class, $other): void {
+        $this->swap(CourseBook::class, new readonly class($book, static function () use (&$saved, $instructors, $class, $other): void {
             if (! $saved) {
                 $saved = true;
                 Assert::assertTrue($instructors->set($class, [$other]));
@@ -997,6 +997,7 @@ final class ImportEventsTest extends ImportsTestCase
                 DB::statement('ALTER TABLE import_links DROP COLUMN written_digest');
             });
             $this->app->forgetInstance(ImportLinkColumns::class);
+            $this->forgetBuiltServices();
 
             $run = $this->importFrom($source);
 

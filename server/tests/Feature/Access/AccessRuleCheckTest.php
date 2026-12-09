@@ -78,7 +78,7 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
     {
         parent::setUp();
         $this->script = new PluginScript;
-        $this->app->instance(PluginScript::class, $this->script);
+        $this->swap(PluginScript::class, $this->script);
         $this->folders = new TestPluginFolders;
         $this->readFolders();
     }
@@ -650,7 +650,7 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
      */
     private function readFolders(): void
     {
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
     }
 

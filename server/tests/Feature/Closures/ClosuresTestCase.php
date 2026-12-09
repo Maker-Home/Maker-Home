@@ -68,7 +68,7 @@ abstract class ClosuresTestCase extends AttendanceTestCase
     {
         parent::setUp();
         $this->outbox = new TransportOutbox;
-        $this->app->instance(TransportOutbox::class, $this->outbox);
+        $this->swap(TransportOutbox::class, $this->outbox);
     }
 
     #[\Override]

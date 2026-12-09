@@ -137,7 +137,7 @@ final class ProcessMasterKeysTest extends TestCase
         $quiet = $this->app->make(ProcessMasterKeys::class);
         $quiet->report('worker', 'database');
         $quietRows = $this->app->make(ProcessMasterKeys::class)->heard();
-        $this->app->instance(ProcessMasterKeys::class, $this->processOn($version, $machine));
+        $this->swap(ProcessMasterKeys::class, $this->processOn($version, $machine));
 
         Event::dispatch(new Looping(LongQueue::CONNECTION, LongQueue::CONNECTION, new WorkerOptions));
         $worker = $this->rowsOf($other, $machine.' worker');
@@ -156,7 +156,7 @@ final class ProcessMasterKeysTest extends TestCase
     {
         $machine = 'machine'.bin2hex(random_bytes(6));
         $version = $this->app->make(Keyring::class)->currentMasterVersion();
-        $this->app->instance(ProcessMasterKeys::class, $this->processOn($version, $machine));
+        $this->swap(ProcessMasterKeys::class, $this->processOn($version, $machine));
 
         Event::dispatch(new Looping('database', PaymentsQueue::PLUGIN_CALLS, new WorkerOptions));
         $worker = $this->rowsOf($version + 1, $machine.' worker');

@@ -156,7 +156,7 @@ final class PersonPhotoRacesTest extends RegistrationsTestCase
         $this->assertIsArray($manifest);
         file_put_contents($this->storageRoot.'/'.$name.'/manifest.json', json_encode([...$manifest, 'name' => $name], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
         // The folders and the registry were read before the store was placed beside the payment plugins.
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->storageRoot, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->storageRoot, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $installed = $this->enable($name, PluginState::InUse, [LocalDiskStorage::FOLDER_SETTING => (string) realpath($folder)]);
         $this->storageId = $installed->id->value;

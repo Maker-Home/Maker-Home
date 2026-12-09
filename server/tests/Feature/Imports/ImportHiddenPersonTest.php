@@ -34,7 +34,7 @@ final class ImportHiddenPersonTest extends ImportsTestCase
         $this->permissions->reach($adminId, $hidden->public_id);
         $hiding = new HidingPermissionAnswer($this->permissions);
         $hiding->hide($hidden->publicId());
-        $this->app->instance(PermissionAnswer::class, $hiding);
+        $this->swap(PermissionAnswer::class, $hiding);
         $unknown = $this->ids->next()->value;
         $calls = [
             'refreshPersonFromImport' => ['POST', '/importRefreshes', null],
@@ -72,7 +72,7 @@ final class ImportHiddenPersonTest extends ImportsTestCase
         $hiding = new HidingPermissionAnswer($this->permissions);
         $hiding->hide($refreshed->publicId());
         $hiding->hide($adminId);
-        $this->app->instance(PermissionAnswer::class, $hiding);
+        $this->swap(PermissionAnswer::class, $hiding);
 
         $read = $this->callOperation('GET', '/api/v1/importRuns/'.$runId, headers: $reader)->assertStatus(200);
         $listed = $this->callOperation('GET', '/api/v1/importRuns?pluginId='.$source->id->value, headers: $reader)->assertStatus(200);
@@ -105,7 +105,7 @@ final class ImportHiddenPersonTest extends ImportsTestCase
     {
         $reauthentications = new ScriptedReauthentications;
         $reauthentications->given = $given;
-        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $reauthentications);
     }
 
     /**

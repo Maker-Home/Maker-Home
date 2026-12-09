@@ -31,7 +31,7 @@ final class ImportEngineReadingTest extends ImportsTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
     }
 
     public function test_a_source_that_gives_a_page_it_gave_before_fails_the_run_as_endless(): void

@@ -49,7 +49,7 @@ final class AccessRulePluginTest extends IntegrationsTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $this->readFolders();
     }
 

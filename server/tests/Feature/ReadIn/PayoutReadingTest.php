@@ -46,7 +46,7 @@ final class PayoutReadingTest extends IntegrationsTestCase
     {
         parent::setUp();
         $this->company = new FakePaymentCompany;
-        $this->app->instance(FakePaymentCompany::class, $this->company);
+        $this->swap(FakePaymentCompany::class, $this->company);
     }
 
     public function test_the_job_is_schedulable_and_scheduled_daily(): void

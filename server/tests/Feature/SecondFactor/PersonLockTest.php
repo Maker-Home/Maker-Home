@@ -54,7 +54,7 @@ final class PersonLockTest extends SecondFactorTestCase
         $person = $made['person'];
         $admin = $this->people->withSignIn();
         $this->app->forgetInstance(SecondFactorService::class);
-        $this->app->instance(NamedLock::class, new ShortWaitLock($this->app->make(NamedLock::class)));
+        $this->swap(NamedLock::class, new ShortWaitLock($this->app->make(NamedLock::class)));
         $factors = $this->app->make(SecondFactorService::class);
         $authenticator = $factors->authenticatorsOf($person)[0];
         $secret = $factors->newAuthenticator($person)->secret;
@@ -91,7 +91,7 @@ final class PersonLockTest extends SecondFactorTestCase
         $made = $this->withAuthenticator();
         $person = $made['person'];
         $this->app->forgetInstance(SecondFactorService::class);
-        $this->app->instance(NamedLock::class, new ShortWaitLock($this->app->make(NamedLock::class)));
+        $this->swap(NamedLock::class, new ShortWaitLock($this->app->make(NamedLock::class)));
         $step = $this->app->make(SecondFactorStep::class);
         $signIn = new SignInInProgress($person->publicId(), SignInFactor::Password, CarbonImmutable::now());
         $holder = $this->otherConnection();
@@ -114,7 +114,7 @@ final class PersonLockTest extends SecondFactorTestCase
     {
         $made = $this->withAuthenticator();
         $person = $made['person'];
-        $this->app->instance(SecondFactorStates::class, new SetUpOutsideTransactions($this->app->make(ConnectionInterface::class)));
+        $this->swap(SecondFactorStates::class, new SetUpOutsideTransactions($this->app->make(ConnectionInterface::class)));
         $step = $this->app->build(SecondFactorPagesStep::class);
         $signIn = new SignInInProgress($person->publicId(), SignInFactor::Password, CarbonImmutable::now());
         $this->assertNotInstanceOf(Refusal::class, $step->personSigningIn($signIn), 'Read before the finish, the person still has one.');

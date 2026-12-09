@@ -28,7 +28,7 @@ final class ReauthenticationRunAgainTest extends SignInTestCase
     {
         AuditTestTables::ensure();
         $script = RunAgainOperations::register($this->app, Reauthentication::Each);
-        $this->app->instance(PermissionAnswer::class, new EveryRecordPermissionAnswer(true));
+        $this->swap(PermissionAnswer::class, new EveryRecordPermissionAnswer(true));
         $thing = DB::transaction(static fn (): AuditedThing => Things::create(['name' => 'thing-'.bin2hex(random_bytes(4))]));
         $thingId = (string) $thing->getAttribute('public_id');
         $signedIn = $this->callers->signedIn();

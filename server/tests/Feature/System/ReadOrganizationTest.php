@@ -37,7 +37,7 @@ final class ReadOrganizationTest extends SystemTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $this->app->instance(SettingsReader::class, new StaticSettings([
+        $this->swap(SettingsReader::class, new StaticSettings([
             ...$values,
             SystemSettings::ORGANIZATION_NAME => 'A Sample Workshop',
             SystemSettings::ORGANIZATION_TIME_ZONE => 'America/Chicago',
@@ -79,7 +79,7 @@ final class ReadOrganizationTest extends SystemTestCase
 
     public function test_with_no_headline_or_introduction_set_both_read_empty(): void
     {
-        $this->app->instance(SettingsReader::class, new StaticSettings($this->defaults()));
+        $this->swap(SettingsReader::class, new StaticSettings($this->defaults()));
 
         $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)
             ->assertJsonPath('headline', '')->assertJsonPath('introduction', '');
@@ -87,28 +87,28 @@ final class ReadOrganizationTest extends SystemTestCase
 
     public function test_with_no_reasons_to_join_set_they_read_null(): void
     {
-        $this->app->instance(SettingsReader::class, new StaticSettings($this->defaults()));
+        $this->swap(SettingsReader::class, new StaticSettings($this->defaults()));
 
         $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('reasonsToJoin', null);
     }
 
     public function test_with_no_text_about_teaching_set_it_reads_null(): void
     {
-        $this->app->instance(SettingsReader::class, new StaticSettings($this->defaults()));
+        $this->swap(SettingsReader::class, new StaticSettings($this->defaults()));
 
         $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('aboutTeaching', null);
     }
 
     public function test_with_no_postal_address_set_it_reads_no_lines(): void
     {
-        $this->app->instance(SettingsReader::class, new StaticSettings($this->defaults()));
+        $this->swap(SettingsReader::class, new StaticSettings($this->defaults()));
 
         $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('postalAddress', []);
     }
 
     public function test_a_person_signed_in_is_answered_the_same_as_a_visitor(): void
     {
-        $this->app->instance(SettingsReader::class, new StaticSettings([
+        $this->swap(SettingsReader::class, new StaticSettings([
             ...$this->defaults(),
             SystemSettings::ORGANIZATION_HEADLINE => 'A sample headline',
             SystemSettings::ORGANIZATION_INTRODUCTION => 'A sample line under it.',
@@ -142,14 +142,14 @@ final class ReadOrganizationTest extends SystemTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $this->app->instance(SettingsReader::class, new StaticSettings([...$values, SystemSettings::SECURITY_CONTACT => '']));
+        $this->swap(SettingsReader::class, new StaticSettings([...$values, SystemSettings::SECURITY_CONTACT => '']));
 
         $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('securityContact', null);
     }
 
     public function test_a_detail_with_no_value_stored_is_not_set_and_one_set_to_its_starting_value_is(): void
     {
-        $this->app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $this->swap(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $store = $this->app->make(SettingsStore::class);
         $declarations = [];
         foreach (OrganizationDetail::cases() as $detail) {
@@ -178,7 +178,7 @@ final class ReadOrganizationTest extends SystemTestCase
     public function test_the_feedback_button_is_on_from_the_start_and_reads_off_once_set_off(): void
     {
         $this->assertTrue($this->app->make(SettingDeclarations::class)->find(FeedbackSettings::BUTTON)?->default);
-        $this->app->instance(SettingsReader::class, new StaticSettings([...$this->defaults(), FeedbackSettings::BUTTON => false]));
+        $this->swap(SettingsReader::class, new StaticSettings([...$this->defaults(), FeedbackSettings::BUTTON => false]));
 
         $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('feedbackButton', false);
     }

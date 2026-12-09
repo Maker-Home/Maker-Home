@@ -614,8 +614,8 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
     private function hiding(): HidingPermissionAnswer
     {
         $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
-        $this->app->instance(PermissionAnswer::class, $hiding);
-        $this->app->instance(VisibleClassesOfMany::class, $hiding);
+        $this->swap(PermissionAnswer::class, $hiding);
+        $this->swap(VisibleClassesOfMany::class, $hiding);
 
         return $hiding;
     }

@@ -216,7 +216,7 @@ final class RoleRulesTest extends PermissionsTestCase
     public function test_a_stored_permission_the_catalogue_no_longer_holds_is_left_out_and_the_rest_still_given(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(RoleHoldings::class);
         $this->app->forgetInstance(PermissionAnswer::class);
         $this->app->forgetInstance(PermissionFunction::class);

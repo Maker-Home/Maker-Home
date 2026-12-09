@@ -327,7 +327,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
     public function test_a_key_alone_holds_what_it_was_given_of_what_a_role_gives_and_nothing_else(): void
     {
         $keyId = $this->ids->next();
-        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView, Permission::SystemBlockedAddressCreate, Permission::SystemBlockedAddressDelete, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationMineCreate]]));
+        $this->swap(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView, Permission::SystemBlockedAddressCreate, Permission::SystemBlockedAddressDelete, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationMineCreate]]));
         $answers = $this->answersAgain();
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId);
         $person = $this->person();
@@ -347,7 +347,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
     public function test_a_role_whose_powers_are_not_live_gives_nothing_and_asks_for_the_second_factor(): void
     {
         $powers = new SwitchedRolePowers;
-        $this->app->instance(RolePowers::class, $powers);
+        $this->swap(RolePowers::class, $powers);
         $answers = $this->answersAgain();
         $person = $this->person();
         $this->give($person, $this->role([...self::everyPermissionOf([Area::Members]), Permission::SystemRoleView]));
@@ -413,7 +413,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $member = $this->person();
         $request = Request::create('/');
         $this->callerOf($admin)->keepOn($request);
-        $this->app->instance('request', $request);
+        $this->swap('request', $request);
 
         $this->assertTrue(Gate::allows(Permission::MembersPersonListView->value));
         $this->assertTrue(Gate::allows(Permission::MembersPersonView->value, [$member]));
@@ -421,7 +421,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
 
         $memberRequest = Request::create('/');
         $this->callerOf($member)->keepOn($memberRequest);
-        $this->app->instance('request', $memberRequest);
+        $this->swap('request', $memberRequest);
         $this->assertFalse(Gate::allows(Permission::MembersPersonListView->value));
         $this->assertTrue(Gate::allows(Permission::MembersPersonMineView->value, [$member]));
         $this->assertFalse(Gate::allows(Permission::MembersPersonMineView->value, [$admin]));
@@ -430,11 +430,11 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertFalse(Gate::allows(Permission::MembersPersonMineView->value, [null]));
         $this->assertFalse(Gate::allows(Permission::MembersPersonMineView->value, [$member->public_id]), 'An id is not a record.');
 
-        $this->app->instance('request', $request);
+        $this->swap('request', $request);
         $this->assertTrue(Gate::allows(Permission::MembersPersonView->value), 'A role gives it for every record.');
         $this->assertTrue(Gate::allows(Permission::MembersPersonView->value, [$member->public_id]));
 
-        $this->app->instance('request', Request::create('/'));
+        $this->swap('request', Request::create('/'));
         $this->assertFalse(Gate::allows(Permission::MembersPersonMineView->value, [$member]), 'A request nobody identified is nobody.');
     }
 

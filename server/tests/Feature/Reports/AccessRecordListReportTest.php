@@ -181,7 +181,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
             $views[] = [$field, $id, $permission, (string) $this->saveView($admin, [$field => $id])->assertStatus(201)->json('id')];
         }
         // The levels give the three with the record's own, so a caller who holds the record's alone for everyone is made here.
-        $this->app->instance(PermissionAnswer::class, new WithheldForEveryRecord($this->app->make(PermissionAnswer::class), [Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]));
+        $this->swap(PermissionAnswer::class, new WithheldForEveryRecord($this->app->make(PermissionAnswer::class), [Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]));
         $this->app->forgetInstance(ReportEngine::class);
         $this->app->forgetInstance(ReportSchedules::class);
 
@@ -333,7 +333,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $given = array_column((array) $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $this->signedInAgain($holder))->assertStatus(200)->json('result.rows.0.cells'), 'value', 'column');
         $this->assertSame($areaName, $given['area'], 'A holder who views areas is given the area.');
         // The levels give the area's permission with the record's own, so a holder without it for everyone is made here.
-        $this->app->instance(PermissionAnswer::class, new WithheldForEveryRecord($this->app->make(PermissionAnswer::class), [Permission::AccessAreaView]));
+        $this->swap(PermissionAnswer::class, new WithheldForEveryRecord($this->app->make(PermissionAnswer::class), [Permission::AccessAreaView]));
         $this->app->forgetInstance(ReportEngine::class);
         $this->app->forgetInstance(ReportRunAnswers::class);
         // The route keeps the operation it made for the first read, with the answers of then.
@@ -350,7 +350,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $person = $this->people->person();
         $sample = $this->sample(static fn (ReportQuery $query): array => [new ReportRowValues($person->publicId(), ['name' => $person->display_name, 'group' => 'Red', 'count' => 3])]);
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
-        $this->app->instance(PermissionAnswer::class, new WithheldForEveryRecord($this->app->make(PermissionAnswer::class), [Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]));
+        $this->swap(PermissionAnswer::class, new WithheldForEveryRecord($this->app->make(PermissionAnswer::class), [Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]));
         $this->app->forgetInstance(ReportEngine::class);
         $this->app->forgetInstance(ReportRunAnswers::class);
 

@@ -34,7 +34,7 @@ final class BillerReasonColumnTest extends BillingSwitchTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE memberships DROP COLUMN biller_reason');
             });
-            $this->app->instance(BillerReasonColumn::class, new BillerReasonColumn($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(BillerReasonColumn::class, new BillerReasonColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(MembershipService::class);
             $this->app->forgetInstance(Memberships::class);
 

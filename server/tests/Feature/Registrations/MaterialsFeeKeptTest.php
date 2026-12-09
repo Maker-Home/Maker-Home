@@ -36,7 +36,7 @@ final class MaterialsFeeKeptTest extends EventWalkInsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
     }
 
     public function test_a_course_keeps_the_fee_only_where_a_time_for_changing_is_set(): void

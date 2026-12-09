@@ -26,7 +26,7 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         $this->permissions->reach($admin->publicId(), $person->public_id);
         $hiding = new HidingPermissionAnswer($this->permissions);
         $hiding->hide($person->publicId());
-        $this->app->instance(PermissionAnswer::class, $hiding);
+        $this->swap(PermissionAnswer::class, $hiding);
         $entries = DB::table('audit_entries')->where('record_type', 'chatAccount')->count();
 
         $badInput = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => ''], $as);
@@ -48,7 +48,7 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         $this->tieChat($person, $chat);
         $hiding = new HidingPermissionAnswer($this->permissions);
         $hiding->hide($person->publicId());
-        $this->app->instance(PermissionAnswer::class, $hiding);
+        $this->swap(PermissionAnswer::class, $hiding);
         $entries = DB::table('audit_entries')->where('record_type', 'chatAccount')->count();
 
         $badInput = $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value.'?force=1', headers: $as);

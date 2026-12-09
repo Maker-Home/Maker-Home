@@ -76,7 +76,7 @@ final class IncomingWebhookDigestKeyTest extends IncomingWebhooksTestCase
      */
     private function useKeyring(Keyring $keyring): void
     {
-        $this->app->instance(Keyring::class, $keyring);
+        $this->swap(Keyring::class, $keyring);
         $this->app->forgetInstance(IncomingWebhookDigestKey::class);
     }
 }

@@ -51,7 +51,7 @@ final class CheckedOutboundHttpTest extends TestCase
             OutboundHttpSettings::MAX_BYTES => 2048,
             OutboundHttpSettings::PRIVATE_HOSTS => [],
         ]);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         Http::preventStrayRequests();
     }
 

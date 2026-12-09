@@ -21,25 +21,48 @@ use App\Enums\Courses\CourseInclude;
 use App\Jobs\Events\MakeRecurringEvents;
 use App\Jobs\Events\RecordWhatClassesRanAt;
 use App\Services\Courses\CoursePictures;
+use App\Services\EventGround\AgeLineCheck;
+use App\Services\EventGround\EventAccessPlaces;
+use App\Services\EventGround\EventAgreements;
 use App\Services\EventGround\EventAreas;
+use App\Services\EventGround\EventTermsReader;
+use App\Services\EventGround\WaitlistModes;
+use App\Services\Events\AreaBusyTimes;
+use App\Services\Events\ClassRecords;
 use App\Services\Events\ClassScheduledNotice;
+use App\Services\Events\ClassScheduling;
 use App\Services\Events\CourseEventsInclude;
+use App\Services\Events\EarlyStarts;
+use App\Services\Events\EventAnswers;
+use App\Services\Events\EventAudiences;
+use App\Services\Events\EventBook;
+use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructorReferenceHolder;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventLinks;
 use App\Services\Events\EventLists;
 use App\Services\Events\EventMetrics;
 use App\Services\Events\EventPathResolver;
 use App\Services\Events\EventPicturePathResolver;
 use App\Services\Events\EventPictures;
 use App\Services\Events\EventPicturesTable;
+use App\Services\Events\EventRanges;
+use App\Services\Events\EventReadAnswers;
 use App\Services\Events\EventRecordAnswer;
+use App\Services\Events\EventRegistrantMessages;
+use App\Services\Events\EventRepeats;
+use App\Services\Events\EventRules;
+use App\Services\Events\EventSeats;
 use App\Services\Events\EventsSearchSource;
+use App\Services\Events\EventTaxClasses;
 use App\Services\Events\EventUnlocks;
+use App\Services\Events\PricingLevels;
 use App\Services\Files\StoredFiles;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Metrics\MetricSources;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
+use App\Support\Events\EventsForMembers;
 use App\Support\Events\EventsSettings;
 use App\Support\Events\RosterTypes;
 use App\Support\Events\SeatsTaken;
@@ -92,13 +115,48 @@ final class EventsServiceProvider extends ServiceProvider
         $this->app->singleton(EventPicturesTable::class);
         // Makes the file store only when a file is asked for, so a part that takes it as it is made never
         // makes the store early.
-        $this->app->bind(EventPictures::class, static fn (Application $app): EventPictures => new EventPictures(
+        $this->app->singleton(EventPictures::class, static fn (Application $app): EventPictures => new EventPictures(
             static fn (): StoredFiles => $app->make(StoredFiles::class),
             $app->make(ConnectionResolverInterface::class),
             $app->make(HookAnnouncer::class),
             $app->make(EventPicturesTable::class),
             $app->make(CoursePictures::class),
         ));
+        $this->app->singleton(AreaBusyTimes::class);
+        $this->app->singleton(ClassRecords::class);
+        $this->app->singleton(ClassScheduledNotice::class);
+        $this->app->singleton(ClassScheduling::class);
+        $this->app->singleton(CourseEventsInclude::class);
+        $this->app->singleton(EarlyStarts::class);
+        $this->app->singleton(EventAnswers::class);
+        $this->app->singleton(EventAudiences::class);
+        $this->app->singleton(EventBook::class);
+        $this->app->singleton(EventDays::class);
+        $this->app->singleton(EventInstructorReferenceHolder::class);
+        $this->app->singleton(EventInstructors::class);
+        $this->app->singleton(EventLinks::class);
+        $this->app->singleton(EventLists::class);
+        $this->app->singleton(EventMetrics::class);
+        $this->app->singleton(EventPathResolver::class);
+        $this->app->singleton(EventPicturePathResolver::class);
+        $this->app->singleton(EventRanges::class);
+        $this->app->singleton(EventReadAnswers::class);
+        $this->app->singleton(EventRegistrantMessages::class);
+        $this->app->singleton(EventRepeats::class);
+        $this->app->singleton(EventRules::class);
+        $this->app->singleton(EventSeats::class);
+        $this->app->singleton(EventTaxClasses::class);
+        $this->app->singleton(EventUnlocks::class);
+        $this->app->singleton(EventsForMembers::class);
+        $this->app->singleton(EventsSearchSource::class);
+        $this->app->singleton(PricingLevels::class);
+        $this->app->singleton(AgeLineCheck::class);
+        $this->app->singleton(EventAccessPlaces::class);
+        $this->app->singleton(EventAgreements::class);
+        $this->app->singleton(EventAreas::class);
+        $this->app->singleton(EventTermsReader::class);
+        $this->app->singleton(WaitlistModes::class);
+        $this->app->singleton(EventRecordAnswer::class);
     }
 
     /**

@@ -33,7 +33,7 @@ final class AuditReferenceTest extends TestCase
     {
         parent::setUp();
         AuditTestTables::ensure();
-        $this->app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $this->swap(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
     }
 
     public function test_a_changed_reference_shows_two_public_ids_and_no_row_key(): void

@@ -145,7 +145,7 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $child = $this->people->person();
         $children = new ScriptedChildrenAwaitingSignIn;
         $children->awaiting = [$child->public_id];
-        $this->app->instance(ChildrenAwaitingSignIn::class, $children);
+        $this->swap(ChildrenAwaitingSignIn::class, $children);
 
         $this->callOperation('POST', $this->cardsOf($child), ['number' => $this->newNumber()], $admin['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'signInNotSetUp');

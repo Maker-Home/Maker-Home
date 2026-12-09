@@ -156,11 +156,11 @@ final class OneOffCommandTest extends TestCase
     {
         parent::setUp();
 
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('test-host', 'operator'));
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('test-host', 'operator'));
         // The one person on file, so a run for anyone else is refused before the script runs.
         $people = $this->createStub(PersonRecords::class);
         $people->method('find')->willReturnCallback(static fn (string $publicId): ?Person => $publicId === self::PERSON ? new Person : null);
-        $this->app->instance(PersonRecords::class, $people);
+        $this->swap(PersonRecords::class, $people);
 
         $this->script = new SampleOneOffCommand;
         $this->app->make(Kernel::class)->registerCommand($this->script);

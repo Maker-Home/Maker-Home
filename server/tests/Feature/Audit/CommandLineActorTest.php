@@ -32,7 +32,7 @@ final class CommandLineActorTest extends TestCase
     {
         parent::setUp();
         AuditTestTables::ensure();
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $this->app->make(Kernel::class)->registerCommand($this->app->make(SampleRecordOneOff::class));
         $this->app->make(Kernel::class)->registerCommand($this->app->make(HeedlessRecordOneOff::class));
         $this->person = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person())->public_id;

@@ -55,12 +55,12 @@ final class PaymentNoticesEverywhereTest extends NotificationChoicesTestCase
     {
         parent::setUp();
         $this->reason = new ScriptedReason;
-        $this->app->instance(ScriptedReason::class, $this->reason);
-        $this->app->instance(RecoveryCaseStillOpen::class, $this->reason);
-        $this->app->instance(CardExpiringReason::class, $this->reason);
-        $this->app->instance(ScriptedSequenceReceivers::class, new ScriptedSequenceReceivers);
+        $this->swap(ScriptedReason::class, $this->reason);
+        $this->swap(RecoveryCaseStillOpen::class, $this->reason);
+        $this->swap(CardExpiringReason::class, $this->reason);
+        $this->swap(ScriptedSequenceReceivers::class, new ScriptedSequenceReceivers);
         $this->preferences = new ChosenPreferences;
-        $this->app->instance(NotificationPreferences::class, $this->preferences);
+        $this->swap(NotificationPreferences::class, $this->preferences);
     }
 
     /**

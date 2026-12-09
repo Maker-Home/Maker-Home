@@ -49,12 +49,12 @@ final class AdminCommandsTest extends SignInPagesTestCase
         parent::setUp();
         // The command line's actor names the host and the account, which a run in the server's container
         // is told only by mh: the test states them, so it passes wherever it runs.
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
     }
 
     public function test_the_first_admin_is_made_with_a_set_up_link_and_written_for_themselves(): void
     {
-        $this->app->instance(SystemAdminsOnFile::class, new readonly class($this->app->make(RoleHoldings::class)) extends SystemAdminsOnFile
+        $this->swap(SystemAdminsOnFile::class, new readonly class($this->app->make(RoleHoldings::class)) extends SystemAdminsOnFile
         {
             /**
              * Nobody is a system admin yet.

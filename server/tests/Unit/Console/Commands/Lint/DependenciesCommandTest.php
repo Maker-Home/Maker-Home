@@ -227,9 +227,9 @@ final class DependenciesCommandTest extends TestCase
         $this->frontend = sys_get_temp_dir().'/dependenciesFrontend'.bin2hex(random_bytes(4));
         mkdir($this->frontend);
         file_put_contents($this->frontend.'/composer.json', '{}');
-        $this->app->instance(FrontendCheckout::class, new FrontendCheckout($this->app, $this->frontend));
+        $this->swap(FrontendCheckout::class, new FrontendCheckout($this->app, $this->frontend));
         // The reports are kept in the test's own folder, never beside the checkout's.
-        $this->app->instance(KeptReports::class, new KeptReports($this->app, new MockClock, $this->frontend));
+        $this->swap(KeptReports::class, new KeptReports($this->app, new MockClock, $this->frontend));
     }
 
     #[\Override]

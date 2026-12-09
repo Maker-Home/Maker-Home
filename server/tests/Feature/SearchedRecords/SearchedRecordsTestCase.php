@@ -106,7 +106,7 @@ abstract class SearchedRecordsTestCase extends SearchTestCase
      */
     private function readFolders(): void
     {
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         if (isset($this->peopleSource)) {
             $this->useSources($this->peopleSource);

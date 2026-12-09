@@ -56,7 +56,7 @@ final class SecondFactorFirstTest extends FrontendSignInLinksTestCase
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $handle = $this->opened(self::secretOf($issued->address));
         $done = false;
-        $this->app->instance(SecondFactorStep::class, new FactorSetUpMeanwhile($this->app->make(SecondFactorStep::class), function () use ($person, &$done): void {
+        $this->swap(SecondFactorStep::class, new FactorSetUpMeanwhile($this->app->make(SecondFactorStep::class), function () use ($person, &$done): void {
             if (! $done) {
                 $done = true;
                 $this->withAuthenticator($person);

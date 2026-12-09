@@ -87,9 +87,9 @@ final class MessageTransportListsTest extends BroadcastsTestCase
         $kept->fake = new FakeMessageTransportPlugin($this->app->make(ClockInterface::class));
         $kept->fake->places = ['C0PERSISTENT' => ['name' => 'notices', 'private' => false, 'members' => []], 'C0POSTED' => ['name' => 'shop-news', 'private' => false, 'members' => []]];
         $kept->fake->persistent = ['C0PERSISTENT' => ''];
-        $this->app->instance(KeptPlaces::class, $kept);
+        $this->swap(KeptPlaces::class, $kept);
         $name = $this->folders->place(['class' => KeepingTransport::class, 'services' => [], 'abilities' => ['carriesChat', 'toSharedPlace', 'keepsPersistentPlaces'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $administration = $this->app->make(PluginAdministration::class);
         $keeper = DB::transaction(fn (): mixed => $administration->changeState($this->findByName($name), PluginState::InUse));
@@ -163,7 +163,7 @@ final class MessageTransportListsTest extends BroadcastsTestCase
     private function placeOff(array $abilities): InstalledPlugin
     {
         $name = $this->folders->place([...RecordingTransport::placedWith($abilities), 'abilities' => $abilities, 'settings' => [], 'webhook' => null, 'listensTo' => []]);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
 
         return $this->findByName($name);

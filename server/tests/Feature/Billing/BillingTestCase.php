@@ -74,7 +74,7 @@ abstract class BillingTestCase extends PaymentsTestCase
             $this->app->make(RenewalCases::class)->told($charge);
         });
         $this->cases = new FakeRecoveryCases;
-        $this->app->instance(RecoveryCases::class, $this->cases);
+        $this->swap(RecoveryCases::class, $this->cases);
         $this->plugin = $this->fakePlugin();
     }
 
@@ -224,7 +224,7 @@ abstract class BillingTestCase extends PaymentsTestCase
         $sources = new DueItemSources;
         $sources->add('memberships', [InvoiceLineType::MembershipTerm], fn (): MembershipDueItems => $this->app->make(MembershipDueItems::class));
         $sources->add('sampleTotes', [InvoiceLineType::ItemTerm], static fn (): SampleDueItemSource => $source);
-        $this->app->instance(DueItemSources::class, $sources);
+        $this->swap(DueItemSources::class, $sources);
         $this->app->forgetInstance(BillingSchedule::class);
 
         return $source;

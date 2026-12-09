@@ -136,7 +136,7 @@ final class SecurityEventPostsTest extends TasksTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $setting) {
             $values[$name] = $setting->default;
         }
-        $this->app->instance(SettingsReader::class, new StaticSettings([...$values, SystemSettings::ALERT_TRANSPORT => $alerts->id->value, SystemSettings::ALERT_PLACE => $alertPlace]));
+        $this->swap(SettingsReader::class, new StaticSettings([...$values, SystemSettings::ALERT_TRANSPORT => $alerts->id->value, SystemSettings::ALERT_PLACE => $alertPlace]));
         $this->app->forgetInstance(SecurityAlerts::class);
         $this->app->forgetInstance(TaskListSettings::class);
         $this->app->forgetInstance(TaskListSummaries::class);
@@ -155,7 +155,7 @@ final class SecurityEventPostsTest extends TasksTestCase
     public function test_a_post_a_place_refuses_is_logged_at_error_and_the_next_item_is_still_posted(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->outbox->refused = [$this->place];
         $events = $this->app->make(SecurityEvents::class);
         $events->countRefusal(SecurityEventType::KeyNewAddress, $this->ids->next()->value.' 2001:db8:29::1');

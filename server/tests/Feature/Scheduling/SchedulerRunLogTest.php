@@ -19,7 +19,7 @@ final class SchedulerRunLogTest extends TestCase
     public function test_a_run_that_succeeds_and_one_that_fails_each_log_their_start_and_their_end(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(SchedulerRuns::class);
         $runs = $this->app->make(SchedulerRuns::class);
         $job = 'logTest.'.$this->app->make(PublicIdGenerator::class)->next()->value;

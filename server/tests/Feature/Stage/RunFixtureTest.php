@@ -40,7 +40,7 @@ final class RunFixtureTest extends TestCase
         $people = fn (): int => $this->app->make(ConnectionInterface::class)->table('people')->count();
         $before = $people();
         foreach ([EnvironmentName::Local, EnvironmentName::Production] as $environment) {
-            $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment($environment));
+            $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment($environment));
 
             $this->postJson('/stage/fixtures/person/person', ['arguments' => ['age' => 40]])
                 ->assertNotFound()
@@ -75,6 +75,6 @@ final class RunFixtureTest extends TestCase
     {
         parent::setUp();
         // The people part announces each person it makes; the hooks part's announcer is not built yet.
-        $this->app->instance(HookAnnouncer::class, new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class)));
+        $this->swap(HookAnnouncer::class, new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class)));
     }
 }

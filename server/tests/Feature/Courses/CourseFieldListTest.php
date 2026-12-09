@@ -141,7 +141,7 @@ final class CourseFieldListTest extends CourseFieldsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE course_editable_fields');
             });
-            $this->app->instance(CourseEditableFields::class, new CourseEditableFields($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(CourseEditableFields::class, new CourseEditableFields($this->app->make(ConnectionResolverInterface::class)));
 
             $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Made while pending'], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('instructorEditableFields', []);
             $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$made->json('id'), ['name' => 'Changed while pending'], $as)->assertStatus(200)->assertJsonPath('name', 'Changed while pending');

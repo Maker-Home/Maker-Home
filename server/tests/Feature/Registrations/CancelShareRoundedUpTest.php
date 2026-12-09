@@ -179,7 +179,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
     {
         $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, self::SHARE);
         // The price quote of the server, with its tax table, in place of the base's stand-in; 7.5 percent on the seat.
-        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         foreach ([Registrations::class, RegistrationFixture::class] as $holdsQuotes) {
             $this->app->forgetInstance($holdsQuotes);
         }

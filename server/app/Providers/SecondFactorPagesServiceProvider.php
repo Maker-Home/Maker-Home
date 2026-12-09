@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Services\SecondFactorPages\SecondFactorPagesStep;
+use App\Services\SecondFactorPages\SignInPresses;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Exceptions\Handler;
@@ -43,7 +44,9 @@ final class SecondFactorPagesServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->bind(SecondFactorStep::class, SecondFactorPagesStep::class);
+        $this->app->singleton(SecondFactorStep::class, SecondFactorPagesStep::class);
+        $this->app->singleton(SecondFactorPagesStep::class);
+        $this->app->singleton(SignInPresses::class);
     }
 
     /**

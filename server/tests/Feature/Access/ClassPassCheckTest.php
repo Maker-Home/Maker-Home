@@ -106,7 +106,7 @@ final class ClassPassCheckTest extends AreasTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $this->app->forgetInstance(BadgeEnrollments::class);
         DB::listen(function (QueryExecuted $query): void {
             $this->statements[] = $query->sql;

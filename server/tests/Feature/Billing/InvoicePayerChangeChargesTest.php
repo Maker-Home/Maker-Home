@@ -35,7 +35,7 @@ final class InvoicePayerChangeChargesTest extends BillingTestCase
     {
         parent::setUp();
         // What a membership's term paid does is the membership's own, tested with it.
-        $this->app->instance(PaidLineHandlers::class, new PaidLineHandlers);
+        $this->swap(PaidLineHandlers::class, new PaidLineHandlers);
         $this->app->forgetInstance(Ledger::class);
         $this->freezeTime();
     }

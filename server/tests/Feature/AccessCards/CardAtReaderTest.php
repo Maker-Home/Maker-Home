@@ -294,7 +294,7 @@ final class CardAtReaderTest extends AccessCardsTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE hardware DROP COLUMN credential_types');
             });
-            $this->app->instance(CredentialTypesColumn::class, new CredentialTypesColumn($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(CredentialTypesColumn::class, new CredentialTypesColumn($this->app->make(ConnectionResolverInterface::class)));
             foreach ([HardwareService::class, AccessCheck::class] as $holder) {
                 $this->app->forgetInstance($holder);
             }

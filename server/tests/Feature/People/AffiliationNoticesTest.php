@@ -34,7 +34,7 @@ final class AffiliationNoticesTest extends AffiliationsTestCase
     {
         parent::setUp();
         $this->notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $this->notifier);
+        $this->swap(Notifier::class, $this->notifier);
     }
 
     public function test_an_affiliation_running_out_within_the_days_is_told_once_and_one_further_off_is_not(): void

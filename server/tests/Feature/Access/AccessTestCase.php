@@ -92,16 +92,16 @@ abstract class AccessTestCase extends ApiTestCase
             $keys->make();
         }
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $values = [];
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         $reauthentications = new ScriptedReauthentications;
         $reauthentications->given = true;
-        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $reauthentications);
         DB::listen(function (QueryExecuted $query): void {
             if (str_starts_with(strtolower(ltrim($query->sql)), 'select') && str_contains($query->sql, 'badge_enrollments')) {
                 $this->codeReads++;

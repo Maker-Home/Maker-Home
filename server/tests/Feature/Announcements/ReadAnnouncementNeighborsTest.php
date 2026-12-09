@@ -30,7 +30,7 @@ final class ReadAnnouncementNeighborsTest extends AnnouncementsTestCase
     {
         parent::setUp();
         $this->refused = new RecordingRefusedPermissions;
-        $this->app->instance(RefusedPermissions::class, $this->refused);
+        $this->swap(RefusedPermissions::class, $this->refused);
     }
 
     public function test_the_announcements_on_either_side_are_those_beside_it_on_the_lists_own_pages_under_its_filter(): void

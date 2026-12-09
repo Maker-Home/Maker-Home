@@ -116,7 +116,7 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
     public function test_the_second_factor_still_holds_for_a_global_admin_and_their_personal_token_holds_what_they_hold(): void
     {
         $powers = new SwitchedRolePowers;
-        $this->app->instance(RolePowers::class, $powers);
+        $this->swap(RolePowers::class, $powers);
         $this->app->forgetInstance(PermissionAnswer::class);
         $this->app->forgetInstance(PermissionFunction::class);
         $answers = $this->app->make(PermissionAnswer::class);

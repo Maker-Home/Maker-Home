@@ -39,7 +39,7 @@ final class NoShowAppealLinkTest extends NoShowAppealsTestCase
     public function test_the_notices_link_reads_its_no_show_without_the_step_and_appeals_it_once_which_spends_it(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         [$person, $missed] = $this->missedOne();
         $secret = $this->secretFromNotice($missed);
         $token = $this->exchanged($secret);

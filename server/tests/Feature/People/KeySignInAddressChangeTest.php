@@ -33,7 +33,7 @@ final class KeySignInAddressChangeTest extends KeyActsTestCase
     {
         parent::setUp();
         $this->confirmations = new RecordingSignInAddressConfirmations;
-        $this->app->instance(SignInAddressConfirmations::class, $this->confirmations);
+        $this->swap(SignInAddressConfirmations::class, $this->confirmations);
     }
 
     /**

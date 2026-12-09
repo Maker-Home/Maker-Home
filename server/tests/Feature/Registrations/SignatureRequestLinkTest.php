@@ -123,7 +123,7 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
         foreach ($tokens as $token => $caller) {
             $identified->accept($token, $caller);
         }
-        $this->app->instance(CallerIdentifier::class, $identified);
+        $this->swap(CallerIdentifier::class, $identified);
 
         foreach (array_keys($tokens) as $token) {
             foreach ([$link, $code] as $made) {

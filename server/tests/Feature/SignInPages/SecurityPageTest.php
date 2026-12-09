@@ -28,7 +28,7 @@ final class SecurityPageTest extends SignInPagesTestCase
 {
     public function test_a_new_password_known_to_be_breached_is_refused_and_not_set(): void
     {
-        $this->app->instance(BreachedPasswords::class, new KnownBreaches(['a password made public long ago']));
+        $this->swap(BreachedPasswords::class, new KnownBreaches(['a password made public long ago']));
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $this->signInWithPassword($this->addressOf($person));

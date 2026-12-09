@@ -40,7 +40,7 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
     }
 
     public function test_a_key_that_passes_on_sign_ins_is_made_for_a_client_on_file_and_printed_once(): void

@@ -58,7 +58,7 @@ final class AgeLinesTest extends AreasTestCase
         }
         $this->settings = new StaticSettings($values);
         $this->settings->set(PeopleSettings::AGE_BANDS, [0, 16, 18]);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         $this->app->forgetInstance(PersonAges::class);
     }
 
@@ -156,7 +156,7 @@ final class AgeLinesTest extends AreasTestCase
         $with = $this->withKey($this->makeKey($admin['headers'], ['access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.create', 'access.area.delete', 'access.area.edit'])['key']);
         $without = $this->withKey($this->makeKey($admin['headers'], ['access.tool.view', 'access.area.view'])['key']);
         // The real records of reauthentications, by which a key alone stands for one.
-        $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
+        $this->swap(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
 
         foreach (['tools/'.$tool, 'areas/'.$area] as $path) {
             $this->setLines($with, $path, [['fromAge' => 16, 'line' => 'withGuardian']])->assertStatus(200)->assertJsonPath('ageLines.1.line', 'withGuardian');
@@ -172,7 +172,7 @@ final class AgeLinesTest extends AreasTestCase
         $tool = $this->tool($admin['headers'], $area);
         $blind = $this->withKey($this->makeKey($admin['headers'], ['access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.create', 'access.area.delete', 'access.area.edit'])['key']);
         $reader = $this->withKey($this->makeKey($admin['headers'], ['access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.area.view'])['key']);
-        $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
+        $this->swap(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
         $otherTag = (string) $this->withTagOf('/api/v1/areas/'.$this->area($admin['headers']), $admin['headers'])['If-Match'];
 
         foreach (['tools/'.$tool, 'areas/'.$area] as $path) {
@@ -225,7 +225,7 @@ final class AgeLinesTest extends AreasTestCase
         $this->locate($admin['headers'], $piece['id'], 'tool', $tool)->assertStatus(200);
         // A key that manages tools and sees no hardware.
         $key = $this->withKey($this->makeKey($admin['headers'], ['access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.tool.view'])['key']);
-        $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
+        $this->swap(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
         $keyRead = $this->withTagOf('/api/v1/tools/'.$tool, $key);
         $adminRead = $this->withTagOf('/api/v1/tools/'.$tool, $admin['headers']);
 
@@ -370,7 +370,7 @@ final class AgeLinesTest extends AreasTestCase
                 DB::statement('DROP TABLE tool_age_lines');
                 DB::statement('DROP TABLE area_age_lines');
             });
-            $this->app->instance(AgeLineTables::class, new AgeLineTables($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(AgeLineTables::class, new AgeLineTables($this->app->make(ConnectionResolverInterface::class)));
             // The reads made for the lines' tags above kept their controllers, so each is made again here too.
             foreach (Route::getRoutes()->getRoutes() as $route) {
                 $route->flushController();
@@ -390,7 +390,7 @@ final class AgeLinesTest extends AreasTestCase
             $this->assertFalse(Schema::hasTable('area_age_lines'));
         } finally {
             DB::rollBack();
-            $this->app->instance(AgeLineTables::class, new AgeLineTables($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(AgeLineTables::class, new AgeLineTables($this->app->make(ConnectionResolverInterface::class)));
         }
     }
 

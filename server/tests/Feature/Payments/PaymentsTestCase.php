@@ -77,14 +77,14 @@ abstract class PaymentsTestCase extends LedgerTestCase
         parent::setUp();
         // The charger is tested by itself: a part's own follow-up of an origin, such as the renewal's, is set
         // aside, and a test registers its recording one.
-        $this->app->instance(ChargeFollowUps::class, new ChargeFollowUps);
+        $this->swap(ChargeFollowUps::class, new ChargeFollowUps);
         $this->company = new FakePaymentCompany;
-        $this->app->instance(FakePaymentCompany::class, $this->company);
+        $this->swap(FakePaymentCompany::class, $this->company);
         $this->script = new PluginScript;
-        $this->app->instance(PluginScript::class, $this->script);
+        $this->swap(PluginScript::class, $this->script);
         $this->folders = new TestPluginFolders;
         $this->queue = 'pluginCalls-'.bin2hex(random_bytes(6));
-        $this->app->instance(PaymentsQueue::class, new PaymentsQueue($this->queue));
+        $this->swap(PaymentsQueue::class, new PaymentsQueue($this->queue));
         $this->readFolders();
         $this->payments = $this->app->make(PaymentsFixture::class);
     }
@@ -286,7 +286,7 @@ abstract class PaymentsTestCase extends LedgerTestCase
     protected function recordedLog(): MemoryLogger
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         foreach ([ChargeWorker::class, ChargeSettling::class, MethodWorker::class] as $logs) {
             $this->app->forgetInstance($logs);
         }
@@ -326,7 +326,7 @@ abstract class PaymentsTestCase extends LedgerTestCase
      */
     protected function readFolders(): void
     {
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         foreach ([PaymentMethods::class, Charger::class, ChargeWorker::class, ChargeSettling::class, MethodWorker::class, PaymentsReader::class, PaymentsFixture::class] as $holdsRegistry) {
             $this->app->forgetInstance($holdsRegistry);

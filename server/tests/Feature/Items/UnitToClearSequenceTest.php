@@ -141,12 +141,12 @@ final class UnitToClearSequenceTest extends RecurringItemsTestCase
      */
     private function realNotifier(): void
     {
-        $this->app->instance(TransportOutbox::class, new TransportOutbox);
+        $this->swap(TransportOutbox::class, new TransportOutbox);
         $abilities = ['carriesEmail'];
         $name = $this->folders->place([...RecordingTransport::placedWith($abilities), 'abilities' => $abilities, 'settings' => [], 'webhook' => null, 'listensTo' => []]);
         $this->readFolders();
         $this->enable($name);
-        $this->app->instance(Notifier::class, $this->app->make(CatalogueNotifier::class));
+        $this->swap(Notifier::class, $this->app->make(CatalogueNotifier::class));
     }
 
     /**

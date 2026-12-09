@@ -95,7 +95,7 @@ final class NothingSecretKeptTest extends FrontendSignInLinksTestCase
         $handle = $this->opened(self::secretOf($issued->address));
         $password = 'a password typed before a failure '.bin2hex(random_bytes(6));
         $this->app->make('config')->set('app.debug', true);
-        $this->app->instance(SecondFactorStep::class, new BrokenSecondFactorStep);
+        $this->swap(SecondFactorStep::class, new BrokenSecondFactorStep);
         $ignoredArgs = ini_set('zend.exception_ignore_args', '0');
         try {
             $failed = $this->pass('newPasswords', ['password' => $password], $handle);

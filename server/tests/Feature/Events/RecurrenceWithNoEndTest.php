@@ -56,7 +56,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         parent::setUp();
         $this->settings->set(EventsSettings::RECURRENCE_DAYS_AHEAD, EventsSettings::FEWEST_RECURRENCE_DAYS_AHEAD);
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
     }
 
     public function test_a_repeat_with_no_end_makes_the_events_within_the_days_ahead_and_the_job_adds_each_next_date_once(): void

@@ -248,7 +248,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         }
         $settings = new StaticSettings($values);
         $settings->set(RateLimitSettings::perSource(RateLimitClass::SignedInMember), 2);
-        $this->app->instance(SettingsReader::class, $settings);
+        $this->swap(SettingsReader::class, $settings);
         $admin = $this->admin([...self::everyPermissionOf([Area::System, Area::Members])]);
         $made = $this->makeKey($admin['headers'], ['members.person.view', 'members.personPhoto.view'], ['expiresAt' => now()->addDays(5)->utc()->format('Y-m-d\TH:i:s\Z')]);
         $path = '/api/v1/people/'.$admin['personId'];

@@ -66,7 +66,7 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(RecoveryCases::class, $this->app->make(RecoveryCaseService::class));
+        $this->swap(RecoveryCases::class, $this->app->make(RecoveryCaseService::class));
         foreach ([LegacySubscriptionsNotPaid::class, LegacySubscriptionReportTaker::class] as $service) {
             $this->app->forgetInstance($service);
         }

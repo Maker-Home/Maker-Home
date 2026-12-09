@@ -55,7 +55,7 @@ abstract class FlowsTestCase extends SecondFactorPagesTestCase
         $request->setLaravelSession($store);
         $request->attributes->set(Reauthenticating::FIRST_PARTY_ORIGIN, self::FRONTEND_ORIGIN);
         (new AddressFacts($this->browserAddress))->keepOn($request);
-        $this->app->instance('request', $request);
+        $this->swap('request', $request);
         $done = $act($request);
         $store->save();
         $this->cookie = $store->getId();

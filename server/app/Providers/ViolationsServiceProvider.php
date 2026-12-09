@@ -27,10 +27,14 @@ use App\Services\Violations\ViolationAnswers;
 use App\Services\Violations\ViolationFilePathResolver;
 use App\Services\Violations\ViolationFiles;
 use App\Services\Violations\ViolationNotices;
+use App\Services\Violations\ViolationOwnRecord;
 use App\Services\Violations\ViolationPathResolver;
+use App\Services\Violations\ViolationReach;
 use App\Services\Violations\ViolationReferenceHolder;
+use App\Services\Violations\Violations;
 use App\Services\Violations\ViolationsTaskList;
 use App\Services\Violations\ViolationTypePathResolver;
+use App\Services\Violations\ViolationTypes;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
@@ -52,6 +56,27 @@ use Illuminate\Support\ServiceProvider;
  */
 final class ViolationsServiceProvider extends ServiceProvider
 {
+    /**
+     * Bind each of the part's stateless services once.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(ViolationActivitySource::class);
+        $this->app->singleton(ViolationAnswers::class);
+        $this->app->singleton(ViolationFilePathResolver::class);
+        $this->app->singleton(ViolationFiles::class);
+        $this->app->singleton(ViolationNotices::class);
+        $this->app->singleton(ViolationOwnRecord::class);
+        $this->app->singleton(ViolationPathResolver::class);
+        $this->app->singleton(ViolationReach::class);
+        $this->app->singleton(ViolationReferenceHolder::class);
+        $this->app->singleton(ViolationTypePathResolver::class);
+        $this->app->singleton(ViolationTypes::class);
+        $this->app->singleton(Violations::class);
+        $this->app->singleton(ViolationsTaskList::class);
+    }
+
     /**
      * Declare what the part adds.
      */

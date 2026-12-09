@@ -9,7 +9,9 @@ use App\Contracts\EventGround\ClassTimes;
 use App\Contracts\EventGround\MeetingRemoval;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Services\TimeEntries\TimeEntries;
 use App\Services\TimeEntries\TimeEntriesTable;
+use App\Services\TimeEntries\TimeEntryAnswers;
 use App\Services\TimeEntries\TimeEntryClassEnding;
 use App\Services\TimeEntries\TimeEntryMeetingRemoval;
 use App\Services\TimeEntries\TimeEntryRecordAnswer;
@@ -41,6 +43,13 @@ final class TimeEntriesServiceProvider extends ServiceProvider
         $this->app->singleton(MeetingRemoval::class, TimeEntryMeetingRemoval::class);
         $this->app->singleton(TimeEntriesTable::class);
         $this->app->singleton(ClassTimes::class, TimeEntrySeconds::class);
+        $this->app->singleton(TimeEntries::class);
+        $this->app->singleton(TimeEntryAnswers::class);
+        $this->app->singleton(TimeEntryClassEnding::class);
+        $this->app->singleton(TimeEntryMeetingRemoval::class);
+        $this->app->singleton(TimeEntryReferenceHolder::class);
+        $this->app->singleton(TimeEntrySeconds::class);
+        $this->app->singleton(TimeEntryRecordAnswer::class);
     }
 
     /**

@@ -133,7 +133,7 @@ final class DocumentPropertiesPendingTest extends DocumentsTestCase
      */
     private function freshProcess(): void
     {
-        $this->app->instance(DocumentInMenuColumn::class, new DocumentInMenuColumn($this->app->make(ConnectionResolverInterface::class)));
+        $this->swap(DocumentInMenuColumn::class, new DocumentInMenuColumn($this->app->make(ConnectionResolverInterface::class)));
         (new \ReflectionProperty(DocumentVersion::class, 'keepsAudience'))->setValue(null, false);
     }
 
@@ -142,7 +142,7 @@ final class DocumentPropertiesPendingTest extends DocumentsTestCase
      */
     private function guardedAgain(): void
     {
-        $this->app->instance(DocumentInMenuColumn::class, new DocumentInMenuColumn($this->app->make(ConnectionResolverInterface::class)));
+        $this->swap(DocumentInMenuColumn::class, new DocumentInMenuColumn($this->app->make(ConnectionResolverInterface::class)));
         $this->app->make(DocumentInMenuColumn::class)->isThere();
         // A route keeps the controller it made, the reads made for tags above among them, so each is made again
         // and asks the column afresh, as a new process would.

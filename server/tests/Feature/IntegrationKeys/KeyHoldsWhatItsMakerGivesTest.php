@@ -133,7 +133,7 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
         $admin = $this->admin();
         $key = $this->withKey($this->makeKey($admin['headers'], [Permission::SystemSettingDelete->value, Permission::SystemSettingEdit->value])['key']);
         // The real records of reauthentications, in which this admin has given none.
-        $this->app->instance(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
+        $this->swap(ReauthenticationVerifier::class, $this->app->make(ReauthenticationService::class));
         $setting = '/api/v1/settings/'.SystemSettings::ORGANIZATION_NAME;
 
         $this->callOperation('PUT', $setting, ['value' => 'By the person'], $this->withTagOf($setting, $admin['headers']))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');

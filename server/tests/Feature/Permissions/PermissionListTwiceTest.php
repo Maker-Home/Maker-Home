@@ -30,7 +30,7 @@ final class PermissionListTwiceTest extends ApiTestCase
     {
         $reauthentications = new ScriptedReauthentications;
         $reauthentications->given = true;
-        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $reauthentications);
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
         $made = $this->app->make(CallerFixture::class)->signedIn();
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);

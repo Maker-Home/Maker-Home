@@ -89,7 +89,7 @@ final class FileAndFormBodiesTest extends ApiTestCase
             $values[$name] = $declaration->default;
         }
         $settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $settings);
+        $this->swap(SettingsReader::class, $settings);
         $this->app->make(FilePurposes::class)->declare(new FilePurpose(KeepSamplePicture::PURPOSE, Person::class, [StoredFileType::Png], 100_000, false, VisibilityClass::Profile));
         $settings->set(FilesSettings::PLUGIN, $this->placeStorage()->id->value);
 
@@ -99,8 +99,8 @@ final class FileAndFormBodiesTest extends ApiTestCase
         $callers = new ScriptedCallerIdentifier;
         $this->callers = $callers;
         $callers->accept('owner', new Caller(CredentialType::Token, $this->publicId($this->owner), $ids->next(), [TokenScope::Everything]));
-        $this->app->instance(CallerIdentifier::class, $callers);
-        $this->app->instance(PermissionAnswer::class, new OwnPersonPermissionAnswer);
+        $this->swap(CallerIdentifier::class, $callers);
+        $this->swap(PermissionAnswer::class, new OwnPersonPermissionAnswer);
         $this->asOwner = ['Authorization' => 'Bearer owner'];
 
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
@@ -189,12 +189,12 @@ final class FileAndFormBodiesTest extends ApiTestCase
     public function test_a_persons_file_is_given_to_a_key_only_where_its_class_is_seen(): void
     {
         $seen = new SeenFilesPermissionAnswer([]);
-        $this->app->instance(PermissionAnswer::class, $seen);
+        $this->swap(PermissionAnswer::class, $seen);
         $keyId = $this->app->make(PublicIdGenerator::class)->next();
         $this->callers->accept('key', new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
-        $this->app->instance(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
+        $this->swap(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
         $shown = new RecordingFieldsShown;
-        $this->app->instance(FieldsShownByRole::class, $shown);
+        $this->swap(FieldsShownByRole::class, $shown);
         $picture = self::PNG.random_bytes(500);
         $this->callOperationWithBody('PUT', $this->picturePath($this->owner), $picture, 'application/octet-stream', $this->asOwner)->assertStatus(200);
 
@@ -262,7 +262,7 @@ final class FileAndFormBodiesTest extends ApiTestCase
         $manifest = json_decode((string) file_get_contents(base_path('plugins/LocalDisk/manifest.json')), true, 16, JSON_THROW_ON_ERROR);
         $this->assertIsArray($manifest);
         file_put_contents($root.'/'.$name.'/manifest.json', json_encode([...$manifest, 'name' => $name], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
-        $this->app->instance(PluginFolders::class, new PluginFolders([$root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$root], $this->app->make(LoggerInterface::class)));
         // The base's setUp may have made the registry already, with the application's own plugin folders.
         $this->app->forgetInstance(PluginRegistry::class);
         $installed = null;

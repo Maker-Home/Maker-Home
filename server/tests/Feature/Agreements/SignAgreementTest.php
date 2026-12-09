@@ -137,12 +137,12 @@ final class SignAgreementTest extends AgreementsTestCase
     {
         $agreement = $this->agreement();
         $subjects = new FixedScopeSubjects;
-        $this->app->instance(ScopeSubjects::class, $subjects);
+        $this->swap(ScopeSubjects::class, $subjects);
         $this->app->forgetInstance(PermissionFunction::class);
         $this->app->forgetInstance(PermissionAnswer::class);
         $this->app->forgetInstance(RecordReach::class);
         $identified = new ScriptedCallerIdentifier;
-        $this->app->instance(CallerIdentifier::class, $identified);
+        $this->swap(CallerIdentifier::class, $identified);
         $adult = $this->people->person();
         ['minor' => $minor] = $this->people->guardianAndMinor();
         $body = ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Signer'];
@@ -170,7 +170,7 @@ final class SignAgreementTest extends AgreementsTestCase
     {
         $agreement = $this->agreement();
         $identified = new ScriptedCallerIdentifier;
-        $this->app->instance(CallerIdentifier::class, $identified);
+        $this->swap(CallerIdentifier::class, $identified);
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor();
         $session = $this->callers->caller($guardian)->signInSessionId;
         $this->assertNotNull($session);

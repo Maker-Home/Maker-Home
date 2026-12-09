@@ -49,10 +49,10 @@ final class AnswerSchemaCheckThroughKernelTest extends ApiTestCase
         $this->permissions = new ScriptedPermissionAnswer;
         $reauthentications = new ScriptedReauthentications;
         $reauthentications->given = true;
-        $this->app->instance(CallerIdentifier::class, $callers);
-        $this->app->instance(PermissionAnswer::class, $this->permissions);
+        $this->swap(CallerIdentifier::class, $callers);
+        $this->swap(PermissionAnswer::class, $this->permissions);
         $this->reachFromTheDouble();
-        $this->app->instance(ReauthenticationVerifier::class, $reauthentications);
+        $this->swap(ReauthenticationVerifier::class, $reauthentications);
         $book = SampleOperations::register($this->app);
         $ids = $this->app->make(PublicIdGenerator::class);
         $this->memberId = $ids->next();

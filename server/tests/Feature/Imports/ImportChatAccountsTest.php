@@ -293,7 +293,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
     private function chatTransport(InstalledPlugin $source, bool $named = true): InstalledPlugin
     {
         $name = $this->folders->place(['abilities' => ['carriesChat'], 'webhook' => null]);
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $installed = null;
         foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {

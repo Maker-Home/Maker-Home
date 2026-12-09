@@ -25,6 +25,8 @@ use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerNotices;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
+use App\Services\Memberships\MembershipAnnouncements;
+use App\Services\Memberships\MembershipService;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\LedgerFixture;
 use Illuminate\Support\Facades\DB;
@@ -67,18 +69,20 @@ abstract class LedgerTestCase extends MembershipsTestCase
         parent::setUp();
         // The ledger is tested by itself: a part's own handler of a type of line, such as the membership's
         // term, is set aside, and a test registers its recording one with handlerOf().
-        $this->app->instance(PaidLineHandlers::class, new PaidLineHandlers);
+        $this->swap(PaidLineHandlers::class, new PaidLineHandlers);
         $this->app->forgetInstance(Ledger::class);
         $this->app->forgetInstance(HookAnnouncer::class);
+        // The memberships' own announcements stay with the memberships' base's recorder, which its tests read.
+        $this->app->when([MembershipAnnouncements::class, MembershipService::class])->needs(HookAnnouncer::class)->give(fn (): HookAnnouncer => $this->hooks);
         // The agreements' signatures are one instance, made while the memberships' base had its own announcer
         // bound, since a grant judges agreements (CERT-15); it is made again with the announcer of the run.
         $this->app->forgetInstance(Agreements::class);
         $this->app->forgetInstance(AgreementSignatures::class);
         $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, self::CURRENCY);
         $this->quotes = new FakePriceQuotes;
-        $this->app->instance(PriceQuotes::class, $this->quotes);
+        $this->swap(PriceQuotes::class, $this->quotes);
         $this->notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $this->notifier);
+        $this->swap(Notifier::class, $this->notifier);
         $this->ledgerRows = $this->app->make(LedgerFixture::class);
     }
 

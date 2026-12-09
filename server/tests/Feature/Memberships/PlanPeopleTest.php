@@ -171,7 +171,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
     public function test_a_second_address_is_refused_in_either_order_alike_whether_or_not_it_is_on_file(): void
     {
         $notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $notifier);
+        $this->swap(Notifier::class, $notifier);
         $taken = (string) $this->app->make(SignInAddresses::class)->of($this->people->withSignIn())?->value;
         $kept = [];
         foreach (['tested first', 'tested second'] as $order) {

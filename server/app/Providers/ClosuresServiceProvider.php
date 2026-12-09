@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Closures\ReadClosure;
 use App\Http\Resources\Closures\Closure as ClosureAnswer;
 use App\Models\Closures\Closure;
 use App\Services\Closures\ClosureAnswers;
+use App\Services\Closures\ClosureBook;
 use App\Services\Closures\ClosureNotices;
 use App\Services\Closures\ClosurePathResolver;
 use App\Services\Closures\ClosureReferenceHolder;
@@ -30,6 +31,19 @@ use Illuminate\Support\ServiceProvider;
  */
 final class ClosuresServiceProvider extends ServiceProvider
 {
+    /**
+     * Bind each of the part's stateless services once.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(ClosureAnswers::class);
+        $this->app->singleton(ClosureBook::class);
+        $this->app->singleton(ClosureNotices::class);
+        $this->app->singleton(ClosurePathResolver::class);
+        $this->app->singleton(ClosureReferenceHolder::class);
+    }
+
     /**
      * Declare the part's path parameter, holder and notices.
      */

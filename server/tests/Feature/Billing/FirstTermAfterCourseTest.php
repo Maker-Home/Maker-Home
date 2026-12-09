@@ -104,7 +104,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         parent::setUp();
         // Every part announces to the one recorder the memberships' base binds, and the memberships are read
         // afresh, so they use this test's announcer and settings.
-        $this->app->instance(HookAnnouncer::class, $this->hooks);
+        $this->swap(HookAnnouncer::class, $this->hooks);
         foreach ([MembershipService::class, Memberships::class, FirstTermInvoices::class, FirstTerms::class, FirstTermStarts::class, CertificationHoldings::class] as $kept) {
             $this->app->forgetInstance($kept);
         }

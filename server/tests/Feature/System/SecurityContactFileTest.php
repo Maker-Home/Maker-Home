@@ -58,6 +58,6 @@ final class SecurityContactFileTest extends SystemTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $this->app->instance(SettingsReader::class, new StaticSettings([...$values, SystemSettings::SECURITY_CONTACT => $contact]));
+        $this->swap(SettingsReader::class, new StaticSettings([...$values, SystemSettings::SECURITY_CONTACT => $contact]));
     }
 }

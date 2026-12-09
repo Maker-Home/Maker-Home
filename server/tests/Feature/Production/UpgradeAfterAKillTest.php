@@ -35,7 +35,7 @@ final class UpgradeAfterAKillTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->instance(DatabaseHostDisk::class, new FakeDatabaseHostDisk(100 * 1073741824));
+        $this->swap(DatabaseHostDisk::class, new FakeDatabaseHostDisk(100 * 1073741824));
     }
 
     public function test_steps_recorded_by_a_process_that_died_before_scheduling_them_are_scheduled_by_the_next_upgrade(): void

@@ -122,6 +122,6 @@ final class FrontendLintTest extends TestCase
         foreach (['composer.json', 'vendor/bin/pint', 'vendor/bin/phpstan'] as $file) {
             touch($this->frontend.'/'.$file);
         }
-        $this->app->instance(FrontendCheckout::class, new FrontendCheckout($this->app, $this->frontend));
+        $this->swap(FrontendCheckout::class, new FrontendCheckout($this->app, $this->frontend));
     }
 }

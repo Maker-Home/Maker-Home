@@ -90,8 +90,8 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
         $this->useKeyring(new Keyring($current, [$retired], $random));
         $stores = new ReencryptableStores;
         $stores->add('pluginSecrets', fn (): ReencryptableStore => new OneValueStore($this->app->make(PluginSecrets::class), [(string) $row->public_id]));
-        $this->app->instance(ReencryptableStores::class, $stores);
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->swap(ReencryptableStores::class, $stores);
+        $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $this->resetArtisan();
         $forPerson = SystemAdminFor::make($this->app);
         RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));
@@ -183,7 +183,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
      */
     private function useKeyring(Keyring $keyring): void
     {
-        $this->app->instance(Keyring::class, $keyring);
+        $this->swap(Keyring::class, $keyring);
         $this->app->forgetInstance(PluginRegistry::class);
         $this->app->forgetInstance(PluginDependents::class);
         $this->resetArtisan();

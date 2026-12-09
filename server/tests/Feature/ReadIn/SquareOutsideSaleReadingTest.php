@@ -41,11 +41,11 @@ final class SquareOutsideSaleReadingTest extends IntegrationsTestCase
     {
         parent::setUp();
         $this->log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->swap(LoggerInterface::class, $this->log);
         $this->squareClock = new MovingClock($this->now());
         $this->square = new RecordedSquare($this->squareClock);
         // The plugin's own HTTP client would reach Square; it is given the recorded one instead, and waits nothing between two tries.
-        $this->app->instance(SquareSdk::class, new SquareSdk($this->square->http, null, static function (int $microseconds): void {}));
+        $this->swap(SquareSdk::class, new SquareSdk($this->square->http, null, static function (int $microseconds): void {}));
     }
 
     public function test_a_sale_square_answers_again_in_a_later_run_is_not_written_a_second_time(): void

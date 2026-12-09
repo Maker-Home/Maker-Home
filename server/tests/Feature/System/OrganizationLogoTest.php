@@ -42,7 +42,7 @@ final class OrganizationLogoTest extends SystemTestCase
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
-        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->swap(SettingsReader::class, $this->settings);
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
         $this->useLocalStorageRoot();
         $this->placeLocalStorage();

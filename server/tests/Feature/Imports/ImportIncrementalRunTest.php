@@ -58,7 +58,7 @@ final class ImportIncrementalRunTest extends ImportsTestCase
     {
         parent::setUp();
         $this->company = new FakePaymentCompany;
-        $this->app->instance(FakePaymentCompany::class, $this->company);
+        $this->swap(FakePaymentCompany::class, $this->company);
         $this->old = CarbonImmutable::now()->subDays(5);
     }
 

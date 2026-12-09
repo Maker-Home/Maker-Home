@@ -191,7 +191,7 @@ final class ScreenOperationsTest extends HardwareTestCase
     public function test_the_words_are_in_no_log_line(): void
     {
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $admin = $this->manager();
         $made = $this->reader($admin['headers']);
         $marker = 'Marker'.bin2hex(random_bytes(6));

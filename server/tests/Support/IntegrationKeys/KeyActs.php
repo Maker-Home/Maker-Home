@@ -81,7 +81,7 @@ trait KeyActs
             $this->app->make(MigrationWindow::class)->during(static function () use ($table, $column): void {
                 DB::statement("ALTER TABLE {$table} DROP COLUMN {$column}");
             });
-            $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
             $calls();
         } finally {
             DB::rollBack();

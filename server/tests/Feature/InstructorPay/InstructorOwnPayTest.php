@@ -218,7 +218,7 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE event_submitted_pay_arrangements, event_submitted_pay_shares');
             });
-            $this->app->instance(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
 
             $this->assertSame([], $this->taughtOf($teacher, $as, $year));
         } finally {

@@ -255,12 +255,12 @@ final class WaitingSeamsTest extends TestCase
 
     public function test_the_command_names_what_waits_and_fails_while_anything_does(): void
     {
-        $this->app->instance(WaitingSeams::class, $this->atDefaults());
+        $this->swap(WaitingSeams::class, $this->atDefaults());
         [$exit, $output] = $this->runCommand('mh:seams:waiting');
         $this->assertSame(1, $exit, $output);
         $this->assertStringContainsString('still answered by its default', $output);
 
-        $this->app->instance(WaitingSeams::class, $this->whole());
+        $this->swap(WaitingSeams::class, $this->whole());
         [$exit, $output] = $this->runCommand('mh:seams:waiting');
         $this->assertSame(0, $exit, $output);
         $this->assertStringContainsString('Every seam is fulfilled and nothing is missing.', $output);
@@ -268,13 +268,13 @@ final class WaitingSeamsTest extends TestCase
 
     public function test_the_check_mh_update_runs_waits_for_the_phase_to_be_declared_whole(): void
     {
-        $this->app->instance(WaitingSeams::class, $this->atDefaults());
+        $this->swap(WaitingSeams::class, $this->atDefaults());
         [$exit, $output] = $this->runCommand('mh:seams:waiting', ['--once-whole' => true]);
         $this->assertSame(0, $exit, $output);
         $this->assertStringContainsString('The phase is not declared whole yet, so no seam is checked.', $output);
         $this->assertStringNotContainsString('still answered by its default', $output);
 
-        $this->app->instance(WaitingSeams::class, $this->atDefaults(whole: true));
+        $this->swap(WaitingSeams::class, $this->atDefaults(whole: true));
         [$exit, $output] = $this->runCommand('mh:seams:waiting', ['--once-whole' => true]);
         $this->assertSame(1, $exit, $output);
         $this->assertStringContainsString('still answered by its default', $output);

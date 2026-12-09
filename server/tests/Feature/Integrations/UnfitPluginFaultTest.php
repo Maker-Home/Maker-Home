@@ -46,7 +46,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
     {
         $plugin = $this->enable($this->placePlugin());
         $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
-        $this->app->instance(LoggerInterface::class, $this->app->make('log'));
+        $this->swap(LoggerInterface::class, $this->app->make('log'));
         $this->app->forgetInstance(PluginRegistry::class);
         $registry = $this->app->make(PluginRegistry::class);
 
@@ -74,7 +74,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
             $names[] = $plugin->name();
         }
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(UnfitPluginReports::class);
         $this->app->forgetInstance(PluginRegistry::class);
         $this->app->make(PluginRegistry::class)->ofCapability(Capability::MessageTransportInterface);
@@ -149,7 +149,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
     {
         $plugin = $this->enable($this->placePlugin(), settings: ['signingSecret' => 'unfit-secret']);
         $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
-        $this->app->instance(LoggerInterface::class, $this->app->make('log'));
+        $this->swap(LoggerInterface::class, $this->app->make('log'));
         $this->app->forgetInstance(PluginRegistry::class);
 
         $first = $this->faults();
@@ -167,7 +167,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
     {
         $plugin = $this->enable($this->placePlugin(), settings: ['signingSecret' => 'unfit-secret']);
         $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
-        $this->app->instance(LoggerInterface::class, $this->app->make('log'));
+        $this->swap(LoggerInterface::class, $this->app->make('log'));
         $this->app->forgetInstance(PluginRegistry::class);
 
         $this->sendCall($plugin->id, (string) json_encode(['record' => 'r1', 'id' => 'unseen']))->assertStatus(404);
@@ -207,7 +207,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
      */
     private function registryLogging(): PluginRegistry
     {
-        $this->app->instance(LoggerInterface::class, $this->app->make('log'));
+        $this->swap(LoggerInterface::class, $this->app->make('log'));
         $this->app->forgetInstance(PluginRegistry::class);
 
         return $this->app->make(PluginRegistry::class);

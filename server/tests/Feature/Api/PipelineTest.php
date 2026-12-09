@@ -81,9 +81,9 @@ final class PipelineTest extends ApiTestCase
         $this->callers = new ScriptedCallerIdentifier;
         $this->permissions = new ScriptedPermissionAnswer;
         $this->reauthentications = new ScriptedReauthentications;
-        $this->app->instance(CallerIdentifier::class, $this->callers);
-        $this->app->instance(PermissionAnswer::class, $this->permissions);
-        $this->app->instance(ReauthenticationVerifier::class, $this->reauthentications);
+        $this->swap(CallerIdentifier::class, $this->callers);
+        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $this->book = SampleOperations::register($this->app);
 
         $ids = $this->app->make(PublicIdGenerator::class);
@@ -121,7 +121,7 @@ final class PipelineTest extends ApiTestCase
 
     public function test_the_connection_is_checked_before_the_credential(): void
     {
-        $this->app->instance(CallerAddress::class, new class implements CallerAddress
+        $this->swap(CallerAddress::class, new class implements CallerAddress
         {
             /**
              * Blocked.
@@ -311,7 +311,7 @@ final class PipelineTest extends ApiTestCase
     {
         $this->mayChange();
         $this->reauthentications->given = true;
-        $this->app->instance(NamedLock::class, new class($this->app->make(NamedLock::class)) implements NamedLock
+        $this->swap(NamedLock::class, new class($this->app->make(NamedLock::class)) implements NamedLock
         {
             /**
              * @param  NamedLock  $real  The locks every other caller takes.
@@ -400,7 +400,7 @@ final class PipelineTest extends ApiTestCase
         $this->mayChange();
         $this->reauthentications->given = true;
         $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
+        $this->swap(LoggerInterface::class, $log);
 
         $this->call('POST', $this->samplePath().'/changes', [], [], [], [...$this->transformHeadersToServerVars($this->as('memberToken')), 'CONTENT_TYPE' => 'application/json'], '{"name":"undeclared"}')
             ->assertStatus(422);

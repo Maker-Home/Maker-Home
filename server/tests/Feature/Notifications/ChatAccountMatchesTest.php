@@ -235,7 +235,7 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $shared = $this->people->person();
         $sharing = $this->people->person();
         $this->app->make(PersonRecords::class)->changeDetails($sharing, $this->emailChange($this->emailOf($shared)));
-        $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$alone->id, $shared->id, $sharing->id]));
+        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$alone->id, $shared->id, $sharing->id]));
         $aloneAccount = $this->accountFor($alone);
         $this->accountFor($shared);
         $this->settings->set(ChatAccountMatches::PER_RUN_SETTING, 10);
@@ -256,7 +256,7 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $chat = $this->finder();
         $child = $this->people->person();
         $parent = $this->people->person();
-        $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$child->id]));
+        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$child->id]));
         $account = $this->accountFor($child);
         $this->signInAddressChanged($child);
         $this->assertSame([[$chat->recordId, $account, TiedBy::Match]], $this->tiesOf($child));
@@ -437,7 +437,7 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $this->forgetEarlierTurns($chat);
         $this->outbox->lookups = [];
         $clock = new MovingClock(new \DateTimeImmutable);
-        $this->app->instance(ClockInterface::class, $clock);
+        $this->swap(ClockInterface::class, $clock);
         $this->outbox->onLookup = static function () use ($clock): void {
             $clock->advance(ChatAccountMatches::MOST_RUN_SECONDS);
         };

@@ -16,7 +16,7 @@ final class GenerateKeyCommandTest extends TestCase
         $random = new FixedRandomSource;
         // The command run's request id takes the first 16 bytes, the key the next 32.
         $random->queue(str_repeat("\x00", 16).str_repeat("\x11", 32));
-        $this->app->instance(RandomSource::class, $random);
+        $this->swap(RandomSource::class, $random);
         config(['app.keyring.master_key' => null]);
 
         [$exit, $printed] = $this->runCommand('mh:config:generate-key');

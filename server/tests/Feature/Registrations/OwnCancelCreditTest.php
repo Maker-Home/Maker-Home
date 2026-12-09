@@ -315,7 +315,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
         $read = json_decode((string) file_get_contents($manifest), true, 512, JSON_THROW_ON_ERROR);
         $this->assertIsArray($read);
         file_put_contents($manifest, json_encode([...$read, 'contractVersion' => 999], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
+        $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $this->forgetCancels();
         [, $as] = $this->signedIn(person: $person);

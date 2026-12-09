@@ -28,7 +28,7 @@ final class ViolationNoticesTest extends ViolationsTestCase
     {
         parent::setUp();
         $this->notifier = new RecordingNotifier;
-        $this->app->instance(Notifier::class, $this->notifier);
+        $this->swap(Notifier::class, $this->notifier);
     }
 
     public function test_a_told_violation_is_told_to_the_person_without_the_admins_words_and_its_withdrawal_too(): void

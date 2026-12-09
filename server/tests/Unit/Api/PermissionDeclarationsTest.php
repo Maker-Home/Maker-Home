@@ -135,7 +135,7 @@ final class PermissionDeclarationsTest extends TestCase
     public function test_the_contract_carries_the_key_whom_it_is_built_in_for_and_what_it_also_asks_and_nothing_where_a_route_declares_none(): void
     {
         $frame = new ContractFrame([...ContractFrame::TAGS, 'sketches' => ['area' => Area::Members, 'title' => 'Sketches', 'description' => 'Sample sketches.']]);
-        $this->app->instance(ContractFrame::class, $frame);
+        $this->swap(ContractFrame::class, $frame);
         $this->app->forgetInstance(RoutePermission::class);
         $rest = [RateLimit::using(RateLimitClass::Admin), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $list = Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->get('/sketches', ListSketches::class)

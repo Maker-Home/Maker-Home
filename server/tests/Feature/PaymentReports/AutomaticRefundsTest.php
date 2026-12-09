@@ -260,7 +260,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
                 DB::table('refund_orders')->whereNull('ordered_by_person_id')->update(['ordered_by_person_id' => DB::raw('person_id')]);
                 DB::statement('ALTER TABLE refund_orders ALTER COLUMN ordered_by_person_id SET NOT NULL');
             });
-            $this->app->instance(RefundOrderedByColumn::class, new RefundOrderedByColumn($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(RefundOrderedByColumn::class, new RefundOrderedByColumn($this->app->make(ConnectionResolverInterface::class)));
             $log = $this->logged();
             $orders = $this->stored(RefundOrder::class)->where('payment_id', $payment->id)->count();
 

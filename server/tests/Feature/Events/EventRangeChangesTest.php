@@ -200,7 +200,7 @@ final class EventRangeChangesTest extends EventsTestCase
         $teacher = $this->people->person();
         $this->onCourseList($run[0], [$teacher]);
         $held = array_values(array_map(intval(...), $this->stored(EventMeeting::class)->where('event_id', $run[1]->id)->pluck('id')->all()));
-        $this->app->instance(MeetingAttendance::class, new class($held) implements MeetingAttendance
+        $this->swap(MeetingAttendance::class, new class($held) implements MeetingAttendance
         {
             /**
              * Which meetings hold attendance, whatever is recorded at them.

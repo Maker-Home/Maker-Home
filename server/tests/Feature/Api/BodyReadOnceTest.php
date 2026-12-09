@@ -68,15 +68,15 @@ final class BodyReadOnceTest extends ApiTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $this->app->instance(SettingsReader::class, new StaticSettings($values));
+        $this->swap(SettingsReader::class, new StaticSettings($values));
         $ids = $this->app->make(PublicIdGenerator::class);
         $memberId = $ids->next();
         $callers = new ScriptedCallerIdentifier;
         $callers->accept('member', new Caller(CredentialType::Token, $memberId, $ids->next(), [TokenScope::Everything]));
-        $this->app->instance(CallerIdentifier::class, $callers);
+        $this->swap(CallerIdentifier::class, $callers);
         $permissions = new ScriptedPermissionAnswer;
         $permissions->hold($memberId, Permission::SystemGlobalAdmin);
-        $this->app->instance(PermissionAnswer::class, $permissions);
+        $this->swap(PermissionAnswer::class, $permissions);
         $this->server = $this->transformHeadersToServerVars(['Authorization' => 'Bearer member']);
         $this->server['CONTENT_TYPE'] = 'application/json';
 
