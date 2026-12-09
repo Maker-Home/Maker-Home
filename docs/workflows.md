@@ -641,7 +641,7 @@ Built, on the server: a plan's, a role's and a certification's included units, t
 
 **Ends with:** a phone that is a badge, and stays one when its sign-in session expires.
 **Goes wrong:** the phone cannot make the key (the portal says so and asks them to update the browser, and they use the access card meanwhile); the phone's clock is wrong (the portal says so); the member already has the set number of phones enrolled (they revoke one first, W-30); it is tried from a link in a message (it cannot be done there, since the member is not signed in); the member did not enroll that phone (the notices tell them, and they revoke it, W-30); they sign out on the phone (its key is discarded and the enrollment revoked, and they enroll again after signing in).
-**Needs:** ACC-5, ACC-26, ACC-28, NTF-9, POR-2 to POR-5.
+**Needs:** ACC-5, ACC-26, ACC-28, NTF-9, POR-2 to POR-5, POR-23.
 
 ### W-26 Entering the building
 1. The member taps their access card at the door's reader, or shows the badge on their phone if the reader has a camera.
