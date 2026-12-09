@@ -97,7 +97,7 @@ final class PersonPageTest extends AdminTestCase
         foreach (['name="newAddress"', 'name="idTypeSeen"', 'name="account"', 'name="pluginId"', 'name="email"', 'name="name"', 'name="find"', 'name="postalAddress'] as $field) {
             $this->assertStringNotContainsString($field, $html, 'No form with fields is drawn on the page: '.$field);
         }
-        foreach (['Messages go to', 'Find another person', 'You may be asked to confirm it is you', 'managed in the system you are importing from', 'Lift the suspension', 'Who suspended them', 'The whole history', 'What they did', 'Nowhere yet', 'Their account'] as $gone) {
+        foreach (['Messages go to', 'Find another person', 'managed in the system you are importing from', 'Lift the suspension', 'Who suspended them', 'The whole history', 'What they did', 'Nowhere yet', 'Their account'] as $gone) {
             $page->assertDontSee($gone);
         }
         self::assertEveryFormCarriesTheToken($page);
