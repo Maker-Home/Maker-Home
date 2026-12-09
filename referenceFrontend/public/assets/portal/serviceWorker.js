@@ -30,14 +30,16 @@ var PREFIX = 'mhPortalShell-';
 var STORE = PREFIX + (new URL(self.location.href).searchParams.get('v') || '0');
 
 /**
- * The files under /assets/ and /organization/logos/ that a page loads, read from its markup.
+ * The files under /assets/ and /organization/logos/ that a page loads, read from its markup, by their
+ * paths, whether the page names them by the path alone or with this origin in front.
  *
  * @param {string} html The page.
  * @returns {string[]} Their addresses, each once.
  */
 function assetsOf(html) {
     var found = [];
-    var pattern = /(?:src|href)="(\/(?:assets|organization\/logos)\/[^"]+)"/g;
+    // An address may be written whole, with this origin in front of its path: the path alone is kept.
+    var pattern = /(?:src|href)="(?:https?:\/\/[^\/"]+)?(\/(?:assets|organization\/logos)\/[^"]+)"/g;
     var match = pattern.exec(html);
     while (match !== null) {
         if (found.indexOf(match[1]) === -1) {
