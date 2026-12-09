@@ -37,6 +37,19 @@ final readonly class PortalShell
         'any' => 'assets/portal/icon.svg',
     ];
 
+    /**
+     * The kit's light surface colour, the light value of `--tblr-body-bg` in the kit's stylesheet
+     * (`oklch(98.51% 0 0deg)`) as a hex colour: the fill of the icons made from the logo, the installed
+     * portal's splash screen, and the status bar in the light theme (docs/design.md POR-2).
+     */
+    public const string LIGHT_SURFACE = '#fafafa';
+
+    /** The kit's dark surface colour, the dark value of `--tblr-body-bg` (`oklch(20.46% 0 0deg)`) as a hex colour: the status bar in the dark theme. */
+    public const string DARK_SURFACE = '#171717';
+
+    /** The most characters a name may have to be its own short name, the one written under the icon. */
+    public const int SHORT_NAME_MOST = 12;
+
     /** The kit's files and the frontend's own stylesheet, which every page loads and the worker keeps. */
     public const array PAGE_ASSETS = ['assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js'];
 
@@ -121,5 +134,23 @@ final readonly class PortalShell
         }
 
         return $icons;
+    }
+
+    /**
+     * The installed portal's short name, the one written under its icon (docs/design.md POR-2): the name
+     * itself where it has twelve characters or fewer, else the first letter of each of its words in upper
+     * case, the words being split on spaces.
+     *
+     * @param  string  $name  The organization's name.
+     */
+    public static function shortName(string $name): string
+    {
+        $name = trim($name);
+        if (mb_strlen($name) <= self::SHORT_NAME_MOST) {
+            return $name;
+        }
+        $words = array_filter(explode(' ', $name), static fn (string $word): bool => $word !== '');
+
+        return mb_strtoupper(implode('', array_map(static fn (string $word): string => mb_substr($word, 0, 1), $words)));
     }
 }

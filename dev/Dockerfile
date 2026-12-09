@@ -7,7 +7,9 @@
 # clean shutdown on a signal. OPcache is built into PHP itself. postgresql-client brings pg_dump, which
 # mh db release (schema:dump) uses, and psql, with which the scheduler and the worker wait for their
 # tables; it comes from this image's own Debian, the same major version as the database image, so the
-# dump and the server agree. The scheduler is artisan's own (schedule:work), so there is no cron.
+# dump and the server agree. GD, with its PNG, JPEG and WebP libraries, is there because the frontend
+# makes the installed portal's icons from the organization's logo (docs/design.md POR-2). The scheduler
+# is artisan's own (schedule:work), so there is no cron.
 # PHP runs on php.ini-production with phpIni.ini on top: no call's arguments in a trace, errors logged
 # and never shown, and no version in an answer's headers (LOG-3).
 # Trips a newcomer: this stage has no Composer and no debugger. vendor/ is installed by the server
@@ -15,8 +17,9 @@
 FROM php:8.5.12-fpm-trixie AS base
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libpq-dev postgresql-client \
-    && docker-php-ext-install -j"$(nproc)" pdo_pgsql pcntl \
+    && apt-get install -y --no-install-recommends libpq-dev postgresql-client libpng-dev libjpeg62-turbo-dev libwebp-dev \
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install -j"$(nproc)" pdo_pgsql pcntl gd \
     && rm -rf /var/lib/apt/lists/* \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 

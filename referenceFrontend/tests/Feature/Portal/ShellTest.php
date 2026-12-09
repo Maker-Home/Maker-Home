@@ -26,12 +26,13 @@ final class ShellTest extends PortalTestCase
         self::assertShellAnswer($response, 'application/manifest+json');
         $manifest = $response->json();
         $this->assertSame('Sample Organization', $manifest['name']);
-        $this->assertSame('Sample Organization', $manifest['short_name']);
+        $this->assertSame('SO', $manifest['short_name'], 'A name of more than twelve characters is shortened to its words\' first letters.');
+        $this->assertSame('Your membership, badge, classes and payments at Sample Organization.', $manifest['description']);
+        $this->assertSame(['en', 'ltr'], [$manifest['lang'], $manifest['dir']]);
         $this->assertSame('/portal', $manifest['start_url']);
         $this->assertSame('/portal', $manifest['scope']);
         $this->assertSame('standalone', $manifest['display']);
-        $this->assertArrayNotHasKey('theme_color', $manifest);
-        $this->assertArrayNotHasKey('background_color', $manifest);
+        $this->assertSame([PortalShell::LIGHT_SURFACE, PortalShell::LIGHT_SURFACE], [$manifest['background_color'], $manifest['theme_color']]);
         $sizes = array_column($manifest['icons'], 'sizes');
         $this->assertContains('192x192', $sizes);
         $this->assertContains('512x512', $sizes);
@@ -42,6 +43,41 @@ final class ShellTest extends PortalTestCase
             if ($icon['type'] === 'image/png') {
                 $this->assertSame($icon['sizes'], implode('x', array_slice((array) getimagesize($file), 0, 2)));
             }
+        }
+        $this->assertSame([['name' => 'Badge', 'url' => '/portal/badge', 'icons' => [$manifest['icons'][0]]]], $manifest['shortcuts']);
+        $this->assertSame('192x192', $manifest['icons'][0]['sizes']);
+    }
+
+    public function test_the_manifest_of_an_organization_with_a_logo_names_the_icons_made_from_it(): void
+    {
+        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
+
+        $manifest = $this->get('/portal/manifest.webmanifest')->assertOk()->json();
+
+        $icons = '/organization/logos/'.A::id('logo').'/icon/';
+        $this->assertSame([
+            ['src' => $icons.'192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+            ['src' => $icons.'512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+            ['src' => $icons.'512-maskable.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+        ], $manifest['icons']);
+        $this->assertSame([['name' => 'Badge', 'url' => '/portal/badge', 'icons' => [$manifest['icons'][0]]]], $manifest['shortcuts']);
+        $this->assertSame('SO', $manifest['short_name'], 'Each word\'s first letter in upper case.');
+        $this->assertSame('Your membership, badge, classes and payments at Sample organization.', $manifest['description']);
+        $this->assertSame([PortalShell::LIGHT_SURFACE, PortalShell::LIGHT_SURFACE], [$manifest['background_color'], $manifest['theme_color']]);
+    }
+
+    public function test_every_pages_head_names_the_touch_icon_and_the_bar_colour_of_each_theme(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
+        $withoutLogo = (string) $this->get('/portal')->assertOk()->getContent();
+        $this->app->forgetScopedInstances();
+        $withLogo = (string) $this->get('/portal')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<link rel="apple-touch-icon" href="/assets/portal/icon-192\.png\?v=\d+">#', $withoutLogo);
+        $this->assertStringContainsString('<link rel="apple-touch-icon" href="http://localhost/organization/logos/'.A::id('logo').'/icon/180.png">', $withLogo);
+        foreach ([$withoutLogo, $withLogo] as $html) {
+            $this->assertMatchesRegularExpression('~<meta name="theme-color" media="\(prefers-color-scheme: light\)" content="'.PortalShell::LIGHT_SURFACE.'">\s*<meta name="theme-color" media="\(prefers-color-scheme: dark\)" content="'.PortalShell::DARK_SURFACE.'">\s*<script src="/assets/theme\.js\?v=\d+"></script>~', $html, 'Both colours stand before the theme\'s script, which sets them to the theme chosen.');
         }
     }
 

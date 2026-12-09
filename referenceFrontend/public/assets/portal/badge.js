@@ -719,9 +719,20 @@
             }
         };
 
+        /**
+         * Ask the browser to keep this origin's storage, the phone's key with it, each time the badge
+         * shows, since a browser may grant it on a later asking that it refused at the first.
+         */
+        const keepStorage = () => {
+            if (navigator.storage && typeof navigator.storage.persist === 'function') {
+                navigator.storage.persist().catch(() => {});
+            }
+        };
+
         /** Draw the code again, where it is shown, now that the badge is in front. */
         const shownAgain = () => {
             if (shown && visible()) {
+                keepStorage();
                 showCode();
                 keepAwake();
             }
@@ -751,12 +762,10 @@
         }
         window.addEventListener('online', networkNotice);
         window.addEventListener('offline', networkNotice);
-        if (navigator.storage && typeof navigator.storage.persist === 'function') {
-            navigator.storage.persist().catch(() => {});
-        }
 
         /** Read what the phone keeps, and show the code, or set the phone up. */
         const begin = async () => {
+            keepStorage();
             record = mayHoldABadge() ? await read() : null;
             if (record !== null && record.revoked === true) {
                 notice('revoked');

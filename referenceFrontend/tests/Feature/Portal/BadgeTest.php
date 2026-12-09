@@ -51,6 +51,14 @@ final class BadgeTest extends PortalTestCase
         $this->assertSame('kept for the next page', $this->app->make('session.store')->get('badgeSample'), 'It opens no session, so it uses up nothing kept for the next page.');
     }
 
+    public function test_the_badge_page_names_the_manifest_and_registers_the_worker_as_every_portal_page_does(): void
+    {
+        $html = (string) $this->get('/portal/badge')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<link rel="manifest" href="/portal/manifest.webmanifest">', $html);
+        $this->assertMatchesRegularExpression('#<script src="/assets/portal/portal\.js\?v=\d+" data-service-worker="/portal/serviceWorker\.js\?v=\d+" data-worker-scope="/portal" data-update-browser="/portal/updateBrowser" defer></script>#', $html);
+    }
+
     public function test_the_time_is_the_frontends_clock_in_milliseconds_answered_to_anyone_and_never_stored(): void
     {
         $now = new \DateTimeImmutable('@1900000000.250');

@@ -45,6 +45,7 @@ test('the portal installs: its manifest names it and its icons, and its worker g
         expect(answer.headers()['content-type']).toBe(icon.type);
     }
     expect(manifest.icons.map((icon) => icon.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
+    expect(manifest.shortcuts).toEqual([expect.objectContaining({ name: 'Badge', url: '/portal/badge' })]);
 
     const scope = await waitForTheWorker(page);
     expect(scope).toBe(`${stage.frontendUrl}/portal`);

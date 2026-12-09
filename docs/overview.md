@@ -325,8 +325,8 @@ Built: 24 of 28.
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | Fully responsive | Launch | Asked | POR-1 | ✓ |
-| Installs on a phone like an app | Launch | Asked | POR-2 | ✓ |
-| Opens with no network; badge works offline | Launch | Asked | POR-3, POR-4 | ✓ |
+| Installs on a phone like an app, named and iconed from the organization's settings | Launch | Asked | POR-2 | ✓ |
+| Opens with no network; badge works offline, one long press from the home screen | Launch | Asked | POR-3, POR-4 | ✓ |
 | The badge's screen shows the code to scan, on a white panel, and says nothing of membership or standing. It asks the phone to keep its screen awake. The badge is opened from a button in the header at a phone's width, and from a tile on the home | Launch | Asked | POR-4 | ✓ |
 | The home has no membership card, the membership being on Billing; a warning at its top stands only while the person may become a member, join again or keep a canceled membership, or is suspended | Launch | Asked | POR-19 | ✓ |
 | A Utilities card on the member's home holds the tools a person works with: Orientation, which opens onboarding, and Roster, which opens the teacher card, asking which of their classes where they teach more than one today; neither is in the menu | Launch | Asked | POR-22 | ✓ |

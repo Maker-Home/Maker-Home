@@ -6,6 +6,11 @@
 // (data-bs-theme), Auto being drawn dark. For Auto this sets the kit's theme from the browser's own setting
 // (prefers-color-scheme) at once, and again whenever that setting changes, with no reload.
 //
+// The page's head names the colour of the browser's bars twice before this file (meta theme-color), the
+// kit's light surface for a browser in light mode and its dark surface for one in dark mode. For Light or
+// Dark this sets both to that theme's colour, so an installed portal's status bar follows the choice; for
+// Auto it puts each back to its own and leaves the choice between them to the browser.
+//
 // A press on a button of the theme's control (a form marked data-mh-theme-form) shows the page in that
 // theme at once, marks that button pressed on every such control of the page, and sends the same form in
 // the background, with the button's word, as the form would with script off: the frontend keeps the choice
@@ -28,6 +33,28 @@
 
     const root = document.documentElement;
 
+    /** The page's two colours of the browser's bars, each with its own colour and whether it is the dark one. */
+    const bars = Array.from(document.querySelectorAll('meta[name="theme-color"][media]')).map((meta) => ({
+        meta,
+        own: meta.getAttribute('content') || '',
+        dark: (meta.getAttribute('media') || '').includes('dark'),
+    }));
+
+    /**
+     * Set the colour of the browser's bars from the choice: that theme's colour for Light or Dark, and
+     * each its own for Auto.
+     *
+     * @param {?string} choice The choice on the root element.
+     * @returns {void}
+     */
+    const colourBars = (choice) => {
+        const chosen = bars.find((bar) => bar.dark === (choice === 'dark'));
+        for (const bar of bars) {
+            const colour = (choice === 'light' || choice === 'dark') && chosen !== undefined ? chosen.own : bar.own;
+            bar.meta.setAttribute('content', colour);
+        }
+    };
+
     /**
      * Set the kit's theme from the choice on the root element.
      *
@@ -40,6 +67,7 @@
         } else if (choice === 'light' || choice === 'dark') {
             root.setAttribute('data-bs-theme', choice);
         }
+        colourBars(choice);
     };
 
     apply();

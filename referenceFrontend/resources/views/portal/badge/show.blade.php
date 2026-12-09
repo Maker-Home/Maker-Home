@@ -6,11 +6,17 @@
     (public/assets/portal/badge.js) draws the code with the QR code encoder, fills in the name from what
     the portal kept on the phone, and shows the one notice that fits, each with textContent, and the
     line that says the phone is offline while the browser reports no network (POR-3). Until it runs,
-    the heading is "Your badge".
+    the heading is "Your badge". It names the manifest and loads the portal's own script, as every page
+    of the portal does (<x-layouts.portal>), so the badge page, which the manifest's shortcut opens,
+    installs the portal and registers the service worker too (POR-2, POR-4).
 --}}
 @inject('shell', 'App\Support\Portal\PortalShell')
 <x-layouts.badge title="Your badge" :close="route('portal.home', [], false)" :home="route('portal.home', [], false)" name="Your badge">
+    <x-slot:head>
+        <link rel="manifest" href="{{ route('portal.shell.manifest', [], false) }}">
+    </x-slot:head>
     <x-slot:scripts>
+        <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::SCRIPT) }}" data-service-worker="{{ $shell->workerAddress(route('portal.shell.worker', [], false)) }}" data-worker-scope="/portal" data-update-browser="{{ route('portal.shell.updateBrowser', [], false) }}" defer></script>
         <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::ENCODER) }}" defer></script>
         <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::BADGE_SCRIPT) }}" data-mh-badge="page" data-enroll-address="{{ route('portal.badge.enroll', [], false) }}" data-enrollment-address="{{ route('portal.badge.enroll', [], false) }}" data-time-address="{{ route('portal.badge.time', [], false) }}" defer></script>
     </x-slot:scripts>

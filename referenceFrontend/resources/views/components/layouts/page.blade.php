@@ -3,6 +3,12 @@
     the site's icon (the organization's logo where it has one, else the portal's own,
     assets/portal/icon.svg, so no browser asks for a /favicon.ico that is not there), a skip link, the header, the page, and the footer with the link to the source
     (POR-17).
+    The head names the icon iOS puts on the home screen, since it reads no icon of the manifest (POR-2):
+    the 180 made from the organization's logo where it has one (routes/web/organizationLogos.php), else
+    the portal's own 192. It names the colour of the browser's bars twice, the kit's light surface for a
+    browser in light mode and its dark surface for one in dark mode (App\Support\Portal\PortalShell),
+    before the theme's script, which sets both to the theme the person chose where they chose Light or
+    Dark, so an installed portal's status bar follows the choice; for Auto it leaves them to the browser.
     Every page shows the theme the signed-in person chose, Light, Dark or Auto, dark where they have chosen
     none, and light for nobody signed in (App\Services\Theme\ThemeChoice, read from its cookie, asking
     the API nothing but on the first page after a sign-in): the kit's theme on the root element
@@ -116,7 +122,7 @@
     $pageArea = \App\Enums\PageArea::from($area);
     $pageWidth = \App\Enums\PageWidth::from($width);
     $theme = app(\App\Services\Theme\ThemeChoice::class)->shown();
-    $assets = ['assets/theme.js', 'assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/parts.js', 'assets/combobox.js', 'assets/repeater.js', 'assets/upButton.js', 'assets/chips.js', 'assets/popover.js', 'assets/portal/icon.svg'];
+    $assets = ['assets/theme.js', 'assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/parts.js', 'assets/combobox.js', 'assets/repeater.js', 'assets/upButton.js', 'assets/chips.js', 'assets/popover.js', 'assets/portal/icon.svg', \App\Support\Portal\PortalShell::ICONS['192x192']];
     $versioned = [];
     foreach ($assets as $asset) {
         $versioned[$asset] = '/'.$asset.'?v='.(int) filemtime(public_path($asset));
@@ -153,11 +159,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} · {{ $siteName }}</title>
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="{{ \App\Support\Portal\PortalShell::LIGHT_SURFACE }}">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="{{ \App\Support\Portal\PortalShell::DARK_SURFACE }}">
     <script src="{{ $versioned['assets/theme.js'] }}"></script>
     @if ($logo !== null)
         <link rel="icon" href="{{ route('organization.logo', ['organizationLogoId' => $logo->id]) }}">
+        <link rel="apple-touch-icon" href="{{ route('organization.logo.icon', ['organizationLogoId' => $logo->id, 'size' => \App\Enums\PortalIconSize::Touch->value]) }}">
     @else
         <link rel="icon" href="{{ $versioned['assets/portal/icon.svg'] }}" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="{{ $versioned[\App\Support\Portal\PortalShell::ICONS['192x192']] }}">
     @endif
     <link rel="stylesheet" href="{{ $versioned['assets/vendor/tabler/tabler.min.css'] }}">
     <link rel="stylesheet" href="{{ $versioned['assets/app.css'] }}">

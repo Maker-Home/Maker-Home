@@ -10,12 +10,14 @@
     The slot is what the panel holds: the code, which the badge page draws, or a placeholder.
     `notice`, a slot, is drawn under the line for the next code and is read aloud: the badge page's
     sentences for a phone that is being set up or cannot show a code (<x-badge-notices>).
+    `head`, a slot, is passed on to the shell's head: the badge page's manifest link.
     `scripts`, a slot, is passed on to the shell: the badge page's own script files.
     `siteName` is passed on to the shell, for a page that must ask the API nothing.
     Class: .mh-badge-close.
 --}}
-@props(['title', 'close', 'home' => null, 'siteName' => null, 'name' => '', 'turn' => '', 'notice' => null, 'scripts' => null])
+@props(['title', 'close', 'home' => null, 'siteName' => null, 'name' => '', 'turn' => '', 'notice' => null, 'head' => null, 'scripts' => null])
 <x-layouts.page :title="$title" area="member" width="reading" :site-name="$siteName" :home="$home" kept>
+    <x-slot:head>{{ $head }}</x-slot:head>
     <x-slot:scripts>{{ $scripts }}</x-slot:scripts>
     <x-slot:actions>
         <a class="mh-badge-close" href="{{ $close }}" aria-label="Close" data-testid="badgeClose"><x-icon name="x" /></a>

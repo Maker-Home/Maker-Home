@@ -74,4 +74,16 @@ final class PortalShellTest extends TestCase
         $this->assertSame(['image/png', 'image/png', 'image/svg+xml'], array_column($icons, 'type'));
         $this->assertSame('/assets/portal/icon-192.png?v=99', $icons[0]['src']);
     }
+
+    public function test_a_name_of_twelve_characters_or_fewer_is_its_own_short_name(): void
+    {
+        $this->assertSame('Sample Space', PortalShell::shortName('Sample Space'));
+        $this->assertSame('Ünïcode Shop', PortalShell::shortName('Ünïcode Shop'), 'Twelve characters, counted as characters and not bytes.');
+    }
+
+    public function test_a_longer_name_is_shortened_to_the_first_letter_of_each_word_in_upper_case(): void
+    {
+        $this->assertSame('SSS', PortalShell::shortName('Sample  Space s'), 'Thirteen characters; words split on spaces, however many.');
+        $this->assertSame('SOOM', PortalShell::shortName('Sample organization of Makers'));
+    }
 }
