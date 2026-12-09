@@ -49,9 +49,10 @@ return [
             // Laravel sets the time zone and the search path each time it connects, which it does at each
             // request's first use, while the server options are the session's startup defaults. And the
             // number held: a worker holds one connection for each name it has used, three at most, so the API
-            // server's ten workers (dev/phpFpmServer.conf) hold at most 30, against PostgreSQL's default
-            // max_connections of 100, with the queue workers, the scheduler and the commands beside them. A
-            // change of the number of workers changes this sum.
+            // server holds at most three times its number of workers (MH_SERVER_WORKERS, the host's, worked out
+            // at install by production/serverWorkers.sh; ten in development), with the nine of the scheduler
+            // and two queue workers beside them, against PostgreSQL's max_connections, which the install's
+            // formula keeps the sum under.
             'options' => PHP_SAPI === 'fpm-fcgi' ? [PDO::ATTR_PERSISTENT => true] : [],
         ],
     ],

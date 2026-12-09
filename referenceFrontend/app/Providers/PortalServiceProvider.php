@@ -8,7 +8,6 @@ use App\Enums\PortalMenuPlace;
 use App\Http\Controllers\Public\Lists\JoinCards;
 use App\Services\Announcements\HomeAnnouncements;
 use App\Services\Calendar\CalendarFeed;
-use App\Services\Calendar\CalendarPageEvents;
 use App\Services\Portal\PortalPerson;
 use App\Support\Portal\PortalMenu;
 use App\Support\Portal\PortalMenuEntry;
@@ -49,7 +48,6 @@ final class PortalServiceProvider extends ServiceProvider
         $this->app->singleton(RosterScreens::class);
         $this->app->singleton(PortalShell::class, static fn (): PortalShell => new PortalShell(public_path(), resource_path('views')));
         $this->app->scoped(PortalPerson::class);
-        $this->app->scoped(CalendarPageEvents::class);
         $this->app->scoped(CalendarFeed::class);
         $this->app->scoped(HomeAnnouncements::class);
         $this->app->scoped(JoinCards::class);

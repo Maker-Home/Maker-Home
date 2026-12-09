@@ -48,6 +48,9 @@ x-serverEnvironment: &serverEnvironment
     MH_SEARCH_HOSTNAME: mh-search
     MH_SEARCH_PORT: "8108"
     MH_SEARCH_KEY: developmentSearchKeyForDevelopmentOnly
+    # The server's workers: development's ten (dev/phpFpmServer.conf). dev/phpEntrypoint.sh writes no pool
+    # file; production's entrypoint writes the host's number (production/serverWorkers.sh).
+    MH_SERVER_WORKERS: "10"
 
 # The development stage of the one PHP image, built once by mh-server and run by every PHP service.
 x-developmentImage: &developmentImage makerhome/php:development
@@ -162,6 +165,9 @@ services:
             MH_FRONT_ADDRESS_HEADER: ""
             MH_FRONT_SCHEME_HEADER: ""
             MH_FRONTEND_ADDRESSES: https://frontend.localhost:8191,https://${MH_DEV_ADDRESS:-frontend.localhost}:8191,https://${MH_DEV_SECOND_ADDRESS:-frontend.localhost}:8191
+            # The most reads of a page in flight at once: four, (10 - 2) / 2 for the server's ten workers
+            # (dev/phpFpmServer.conf), so two pages loading at once leave two workers free.
+            MH_FRONTEND_CONCURRENCY: "4"
             MH_LOG_WRITE: stdout
             MH_LOG_LEVEL: debug
         volumes:

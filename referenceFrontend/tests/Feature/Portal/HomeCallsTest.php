@@ -14,8 +14,8 @@ use Tests\Support\CalendarAnswers as C;
  * a plain member, an instructor, an admin whose role's powers are live and an admin whose are not. The read
  * of who is calling goes first, alone; then two rounds sent together, the first with the payment
  * problem's cases the shell asks for every page of the portal, the second asking what needs the first's
- * answers; then what is read in turn as the page is drawn. The card Yours takes the person's next
- * two from the calendar's own answer where that answer holds them, and the Admin card asks for no task list
+ * answers; then what is read in turn as the page is drawn. The card Yours asks for the person's own
+ * list in the second round, beside the calendar's, for every person, and the Admin card asks for no task list
  * where the server could only answer that the second factor is needed. The calendar's list draws the
  * times areas are taken by private events, as its month and week do (EVT-26), so the second round asks
  * listAreaBusyTimes beside the events it draws them among. A change that adds a call to the home, or
@@ -33,7 +33,7 @@ final class HomeCallsTest extends PortalTestCase
     public static function people(): array
     {
         $first = ['readOrganization', 'listPersonRecoveryCases', 'listAnnouncements', 'listEventCategories', 'readPerson'];
-        $second = ['listEvents', 'listAreaBusyTimes'];
+        $second = ['listEvents', 'listAreaBusyTimes', 'listEvents'];
         $firstCalls = [
             'GET /api/v1/tokens/current include',
             'GET /api/v1/organization',
@@ -43,6 +43,7 @@ final class HomeCallsTest extends PortalTestCase
             'GET /api/v1/people/'.A::id('signedIn').' include',
             'GET /api/v1/events coming,from,limit,until',
             'GET /api/v1/areaBusyTimes from,limit,until',
+            'GET /api/v1/events coming,from,limit,mine,until',
         ];
 
         return [
@@ -90,7 +91,7 @@ final class HomeCallsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
-        $this->assertSame(['listEvents', 'listAreaBusyTimes'], $this->api->sentTogether[1]);
+        $this->assertSame(['listEvents', 'listAreaBusyTimes', 'listEvents'], $this->api->sentTogether[1]);
         $this->assertStringContainsString('The calendar could not be read just now.', $html);
         $this->assertStringContainsString('data-testid="yoursCard"', $html);
         $this->assertStringContainsString('Coming class', $html);
@@ -106,17 +107,21 @@ final class HomeCallsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
-        $this->assertSame([['readOrganization', 'listPersonRecoveryCases', 'listAnnouncements', 'listEventCategories', 'readPerson'], ['listEvents', 'listAreaBusyTimes']], $this->api->sentTogether);
+        $this->assertSame([['readOrganization', 'listPersonRecoveryCases', 'listAnnouncements', 'listEventCategories', 'readPerson'], ['listEvents', 'listAreaBusyTimes', 'listEvents']], $this->api->sentTogether);
         $this->assertStringContainsString('Coming class', $html);
     }
 
-    public function test_the_card_yours_still_asks_for_the_persons_own_when_the_calendar_holds_fewer_than_two(): void
+    public function test_for_a_member_registered_for_nothing_the_card_yours_asks_in_the_second_round_and_nothing_alone_after(): void
     {
-        $this->signInAs('member', ownInCalendar: false);
+        $this->signInAs('member', registered: false);
 
-        $this->get('/portal')->assertOk();
+        $html = (string) $this->get('/portal')->assertOk()->getContent();
 
+        $this->assertSame(['listEvents', 'listAreaBusyTimes', 'listEvents'], $this->api->sentTogether[1]);
+        $this->assertCount(2, $this->api->sentTogether);
         $this->assertCount(1, array_filter($this->api->callsTo('GET', '/api/v1/events'), static fn (array $call): bool => ($call['query']['mine'] ?? null) === 'true'));
+        $this->assertCount(9, $this->api->calls, 'The token, five reads, then three: none read alone after them.');
+        $this->assertStringNotContainsString('data-testid="yoursCard"', $html);
     }
 
     /**
@@ -124,12 +129,13 @@ final class HomeCallsTest extends PortalTestCase
      * for the instructor, a class they teach today.
      *
      * @param  string  $who  `member`, `instructor`, `adminLive` or `adminLapsed`.
-     * @param  bool  $ownInCalendar  Whether the calendar holds the events the person is registered for.
+     * @param  bool  $registered  Whether the person is registered for the two events, which the calendar
+     *                            and their own list then hold.
      * @param  bool  $limited  For an admin, whether their one role is held within a limit.
      * @param  bool  $calendarRefused  Whether the calendar's read is refused, the person's own list then
      *                                 answering the two events.
      */
-    private function signInAs(string $who, bool $ownInCalendar = true, bool $limited = false, bool $calendarRefused = false): void
+    private function signInAs(string $who, bool $registered = true, bool $limited = false, bool $calendarRefused = false): void
     {
         $admin = $who === 'adminLive' || $who === 'adminLapsed';
         $role = A::givenRole('holding', 'signedIn', 'Sample Member', 'staffRole', 'Sample role');
@@ -157,13 +163,10 @@ final class HomeCallsTest extends PortalTestCase
         }
         if ($calendarRefused) {
             $this->api->answer('GET', '/api/v1/events', 503, A::refusal('unavailable', 'The calendar could not be read just now.'));
-            $this->api->answer('GET', '/api/v1/events', 200, A::list($events));
-        } elseif ($ownInCalendar) {
-            $this->api->answer('GET', '/api/v1/events', 200, A::list($events));
         } else {
-            $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-            $this->api->answer('GET', '/api/v1/events', 200, A::list($events));
+            $this->api->answer('GET', '/api/v1/events', 200, A::list($registered ? $events : []));
         }
+        $this->api->answer('GET', '/api/v1/events', 200, A::list($registered ? $events : []));
     }
 
     /**

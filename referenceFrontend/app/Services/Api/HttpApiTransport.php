@@ -96,9 +96,10 @@ use Psr\Log\LoggerInterface;
  * by the same functions as a call sent alone ({@see built()}, {@see read()}), so a pooled request carries
  * exactly the headers a single one carries and is never redirected. A round keeps the token's rules of a
  * single call, in the same order: it asks the person's token once, renews it at most once for the calls
- * the API did not take it on, and sends only those again. It is sent as pools of at most a few calls at
- * once (config/frontend.php), one after another, each pool asking the request's deadline for its own
- * wait, so no call's wait ends after the deadline. A call marked first-party or key-only is never sent
+ * the API did not take it on, and sends only those again. It is sent as one sliding window of the
+ * frontend's concurrency (config/frontend.php): at most that many calls are in flight, and each of the
+ * rest goes as soon as one is answered. Each call asks the request's deadline for its own wait as it is
+ * sent, so no call's wait ends after the deadline. A call marked first-party or key-only is never sent
  * with others: its answer may replace what the next call sends.
  */
 final readonly class HttpApiTransport implements ApiTransport
@@ -108,6 +109,9 @@ final readonly class HttpApiTransport implements ApiTransport
 
     /** The only method that is not a write. */
     private const string READ_METHOD = 'GET';
+
+    /** What the log says of a read not made because the request has too little time left. */
+    private const string NO_TIME_LEFT = 'The request has no time left for a call to the API, so it is not made';
 
     /** The header the frontend's key travels in. */
     public const string KEY_HEADER = 'MH-Integration-Key';
@@ -279,7 +283,7 @@ final readonly class HttpApiTransport implements ApiTransport
         } else {
             $wait = $this->deadline->waitFor(self::TIMEOUT);
             if ($wait === null) {
-                $this->log->warning('The request has no time left for a call to the API, so it is not made', ['method' => $method, 'path' => $path]);
+                $this->log->warning(self::NO_TIME_LEFT, ['method' => $method, 'path' => $path]);
 
                 return self::unavailable();
             }
@@ -404,9 +408,10 @@ final readonly class HttpApiTransport implements ApiTransport
     }
 
     /**
-     * Send reads with one token, as pools of at most {@see $poolConcurrency} calls, one after another.
-     * Each pool asks the request's deadline for its own wait, and with too little left its calls are
-     * answered `unavailable` and not made; every call of a pool is in flight from its start.
+     * Send reads with one token, as one sliding window of at most {@see $poolConcurrency} calls in flight:
+     * each call goes as soon as one before it is answered, never waiting for a whole batch. A call asks the
+     * request's deadline for its wait as it is sent, and one sent with too little left is answered
+     * `unavailable` and not made.
      *
      * @param  array<array-key, array{path: string, query: array<string, string>, headers: array<string, string>}>  $sending  The calls, by key.
      * @param  ?string  $token  The person's token, or null for none.
@@ -417,28 +422,63 @@ final readonly class HttpApiTransport implements ApiTransport
     private function round(array $sending, #[\SensitiveParameter] ?string $token): array
     {
         $answers = [];
-        foreach (array_chunk($sending, max(1, $this->poolConcurrency), true) as $pool) {
-            $wait = $this->deadline->waitFor(self::TIMEOUT);
-            if ($wait === null) {
-                foreach ($pool as $key => $call) {
-                    $this->log->warning('The request has no time left for a call to the API, so it is not made', ['method' => self::READ_METHOD, 'path' => $call['path']]);
-                    $answers[$key] = self::unavailable();
-                }
+        $wait = $this->deadline->waitFor(self::TIMEOUT);
+        if ($wait === null) {
+            foreach ($sending as $key => $call) {
+                $this->log->warning(self::NO_TIME_LEFT, ['method' => self::READ_METHOD, 'path' => $call['path']]);
+                $answers[$key] = self::unavailable();
+            }
+
+            return $answers;
+        }
+        /** @var array<array-key, true> $late The calls whose turn came with too little of the request left. */
+        $late = [];
+        $came = $this->http->pool(function (Pool $requests) use ($sending, $token, $wait, &$late): void {
+            foreach ($sending as $key => $call) {
+                [$pending, $url] = $this->built($requests->as((string) $key), $call['path'], $call['query'], null, $call['headers'], $token, false, $wait);
+                $pending->withMiddleware($this->waitAsSent($key, $late))->send(self::READ_METHOD, $url);
+            }
+        }, max(1, $this->poolConcurrency));
+        foreach ($sending as $key => $call) {
+            if (isset($late[$key])) {
+                $this->log->warning(self::NO_TIME_LEFT, ['method' => self::READ_METHOD, 'path' => $call['path']]);
+                $answers[$key] = self::unavailable();
 
                 continue;
             }
-            $came = $this->http->pool(function (Pool $requests) use ($pool, $token, $wait): void {
-                foreach ($pool as $key => $call) {
-                    [$pending, $url] = $this->built($requests->as((string) $key), $call['path'], $call['query'], null, $call['headers'], $token, false, $wait);
-                    $pending->send(self::READ_METHOD, $url);
-                }
-            }, count($pool));
-            foreach ($pool as $key => $call) {
-                $answers[$key] = $this->read($came[$key] ?? throw new \LogicException("The pool gave no answer for the call to {$call['path']}."), false, self::READ_METHOD, $call['path'], false);
-            }
+            $answers[$key] = $this->read($came[$key] ?? throw new \LogicException("The pool gave no answer for the call to {$call['path']}."), false, self::READ_METHOD, $call['path'], false);
         }
 
         return $answers;
+    }
+
+    /**
+     * A middleware that gives a call of a round its wait as it is sent, from the request's deadline then:
+     * a call whose turn in the window comes late waits only for the time left. With too little left the
+     * call is not made, it is marked late, and it fails as a connection never made.
+     *
+     * @param  array-key  $key  The call's key in its round.
+     * @param  array<array-key, true>  $late  The calls marked late, by key.
+     * @return \Closure(callable): (\Closure(RequestInterface, array<string, mixed>): PromiseInterface)
+     */
+    private function waitAsSent(int|string $key, array &$late): \Closure
+    {
+        $deadline = $this->deadline;
+
+        return static function (callable $handler) use ($deadline, $key, &$late): \Closure {
+            return static function (RequestInterface $request, array $options) use ($handler, $deadline, $key, &$late): PromiseInterface {
+                $wait = $deadline->waitFor(self::TIMEOUT);
+                if ($wait === null) {
+                    $late[$key] = true;
+
+                    return Create::rejectionFor(new ConnectException(self::NO_TIME_LEFT, $request));
+                }
+                $promise = $handler($request, ['timeout' => $wait] + $options);
+                \assert($promise instanceof PromiseInterface);
+
+                return $promise;
+            };
+        };
     }
 
     /**

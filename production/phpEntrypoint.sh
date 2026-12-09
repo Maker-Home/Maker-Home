@@ -8,7 +8,8 @@
 # the services read must belong to one account. The services therefore run as the checkout's owner, read
 # from the folder of the app they serve, and never as root or as the image's web account.
 # Depends on: LARAVEL_STORAGE_PATH (compose.yml, or the tool's own in production/compose.yml), and
-# server/ or referenceFrontend/ mounted under /opt/makerhome. setpriv is util-linux's, in the base image.
+# server/ or referenceFrontend/ mounted under /opt/makerhome, and MH_SERVER_WORKERS for the server's PHP-FPM.
+# setpriv is util-linux's, in the base image.
 # Trips a newcomer: a checkout owned by root is refused, since everything would then run as root. PHP-FPM
 # started as an ordinary account says once that it ignores its pool's user setting; that is expected.
 # The container's standard output and error are pipes Docker made as root, and PHP-FPM writes its own log
@@ -66,6 +67,21 @@ socket=/run/mhServer
 if [ -d "$socket" ]; then
     chown "$owner" "$socket"
     chmod 0755 "$socket"
+fi
+
+# The server's number of workers, the host's own (MH_SERVER_WORKERS, production/serverWorkers.sh): a pool
+# file reads no environment variable, so it is written here, into a pool file read after
+# dev/phpFpmServer.conf, whose ten it replaces. The image's php-fpm.conf ends with
+# include=etc/php-fpm.d/*.conf, which reads the files in the sorted order of glob, and a later file's
+# setting of the same pool wins, as the image's own zz-docker.conf relies on for its listen. Only the
+# server's PHP-FPM needs it, and a value that is not a whole number above nought stops it here, naming
+# the variable; the frontend has no server/ folder and is never handed it.
+if [ "${1:-}" = php-fpm ] && [ -d /opt/makerhome/server ]; then
+    if ! [[ "${MH_SERVER_WORKERS:-}" =~ ^[1-9][0-9]*$ ]]; then
+        echo "MH_SERVER_WORKERS is \"${MH_SERVER_WORKERS:-}\", not a whole number above nought: the server's number of workers is the host's (production/README.md, step 6). Nothing was started." >&2
+        exit 1
+    fi
+    printf '[www]\npm.max_children = %s\n' "$MH_SERVER_WORKERS" > /usr/local/etc/php-fpm.d/zz-makerhome-workers.conf
 fi
 
 chown --dereference "$owner" "/proc/$$/fd/1" "/proc/$$/fd/2" || true

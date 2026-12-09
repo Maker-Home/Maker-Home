@@ -26,7 +26,6 @@ use App\Http\Controllers\Public\Events\MemberSides;
 use App\Http\Controllers\Public\Events\TermsWords;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Calendar\CalendarPageEvents;
 use App\Services\Events\EventToSign;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\MoneyWords;
@@ -46,8 +45,7 @@ use Psr\Clock\ClockInterface;
  *   back, from the event's terms, what the registration rests on and what rests on it, and the
  *   documents its class's course carries, as the event's `documents` give them, and what of them is
  *   still theirs to sign, as `yours.toSign` names it, and the Store items it lists, as the event's `itemIds`
- *   give them (EVT-45). The card "Yours" takes the next of them from the
- *   calendar the home already read, where that holds them for sure.
+ *   give them (EVT-45). The card "Yours" draws the next of them.
  * - **Every registration:** their registrations as the server lists them (`listPersonEventRegistrations`),
  *   canceled ones included, a page at a time, each with the documents its class's course carries, as
  *   the registration's `documents` give them, and the Store items its event lists, as its `itemIds` give them; and, the same way, a child's, for their guardian's page of
@@ -56,10 +54,9 @@ use Psr\Clock\ClockInterface;
  * Nothing is counted or decided here: a state is the server's, and what canceling gives back is said
  * from the terms the server states.
  *
- * On the home, the card asks for its own list with the page's other reads ({@see self::ask()}) where the
- * calendar's address already says it cannot hold the person's next events; where it could and holds
- * fewer, the list is read in turn as the card is drawn. It is bound for the request, so the card reads
- * the call the home asked.
+ * On the home, the card asks for its own list with the page's other reads ({@see self::ask()}), beside
+ * the calendar's, for every person: it is never read alone after them. It is bound for the request, so
+ * the card reads the call the home asked.
  */
 final class RegistrationsReader implements PooledReader
 {
@@ -83,7 +80,6 @@ final class RegistrationsReader implements PooledReader
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      * @param  UrlGenerator  $urls  Each event's page.
      * @param  EventToSign  $toSign  What of each is still the person's to sign, with the page that signs it.
-     * @param  CalendarPageEvents  $calendar  The events the calendar of the same page read.
      */
     public function __construct(
         private readonly ApiPool $pool,
@@ -93,20 +89,16 @@ final class RegistrationsReader implements PooledReader
         private readonly RefusalsForPeople $refusals,
         private readonly UrlGenerator $urls,
         private readonly EventToSign $toSign,
-        private readonly CalendarPageEvents $calendar,
     ) {}
 
     /**
-     * Ask, once, for the person's events coming up, for the card "Yours", where what the calendar of the
-     * same page asked cannot hold them ({@see CalendarPageEvents::mayHoldOwnFrom()}). The page asks its
-     * calendar first.
+     * Ask, once, for the person's events coming up, with the page's other reads.
      */
     #[\Override]
     public function ask(): void
     {
-        $today = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->organization->zone());
-        if ($this->coming === null && ! $this->calendar->mayHoldOwnFrom($today)) {
-            $this->coming = $this->pool->listEvents(...self::comingAsked($today));
+        if ($this->coming === null) {
+            $this->coming = $this->pool->listEvents(...self::comingAsked(\DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->organization->zone())));
         }
     }
 
@@ -133,9 +125,7 @@ final class RegistrationsReader implements PooledReader
 
     /**
      * The next events coming up that the person is registered for, the soonest first, as {@see coming()}
-     * gives them first: for the card "Yours" on their home. Where the calendar of the same page already
-     * read them for sure ({@see CalendarPageEvents::ownFrom()}), they are taken from it, and the server is
-     * asked nothing more.
+     * gives them first: for the card "Yours" on their home.
      *
      * @param  int  $count  How many.
      * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}>|ShownRefusal
@@ -143,7 +133,7 @@ final class RegistrationsReader implements PooledReader
     public function next(int $count): array|ShownRefusal
     {
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
-        $answer = $this->calendar->ownFrom($now->setTimezone($this->organization->zone()), $count) ?? $this->comingRead($now);
+        $answer = $this->comingRead($now);
 
         return $answer instanceof ShownRefusal ? $answer : array_slice($this->rows($answer, $now), 0, $count);
     }

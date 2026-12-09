@@ -160,6 +160,14 @@ postgres=# \q
 
 `mh db create` makes the database `MH_DB` names and installs every migration and the token signing pair. If it stops at a migration, mend the cause and finish with `./mh db upgrade` and then `./mh signIn make-signing-key`, since the pair is made only at the end of a create that ran whole; without it every sign-in page answers an error. The disk probe needs the superuser, so `mh db disk-probe` prints its statements for `psql` to run (OPS-11). `mh db status` then ends with the database host's free disk. Until the probe is in, deferred steps and the restore test refuse.
 
+Then work out the server's number of workers from this host's CPUs, memory and database:
+
+```
+sudo production/serverWorkers.sh "$(nproc)" "$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)" "$(docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec -T mh-db psql -U postgres -tAc 'SHOW max_connections')" /etc/makerhome/makerhome.env
+```
+
+`MH_SERVER_WORKERS` is the least of one and a half times the CPUs, the memory left after 3.3 GB for the rest of the host at 80 MB a worker, and PostgreSQL's connections less nineteen at three a worker. `MH_FRONTEND_CONCURRENCY` is that number less two, halved, so two pages loading at once leave two workers for the readers' checks. The script writes both into the environment file in place of the template's and prints how each was reached; step 7 starts the services with them. `mh update` does not work them out again: on a host whose CPUs, memory or database change, run the script again and start the services again with `up -d`.
+
 ### 7. Every service
 
 ```
@@ -260,9 +268,9 @@ sudo install -m 0644 /etc/makerhome/certificates/server.crt /usr/local/share/ca-
 - Every service restarts `unless-stopped`, and Docker starts at boot, so everything comes back after a power cut (OPS-23).
 - Take the system off the internet with `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env stop mh-tunnel`. The building's network still reaches it. Step 10's command puts it back.
 - Logs go to the host's journal, tagged `makerhome/<container>`: `journalctl -t makerhome/makerhome-production-mh-server-1`. The level is in the line, not in the journal's priority, so search the line or use the log screen (LOG-7).
-- The server's PHP answers ten requests at once, its ten workers started and kept ready, and the frontend's five (`dev/phpFpmServer.conf`, `dev/phpFpmRequestTemp.conf`). At PHP's limit of 128 MB a request, the server's ten can take 1.3 GB and the frontend's five 640 MB; the folders that hold requests' bodies in memory, sized from these numbers, can take 1.3 GB more when full.
+- The server's PHP answers as many requests at once as it has workers, `MH_SERVER_WORKERS` from install step 6, all started and kept ready, and the frontend's five (`dev/phpFpmRequestTemp.conf`). At PHP's limit of 128 MB a request, the server's workers can take 128 MB each and the frontend's five 640 MB; the folders that hold requests' bodies in memory are capped for 27 server workers and take memory only as they fill.
 - The long worker's PHP may take 1 GB, since one import run reads a whole account's documents; the other workers keep a request's 128 MB.
-- Change a number of PHP workers only with the folders' sizes in the compose files. The server and the frontend each also keep PHP's code cache, up to 384 MB of shared memory (`dev/phpIni.ini`).
+- Change the server's number of workers by running install step 6's script again, then `up -d`. The server and the frontend each also keep PHP's code cache, up to 384 MB of shared memory (`dev/phpIni.ini`).
 - A file changed by hand in the checkout is not seen until the server and the frontend restart: `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env restart mh-server mh-frontend`. A changed route or view needs its cache built again before that restart, with the commands of install step 4.
 - Four workers run, and one `mh-long-worker` for long jobs such as imports. Change the number with `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env up -d --scale mh-worker=<number>`. Any later `up -d` without `--scale` brings back four, so add the same `--scale` to it. `mh update` keeps the number of workers, and brings `mh-long-worker` back to one.
 - After renewing a certificate: `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec mh-web nginx -s reload`.

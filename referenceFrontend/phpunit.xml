@@ -48,5 +48,6 @@
     <php>
         <ini name="memory_limit" value="2G"/>
         <env name="MH_ASK_REAUTHENTICATION" value="true" force="true"/>
+        <env name="MH_FRONTEND_CONCURRENCY" value="4" force="true"/>
     </php>
 </phpunit>

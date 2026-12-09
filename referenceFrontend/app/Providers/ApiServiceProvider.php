@@ -35,6 +35,10 @@ use Psr\Clock\ClockInterface;
  * The pool of reads sent together ({@see ApiPool}) is one for each request, bound scoped, so every reader
  * of a page adds its reads to the same round. It reaches the API through the client's own transport, the
  * recorder included, and sends at most the number of calls at once that config/frontend.php sets.
+ *
+ * That number, MH_FRONTEND_CONCURRENCY, is the host's, written at install (production/serverWorkers.sh),
+ * and has no built-in value: one that is not a whole number above nought stops every request at boot,
+ * naming the variable, as the server stops for a setting it must be given.
  */
 final class ApiServiceProvider extends ServiceProvider
 {
@@ -56,7 +60,7 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->scoped(ApiPool::class, static fn (Application $app): ApiPool => new ApiPool(self::recorded($app, $app->make(ApiTransport::class))));
         $this->app->bind(ApiTransport::class, static fn (Application $app): HttpApiTransport => $app->make(HttpApiTransport::class, [
             'writeWait' => self::seconds('frontend.write_wait_seconds'),
-            'poolConcurrency' => self::number('frontend.api_pool_concurrency'),
+            'poolConcurrency' => self::concurrency(),
         ]));
         $this->app->singleton(CallerAddress::class, static fn (Application $app): CallerAddress => new CallerAddress(
             $app->make(FrontendWiring::class)->frontAddressHeader,
@@ -92,6 +96,35 @@ final class ApiServiceProvider extends ServiceProvider
         $seconds = config($key);
 
         return is_int($seconds) ? $seconds : throw new \LogicException("The configuration holds no number of seconds at {$key}.");
+    }
+
+    /**
+     * Stop a request at boot where the frontend's concurrency is not a whole number above nought, naming
+     * the variable. A command, the code checker's among them, boots without it, as the frontend's other
+     * settings let it (config/frontend.php); the transport asks for it again when it is made.
+     *
+     * @throws \RuntimeException When it is not.
+     */
+    public function boot(): void
+    {
+        if (! $this->app->runningInConsole()) {
+            self::concurrency();
+        }
+    }
+
+    /**
+     * The most calls of a round in flight at once, as MH_FRONTEND_CONCURRENCY gives it.
+     *
+     * @throws \RuntimeException When it is not a whole number above nought.
+     */
+    private static function concurrency(): int
+    {
+        $value = config('frontend.api_pool_concurrency');
+        if (! is_string($value) || preg_match('/^[1-9][0-9]*$/', $value) !== 1) {
+            throw new \RuntimeException('MH_FRONTEND_CONCURRENCY is "'.(is_string($value) ? $value : '').'", not a whole number above nought: the frontend\'s concurrency is the host\'s (production/README.md, step 6) and has no built-in value.');
+        }
+
+        return (int) $value;
     }
 
     /**

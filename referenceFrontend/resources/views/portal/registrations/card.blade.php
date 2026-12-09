@@ -2,9 +2,9 @@
     The card "Yours" on the member's home (App\Support\Portal\PortalSlots, POR-8), beside the calendar
     under the month as the approved sketch has it: the next two events the person is registered for, each
     with when and how it stands, and the way to their page of registrations. It reads them itself
-    (App\Http\Controllers\Portal\Registrations\RegistrationsReader::next()), from the calendar the home
-    already read where that holds them for sure, and draws nothing where the person is registered for
-    nothing coming up, or where the server could not say.
+    (App\Http\Controllers\Portal\Registrations\RegistrationsReader::next()), from its own list read with
+    the home's other reads, and draws nothing where the person is registered for nothing coming up, or
+    where the server could not say.
 --}}
 @inject('registrationsReader', 'App\Http\Controllers\Portal\Registrations\RegistrationsReader')
 @php

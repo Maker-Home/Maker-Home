@@ -74,12 +74,10 @@ use Psr\Clock\ClockInterface;
  * id or nothing: the organization and the payment problem's cases, which the shell asks for every page of
  * the portal (App\Http\Middleware\AskShellReads), the announcements, the event categories and the person's
  * record. Then, together, what needs those answers: the calendar's events (and the busy times where its view
- * draws them), what the cards read ({@see PortalSlots::readers()}: the card "Yours"' own list where the
- * calendar's address says it cannot hold the person's next events), the
- * classes on today of a person who teaches, for Utilities, and the registration of
- * a missed class. What waits on those answers is read in turn as the page is drawn: the card "Yours"' own
- * list where the calendar could have held it and held fewer, a list's next page, and the agreements where
- * the record could not carry them. One refused or failed read costs only its own card.
+ * draws them), what the cards read ({@see PortalSlots::readers()}: the card "Yours"' own list among them,
+ * for every person), the classes on today of a person who teaches, for Utilities, and the registration of
+ * a missed class. What waits on those answers is read in turn as the page is drawn: a list's next page,
+ * and the agreements where the record could not carry them. One refused or failed read costs only its own card.
  *
  * Every press acts in place (public/assets/parts.js): Keep membership redraws the standing's warning
  * ({@see self::STANDING}), and Acknowledge, Send the link again, and Appeal and the signing page, which

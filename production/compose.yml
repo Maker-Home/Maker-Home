@@ -111,12 +111,14 @@ services:
             - ./server/public:/opt/makerhome/server/public:ro
             - ./referenceFrontend/public:/opt/makerhome/referenceFrontend/public:ro
             # A request's body too large to hold is buffered here, in memory, never on a disk (SEC-17);
-            # room for a body at the 26m limit for each PHP worker of both apps, the server's ten and the
-            # frontend's five, and two more.
+            # room for a body at the 26m limit for each PHP worker of both apps, the server's and the
+            # frontend's five, and two more: a cap sized for 27 server workers, the most the install's
+            # formula gives against PostgreSQL's default of 100 connections (production/serverWorkers.sh).
+            # A tmpfs takes no memory until it is written.
             - type: tmpfs
               target: /var/cache/nginx/client_temp
               tmpfs:
-                  size: 469762048
+                  size: 926941184
         ports:
             - "443:443"
             - "80:8080"
@@ -148,6 +150,7 @@ services:
             MH_SEARCH_HOSTNAME:
             MH_SEARCH_PORT:
             MH_SEARCH_KEY:
+            MH_SERVER_WORKERS:
         networks:
             - server
             - search
@@ -159,11 +162,13 @@ services:
             - files:/var/lib/makerhome/files
             # A request's body and its uploaded files are written here, in memory, never on a disk
             # (dev/phpFpmRequestTemp.conf, SEC-17); two bodies at the web server's 26m limit for each
-            # of its ten workers (dev/phpFpmServer.conf), with room for one worker more.
+            # of its workers, with room for one worker more: a cap sized for 27 workers, the most the
+            # install's formula gives against PostgreSQL's default of 100 connections
+            # (production/serverWorkers.sh). A tmpfs takes no memory until it is written.
             - type: tmpfs
               target: /var/lib/makerhome/requestTemp
               tmpfs:
-                  size: 603979776
+                  size: 1526726656
                   mode: 01777
             - ./dev/phpFpmRequestTemp.conf:/usr/local/etc/php-fpm.d/zz-makerhome-requestTemp.conf:ro
             - ./dev/phpFpmServer.conf:/usr/local/etc/php-fpm.d/zz-makerhome-server.conf:ro
@@ -193,6 +198,7 @@ services:
             MH_FRONT_ADDRESS_HEADER:
             MH_FRONT_SCHEME_HEADER:
             MH_FRONTEND_ADDRESSES:
+            MH_FRONTEND_CONCURRENCY:
         networks:
             - frontend
         working_dir: /opt/makerhome/referenceFrontend

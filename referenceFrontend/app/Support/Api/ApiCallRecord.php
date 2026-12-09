@@ -36,7 +36,8 @@ final readonly class ApiCallRecord
      *                           null where it is not kept.
      * @param  ?int  $round  The number in its request of the round it was sent in with others; null for a
      *                       call sent alone through the client.
-     * @param  int  $roundSize  How many calls its round sent together; 0 for a call sent alone through the client.
+     * @param  int  $roundSize  How many calls its round sent together, as one sliding window of which at most the
+     *                          frontend's concurrency are in flight at once; 0 for a call sent alone through the client.
      * @param  int  $roundMilliseconds  How long the page waited for its round, in whole milliseconds; 0 for
      *                                  a call sent alone through the client.
      * @param  ?float  $serverMilliseconds  The server's own time for the call, its boot included.

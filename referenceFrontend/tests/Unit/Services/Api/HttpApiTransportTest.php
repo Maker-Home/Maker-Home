@@ -939,7 +939,43 @@ final class HttpApiTransportTest extends TestCase
         $this->assertTrue($this->log->has('warning', 'The request has no time left for a call to the API, so it is not made'));
     }
 
-    public function test_a_round_of_six_is_sent_as_pools_of_four_then_two_and_the_second_pool_takes_its_own_wait(): void
+    public function test_a_round_of_six_is_sent_as_one_pool_with_the_configured_concurrency(): void
+    {
+        $http = new class extends Factory
+        {
+            /** @var list<array{concurrency: ?int}> What each pool was given. */
+            public array $pools = [];
+
+            /**
+             * Note what the pool is given, then send it as the factory does.
+             *
+             * @param  callable  $callback  What adds the pool's requests.
+             * @param  int<0, max>|null  $concurrency  The most requests in flight at once.
+             * @return array<array-key, mixed>
+             */
+            public function pool(callable $callback, ?int $concurrency = 0): array
+            {
+                $this->pools[] = ['concurrency' => $concurrency];
+
+                return $this->createPendingRequest()->pool($callback, $concurrency);
+            }
+        };
+        $http->preventStrayRequests();
+        $http->fake(['*' => Factory::response(self::health())]);
+        $this->http = $http;
+        $calls = [];
+        foreach (range(1, 6) as $number) {
+            $calls[] = $this->call('/api/v1/events/'.$number);
+        }
+
+        $answers = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->sendTogether($calls);
+
+        $this->assertSame([['concurrency' => self::POOL_CONCURRENCY]], $http->pools);
+        $this->assertCount(6, $answers);
+        $this->assertCount(6, $http->recorded());
+    }
+
+    public function test_each_call_of_a_round_takes_its_wait_as_it_is_sent_and_one_sent_past_the_deadline_is_not_made(): void
     {
         $waits = [];
         $clock = $this->clock;
@@ -956,16 +992,13 @@ final class HttpApiTransportTest extends TestCase
             $calls[] = $this->call('/api/v1/events/'.$number);
         }
 
-        $answers = $transport->sendTogether($calls);
+        $answers = array_values($transport->sendTogether($calls));
 
-        $this->assertCount(6, $answers);
-        $this->assertCount(6, $waits);
-        foreach (array_slice($waits, 0, 4) as $wait) {
-            $this->assertEqualsWithDelta((float) HttpApiTransport::TIMEOUT, $wait, 0.001, 'The first pool waits a call\'s whole wait.');
-        }
-        foreach (array_slice($waits, 4) as $wait) {
-            $this->assertEqualsWithDelta((float) (self::DEADLINE_SECONDS - 40), $wait, 0.001, 'The second pool starts after the first and is given only the time left.');
-        }
+        $this->assertSame([15.0, 15.0, 15.0, 15.0, 10.0], array_map(static fn (mixed $wait): float => round((float) $wait, 3), $waits), 'A call sent after others is given only the time left.');
+        $this->assertSame(200, $answers[4]->status());
+        $this->assertSame('unavailable', $answers[5]->json('error.code'));
+        $this->assertCount(5, $this->http->recorded());
+        $this->assertTrue($this->log->has('warning', 'The request has no time left for a call to the API, so it is not made'));
     }
 
     public function test_each_call_sent_together_gets_its_own_answer_when_the_first_settles_last(): void

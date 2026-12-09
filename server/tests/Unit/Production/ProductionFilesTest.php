@@ -260,23 +260,73 @@ final class ProductionFilesTest extends TestCase
         $body = $limits[0];
         $this->assertGreaterThan(LimitRequestSize::DEFAULT_BYTES, $body, 'A request past the server\'s limit reaches the server, which refuses it in its own envelope, and not nginx\'s page.');
         $workers = ['mh-server' => self::workers('dev/phpFpmServer.conf'), 'mh-frontend' => self::workers('dev/phpFpmRequestTemp.conf')];
+        $comments = (string) preg_replace('/\n\s*#\s*/', ' ', self::production());
+        if (preg_match_all('/a cap sized for (\d+)(?: server)? workers, the most the install\'s formula gives against PostgreSQL\'s default of 100 connections/', $comments, $caps) !== 2) {
+            $this->fail('production/compose.yml says, at both caps, the count of server workers they are sized for and why.');
+        }
+        $this->assertSame([27, 27], array_map(intval(...), $caps[1]), 'The connections term\'s most against a hundred: (100 - 19) / 3.');
 
         foreach (self::composeFiles() as $file => $compose) {
             $services = self::services($compose);
-            foreach ($workers as $service => $count) {
+            $server = $file === 'production/compose.yml' ? 27 : $workers['mh-server'];
+            foreach (['mh-server' => $server, 'mh-frontend' => $workers['mh-frontend']] as $service => $count) {
                 $this->assertGreaterThanOrEqual(($count + 1) * 2 * $body, self::tmpfsSize($services[$service], '/var/lib/makerhome/requestTemp'), "{$file}: {$service}'s folder holds two bodies for each of its own workers, its own and the copy it passes on, and a worker more.");
             }
-            $this->assertGreaterThanOrEqual((array_sum($workers) + 2) * $body, self::tmpfsSize($services['mh-web'], '/var/cache/nginx/client_temp'), "{$file}: nginx's buffer holds a body for each worker of both apps and two more.");
+            $this->assertGreaterThanOrEqual(($server + $workers['mh-frontend'] + 2) * $body, self::tmpfsSize($services['mh-web'], '/var/cache/nginx/client_temp'), "{$file}: nginx's buffer holds a body for each worker of both apps and two more.");
         }
     }
 
-    public function test_the_servers_php_keeps_ten_workers_ready_and_the_frontend_keeps_five(): void
+    public function test_the_install_writes_the_least_of_the_cpus_memory_and_connections_terms_and_the_frontend_half_less_one(): void
+    {
+        $byCpu = self::serverWorkers(8, (int) (7.7 * 1024 * 1024), 100);
+        $byConnections = self::serverWorkers(32, 128 * 1024 * 1024, 100);
+        $byMemory = self::serverWorkers(32, 4 * 1024 * 1024, 400);
+
+        $this->assertSame(['12', '5'], [$byCpu['MH_SERVER_WORKERS'], $byCpu['MH_FRONTEND_CONCURRENCY']], 'Eight CPUs, 7.7 GB and a hundred connections: one and a half a CPU, and (12 - 2) / 2.');
+        $this->assertSame(['27', '12'], [$byConnections['MH_SERVER_WORKERS'], $byConnections['MH_FRONTEND_CONCURRENCY']], 'A hundred connections less nineteen, three a worker.');
+        $this->assertSame('9', $byMemory['MH_SERVER_WORKERS'], '4 GB less 3.3 GB at 80 MB a worker.');
+        $file = self::environmentCopy();
+        $tooSmall = new Process(['bash', self::root().'/production/serverWorkers.sh', '1', (string) (4 * 1024 * 1024), '100', $file]);
+        $tooSmall->run();
+        $this->assertSame(1, $tooSmall->getExitCode(), 'A host that gives fewer than four workers is refused.');
+        $this->assertSame(self::template(), file_get_contents($file), 'And nothing is written.');
+        unlink($file);
+    }
+
+    public function test_production_writes_the_hosts_number_of_workers_into_a_pool_file_php_fpm_reads_after_every_one_that_sets_it(): void
+    {
+        $entrypoint = (string) file_get_contents(self::root().'/production/phpEntrypoint.sh');
+
+        $this->assertStringContainsString('if [ "${1:-}" = php-fpm ] && [ -d /opt/makerhome/server ]; then', $entrypoint, 'The server\'s PHP-FPM alone.');
+        $this->assertStringContainsString('if ! [[ "${MH_SERVER_WORKERS:-}" =~ ^[1-9][0-9]*$ ]]; then', $entrypoint, 'A value that is not a whole number above nought stops it.');
+        $writes = 'printf \'[www]\npm.max_children = %s\n\' "$MH_SERVER_WORKERS" > /usr/local/etc/php-fpm.d/';
+        if (preg_match('/^    '.preg_quote($writes, '/').'(\S+)$/m', $entrypoint, $file) !== 1) {
+            $this->fail('The entrypoint writes the number as the pool\'s pm.max_children into a file of php-fpm.d.');
+        }
+        $this->assertLessThan((int) strpos($entrypoint, 'exec setpriv'), (int) strpos($entrypoint, $file[1]), 'It is written as root, before the account takes over.');
+        $pools = ['zz-makerhome-server.conf' => 'dev/phpFpmServer.conf', 'zz-makerhome-requestTemp.conf' => 'dev/phpFpmRequestTemp.conf', 'zz-makerhome.conf' => 'dev/phpFpm.conf'];
+        $this->assertStringContainsString('COPY phpFpm.conf /usr/local/etc/php-fpm.d/zz-makerhome.conf', (string) file_get_contents(self::root().'/dev/Dockerfile'));
+        foreach ($pools as $name => $source) {
+            $setsIt = preg_match('/^pm\.max_children = /m', (string) file_get_contents(self::root().'/'.$source)) === 1;
+            $this->assertTrue(! $setsIt || strcmp($name, $file[1]) < 0, "{$name} sets the number of workers and is read after the host's, which then would not win.");
+        }
+        $this->assertStringContainsString('            MH_SERVER_WORKERS:', self::services(self::production())['mh-server'], 'The server is handed the number.');
+        $this->assertStringNotContainsString('MH_SERVER_WORKERS', self::services(self::production())['mh-frontend'], 'The frontend is not.');
+    }
+
+    public function test_the_servers_php_keeps_ten_workers_ready_in_development_and_the_frontend_keeps_five(): void
     {
         $server = (string) file_get_contents(self::root().'/dev/phpFpmServer.conf');
 
         $this->assertSame(1, preg_match('/^pm = static$/m', $server), 'The server\'s workers are all started and kept ready, not forked under a burst.');
-        $this->assertSame(10, self::workers('dev/phpFpmServer.conf'), 'Two pages of four reads at once leave the readers\' checks two free workers.');
+        $this->assertSame(10, self::workers('dev/phpFpmServer.conf'), 'Development keeps ten; production takes the host\'s number (production/serverWorkers.sh).');
         $this->assertSame(5, self::workers('dev/phpFpmRequestTemp.conf'), 'The frontend keeps five.');
+        $concurrency = intdiv(self::workers('dev/phpFpmServer.conf') - 2, 2);
+        $override = (string) file_get_contents(self::root().'/compose.override.yml');
+        $this->assertStringContainsString('    MH_SERVER_WORKERS: "10"', $override, 'Development says its ten.');
+        $this->assertStringContainsString('            MH_FRONTEND_CONCURRENCY: "'.$concurrency.'"', $override, 'And its concurrency by the install\'s rule, (W - 2) / 2.');
+        $template = self::assignments(self::template());
+        $this->assertSame(['10', (string) $concurrency], [$template['MH_SERVER_WORKERS'], $template['MH_FRONTEND_CONCURRENCY']], 'The template starts a host at development\'s numbers, which the install replaces.');
     }
 
     public function test_the_frontend_reaches_the_web_server_alone_and_never_the_servers_php_or_the_database(): void
@@ -741,6 +791,37 @@ final class ProductionFilesTest extends TestCase
         }
 
         return (int) $children[1][0];
+    }
+
+    /**
+     * What the install's script writes into a copy of the environment file, for a host of these facts.
+     *
+     * @param  int  $cpus  The host's vCPUs.
+     * @param  int  $memoryKb  Its memory, in kB, as /proc/meminfo gives it.
+     * @param  int  $connections  PostgreSQL's max_connections.
+     * @return array<string, string> Each variable's value in the file after it, by name.
+     */
+    private static function serverWorkers(int $cpus, int $memoryKb, int $connections): array
+    {
+        $file = self::environmentCopy();
+        $run = new Process(['bash', self::root().'/production/serverWorkers.sh', (string) $cpus, (string) $memoryKb, (string) $connections, $file]);
+        $run->run();
+        self::assertSame(0, $run->getExitCode(), $run->getErrorOutput());
+        $written = self::assignments((string) file_get_contents($file));
+        unlink($file);
+
+        return $written;
+    }
+
+    /**
+     * A copy of the environment file's template, as the install makes it, in a folder of the test's own.
+     */
+    private static function environmentCopy(): string
+    {
+        $file = sys_get_temp_dir().'/makerhomeEnvironment'.bin2hex(random_bytes(4));
+        file_put_contents($file, self::template());
+
+        return $file;
     }
 
     /**

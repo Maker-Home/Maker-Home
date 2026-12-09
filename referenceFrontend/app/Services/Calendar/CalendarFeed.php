@@ -52,9 +52,6 @@ use Psr\Log\LoggerInterface;
  * say "Private event". A private event is no class, not free, of no category, needs no sign-up and is
  * nobody's own, so a chip shows none.
  *
- * The events read are kept for the rest of the page ({@see CalendarPageEvents}), so a card of the same page
- * asks the server nothing it has already answered.
- *
  * When the events cannot be read, the calendar says it cannot be shown now, never that nothing is on.
  * When the categories cannot be read, the calendar is drawn with no category's chip, and a category the
  * address names is dropped, as one the organization does not offer is. When the busy times cannot be
@@ -104,7 +101,6 @@ final class CalendarFeed
      * @param  UrlGenerator  $urls  The address of an event's own page.
      * @param  LoggerInterface  $log  Where an answer that cannot be read is told.
      * @param  SignedInSession  $session  Whether a person is signed in, for whom Mine is a filter.
-     * @param  CalendarPageEvents  $read  Where the events read are kept for the rest of the page.
      */
     public function __construct(
         private readonly ApiPool $pool,
@@ -114,7 +110,6 @@ final class CalendarFeed
         private readonly UrlGenerator $urls,
         private readonly LoggerInterface $log,
         private readonly SignedInSession $session,
-        private readonly CalendarPageEvents $read,
     ) {}
 
     /**
@@ -164,7 +159,6 @@ final class CalendarFeed
         $this->query = $query;
         $this->span = $span;
         $this->today = $today;
-        $this->read->asked($query, $span);
         $this->eventsCall = $this->pool->listEvents(...self::eventsAsked($query, $span, null));
         $this->busyCall = ! $query->isFiltered() ? $this->pool->listAreaBusyTimes($span->fromDay(), $span->untilDay(), null, self::PAGE) : null;
     }
@@ -193,7 +187,6 @@ final class CalendarFeed
         if (! is_array($answers)) {
             return new CalendarShown([], $categories, $answers, $query, $today, $page, null, $signedIn);
         }
-        $this->read->keep($answers);
         $lines = [];
         foreach ($answers as $answer) {
             $line = CalendarLines::line($answer, $this->urls->to('/events/'.rawurlencode($answer->id)), $zone, $span, $answer->picture, ! $signedIn);

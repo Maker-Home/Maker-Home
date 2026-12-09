@@ -21,6 +21,11 @@
  * - MH_ASK_REAUTHENTICATION: true where the server asks a reauthentication of the operations that
  *   declare one, so the dialog may be drawn ahead of its refusal; off where it is not set, by the project
  *   lead's word, for now (App\Services\Admin\Reauthentications).
+ * - MH_FRONTEND_CONCURRENCY: the most calls to the API a request has in flight at once when it sends
+ *   several reads together (App\ApiClient\ApiPool): a round is sent as one sliding window of this many,
+ *   each of the rest going as soon as one is answered. The install works it out from the server's number
+ *   of workers (production/serverWorkers.sh); it has no built-in value, and one that is not a whole number
+ *   above nought stops every request at boot (App\Providers\ApiServiceProvider).
  *
  * Four numbers of time, in seconds, which are wiring and not the environment's. The web server's limit
  * is how long it waits for the frontend's answer (`fastcgi_read_timeout` in dev/site.conf and
@@ -36,10 +41,6 @@
  * the API (any method but GET) waits as long, for the same reason: it is never cut off by the deadline,
  * it is made only while the request has its whole wait left, and one sent and not answered is said to
  * have perhaps gone through, never to be tried again (App\Services\Api\HttpApiTransport).
- *
- * The most calls to the API that a request has in flight at once when it sends several reads together
- * (App\ApiClient\ApiPool): a round of more is sent as pools of this many, one after another, each
- * keeping to the request's deadline. It is wiring too.
  *
  * Three numbers bound what a development site keeps of its calls to the API for the development bar to
  * open (docs/design.md D275, R665; App\Services\Api\KeptApiCalls), and are wiring too: the most bytes of
@@ -69,7 +70,7 @@ return [
     'request_deadline_seconds' => 50,
     'token_address_wait_seconds' => 35,
     'write_wait_seconds' => 35,
-    'api_pool_concurrency' => 4,
+    'api_pool_concurrency' => $read('MH_FRONTEND_CONCURRENCY'),
     'dev_bar_body_most_bytes' => 262_144,
     'dev_bar_calls_kept' => 100,
     'dev_bar_minutes_kept' => 30,
