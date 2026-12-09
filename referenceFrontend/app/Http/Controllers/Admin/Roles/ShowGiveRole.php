@@ -20,12 +20,12 @@ use Illuminate\Http\Response;
  * in a modal over themselves, and it is a page of its own with script off. The roles offered are the
  * API's (`listRoles`); the person's name is read where the caller may read it, and otherwise the form
  * names nobody. A person the API does not find is not found here either, so the form is never drawn
- * for an id nobody has. Limited to offers Everything, or one of the areas the caller may see, drawn as
+ * for an id nobody has. Reaches offers Everything, or one of the areas the caller may see, drawn as
  * their tree (D126, D285), the courses or the mailing lists the API answers (PRM-5, {@see RoleLimitChoices});
  * a group whose read is refused says so. Which limit the role can take is the API's to say when it is given.
  *
  * Who is calling is read first, alone; then the organization the frame draws, the roles, the person and
- * the three groups of Limited to are read together ({@see ApiPool}), and a later page of the areas after.
+ * the three groups of Reaches are read together ({@see ApiPool}), and a later page of the areas after.
  */
 final readonly class ShowGiveRole
 {

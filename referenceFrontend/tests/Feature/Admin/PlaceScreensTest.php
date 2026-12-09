@@ -21,7 +21,7 @@ use Tests\Support\InPlace;
  * as the tree, with each area's address, stewards and status and the lines for what is taken from above;
  * an area's page with what is inside it; the forms that add, edit and take out of service, each sending
  * what the operation takes; Return to service for a mark of the place's own alone, and Retire; the Shops
- * page gone; and Limited to on giving a role. A viewer is
+ * page gone; and Reaches on giving a role. A viewer is
  * drawn every change disabled, and each page drawn with its view permission alone leaves out no control.
  */
 final class PlaceScreensTest extends AdminScreenTestCase
@@ -475,7 +475,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->delete('http://localhost/admin/tools/'.$id, ['etag' => self::TAG])->assertRedirect('http://localhost/admin/tools/'.$id);
     }
 
-    public function test_giving_a_role_offers_limited_to_everything_or_one_area_and_sends_the_limit(): void
+    public function test_giving_a_role_offers_reaches_everything_or_one_area_and_sends_the_limit(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin', 'access.area.view']);
         $personId = A::id('sam');
@@ -486,7 +486,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/roles/people/'.$personId.'/give');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Give a role', 'Role', 'Shop steward', 'Limited to', 'Everything', 'Main building', 'Wood shop', 'An area reaches that area and everything inside it.', 'Ends']);
+        $form->assertSeeInOrder(['Give a role', 'Role', 'Shop steward', 'Reaches', 'Everything', 'Main building', 'Wood shop', 'An area reaches that area and everything inside it.', 'Ends']);
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/givenRoles', 422, A::refusal('ownRoles', 'You cannot change your own roles.'));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, A::person('signedIn', 'Signed In'));
         $this->from('/admin/roles/people/'.$this->personId)->post('/admin/roles/people/'.$this->personId, ['roleId' => A::id('steward'), 'endsAt' => '', 'limit' => 'area:'.A::id('wood')]);

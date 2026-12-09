@@ -25,9 +25,9 @@ use Illuminate\Http\Response;
  * what it is limited to and when it ends (docs/design.md PRM-5, PRM-6, PRM-7). It is a form's own page: the
  * person's roles open it in a modal over themselves, and it is a page of its own with script off. The
  * holding is drawn from the person's own record (`readPerson`'s `roles`), with its version tag; a holding
- * the record does not hold is not found. Limited to offers what giving a role offers ({@see RoleLimitChoices}),
+ * the record does not hold is not found. Reaches offers what giving a role offers ({@see RoleLimitChoices}),
  * the holding's limit chosen. Who is calling is read first, alone; then the organization the frame draws,
- * the person and the three groups of Limited to are read together ({@see ApiPool}), and a later page of the
+ * the person and the three groups of Reaches are read together ({@see ApiPool}), and a later page of the
  * areas after.
  */
 final readonly class ShowChangeGivenRole

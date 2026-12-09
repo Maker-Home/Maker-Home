@@ -1,5 +1,5 @@
 {{--
-    The field Limited to of the forms that give a role and change a holding (PRM-5): Everything, then the
+    The field Reaches of the forms that give a role and change a holding (PRM-5), which reads as what the role reaches, so "Everything" is not a limit: Everything, then the
     group Areas, the areas drawn as their tree (admin.places.areaOptions), then Courses, then Mailing lists,
     each from $choices (App\Support\Admin\Roles\LimitChoices) as the API answered them; a group whose read was
     refused holds one disabled option that says so. Each option's value is the type and the id
@@ -35,7 +35,7 @@
     }
     $keptFor = static fn (?HoldingLimitType $type): array => array_filter($kept, static fn (GivenRoleLimit $limit): bool => $type === null ? ! $limit->type instanceof HoldingLimitType : $limit->type === $type);
 @endphp
-<x-field :field="LimitChoice::FIELD" :id="$fieldId" label="Limited to" type="select" testid="roleLimit" :error="$limitFault"
+<x-field :field="LimitChoice::FIELD" :id="$fieldId" label="Reaches" type="select" testid="roleLimit" :error="$limitFault"
          hint="An area reaches that area and everything inside it. A course reaches the instructors' own classes and the certifications it grants. A mailing list limits sending to that list.">
         <option value="" @selected($chosen === '')>Everything</option>
         @foreach ($keptFor(null) as $keptValue => $keptLimit)

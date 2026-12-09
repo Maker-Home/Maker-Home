@@ -11,7 +11,7 @@ use App\Support\Admin\PlaceShown;
 /**
  * The records a holding of a role can be limited to, as the API answered them for this page
  * (docs/design.md PRM-5): the areas drawn as their tree, the courses and the mailing lists, each null where
- * it was not read or its read was refused. The forms offer them as the choices of Limited to, and the lists
+ * it was not read or its read was refused. The forms offer them as the choices of Reaches, and the lists
  * of holdings name a holding's limit from them (App\Services\Admin\RoleLimitChoices).
  */
 final readonly class LimitChoices
