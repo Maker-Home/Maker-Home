@@ -23,7 +23,8 @@
 // with the key and draws `mb.v1.<payload>.<signature>` (each part base64url with no padding) as a QR code
 // of one SVG path, built with DOM methods. `issuedAt` is the phone's clock in seconds, corrected by the
 // frontend's clock, and is always later than the last code's. A hidden page clears the code. While the
-// code is shown it asks the screen to stay awake. With the network it reads the frontend's time and
+// code is shown it asks the screen to stay awake, and on an iPhone whose browser has not added the site to
+// the home screen it says to, since that browser keeps the key only seven days otherwise. With the network it reads the frontend's time and
 // corrects the phone's clock, and asks whether the enrollment still stands. A browser with no key yet is
 // set up there and then, and one that cannot make the key is told so. Close goes back to the page the
 // badge was opened from, which the browser shows at once from its history; a badge page opened with no
@@ -471,6 +472,7 @@
         const notices = root.querySelectorAll('[data-mh-badge-notice]');
         const again = root.querySelector('[data-mh-badge-again]');
         const network = root.querySelector('[data-mh-badge-network]');
+        const install = root.querySelector('[data-mh-badge-install]');
         if (panel === null || drawing === null || turn === null || heading === null) {
             return null;
         }
@@ -527,6 +529,17 @@
         const networkNotice = () => {
             if (network !== null) {
                 network.hidden = !(shown && navigator.onLine === false);
+            }
+        };
+
+        /**
+         * Say to add the site to the home screen, only while a code is shown on an iPhone whose browser has
+         * not: only that browser has `navigator.standalone`, false until the site is added, and it forgets
+         * the key after seven days of not opening the site unless the site is added (POR-4).
+         */
+        const installNotice = () => {
+            if (install !== null) {
+                install.hidden = !(shown && navigator.standalone === false);
             }
         };
 
@@ -619,6 +632,7 @@
             shown = true;
             notice(null);
             networkNotice();
+            installNotice();
             heading.textContent = record.name || heading.textContent;
             if (visible()) {
                 showCode();
@@ -673,6 +687,7 @@
             }
             shown = false;
             networkNotice();
+            installNotice();
             stop();
             await markRevoked(record);
             notice('revoked');
