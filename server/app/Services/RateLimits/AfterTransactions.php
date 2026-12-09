@@ -38,6 +38,21 @@ final readonly class AfterTransactions
     public function __construct(private ConnectionResolverInterface $connections, private TransactionTry $tries) {}
 
     /**
+     * Whether a transaction is open now, so a count asked for would wait for its end.
+     *
+     * @throws \LogicException When the default connection is not one of Laravel's.
+     */
+    public function transactionOpen(): bool
+    {
+        $connection = $this->connections->connection();
+        if (! $connection instanceof Connection) {
+            throw new \LogicException('A count waits for the transactions of one of Laravel\'s connections.');
+        }
+
+        return $connection->transactionLevel() > 0;
+    }
+
+    /**
      * Write now when no transaction is open, or else once the outermost one has ended, unless it ends a try
      * that will be run again.
      *

@@ -14,7 +14,8 @@ use Closure;
  * as that caller lives (docs/design.md PRM-11, SEC-21): one request, or one job. So a change of role, and
  * a certification that stops counting, take effect on the next request, and the answers of one request
  * agree with each other. Every change of a role or a holding in this process, of a role or of a
- * certification, forgets everything kept, so the next question reads the change.
+ * certification, forgets everything kept, so the next question reads the change, and forgets what the
+ * makers of keys hold too ({@see KeyMakerHoldingsMemo}), since a key's maker holds by the same roles.
  */
 final class HoldingsMemo implements HoldingsCache
 {
@@ -23,8 +24,10 @@ final class HoldingsMemo implements HoldingsCache
 
     /**
      * Start with nothing kept.
+     *
+     * @param  KeyMakerHoldingsMemo  $keyMakers  What the makers of keys hold, forgotten with this.
      */
-    public function __construct()
+    public function __construct(private readonly KeyMakerHoldingsMemo $keyMakers)
     {
         $this->kept = new \WeakMap;
     }
@@ -47,5 +50,6 @@ final class HoldingsMemo implements HoldingsCache
     public function forget(): void
     {
         $this->kept = new \WeakMap;
+        $this->keyMakers->forget();
     }
 }

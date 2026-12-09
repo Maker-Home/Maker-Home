@@ -26,9 +26,12 @@ use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use App\Support\System\AlertHandler;
+use App\Support\System\ShutdownSteps;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Events\MigrationEnded;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\SchemaLoaded;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
@@ -87,7 +90,16 @@ final class DatabaseServiceProvider extends ServiceProvider
      * row's values, and Laravel's own report would log it whole (LOG-3). That holds for a driver's
      * failure thrown bare (a deferred constraint failing at commit) and for one inside another exception,
      * whose previous messages Laravel's report also writes whole: the outer class is logged, and the
-     * driver's failure as described. Any other exception is left to Laravel's own report.
+     * driver's failure as described. Any other exception is left to Laravel's own report. A connection
+     * kept open between requests (config/database.php) is handed on clean: at the end of every request a
+     * transaction left open on it is rolled back. A request stopped out of memory reaches neither that nor
+     * its own `finally`, so where the end of the request did not run, a step of the process's end
+     * ({@see ShutdownSteps}) rolls back each connection opened and resets its session with `DISCARD ALL`,
+     * PostgreSQL's reset for a pooled session: its locks, its session settings, its temporary tables and
+     * its prepared statements (https://www.postgresql.org/docs/current/sql-discard.html). The server
+     * options are the session's startup defaults and stand, and Laravel sets the time zone and the search
+     * path again at the next request's connect. It cannot run inside a transaction, so it follows the
+     * rollback.
      */
     public function boot(): void
     {
@@ -100,6 +112,40 @@ final class DatabaseServiceProvider extends ServiceProvider
         DB::prohibitDestructiveCommands();
         Event::listen(MigrationEnded::class, RecordDeferredSteps::class);
         Event::listen(SchemaLoaded::class, InstallDiskProbe::class);
+        // Only a connection kept between requests: a test that runs a request inside a transaction of its
+        // own, to roll it back, keeps it open.
+        $ended = new \ArrayObject(['done' => false]);
+        $this->app->terminating(function () use ($ended): void {
+            $ended['done'] = true;
+            foreach ($this->app->make(DatabaseManager::class)->getConnections() as $connection) {
+                $options = $connection->getConfig('options');
+                if (is_array($options) && ($options[\PDO::ATTR_PERSISTENT] ?? false) !== false && $connection->transactionLevel() > 0) {
+                    $connection->rollBack(0);
+                }
+            }
+        });
+        if (PHP_SAPI === 'fpm-fcgi') {
+            // Only a connection a statement ran on is reset: none is opened to be reset.
+            /** @var \ArrayObject<string, true> $opened The names of the connections a statement ran on. */
+            $opened = new \ArrayObject([]);
+            Event::listen(QueryExecuted::class, static function (QueryExecuted $query) use ($opened): void {
+                $opened[$query->connectionName] = true;
+            });
+            $this->app->make(ShutdownSteps::class)->add(function () use ($ended, $opened): void {
+                if ($ended['done'] === true) {
+                    return;
+                }
+                foreach ($this->app->make(DatabaseManager::class)->getConnections() as $name => $connection) {
+                    if (! isset($opened[$name])) {
+                        continue;
+                    }
+                    if ($connection->transactionLevel() > 0) {
+                        $connection->rollBack(0);
+                    }
+                    $connection->statement('DISCARD ALL');
+                }
+            });
+        }
 
         $this->app->make(ExceptionHandler::class)->reportable(function (\Throwable $failure): ?false {
             $database = $failure;

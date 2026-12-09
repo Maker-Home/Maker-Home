@@ -25,8 +25,8 @@ use Psr\Clock\ClockInterface;
  *
  * A block holds from when it is made until its end, if it has one; lifting it ends it now. Only a block
  * that holds is found, listed or lifted: one that has ended is history, read in the audit trail. The
- * blocks that hold are a short list read whole on each request and matched in code, so the check costs
- * one small query.
+ * blocks that hold are a short list read whole once for each request ({@see BlockedRangesMemo}) and
+ * matched in code, so the check costs one small query however many steps ask.
  */
 final readonly class BlockedAddresses
 {
@@ -37,11 +37,13 @@ final readonly class BlockedAddresses
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the list.
      * @param  KeyColumns  $keyColumns  Whether a block keeps the integration key that made it yet.
+     * @param  BlockedRangesMemo  $memo  Keeps the blocks read for the request or the job.
      */
     public function __construct(
         private ClockInterface $clock,
         private CursorPager $pager,
         private KeyColumns $keyColumns,
+        private BlockedRangesMemo $memo,
     ) {}
 
     /**
@@ -57,19 +59,10 @@ final readonly class BlockedAddresses
         if ($addresses === []) {
             return null;
         }
-        try {
-            $blocks = $this->holding()->get();
-        } catch (QueryException $exception) {
-            if ($exception->getCode() === self::UNDEFINED_TABLE) {
-                return null;
-            }
-
-            throw $exception;
-        }
+        $now = CarbonImmutable::instance($this->clock->now());
         $ranges = [];
-        foreach ($blocks as $block) {
-            $range = IpRange::parse($block->range);
-            if ($range !== null) {
+        foreach ($this->memo->remember($this->readRanges(...)) as [$range, $endsAt]) {
+            if ($endsAt === null || $endsAt->greaterThan($now)) {
                 $ranges[] = $range;
             }
         }
@@ -82,6 +75,35 @@ final readonly class BlockedAddresses
         }
 
         return null;
+    }
+
+    /**
+     * Each block that holds now, with its end; none while the table's migration is pending.
+     *
+     * @return list<array{0: IpRange, 1: ?CarbonImmutable}>
+     *
+     * @throws QueryException When the table cannot be read for any other reason.
+     */
+    private function readRanges(): array
+    {
+        try {
+            $blocks = $this->holding()->get();
+        } catch (QueryException $exception) {
+            if ($exception->getCode() === self::UNDEFINED_TABLE) {
+                return [];
+            }
+
+            throw $exception;
+        }
+        $ranges = [];
+        foreach ($blocks as $block) {
+            $range = IpRange::parse($block->range);
+            if ($range !== null) {
+                $ranges[] = [$range, $block->ends_at];
+            }
+        }
+
+        return $ranges;
     }
 
     /**

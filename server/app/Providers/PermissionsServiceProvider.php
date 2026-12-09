@@ -35,7 +35,9 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Jobs\Permissions\AnnounceEndedRoles;
 use App\Jobs\Permissions\AnnounceStoppedSystemAdmins;
 use App\Listeners\Permissions\MakeStartingRoles;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
+use App\Models\People\Suspension;
 use App\Services\PeopleSets\CertificationHolders;
 use App\Services\PeopleSets\CompletedCourse;
 use App\Services\PeopleSets\CourseRegistrants;
@@ -50,6 +52,7 @@ use App\Services\Permissions\CourseListsMemo;
 use App\Services\Permissions\GivenRolePathResolver;
 use App\Services\Permissions\HoldingsMemo;
 use App\Services\Permissions\HoldingUses;
+use App\Services\Permissions\KeyMakerHoldingsMemo;
 use App\Services\Permissions\PeopleMemo;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\PermissionKeyPathResolver;
@@ -86,7 +89,9 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Access\Gate as GateContract;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Database\Events\NoPendingMigrations;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobAttempted;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -122,6 +127,7 @@ final class PermissionsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
+        $this->app->singleton(KeyMakerHoldingsMemo::class);
         $this->app->singleton(HoldingsMemo::class);
         $this->app->singleton(HoldingsCache::class, HoldingsMemo::class);
         $this->app->singleton(CourseListsMemo::class);
@@ -163,7 +169,7 @@ final class PermissionsServiceProvider extends ServiceProvider
 
     /**
      * Point the gate at the permission function, resolve the part's path parameters and register the role's
-     * answer a write's If-Match is compared with, register the part's holder of references to people, make the starting roles after every run of migrations, forget the people the permission function keeps when a person is saved, and
+     * answer a write's If-Match is compared with, register the part's holder of references to people, make the starting roles after every run of migrations, forget the people the permission function keeps when a person is saved, forget what the makers of keys hold at the end of every request and job and on every change it was read from, and
      * register and schedule the job that announces the holdings that reached their end.
      */
     public function boot(): void
@@ -220,6 +226,19 @@ final class PermissionsServiceProvider extends ServiceProvider
         Event::listen(['eloquent.saved: '.Person::class, 'eloquent.deleted: '.Person::class], function (): void {
             $this->app->make(PeopleMemo::class)->forget();
         });
+        // What the makers of keys hold is kept by the key, not by a caller that dies with the request or the
+        // job, so it is emptied when either ends, and when anything it was read from changes or is rolled back.
+        $keyMakers = $this->app->make(KeyMakerHoldingsMemo::class);
+        $forgetKeyMakers = static function () use ($keyMakers): void {
+            $keyMakers->forget();
+        };
+        Event::listen([
+            'eloquent.saved: '.Person::class, 'eloquent.deleted: '.Person::class,
+            'eloquent.saved: '.IntegrationKey::class, 'eloquent.deleted: '.IntegrationKey::class,
+            'eloquent.saved: '.Suspension::class, 'eloquent.deleted: '.Suspension::class,
+            TransactionRolledBack::class, JobAttempted::class,
+        ], $forgetKeyMakers);
+        $this->app->terminating($forgetKeyMakers);
         $this->app->make(SchedulableJobs::class)->register(AnnounceEndedRoles::class);
         $this->app->make(SchedulableJobs::class)->register(AnnounceStoppedSystemAdmins::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {

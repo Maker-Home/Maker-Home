@@ -6,6 +6,7 @@ namespace App\Services\FirstParty;
 
 use App\Contracts\SettingsReader;
 use App\Enums\RateLimits\SecurityEventType;
+use App\Services\RateLimits\RateLimitCounts;
 use App\Services\RateLimits\SecurityEvents;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
@@ -45,13 +46,15 @@ final readonly class KeyBrowserLimit
     public const string PAST_LINE = 'A frontend\'s key opened more browsers\' sessions in a minute than its number, from an address it is established at: none is refused';
 
     /**
-     * @param  RateLimiter  $limiter  Laravel's limiter, which counts.
+     * @param  RateLimiter  $limiter  Laravel's limiter, which asks a count and the wait to its end.
+     * @param  RateLimitCounts  $counts  Counts, in one statement on the database, under the limiter's keys.
      * @param  SettingsReader  $settings  The number a minute.
      * @param  SecurityEvents  $events  Counts a call past the number.
      * @param  LoggerInterface  $log  The log, whose error line alerts.
      */
     public function __construct(
         private RateLimiter $limiter,
+        private RateLimitCounts $counts,
         private SettingsReader $settings,
         private SecurityEvents $events,
         private LoggerInterface $log,
@@ -72,7 +75,7 @@ final readonly class KeyBrowserLimit
         if ($established || ! $this->limiter->tooManyAttempts($count, $most)) {
             return null;
         }
-        $this->past($integrationKeyId, $this->limiter->hit($count, self::WINDOW_SECONDS) - $most, $most, self::REFUSED_LINE);
+        $this->past($integrationKeyId, $this->counts->count($count, self::WINDOW_SECONDS) - $most, $most, self::REFUSED_LINE);
 
         return new RefusalResponse(StandardRefusals::overLimit(), ['Retry-After' => (string) max(1, $this->limiter->availableIn($count))]);
     }
@@ -85,7 +88,7 @@ final readonly class KeyBrowserLimit
     public function opened(PublicId $integrationKeyId): void
     {
         $most = $this->most();
-        $beyond = $this->limiter->hit($this->countOf($integrationKeyId), self::WINDOW_SECONDS) - $most;
+        $beyond = $this->counts->count($this->countOf($integrationKeyId), self::WINDOW_SECONDS) - $most;
         if ($beyond > 0) {
             $this->past($integrationKeyId, $beyond, $most, self::PAST_LINE);
         }

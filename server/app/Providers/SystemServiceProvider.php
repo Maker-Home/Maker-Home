@@ -34,6 +34,7 @@ use App\Services\System\StoredLog;
 use App\Services\Tasks\Facts\SystemFaults;
 use App\Support\Api\CursorPager;
 use App\Support\Api\PathRecords;
+use App\Support\Database\DatabaseCopies;
 use App\Support\Files\FilePurposes;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicIdGenerator;
@@ -112,7 +113,9 @@ final class SystemServiceProvider extends ServiceProvider
     public function register(): void
     {
         $default = config('database.default');
-        config(['database.connections.'.StoredLog::CONNECTION => config('database.connections.'.(is_string($default) ? $default : ''))]);
+        // A copy of the default connection, kept between requests in a pool of its own and named in pg_stat_activity (config/database.php).
+        $copied = config('database.connections.'.(is_string($default) ? $default : ''));
+        config(['database.connections.'.StoredLog::CONNECTION => is_array($copied) ? DatabaseCopies::of($copied, StoredLog::CONNECTION) : $copied]);
         $channel = config('logging.default');
         if (is_string($channel)) {
             $taps = config("logging.channels.{$channel}.tap");

@@ -37,6 +37,22 @@ return [
             // a worker of the default queue connection they end in time for a job held on the database to
             // stay under the connection's retry_after (R86).
             'server_options' => RequestWaits::serverOptions(PHP_SAPI) ?: WorkerWaits::serverOptions(PHP_SAPI, array_values(array_map(strval(...), is_array($_SERVER['argv'] ?? null) ? $_SERVER['argv'] : []))),
+            // Under PHP-FPM each worker keeps its connections open between requests, so a request does not
+            // pay for a new connection and its authentication. PHP reuses a kept connection for a script that
+            // asks with "the same credentials", and a non-numeric string as the value of
+            // PDO::ATTR_PERSISTENT names a separate pool (https://www.php.net/manual/en/pdo.connections.php,
+            // https://www.php.net/manual/en/features.persistent-connections.php). So each copy of this
+            // connection (the stored log's, the plugins' claims') names its own pool, and stays outside this
+            // one's transaction (App\Support\Database\DatabaseCopies). The command line and the queue workers
+            // are `cli`, where nothing is kept. The two cares the manual names are taken. What a request
+            // leaves on a kept connection is cleared at its end (App\Providers\DatabaseServiceProvider), and
+            // Laravel sets the time zone and the search path each time it connects, which it does at each
+            // request's first use, while the server options are the session's startup defaults. And the
+            // number held: a worker holds one connection for each name it has used, three at most, so the API
+            // server's ten workers (dev/phpFpmServer.conf) hold at most 30, against PostgreSQL's default
+            // max_connections of 100, with the queue workers, the scheduler and the commands beside them. A
+            // change of the number of workers changes this sum.
+            'options' => PHP_SAPI === 'fpm-fcgi' ? [PDO::ATTR_PERSISTENT => true] : [],
         ],
     ],
     'migrations' => [

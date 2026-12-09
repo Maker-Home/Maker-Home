@@ -24,22 +24,18 @@ use App\Support\RateLimits\PendingFailure;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\RateLimits\RateLimitTarget;
 use Carbon\CarbonImmutable;
-use Illuminate\Cache\DatabaseStore;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Cache\RateLimiting\Unlimited;
-use Illuminate\Contracts\Cache\Factory as CacheFactory;
-use Illuminate\Contracts\Cache\Repository as CacheRepository;
-use Illuminate\Contracts\Config\Repository as Config;
-use Illuminate\Database\PostgresConnection;
 use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * The named limiter of every rate limit class (docs/design.md SEC-7, SEC-55, SEC-63): what one call is
- * counted against, counted by Laravel's own limiter in the cache store the server is configured with, so
- * the limits hold across every server process.
+ * counted against, counted under the keys of Laravel's own limiter in the cache store the server is
+ * configured with, so the limits hold across every server process, and on the database each count is
+ * counted and checked in one statement ({@see RateLimitCounts}).
  *
  * A call is counted against its source, and against its target too when the class is counted by target
  * and the call's target is known ({@see RateLimitTarget}). An operation's target is counted by
@@ -84,8 +80,8 @@ use Psr\Log\LoggerInterface;
  * A class that counts what its operation makes ({@see RateLimitClass::countsWhatIsMade()}) is asked here
  * and counted nothing by the rate limit step; its operation counts each thing made ({@see countMade()}),
  * once the transaction that made it commits, by the same key, so a call that makes nothing is not
- * counted. Two calls at once may both pass the step and both make, as two calls of any class may both
- * pass before either is counted.
+ * counted. Two calls at once may both pass the step and both make, since nothing is counted until it
+ * is made; a call of any other class is counted as it is checked, so of two at the number one passes.
  *
  * Every count, and every security event, is written outside any transaction ({@see AfterTransactions}):
  * at once when none is open, as for the layer's own limit step, or else once the outermost has ended, as
@@ -101,11 +97,10 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
     public const int WINDOW_SECONDS = 60;
 
     /**
-     * @param  RateLimiter  $limiter  Laravel's limiter.
+     * @param  RateLimiter  $limiter  Laravel's limiter, which asks a count that is not counted.
+     * @param  RateLimitCounts  $counts  Counts a call, in one statement on the database.
      * @param  SettingsReader  $settings  The numbers.
      * @param  SecurityEvents  $events  Counts a call over a limit, and a refused credential.
-     * @param  CacheFactory  $caches  The cache stores, to read the moment a wait ends.
-     * @param  Config  $config  Names the store the limiter counts in.
      * @param  ClockInterface  $clock  The time now.
      * @param  AfterTransactions  $after  Writes each count outside any transaction.
      * @param  SinglePurposeLinks  $links  The link a link's token was exchanged from.
@@ -113,10 +108,9 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
      */
     public function __construct(
         private RateLimiter $limiter,
+        private RateLimitCounts $counts,
         private SettingsReader $settings,
         private SecurityEvents $events,
-        private CacheFactory $caches,
-        private Config $config,
         private ClockInterface $clock,
         private AfterTransactions $after,
         private SinglePurposeLinks $links,
@@ -145,16 +139,15 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
         if ($pending instanceof RefusalResponse) {
             return $pending;
         }
-        $refused = $this->overAny($class, $counts, $class->value, null);
+        $refused = $class->countsWhatIsMade()
+            ? $this->overAny($class, $counts, $class->value, null)
+            : $this->countOrRefuse($class, $counts, $class->value, null);
         if ($refused !== null) {
             if ($pending !== null) {
                 $this->takeBackFailure($pending->key);
             }
 
             return $refused;
-        }
-        if (! $class->countsWhatIsMade()) {
-            $this->countCalls($class, $counts, $class->value, null);
         }
         $pending?->keepOn($request);
 
@@ -213,27 +206,13 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
 
     /**
      * Take back one failure from the minute it was counted in, in one step of the store, which moves no
-     * minute's end. A take back that finds nothing left is undone, so the count never goes below nothing.
+     * minute's end, never below nothing ({@see RateLimitCounts::takeBack()}).
      *
      * @param  string  $key  The key of a source's failures in one minute.
      */
     private function takeBackFailure(string $key): void
     {
-        $store = $this->limiterStore();
-        $table = $this->databaseTable($store);
-        if ($table !== null) {
-            // One statement of the table: the count less one, never below nothing.
-            $table[0]->update(
-                'update '.$table[1].' set "value" = \'i:\' || greatest('.self::storedCount($table[1]).' - 1, 0) || \';\' where "key" = ?',
-                [$table[2].$key],
-            );
-
-            return;
-        }
-        $left = $store->decrement($key);
-        if (is_int($left) && $left < 0) {
-            $store->increment($key);
-        }
+        $this->counts->takeBack($key);
     }
 
     /**
@@ -245,14 +224,13 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
      */
     private function addFailure(string $key): int
     {
-        $store = $this->limiterStore();
-        $table = $this->databaseTable($store);
+        $table = $this->counts->table();
         if ($table !== null) {
             // One statement of the table: the minute's count made at one, or one more, in the row's own lock.
             $now = $this->clock->now()->getTimestamp();
             $counted = $table[0]->selectOne(
                 'insert into '.$table[1].' ("key", "value", "expiration") values (?, ?, ?) on conflict ("key") do update set'
-                .' "value" = case when '.$table[1].'."expiration" <= ? then excluded."value" else \'i:\' || ('.self::storedCount($table[1]).' + 1) || \';\' end,'
+                .' "value" = case when '.$table[1].'."expiration" <= ? then excluded."value" else \'i:\' || ('.RateLimitCounts::storedCount($table[1]).' + 1) || \';\' end,'
                 .' "expiration" = case when '.$table[1].'."expiration" <= ? then excluded."expiration" else '.$table[1].'."expiration" end returning "value"',
                 [$table[2].$key, serialize(1), $now + 2 * self::WINDOW_SECONDS, $now, $now],
                 false,
@@ -261,6 +239,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
 
             return is_int($value) ? $value : throw new \LogicException('The limiter\'s store answered a count of failures that is not a whole number.');
         }
+        $store = $this->counts->store();
         $count = $store->increment($key);
         if (! is_int($count)) {
             $store->add($key, 0, 2 * self::WINDOW_SECONDS);
@@ -296,53 +275,6 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
     private function secondsTo(CarbonImmutable $moment): int
     {
         return max(1, $moment->getTimestamp() - $this->clock->now()->getTimestamp());
-    }
-
-    /**
-     * The cache store the limits are counted in.
-     */
-    private function limiterStore(): CacheRepository
-    {
-        $store = $this->config->get('cache.limiter');
-
-        return $this->caches->store(is_string($store) ? $store : null);
-    }
-
-    /**
-     * A count as the database store keeps it, read in SQL: PHP's serialized whole number, `i:<count>;`,
-     * the form the store's own reads take back.
-     *
-     * @param  string  $table  The table's name as SQL writes it.
-     */
-    private static function storedCount(string $table): string
-    {
-        return 'substring('.$table.'."value" from 3 for length('.$table.'."value") - 3)::bigint';
-    }
-
-    /**
-     * Where the limiter's store is the database on PostgreSQL, what a count of failures is written with in
-     * one statement: the connection, the table's name as SQL writes it, and the prefix of every key; null
-     * for any other store, whose own steps count. Laravel's database store adds to a count by reading
-     * the row under a lock and writing it again, two statements in a transaction of their own, where one
-     * statement holds the same row lock and does the same.
-     *
-     * @param  CacheRepository  $store  The limiter's store.
-     * @return ?array{0: PostgresConnection, 1: string, 2: string}
-     */
-    private function databaseTable(CacheRepository $store): ?array
-    {
-        $database = $store->getStore();
-        if (! $database instanceof DatabaseStore) {
-            return null;
-        }
-        $connection = $database->getConnection();
-        if (! $connection instanceof PostgresConnection) {
-            return null;
-        }
-        $name = $this->config->get('cache.limiter');
-        $table = $this->config->get('cache.stores.'.(is_string($name) ? $name : $this->config->get('cache.default')).'.table');
-
-        return [$connection, $connection->getQueryGrammar()->wrapTable(is_string($table) ? $table : 'cache'), $database->getPrefix()];
     }
 
     /**
@@ -385,7 +317,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
         $key = $this->key($class->value, CountedBy::Person, $personId->value);
         $window = $class->windowSeconds();
         $this->after->runOnceCommitted(function () use ($key, $window): void {
-            $this->limiter->hit($key, $window);
+            $this->counts->count($key, $window);
         });
     }
 
@@ -432,13 +364,9 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
     public function limitCounts(RateLimitClass $class, array $counts, ?string $under = null, ?\Closure $whenNotWritten = null): RefusalResponse|Unlimited
     {
         $limit = $under ?? $class->value;
-        $refused = $this->overFailures($class, $counts, $whenNotWritten) ?? $this->overAny($class, $counts, $limit, $whenNotWritten);
-        if ($refused !== null) {
-            return $refused;
-        }
-        $this->countCalls($class, $counts, $limit, $whenNotWritten);
+        $refused = $this->overFailures($class, $counts, $whenNotWritten) ?? $this->countOrRefuse($class, $counts, $limit, $whenNotWritten);
 
-        return Limit::none();
+        return $refused ?? Limit::none();
     }
 
     /**
@@ -515,7 +443,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
     private function pastFailures(RateLimitClass $class, CountedBy $countedBy, string $subject, ?\Closure $whenNotWritten): ?RefusalResponse
     {
         [$key, $endsAt] = $this->failureCount($class, $countedBy, $subject);
-        $counted = $this->limiterStore()->get($key);
+        $counted = $this->counts->store()->get($key);
         if (! is_numeric($counted) || (int) $counted < $this->settings->integer(RateLimitSettings::failuresPerMinute($class))) {
             return null;
         }
@@ -550,13 +478,63 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
         $window = $class->windowSeconds();
         $this->after->run(self::guarded(function () use ($keys, $window): void {
             foreach ($keys as $key) {
-                $this->limiter->hit($key, $window);
+                $this->counts->count($key, $window);
             }
         }, $whenNotWritten));
     }
 
     /**
+     * Count one call against each of its counts, or refuse it at the first count already at its number,
+     * counting nothing. Outside any transaction each count is counted and checked in one statement
+     * ({@see RateLimitCounts::countUnder()}), and a refusal takes back the counts already made for the call;
+     * inside one, the counts as they stand are asked now and the call is counted once the outermost
+     * transaction ends ({@see AfterTransactions}), so a rollback takes no count with it.
+     *
+     * @param  RateLimitClass  $class  The class the limits belong to.
+     * @param  list<array{0: CountedBy, 1: string, 2: int, 3?: string}>  $counts  The counts, as {@see limitCounts()} takes them.
+     * @param  string  $limit  The name the counts are kept under, where a count names none of its own.
+     * @param  ?\Closure(\Throwable): void  $whenNotWritten  Told of a count, or a security event, that could not be written; null to let it throw.
+     */
+    private function countOrRefuse(RateLimitClass $class, array $counts, string $limit, ?\Closure $whenNotWritten): ?RefusalResponse
+    {
+        if ($this->after->transactionOpen()) {
+            $refused = $this->overAny($class, $counts, $limit, $whenNotWritten);
+            if ($refused === null) {
+                $this->countCalls($class, $counts, $limit, $whenNotWritten);
+            }
+
+            return $refused;
+        }
+        $counted = [];
+        foreach ($counts as $count) {
+            [$countedBy, $subject, $maximum] = $count;
+            $key = $this->key($count[3] ?? $limit, $countedBy, $subject);
+            try {
+                $reached = $this->counts->countUnder($key, $maximum, $class->windowSeconds());
+            } catch (\Throwable $failure) {
+                if ($whenNotWritten === null) {
+                    throw $failure;
+                }
+                $whenNotWritten($failure);
+
+                continue;
+            }
+            if ($reached === null) {
+                foreach ($counted as $made) {
+                    $this->counts->takeBack($this->limiter->cleanRateLimiterKey($made));
+                }
+
+                return $this->refuseOver($class, $countedBy, $subject, $key, $whenNotWritten);
+            }
+            $counted[] = $key;
+        }
+
+        return null;
+    }
+
+    /**
      * The refusal of the first count over its limit, counted as a security event; null where none is.
+     * Nothing is counted.
      *
      * @param  RateLimitClass  $class  The class the limits belong to.
      * @param  list<array{0: CountedBy, 1: string, 2: int, 3?: string}>  $counts  The counts, as {@see limitCounts()} takes them.
@@ -569,16 +547,31 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
             [$countedBy, $subject, $maximum] = $count;
             $key = $this->key($count[3] ?? $limit, $countedBy, $subject);
             if ($this->limiter->tooManyAttempts($key, $maximum)) {
-                [$endsAt, $wait] = $this->waitOf($key, $class->windowSeconds());
-                $this->after->run(self::guarded(function () use ($class, $countedBy, $subject, $endsAt): void {
-                    $this->events->countOverLimit($class, $countedBy, $subject, $endsAt);
-                }, $whenNotWritten));
-
-                return self::overLimitAnswer($wait);
+                return $this->refuseOver($class, $countedBy, $subject, $key, $whenNotWritten);
             }
         }
 
         return null;
+    }
+
+    /**
+     * The refusal of a call whose count is at its number, with the seconds to the end of the count's
+     * window, counted as a security event.
+     *
+     * @param  RateLimitClass  $class  The class the limits belong to.
+     * @param  CountedBy  $countedBy  What the count is by.
+     * @param  string  $subject  The count's subject.
+     * @param  string  $key  The count's key.
+     * @param  ?\Closure(\Throwable): void  $whenNotWritten  Told of a security event that could not be written; null to let it throw.
+     */
+    private function refuseOver(RateLimitClass $class, CountedBy $countedBy, string $subject, string $key, ?\Closure $whenNotWritten): RefusalResponse
+    {
+        [$endsAt, $wait] = $this->waitOf($key, $class->windowSeconds());
+        $this->after->run(self::guarded(function () use ($class, $countedBy, $subject, $endsAt): void {
+            $this->events->countOverLimit($class, $countedBy, $subject, $endsAt);
+        }, $whenNotWritten));
+
+        return self::overLimitAnswer($wait);
     }
 
     /**
@@ -614,7 +607,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
     public function overLimit(RateLimitClass $class, string $callerAddress): ?RefusalResponse
     {
         [$key, $endsAt] = $this->failureCount($class, CountedBy::Address, self::countedAs($callerAddress));
-        $counted = $this->limiterStore()->get($key);
+        $counted = $this->counts->store()->get($key);
 
         return is_numeric($counted) && (int) $counted >= $this->settings->integer(RateLimitSettings::failuresPerMinute($class))
             ? self::overLimitAnswer($this->secondsTo($endsAt))
@@ -826,8 +819,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
     private function waitOf(string $key, int $window): array
     {
         $now = CarbonImmutable::instance($this->clock->now())->utc();
-        $store = $this->config->get('cache.limiter');
-        $timer = $this->caches->store(is_string($store) ? $store : null)->get($this->limiter->cleanRateLimiterKey($key).':timer');
+        $timer = $this->counts->store()->get($this->limiter->cleanRateLimiterKey($key).':timer');
         $endsAt = is_numeric($timer)
             ? CarbonImmutable::createFromTimestampUTC((int) $timer)
             : $now->setMicrosecond(0)->addSeconds($window);

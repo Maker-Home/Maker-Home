@@ -24,6 +24,7 @@ use App\Models\SignIn\Client;
 use App\Services\Access\ToolSessions;
 use App\Services\Hardware\HardwareChanges;
 use App\Services\Hooks\HardwareSubscriptions;
+use App\Services\Permissions\KeyMakerHoldingsMemo;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
@@ -110,6 +111,7 @@ final readonly class IntegrationKeyService
      * @param  RequestMemo  $memo  Keeps the key a call came with for a request that only reads, so a later step that finds it by its id reads it no more.
      * @param  HardwareSubscriptions  $hardwareSubscriptions  Keys the own subscription of the hardware a key is tied to.
      * @param  HardwareChanges  $hardwareChanges  Announces a change of a key tied to hardware, and ends what a revoked one made possible.
+     * @param  KeyMakerHoldingsMemo  $makerHoldings  Keeps what each working key's maker holds for the request or the job, so every layer that asks where a key stands reads its maker once.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -128,6 +130,7 @@ final readonly class IntegrationKeyService
         private RequestMemo $memo,
         private HardwareSubscriptions $hardwareSubscriptions,
         private HardwareChanges $hardwareChanges,
+        private KeyMakerHoldingsMemo $makerHoldings,
     ) {}
 
     /**
@@ -703,7 +706,9 @@ final readonly class IntegrationKeyService
     /**
      * Where each of some keys stands now ({@see KeyStanding}), each distinct maker read once: who they
      * are now, where they were merged into another record (MEM-14, R73), whether they are suspended, and
-     * what their roles give.
+     * what their roles give. What a working key's maker holds is read once for the request or the job
+     * ({@see KeyMakerHoldingsMemo}), however many layers ask; whether the key is live is worked out at
+     * each ask.
      *
      * @param  list<IntegrationKey>  $keys  The keys, revoked or not.
      * @param  ?array<int, ?Person>  $makers  Each key's maker, as {@see makersOf()} answers, where it was
@@ -713,23 +718,49 @@ final readonly class IntegrationKeyService
     public function standingsOf(array $keys, ?array $makers = null): array
     {
         $now = $this->now();
-        $makers ??= $this->makersOf($keys);
-        /** @var array<int, ?PersonHoldings> $holdings By the maker's row key. */
-        $holdings = [];
+        $states = [];
+        $unread = [];
+        foreach ($keys as $key) {
+            $states[$key->id] = self::stateOf($key, $now);
+            if ($states[$key->id] === IntegrationKeyState::Working && ! $this->makerHoldings->has($key->id)) {
+                $unread[] = $key;
+            }
+        }
+        $this->readMakerHoldings($unread, $makers);
         $standings = [];
         $shapes = $this->hardwareShapes($keys);
         foreach ($keys as $key) {
-            $state = self::stateOf($key, $now);
-            $maker = $makers[$key->id] ?? null;
-            if ($state === IntegrationKeyState::Working && $maker !== null && ! array_key_exists($maker->id, $holdings)) {
-                $holdings[$maker->id] = $this->suspensions->isSuspended($maker) ? null : $this->holdings->of($maker->id);
-            }
-            $makerHolds = $state === IntegrationKeyState::Working && $maker !== null ? $holdings[$maker->id] : null;
+            $state = $states[$key->id];
+            $makerHolds = $state === IntegrationKeyState::Working ? $this->makerHoldings->get($key->id) : null;
             [$hardwareType, $layout] = $shapes[$key->hardware_id ?? 0] ?? [null, ''];
             $standings[$key->id] = KeyStanding::of($state, $key->type(), $key->givenPermissions(), $makerHolds, $hardwareType, $layout);
         }
 
         return $standings;
+    }
+
+    /**
+     * Read and keep what the maker of each of some working keys holds, each distinct maker read once:
+     * nothing where the maker is gone or suspended.
+     *
+     * @param  list<IntegrationKey>  $keys  The working keys whose makers are not kept yet.
+     * @param  ?array<int, ?Person>  $makers  Each key's maker, where it was read already; null to read it.
+     */
+    private function readMakerHoldings(array $keys, ?array $makers): void
+    {
+        if ($keys === []) {
+            return;
+        }
+        $makers ??= $this->makersOf($keys);
+        /** @var array<int, ?PersonHoldings> $holdings By the maker's row key. */
+        $holdings = [];
+        foreach ($keys as $key) {
+            $maker = $makers[$key->id] ?? null;
+            if ($maker !== null && ! array_key_exists($maker->id, $holdings)) {
+                $holdings[$maker->id] = $this->suspensions->isSuspended($maker) ? null : $this->holdings->of($maker->id);
+            }
+            $this->makerHoldings->put($key->id, $maker === null ? null : $holdings[$maker->id]);
+        }
     }
 
     /**

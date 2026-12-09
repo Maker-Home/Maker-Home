@@ -36,6 +36,7 @@ use App\Services\Integrations\PluginSecrets;
 use App\Services\Integrations\RollbackProofWrites;
 use App\Support\Api\CursorPager;
 use App\Support\Api\PathRecords;
+use App\Support\Database\DatabaseCopies;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Integrations\IncomingWebhookAddresses;
 use App\Support\Integrations\IntegrationSettings;
@@ -142,7 +143,9 @@ final class IntegrationsServiceProvider extends ServiceProvider
             // On the database store a claim is written on a connection of its own, outside the request's
             // transaction, so it stands at once for every process and a rollback does not undo it.
             $default = config('database.default');
-            config(['database.connections.'.self::CLAIMS_CONNECTION => config('database.connections.'.(is_string($default) ? $default : ''))]);
+            // A copy of the default connection, kept between requests in a pool of its own and named in pg_stat_activity (config/database.php).
+            $copied = config('database.connections.'.(is_string($default) ? $default : ''));
+            config(['database.connections.'.self::CLAIMS_CONNECTION => is_array($copied) ? DatabaseCopies::of($copied, self::CLAIMS_CONNECTION) : $copied]);
             $prefix = config('cache.prefix');
 
             return PluginClaims::onConnectionOfTheirOwn($app->make(ConnectionResolverInterface::class)->connection(self::CLAIMS_CONNECTION), is_string($prefix) ? $prefix : '');

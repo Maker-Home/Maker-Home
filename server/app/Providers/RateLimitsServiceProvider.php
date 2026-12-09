@@ -16,8 +16,10 @@ use App\Enums\Catalogue\TaskListKey;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\SettingType;
 use App\Jobs\RateLimits\PurgeSecurityEvents;
+use App\Models\RateLimits\BlockedAddress;
 use App\Services\RateLimits\BlockedAddresses;
 use App\Services\RateLimits\BlockedAddressPathResolver;
+use App\Services\RateLimits\BlockedRangesMemo;
 use App\Services\RateLimits\SecurityAlerts;
 use App\Services\RateLimits\SecurityEventPathResolver;
 use App\Services\RateLimits\SecurityEvents;
@@ -32,7 +34,10 @@ use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Cache\RateLimiting\Unlimited;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobAttempted;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -51,6 +56,7 @@ final class RateLimitsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
+        $this->app->singleton(BlockedRangesMemo::class);
         $this->app->singleton(BlockedAddresses::class);
         $this->app->singleton(SecurityEvents::class);
         $this->app->singleton(SourceLimiter::class);
@@ -64,7 +70,8 @@ final class RateLimitsServiceProvider extends ServiceProvider
     /**
      * Declare the settings, each whole number with a floor of 1, each class's failures from 1 to
      * {@see RateLimitSettings::MOST_FAILURES_PER_MINUTE} and each type's count with the bounds that keep it alerting and the front's scheme header a header's name, resolve `blockedAddressId`, give every
-     * class its limiter, schedule the purge of the security events, and declare their task list.
+     * class its limiter, schedule the purge of the security events, declare their task list, and forget the blocks read at the end of
+     * every request and job and whenever a block changes or a transaction is rolled back.
      */
     public function boot(): void
     {
@@ -97,5 +104,15 @@ final class RateLimitsServiceProvider extends ServiceProvider
         });
 
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::SecurityEvents, 'Security events', [TaskListKey::SecurityEvents->startingRole()], fn (): TaskListReader => $this->app->make(SecurityAlerts::class), resolvable: true));
+
+        $blocks = $this->app->make(BlockedRangesMemo::class);
+        $forgetBlocks = static function () use ($blocks): void {
+            $blocks->forget();
+        };
+        Event::listen([
+            'eloquent.saved: '.BlockedAddress::class, 'eloquent.deleted: '.BlockedAddress::class,
+            TransactionRolledBack::class, JobAttempted::class,
+        ], $forgetBlocks);
+        $this->app->terminating($forgetBlocks);
     }
 }
