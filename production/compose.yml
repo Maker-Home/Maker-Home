@@ -20,6 +20,8 @@
 # - The server's and the frontend's PHP-FPM take production/opcache.ini, so PHP's code cache never looks
 #   for a changed file: mh update restarts both on the new code, and builds both apps' routes and views
 #   first. Laravel's configuration is not cached, so a restart still takes a changed environment.
+# - The server's PHP-FPM alone also takes production/opcachePreload.ini, so at its start it compiles the
+#   framework and the server's shared classes once (production/preload.php), and no request includes them.
 # - The server's services (mh-server, mh-scheduler, the copies of mh-worker and of mh-long-worker)
 #   share one storage volume, so the token signing pair and the package manifest are one copy for all of
 #   them; they run as one account, so nothing needs a folder of its own.
@@ -166,6 +168,7 @@ services:
             - ./dev/phpFpmRequestTemp.conf:/usr/local/etc/php-fpm.d/zz-makerhome-requestTemp.conf:ro
             - ./dev/phpFpmServer.conf:/usr/local/etc/php-fpm.d/zz-makerhome-server.conf:ro
             - ./production/opcache.ini:/usr/local/etc/php/conf.d/zz-makerhome-production.ini:ro
+            - ./production/opcachePreload.ini:/usr/local/etc/php/conf.d/zz-makerhome-preload.ini:ro
         logging: *journal
 
     # The reference frontend under PHP-FPM: its own folder and the entrypoint, nothing of the server's.

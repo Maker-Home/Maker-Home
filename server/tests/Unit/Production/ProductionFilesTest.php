@@ -659,6 +659,21 @@ final class ProductionFilesTest extends TestCase
         }
     }
 
+    public function test_production_alone_preloads_and_only_in_the_servers_php_fpm(): void
+    {
+        $mount = '- ./production/opcachePreload.ini:/usr/local/etc/php/conf.d/zz-makerhome-preload.ini:ro';
+        $services = self::services(self::production());
+
+        $this->assertSame(['opcache.preload' => '/opt/makerhome/production/preload.php'], self::iniSettings('production/opcachePreload.ini'));
+        $this->assertStringContainsString('- .:/opt/makerhome:ro', $services['mh-server'], 'The script is at that path in the server\'s container.');
+        $this->assertFileExists(self::root().'/production/preload.php');
+        $this->assertStringContainsString($mount, $services['mh-server']);
+        $this->assertSame(1, substr_count(self::production(), 'production/opcachePreload.ini:'), 'No other service preloads.');
+        foreach (['compose.yml', 'compose.override.yml'] as $file) {
+            $this->assertStringNotContainsString('preload', self::composeFiles()[$file], "{$file}: a preloaded file would never see an edit.");
+        }
+    }
+
     public function test_the_code_cache_holds_every_file_of_the_server_with_preloading_and_the_jit_left_off(): void
     {
         $settings = self::iniSettings('dev/phpIni.ini');

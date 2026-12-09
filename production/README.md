@@ -9,6 +9,7 @@ Before the first real install, also work through [firstInstallChecks.md](firstIn
 | `compose.yml` | Production's own compose file, merged on top of the shared one. Its comments say why each line differs from development |
 | `phpEntrypoint.sh` | The entrypoint of every PHP service: prepares Laravel's storage, then runs the service as the account that owns the checkout |
 | `opcache.ini` | PHP's code cache in the server's and the frontend's PHP-FPM, which never looks for a changed file |
+| `opcachePreload.ini`, `preload.php` | PHP's preloading in the server's PHP-FPM: at its start it compiles the framework and the server's shared classes once |
 | `site.conf.template` | The web server's site file: the two host names, HTTPS with the host's certificates, the connector's listeners |
 | `environment/makerhome.env.template` | The template of the host's one environment file, a section for each service that reads it, with no secret in it |
 | `.gitignore` | Keeps `updateHistory`, the record `mh update` writes, and its lock out of git |
@@ -132,7 +133,7 @@ docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhom
 
 The Composer tool writes only the two `vendor/` folders, which must exist before it first runs.
 
-The last five build each app's routes and compiled views, and the server's compiled catalogue, into its storage, and `mh update` builds them again at every update. PHP's code cache here never looks for a changed file ([`opcache.ini`](opcache.ini)), so a change to the checkout takes effect only when the server and the frontend restart, which `mh update` does.
+The last five build each app's routes and compiled views, and the server's compiled catalogue, into its storage, and `mh update` builds them again at every update. PHP's code cache here never looks for a changed file ([`opcache.ini`](opcache.ini)), so a change to the checkout takes effect only when the server and the frontend restart, which `mh update` does. The server's restart also preloads its classes again ([`preload.php`](preload.php)), and writes one line to its log with the number of files compiled and skipped.
 
 The configuration is never cached: once cached, Laravel's `env()` answers null, so a restart would no longer take a changed environment, which the key procedures rely on, and every secret of the environment would be written into a file.
 
