@@ -11,6 +11,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventGround\RegistrationState;
 use App\Jobs\NoShows\SettleNoShows;
+use App\Jobs\Registrations\CancelPrerequisitesNotPassedNow;
 use App\Jobs\Registrations\SendRegistrationNotice;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -31,7 +32,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * last meeting, that stores its moment on the event and, in the same transaction, gives effect to each
  * completion marked on a registration confirmed and checked in at a meeting ({@see Completions::takeEffect()}).
  * Each later registration that rested on the class and needs a certification its person was not marked as
- * having earned there is told so, by a job pushed in the same transaction (CERT-5), and so is the settling
+ * having earned there is told of its window to register for another class, by a job pushed in the same
+ * transaction, and the job that cancels those with no window is pushed beside it (CERT-5), and so is the settling
  * of each no-show's ladder (EVT-21). A repeat changes
  * nothing. Attendance is not submitted while a person marked completed does not meet a requirement of a
  * certification the class's course grants, as when a requirement was added after the mark: the refusal names each such registration the caller is given, as the roster
@@ -116,8 +118,12 @@ final readonly class AttendanceSubmissions
                     $this->completions->takeEffect($registration, $locked, $earned[$registration->id] ?? [], $by);
                 }
             }
-            foreach ($this->onItsWay->notEarnedAt($locked) as [$later, $earlier]) {
+            $notEarned = $this->onItsWay->notEarnedAt($locked);
+            foreach ($notEarned as [$later, $earlier]) {
                 $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::NOT_EARNED, $later->public_id, $earlier->public_id));
+            }
+            if ($notEarned !== []) {
+                $this->jobs->dispatch(new CancelPrerequisitesNotPassedNow);
             }
 
             return $locked;

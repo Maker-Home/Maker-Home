@@ -18,6 +18,7 @@ use App\Services\Events\EventDays;
 use App\Support\Certifications\HoldingRecord;
 use App\Support\Registrations\ClassSeat;
 use App\Support\Registrations\LinkedSeat;
+use App\Support\Registrations\PrerequisiteNotPassed;
 use App\Support\Registrations\RestingOn;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -366,6 +367,79 @@ final readonly class CertificationsOnTheWay
         $seat = $standing['seats'][$later->id] ?? null;
 
         return $seat === null || ! $seat->live() ? [] : $this->missedAt($earlier, $seat, $standing);
+    }
+
+    /**
+     * Of some registrations, those whose prerequisite class was not passed (CERT-5): not canceled, in a class
+     * not canceled whose first meeting has not started, that need a certification an earlier registration of
+     * their person's would have given but for its class's attendance submitted without its person marked as
+     * having earned it, and that their person neither holds nor has on its way otherwise. A seat in another
+     * class of the granting course that gives it in time, registered for since, makes it no longer one. Where
+     * several earlier classes were not passed, the one whose attendance was submitted last opens the window.
+     * One whose person took a seat in another such class since, which then went without them, is left out:
+     * it is the task list's ({@see replacedThenGone()}). Read in a fixed number of statements, however many registrations are asked about.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array<int, PrerequisiteNotPassed> By the registration's row key; one that is none is left out.
+     */
+    public function notPassed(array $registrations): array
+    {
+        $now = $this->days->now();
+        $found = [];
+        foreach ($this->standingsOf($registrations) as $personKey => $standing) {
+            foreach ($registrations as $registration) {
+                $later = $registration->person_id === $personKey ? ($standing['seats'][$registration->id] ?? null) : null;
+                if ($later === null || ! $later->live() || $later->firstStart === null || $later->firstStart <= $now) {
+                    continue;
+                }
+                $missed = [];
+                $opener = null;
+                foreach ($standing['seats'] as $earlier) {
+                    $each = $this->missedAt($earlier->registration, $later, $standing);
+                    if ($each === [] || $earlier->event->attendance_submitted_at === null) {
+                        continue;
+                    }
+                    foreach ($each as $certification) {
+                        $missed[$certification->id] = $certification;
+                    }
+                    if ($opener === null || $earlier->event->attendance_submitted_at > $opener->event->attendance_submitted_at) {
+                        $opener = $earlier;
+                    }
+                }
+                $submittedAt = $opener?->event->attendance_submitted_at;
+                if ($opener !== null && $submittedAt !== null && $missed !== [] && ! $this->replacedThenGone($later, array_values($missed), $submittedAt->toDateTimeImmutable(), $standing)) {
+                    $found[$registration->id] = new PrerequisiteNotPassed($later, $opener, array_values($missed), $submittedAt->toDateTimeImmutable());
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Whether a person took a seat in another class of a granting course after the earlier class's attendance
+     * was submitted, one that would have given what was missed in time, and that seat has since gone without
+     * them, as where its payment did not go through or its class was canceled: such a later registration is no
+     * longer the system's to cancel, but an item of the task list (CERT-5, QUE-3).
+     *
+     * @param  ClassSeat  $later  The later seat.
+     * @param  list<Certification>  $missed  What it missed.
+     * @param  \DateTimeImmutable  $submittedAt  When the attendance was submitted.
+     * @param  Standing  $standing  The person's.
+     */
+    private function replacedThenGone(ClassSeat $later, array $missed, \DateTimeImmutable $submittedAt, array $standing): bool
+    {
+        $courses = array_values(array_filter(array_map(static fn (Certification $certification): ?int => $certification->course_id, $missed)));
+        foreach ($standing['seats'] as $seat) {
+            if (in_array($seat->event->course_id, $courses, true) && $seat->event->id !== $later->event->id
+                && $seat->registration->created_at->toDateTimeImmutable() > $submittedAt
+                && ! $seat->live()
+                && $seat->lastEnd !== null && $later->firstStart !== null && $seat->lastEnd <= $later->firstStart) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

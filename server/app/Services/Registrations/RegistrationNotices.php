@@ -17,9 +17,12 @@ use App\Enums\Notifications\Timing;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Models\Certifications\Certification;
+use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Events\PricingLevel;
+use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceLine;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
@@ -28,6 +31,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\GuardiansOfSignAgainDue;
 use App\Services\Agreements\SignerOfSignAgainDue;
+use App\Services\Courses\CourseCertifications;
 use App\Services\Documents\AttachedDocumentAnswers;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
@@ -47,8 +51,10 @@ use App\Support\System\SystemSettings;
  * confirmed, which says when and where, and for an online event carries its link, which nobody but the
  * people registered and the admins is given; and a registration canceled because its payment did not go
  * through; and a registration that rested on an earlier class whose attendance was submitted without its
- * person's completion, which says that it needs the certification by the time its class starts (CERT-5).
- * Each goes to the person registered, or to the guardian who registered them, but the last, which goes
+ * person's completion, which says until when they have to register for another class of the granting course,
+ * with the classes open to take, and that the registration is canceled then otherwise; and such a
+ * registration the system canceled, which says why and what its cancellation policy gave back (CERT-5).
+ * Each goes to the person registered, or to the guardian who registered them, but the last two, which go
  * to the person it is about and, while they are under 18, to each of their guardians of today, as a notice
  * about a person turning an age goes, never to whoever made the registration because they made it. Each is sent by a
  * job the part pushes in the transaction that caused it, so a change rolled back tells nobody, and checks
@@ -113,10 +119,17 @@ final readonly class RegistrationNotices
 
     /**
      * A registration that rested on an earlier class whose attendance was submitted without its person's
-     * completion, so it needs the certification by the time its class starts (CERT-5). Its cause is the
-     * earlier registration's public id.
+     * completion, while its window to register for another class of the granting course stands (CERT-5): it
+     * says until when, the classes open to take, and that the registration is canceled then otherwise. Its
+     * cause is the earlier registration's public id.
      */
     public const string NOT_EARNED = 'events.certificationNotEarned';
+
+    /**
+     * A registration the system canceled because the class it needed first was not passed (CERT-5): why, and
+     * what its cancellation policy gave back. Its cause is the earlier registration's public id.
+     */
+    public const string NOT_PASSED_CANCELED = 'events.certificationNotEarnedCanceled';
 
     /**
      * What a person registered by someone else, who is neither them nor their guardian, still has to sign
@@ -153,6 +166,12 @@ final readonly class RegistrationNotices
     /** What comes before the lines in the confirmation, which opens their paragraph only where there are lines. */
     private const string TO_SIGN_PARAGRAPH = "\n\n";
 
+    /** The path of an event's page on the frontend, before its id. */
+    private const string EVENT_PAGE_PATH = '/events/';
+
+    /** How a moment is said in a notice. */
+    private const string MOMENT_WORDS = 'l j F \a\t g:i a';
+
     /** The path of a document's page on the frontend, before its id. */
     private const string DOCUMENT_PAGE_PATH = '/portal/documents/';
 
@@ -170,10 +189,10 @@ final readonly class RegistrationNotices
     public const string FULL_REFUND_WORDS = 'If that no longer suits, the registration can be canceled for a full refund until it starts.';
 
     /** Every key, in the catalogue's order. */
-    private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED, self::NOT_EARNED, self::STILL_TO_SIGN, self::SIGN_REMINDER, self::LEVEL_CHANGED, self::LEVEL_CHANGE_FAILED];
+    private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED, self::NOT_EARNED, self::NOT_PASSED_CANCELED, self::STILL_TO_SIGN, self::SIGN_REMINDER, self::LEVEL_CHANGED, self::LEVEL_CHANGE_FAILED];
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.', 'fullRefund' => self::FULL_REFUND_WORDS, 'earlier' => 'Wood shop safety', 'earlierDay' => 'Saturday 27 April', 'certification' => 'Wood shop safety', 'documents' => 'Laser safety rules: https://members.example.org/portal/documents/h4Tq9ZsLw2RxK7nVb5McJp', 'toSign' => self::TO_SIGN_SAMPLE, 'registrant' => 'Sample Registrant', 'level' => 'With a kit to take home', 'changedBy' => 'Sample Instructor', 'why' => 'The card was declined.'];
+    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.', 'fullRefund' => self::FULL_REFUND_WORDS, 'earlier' => 'Wood shop safety', 'earlierDay' => 'Saturday 27 April', 'certification' => 'Wood shop safety', 'course' => 'Wood shop safety', 'deadline' => 'Sunday 28 April at 6:00 pm', 'classes' => 'Wood shop safety, Wednesday 1 May at 6:00 pm: https://members.example.org/events/Hq4Wz7LmXc2RtV9bNk3JsP', 'because' => 'No other class of Wood shop safety was registered for in time.', 'givenBack' => 'By its cancellation policy, $25.00 is being refunded to the card it was paid with.', 'withIt' => 'The registration for Router table basics, which needed it, was canceled with it. By its cancellation policy, $10.00 is being refunded to the card it was paid with.', 'documents' => 'Laser safety rules: https://members.example.org/portal/documents/h4Tq9ZsLw2RxK7nVb5McJp', 'toSign' => self::TO_SIGN_SAMPLE, 'registrant' => 'Sample Registrant', 'level' => 'With a kit to take home', 'changedBy' => 'Sample Instructor', 'why' => 'The card was declined.'];
 
     /**
      * @param  Notifier  $notifier  Sends them.
@@ -192,6 +211,8 @@ final readonly class RegistrationNotices
      * @param  AttachedDocumentAnswers  $documents  The documents a class's course carries that the person registered reads.
      * @param  RegistrationChecks  $checks  What the person registered still has to sign.
      * @param  AgreementSignatures  $signatures  Whether the person registered signs as a person under 18.
+     * @param  PrerequisiteWindows  $windows  The window a registration whose prerequisite class was not passed has to register for another, and why one was canceled.
+     * @param  CourseCertifications  $courseCertifications  What a canceled registration's course needed of the earlier class.
      */
     public function __construct(
         private Notifier $notifier,
@@ -210,10 +231,12 @@ final readonly class RegistrationNotices
         private AttachedDocumentAnswers $documents,
         private RegistrationChecks $checks,
         private AgreementSignatures $signatures,
+        private PrerequisiteWindows $windows,
+        private CourseCertifications $courseCertifications,
     ) {}
 
     /**
-     * The eight, as the catalogue of notifications holds them.
+     * Each, as the catalogue of notifications holds them.
      *
      * @return list<NotificationEntry>
      */
@@ -229,7 +252,9 @@ final readonly class RegistrationNotices
             self::entry(self::CANCELED, '{event} was canceled',
                 'Hello {name}. {event} with {organization} was canceled. The reason given: {reason}. The registration of {person} is canceled. {refund}'),
             self::entry(self::NOT_EARNED, '{event} needs {certification}',
-                'Hello {name}. The attendance of {earlier} with {organization}, on {earlierDay}, was submitted, and {person} did not complete it. The registration of {person} for {event}, which starts {when}, needs {certification} by the time it starts.'),
+                "Hello {name}. The attendance of {earlier} with {organization}, on {earlierDay}, was submitted, and {person} did not complete it. The registration of {person} for {event}, which starts {when}, needs {certification}. You have until {deadline} to register for another class of {course} that ends before it starts:\n\n{classes}\n\nIf none is registered for by then, the registration for {event} will be canceled on {deadline}, and refunded by its cancellation policy."),
+            self::entry(self::NOT_PASSED_CANCELED, 'Your registration for {event} was canceled',
+                'Hello {name}. The registration of {person} for {event} with {organization}, which was to start {when}, is canceled, because it needs {certification} and {person} did not complete {earlier}. {because} {givenBack} {withIt}'),
             self::entry(self::STILL_TO_SIGN, 'Still to sign for {event}',
                 "Hello {name}. {registrant} registered {person} for {event} with {organization}. It starts {when}, at {where}.\n\n{toSign}", carried: [self::TO_SIGN]),
             self::entry(self::SIGN_REMINDER, 'Still to sign before {event}',
@@ -244,14 +269,14 @@ final readonly class RegistrationNotices
     /**
      * Send one notice about a registration, where its reason still holds.
      *
-     * @param  string  $key  One of the seven keys sent on their own: `events.stillToSign` goes with the
+     * @param  string  $key  One of the keys sent on their own: `events.stillToSign` goes with the
      *                       confirmation, and `events.signReminder` from {@see sendSignReminder()}.
      * @param  string  $registrationId  The registration's public id.
      * @param  ?string  $cause  What caused it, where one registration can be told of it more than once; null otherwise.
      * @return bool Whether it was handed to the notifier: false for a registration gone, and one that no
      *              longer stands as the notice says.
      *
-     * @throws \LogicException For a key that is not one of the seven.
+     * @throws \LogicException For a key that is not one of them.
      */
     public function send(string $key, string $registrationId, ?string $cause = null): bool
     {
@@ -259,14 +284,17 @@ final readonly class RegistrationNotices
             throw new \LogicException("The registrations send no notice {$key}.");
         }
         $registration = $this->reader->find($registrationId);
-        $earlier = $key === self::NOT_EARNED && $cause !== null ? $this->reader->find($cause) : null;
-        $missed = $registration !== null && $earlier !== null ? $this->onItsWay->missedBy($registration, $earlier) : [];
+        $earlier = ($key === self::NOT_EARNED || $key === self::NOT_PASSED_CANCELED) && $cause !== null ? $this->reader->find($cause) : null;
+        $missed = $key === self::NOT_EARNED && $registration !== null && $earlier !== null ? $this->onItsWay->missedBy($registration, $earlier) : [];
+        // The window is told only while it stands: a registration with none is canceled at once, and told so then.
+        $window = $missed !== [] ? ($this->windows->of([$registration])[$registration->id] ?? null) : null;
         $failed = $key === self::LEVEL_CHANGE_FAILED && $registration !== null && $cause !== null ? $this->failedChange($registration, $cause) : null;
         $holds = $registration !== null && match ($key) {
             self::REGISTERED => $registration->canceled_at === null && $registration->confirmed_at !== null,
             self::CHANGED, self::LEVEL_CHANGED => $registration->canceled_at === null,
             self::LEVEL_CHANGE_FAILED => $registration->canceled_at === null && $failed !== null,
-            self::NOT_EARNED => $missed !== [],
+            self::NOT_EARNED => $window !== null && $window->due === null,
+            self::NOT_PASSED_CANCELED => $earlier !== null && $registration->canceled_at !== null && $registration->canceled_by_person_id === null && $registration->canceled_by_integration_key_id === null && $registration->cancel_reason === Registrations::PREREQUISITE_NOT_PASSED,
             default => $registration->canceled_at !== null,
         };
         if ($registration === null || ! $holds) {
@@ -286,7 +314,7 @@ final readonly class RegistrationNotices
         $adultByAnother = $key === self::REGISTERED && $to->id !== $person->id && ! $this->signsAsUnder18($person);
         $told = match (true) {
             $failed !== null => [$failed['payer']],
-            $key === self::NOT_EARNED => [$person, ...$this->guardianships->guardiansOf($person)],
+            $key === self::NOT_EARNED, $key === self::NOT_PASSED_CANCELED => [$person, ...$this->guardianships->guardiansOf($person)],
             $adultByAnother => [$to, $person],
             default => [$to],
         };
@@ -318,12 +346,18 @@ final readonly class RegistrationNotices
             // A registration that cost nothing is told nothing of a refund.
             $parameters['fullRefund'] = $this->reader->linesOf($registration) !== [] && $this->terms->of([$registration], [$event->id => $event], $this->events->meetingsOf([$event]))[$registration->id]->everythingUntilStart() ? self::FULL_REFUND_WORDS : '';
         }
-        if ($earlier !== null && $missed !== []) {
+        if ($earlier !== null && $window !== null) {
             $earlierEvent = Event::query()->whereKey($earlier->event_id)->firstOrFail();
             $earlierFirst = ($this->events->meetingsOf([$earlierEvent])[$earlierEvent->id] ?? [])[0] ?? null;
             $parameters['earlier'] = $this->events->rulesOf($earlierEvent)->title;
             $parameters['earlierDay'] = $earlierFirst === null ? 'a day still to be set' : $this->days->local($earlierFirst->starts_at)->format('l j F');
             $parameters['certification'] = self::listed(array_map(static fn (Certification $certification): string => $certification->name, $missed));
+            $parameters['course'] = $this->courseNames($missed);
+            $parameters['deadline'] = $this->days->local($window->endsAt)->format(self::MOMENT_WORDS);
+            $parameters['classes'] = $this->classLines($window->classes);
+        }
+        if ($key === self::NOT_PASSED_CANCELED && $earlier !== null) {
+            $parameters = [...$parameters, ...$this->canceledWords($registration, $event, $earlier)];
         }
         $secrets = $key === self::REGISTERED ? [ClassPassSentences::PARAMETER => $this->passes->issued([$registration]), self::CONFIRM => $this->confirmWords($registration)] : [];
         foreach ($told as $each) {
@@ -505,6 +539,105 @@ final readonly class RegistrationNotices
         $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
 
         return implode("\n", array_map(static fn (DocumentSummary $document): string => $document->title.': '.$frontend.self::DOCUMENT_PAGE_PATH.$document->id->value, $this->documents->ofCourseFor($event->course_id, $person)));
+    }
+
+    /**
+     * The names of the courses that grant some certifications, as a sentence lists them.
+     *
+     * @param  non-empty-list<Certification>  $certifications  The certifications, each granted by a course.
+     */
+    private function courseNames(array $certifications): string
+    {
+        $keys = array_values(array_unique(array_filter(array_map(static fn (Certification $certification): ?int => $certification->course_id, $certifications))));
+        $names = array_values(array_map(strval(...), Course::query()->whereKey($keys)->orderBy('name')->pluck('name')->all()));
+
+        return $names === [] ? 'the course that grants it' : self::listed($names);
+    }
+
+    /**
+     * The classes open to take, one line each, "{title}, {first meeting}: {link}", the link the class's page on
+     * the frontend, or without it where the frontend's address is not set.
+     *
+     * @param  list<Event>  $classes  The classes.
+     */
+    private function classLines(array $classes): string
+    {
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $meetings = $this->events->meetingsOf($classes);
+        $rules = $this->events->rulesOfEach($classes);
+        $lines = [];
+        foreach ($classes as $class) {
+            $first = ($meetings[$class->id] ?? [])[0] ?? null;
+            $when = $first === null ? 'at a time still to be set' : $this->days->local($first->starts_at)->format(self::MOMENT_WORDS);
+            $lines[] = $rules[$class->id]->title.', '.$when.($frontend === '' ? '' : ': '.$frontend.self::EVENT_PAGE_PATH.$class->public_id);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * What the notice of a registration the system canceled because the class it needed first was not
+     * passed says of it: the earlier class, what it needed of it, why it was canceled, and what its
+     * cancellation policy gave back.
+     *
+     * @param  Registration  $registration  The later registration, canceled.
+     * @param  Event  $event  Its class.
+     * @param  Registration  $earlier  The earlier registration not completed.
+     * @return array{earlier: string, certification: string, because: string, givenBack: string, withIt: string}
+     */
+    private function canceledWords(Registration $registration, Event $event, Registration $earlier): array
+    {
+        $earlierEvent = Event::query()->whereKey($earlier->event_id)->firstOrFail();
+        $needed = $event->course_id === null ? [] : ($this->courseCertifications->requiredOf([$event->course_id])[$event->course_id] ?? []);
+        $granted = array_values(array_filter($needed, static fn (Certification $certification): bool => $certification->course_id !== null && $certification->course_id === $earlierEvent->course_id));
+        $laterFirst = ($this->events->meetingsOf([$event])[$event->id] ?? [])[0] ?? null;
+        $submittedAt = $earlierEvent->attendance_submitted_at?->toDateTimeImmutable() ?? $this->days->now();
+        $canceledAt = $registration->canceled_at?->toDateTimeImmutable() ?? $this->days->now();
+        $reason = $this->windows->reasonOf($submittedAt, $laterFirst?->starts_at->toDateTimeImmutable(), $canceledAt);
+        $title = $this->events->rulesOf($event)->title;
+        $withIt = [];
+        $chain = $registration->canceled_at === null ? [] : Registration::query()->where('person_id', $registration->person_id)
+            ->whereKeyNot($registration->id)
+            ->where('canceled_at', $registration->canceled_at)
+            ->where('cancel_reason', Registrations::CANCELED_WITH_EARLIER)
+            ->whereNull('canceled_by_person_id')->whereNull('canceled_by_integration_key_id')
+            ->orderBy('id')->get()->all();
+        foreach ($chain as $one) {
+            $oneEvent = Event::query()->whereKey($one->event_id)->firstOrFail();
+            $withIt[] = 'The registration for '.$this->events->rulesOf($oneEvent)->title.', which needed it, was canceled with it. '.$this->givenBackWords($one);
+        }
+
+        return [
+            'earlier' => $this->events->rulesOf($earlierEvent)->title,
+            'certification' => $granted === [] ? 'what that class grants' : self::listed(array_map(static fn (Certification $certification): string => $certification->name, $granted)),
+            'because' => $reason->words($granted === [] ? 'it' : $this->courseNames($granted), $title),
+            'givenBack' => $this->givenBackWords($registration),
+            'withIt' => implode(' ', $withIt),
+        ];
+    }
+
+    /**
+     * What a registration's cancel gave back by its cancellation policy, in a sentence: the refund to the card,
+     * what became credit, both, or nothing; and that nothing was paid where it cost nothing.
+     *
+     * @param  Registration  $registration  The registration, canceled.
+     */
+    private function givenBackWords(Registration $registration): string
+    {
+        $lines = $this->reader->linesOf($registration);
+        if ($lines === []) {
+            return 'Nothing was paid for it, so there is nothing to refund.';
+        }
+        $refund = $this->registrations->givenBackOf($registration);
+        $credits = Credit::query()->whereIn('given_back_of_line_id', array_map(static fn (InvoiceLine $line): int => $line->id, $lines))->get(['amount', 'currency'])->all();
+        $credit = $credits === [] ? null : new Money(array_sum(array_map(static fn (Credit $one): int => $one->amount, $credits)), $credits[0]->currency);
+
+        return match (true) {
+            $refund !== null && $credit !== null => 'By its cancellation policy, '.LedgerAmounts::words($refund).' is being refunded to the card it was paid with, and '.LedgerAmounts::words($credit).' is added to your credit, to spend at once.',
+            $refund !== null => 'By its cancellation policy, '.LedgerAmounts::words($refund).' is being refunded to the card it was paid with.',
+            $credit !== null => 'By its cancellation policy, '.LedgerAmounts::words($credit).' is added to your credit, to spend at once.',
+            default => 'By its cancellation policy, nothing is given back.',
+        };
     }
 
     /**

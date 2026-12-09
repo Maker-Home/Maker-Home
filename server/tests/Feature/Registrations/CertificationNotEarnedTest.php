@@ -28,9 +28,11 @@ use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
  * A certification on its way that was not earned in time (docs/design.md CERT-5, QUE-2, QUE-3): when the
- * earlier class's attendance is submitted without the person's completion they are told, and the later
- * registration is a task of the list of certifications not earned from that moment; so is one whose
- * class's first meeting starts with the certification not held. It leaves when the certification is
+ * earlier class's attendance is submitted without the person's completion, the notice is pushed, and where
+ * the later registration is due to be canceled at once, as with no class to take first, it is a task of the
+ * list of certifications not earned from that moment until the system cancels it (the window and the
+ * system's cancel are PrerequisiteWindowTest's); so is one whose class's first meeting starts with the
+ * certification not held. It leaves when the certification is
  * granted or the registration is canceled. A registration confirmed after its earlier seat went is an item
  * at once, as is one whose earlier class is canceled or moved past it, and each stands. A class that has
  * started is judged by the certification as it stood then. The task list reads in a fixed number of
@@ -40,7 +42,7 @@ use Tests\Support\Purchases\ShownPurchaseTotal;
  */
 final class CertificationNotEarnedTest extends OnItsWayTestCase
 {
-    public function test_attendance_submitted_without_the_persons_completion_tells_them_and_makes_an_item_until_the_certification_is_granted(): void
+    public function test_attendance_submitted_without_the_persons_completion_with_no_class_to_take_is_an_item_until_the_system_cancels_it_or_the_certification_is_granted(): void
     {
         [$safety, $earlier, $later, $member, $resting] = $this->resting();
         $completer = $this->member();
@@ -60,22 +62,6 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
 
         $this->hold($member, $safety);
         $this->assertNull($this->item($resting), 'Granting the certification takes it out.');
-    }
-
-    public function test_the_notice_says_which_class_was_not_completed_and_what_the_later_one_needs(): void
-    {
-        [$safety, $earlier, $later, $member, $resting] = $this->resting();
-        $this->submit($earlier);
-
-        $this->assertTrue($this->app->make(RegistrationNotices::class)->send(RegistrationNotices::NOT_EARNED, $resting->public_id, $this->registrationOf($earlier, $member)->public_id));
-
-        $sent = end($this->notifier->sent);
-        $this->assertIsArray($sent);
-        $book = $this->app->make(EventBook::class);
-        $this->assertSame($book->rulesOf($earlier)->title, $sent['target']->parameters['earlier']);
-        $this->assertSame($book->rulesOf($later)->title, $sent['target']->parameters['event']);
-        $this->assertSame($safety->name, $sent['target']->parameters['certification']);
-        $this->assertSame('you', $sent['target']->parameters['person']);
     }
 
     public function test_a_later_class_that_starts_without_the_certification_held_is_an_item_until_its_registration_is_canceled(): void

@@ -134,6 +134,12 @@ final readonly class Registrations
      */
     public const array CREDITED_REFUSALS = OwnCancelGiveBacks::CREDITED_REFUSALS;
 
+    /** Why the system canceled a later registration whose prerequisite class was not passed (CERT-5). */
+    public const string PREREQUISITE_NOT_PASSED = 'The class it needed first was not completed in time.';
+
+    /** Why a registration was canceled with the earlier one it rested on. */
+    public const string CANCELED_WITH_EARLIER = 'Canceled with the earlier class it needed.';
+
     /** Why a registration an import brought is given at no charge here, as an admin and the person read it. */
     public const string BROUGHT_REASON = 'Registered in the old member system, and paid or owed there.';
 
@@ -172,6 +178,7 @@ final readonly class Registrations
      * @param  DonationOffers  $donations  The thing to bill for a donation.
      * @param  ActorContext  $actors  Who acts, since only an import run brings a registration.
      * @param  OwnCancelGiveBacks  $giveBacks  The one rule of what a person's own cancel gives back.
+     * @param  PrerequisiteWindows  $windows  Whether a registration whose prerequisite class was not passed is due to be canceled, asked again under its lock.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -202,6 +209,7 @@ final readonly class Registrations
         private DonationOffers $donations,
         private ActorContext $actors,
         private OwnCancelGiveBacks $giveBacks,
+        private PrerequisiteWindows $windows,
     ) {}
 
     /**
@@ -606,6 +614,61 @@ final readonly class Registrations
                 $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::CANCELED, $canceled->registration->public_id));
 
                 return $canceled;
+            });
+        } catch (RegistrationRefused $refused) {
+            return $refused->refusal;
+        }
+    }
+
+    /**
+     * Cancel a later registration because the class it needed first was not passed (CERT-5): the system's own
+     * cancel, which the job that settles the windows makes once the window to register for another class has
+     * passed, or at once where none is open or the later class starts within it ({@see PrerequisiteWindows}).
+     * It gives back by the class's own terms, as a person's own cancel does: the deadline and the share, to
+     * the method that paid, and as credit where the money cannot go back there. Each registration of the
+     * person's that rests on it, down the chain, is canceled with it in the same transaction, each by its own
+     * terms. Its person is told, by a job pushed in the same transaction. Whether it is still due is asked of
+     * the one decider again under its row's lock, so a seat in another class registered for meanwhile keeps
+     * it, and one canceled already is left as it stands.
+     *
+     * @param  Registration  $registration  The later registration.
+     * @return RegistrationCanceled|Refusal|null Null where it is no longer due, or is canceled already; a
+     *                                           refusal where its cancel or one with it is refused, as
+     *                                           `paymentUnderWay` or what the refunds part refuses, a dispute
+     *                                           or a payment company that cannot be reached among them, and
+     *                                           nothing is written then.
+     */
+    public function cancelForPrerequisiteNotPassed(Registration $registration): RegistrationCanceled|Refusal|null
+    {
+        try {
+            return $this->connections->connection()->transaction(function () use ($registration): ?RegistrationCanceled {
+                $stored = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
+                $window = $stored->canceled_at === null ? ($this->windows->of([$stored])[$stored->id] ?? null) : null;
+                if ($window === null || $window->due === null) {
+                    return null;
+                }
+                $notPassed = $window->notPassed;
+                $down = array_values(array_filter($this->onItsWay->linked([$stored])[$stored->id] ?? [], static fn (LinkedSeat $one): bool => $one->link === RegistrationLink::RestsOnThis));
+                if ($down !== []) {
+                    Registration::query()->whereKey(array_map(static fn (LinkedSeat $one): int => $one->seat->registration->id, $down))->orderBy('id')->lockForUpdate()->get();
+                    $lines = $this->reader->linesOf($stored);
+                    foreach ($down as $one) {
+                        array_push($lines, ...$this->reader->linesOf($one->seat->registration));
+                    }
+                    try {
+                        $this->ledger->lockPayersOf($lines);
+                    } catch (PayerNoLongerStands) {
+                        throw new RegistrationRefused(StandardRefusals::notFound());
+                    }
+                }
+                $canceled = $this->canceling($stored, ActedBy::system(), false, self::PREREQUISITE_NOT_PASSED);
+                $withIt = [];
+                foreach ($down as $one) {
+                    $withIt[] = $this->canceling($one->seat->registration, ActedBy::system(), false, self::CANCELED_WITH_EARLIER);
+                }
+                $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::NOT_PASSED_CANCELED, $stored->public_id, $notPassed->earlier->registration->public_id));
+
+                return new RegistrationCanceled($canceled->registration, $canceled->refund, $withIt);
             });
         } catch (RegistrationRefused $refused) {
             return $refused->refusal;
@@ -1131,7 +1194,7 @@ final readonly class Registrations
         $canceled = $this->canceling($stored, $by, $asAdmin, $reason);
         $withIt = [];
         foreach ($linked as $one) {
-            $withIt[] = $this->canceling($one->seat->registration, $by, $asAdmin, $one->link === RegistrationLink::RestsOnThis ? 'Canceled with the earlier class it needed.' : 'Canceled with the later class that needed it.');
+            $withIt[] = $this->canceling($one->seat->registration, $by, $asAdmin, $one->link === RegistrationLink::RestsOnThis ? self::CANCELED_WITH_EARLIER : 'Canceled with the later class that needed it.');
         }
 
         return new RegistrationCanceled($canceled->registration, $canceled->refund, $withIt);
