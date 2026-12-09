@@ -1,7 +1,7 @@
 {{--
     One entry of a menu: a link whose words are in a `nav-link-title` span, with aria-current="page" on
     the one for the page shown, which the stylesheet fills down the side and underlines along the top.
-    `disabled` draws it greyed with no link, as the offline page shows an entry that needs the network.
+    `disabled` draws it greyed with no link, for an entry that cannot be opened.
     `noPermission` draws it the same for a person who lacks the permission for its page, and says so in
     the kit's one sentence, as its title and as words a screen reader reads after its label
     (docs/codingStandards.md, Pages).

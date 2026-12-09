@@ -1,10 +1,8 @@
 // What a sign-out forgets on this device (docs/design.md POR-3, ACC-28; docs/codingStandards.md,
-// JavaScript): the person's name and last known standing that the portal keeps in the browser's local
-// storage for its offline page (public/assets/portal/portal.js, under the key below), and the phone's
-// badge, its key with it, that the portal keeps in the browser's own database
-// (public/assets/portal/badge.js). The page shell loads this file on every page, so a form marked
-// data-mh-sign-out forgets them as it is sent from any face: the portal's menu, the public pages, the
-// admin screens or a refusal's way out.
+// JavaScript): the badge's database, the phone's one badge record, its key and the person's name with it,
+// that the portal keeps in the browser's own database (public/assets/portal/badge.js). The page shell
+// loads this file on every page, so a form marked data-mh-sign-out forgets it as it is sent from any
+// face: the portal's menu, the public pages, the admin screens or a refusal's way out.
 //
 // The badge is forgotten before the form goes: the form is held back while the record is deleted, and
 // the enrollment's id is added to it as the field badgeEnrollmentId, so the frontend revokes that
@@ -14,9 +12,6 @@
 'use strict';
 
 (() => {
-    /** The key the portal keeps what it shows offline under. */
-    const KEPT = 'mhPortalKept';
-
     /** The badge's database, its store and its one record's key (public/assets/portal/badge.js). */
     const BADGE_DATABASE = 'mhBadge';
     const BADGE_STORE = 'badge';
@@ -83,11 +78,6 @@
         const form = event.target;
         if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-mh-sign-out')) {
             return;
-        }
-        try {
-            window.localStorage.removeItem(KEPT);
-        } catch (refused) {
-            // Storage refused: nothing was kept.
         }
         if (released.has(form) || !('indexedDB' in window)) {
             return;

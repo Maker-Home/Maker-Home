@@ -23,7 +23,7 @@ use Tests\Support\PricingLevelAnswers;
 
 /**
  * Teaching on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11, AGR-6), with the client
- * faked: the menu's entry for everyone signed in, and on the offline page; the list of classes, today's
+ * faked: the menu's entry for everyone signed in; the list of classes, today's
  * first, and with none; the card in the order an instructor works: its top, its groups and each row's one
  * button, the person's sheet that More opens, the waiting row, Mark completed once the last meeting has
  * started, and the card once submitted; each mark's call and where it comes back to; the choice of
@@ -186,7 +186,6 @@ final class TeachingTest extends PortalTestCase
         $bar = self::barOf($this->get('/portal'));
         $this->assertStringNotContainsString('<span class="nav-link-title">Teaching</span>', $bar);
         $this->assertStringContainsString('<span class="nav-link-title">Classes</span>', $bar);
-        $this->get('/portal/offline')->assertDontSee('<span class="nav-link-title">Teaching</span>', false);
         $this->get('/portal/teaching')->assertStatus(301)->assertRedirect('http://localhost/portal/classes');
     }
 

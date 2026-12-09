@@ -1,9 +1,7 @@
 {{--
     The standing at the top of the member's home (App\Http\Controllers\Portal\Home\ShowHome, POR-19), the part
     ShowHome::STANDING, which Keep membership redraws: the refusal of the person's record in the API's words;
-    otherwise a hidden mark that carries the name and the standing's sentence ($standing) for the portal's own
-    script, which keeps them on the phone for the offline page (POR-3), only when both were read; and a warning
-    only where the standing asks something of the person or stops the membership counting: $neverMember, with
+    otherwise a warning only where the standing asks something of the person or stops the membership counting: $neverMember, with
     Become a member; $lapsedOrEnded, with Join again, as themselves (App\Http\Controllers\Public\Join\ShowPlans);
     $toKeep, a membership canceled, with the day it ends ($endsOn) and Keep membership, its refusal under it;
     a suspension ($told); and, in a note, a membership pending until its first term starts ($firstTermWaits,
@@ -17,9 +15,6 @@
     @if ($recordRefused !== null)
         <x-refusal :refusal="$recordRefused" />
     @else
-        @if ($standing !== null)
-            <span hidden data-mh-keep data-name="{{ $person?->displayName }}" data-standing="{{ $standing }}"></span>
-        @endif
         @if ($standing !== null && ! $standingWarned && ($firstTermWaits ?? false))
             <x-alert tone="info" data-testid="standing"><p class="mb-0" data-testid="standingWords">{{ $standing }}</p></x-alert>
         @endif

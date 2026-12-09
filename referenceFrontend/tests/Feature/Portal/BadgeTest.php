@@ -186,15 +186,6 @@ final class BadgeTest extends PortalTestCase
         $this->assertSame(1, substr_count($html, 'data-testid="badgeButton"'));
     }
 
-    public function test_the_offline_page_shows_the_button_and_loads_no_script_that_enrolls(): void
-    {
-        $html = (string) $this->get('/portal/offline')->assertOk()->getContent();
-
-        $this->assertMatchesRegularExpression('#<div class="mh-header__actions">\s*<a class="mh-badge-button" href="/portal/badge" aria-label="Show my membership QR code" data-testid="badgeButton">#', $html);
-        $this->assertStringNotContainsString('data-mh-badge="portal"', $html);
-        $this->assertStringNotContainsString('data-person-id', $html);
-    }
-
     public function test_the_badges_script_makes_the_key_not_extractable_and_draws_the_code_with_dom_methods(): void
     {
         $script = (string) file_get_contents(public_path(PortalShell::BADGE_SCRIPT));
@@ -238,12 +229,12 @@ final class BadgeTest extends PortalTestCase
         }
     }
 
-    public function test_the_worker_keeps_the_badge_page_beside_the_offline_page_and_answers_it_from_its_store_first(): void
+    public function test_the_worker_keeps_the_badge_page_and_answers_it_from_its_store_first(): void
     {
         $source = (string) file_get_contents(public_path(PortalShell::WORKER));
 
         $this->assertStringContainsString("var BADGE = '/portal/badge';", $source);
-        $this->assertStringContainsString('var PAGES = [OFFLINE, BADGE];', $source);
+        $this->assertStringContainsString('return keepPage(store, BADGE);', $source);
         $this->assertMatchesRegularExpression("#if \(request\.mode === 'navigate' && address\.pathname === BADGE\) \{\s*event\.respondWith\(caches\.open\(STORE\)\.then\(function \(store\) \{\s*return store\.match\(BADGE\);\s*\}\)\.then\(function \(page\) \{\s*return page \|\| fetch\(request\);#", $source);
     }
 

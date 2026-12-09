@@ -1,6 +1,6 @@
 // The offer to add the portal to the home screen, once (docs/design.md POR-23, POR-2;
 // docs/codingStandards.md, JavaScript). A plain file with no build step, loaded from the frontend's own
-// origin by every page of the portal but the offline page, each of which draws the offer's bar hidden
+// origin by every page of the portal, each of which draws the offer's bar hidden
 // (data-mh-install, in the portal's layout).
 //
 // It does nothing on a wide screen (62rem and over, where the badge button is hidden too), in the

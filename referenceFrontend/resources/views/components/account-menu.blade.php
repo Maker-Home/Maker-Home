@@ -17,8 +17,7 @@
     under it that a choice made there changes, the development bar at its foot (#devBar), which is drawn again
     when the modal closes. Sign-in and security is
     always there, as the one way to those pages, and signing out is the form with the forgery token, marked so
-    what the portal keeps on the device is forgotten (assets/signOut.js). The offline page draws no
-    account menu.
+    what the portal keeps on the device is forgotten (assets/signOut.js).
 
     Past Sign-in and security stands the Developer group, the kit's group of a menu (<x-menu.group>, a
     <details> element), closed until it is pressed: drawn open, so it is open with script off, and closed as the page loads (assets/menu.js,

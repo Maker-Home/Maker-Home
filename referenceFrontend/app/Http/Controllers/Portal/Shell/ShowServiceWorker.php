@@ -9,8 +9,8 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/serviceWorker.js`: the portal's service worker, of the project's own, which keeps the
- * generic offline page and the static files so the installed portal opens with no network, and never an
- * answer to a signed-in request (docs/design.md POR-3; public/assets/portal/serviceWorker.js says how).
+ * generic badge page and the files it loads so the installed portal opens with no network as the badge,
+ * and never an answer to a signed-in request (docs/design.md POR-3; public/assets/portal/serviceWorker.js says how).
  *
  * It is a route of the frontend so it carries the policy headers, which bind what the worker itself may
  * fetch: its own origin only. A worker's scope may not reach above its own folder unless its answer

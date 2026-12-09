@@ -56,16 +56,14 @@ final class PortalMenu
     /**
      * The entries the signed-in person is offered, in order.
      *
-     * @param  ?PortalPerson  $person  Who is signed in, as the API answers; null for the offline page,
-     *                                 which asks the API nothing and so is given only the entries offered
-     *                                 to everyone.
+     * @param  PortalPerson  $person  Who is signed in, as the API answers.
      * @return list<PortalMenuEntry>
      */
-    public function entriesFor(?PortalPerson $person): array
+    public function entriesFor(PortalPerson $person): array
     {
         return array_values(array_filter(
             $this->entries(),
-            static fn (PortalMenuEntry $entry): bool => $person === null ? $entry->isForEveryone() : $entry->isOfferedTo($person),
+            static fn (PortalMenuEntry $entry): bool => $entry->isOfferedTo($person),
         ));
     }
 
@@ -74,10 +72,10 @@ final class PortalMenu
      * the entries it offers them at the group's own position. A group that offers none is left out, and
      * one that offers a single entry is that entry alone, with no heading.
      *
-     * @param  ?PortalPerson  $person  Who is signed in; null for the offline page ({@see entriesFor()}).
+     * @param  PortalPerson  $person  Who is signed in, as the API answers.
      * @return list<PortalMenuEntry|PortalMenuGroup>
      */
-    public function barFor(?PortalPerson $person): array
+    public function barFor(PortalPerson $person): array
     {
         $bar = [];
         $grouped = [];
