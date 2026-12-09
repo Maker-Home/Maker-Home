@@ -9,6 +9,7 @@ use App\Enums\Events\EventAudience;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\EventAccessFields;
+use App\Http\Requests\Events\EventTermsFields;
 use App\Http\Requests\Events\KeepsMaterialsFeeFields;
 use App\Http\Requests\Events\PricingLevelChangeFields;
 use App\Http\Requests\Events\PricingLevelFields;
@@ -57,6 +58,9 @@ use Illuminate\Validation\Validator;
 #[Describes(ListedItemFields::ID_WORDS, field: ListedItemFields::FIELD.'.*')]
 #[Describes(PricingLevelChangeFields::WORDS.' Left out, a person may not change it.', field: PricingLevelChangeFields::FIELD)]
 #[Describes(KeepsMaterialsFeeFields::WORDS.' Left out, it is false.', field: KeepsMaterialsFeeFields::FIELD)]
+#[Describes(EventTermsFields::CANCEL_WORDS.' '.CourseFields::TERMS_WORDS.' Left out, it is null.', field: EventTermsFields::CANCEL_HOURS)]
+#[Describes(EventTermsFields::REFUND_WORDS.' '.CourseFields::TERMS_WORDS.' Left out, it is null.', field: EventTermsFields::REFUND_PERCENT)]
+#[Describes(EventTermsFields::CLOSES_WORDS.' '.CourseFields::TERMS_WORDS.' Left out, it is null.', field: EventTermsFields::CLOSES_HOURS)]
 #[Describes('The categories every class of the course is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
 #[Describes(AgreementsAskedFields::COURSE_WORDS.' Left out, they are asked.', field: 'agreementsAsked')]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
@@ -134,6 +138,7 @@ final class CreateCourseRequest extends ApiRequest
             rosterScope: CourseFields::rosterScope($this) ?? RosterScope::Registered,
             pricingLevelChangeHoursBefore: PricingLevelChangeFields::of($this->validated()),
             keepsMaterialsFee: KeepsMaterialsFeeFields::of($this->validated()),
+            terms: EventTermsFields::of($this->validated()),
         );
     }
 

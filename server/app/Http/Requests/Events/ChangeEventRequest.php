@@ -45,9 +45,9 @@ use Illuminate\Validation\Validator;
 #[Describes(PricingLevelChangeFields::WORDS.' A registration already made follows it from now. A class is never sent it: it is its course\'s, and sending it is refused with setOnTheCourse.', field: PricingLevelChangeFields::FIELD)]
 #[Describes(KeepsMaterialsFeeFields::WORDS.' A registration already made follows it from now. A class is never sent it: it is its course\'s, and sending it is refused with setOnTheCourse.', field: KeepsMaterialsFeeFields::FIELD)]
 #[Describes(AgreementsAskedFields::EVENT_WORDS.' A class is never sent it: it is its course\'s, and sending it is refused with setOnTheCourse.', field: 'agreementsAsked')]
-#[Describes('The hours before its first meeting until which a person who cancels is given back everything they paid.', field: 'cancelHoursBefore')]
-#[Describes('The share of what was paid given back to a person who cancels after that and before it starts, in whole percent.', field: 'refundPercentAfter')]
-#[Describes('When registration closes, where before the first meeting starts; null for when it starts. A moment after the start is read as the start.', field: 'registrationClosesAt')]
+#[Describes(EventTermsFields::CANCEL_WORDS, field: EventTermsFields::CANCEL_HOURS)]
+#[Describes(EventTermsFields::REFUND_WORDS, field: EventTermsFields::REFUND_PERCENT)]
+#[Describes(EventTermsFields::CLOSES_WORDS, field: EventTermsFields::CLOSES_HOURS)]
 #[Describes('How many guests one registration may bring, 0 to 8. Taken only by an event registered for here, with nothing to pay, no agreements asked and every age alone.', field: 'guestLimit')]
 #[Describes('How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization\'s default. Left out, it stays as it is.', field: 'waitlistMode')]
 #[Describes(EventFields::LISTING_CHOICES_WORDS.' Left out, the choices stay as they are.', field: 'listingChoices', checkedBeyondRules: true)]
@@ -66,7 +66,7 @@ use Illuminate\Validation\Validator;
 #[Describes(EventAccessFields::UNLOCK_AREA_ID_WORDS, field: 'access.unlockAreas.*.areaId')]
 #[Describes(EventAccessFields::UNLOCK_SECONDS_WORDS, field: 'access.unlockAreas.*.unlockSeconds')]
 #[NamedInput(EventAccessFields::FIELD, EventAccessFields::SCHEMA)]
-#[Describes('Which events: thisEvent, the default, for the event alone; thisAndFollowing for it and every event of its run that starts after it; allEvents for every event of its run that has not started. Each is given the facts sent as one event is. An event that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for an event of no run, with listingChoices, which are set on the first event of the run, and with a moment in registrationClosesAt, which is set on each event. A range with no fact is refused.', field: 'range', checkedBeyondRules: true)]
+#[Describes('Which events: thisEvent, the default, for the event alone; thisAndFollowing for it and every event of its run that starts after it; allEvents for every event of its run that has not started. Each is given the facts sent as one event is. An event that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for an event of no run, and with listingChoices, which are set on the first event of the run. A range with no fact is refused.', field: 'range', checkedBeyondRules: true)]
 #[Describes('Whether the event is posted there.', field: 'listingChoices.*.posted')]
 #[Describes(PricingLevelFields::WORDS.' A class is never sent them: its levels are its course\'s, and sending them is refused with setOnTheCourse. Left out, they are unchanged.', field: PricingLevelFields::FIELD)]
 #[Describes(PricingLevelFields::ID_WORDS, field: PricingLevelFields::FIELD.'.*.id')]
@@ -133,9 +133,6 @@ final class ChangeEventRequest extends ApiRequest
                 }
                 if (array_key_exists('listingChoices', $body) && ($body['range'] ?? EventRange::ThisEvent->value) !== EventRange::ThisEvent->value) {
                     $validator->errors()->add('listingChoices', 'Where a run is posted is set on its first event.');
-                }
-                if (($body['registrationClosesAt'] ?? null) !== null && ($body['range'] ?? EventRange::ThisEvent->value) !== EventRange::ThisEvent->value) {
-                    $validator->errors()->add('registrationClosesAt', 'When registration closes is set on each event.');
                 }
             },
         ];

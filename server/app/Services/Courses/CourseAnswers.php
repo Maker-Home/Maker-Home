@@ -229,6 +229,9 @@ final readonly class CourseAnswers
                 keepsMaterialsFee: $course->keeps_materials_fee,
                 classReviewsAsked: $signedIn ? $course->class_reviews_asked : null,
                 classReviewPictures: $reviewPictures[$course->id] ?? [],
+                cancelHoursBefore: $course->cancel_hours_before,
+                refundPercentAfter: $course->refund_percent_after,
+                registrationClosesHoursBefore: $course->registration_closes_hours_before,
             );
         }
 

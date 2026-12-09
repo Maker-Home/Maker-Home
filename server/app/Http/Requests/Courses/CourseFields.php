@@ -10,6 +10,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Documents\AttachedDocumentFields;
 use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\EventAccessFields;
+use App\Http\Requests\Events\EventTermsFields;
 use App\Http\Requests\Events\KeepsMaterialsFeeFields;
 use App\Http\Requests\Events\PricingLevelChangeFields;
 use App\Http\Requests\Events\PricingLevelFields;
@@ -60,6 +61,9 @@ final class CourseFields
     /** What the list of certifications a course requires says. */
     public const string REQUIRED_WORDS = 'The certifications a person must hold, current or due for renewal, before registering for a class of it, whole, none to eight. A course does not require one it grants itself, which is refused with malformed. A certification not on record, deleted, or not the caller\'s to see, is refused with unknownReference. One the caller may not see that the course requires is kept as it is.';
 
+    /** What each of the terms a course sends says beside the field's own words (EVT-1, EVT-7). */
+    public const string TERMS_WORDS = 'A class of the course starts with it as its own when it is made, and keeps its own after: a later change of the course\'s changes no class already made.';
+
     /** What a public id is. */
     public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
 
@@ -103,6 +107,7 @@ final class CourseFields
             'categoryIds.*' => ['string', self::ID_PATTERN, 'distinct'],
             ...AgreementsAskedFields::rules(),
             ...PricingLevelChangeFields::rules(),
+            ...EventTermsFields::rules(),
             ...KeepsMaterialsFeeFields::rules(),
             'rosterType' => ['sometimes', 'string', 'regex:'.RosterType::KEY_PATTERN],
             'rosterScope' => ['sometimes', 'string', Rule::enum(RosterScope::class)],

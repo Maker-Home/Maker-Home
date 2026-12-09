@@ -70,10 +70,11 @@ final class RegistrationsCatalogueTest extends TestCase
         $this->assertNotSame('', trim(ContractFrame::TAGS['registrations']['description']));
     }
 
-    public function test_the_terms_start_at_a_day_before_and_nothing_after_and_no_agreement_is_named(): void
+    public function test_the_terms_start_at_a_day_before_and_nothing_after_and_registration_closing_at_the_start(): void
     {
         $declared = $this->app->make(SettingDeclarations::class)->all();
         $this->assertSame(24, $declared[EventTermsSettings::CANCEL_HOURS_BEFORE]->default);
         $this->assertSame(0, $declared[EventTermsSettings::REFUND_AFTER_DEADLINE]->default);
+        $this->assertSame(0, $declared[EventTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE]->default);
     }
 }

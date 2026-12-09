@@ -139,7 +139,7 @@ final class EventPagesTest extends EventsScreenTestCase
         $this->assertStringContainsString('data-testid="glanceUnder">Area one · <a href="http://localhost/admin/courses/'.self::COURSE.'" data-testid="glanceCourse">Sample course</a></p>', $lead);
         $summary = InPlace::part($html, 'eventGlanceSummary');
         preg_match_all('#<dt>([^<]+)</dt>#', $summary, $terms);
-        $this->assertSame(['Seats', 'Guests', 'Instructors', 'Price', 'Attendance', 'Posted', 'Agreements asked'], $terms[1], 'Waitlist is left out for a caller who may not read the waiting list.');
+        $this->assertSame(['Seats', 'Guests', 'Instructors', 'Price', 'Registration closes', 'Full refund until', 'Refunded after that', 'Attendance', 'Posted', 'Agreements asked'], $terms[1], 'Waitlist is left out for a caller who may not read the waiting list.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries'), 'Nothing is read for it.');
         foreach ([
             'glanceSeats' => ['#eventRegistrationSection', '4 of 6 taken'], 'glancePrice' => ['#eventRegistrationSection', '$35.00'],

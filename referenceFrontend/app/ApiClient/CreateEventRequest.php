@@ -25,9 +25,9 @@ final readonly class CreateEventRequest
      * @param  int|null|Omitted  $pricingLevelChangeHoursBefore  Until how many hours before the first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for, from 0 to 8760; null where a person may not change it. An admin who manages events, and an instructor of the class, change it until attendance is submitted whatever it says. It matters only where several levels are offered. Left out, a person may not change it. A class is never sent it: it is its course's, and sending it is refused with setOnTheCourse.
      * @param  bool|Omitted  $keepsMaterialsFee  Whether a person's cancel after the time for changing the pricing level (pricingLevelChangeHoursBefore) gives back nothing of the materials fee, since the supplies are bought by then; the seat is given back by the event's terms either way. It is true only where that time is set, and refused with malformed otherwise. An event the organization cancels or moves still gives everything back. Left out, it is false. A class is never sent it: it is its course's, and sending it is refused with setOnTheCourse.
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.
-     * @param  int|Omitted  $cancelHoursBefore  The hours before its first meeting until which a person who cancels is given back everything they paid. Left out, it is the previous event's, else the setting eventCancelHoursBefore.
-     * @param  int|Omitted  $refundPercentAfter  The share of what was paid given back to a person who cancels after that and before it starts, in whole percent. Left out, it is the previous event's, else the setting eventRefundAfterDeadline.
-     * @param  \DateTimeImmutable|null|Omitted  $registrationClosesAt  When registration closes, where before the first meeting starts; null, or left out, for when it starts. A moment after the start is read as the start.
+     * @param  int|null|Omitted  $cancelHoursBefore  The hours before the first meeting until which a person who cancels is given back everything they paid, from 0 to 8760; null for the setting eventCancelHoursBefore. Left out, it is the course's for a class whose course states it, else the previous event's, else the setting's.
+     * @param  int|null|Omitted  $refundPercentAfter  The share of what was paid given back to a person who cancels after that and before it starts, in whole percent from 0 to 100; null for the setting eventRefundAfterDeadline. Left out, it is the course's for a class whose course states it, else the previous event's, else the setting's.
+     * @param  int|null|Omitted  $registrationClosesHoursBefore  How many hours before the first meeting starts registration closes, from 0, at the start, to 8760; null for the setting eventRegistrationClosesHoursBefore. A meeting moved moves the close with it. Left out, it is the course's for a class whose course states it, else the previous event's, else the setting's.
      * @param  int|Omitted  $guestLimit  How many guests one registration may bring, 0 to 8. Left out, it is the previous event's, or 0. Taken only by an event registered for here, with nothing to pay, no agreements asked and every age alone.
      * @param  WaitlistMode|null|Omitted  $waitlistMode  How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization's default. Left out, the event follows the organization's default.
      * @param  list<string>|Omitted  $itemIds  The ids of the Store items that go with it, such as spare blades or the tool used in the class, in the order they are shown, each once, up to 20. Any item can be listed, one the Store shows or one it does not, and listItems kept to it answers them. Listing an item sells nothing and holds nothing. An id that names no item is refused with unknownReference. Left out, it lists those of the previous event where that is a general event, else none. A class is never sent it: its items are its course's, and sending it is refused with setOnTheCourse.
@@ -51,9 +51,9 @@ final readonly class CreateEventRequest
         public int|null|Omitted $pricingLevelChangeHoursBefore = Omitted::Field,
         public bool|Omitted $keepsMaterialsFee = Omitted::Field,
         public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
-        public int|Omitted $cancelHoursBefore = Omitted::Field,
-        public int|Omitted $refundPercentAfter = Omitted::Field,
-        public \DateTimeImmutable|null|Omitted $registrationClosesAt = Omitted::Field,
+        public int|null|Omitted $cancelHoursBefore = Omitted::Field,
+        public int|null|Omitted $refundPercentAfter = Omitted::Field,
+        public int|null|Omitted $registrationClosesHoursBefore = Omitted::Field,
         public int|Omitted $guestLimit = Omitted::Field,
         public WaitlistMode|null|Omitted $waitlistMode = Omitted::Field,
         public array|Omitted $itemIds = Omitted::Field,
@@ -87,9 +87,9 @@ final readonly class CreateEventRequest
             pricingLevelChangeHoursBefore: array_key_exists('pricingLevelChangeHoursBefore', $data) ? (($data['pricingLevelChangeHoursBefore']) === null ? null : Decode::asInt($data['pricingLevelChangeHoursBefore'])) : Omitted::Field,
             keepsMaterialsFee: array_key_exists('keepsMaterialsFee', $data) ? (Decode::asBool($data['keepsMaterialsFee'])) : Omitted::Field,
             whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
-            cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
-            refundPercentAfter: array_key_exists('refundPercentAfter', $data) ? (Decode::asInt($data['refundPercentAfter'])) : Omitted::Field,
-            registrationClosesAt: array_key_exists('registrationClosesAt', $data) ? (($data['registrationClosesAt']) === null ? null : Decode::asMoment($data['registrationClosesAt'])) : Omitted::Field,
+            cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (($data['cancelHoursBefore']) === null ? null : Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
+            refundPercentAfter: array_key_exists('refundPercentAfter', $data) ? (($data['refundPercentAfter']) === null ? null : Decode::asInt($data['refundPercentAfter'])) : Omitted::Field,
+            registrationClosesHoursBefore: array_key_exists('registrationClosesHoursBefore', $data) ? (($data['registrationClosesHoursBefore']) === null ? null : Decode::asInt($data['registrationClosesHoursBefore'])) : Omitted::Field,
             guestLimit: array_key_exists('guestLimit', $data) ? (Decode::asInt($data['guestLimit'])) : Omitted::Field,
             waitlistMode: array_key_exists('waitlistMode', $data) ? (($data['waitlistMode']) === null ? null : Decode::case(WaitlistMode::class, Decode::asString($data['waitlistMode']))) : Omitted::Field,
             itemIds: array_key_exists('itemIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['itemIds']))) : Omitted::Field,
@@ -154,8 +154,8 @@ final readonly class CreateEventRequest
         if ($this->refundPercentAfter !== Omitted::Field) {
             $fields['refundPercentAfter'] = $this->refundPercentAfter;
         }
-        if ($this->registrationClosesAt !== Omitted::Field) {
-            $fields['registrationClosesAt'] = $this->registrationClosesAt === null ? null : Decode::moment($this->registrationClosesAt);
+        if ($this->registrationClosesHoursBefore !== Omitted::Field) {
+            $fields['registrationClosesHoursBefore'] = $this->registrationClosesHoursBefore;
         }
         if ($this->guestLimit !== Omitted::Field) {
             $fields['guestLimit'] = $this->guestLimit;

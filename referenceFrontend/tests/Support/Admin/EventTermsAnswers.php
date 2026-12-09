@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Admin;
+
+use Tests\Support\RoutedApiTransport;
+
+/**
+ * The organization's terms for registering and canceling as readSetting answers them (docs/design.md EVT-7),
+ * which the group Registration and cancellation of a course's form and an event's names in its hints: the
+ * settings as they start, registration closing at the start, a full refund until a day before and nothing
+ * after.
+ */
+final class EventTermsAnswers
+{
+    /** Each setting, with the value it starts at. */
+    public const array SETTINGS = ['eventRegistrationClosesHoursBefore' => 0, 'eventCancelHoursBefore' => 24, 'eventRefundAfterDeadline' => 0];
+
+    /**
+     * Answer the three settings whenever a test scripts nothing for them.
+     *
+     * @param  RoutedApiTransport  $api  The fake API.
+     */
+    public static function script(RoutedApiTransport $api): void
+    {
+        foreach (self::SETTINGS as $key => $value) {
+            $api->fallback('GET', '/api/v1/settings/'.$key, 200, ViolationAnswers::setting($key, $value));
+        }
+    }
+}

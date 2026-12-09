@@ -138,7 +138,7 @@ final readonly class EventRepeats
         }
         $through = $this->aheadThrough();
         // Asked here so that a rule refused copies no picture; worked out again under the locks below.
-        $planned = $this->planned($meetings, $this->book->meetingAreasOf([$event]), $facts, $frequency, $interval, $byDay, $byMonthDay, $count, $until, $through);
+        $planned = $this->planned($meetings, $this->book->meetingAreasOf([$event]), $frequency, $interval, $byDay, $byMonthDay, $count, $until, $through);
         if ($planned instanceof Refusal) {
             return $planned;
         }
@@ -168,16 +168,16 @@ final readonly class EventRepeats
                 // The event's times and place as they stand under the locks: a move that this repeat waited on
                 // has moved them since they were first read.
                 $meetings = $this->book->meetingsOf([$locked])[$locked->id] ?? [];
-                $planned = $this->planned($meetings, $this->book->meetingAreasOf([$locked]), $facts, $frequency, $interval, $byDay, $byMonthDay, $count, $until, $through);
+                $planned = $this->planned($meetings, $this->book->meetingAreasOf([$locked]), $frequency, $interval, $byDay, $byMonthDay, $count, $until, $through);
                 if ($planned instanceof Refusal) {
                     return $planned;
                 }
-                [$rule, $repeats, $closings] = $planned;
+                [$rule, $repeats] = $planned;
                 $place = EventBook::storedPlace($locked);
                 if ($this->hasLaterInRun($firstOfRun, $locked->id, $meetings[0]->starts_at)) {
                     return StandardRefusals::malformed(['recurrence' => 'This event has later events in its run. Repeat the last of them.']);
                 }
-                $made = $this->made($locked, $firstOfRun, $facts, $place, $repeats, $closings, $published, $access, $picture, $allowDoubleBooking);
+                $made = $this->made($locked, $firstOfRun, $facts, $place, $repeats, $published, $access, $picture, $allowDoubleBooking);
                 if ($made instanceof Refusal) {
                     return $made;
                 }
@@ -316,10 +316,10 @@ final readonly class EventRepeats
                 if ($picture instanceof Refusal) {
                     return [$day, $picture];
                 }
-                [$repeats, $closings] = $this->spans($meetings, $this->book->meetingAreasOf([$source]), $facts, self::shifts($this->days->local($meetings[0]->starts_at), $dates));
+                $repeats = $this->spans($meetings, $this->book->meetingAreasOf([$source]), self::shifts($this->days->local($meetings[0]->starts_at), $dates));
                 $published = $source->state() === EventState::Published;
                 $access = $this->book->accessOf([$source])[$source->id];
-                $made = $this->made($source, $firstOfRun, $facts, $place, $repeats, $closings, $published, $access, $picture, false);
+                $made = $this->made($source, $firstOfRun, $facts, $place, $repeats, $published, $access, $picture, false);
                 if ($made instanceof Refusal && $made->code === RefusalCode::AreaClash) {
                     $day = $dates[$this->firstClashing($repeats)] ?? $day;
                 }
@@ -395,7 +395,6 @@ final readonly class EventRepeats
      * @param  EventFacts  $facts  The event's facts.
      * @param  ?EventPlace  $place  The event's place.
      * @param  list<list<PlannedMeeting>>  $repeats  Each repeat's meetings, with their areas.
-     * @param  list<?\DateTimeImmutable>  $closings  Each repeat's close of registration.
      * @param  bool  $published  Whether the event is published, and so is each repeat.
      * @param  EventAccess  $access  What the event's registrations open.
      * @param  ?EventPictureCopy  $picture  The event's picture, copied to each repeat; null for none.
@@ -404,7 +403,7 @@ final readonly class EventRepeats
      *                             for a published class whose repeats nobody would teach; `areaClash` naming
      *                             `recurrence`, unless a double booking is allowed.
      */
-    private function made(Event $source, int $firstOfRun, EventFacts $facts, ?EventPlace $place, array $repeats, array $closings, bool $published, EventAccess $access, ?EventPictureCopy $picture, bool $allowDoubleBooking): array|Refusal
+    private function made(Event $source, int $firstOfRun, EventFacts $facts, ?EventPlace $place, array $repeats, bool $published, EventAccess $access, ?EventPictureCopy $picture, bool $allowDoubleBooking): array|Refusal
     {
         $teachers = $this->instructors->carriedToRepeats($source);
         if ($published && $source->course_id !== null && $teachers === []) {
@@ -415,10 +414,11 @@ final readonly class EventRepeats
             return $clash;
         }
         $made = [];
-        foreach ($repeats as $index => $meetings) {
-            // Registration closes as long before each repeat as it closes before the event repeated, and
-            // each repeat's registrations open what the event's open (R412).
-            $repeat = $this->book->make($facts->closingAt($closings[$index]), $place, $meetings, $firstOfRun, $published, $access);
+        foreach ($repeats as $meetings) {
+            // Registration closes as long before each repeat as it closes before the event repeated, since
+            // the close is a number of hours before the start, and each repeat's registrations open what the
+            // event's open (R412).
+            $repeat = $this->book->make($facts, $place, $meetings, $firstOfRun, $published, $access);
             if ($picture !== null) {
                 $this->pictures->giveCopy($repeat, $picture);
             }
@@ -506,11 +506,10 @@ final readonly class EventRepeats
     }
 
     /**
-     * The rule and each repeat's meetings and close of registration, from the event's meetings.
+     * The rule and each repeat's meetings, from the event's meetings.
      *
      * @param  list<EventMeeting>  $meetings  The event's meetings, the first first.
      * @param  array<int, list<MeetingArea>>  $areas  The areas each meeting names, by the meeting's row key.
-     * @param  EventFacts  $facts  The event's facts, its close of registration among them.
      * @param  RecurrenceFrequency  $frequency  How often.
      * @param  int  $interval  Every so many of them.
      * @param  list<string>  $byDay  The weekdays, which left empty for a weekly repeat is the first meeting's.
@@ -518,9 +517,9 @@ final readonly class EventRepeats
      * @param  ?int  $count  How many events it holds.
      * @param  ?string  $until  The day it ends.
      * @param  string  $through  The last day made of a recurrence that never ends, `Y-m-d` where the organization is.
-     * @return array{0: string, 1: list<list<PlannedMeeting>>, 2: list<?\DateTimeImmutable>}|Refusal The rule's text, each repeat's meetings and each one's close of registration; a refusal: `eventIncomplete` naming `meetings` for an event with none, or `malformed` as {@see RecurrenceRule::days()} gives it.
+     * @return array{0: string, 1: list<list<PlannedMeeting>>}|Refusal The rule's text and each repeat's meetings; a refusal: `eventIncomplete` naming `meetings` for an event with none, or `malformed` as {@see RecurrenceRule::days()} gives it.
      */
-    private function planned(array $meetings, array $areas, EventFacts $facts, RecurrenceFrequency $frequency, int $interval, array $byDay, array $byMonthDay, ?int $count, ?string $until, string $through): array|Refusal
+    private function planned(array $meetings, array $areas, RecurrenceFrequency $frequency, int $interval, array $byDay, array $byMonthDay, ?int $count, ?string $until, string $through): array|Refusal
     {
         if ($meetings === []) {
             return self::noMeeting();
@@ -535,30 +534,27 @@ final readonly class EventRepeats
             return $days;
         }
 
-        return [RecurrenceRule::text($recurrence), ...$this->spans($meetings, $areas, $facts, self::shifts($start, $days))];
+        return [RecurrenceRule::text($recurrence), $this->spans($meetings, $areas, self::shifts($start, $days))];
     }
 
     /**
-     * Each repeat's meetings and close of registration: the event's moved by whole days on the
-     * organization's calendar, each meeting's areas copied with their parts moved alike.
+     * Each repeat's meetings: the event's moved by whole days on the organization's calendar, each
+     * meeting's areas copied with their parts moved alike.
      *
      * @param  list<EventMeeting>  $meetings  The event's meetings, the first first.
      * @param  array<int, list<MeetingArea>>  $areas  The areas each meeting names, by the meeting's row key.
-     * @param  EventFacts  $facts  The event's facts, its close of registration among them.
      * @param  list<int>  $shifts  How many days each repeat lies after the event.
-     * @return array{0: list<list<PlannedMeeting>>, 1: list<?\DateTimeImmutable>}
+     * @return list<list<PlannedMeeting>>
      */
-    private function spans(array $meetings, array $areas, EventFacts $facts, array $shifts): array
+    private function spans(array $meetings, array $areas, array $shifts): array
     {
         $repeats = [];
-        $closings = [];
         foreach ($shifts as $index => $shift) {
             $move = fn (\DateTimeInterface $moment): \DateTimeImmutable => $this->days->movedByDays($moment, $shift);
             $repeats[] = array_map(static fn (EventMeeting $meeting): PlannedMeeting => new PlannedMeeting(new MeetingSpan($meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable()), $areas[$meeting->id] ?? [])->moved($move, $index + 1), $meetings);
-            $closings[] = $facts->registrationClosesAt === null ? null : $this->days->movedByDays($facts->registrationClosesAt, $shift);
         }
 
-        return [$repeats, $closings];
+        return $repeats;
     }
 
     /**

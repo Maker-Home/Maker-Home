@@ -18,8 +18,9 @@ final readonly class RegistrationTerms
      * @param  int  $cancelHoursBefore  How many hours before the first meeting the full refund ends.
      * @param  int  $refundPercentAfter  The share given back after that, in whole percent from 0 to 100.
      * @param  bool  $byTheOrganization  Whether they give back everything because the organization moved the event after the seat was taken, or canceled it (EVT-8), so nothing of a materials fee is kept (EVT-7).
+     * @param  int  $closesHoursBefore  How many hours before the first meeting registration closes, from which $closesAt is worked out.
      *
-     * @throws \InvalidArgumentException When the hours are below none or the share is outside 0 to 100.
+     * @throws \InvalidArgumentException When either hours are below none or the share is outside 0 to 100.
      */
     public function __construct(
         public ?\DateTimeImmutable $closesAt,
@@ -28,8 +29,9 @@ final readonly class RegistrationTerms
         public int $cancelHoursBefore,
         public int $refundPercentAfter,
         public bool $byTheOrganization = false,
+        public int $closesHoursBefore = 0,
     ) {
-        if ($cancelHoursBefore < 0 || $refundPercentAfter < 0 || $refundPercentAfter > 100) {
+        if ($closesHoursBefore < 0 || $cancelHoursBefore < 0 || $refundPercentAfter < 0 || $refundPercentAfter > 100) {
             throw new \InvalidArgumentException('A cancel deadline is no hours or more, and its share is 0 to 100 percent.');
         }
     }
@@ -40,7 +42,7 @@ final readonly class RegistrationTerms
      */
     public function givingEverything(): self
     {
-        return new self($this->closesAt, $this->startsAt, $this->startsAt, $this->cancelHoursBefore, 100, true);
+        return new self($this->closesAt, $this->startsAt, $this->startsAt, $this->cancelHoursBefore, 100, true, $this->closesHoursBefore);
     }
 
     /**

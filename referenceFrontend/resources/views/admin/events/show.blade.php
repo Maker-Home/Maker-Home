@@ -32,7 +32,8 @@
     - Date and place (admin.events.dateAndPlace): Date and time, with Repeat and the line of a run; beside it
       Location, with a double booking's words and Book anyway, and on a published event Reason.
     - Who can attend (admin.events.whoCanAttend); beside it What it asks, in the server's words.
-    - Registration and prices (admin.events.registrationAndPrices); beside it the seats as text, a part of
+    - Registration and prices (admin.events.registrationAndPrices), its group Registration and cancellation
+      among it, a new class's starting from its course's terms; beside it the seats as text, a part of
       their own (#eventSeats), the guests each person may bring and when a seat frees, and a general event's
       Store items.
     - Access (admin.events.access), where the read gives it.
@@ -81,6 +82,7 @@
 @use('App\Http\Controllers\Admin\Events\ShowEvent')
 @use('App\Support\Admin\Events\EventFactsDrawn')
 @use('App\Support\Admin\Events\EventWords')
+@use('App\Support\Admin\Events\TermsForm')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\RecordTags')
 @use('App\Support\Api\ShownRefusal')
@@ -148,6 +150,10 @@
             'class' => $fromClass, 'type' => $type, 'privateOffered' => true, 'fromLabel' => $fromLabel,
         ];
         $ownPrices = $classCourse === null;
+        // A new class starts with its course's terms, each null for the organization's setting (EVT-1, EVT-7).
+        $termsDrawn = $classCourse instanceof Course && $from === null
+            ? ['closes' => $classCourse->registrationClosesHoursBefore, 'cancel' => $classCourse->cancelHoursBefore, 'refund' => $classCourse->refundPercentAfter, 'classLine' => 'Starts as the course\'s; this class keeps its own.']
+            : ['closes' => null, 'cancel' => null, 'refund' => null];
         $levels = null;
         $payShown = false;
         $pictureApart = false;
@@ -184,6 +190,9 @@
             'agreementsAsked' => $event->agreementsAsked ? '1' : '0',
             'note' => $event->note ?? '',
         ];
+        // The event's terms, as its read gives them, settings filled in (EVT-7).
+        $termsDrawn = ['closes' => $event->terms?->registrationClosesHoursBefore, 'cancel' => $event->terms?->cancelHoursBefore, 'refund' => $event->terms?->refundPercentAfter];
+        $values += TermsForm::drawn($termsDrawn['closes'], $termsDrawn['cancel'], $termsDrawn['refund']);
         if (! $isClass) {
             $values += [
                 // An event limited by its levels' numbers has no number of its own to draw (EVT-43).
@@ -533,7 +542,7 @@
                     <x-record-section id="eventRegistrationSection" title="Registration and prices" testid="sectionRegistration">
                         <x-card title="Registration" id="eventRegistrationTitle" testid="registrationCard" :level="3">
                             <fieldset @disabled($ownWhyOff !== null || $canceled) data-testid="eventPriceFields">
-                                @include('admin.events.registrationAndPrices', ['parts' => ['registration', 'prices', 'guests'], 'form' => $form, 'faults' => $faults, 'now' => $now, 'fault' => $fault, 'values' => $values, 'fromLabel' => $fromLabel,
+                                @include('admin.events.registrationAndPrices', ['parts' => ['registration', 'prices', 'terms', 'guests'], 'form' => $form, 'faults' => $faults, 'now' => $now, 'fault' => $fault, 'values' => $values, 'fromLabel' => $fromLabel, 'terms' => $termsDrawn,
                                     'classCourse' => $classCourse, 'classPricesWhen' => $choice['classPricesWhen'], 'ownPrices' => $ownPrices, 'ownPricesWhen' => $choice['ownPricesWhen'], 'levels' => $levels, 'classEvent' => ! $new && $isClass ? $event : null, 'currency' => $currency ?? '',
                                     'taxChoices' => $taxChoices, 'classTaxClasses' => $classTaxClasses])
                             </fieldset>

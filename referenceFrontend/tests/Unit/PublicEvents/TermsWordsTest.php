@@ -24,7 +24,7 @@ final class TermsWordsTest extends TestCase
      */
     private static function terms(int $hours, int $percent = 0, ?\DateTimeImmutable $until = null): CalendarTerms
     {
-        return new CalendarTerms($hours, $percent, $until, null);
+        return new CalendarTerms($hours, $percent, $until, null, 0);
     }
 
     public function test_the_closing_line_says_the_hours_as_days_where_they_are_whole_days_and_the_share_after(): void

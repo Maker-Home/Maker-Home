@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\EventTermsAnswers;
 use Tests\Support\CalendarAnswers;
 use Tests\Support\PricingLevelAnswers;
 
@@ -86,6 +87,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [], 'lineTypes' => []]);
+        EventTermsAnswers::script($this->api);
     }
 
     /**
@@ -262,7 +264,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
             'over' => false,
             'move' => null,
             'cancellation' => null,
-            'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null], 'yours' => null,
+            'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0], 'yours' => null,
             ...$fields,
         ]);
     }

@@ -80,9 +80,6 @@ final class EventFields
     /** The most seats of one event. */
     private const int MOST_SEATS = 10000;
 
-    /** The most hours before an event that the full refund may end: a year. */
-    private const int MOST_CANCEL_HOURS = 8760;
-
     /**
      * The rules of an event's facts.
      *
@@ -108,9 +105,7 @@ final class EventFields
             ...PricingLevelChangeFields::rules(),
             ...KeepsMaterialsFeeFields::rules(),
             ...WhoCanComeFields::rules(false),
-            'cancelHoursBefore' => ['sometimes', 'integer:strict', 'min:0', 'max:'.self::MOST_CANCEL_HOURS],
-            'refundPercentAfter' => ['sometimes', 'integer:strict', 'min:0', 'max:100'],
-            'registrationClosesAt' => ['sometimes', 'nullable', 'string', self::MOMENT_FORMATS],
+            ...EventTermsFields::rules(),
             'guestLimit' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
             'waitlistMode' => ['sometimes', 'nullable', Rule::enum(WaitlistMode::class)],
         ];
@@ -349,6 +344,7 @@ final class EventFields
         $sent = array_values(array_intersect(EventInput::FIELDS, array_keys($body)));
         $note = $body['note'] ?? null;
         $categoryIds = is_array($body['categoryIds'] ?? null) ? array_values(array_map('strval', $body['categoryIds'])) : null;
+        $terms = EventTermsFields::of($body);
 
         return new EventInput(
             sent: $sent,
@@ -362,9 +358,9 @@ final class EventFields
             pricingLevels: is_array($body[PricingLevelFields::FIELD] ?? null) ? PricingLevelFields::levels($body[PricingLevelFields::FIELD]) : null,
             agreementsAsked: AgreementsAskedFields::of($body),
             ageLines: WhoCanComeFields::ageLines($request),
-            cancelHoursBefore: is_int($body['cancelHoursBefore'] ?? null) ? $body['cancelHoursBefore'] : null,
-            refundPercentAfter: is_int($body['refundPercentAfter'] ?? null) ? $body['refundPercentAfter'] : null,
-            registrationClosesAt: is_string($body['registrationClosesAt'] ?? null) ? CarbonImmutable::parse($body['registrationClosesAt'])->utc()->toDateTimeImmutable() : null,
+            cancelHoursBefore: $terms->cancelHoursBefore,
+            refundPercentAfter: $terms->refundPercentAfter,
+            registrationClosesHoursBefore: $terms->registrationClosesHoursBefore,
             private: is_bool($body['private'] ?? null) ? $body['private'] : null,
             note: is_string($note) ? DocumentText::body($note) : null,
             guestLimit: is_int($body['guestLimit'] ?? null) ? $body['guestLimit'] : null,

@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Documents\AttachedDocumentFields;
 use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\EventAccessFields;
+use App\Http\Requests\Events\EventTermsFields;
 use App\Http\Requests\Events\KeepsMaterialsFeeFields;
 use App\Http\Requests\Events\PricingLevelChangeFields;
 use App\Http\Requests\Events\PricingLevelFields;
@@ -54,6 +55,9 @@ use Illuminate\Validation\Validator;
 #[Describes(ListedItemFields::ID_WORDS, field: ListedItemFields::FIELD.'.*')]
 #[Describes(PricingLevelChangeFields::WORDS.' A registration already made follows it from now.', field: PricingLevelChangeFields::FIELD)]
 #[Describes(KeepsMaterialsFeeFields::WORDS.' A registration already made follows it from now.', field: KeepsMaterialsFeeFields::FIELD)]
+#[Describes(EventTermsFields::CANCEL_WORDS.' '.CourseFields::TERMS_WORDS, field: EventTermsFields::CANCEL_HOURS)]
+#[Describes(EventTermsFields::REFUND_WORDS.' '.CourseFields::TERMS_WORDS, field: EventTermsFields::REFUND_PERCENT)]
+#[Describes(EventTermsFields::CLOSES_WORDS.' '.CourseFields::TERMS_WORDS, field: EventTermsFields::CLOSES_HOURS)]
 #[Describes('Whether each class of the course asks the people checked in at it for a review once its attendance is handed in (EVT-47). A class whose attendance was handed in already asks nothing more. Left out, it is unchanged.', field: 'classReviewsAsked')]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
 #[Describes(CourseFields::ROSTER_SCOPE_WORDS, field: 'rosterScope')]
@@ -146,6 +150,7 @@ final class ChangeCourseRequest extends ApiRequest
             pricingLevelChangeHoursBefore: PricingLevelChangeFields::of($this->validated()),
             keepsMaterialsFeeSent: KeepsMaterialsFeeFields::sent($this->validated()),
             keepsMaterialsFee: KeepsMaterialsFeeFields::of($this->validated()),
+            terms: EventTermsFields::of($this->validated()),
             classReviewsAsked: is_bool($this->validated('classReviewsAsked')) ? (bool) $this->validated('classReviewsAsked') : null,
         );
     }

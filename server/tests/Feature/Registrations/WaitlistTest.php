@@ -230,7 +230,7 @@ final class WaitlistTest extends WaitlistTestCase
     public function test_close_to_the_close_of_registration_every_place_that_fits_is_offered_together_and_the_first_to_take_it_has_it(): void
     {
         [$event, [$registration]] = $this->fullClass();
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->change($event, new EventInput(['registrationClosesAt'], registrationClosesAt: CarbonImmutable::now()->addHours(2)->toDateTimeImmutable())));
+        $this->closeRegistrationAt($event, CarbonImmutable::now()->addHours(2)->toDateTimeImmutable());
         $first = (string) $this->join($event, $this->visitor())->assertStatus(201)->json('id');
         $second = (string) $this->join($event, $this->visitor())->assertStatus(201)->json('id');
         $this->cancelOne($registration);

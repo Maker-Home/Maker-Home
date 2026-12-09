@@ -20,6 +20,10 @@
       and whether the materials fee is kept, with the levels that are sold out named under them. Its seat
       limit, one number with its seats or a number on each level, stands above its levels, drawn with them;
       on a duplicate, the first choice leaves the limit as in the event it starts from.
+    - `terms`: for either, while people register here, the group Registration and cancellation
+      (admin.shared.termsFields) from $terms: `closes`, `cancel` and `refund`, the values the event holds,
+      or a new class's course's, each null for the organization's setting, and `classLine`, the line a
+      class's form says under the legend.
     - `guests`: for either, the guests each person may bring and when a seat frees (admin.events.guestFields),
       while people register here.
     - `items`: a general event's Store items (admin.store.listedFields, EVT-45), where $itemRows is given:
@@ -169,6 +173,10 @@
         </div>
     @endif
 </fieldset>
+@endif
+@if (($parts === null || in_array('terms', $parts, true)) && ($terms ?? null) !== null)
+    @include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => $terms['closes'], 'cancel' => $terms['cancel'], 'refund' => $terms['refund'],
+        'classLine' => $terms['classLine'] ?? null, 'fromLabel' => $fromLabel, 'shownWhen' => 'registration:'.EventRegistration::Here->value])
 @endif
 @if ($parts === null || in_array('guests', $parts, true))
 <fieldset class="mb-3" data-mh-shown-when="registration:{{ EventRegistration::Here->value }}" data-testid="guestsAndWaitlist">

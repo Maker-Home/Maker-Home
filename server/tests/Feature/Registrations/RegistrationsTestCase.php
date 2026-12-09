@@ -252,6 +252,21 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
     }
 
     /**
+     * Close an event's registration at a moment, or within the hour after it: the whole hours before its
+     * first meeting starts that put the close there.
+     *
+     * @param  Event  $event  The event, with a meeting.
+     * @param  \DateTimeImmutable  $moment  The moment.
+     */
+    protected function closeRegistrationAt(Event $event, \DateTimeImmutable $moment): void
+    {
+        $book = $this->app->make(EventBook::class);
+        $start = $book->meetingsOf([$event])[$event->id][0]->starts_at;
+        $hours = intdiv($start->getTimestamp() - $moment->getTimestamp(), 3600);
+        $this->assertInstanceOf(Event::class, $book->change($event, new EventInput(['registrationClosesHoursBefore'], registrationClosesHoursBefore: $hours)));
+    }
+
+    /**
      * A moment some whole days from the clock's day, at an hour of the day in UTC. The clock stands still
      * from setUp on, so the day moves only where the test travels.
      *

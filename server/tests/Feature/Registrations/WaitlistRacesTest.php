@@ -7,8 +7,6 @@ namespace Tests\Feature\Registrations;
 use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
 use App\Models\Registrations\EventWaitlistEntry;
-use App\Services\Events\EventBook;
-use App\Support\Events\EventInput;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -79,7 +77,7 @@ final class WaitlistRacesTest extends WaitlistTestCase
      */
     private function closesSoon(Event $event): void
     {
-        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->change($event, new EventInput(['registrationClosesAt'], registrationClosesAt: CarbonImmutable::now()->addHours(2)->toDateTimeImmutable())));
+        $this->closeRegistrationAt($event, CarbonImmutable::now()->addHours(2)->toDateTimeImmutable());
     }
 
     /**

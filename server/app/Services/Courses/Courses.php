@@ -35,6 +35,7 @@ use App\Support\EventGround\AgeLines;
 use App\Support\EventGround\CourseFacts;
 use App\Support\EventGround\EventAccess;
 use App\Support\EventGround\EventCategoryFacts;
+use App\Support\EventGround\StatedTerms;
 use App\Support\EventGround\WhoCanCome;
 use App\Support\Events\PricingLevelFacts;
 use App\Support\Events\RosterTypes;
@@ -162,6 +163,9 @@ final readonly class Courses implements CourseBook
                 'pricing_level_change_hours_before' => $course->pricingLevelChangeHoursBefore,
                 'keeps_materials_fee' => $course->keepsMaterialsFee,
                 'class_reviews_asked' => false,
+                'cancel_hours_before' => $course->terms->cancelHoursBefore,
+                'refund_percent_after' => $course->terms->refundPercentAfter,
+                'registration_closes_hours_before' => $course->terms->registrationClosesHoursBefore,
                 'audience' => $course->audience,
                 'agreements_asked' => $course->agreementsAsked,
                 ...self::accessColumns($access),
@@ -248,6 +252,18 @@ final readonly class Courses implements CourseBook
             }
             if ($change->keepsMaterialsFeeSent) {
                 $columns['keeps_materials_fee'] = $change->keepsMaterialsFee;
+            }
+            // The terms its classes start with: a class made from now copies them, and each class already
+            // made keeps its own (EVT-1, EVT-7).
+            $terms = $change->terms;
+            foreach ([
+                'cancel_hours_before' => [StatedTerms::CANCEL_HOURS, $terms->cancelHoursBefore],
+                'refund_percent_after' => [StatedTerms::REFUND_PERCENT, $terms->refundPercentAfter],
+                'registration_closes_hours_before' => [StatedTerms::CLOSES_HOURS, $terms->registrationClosesHoursBefore],
+            ] as $column => [$field, $value]) {
+                if ($terms->has($field)) {
+                    $columns[$column] = $value;
+                }
             }
             if ($change->audience !== null) {
                 $columns['audience'] = $change->audience;
@@ -641,6 +657,16 @@ final readonly class Courses implements CourseBook
     }
 
     /**
+     * The terms a course's classes start with, as it states them.
+     *
+     * @param  Course  $course  The course.
+     */
+    public static function termsOf(Course $course): StatedTerms
+    {
+        return new StatedTerms($course->cancel_hours_before, $course->refund_percent_after, $course->registration_closes_hours_before);
+    }
+
+    /**
      * What each course holds, as another part reads it.
      *
      * @param  list<Course>  $courses  The courses.
@@ -670,6 +696,7 @@ final readonly class Courses implements CourseBook
                 $course->roster_type,
                 $course->pricing_level_change_hours_before,
                 $course->keeps_materials_fee,
+                self::termsOf($course),
             );
         }
 

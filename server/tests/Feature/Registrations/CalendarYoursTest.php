@@ -12,7 +12,6 @@ use App\Models\People\Person;
 use App\Services\Events\EventBook;
 use App\Services\Memberships\MembershipDays;
 use App\Support\EventGround\EventTermsSettings;
-use App\Support\Events\EventInput;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -138,7 +137,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $canceled = $this->membersClass(price: 0);
         $this->app->make(EventBook::class)->cancel($canceled, 'The instructor is ill.');
         $closed = $this->membersClass(price: 0);
-        $this->app->make(EventBook::class)->change($closed, new EventInput(['registrationClosesAt'], registrationClosesAt: CarbonImmutable::now()->subHour()->toDateTimeImmutable()));
+        $this->closeRegistrationAt($closed, CarbonImmutable::now()->subHours(2)->toDateTimeImmutable());
         $adults = $this->eventWithAgeLines([['fromAge' => 0, 'line' => AgeLine::NotAtAll]], $this->at(9));
         $withGuardian = $this->eventWithAgeLines([['fromAge' => 0, 'line' => AgeLine::WithGuardian]], $this->at(11));
 
@@ -247,25 +246,27 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $this->assertSame([], $this->callOperation('GET', $query.'&mine=true')->assertStatus(200)->json('items'));
     }
 
-    public function test_an_event_takes_its_terms_and_closing_moment_and_registering_keeps_to_them(): void
+    public function test_an_event_takes_its_terms_and_closes_registration_hours_before_its_start(): void
     {
         [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 48);
-        $closes = CarbonImmutable::instance($this->at(6))->subDay();
+        $closes = CarbonImmutable::instance($this->at(6))->subHours(5);
         $course = $this->ground->membersCourse($this->money(0), 4);
         $made = $this->callOperationFromRead('POST', '/api/v1/events', [
             'courseId' => $course->id,
             'place' => ['type' => 'area'], 'meetings' => [['startsAt' => CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z'), 'areas' => [['areaId' => $this->ground->area()->id]]]],
-            'refundPercentAfter' => 50, 'registrationClosesAt' => $closes->format('Y-m-d\TH:i:s\Z'),
+            'refundPercentAfter' => 50, 'registrationClosesHoursBefore' => 5,
         ], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
         $id = (string) $made->json('id');
         $made->assertJsonPath('terms.cancelHoursBefore', 48)->assertJsonPath('terms.refundPercentAfter', 50)
-            ->assertJsonPath('terms.registrationClosesAt', $closes->format('Y-m-d\TH:i:s\Z'));
+            ->assertJsonPath('terms.registrationClosesHoursBefore', 5)->assertJsonPath('terms.registrationClosesAt', $closes->format('Y-m-d\TH:i:s\Z'));
         $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 12);
+        $this->settings->set(EventTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE, 2);
 
-        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$id, ['refundPercentAfter' => 30, 'registrationClosesAt' => null], $admin)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$id, ['refundPercentAfter' => 30, 'registrationClosesHoursBefore' => null], $admin)->assertStatus(200)
             ->assertJsonPath('terms.cancelHoursBefore', 48)->assertJsonPath('terms.refundPercentAfter', 30)
-            ->assertJsonPath('terms.registrationClosesAt', CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z'));
+            ->assertJsonPath('terms.registrationClosesHoursBefore', 2)
+            ->assertJsonPath('terms.registrationClosesAt', CarbonImmutable::instance($this->at(6))->subHours(2)->format('Y-m-d\TH:i:s\Z'));
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$id, ['refundPercentAfter' => 101], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $stored = $this->stored(Event::class)->where('public_id', $id)->sole();
         $this->assertSame(48, $stored->cancel_hours_before, 'A later change to the setting changes no event already made.');

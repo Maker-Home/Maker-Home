@@ -4,7 +4,9 @@
     name, text, categories and certifications; its rules, who can come (<x-who-can-come>) and whether its
     classes ask the agreements of the place they are held in, which every class of it follows; and its
     pricing levels (admin.shared.pricingLevels), with its seat limit above them, one number or a number on
-    each level, and its duration, which every class of it takes. $course
+    each level, and its duration, which every class of it takes, and under its change of option and its
+    materials fee, the group Registration and cancellation (admin.shared.termsFields): the terms each new
+    class of it starts with as its own. $course
     is the course they start from, or null for a new one; $currency is the organization's currency, which
     every price is typed in and which the form carries. With a course, the form also carries what each
     field was drawn with, so that only what is chosen otherwise is sent: its pricing levels are carried as
@@ -60,6 +62,7 @@
         CourseInput::AGREEMENTS => $course->agreementsAsked ? '1' : '0',
         CourseInput::CLASS_REVIEWS => $course->classReviewsAsked === true ? '1' : '0',
         CourseInput::ROSTER_TYPE => $course->rosterType,
+        ...\App\Support\Admin\Events\TermsForm::drawn($course->registrationClosesHoursBefore, $course->cancelHoursBefore, $course->refundPercentAfter),
     ];
     $certificationIds = static fn (array $named): array => array_map(static fn (\App\ApiClient\Reference $certification): string => $certification->id, $named);
     $seesCertifications = $fieldsPerson->mayCall('listCertifications');
@@ -155,6 +158,8 @@
     'seatLimit' => ['seats' => $drawn['seats'] ?? '', 'none' => 'No limit', 'whole' => 'One number for the whole class', 'hint' => 'The people who attend, never the instructor.']])
 <x-field :form="$form" :faults="$faults" :field="CourseInput::CHANGE_HOURS" label="Change of option, hours before the class" type="number" width="short" :hint="\App\Support\Admin\Events\PricingLevelForm::CHANGE_HOURS_HINT" :value="$drawn[CourseInput::CHANGE_HOURS] ?? ''" />
 @include('admin.shared.keepsMaterialsFee', ['form' => $form, 'faults' => $faults, 'value' => $keepsFee])
+@include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => $course?->registrationClosesHoursBefore, 'cancel' => $course?->cancelHoursBefore, 'refund' => $course?->refundPercentAfter,
+    'classLine' => 'Each new class of it starts with these as its own, and keeps its own after a change here.'])
 @include('admin.courses.taxClassFields')
 <x-field :form="$form" :faults="$faults" :field="CourseInput::LENGTH" :name="CourseInput::LENGTH" label="Duration of a meeting, in minutes" type="number" width="short" :value="$drawn[CourseInput::LENGTH] ?? ''" hint="Empty is not set." :api-field="CourseInput::LENGTH_SENT" />
 @endif

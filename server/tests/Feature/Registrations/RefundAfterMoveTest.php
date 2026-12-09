@@ -26,6 +26,7 @@ use App\Services\Registrations\RegistrationFullRefundColumn;
 use App\Services\Registrations\RegistrationNotices;
 use App\Support\ActedBy;
 use App\Support\EventGround\EventTermsSettings;
+use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingAreaInput;
@@ -275,6 +276,22 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $this->assertEquals($start->modify('-24 hours'), $reader->termsOf($event, $meetings, $movedAt)->fullRefundUntil, 'At the moment of the move.');
         $this->assertEquals($start->modify('-24 hours'), $reader->termsOf($event, $meetings, $movedAt->modify('+1 microsecond'))->fullRefundUntil, 'After the move.');
         $this->assertEquals($start->modify('-24 hours'), $reader->termsOf($event, $meetings)->fullRefundUntil, 'The event\'s own terms.');
+    }
+
+    public function test_registration_closes_the_events_hours_before_its_first_meeting_and_a_move_moves_the_close_with_it(): void
+    {
+        $class = $this->movableClass(10);
+        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->change($class, new EventInput(['registrationClosesHoursBefore'], registrationClosesHoursBefore: 5)));
+        $closesAt = function () use ($class): ?\DateTimeImmutable {
+            $event = $this->stored(Event::class)->whereKey($class->id)->sole();
+
+            return $this->app->make(EventTermsReader::class)->termsOf($event, $this->app->make(EventBook::class)->meetingsOf([$event])[$event->id])->closesAt;
+        };
+        $this->assertEquals(CarbonImmutable::instance($this->at(10))->subHours(5)->toDateTimeImmutable(), $closesAt());
+
+        $this->move($class, CarbonImmutable::instance($this->at(12)));
+
+        $this->assertEquals(CarbonImmutable::instance($this->at(12))->subHours(5)->toDateTimeImmutable(), $closesAt(), 'Five hours before the start it has now.');
     }
 
     public function test_a_late_cancel_stays_late_when_the_class_then_moves_later_and_nothing_changes_what_it_was_judged_by(): void

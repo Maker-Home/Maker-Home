@@ -204,7 +204,8 @@ final readonly class EventBook
             if ($course === null || $course->retired) {
                 return self::unknown('courseId', 'No course in use has that id.');
             }
-            $base = self::fromCourse($base, $course);
+            // An event started from another keeps the terms it copies (EVT-15); a new class starts from its course's.
+            $base = self::fromCourse($base, $course, $from === null);
             $access = $from === null ? $course->access : null;
         }
         $access ??= $from !== null ? $this->accessOf([$from])[$from->id] : EventAccess::starting();
@@ -1116,7 +1117,7 @@ final readonly class EventBook
             $general ? $event->length_seconds : null,
             $event->cancel_hours_before,
             $event->refund_percent_after,
-            $event->registration_closes_at?->toDateTimeImmutable(),
+            $event->registration_closes_hours_before,
             $event->guest_limit,
             $event->waitlist_mode,
             $general ? $event->pricing_level_change_hours_before : null,
@@ -1243,12 +1244,12 @@ final readonly class EventBook
     /**
      * The facts a new event starts from with nothing to fill it: a general event with no title yet, for
      * everyone with every band alone, registered for here, asking the agreements of its place, not private, on the settings'
-     * terms, closing when it starts, with one pricing level stating nothing.
+     * terms, its close of registration among them, with one pricing level stating nothing.
      */
     private function blank(): EventFacts
     {
         return new EventFacts(null, '', [], null, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, false, null, EventRegistration::Here, null, [PricingLevelInput::blank()], null,
-            $this->settings->integer(EventTermsSettings::CANCEL_HOURS_BEFORE), $this->settings->integer(EventTermsSettings::REFUND_AFTER_DEADLINE), null);
+            $this->settings->integer(EventTermsSettings::CANCEL_HOURS_BEFORE), $this->settings->integer(EventTermsSettings::REFUND_AFTER_DEADLINE), $this->settings->integer(EventTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE));
     }
 
     /**
@@ -1264,19 +1265,25 @@ final readonly class EventBook
     {
         $facts = $this->factsOf($from)->asCopy(false);
 
-        return new EventFacts($facts->title, $facts->description, $facts->categoryKeys, $facts->courseKey, $facts->whoCanCome, $facts->agreementsAsked, $facts->private, null, $facts->registration, $facts->seats, $facts->pricingLevels, $facts->lengthSeconds, $facts->cancelHoursBefore, $facts->refundPercentAfter, $facts->registrationClosesAt, $facts->guestLimit);
+        return new EventFacts($facts->title, $facts->description, $facts->categoryKeys, $facts->courseKey, $facts->whoCanCome, $facts->agreementsAsked, $facts->private, null, $facts->registration, $facts->seats, $facts->pricingLevels, $facts->lengthSeconds, $facts->cancelHoursBefore, $facts->refundPercentAfter, $facts->registrationClosesHoursBefore, $facts->guestLimit);
     }
 
     /**
-     * The facts of a class of a course: the course named, and what is the class's own kept. Nothing of the
-     * course is copied: its rules, pricing levels, length and seats are read from it.
+     * The facts of a class of a course: the course named, and what is the class's own kept. Of the course,
+     * only the terms its classes start with are copied, each one it states, as the class's own (EVT-1, EVT-7),
+     * which a later change of the course's changes nothing of; its rules, pricing levels, length and seats are
+     * read from it.
      *
      * @param  EventFacts  $base  The facts so far.
      * @param  CourseFacts  $course  The course.
+     * @param  bool  $takesTerms  Whether the course's terms are copied: for a new class, and not for one started from another, which keeps the terms it copies.
      */
-    private static function fromCourse(EventFacts $base, CourseFacts $course): EventFacts
+    private static function fromCourse(EventFacts $base, CourseFacts $course, bool $takesTerms = true): EventFacts
     {
-        return new EventFacts(null, null, [], $course->key, null, null, $base->private, $base->note, $base->registration, null, [], null, $base->cancelHoursBefore, $base->refundPercentAfter, $base->registrationClosesAt, $base->guestLimit, $base->waitlistMode);
+        $terms = $takesTerms ? $course->terms : null;
+
+        return new EventFacts(null, null, [], $course->key, null, null, $base->private, $base->note, $base->registration, null, [], null, $terms->cancelHoursBefore ?? $base->cancelHoursBefore,
+            $terms->refundPercentAfter ?? $base->refundPercentAfter, $terms->registrationClosesHoursBefore ?? $base->registrationClosesHoursBefore, $base->guestLimit, $base->waitlistMode);
     }
 
     /**
@@ -1383,9 +1390,9 @@ final readonly class EventBook
             $input->has('seats') ? $input->seats : ($from === null ? $base->seats : $from->seats),
             $levels,
             $from === null ? $base->lengthSeconds : $from->lengthSeconds,
-            $input->has('cancelHoursBefore') && $input->cancelHoursBefore !== null ? $input->cancelHoursBefore : $base->cancelHoursBefore,
-            $input->has('refundPercentAfter') && $input->refundPercentAfter !== null ? $input->refundPercentAfter : $base->refundPercentAfter,
-            $input->has('registrationClosesAt') ? $input->registrationClosesAt : $base->registrationClosesAt,
+            $input->has('cancelHoursBefore') ? $input->cancelHoursBefore : $base->cancelHoursBefore,
+            $input->has('refundPercentAfter') ? $input->refundPercentAfter : $base->refundPercentAfter,
+            $input->has('registrationClosesHoursBefore') ? $input->registrationClosesHoursBefore : $base->registrationClosesHoursBefore,
             $input->has('guestLimit') && $input->guestLimit !== null ? $input->guestLimit : $base->guestLimit,
             $input->has('waitlistMode') ? $input->waitlistMode : $base->waitlistMode,
             $input->has('pricingLevelChangeHoursBefore') ? $input->pricingLevelChangeHoursBefore : ($from === null ? $base->pricingLevelChangeHoursBefore : $from->pricingLevelChangeHoursBefore),
@@ -1681,7 +1688,7 @@ final readonly class EventBook
             'registration' => $facts->registration,
             'cancel_hours_before' => $facts->cancelHoursBefore,
             'refund_percent_after' => $facts->refundPercentAfter,
-            'registration_closes_at' => $facts->registrationClosesAt === null ? null : CarbonImmutable::instance($facts->registrationClosesAt),
+            'registration_closes_hours_before' => $facts->registrationClosesHoursBefore,
             'guest_limit' => $facts->guestLimit,
             'waitlist_mode' => $facts->waitlistMode,
             'keeps_materials_fee' => false,
@@ -1700,7 +1707,7 @@ final readonly class EventBook
             'keeps_materials_fee' => $facts->keepsMaterialsFee,
             'cancel_hours_before' => $facts->cancelHoursBefore,
             'refund_percent_after' => $facts->refundPercentAfter,
-            'registration_closes_at' => $facts->registrationClosesAt === null ? null : CarbonImmutable::instance($facts->registrationClosesAt),
+            'registration_closes_hours_before' => $facts->registrationClosesHoursBefore,
             'guest_limit' => $facts->guestLimit,
             'waitlist_mode' => $facts->waitlistMode,
         ]);
@@ -1876,7 +1883,7 @@ final readonly class EventBook
             'pricingLevels' => ! PricingLevelInput::sameLists($before->pricingLevels, $after->pricingLevels),
             'agreementsAsked' => $before->agreementsAsked !== $after->agreementsAsked,
             'terms' => $before->cancelHoursBefore !== $after->cancelHoursBefore || $before->refundPercentAfter !== $after->refundPercentAfter,
-            'registrationClosesAt' => $before->registrationClosesAt?->getTimestamp() !== $after->registrationClosesAt?->getTimestamp(),
+            'registrationClosesHoursBefore' => $before->registrationClosesHoursBefore !== $after->registrationClosesHoursBefore,
             'guestLimit' => $before->guestLimit !== $after->guestLimit,
             'waitlistMode' => $before->waitlistMode !== $after->waitlistMode,
             'pricingLevelChangeHoursBefore' => $before->pricingLevelChangeHoursBefore !== $after->pricingLevelChangeHoursBefore,

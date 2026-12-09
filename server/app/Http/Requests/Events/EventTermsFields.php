@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Events;
+
+use App\Support\EventGround\StatedTerms;
+
+/**
+ * An event's terms for registering and canceling (docs/design.md EVT-3, EVT-7), as an event sends them for
+ * itself and a course for the classes it starts: the hours before the first meeting until which a cancel
+ * gives back everything, the share given back after that, and the hours before the first meeting at which
+ * registration closes. Each is a whole number, or null for the organization's setting. Their words, said
+ * once here, are the words of every operation that takes them.
+ */
+final class EventTermsFields
+{
+    /** The hours of the full refund. */
+    public const string CANCEL_HOURS = StatedTerms::CANCEL_HOURS;
+
+    /** The share after them. */
+    public const string REFUND_PERCENT = StatedTerms::REFUND_PERCENT;
+
+    /** The hours registration closes before the start. */
+    public const string CLOSES_HOURS = StatedTerms::CLOSES_HOURS;
+
+    /** The fields, in order. */
+    public const array FIELDS = [self::CANCEL_HOURS, self::REFUND_PERCENT, self::CLOSES_HOURS];
+
+    /** The most hours: a year. */
+    public const int MOST_HOURS = 8760;
+
+    /** What the hours of the full refund are. */
+    public const string CANCEL_WORDS = 'The hours before the first meeting until which a person who cancels is given back everything they paid, from 0 to 8760; null for the setting eventCancelHoursBefore.';
+
+    /** What the share after them is. */
+    public const string REFUND_WORDS = 'The share of what was paid given back to a person who cancels after that and before it starts, in whole percent from 0 to 100; null for the setting eventRefundAfterDeadline.';
+
+    /** What the hours registration closes before the start are. */
+    public const string CLOSES_WORDS = 'How many hours before the first meeting starts registration closes, from 0, at the start, to 8760; null for the setting eventRegistrationClosesHoursBefore. A meeting moved moves the close with it.';
+
+    /**
+     * The rules of the fields.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function rules(): array
+    {
+        return [
+            self::CANCEL_HOURS => ['sometimes', 'nullable', 'integer:strict', 'min:0', 'max:'.self::MOST_HOURS],
+            self::REFUND_PERCENT => ['sometimes', 'nullable', 'integer:strict', 'min:0', 'max:100'],
+            self::CLOSES_HOURS => ['sometimes', 'nullable', 'integer:strict', 'min:0', 'max:'.self::MOST_HOURS],
+        ];
+    }
+
+    /**
+     * The terms sent, each as a number or null for the setting; those not sent left out.
+     *
+     * @param  array<string, mixed>  $body  The validated input.
+     */
+    public static function of(array $body): StatedTerms
+    {
+        $sent = [];
+        foreach (self::FIELDS as $field) {
+            if (array_key_exists($field, $body)) {
+                $sent[$field] = is_int($body[$field]) ? $body[$field] : null;
+            }
+        }
+
+        return StatedTerms::fromFields($sent);
+    }
+}

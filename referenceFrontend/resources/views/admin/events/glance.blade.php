@@ -5,8 +5,9 @@
     "Private" beside it where it is; its first meeting's day and times in the kit's big line
     (.mh-record-aside__figure), or "No time yet"; and under it its place and, for a class, its course's name,
     a link to the course. The Summary: Seats, how many are taken of how many, or how the seats stand; Price,
-    the lowest, with "members free" where a member pays nothing; each a link to the Registration and prices
-    tab; Waitlist, how many are waiting, where the page read the list; Guests, how many the registrations
+    the lowest, with "members free" where a member pays nothing; and, where people register here, its terms,
+    Registration closes, Full refund until and Refunded after that, in the public page's words (TermsWords);
+    each a link to the Registration and prices tab; Waitlist, how many are waiting, where the page read the list; Guests, how many the registrations
     bring, and Attendance, Not taken, Submitted or Closed, each where the read gives the roster's counts;
     Instructors, how many, with how many are not certified where some are not; each a link to the People
     tab; Posted, how many places it is posted to, a link to the Links and posting tab; and Agreements asked,
@@ -19,6 +20,7 @@
 --}}
 @use('App\ApiClient\EventListingStatus')
 @use('App\ApiClient\EventSeatsStanding')
+@use('App\Http\Controllers\Public\Events\TermsWords')
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Admin\MoneyWords')
 @inject('glanceTime', 'App\Services\Admin\OrganizationTime')
@@ -70,6 +72,11 @@
                 @endif
                 @if ($price !== null)
                     <dt>Price</dt><dd data-testid="glancePrice"><a href="{{ $prices }}">{{ $price }}</a></dd>
+                @endif
+                @if ($event->terms !== null && $event->registration === \App\ApiClient\EventRegistration::Here)
+                    <dt>Registration closes</dt><dd data-testid="glanceCloses"><a href="{{ $prices }}">{{ TermsWords::hoursBefore($event->terms->registrationClosesHoursBefore) }}</a></dd>
+                    <dt>Full refund until</dt><dd data-testid="glanceFullRefund"><a href="{{ $prices }}">{{ TermsWords::hoursBefore($event->terms->cancelHoursBefore) }}</a></dd>
+                    <dt>Refunded after that</dt><dd data-testid="glanceRefundAfter"><a href="{{ $prices }}">{{ TermsWords::shareAfter($event->terms->refundPercentAfter) }}</a></dd>
                 @endif
                 @if ($event->registeredCount !== null)
                     <dt>Attendance</dt><dd data-testid="glanceAttendance"><a href="{{ $people }}">{{ $event->attendanceSubmittedAt !== null ? 'Submitted' : ($event->teachingClosedAt !== null ? 'Closed' : 'Not taken') }}</a></dd>

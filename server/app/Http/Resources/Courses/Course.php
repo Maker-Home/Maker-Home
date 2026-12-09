@@ -109,6 +109,9 @@ final readonly class Course implements ShownForRecord
      * @param  ?bool  $keepsMaterialsFee  Whether a person's cancel after the time for changing the pricing level gives back nothing of the materials fee; set only where that time is (EVT-7). Left out of the short answer.
      * @param  ?bool  $classReviewsAsked  Whether its classes ask the people checked in for a review once attendance is handed in (EVT-47). Given to a caller signed in, and to no visitor.
      * @param  ?list<CourseClassReviewPicture>  $classReviewPictures  The approved pictures of its classes' reviews, the newest first, at most 24, each at the URL of `readCourseClassReviewPicture` with the class it was taken at (EVT-47, POR-8); empty where it has none. Left out of the short answer.
+     * @param  ?int  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything, which a new class of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new class takes the setting eventCancelHoursBefore, and of the short answer.
+     * @param  ?int  $refundPercentAfter  The share given back after that, in whole percent, which a new class of it starts with; left out where it states none, for the setting eventRefundAfterDeadline, and of the short answer.
+     * @param  ?int  $registrationClosesHoursBefore  How many hours before its first meeting registration closes, which a new class of it starts with; left out where it states none, for the setting eventRegistrationClosesHoursBefore, and of the short answer.
      * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
      * @param  ?list<CourseInclude>  $includable  Every include this caller may be given for this course, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
      * @param  ?list<CourseInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
@@ -152,6 +155,9 @@ final readonly class Course implements ShownForRecord
         #[MayBeLeftOut] public ?bool $keepsMaterialsFee = null,
         #[MayBeLeftOut] public ?bool $classReviewsAsked = null,
         #[MayBeLeftOut] public ?array $classReviewPictures = null,
+        #[MayBeLeftOut] public ?int $cancelHoursBefore = null,
+        #[MayBeLeftOut] public ?int $refundPercentAfter = null,
+        #[MayBeLeftOut] public ?int $registrationClosesHoursBefore = null,
         /** @var array<string, object> */
         #[IncludeDependent(CourseInclude::class)] public ?array $included = null,
         /** @var list<CourseInclude> */

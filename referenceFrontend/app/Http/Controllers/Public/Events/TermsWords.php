@@ -39,7 +39,7 @@ final class TermsWords
      */
     public static function forRegistration(CalendarTerms $terms, ?\DateTimeImmutable $fullRefundUntil): CalendarTerms
     {
-        return new CalendarTerms($terms->cancelHoursBefore, $terms->refundPercentAfter, $fullRefundUntil, $terms->registrationClosesAt);
+        return new CalendarTerms($terms->cancelHoursBefore, $terms->refundPercentAfter, $fullRefundUntil, $terms->registrationClosesAt, $terms->registrationClosesHoursBefore);
     }
 
     /**
@@ -132,6 +132,43 @@ final class TermsWords
     public static function withFee(string $givenBack, ?string $feeKept): string
     {
         return $feeKept === null ? $givenBack : $givenBack.' '.$feeKept;
+    }
+
+    /**
+     * Hours before a start as a record's page and a form's hint say them, with the same span as the closing
+     * line: "Five hours before", "Two days before", "A day before", and "At the start" for none.
+     *
+     * @param  int  $hours  The hours.
+     */
+    public static function hoursBefore(int $hours): string
+    {
+        return $hours <= 0 ? 'At the start' : ucfirst(self::span($hours)).' before';
+    }
+
+    /**
+     * The share given back after the full refund ends, as a record's page says it: "Nothing", "Half",
+     * "25%", "Everything".
+     *
+     * @param  int  $percent  The share, 0 to 100.
+     */
+    public static function shareAfter(int $percent): string
+    {
+        return match (true) {
+            $percent <= 0 => 'Nothing',
+            $percent >= 100 => 'Everything',
+            default => ucfirst(self::share($percent)),
+        };
+    }
+
+    /**
+     * A term as a record states it: in its words, or "The organization's setting" where it states none.
+     *
+     * @param  ?int  $value  The hours or the share; null for the setting.
+     * @param  \Closure(int): string  $words  How the value is said.
+     */
+    public static function stated(?int $value, \Closure $words): string
+    {
+        return $value === null ? 'The organization\'s setting' : $words($value);
     }
 
     /**

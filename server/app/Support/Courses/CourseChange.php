@@ -7,6 +7,7 @@ namespace App\Support\Courses;
 use App\Enums\Courses\RosterScope;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
+use App\Support\EventGround\StatedTerms;
 use App\Support\Events\PricingLevelInput;
 
 /**
@@ -36,6 +37,7 @@ final readonly class CourseChange
      * @param  bool  $keepsMaterialsFeeSent  Whether keeping the materials fee was sent.
      * @param  bool  $keepsMaterialsFee  Whether a person's cancel after that time keeps the materials fee (EVT-7).
      * @param  ?bool  $classReviewsAsked  Whether its classes ask their attendees for a review from now (EVT-47); null where it was not sent.
+     * @param  StatedTerms  $terms  The terms a new class of it starts with, those sent, each null for the setting (EVT-1, EVT-7).
      */
     public function __construct(
         public ?string $name,
@@ -56,5 +58,6 @@ final readonly class CourseChange
         public bool $keepsMaterialsFeeSent = false,
         public bool $keepsMaterialsFee = false,
         public ?bool $classReviewsAsked = null,
+        public StatedTerms $terms = new StatedTerms(sent: []),
     ) {}
 }

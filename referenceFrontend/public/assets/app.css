@@ -1943,6 +1943,12 @@ a.mh-icon-tile--badge:hover {
     max-width: var(--mh-field-long);
 }
 
+/* The unit beside a time before a start (<x-time-before>) is as wide as its longest word, and the amount takes the rest. */
+.input-group > .mh-time-before__unit {
+    flex: 0 0 auto;
+    width: auto;
+}
+
 .mh-field-row {
     display: flex;
     column-gap: 1rem;

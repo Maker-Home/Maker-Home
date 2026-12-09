@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Support\Admin\Events\EventAccessFields;
 use App\Support\Admin\Events\PricingLevelForm;
+use App\Support\Admin\Events\TermsForm;
 use App\Support\Admin\Events\WhoCanComeForm;
 use App\Support\Admin\FormInput;
 use App\Support\Events\EditableFieldWords;
@@ -45,7 +46,9 @@ use Illuminate\Http\Request;
  * new course, so one left as it starts opens nothing, 15 minutes either side and outside doors waiting;
  * on a change, only where it differs from what the page drew. On a change, the documents it carries are sent
  * whole, in their order, where the form drew them and they differ from what it drew ({@see CarriedDocuments}),
- * and so are the Store items it lists ({@see ListedItemsChoice}).
+ * and so are the Store items it lists ({@see ListedItemsChoice}). The terms each new class of it starts with
+ * are read by {@see TermsForm}: on a new course those typed, on a change those typed otherwise, an emptied
+ * one as null.
  *
  * What cannot be sent at all is answered here as the API answers a malformed field, on that field: an
  * amount or a number that cannot be read, a price when the organization's currency could not be read, a
@@ -138,6 +141,7 @@ final readonly class CourseInput
         $faults = [];
         $read = $this->read($faults);
         $whoCanCome = WhoCanComeForm::read($this->request, $faults);
+        $terms = TermsForm::toSend($this->request, null, $faults);
         $levels = PricingLevelForm::typed($this->request) ? PricingLevelForm::read($this->request, $this->currency(), true, $faults) : Omitted::Field;
         if ($faults !== []) {
             return self::malformed($faults);
@@ -164,6 +168,9 @@ final readonly class CourseInput
             agreementsAsked: $agreements === '' ? Omitted::Field : $agreements === '1',
             pricingLevelChangeHoursBefore: $read[self::CHANGE_HOURS] ?? Omitted::Field,
             keepsMaterialsFee: FormInput::text($this->request, PricingLevelForm::KEEPS_FEE) === '1' ? true : Omitted::Field,
+            cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
+            refundPercentAfter: array_key_exists(TermsForm::REFUND, $terms) ? $terms[TermsForm::REFUND] : Omitted::Field,
+            registrationClosesHoursBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
             grantedCertificationIds: FormInput::values($this->request, self::GRANTED) === [] ? Omitted::Field : FormInput::values($this->request, self::GRANTED),
             requiredCertificationIds: FormInput::values($this->request, self::REQUIRED) === [] ? Omitted::Field : FormInput::values($this->request, self::REQUIRED),
             whoCanCome: $whoCanCome ?? Omitted::Field,
@@ -196,6 +203,7 @@ final readonly class CourseInput
         $faults = [];
         $read = $this->read($faults);
         $whoCanCome = WhoCanComeForm::read($this->request, $faults);
+        $terms = TermsForm::toSend($this->request, is_array($this->request->request->all()[self::DRAWN] ?? null) ? FormInput::group($this->request, self::DRAWN) : [], $faults);
         $drawnLevels = FormInput::group($this->request, self::DRAWN)[PricingLevelForm::FIELD] ?? null;
         $levels = PricingLevelForm::changed($this->request, is_string($drawnLevels) ? $drawnLevels : null) ? PricingLevelForm::read($this->request, $this->currency(), true, $faults) : Omitted::Field;
         if ($faults !== []) {
@@ -226,6 +234,9 @@ final readonly class CourseInput
             agreementsAsked: $agreements !== '' && $changed(self::AGREEMENTS) ? $agreements === '1' : Omitted::Field,
             pricingLevelChangeHoursBefore: $this->request->request->has(self::CHANGE_HOURS) && $changed(self::CHANGE_HOURS) ? $read[self::CHANGE_HOURS] : Omitted::Field,
             keepsMaterialsFee: FormInput::text($this->request, PricingLevelForm::KEEPS_FEE) !== '' && $changed(PricingLevelForm::KEEPS_FEE) ? FormInput::text($this->request, PricingLevelForm::KEEPS_FEE) === '1' : Omitted::Field,
+            cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
+            refundPercentAfter: array_key_exists(TermsForm::REFUND, $terms) ? $terms[TermsForm::REFUND] : Omitted::Field,
+            registrationClosesHoursBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
             grantedCertificationIds: $this->ticksChanged(self::GRANTED) ? FormInput::values($this->request, self::GRANTED) : Omitted::Field,
             requiredCertificationIds: $this->ticksChanged(self::REQUIRED) ? FormInput::values($this->request, self::REQUIRED) : Omitted::Field,
             whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,

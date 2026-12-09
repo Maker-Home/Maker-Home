@@ -28,7 +28,8 @@ use Illuminate\Support\Facades\DB;
  * drops its own and one made general takes its course's as its own; an event started from a class and a
  * repeat of one copy none of them; the calendar's `free` filter gives the answer its read gives; a course
  * keeps a price a published class still to come needs; and publishing a class whose course has no price
- * says to set it on the course.
+ * says to set it on the course. A class copies its course's terms for registering and canceling as its own
+ * when it is made, and a later change of the course's changes no class (EVT-7).
  */
 final class ClassFollowsCourseTest extends EventsTestCase
 {
@@ -77,6 +78,27 @@ final class ClassFollowsCourseTest extends EventsTestCase
         $stored = $this->fresh($class);
         $this->assertSame([null, null, null], [$stored->seat_limit, $this->ownPrices($class), $stored->length_seconds]);
         $this->assertCount($hooks, $this->eventHooks(), 'A change on the course is no change of the event.');
+    }
+
+    public function test_a_class_copies_its_courses_terms_as_its_own_when_it_is_made_and_a_later_change_of_the_courses_changes_no_class(): void
+    {
+        [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
+        $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(300));
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['cancelHoursBefore' => 72, 'refundPercentAfter' => 25, 'registrationClosesHoursBefore' => 5], $courses)->assertStatus(200)
+            ->assertJsonPath('cancelHoursBefore', 72)->assertJsonPath('refundPercentAfter', 25)->assertJsonPath('registrationClosesHoursBefore', 5);
+
+        $class = $this->events->event('A class', [$this->ground->category()], self::elsewhere(), $this->at(5), ['courseId' => $course->id]);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['cancelHoursBefore' => 24, 'registrationClosesHoursBefore' => null], $courses)->assertStatus(200)
+            ->assertJsonPath('cancelHoursBefore', 24)->assertJsonMissingPath('registrationClosesHoursBefore');
+
+        $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertStatus(200)
+            ->assertJsonPath('terms.cancelHoursBefore', 72)->assertJsonPath('terms.refundPercentAfter', 25)->assertJsonPath('terms.registrationClosesHoursBefore', 5);
+        $stored = $this->fresh($class);
+        $this->assertSame([72, 25, 5], [$stored->cancel_hours_before, $stored->refund_percent_after, $stored->registration_closes_hours_before], 'The class keeps the terms it was made with.');
+
+        [, $as] = $this->admin();
+        $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $class->public_id, 'courseId' => $course->id, 'meetings' => [['startsAt' => self::iso($this->at(12, 10))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+            ->assertStatus(201)->assertJsonPath('terms.cancelHoursBefore', 72)->assertJsonPath('terms.refundPercentAfter', 25)->assertJsonPath('terms.registrationClosesHoursBefore', 5);
     }
 
     public function test_a_meeting_sent_with_no_end_takes_the_courses_length_at_that_moment_and_a_later_change_moves_no_meeting(): void

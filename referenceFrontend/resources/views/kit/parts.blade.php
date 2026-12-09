@@ -42,6 +42,8 @@
                     <x-field field="rowRegion" id="sampleRowRegion" label="State or region" width="short" />
                     <x-field field="rowPostalCode" id="sampleRowPostalCode" label="Postal code" width="short" />
                 </x-field-row>
+                <x-time-before form="sampleTimeBefore" :faults="new \App\Support\Admin\FormFaults()" field="sampleClosesBefore" label="A time before a start: two days" :hours="48" hint="An amount and a unit, sent as whole hours." testid="sampleTimeBefore" />
+                <x-time-before form="sampleTimeBefore" :faults="new \App\Support\Admin\FormFaults()" field="sampleCancelBefore" label="A time before a start: five hours" :hours="5" testid="sampleTimeBeforeHours" />
             </div>
         </section>
     </div>

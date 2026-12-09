@@ -62,7 +62,7 @@ use Tests\TestCase;
  *    `@includeWhen` or `@includeIf`, by the first quoted name after it, and by no other way. No
  *    component's view is read.
  * 2. A field component counts one wherever it stands, whatever it draws, a loop included: `<x-field>`,
- *    `<x-choices>`, `<x-photo-field>`, `<x-repeater>`, `<x-who-can-come>`, `<x-permissions>`. A component
+ *    `<x-choices>`, `<x-photo-field>`, `<x-repeater>`, `<x-who-can-come>`, `<x-permissions>`, `<x-time-before>`. A component
  *    that draws fields is added to the list when it is written.
  * 3. An input, a select or a text area written by hand counts toward the innermost `<fieldset>` that
  *    encloses it, across views, and that fieldset counts one however many it holds. Outside every
@@ -84,7 +84,7 @@ use Tests\TestCase;
 final class RecordPagesTest extends TestCase
 {
     /** The fields of the kit that a form holds, as rule G reads them. */
-    private const array FIELD_COMPONENTS = ['x-field', 'x-choices', 'x-pills-field', 'x-photo-field', 'x-repeater', 'x-who-can-come', 'x-permissions'];
+    private const array FIELD_COMPONENTS = ['x-field', 'x-choices', 'x-pills-field', 'x-photo-field', 'x-repeater', 'x-who-can-come', 'x-permissions', 'x-time-before'];
 
     /** The most fields a form that opens in a modal writes. */
     private const int MOST_IN_A_MODAL = 5;

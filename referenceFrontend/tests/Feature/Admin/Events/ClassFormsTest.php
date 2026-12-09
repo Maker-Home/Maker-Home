@@ -154,6 +154,29 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->assertSame(['courseId' => self::COURSE, 'note' => 'Bring a pencil.', 'registration' => 'here', 'guestLimit' => 1, 'fromEventId' => self::EVENT], $bodies[1]);
     }
 
+    public function test_a_new_class_starts_from_its_courses_terms_in_hours_or_days_and_sends_the_three_typed(): void
+    {
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'cancelHoursBefore' => 48, 'refundPercentAfter' => 25, 'registrationClosesHoursBefore' => 5]);
+        $this->scriptChoices();
+        $this->api->answer('POST', '/api/v1/events', 201, self::managed());
+
+        $page = $this->get('/admin/events/new?course='.self::COURSE);
+        $this->post('/admin/events', [
+            'idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'registration' => 'here',
+            'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours'], 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'refundPercentAfter' => '25',
+        ])->assertRedirect();
+
+        $page->assertSeeInOrder(['Registration and cancellation', 'Starts as the course&#039;s; this class keeps its own.', 'Registration closes', 'Cancel for a full refund until', 'Refunded after that'], false);
+        $html = (string) $page->getContent();
+        $this->assertMatchesRegularExpression('#name="registrationClosesHoursBefore\[amount\]"\s+value="5"#', $html);
+        $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="2"#', $html);
+        $this->assertMatchesRegularExpression('#<option value="days" selected>days</option>#', $html);
+        $body = $this->api->callsTo('POST', '/api/v1/events')[0]['body'];
+        $this->assertIsArray($body);
+        $this->assertSame([5, 72, 25], [$body['registrationClosesHoursBefore'] ?? null, $body['cancelHoursBefore'] ?? null, $body['refundPercentAfter'] ?? null]);
+    }
+
     public function test_a_general_event_is_still_sent_its_own_facts(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);

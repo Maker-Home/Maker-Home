@@ -169,19 +169,16 @@ final class EventRangeChangesTest extends EventsTestCase
         $this->assertSame([[]], $this->teachersOf([$event]));
     }
 
-    public function test_a_moment_registration_closes_with_a_range_and_a_range_with_no_fact_are_refused_and_change_nothing(): void
+    public function test_the_hours_registration_closes_go_to_each_event_of_a_range_and_a_range_with_no_fact_is_refused(): void
     {
         [, $as] = $this->admin();
         $run = $this->runOf(3);
-        $path = '/api/v1/events/'.$run[0]->public_id;
-        $closes = self::iso($this->at(1));
+        $path = '/api/v1/events/'.$run[1]->public_id;
 
-        $this->callOperationFromRead('PATCH', $path, ['registrationClosesAt' => $closes, 'range' => 'thisAndFollowing'], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', ['registrationClosesAt' => 'When registration closes is set on each event.']);
         $this->callOperationFromRead('PATCH', $path, ['range' => 'allEvents'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PATCH', $path, ['registrationClosesHoursBefore' => 6, 'range' => 'thisAndFollowing'], $as)->assertStatus(200);
 
-        $this->assertSame([null, null, null], array_map(fn (Event $event): mixed => $this->fresh($event)->registration_closes_at, $run));
-        $this->callOperationFromRead('PATCH', $path, ['registrationClosesAt' => $closes, 'range' => 'thisEvent'], $as)->assertStatus(200);
+        $this->assertSame([0, 6, 6], array_map(fn (Event $event): mixed => $this->fresh($event)->registration_closes_hours_before, $run));
     }
 
     public function test_a_canceled_event_named_with_a_range_is_refused_and_changes_no_event(): void

@@ -37,7 +37,9 @@ use App\Support\Admin\Events\PricingLevelForm;
 use App\Support\Admin\Events\RepeatEnd;
 use App\Support\Admin\Events\RepeatPreset;
 use App\Support\Admin\Events\RepeatStart;
+use App\Support\Admin\Events\TermsForm;
 use App\Support\Admin\Events\WhoCanComeForm;
+use App\Support\Admin\FormInput;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
@@ -61,7 +63,8 @@ use Illuminate\Http\Request;
  *
  * The change form carries, beside each field, the value its page was drawn with, under {@see DRAWN}; only
  * a field typed otherwise is sent, so a save from a page drawn before another change does not put that
- * change back. Where the event is posted is read by {@see ListingChoices}.
+ * change back. Where the event is posted is read by {@see ListingChoices}, and its terms for registering and
+ * canceling by {@see TermsForm}, while people register here.
  */
 final readonly class EventInput
 {
@@ -147,6 +150,7 @@ final readonly class EventInput
         $keepsFee = $general && $this->fits($registration) ? $this->yesOrNo(PricingLevelForm::KEEPS_FEE, $faults) : null;
         $guests = $this->fits($registration) ? $this->whole('guestLimit', $faults) : null;
         $waitlistMode = $this->fits($registration) ? $this->choice('waitlistMode', WaitlistMode::class, $faults) : null;
+        $terms = $this->fits($registration) ? TermsForm::toSend($this->request, null, $faults) : [];
         $place = $this->createPlace($faults);
         $meetings = $this->firstMeeting($place?->type === EventPlaceType::Area, $faults);
         if ($meetings instanceof Refusal) {
@@ -177,6 +181,9 @@ final readonly class EventInput
             keepsMaterialsFee: $keepsFee === true ? true : Omitted::Field,
             guestLimit: $guests ?? Omitted::Field,
             waitlistMode: $waitlistMode instanceof WaitlistMode && $this->changed('waitlistMode') ? $waitlistMode : Omitted::Field,
+            cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
+            refundPercentAfter: array_key_exists(TermsForm::REFUND, $terms) ? $terms[TermsForm::REFUND] : Omitted::Field,
+            registrationClosesHoursBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
             pricingLevels: $prices ?? Omitted::Field,
             agreementsAsked: $agreements ?? Omitted::Field,
             whoCanCome: $whoCanCome ?? Omitted::Field,
@@ -217,6 +224,7 @@ final readonly class EventInput
         $keepsFee = $ownPrices ? $this->yesOrNo(PricingLevelForm::KEEPS_FEE, $faults) : null;
         $guests = $fits ? $this->whole('guestLimit', $faults) : null;
         $waitlistMode = $fits ? $this->choice('waitlistMode', WaitlistMode::class, $faults) : null;
+        $terms = $fits ? TermsForm::toSend($this->request, is_array($this->request->request->all()[self::DRAWN] ?? null) ? FormInput::group($this->request, self::DRAWN) : [], $faults) : [];
         $prices = $ownPrices ? $this->changePrices($audience, $faults) : Omitted::Field;
         if ($prices instanceof Refusal) {
             return $prices;
@@ -240,6 +248,9 @@ final readonly class EventInput
             keepsMaterialsFee: $keepsFee !== null && $this->changed(PricingLevelForm::KEEPS_FEE) ? $keepsFee : Omitted::Field,
             guestLimit: $guests !== null && $this->changed('guestLimit') ? $guests : Omitted::Field,
             waitlistMode: $waitlistMode instanceof WaitlistMode && $this->changed('waitlistMode') ? $waitlistMode : Omitted::Field,
+            cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
+            refundPercentAfter: array_key_exists(TermsForm::REFUND, $terms) ? $terms[TermsForm::REFUND] : Omitted::Field,
+            registrationClosesHoursBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
             pricingLevels: $prices,
             agreementsAsked: $agreements !== null && $this->changed('agreementsAsked') ? $agreements : Omitted::Field,
             whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,

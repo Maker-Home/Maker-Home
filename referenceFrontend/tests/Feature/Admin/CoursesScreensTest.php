@@ -21,6 +21,7 @@ use Dom\HTMLDocument;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\EventTermsAnswers;
 use Tests\Support\CallsMade;
 use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
@@ -295,6 +296,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             $this->api->fallback('GET', '/api/v1/directorySyncs', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/directorySyncTransports', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass()], 'lineTypes' => []]);
+            EventTermsAnswers::script($this->api);
             // Discard applies only once a field is changed, which a person who may change nothing cannot do.
         }, ['scheduleClass', 'addCourseDirectorySync', 'discard', 'discardItem']);
     }
@@ -681,6 +683,26 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertSame([72, true], [$body['pricingLevelChangeHoursBefore'] ?? null, $body['keepsMaterialsFee'] ?? null]);
     }
 
+    public function test_the_course_form_draws_its_class_terms_in_hours_or_days_and_sends_those_changed_in_whole_hours(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['cancelHoursBefore' => 48, 'registrationClosesHoursBefore' => 5]));
+        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $drawn = [...self::edited([])['drawn'], 'registrationClosesHoursBefore' => '5', 'cancelHoursBefore' => '48', 'refundPercentAfter' => ''];
+
+        $page = $this->get('/admin/courses/'.A::id('members'));
+        $this->patch('/admin/courses/'.A::id('two'), [...self::edited([]), 'drawn' => $drawn,
+            'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours'], 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'refundPercentAfter' => '50']);
+
+        $page->assertSeeInOrder(['Registration and cancellation', 'Registration closes', 'Cancel for a full refund until', 'Refunded after that'], false);
+        $html = (string) $page->getContent();
+        $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="2"#', $html);
+        $this->assertMatchesRegularExpression('#name="registrationClosesHoursBefore\[amount\]"\s+value="5"#', $html);
+        $this->assertStringContainsString('data-testid="glanceCloses"><a href="#coursePrices">Five hours before</a>', $html);
+        $this->assertStringContainsString('data-testid="glanceRefundAfter"><a href="#coursePrices">The organization&#039;s setting</a>', $html);
+        $this->assertSame([['cancelHoursBefore' => 72, 'refundPercentAfter' => 50]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
+    }
+
     public function test_an_amount_that_cannot_be_read_is_marked_on_its_field_and_nothing_is_sent(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
@@ -941,7 +963,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="whoCanComeDrawn" value="members 0:notAtAll 13:withGuardian 18:alone"', $html);
         $withoutTax = (string) preg_replace('#<div data-testid="courseTaxClassFields">.*?data-testid="courseTaxClassesNote">[^<]*</div>\s*</div>#s', '', $html, -1, $cut);
         $withoutTax = (string) preg_replace('#<select[^>]*name="seatLimit".*?</select>#s', '', $withoutTax, -1, $seatCut);
-        $this->assertSame([1, 1], [$cut, $seatCut], 'The tax class fields and the seat limit, the only dropdowns, are cut out.');
+        $withoutTax = (string) preg_replace('#<select class="form-select mh-time-before__unit".*?</select>#s', '', $withoutTax, -1, $unitCut);
+        $this->assertSame([1, 1, 2], [$cut, $seatCut, $unitCut], 'The tax class fields, the seat limit and the two units of a time before the start, the only dropdowns, are cut out.');
         $this->assertStringNotContainsString('<select', $withoutTax, 'No dropdown.');
         $this->assertStringContainsString('<input type="hidden" name="categoryIds[]" value="'.A::id('sewing').'"', self::line($html, 'courseCategories'));
         $this->assertStringNotContainsString('Woodworking', $html, 'A category the course does not name is not drawn.');
@@ -1039,7 +1062,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#data-testid="glanceStatus">Scheduled</span>.*data-testid="glanceFigure">Next class Thu 14 Feb 2030</p>.*data-testid="glanceUnder">Last class Thu 10 Jan 2030 · 1 coming</p>#s', InPlace::part($html, 'courseGlance'));
         $summary = InPlace::part($html, 'courseGlanceSummary');
         preg_match_all('#<dt>([^<]+)</dt>#', $summary, $terms);
-        $this->assertSame(['Coming classes', 'Instructors', 'Seats', 'Price', 'Documents'], $terms[1], 'Grants and Requires are left out for a caller who may not list the certifications, and Demand where the read gives none.');
+        $this->assertSame(['Coming classes', 'Instructors', 'Seats', 'Price', 'Registration closes', 'Full refund until', 'Refunded after that', 'Documents'], $terms[1], 'Grants and Requires are left out for a caller who may not list the certifications, and Demand where the read gives none.');
         $this->assertStringNotContainsString('Laser engraver', $html);
         $this->assertStringContainsString('data-testid="glanceComing"><a href="#courseClasses">1</a>', $summary);
         $this->assertMatchesRegularExpression('#data-testid="glanceInstructors"><a href="\#courseClasses"><span class="badge [^"]*warning[^"]*" title="One instructor or none">1</span></a>#', $summary, 'One instructor is drawn in the warning tone.');

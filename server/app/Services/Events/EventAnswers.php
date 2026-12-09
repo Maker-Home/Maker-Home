@@ -661,7 +661,7 @@ final readonly class EventAnswers
     {
         $terms = $this->terms->termsOf($event, $meetings);
 
-        return new CalendarTerms($terms->cancelHoursBefore, $terms->refundPercentAfter, $terms->fullRefundUntil, $terms->closesAt);
+        return new CalendarTerms($terms->cancelHoursBefore, $terms->refundPercentAfter, $terms->fullRefundUntil, $terms->closesAt, $terms->closesHoursBefore);
     }
 
     /**

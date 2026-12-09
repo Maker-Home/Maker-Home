@@ -15,7 +15,7 @@ use App\Support\Memberships\Money;
  * R570): everything of it but its times, its place and its moments. A general event states its title, its
  * text, its categories, who can come, whether agreements are asked, its pricing levels, its length and its seats;
  * a class states none of them, since they are its course's, and holds only what is its own: whether it is
- * private, a note, how a person comes, its terms, when registration closes, the guests and how its
+ * private, a note, how a person comes, its terms, how long before it starts registration closes, the guests and how its
  * waiting list works. It is kept
  * consistent with how a person comes and who it is for by {@see settled()}.
  */
@@ -36,7 +36,7 @@ final readonly class EventFacts
      * @param  ?int  $lengthSeconds  How long a general event's meeting lasts where its end is not given; null for a class.
      * @param  ?int  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything; null for the settings'.
      * @param  ?int  $refundPercentAfter  The share given back after that, in whole percent; null for the settings'.
-     * @param  ?\DateTimeImmutable  $registrationClosesAt  When registration closes; null for when the first meeting starts.
+     * @param  ?int  $registrationClosesHoursBefore  The hours before its first meeting at which registration closes; null for the settings'.
      * @param  int  $guestLimit  How many guests one registration may bring, as set, 0 to 8: taken only while the event qualifies.
      * @param  ?WaitlistMode  $waitlistMode  How its waiting list works, as it states it; null for the organization's default.
      * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a general event's first meeting a person changes the pricing level of their own registration; null where a person may not, and for a class (EVT-44).
@@ -57,7 +57,7 @@ final readonly class EventFacts
         public ?int $lengthSeconds,
         public ?int $cancelHoursBefore = null,
         public ?int $refundPercentAfter = null,
-        public ?\DateTimeImmutable $registrationClosesAt = null,
+        public ?int $registrationClosesHoursBefore = null,
         public int $guestLimit = 0,
         public ?WaitlistMode $waitlistMode = null,
         public ?int $pricingLevelChangeHoursBefore = null,
@@ -96,7 +96,7 @@ final readonly class EventFacts
             $class ? null : $this->lengthSeconds,
             $this->cancelHoursBefore,
             $this->refundPercentAfter,
-            $this->registrationClosesAt,
+            $this->registrationClosesHoursBefore,
             $this->guestLimit,
             $this->waitlistMode,
             $class ? null : $this->pricingLevelChangeHoursBefore,
@@ -197,16 +197,6 @@ final readonly class EventFacts
         $levels = array_map(static fn (PricingLevelInput $level): PricingLevelInput => new PricingLevelInput(null, $level->name, $level->description, $level->memberPrice, $level->nonmemberPrice, $level->materialsFee, $level->limit,
             $keepTaxClasses ? $level->seatTaxClassKey : null, $keepTaxClasses ? $level->seatTaxClassAdvisedBy : null, $keepTaxClasses ? $level->materialsFeeTaxClassKey : null, $keepTaxClasses ? $level->materialsFeeTaxClassAdvisedBy : null), $this->pricingLevels);
 
-        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->agreementsAsked, $this->private, $this->note, $this->registration, $this->seats, $levels, $this->lengthSeconds, $this->cancelHoursBefore, $this->refundPercentAfter, $this->registrationClosesAt, $this->guestLimit, $this->waitlistMode, $this->pricingLevelChangeHoursBefore, $this->keepsMaterialsFee);
-    }
-
-    /**
-     * The same facts with registration closing at another moment, as a repeat moved by some days has it.
-     *
-     * @param  ?\DateTimeImmutable  $closesAt  The moment; null for when the first meeting starts.
-     */
-    public function closingAt(?\DateTimeImmutable $closesAt): self
-    {
-        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->agreementsAsked, $this->private, $this->note, $this->registration, $this->seats, $this->pricingLevels, $this->lengthSeconds, $this->cancelHoursBefore, $this->refundPercentAfter, $closesAt, $this->guestLimit, $this->waitlistMode, $this->pricingLevelChangeHoursBefore, $this->keepsMaterialsFee);
+        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->agreementsAsked, $this->private, $this->note, $this->registration, $this->seats, $levels, $this->lengthSeconds, $this->cancelHoursBefore, $this->refundPercentAfter, $this->registrationClosesHoursBefore, $this->guestLimit, $this->waitlistMode, $this->pricingLevelChangeHoursBefore, $this->keepsMaterialsFee);
     }
 }

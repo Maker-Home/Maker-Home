@@ -39,7 +39,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $page->assertSee('data-mh-shown-when="registration:here"', false)->assertSee('<legend class="form-label">Who can attend</legend>', false)->assertSee('name="note"', false);
         $page->assertSee('value="none" selected', false)->assertDontSee('name="audience"', false);
         $page->assertSee('<script src="/assets/formFits.js?v=', false);
-        $page->assertDontSee('name="instructor', false)->assertDontSee('refund');
+        $page->assertDontSee('name="instructor', false)->assertSee('Cancel for a full refund until');
         $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[0-9a-f]{32}"/', (string) $page->getContent());
     }
 
@@ -334,6 +334,27 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->assertStringContainsString('Guests each person may bring', $html);
         $this->assertMatchesRegularExpression('#name="guestLimit"[^>]*value="2"|value="2"[^>]*name="guestLimit"#', $html);
         $this->assertSame([['guestLimit' => 4]], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
+    }
+
+    public function test_the_change_form_draws_the_events_terms_and_sends_those_changed_in_whole_hours_an_emptied_one_as_null(): void
+    {
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->scriptChoices();
+        $general = self::managed([], ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening']);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $general);
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $general);
+        $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
+            'private' => '0', 'registration' => 'here', 'seats' => '6', 'pricingLevels' => '', 'agreementsAsked' => '1', 'note' => '',
+            'registrationClosesHoursBefore' => '0', 'cancelHoursBefore' => '24', 'refundPercentAfter' => '0'];
+        $form = [...$drawn, 'categoryIds' => [self::CATEGORY], 'drawn' => $drawn, 'etag' => self::EVENT_TAG,
+            'registrationClosesHoursBefore' => ['amount' => '2', 'unit' => 'days'], 'cancelHoursBefore' => ['amount' => '1', 'unit' => 'days'], 'refundPercentAfter' => ''];
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->getContent();
+        $this->patch('/admin/events/'.self::EVENT, $form);
+
+        $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="1"#', $html);
+        $this->assertStringContainsString('name="drawn[registrationClosesHoursBefore]" value="0"', $html);
+        $this->assertSame([['refundPercentAfter' => null, 'registrationClosesHoursBefore' => 48]], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
     }
 
     public function test_when_a_seat_frees_is_offered_with_the_organizations_default_chosen_sent_only_where_changed_and_said_on_the_page(): void

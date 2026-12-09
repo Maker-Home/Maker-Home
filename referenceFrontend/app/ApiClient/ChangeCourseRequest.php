@@ -22,6 +22,9 @@ final readonly class ChangeCourseRequest
      * @param  list<string>|Omitted  $categoryIds  The categories every class of the course is listed under from now, whole, none to eight. A category not on record, or retired, is refused with unknownReference.
      * @param  bool|Omitted  $agreementsAsked  Whether every class of the course asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. The course's own documents are asked either way, and a door asks what its area requires either way.
      * @param  int|null|Omitted  $pricingLevelChangeHoursBefore  Until how many hours before the first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for, from 0 to 8760; null where a person may not change it. An admin who manages events, and an instructor of the class, change it until attendance is submitted whatever it says. It matters only where several levels are offered. A registration already made follows it from now.
+     * @param  int|null|Omitted  $cancelHoursBefore  The hours before the first meeting until which a person who cancels is given back everything they paid, from 0 to 8760; null for the setting eventCancelHoursBefore. A class of the course starts with it as its own when it is made, and keeps its own after: a later change of the course's changes no class already made.
+     * @param  int|null|Omitted  $refundPercentAfter  The share of what was paid given back to a person who cancels after that and before it starts, in whole percent from 0 to 100; null for the setting eventRefundAfterDeadline. A class of the course starts with it as its own when it is made, and keeps its own after: a later change of the course's changes no class already made.
+     * @param  int|null|Omitted  $registrationClosesHoursBefore  How many hours before the first meeting starts registration closes, from 0, at the start, to 8760; null for the setting eventRegistrationClosesHoursBefore. A meeting moved moves the close with it. A class of the course starts with it as its own when it is made, and keeps its own after: a later change of the course's changes no class already made.
      * @param  bool|Omitted  $keepsMaterialsFee  Whether a person's cancel after the time for changing the pricing level (pricingLevelChangeHoursBefore) gives back nothing of the materials fee, since the supplies are bought by then; the seat is given back by the event's terms either way. It is true only where that time is set, and refused with malformed otherwise. An event the organization cancels or moves still gives everything back. A registration already made follows it from now.
      * @param  string|Omitted  $rosterType  The key of the roster type its classes' instructors use: which page they use for each class's people, one of those listRosterTypes gives. A key that is not declared is refused with unknownReference.
      * @param  RosterScope|Omitted  $rosterScope  Whom its classes' instructors see: `registered`, the people registered for the classes they teach; or `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. `notCompleted` asks the permission members.personList.view for every person too, or it is refused with permissionMissing and nothing is changed; and a course that grants no certification is refused it with courseGrantsNothing. A course that later grants nothing reads as `registered`.
@@ -43,6 +46,9 @@ final readonly class ChangeCourseRequest
         public array|Omitted $categoryIds = Omitted::Field,
         public bool|Omitted $agreementsAsked = Omitted::Field,
         public int|null|Omitted $pricingLevelChangeHoursBefore = Omitted::Field,
+        public int|null|Omitted $cancelHoursBefore = Omitted::Field,
+        public int|null|Omitted $refundPercentAfter = Omitted::Field,
+        public int|null|Omitted $registrationClosesHoursBefore = Omitted::Field,
         public bool|Omitted $keepsMaterialsFee = Omitted::Field,
         public string|Omitted $rosterType = Omitted::Field,
         public RosterScope|Omitted $rosterScope = Omitted::Field,
@@ -74,6 +80,9 @@ final readonly class ChangeCourseRequest
             categoryIds: array_key_exists('categoryIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['categoryIds']))) : Omitted::Field,
             agreementsAsked: array_key_exists('agreementsAsked', $data) ? (Decode::asBool($data['agreementsAsked'])) : Omitted::Field,
             pricingLevelChangeHoursBefore: array_key_exists('pricingLevelChangeHoursBefore', $data) ? (($data['pricingLevelChangeHoursBefore']) === null ? null : Decode::asInt($data['pricingLevelChangeHoursBefore'])) : Omitted::Field,
+            cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (($data['cancelHoursBefore']) === null ? null : Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
+            refundPercentAfter: array_key_exists('refundPercentAfter', $data) ? (($data['refundPercentAfter']) === null ? null : Decode::asInt($data['refundPercentAfter'])) : Omitted::Field,
+            registrationClosesHoursBefore: array_key_exists('registrationClosesHoursBefore', $data) ? (($data['registrationClosesHoursBefore']) === null ? null : Decode::asInt($data['registrationClosesHoursBefore'])) : Omitted::Field,
             keepsMaterialsFee: array_key_exists('keepsMaterialsFee', $data) ? (Decode::asBool($data['keepsMaterialsFee'])) : Omitted::Field,
             rosterType: array_key_exists('rosterType', $data) ? (Decode::asString($data['rosterType'])) : Omitted::Field,
             rosterScope: array_key_exists('rosterScope', $data) ? (Decode::case(RosterScope::class, Decode::asString($data['rosterScope']))) : Omitted::Field,
@@ -119,6 +128,15 @@ final readonly class ChangeCourseRequest
         }
         if ($this->pricingLevelChangeHoursBefore !== Omitted::Field) {
             $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;
+        }
+        if ($this->cancelHoursBefore !== Omitted::Field) {
+            $fields['cancelHoursBefore'] = $this->cancelHoursBefore;
+        }
+        if ($this->refundPercentAfter !== Omitted::Field) {
+            $fields['refundPercentAfter'] = $this->refundPercentAfter;
+        }
+        if ($this->registrationClosesHoursBefore !== Omitted::Field) {
+            $fields['registrationClosesHoursBefore'] = $this->registrationClosesHoursBefore;
         }
         if ($this->keepsMaterialsFee !== Omitted::Field) {
             $fields['keepsMaterialsFee'] = $this->keepsMaterialsFee;

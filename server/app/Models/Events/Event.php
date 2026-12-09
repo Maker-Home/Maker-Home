@@ -68,9 +68,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $cancel_reason
  * @property ?int $first_of_run_event_id The first event of its run, for a repeat.
  * @property ?string $recurrence The rule its run recurs by, as the calendar standard's text (EVT-15), on a run's first event alone; null for any other, and for a run made before it was kept.
- * @property ?int $cancel_hours_before The hours before its first meeting until which a cancel gives back everything; null for an event made before events stated it, which the settings give.
- * @property ?int $refund_percent_after The share given back after that, in whole percent; null as above.
- * @property ?CarbonImmutable $registration_closes_at When registration closes, where before the first meeting starts; null for at the start.
+ * @property ?int $cancel_hours_before The hours before its first meeting until which a cancel gives back everything; null for the setting eventCancelHoursBefore.
+ * @property ?int $refund_percent_after The share given back after that, in whole percent; null for the setting eventRefundAfterDeadline.
+ * @property ?int $registration_closes_hours_before How many hours before the first meeting starts registration closes; null for the setting eventRegistrationClosesHoursBefore.
  * @property int $access_starts_before_seconds How long before each meeting starts its registrations open its places (EVT-34).
  * @property int $access_ends_after_seconds How long after each meeting ends they stop.
  * @property bool $instructor_first_at_outside_doors Whether an outside door waits for an instructor of the class (D122).
@@ -79,7 +79,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('events')]
-#[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'online_link', 'place_words', 'registration', 'seat_limit', 'length_seconds', 'agreements_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'recurrence', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at', 'pricing_level_change_hours_before', 'keeps_materials_fee'])]
+#[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'online_link', 'place_words', 'registration', 'seat_limit', 'length_seconds', 'agreements_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'recurrence', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_hours_before', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at', 'pricing_level_change_hours_before', 'keeps_materials_fee'])]
 final class Event extends Model implements AuditedRecord, PointedHardwareRecord
 {
     use Audited;
@@ -95,7 +95,7 @@ final class Event extends Model implements AuditedRecord, PointedHardwareRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'online_link', 'place_words', 'registration', 'seat_limit', 'length_seconds', 'agreements_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'recurrence', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at', 'pricing_level_change_hours_before', 'keeps_materials_fee', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'online_link', 'place_words', 'registration', 'seat_limit', 'length_seconds', 'agreements_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'recurrence', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_hours_before', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at', 'pricing_level_change_hours_before', 'keeps_materials_fee', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -167,7 +167,7 @@ final class Event extends Model implements AuditedRecord, PointedHardwareRecord
             'first_of_run_event_id' => 'integer',
             'cancel_hours_before' => 'integer',
             'refund_percent_after' => 'integer',
-            'registration_closes_at' => 'immutable_datetime',
+            'registration_closes_hours_before' => 'integer',
             'access_starts_before_seconds' => 'integer',
             'access_ends_after_seconds' => 'integer',
             'instructor_first_at_outside_doors' => 'boolean',
