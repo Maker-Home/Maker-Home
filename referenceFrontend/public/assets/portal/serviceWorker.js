@@ -12,7 +12,9 @@
 //   the store does not hold it.
 // - Any other page of the portal opened with no network: the badge page, so the installed portal opens
 //   as the badge. With the network, the page as the frontend answers it, untouched.
-// - A file under /assets/ that it keeps: from its store. Any other file: from the network, untouched.
+// - A file under /assets/ or /organization/logos/ (the organization's logo and the icons made from it,
+//   which the page's header and head name) that it keeps: from its store. Any other file: from the
+//   network, untouched.
 // - Anything else, another method or another origin among it: not touched at all.
 //
 // The version in the worker's own address is the shell's (App\Support\Portal\PortalShell): a changed
@@ -28,14 +30,14 @@ var PREFIX = 'mhPortalShell-';
 var STORE = PREFIX + (new URL(self.location.href).searchParams.get('v') || '0');
 
 /**
- * The files under /assets/ that a page loads, read from its markup.
+ * The files under /assets/ and /organization/logos/ that a page loads, read from its markup.
  *
  * @param {string} html The page.
  * @returns {string[]} Their addresses, each once.
  */
 function assetsOf(html) {
     var found = [];
-    var pattern = /(?:src|href)="(\/assets\/[^"]+)"/g;
+    var pattern = /(?:src|href)="(\/(?:assets|organization\/logos)\/[^"]+)"/g;
     var match = pattern.exec(html);
     while (match !== null) {
         if (found.indexOf(match[1]) === -1) {
@@ -138,7 +140,7 @@ self.addEventListener('fetch', function (event) {
         }));
         return;
     }
-    if (address.pathname.indexOf('/assets/') === 0) {
+    if (address.pathname.indexOf('/assets/') === 0 || address.pathname.indexOf('/organization/logos/') === 0) {
         event.respondWith(caches.open(STORE).then(function (store) {
             return store.match(address.pathname + address.search);
         }).then(function (kept) {
