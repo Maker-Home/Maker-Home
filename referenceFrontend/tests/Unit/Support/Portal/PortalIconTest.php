@@ -7,13 +7,16 @@ namespace Tests\Unit\Support\Portal;
 use App\Enums\PortalIconSize;
 use App\Support\Portal\PortalIcon;
 use App\Support\Portal\PortalShell;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The installed portal's icon made from the logo (docs/design.md POR-2): a square of the asked size on the
  * kit's light surface, the logo fitted inside the centred share of the side its size gives, its
- * transparency laid over the fill; bytes that are no logo GD can decode make no icon.
+ * transparency laid over the fill; bytes that are no logo GD can decode make no icon. The drawing needs GD,
+ * which the PHP image has, so on a machine whose PHP lacks it the tests are skipped, not failed.
  */
+#[RequiresPhpExtension('gd')]
 final class PortalIconTest extends TestCase
 {
     public function test_a_wide_logo_is_fitted_across_the_centred_84_percent_on_the_light_surface(): void

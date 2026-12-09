@@ -12,6 +12,7 @@ use Illuminate\Filesystem\FilesystemManager;
 use Illuminate\Http\Client\Request as SentRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\TestCase;
@@ -21,7 +22,8 @@ use Tests\TestCase;
  * beside the logo's: a square PNG of the size asked, answered to anyone with no session and kept for a
  * year, made once and then read from the frontend's storage with no second call to the API; an unknown
  * logo and a size not made are not found. The frontend's own transport is used whole, over a faked HTTP
- * client, which counts the calls.
+ * client, which counts the calls. The two tests that draw an icon need GD, which the PHP image has, so on a
+ * machine whose PHP lacks it they are skipped, not failed.
  */
 final class OrganizationLogoIconTest extends TestCase
 {
@@ -67,6 +69,7 @@ final class OrganizationLogoIconTest extends TestCase
         return $this->get('/organization/logos/'.A::id($logo).'/icon/'.$size.'.png');
     }
 
+    #[RequiresPhpExtension('gd')]
     public function test_each_size_is_a_square_png_of_that_size_from_a_wide_logo_and_a_tall_one_kept_for_a_year_with_no_cookie(): void
     {
         foreach (['wide', 'tall'] as $logo) {
@@ -81,6 +84,7 @@ final class OrganizationLogoIconTest extends TestCase
         Http::assertNotSent(static fn (SentRequest $sent): bool => $sent->hasHeader('Authorization'));
     }
 
+    #[RequiresPhpExtension('gd')]
     public function test_a_second_request_is_read_from_storage_and_asks_the_api_nothing(): void
     {
         $first = (string) $this->icon('wide', '192')->assertOk()->getContent();
