@@ -9,7 +9,7 @@ use App\Contracts\ShapedPathRecordAnswer;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
-use App\Services\Contract\DeclaredTypes;
+use App\Support\Api\AnswerFieldCatalogue;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
 use App\Support\Api\IfMatchCheck;
@@ -210,7 +210,7 @@ final class IfMatchCheckTest extends TestCase
      */
     private function writer(): AnswerWriter
     {
-        return new AnswerWriter(new ScriptedPermissionAnswer, new NoFieldsShownByRole, new DeclaredTypes, new SeenClasses, new RecordTag(static fn (): array => []));
+        return new AnswerWriter(new ScriptedPermissionAnswer, new NoFieldsShownByRole, new AnswerFieldCatalogue, new SeenClasses, new RecordTag(static fn (): array => []));
     }
 
     /**

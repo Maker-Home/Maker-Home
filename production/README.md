@@ -125,17 +125,18 @@ docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhom
 docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" mh-server php server/artisan package:discover
 docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" mh-server php server/artisan route:cache
 docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" mh-server php server/artisan view:cache
+docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" mh-server php server/artisan mh:catalogues:cache
 docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" mh-frontend php artisan route:cache
 docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec --user "$(id -u):$(id -g)" mh-frontend php artisan view:cache
 ```
 
 The Composer tool writes only the two `vendor/` folders, which must exist before it first runs.
 
-The last four build each app's routes and compiled views into its storage, and `mh update` builds them again at every update. PHP's code cache here never looks for a changed file ([`opcache.ini`](opcache.ini)), so a change to the checkout takes effect only when the server and the frontend restart, which `mh update` does.
+The last five build each app's routes and compiled views, and the server's compiled catalogue, into its storage, and `mh update` builds them again at every update. PHP's code cache here never looks for a changed file ([`opcache.ini`](opcache.ini)), so a change to the checkout takes effect only when the server and the frontend restart, which `mh update` does.
 
 The configuration is never cached: once cached, Laravel's `env()` answers null, so a restart would no longer take a changed environment, which the key procedures rely on, and every secret of the environment would be written into a file.
 
-`optimize:clear` is never run here, since it also empties the cache that holds sign-in waits and used codes: `route:clear` and `view:clear` remove the two caches alone.
+`optimize:clear` is never run here, since it also empties the cache that holds sign-in waits and used codes: `route:clear` and `view:clear` remove the two caches alone, and `mh catalogues clear` the compiled catalogue.
 
 ### 5. The server's database account
 

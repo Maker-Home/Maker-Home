@@ -26,6 +26,7 @@ use App\Services\Api\IdempotencyKeyStore;
 use App\Services\Api\IdempotentAnswerSecrets;
 use App\Services\Contract\ContractFiles;
 use App\Services\Permissions\MentionPhotos;
+use App\Support\Api\AnswerFieldCatalogue;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\ApiControllerDispatcher;
 use App\Support\Api\ConnectionOnlyCallerAddress;
@@ -50,6 +51,7 @@ use App\Support\Api\RequestMemo;
 use App\Support\Api\SeenClasses;
 use App\Support\Api\StatementTally;
 use App\Support\Contract\OutgoingWebhooks;
+use App\Support\Database\RuntimeEnvironment;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
@@ -67,7 +69,8 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The API layer (docs/design.md section 5.2, SEC-47): the steps every request passes through, the
- * answer writer, the declarations of operations, the path resolvers, the pager and the idempotency keys,
+ * answer writer with its compiled catalogue of fields, which `mh catalogues cache` builds as Laravel's
+ * `optimize` builds its own caches, the declarations of operations, the path resolvers, the pager and the idempotency keys,
  * whose kept answers are a store `mh oneoff reencrypt-secrets` encrypts again (SEC-64) and are purged
  * daily once no repeat is answered from them.
  *
@@ -94,6 +97,8 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->singleton(MentionPhotos::class);
         $this->app->singleton(RequestMemo::class);
         $this->app->singleton(AnswerWriter::class);
+        // Read from the compiled file in production, and from the code anywhere else.
+        $this->app->singleton(AnswerFieldCatalogue::class, static fn (Application $app): AnswerFieldCatalogue => AnswerFieldCatalogue::load($app->make(RuntimeEnvironment::class), AnswerFieldCatalogue::fileOf($app)));
         $this->app->singleton(RecordTag::class, static fn (Application $app): RecordTag => RecordTag::fromMap($app->make(ContractFiles::class)->recordAnswersPath(), $app->make(OutgoingWebhooks::class)));
         $this->app->singleton(ExceptionAnswers::class);
         $this->app->singleton(CursorPager::class);
@@ -122,7 +127,8 @@ final class ApiServiceProvider extends ServiceProvider
      * written, since every record is written by saving or deleting its model (AUD-1), and whenever a
      * transaction is rolled back, since what was read inside it may not stand, but for one that only read
      * and says so ({@see RequestMemo::rollBackReads()}). Every statement run, on any connection, is counted
-     * for the answer's `Server-Timing` header.
+     * for the answer's `Server-Timing` header. The compiled catalogue's two commands are Laravel's `optimize`
+     * and `optimize:clear` steps for this layer.
      */
     public function boot(): void
     {
@@ -157,6 +163,8 @@ final class ApiServiceProvider extends ServiceProvider
         $checks->add(IdempotencyKeyStore::HOURS_SETTING, SettingChecks::atLeast(1));
 
         FormRequest::failOnUnknownFields();
+
+        $this->optimizes(optimize: 'mh:catalogues:cache', clear: 'mh:catalogues:clear', key: 'catalogues');
 
         foreach (RateLimitClass::cases() as $class) {
             if (RateLimiter::limiter($class->value) === null) {

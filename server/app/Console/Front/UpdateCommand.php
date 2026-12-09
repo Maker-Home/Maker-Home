@@ -10,7 +10,8 @@ use Psr\Clock\ClockInterface;
 /**
  * `mh update`: pull the code, install the packages, apply the pending migrations and restart what does
  * not pick new code up by itself (docs/design.md OPS-5), and in production first take a backup and
- * record the version it leaves, so the previous version can be restored, and build the routes and views.
+ * record the version it leaves, so the previous version can be restored, and build the routes, the views
+ * and the server's compiled catalogue.
  *
  * Each step stops the update when it fails, leaving the steps before it done. Whether this is production
  * is read by the one reader of `MH_ENVIRONMENT` ({@see EnvironmentName}), so an unset or unknown value is
@@ -70,7 +71,7 @@ use Psr\Clock\ClockInterface;
  * artisan), the server's trim of Amazon's kit run by name; then each running app finds its packages
  * again (`artisan package:discover`, since each keeps its own manifest). Then, in production wherever it
  * runs, each app's routes and compiled views are built (`route:cache`, `view:cache`), before the
- * migrations; never its configuration ({@see CACHES}). Once the migrations have run, the server and the
+ * migrations, with the server's compiled catalogue beside its routes; never its configuration ({@see CACHES}). Once the migrations have run, the server and the
  * frontend are restarted while the door is still stopped, since production's PHP code cache never looks
  * for a changed file (production/opcache.ini) and would otherwise run the old code on the new schema;
  * then every service but the tunnel's connector, which stays under its profile, is brought up on the new
@@ -133,11 +134,16 @@ final readonly class UpdateCommand
     private const array DEVELOPMENT_WORKERS = ['mh-worker', 'mh-long-worker'];
 
     /**
-     * The framework's caches production builds for each app once its packages are found: the routes and
-     * the compiled views. The configuration is never cached, since `env()` then answers null and a restart
-     * would no longer take a changed environment, and the events are not, since discovery is off.
+     * The caches production builds for each app, by folder, once its packages are found: the routes and
+     * the compiled views, and the server's compiled catalogue of its answers' fields, built from its code
+     * as the routes are (`mh catalogues cache`). The configuration is never cached, since `env()` then
+     * answers null and a restart would no longer take a changed environment, and the events are not,
+     * since discovery is off.
      */
-    private const array CACHES = ['route:cache', 'view:cache'];
+    private const array CACHES = [
+        'server' => ['route:cache', 'view:cache', 'mh:catalogues:cache'],
+        Workplace::FRONTEND_FOLDER => ['route:cache', 'view:cache'],
+    ];
 
     /** The worker service run several times, whose number of containers is kept through an update. */
     private const string WORKER_SERVICE = 'mh-worker';
@@ -616,8 +622,8 @@ final readonly class UpdateCommand
     }
 
     /**
-     * Build the routes and the compiled views of each app, where its PHP runs, once its packages are
-     * installed and found ({@see CACHES}). Each is written into that app's own storage
+     * Build the routes and the compiled views of each app, and the server's compiled catalogue, where its
+     * PHP runs, once its packages are installed and found ({@see CACHES}). Each is written into that app's own storage
      * (`APP_ROUTES_CACHE` in compose.yml), never into the checkout.
      *
      * @return ?string The folder of the app whose cache could not be built; null when every one was.
@@ -626,7 +632,7 @@ final readonly class UpdateCommand
     {
         foreach ($this->projects() as $project) {
             $this->terminal->line("Building the routes and views of {$project}/.");
-            foreach (self::CACHES as $cache) {
+            foreach (self::CACHES[$project] as $cache) {
                 $built = $project === 'server'
                     ? $this->workplace->artisan([$cache])
                     : $this->workplace->run(['php', 'artisan', $cache], $project);

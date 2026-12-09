@@ -677,6 +677,7 @@ final class ProductionFilesTest extends TestCase
         $builds = [
             $compose.'mh-server php server/artisan route:cache',
             $compose.'mh-server php server/artisan view:cache',
+            $compose.'mh-server php server/artisan mh:catalogues:cache',
             $compose.'mh-frontend php artisan route:cache',
             $compose.'mh-frontend php artisan view:cache',
         ];

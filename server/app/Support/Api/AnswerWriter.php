@@ -19,14 +19,12 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Resources\Reference;
-use App\Services\Contract\DeclaredTypes;
 use App\Services\Files\StoredFiles;
 use App\Services\Permissions\MentionPhotos;
 use App\Services\Permissions\PersonMentions;
 use App\Services\Permissions\PersonReads;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Contract\AlwaysPresent;
-use App\Support\Contract\Derived;
 use App\Support\Contract\FieldPresence;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\MayBeLeftOut;
@@ -88,6 +86,9 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * wherever it is null, which it is unless the call sent `include`. A field marked {@see ShownWith} is never
  * always there.
  *
+ * Each field's marks and doc type are read from its class's plan ({@see AnswerFieldCatalogue}), once for each class
+ * in a process, never again for each item of a list.
+ *
  * Null is an answer with no body, 204 unless the operation declares otherwise. A refusal is the one
  * envelope. A stored file ({@see StoredFileDownload}, what {@see StoredFiles::download()}
  * gives) is its own response: its bytes as an attachment, marked as nothing along the way may keep,
@@ -116,7 +117,7 @@ final readonly class AnswerWriter
     /**
      * @param  PermissionAnswer  $permissions  Says which visibility classes the caller may see.
      * @param  FieldsShownByRole  $shown  Stamps the roles that showed another person's fields.
-     * @param  DeclaredTypes  $types  Reads a field's doc type, which says whether an array is a map.
+     * @param  AnswerFieldCatalogue  $catalogue  The plan of each resource class's fields: its marks, and whether its doc type declares a map.
      * @param  SeenClasses  $seen  What the caller sees of each person, kept for the caller's request and shared with what the operation asked.
      * @param  RecordTag  $tags  Makes each record's version tag.
      * @param  ?PersonReads  $reads  Whether the caller reaches a person read whole; null where a stand-in permission answer is
@@ -128,7 +129,7 @@ final readonly class AnswerWriter
     public function __construct(
         private PermissionAnswer $permissions,
         private FieldsShownByRole $shown = new NoFieldsShownByRole,
-        private DeclaredTypes $types = new DeclaredTypes,
+        private AnswerFieldCatalogue $catalogue = new AnswerFieldCatalogue,
         private SeenClasses $seen = new SeenClasses,
         private RecordTag $tags = new RecordTag,
         private ?PersonReads $reads = null,
@@ -313,7 +314,7 @@ final readonly class AnswerWriter
      */
     private function given(object $resource, Caller $caller, array &$people, array &$reached, array &$print, bool $row = false, ?PublicId $asOwn = null, VisibilityClass|Permission|null &$hiddenBy = null): ?array
     {
-        $class = new \ReflectionClass($resource);
+        $class = $resource::class;
         // A record made as a row is written as one, though it is answered alone ({@see RowAnswer}).
         $row = $row || ($resource instanceof RowAnswer && $resource->isRow());
         $visible = null;
@@ -357,24 +358,21 @@ final readonly class AnswerWriter
         $found = [];
         $foundReached = [];
         $shownClasses = [];
-        foreach ($class->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
-            if ($property->isStatic()) {
-                continue;
-            }
-            $declared = $this->visibilityOf($property);
+        foreach ($this->catalogue->of($class) as $name => $plan) {
+            $declared = $plan->visibility;
             if ($declared !== null && $visible === null) {
-                throw new \LogicException($class->getName().'::$'.$property->getName().': only a field of a person\'s record carries a visibility class; a person record implements PersonRecordAnswer.');
+                throw new \LogicException($class.'::$'.$name.': only a field of a person\'s record carries a visibility class; a person record implements PersonRecordAnswer.');
             }
-            $readAlone = $property->getAttributes(ReadAlone::class) !== [];
-            $includeDependent = $property->getAttributes(IncludeDependent::class) !== [];
+            $readAlone = $plan->readAlone;
+            $includeDependent = $plan->includeDependent;
             if (($readAlone || $includeDependent) && $row) {
                 continue;
             }
-            $mayBeLeftOut = $property->getAttributes(MayBeLeftOut::class) !== [];
-            $required = FieldPresence::withholdsItsRecord($property, $isPerson);
-            $beyond = $declared !== null && ! in_array($declared, $visible, true) && $property->getAttributes(SeenBeyondClass::class) !== []
-                && $resource instanceof PersonRecordSight && in_array($property->getName(), $resource->seenBeyondClass(), true);
-            $withheld = $declared !== null && $resource instanceof PersonRecordSight && in_array($property->getName(), $resource->withheldInClass(), true);
+            $mayBeLeftOut = $plan->mayBeLeftOut;
+            $required = $plan->withholds($isPerson);
+            $beyond = $declared !== null && ! in_array($declared, $visible, true) && $plan->seenBeyondClass
+                && $resource instanceof PersonRecordSight && in_array($name, $resource->seenBeyondClass(), true);
+            $withheld = $declared !== null && $resource instanceof PersonRecordSight && in_array($name, $resource->withheldInClass(), true);
             if ($declared !== null ? (! in_array($declared, $visible, true) && ! $beyond) || $withheld : $mentionsHidden) {
                 if ($required) {
                     $hiddenBy = $declared ?? Permission::MembersPersonView;
@@ -384,20 +382,20 @@ final readonly class AnswerWriter
 
                 continue;
             }
-            if (! $this->showsWith($resource, $property, $caller) || ! $this->mentionShown($property, $caller)) {
+            if (! $this->showsWith($resource, $plan, $caller) || ! $this->mentionShown($plan, $caller)) {
                 continue;
             }
-            $value = $property->getValue($resource);
-            if ($readAlone && $value === null && ! $this->types->allowsNull($property)) {
-                throw new \LogicException($class->getName().'::$'.$property->getName().': a field read alone is given a value wherever the record is answered but in a row of a list.');
+            $value = $resource->{$name};
+            if ($readAlone && $value === null && ! $plan->allowsNull) {
+                throw new \LogicException($class.'::$'.$name.': a field read alone is given a value wherever the record is answered but in a row of a list.');
             }
             if ($value === null && ($mayBeLeftOut || $includeDependent)) {
                 continue;
             }
             $writtenPrint = null;
             $written = match (true) {
-                is_array($value) && $this->declaresMap($property) => (object) $this->items($value, $caller, $found, $foundReached, $writtenPrint, false, $asOwn),
-                is_array($value) && $resource instanceof Page && $property->getName() === 'items' => $this->items($value, $caller, $found, $foundReached, $writtenPrint, true, $asOwn),
+                is_array($value) && $plan->declaresMap => (object) $this->items($value, $caller, $found, $foundReached, $writtenPrint, false, $asOwn),
+                is_array($value) && $resource instanceof Page && $name === 'items' => $this->items($value, $caller, $found, $foundReached, $writtenPrint, true, $asOwn),
                 default => $this->value($value, $caller, $found, $foundReached, $writtenPrint, false, $asOwn, $hiddenBy),
             };
             $writtenPrint = is_array($writtenPrint) && is_object($written) ? (object) $writtenPrint : $writtenPrint;
@@ -411,9 +409,9 @@ final readonly class AnswerWriter
                 $written = null;
                 $writtenPrint = null;
             }
-            $fields[$property->getName()] = $written;
-            if ($property->getAttributes(Derived::class) === [] && ! $includeDependent) {
-                $prints[$property->getName()] = $writtenPrint;
+            $fields[$name] = $written;
+            if (! $plan->derived && ! $includeDependent) {
+                $prints[$name] = $writtenPrint;
             }
             if ($declared !== null && ! $beyond) {
                 $shownClasses[$declared->value] = $declared;
@@ -433,11 +431,11 @@ final readonly class AnswerWriter
         }
         array_push($reached, ...$foundReached);
         $print = $prints;
-        if (! $this->tags->carries($class->getName())) {
+        if (! $this->tags->carries($class)) {
             return $fields;
         }
 
-        return $this->tags->placed($class->getName(), $fields, $this->tags->tag($prints, $row));
+        return $this->tags->placed($class, $fields, $this->tags->tag($prints, $row));
     }
 
     /**
@@ -507,14 +505,12 @@ final readonly class AnswerWriter
      * link's or a hand-over's token and a call with no credential, which were never shown integration keys. Every
      * other field is, as far as this asks.
      *
-     * @param  \ReflectionProperty  $property  The field.
+     * @param  FieldPlan  $plan  The field's plan.
      * @param  Caller  $caller  Who is calling.
      */
-    private function mentionShown(\ReflectionProperty $property, Caller $caller): bool
+    private function mentionShown(FieldPlan $plan, Caller $caller): bool
     {
-        $references = $property->getAttributes(References::class);
-
-        return $references === [] || $references[0]->newInstance()->type !== References::INTEGRATION_KEY
+        return $plan->references !== References::INTEGRATION_KEY
             || in_array($caller->type(), [CallerType::Person, CallerType::Key], true);
     }
 
@@ -540,23 +536,21 @@ final readonly class AnswerWriter
      * count as a use ({@see ShownWith::$countsAsUse}), when the question that stamps nothing is asked (PRM-8).
      *
      * @param  object  $resource  The resource.
-     * @param  \ReflectionProperty  $property  The field.
+     * @param  FieldPlan  $plan  The field's plan.
      * @param  Caller  $caller  Who is calling.
      */
-    private function showsWith(object $resource, \ReflectionProperty $property, Caller $caller): bool
+    private function showsWith(object $resource, FieldPlan $plan, Caller $caller): bool
     {
-        $shownWith = $property->getAttributes(ShownWith::class);
-        if ($shownWith === []) {
+        if ($plan->shownWith === null) {
             return true;
         }
         $record = $resource instanceof ShownForRecord ? $resource->shownFor() : null;
-        $declared = $shownWith[0]->newInstance();
-        foreach ($declared->permissions as $permission) {
+        foreach ($plan->shownWith as $permission) {
             if (TokenChoice::isNarrowed($caller) && ! TokenChoice::givesAreaOf($caller, $permission)) {
                 continue;
             }
             if (! $resource instanceof ShownForRecord) {
-                $holds = $declared->countsAsUse
+                $holds = $plan->countsAsUse
                     ? $this->seen->holdsForEvery($caller, $permission, true, fn (): bool => $this->permissions->holdsForEveryRecord($caller, $permission) === true)
                     : $this->seen->holdsForEvery($caller, $permission, false, fn (): bool => $this->holdsForEveryRecordUnstamped($caller, $permission));
                 if ($holds) {
@@ -666,36 +660,6 @@ final readonly class AnswerWriter
     }
 
     /**
-     * Whether a property's doc type declares it a map, `array<string, T>`, which is an object even when
-     * it is empty; a nested array that is not a list is written as an object whatever it declares.
-     *
-     * @param  \ReflectionProperty  $property  The property.
-     */
-    private function declaresMap(\ReflectionProperty $property): bool
-    {
-        $doc = $this->types->property($property);
-        $constructor = $property->getDeclaringClass()->getConstructor();
-        if ($doc === null && $constructor !== null && $property->isPromoted()) {
-            $doc = $this->types->parameter($constructor, $property->getName());
-        }
-        if ($doc === null) {
-            return false;
-        }
-        try {
-            $union = $this->types->parse($doc['type'], $property->getDeclaringClass());
-        } catch (\InvalidArgumentException) {
-            return false;
-        }
-        foreach ($union as $type) {
-            if ($type->name === 'array' && count($type->arguments) === 2) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
      * The visibility classes of a record that belongs to nobody yet that the caller sees: those whose
      * permission the caller holds for every record, since no relationship to a person can give one.
      *
@@ -705,17 +669,5 @@ final readonly class AnswerWriter
     private function seenOfEveryone(Caller $caller): array
     {
         return array_values(array_filter(VisibilityClass::cases(), fn (VisibilityClass $class): bool => $this->permissions->holdsForEveryRecord($caller, $class->seenWith()) === true));
-    }
-
-    /**
-     * The visibility class a property declares, if any.
-     *
-     * @param  \ReflectionProperty  $property  The property.
-     */
-    private function visibilityOf(\ReflectionProperty $property): ?VisibilityClass
-    {
-        $attributes = $property->getAttributes(Visibility::class);
-
-        return $attributes === [] ? null : $attributes[0]->newInstance()->class;
     }
 }

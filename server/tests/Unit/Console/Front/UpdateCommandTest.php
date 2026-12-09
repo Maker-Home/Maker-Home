@@ -91,6 +91,7 @@ final class UpdateCommandTest extends TestCase
             self::FRONTEND.' php artisan package:discover',
             self::SERVER.' php -d memory_limit=1G artisan route:cache',
             self::SERVER.' php -d memory_limit=1G artisan view:cache',
+            self::SERVER.' php -d memory_limit=1G artisan mh:catalogues:cache',
             self::FRONTEND.' php artisan route:cache',
             self::FRONTEND.' php artisan view:cache',
             self::SERVER.' php -d memory_limit=1G artisan mh:db:upgrade',
@@ -216,8 +217,8 @@ final class UpdateCommandTest extends TestCase
         $this->assertStringContainsString('The stopped services were started again.', $beforeTerminal->errors());
         $this->assertSame('', file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'Nothing changed, so the line is taken out again.');
 
-        // stop, backup, pull, up, the server's install, the trim, both discoveries, the server's routes and views, then the migrations fail.
-        $failedMigrations = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, ''), new ProcessOutput(0, ''), new ProcessOutput(0, self::REACHED)]);
+        // stop, backup, pull, up, the server's install, the trim, both discoveries, the server's routes, views and catalogue, then the migrations fail.
+        $failedMigrations = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, ''), new ProcessOutput(0, ''), new ProcessOutput(0, self::REACHED)]);
         $afterTerminal = new MemoryTerminal;
         $this->assertSame(1, $this->update($failedMigrations, self::host([], '1000:1000'), $afterTerminal, true)->run());
         $lines = $failedMigrations->commandLines();
@@ -229,7 +230,7 @@ final class UpdateCommandTest extends TestCase
     public function test_a_last_step_that_half_starts_the_services_stops_them_again_and_the_rerun_finishes_the_one_line(): void
     {
         // tunnel stop, stop, backup, pull, up, install, trim, both discoveries, the routes and views, migrations, the waiting plugins and seams, the restart, then the last up fails.
-        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
+        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
         $this->assertSame(1, $this->update($failed, self::host([], '1000:1000'), $terminal, true)->run());
         $lines = $failed->commandLines();
@@ -326,6 +327,7 @@ final class UpdateCommandTest extends TestCase
             'composer install --no-dev --no-interaction',
             'php -d memory_limit=1G artisan route:cache',
             'php -d memory_limit=1G artisan view:cache',
+            'php -d memory_limit=1G artisan mh:catalogues:cache',
             'php -d memory_limit=1G artisan mh:db:upgrade',
             'php -d memory_limit=1G artisan mh:plugins:waiting',
             'php -d memory_limit=1G artisan mh:seams:waiting --once-whole',
@@ -404,24 +406,24 @@ final class UpdateCommandTest extends TestCase
 
     public function test_a_plugin_waiting_for_an_admin_is_shown_and_does_not_fail_the_update(): void
     {
-        // The backup, the pull, the install, the routes and views and the migrations work; the list of waiting plugins fails.
-        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, self::REACHED)]);
+        // The backup, the pull, the install, the routes, views and catalogue and the migrations work; the list of waiting plugins fails.
+        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(0, $this->update($processes, self::host(['pdo_pgsql']), $terminal)->run());
-        $this->assertSame('php -d memory_limit=1G artisan mh:plugins:waiting', $processes->commandLines()[11]);
+        $this->assertSame('php -d memory_limit=1G artisan mh:plugins:waiting', $processes->commandLines()[12]);
         $this->assertStringContainsString('waiting for an admin', $terminal->errors());
         $this->assertStringContainsString('Update complete', $terminal->output());
     }
 
     public function test_a_seam_still_at_its_default_once_the_phase_is_whole_is_shown_and_does_not_fail_the_update(): void
     {
-        // The backup, the pull, the install, the routes and views, the migrations and the waiting plugins work; the list of waiting seams fails.
-        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, self::REACHED)]);
+        // The backup, the pull, the install, the routes, views and catalogue, the migrations and the waiting plugins work; the list of waiting seams fails.
+        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(0, $this->update($processes, self::host(['pdo_pgsql']), $terminal)->run());
-        $this->assertSame('php -d memory_limit=1G artisan mh:seams:waiting --once-whole', $processes->commandLines()[12]);
+        $this->assertSame('php -d memory_limit=1G artisan mh:seams:waiting --once-whole', $processes->commandLines()[13]);
         $this->assertStringContainsString('A seam or a registration is still missing', $terminal->errors());
         $this->assertStringContainsString('Update complete', $terminal->output());
     }
@@ -457,6 +459,7 @@ final class UpdateCommandTest extends TestCase
             'composer install --no-dev --no-interaction',
             'php -d memory_limit=1G artisan route:cache',
             'php -d memory_limit=1G artisan view:cache',
+            'php -d memory_limit=1G artisan mh:catalogues:cache',
             'php -d memory_limit=1G artisan mh:db:upgrade',
             'php -d memory_limit=1G artisan mh:plugins:waiting',
             'php -d memory_limit=1G artisan mh:seams:waiting --once-whole',
@@ -567,12 +570,12 @@ final class UpdateCommandTest extends TestCase
 
     public function test_a_failure_after_the_pull_names_the_version_left(): void
     {
-        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, self::REACHED)]);
+        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(1, $this->update($processes, self::host(['pdo_pgsql']), $terminal)->run());
-        $this->assertSame('php -d memory_limit=1G artisan mh:db:upgrade', $processes->commandLines()[10]);
-        $this->assertCount(11, $processes->commandLines(), 'Nothing after the failed migrations.');
+        $this->assertSame('php -d memory_limit=1G artisan mh:db:upgrade', $processes->commandLines()[11]);
+        $this->assertCount(12, $processes->commandLines(), 'Nothing after the failed migrations.');
         $this->assertStringContainsString('The migrations failed', $terminal->errors());
         $this->assertStringContainsString('The version left is '.self::LEFT, $terminal->errors());
         $this->assertStringContainsString('left '.self::LEFT, (string) file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'The record was written before anything could fail.');
