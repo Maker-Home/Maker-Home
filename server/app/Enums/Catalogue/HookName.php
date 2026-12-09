@@ -98,6 +98,9 @@ enum HookName: string
     /** A person's second factor was reset (MSG-2, NTF-9). */
     case SecondFactorReset = 'secondFactor.reset';
 
+    /** An admin set a temporary password for a person (SEC-69, NTF-9). */
+    case TemporaryPasswordSet = 'temporaryPassword.set';
+
     /** A person was given a role (PRM-7). */
     case RoleGranted = 'role.granted';
 
@@ -546,6 +549,7 @@ enum HookName: string
             self::SecondFactorSetUp,
             self::SecondFactorRemoved,
             self::SecondFactorReset,
+            self::TemporaryPasswordSet,
             self::RoleGranted,
             self::RoleEnded,
             self::RoleNeededCertificationStopped,

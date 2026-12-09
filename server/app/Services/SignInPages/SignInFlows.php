@@ -51,6 +51,8 @@ use Psr\Clock\ClockInterface;
  * first-party frontend's does, acts only on that opening, so a link opened in the browser after the page
  * was drawn is never pressed in its place (S-13). A link that sets a password, for a person who has a second
  * factor, changes nothing until that factor is given in the same browser for that link (SEC-2, R141).
+ * A temporary password an admin set signs nobody in: it opens, in the browser, a link of its own that
+ * sets a new password, as a reset link does, and the person goes on from there (SEC-69).
  * A second press from the same browser moments later, after the first or crossing it, is signed in to
  * the session the first started and goes where the first went (R96); the flow, and never a controller,
  * notes the session and the address for it.
@@ -147,7 +149,8 @@ final readonly class SignInFlows
      * @param  Request  $request  The request, with the browser's session.
      * @param  string  $typed  The address typed, trimmed.
      * @param  string  $password  The password typed.
-     * @return SignInOutcome|Refusal|RefusalResponse Signed in, or the second factor next; a refusal with code
+     * @return SignInOutcome|Refusal|RefusalResponse Signed in, or the second factor next, or for a temporary password
+     *                                               that stands, a new password next, from the link it opened; a refusal with code
      *                                               `signInRefused` for an address and a password that do not go together, the same for an
      *                                               address on file and one that is not; `passwordTooShort` for a right password shorter than
      *                                               the account now asks; `overLimit` while a wait after wrong passwords runs or past the day's
@@ -166,12 +169,15 @@ final readonly class SignInFlows
                 return $over;
             }
         }
-        $checked = $this->passwordChecks->check($request, $person, $address, $password);
+        $checked = $this->passwordChecks->check($request, $person, $address, $password, takesTemporary: true);
         if ($checked === PasswordCheck::Held) {
             return $this->held($request, $address);
         }
         if ($person === null || $checked === PasswordCheck::Wrong) {
             return new Refusal(RefusalCode::SignInRefused, self::WRONG, 'The address and the password do not go together.', ['password' => self::WRONG]);
+        }
+        if ($checked === PasswordCheck::Temporary) {
+            return $this->toNewPassword($request, $person);
         }
         if ($checked === PasswordCheck::TooShort) {
             return new Refusal(RefusalCode::PasswordTooShort, PasswordChecks::TOO_SHORT, 'The password is shorter than the account now asks; a reset link sets a new one.', ['password' => PasswordChecks::TOO_SHORT]);
@@ -241,7 +247,7 @@ final readonly class SignInFlows
 
         return new LinkOpened($link->type, match ($link->type) {
             LinkType::SignIn => SignInPagesAddresses::EMAILED_LINK,
-            LinkType::SetUp, LinkType::Reset => SignInPagesAddresses::NEW_PASSWORD,
+            LinkType::SetUp, LinkType::Reset, LinkType::TemporaryPassword => SignInPagesAddresses::NEW_PASSWORD,
             LinkType::Reauthentication => SignInPagesAddresses::REAUTHENTICATION_LINK,
             LinkType::SignInAddress => SignInPagesAddresses::CONFIRM_ADDRESS,
             LinkType::SecurityReauthentication => SignInPagesAddresses::SECURITY_LINK,
@@ -420,10 +426,10 @@ final readonly class SignInFlows
         if ($replaced !== null) {
             return $replaced;
         }
-        $link = $this->links->openedIn($session, LinkType::SetUp, LinkType::Reset);
+        $link = $this->links->openedIn($session, ...LinkType::SETS_PASSWORD);
         $person = $link === null ? null : $this->accounts->byKey($link->person_id);
         if ($link === null || $person === null) {
-            return $this->pressedAgain($request, $password, LinkType::SetUp, LinkType::Reset) ?? self::linkNotWorking();
+            return $this->pressedAgain($request, $password, ...LinkType::SETS_PASSWORD) ?? self::linkNotWorking();
         }
         $refusal = $this->passwords->refusalOf($person, $password);
         if ($refusal !== null) {
@@ -452,7 +458,8 @@ final readonly class SignInFlows
                     $this->signInAddresses->confirm($person, $link->new_address);
                 }
                 $this->changes->change($person, $password, null, $request);
-                $outcome = $secondFactor === null ? $this->signIns->firstFactor($request, $person, SignInFactor::EmailedLink) : $this->signInWithBoth($request, $person, $secondFactor);
+                $firstFactor = self::firstFactorOf($link);
+                $outcome = $secondFactor === null ? $this->signIns->firstFactor($request, $person, $firstFactor) : $this->signInWithBoth($request, $person, $firstFactor, $secondFactor);
                 $outcome = $this->onward($link, $person, $outcome);
                 $this->noteStarted($request, $link, $person, $outcome);
 
@@ -467,7 +474,7 @@ final readonly class SignInFlows
         }
         OpenedLink::forget($session);
 
-        return $outcome ?? $this->pressedAgain($request, $password, LinkType::SetUp, LinkType::Reset) ?? self::linkNotWorking();
+        return $outcome ?? $this->pressedAgain($request, $password, ...LinkType::SETS_PASSWORD) ?? self::linkNotWorking();
     }
 
     /**
@@ -629,19 +636,20 @@ final readonly class SignInFlows
     }
 
     /**
-     * Sign the browser in with the emailed link and the second factor given for it.
+     * Sign the browser in with the link's first factor and the second factor given for the link.
      *
      * @param  Request  $request  The request.
      * @param  Person  $person  The person, who may sign in.
+     * @param  SignInFactor  $firstFactor  What the link stands for ({@see firstFactorOf()}).
      * @param  SignInFactor  $secondFactor  The second factor given for the link.
      *
      * @throws StepRefused When the step refuses, as `noCredential`, a person who may no longer sign in:
      *                     the press's transaction rolls back, so no password is set and the link is left
      *                     unused.
      */
-    private function signInWithBoth(Request $request, Person $person, SignInFactor $secondFactor): SignInOutcome
+    private function signInWithBoth(Request $request, Person $person, SignInFactor $firstFactor, SignInFactor $secondFactor): SignInOutcome
     {
-        $signIn = new SignInInProgress($person->publicId(), SignInFactor::EmailedLink, CarbonImmutable::instance($this->clock->now())->utc());
+        $signIn = new SignInInProgress($person->publicId(), $firstFactor, CarbonImmutable::instance($this->clock->now())->utc());
         $session = $this->secondFactor->finishSignIn($signIn, $secondFactor, $this->signIns->deviceOf($request), AddressFacts::of($request)->callerAddress());
         if ($session instanceof Refusal) {
             throw new StepRefused($session);
@@ -683,6 +691,37 @@ final readonly class SignInFlows
      */
     private static function setsPassword(SignInLink $link): bool
     {
-        return in_array($link->type, [LinkType::SetUp, LinkType::Reset], true);
+        return $link->type->setsPassword();
+    }
+
+    /**
+     * The first factor a press of a link that sets a password signs in with: the password, for the link a
+     * temporary password opened, since the person typed it (SEC-69, AUD-3); otherwise the emailed link.
+     *
+     * @param  SignInLink  $link  The link pressed.
+     */
+    private static function firstFactorOf(SignInLink $link): SignInFactor
+    {
+        return $link->type === LinkType::TemporaryPassword ? SignInFactor::Password : SignInFactor::EmailedLink;
+    }
+
+    /**
+     * Go on from a temporary password that stands (SEC-69): it signs nobody in. A link of its own that sets a
+     * new password is made for the person and opened in this browser, in place of any link opened before,
+     * and the browser goes to the page that sets the new password, which asks the person's second factor
+     * first where they have one. The link's secret is kept nowhere, so only this browser can use it. The
+     * temporary password stands until the new password is set, so a press made twice, or a page left, is
+     * mended by signing in with it again while it lasts.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     * @param  Person  $person  The person the temporary password is for, who may sign in.
+     */
+    private function toNewPassword(Request $request, Person $person): SignInOutcome
+    {
+        SignInInProgress::forget($request->session());
+        $issued = $this->links->issue($person, LinkType::TemporaryPassword);
+        OpenedLink::keep($request->session(), $issued->link->public_id, $this->ids->next()->value);
+
+        return new SignInOutcome(FrontendSignInState::NewPasswordNeeded, SignInPagesAddresses::NEW_PASSWORD);
     }
 }

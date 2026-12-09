@@ -30,7 +30,7 @@ use Illuminate\Database\Eloquent\Builder;
 final readonly class ImportedDetailsCharge implements ContactDetailsCharge
 {
     /**
-     * @param  Passwords  $passwords  Whether a person has set a password here.
+     * @param  Passwords  $passwords  Whether a person has chosen a password here: a temporary one an admin set does not count (SEC-69).
      * @param  ImportedRecordsBrought  $brought  When a source last brought a record.
      * @param  ImportLinkColumns  $columns  Whether a link's end can be read yet.
      */
@@ -44,7 +44,7 @@ final readonly class ImportedDetailsCharge implements ContactDetailsCharge
     #[\Override]
     public function isInChargeElsewhere(Person $person): bool
     {
-        return ! $this->passwords->has($person) && $this->links($person)->exists();
+        return ! $this->passwords->hasChosen($person) && $this->links($person)->exists();
     }
 
     /**
@@ -83,7 +83,7 @@ final readonly class ImportedDetailsCharge implements ContactDetailsCharge
             return [];
         }
         $keys = array_map(static fn (Person $person): int => $person->id, $people);
-        $withPassword = $this->passwords->holdersAmong($keys);
+        $withPassword = $this->passwords->choosersAmong($keys);
         $keys = array_values(array_filter($keys, static fn (int $key): bool => ! isset($withPassword[$key])));
         if ($keys === []) {
             return [];

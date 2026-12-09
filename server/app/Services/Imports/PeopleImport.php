@@ -174,8 +174,8 @@ final readonly class PeopleImport
                 $this->noteHousehold($imported, $person, $tally);
                 $changed = $link === null;
                 $link ??= $this->links->link($pluginId, ImportLinkType::Person, $imported->outsideId, $person->id);
-                if ($this->passwords->has($person)) {
-                    // A person who signs in here, having set a password, is in charge of their own details (MIG-25): linked, never overwritten.
+                if ($this->passwords->hasChosen($person)) {
+                    // A person who signs in here, having chosen a password (a temporary one an admin set does not count, SEC-69), is in charge of their own details (MIG-25): linked, never overwritten.
                     if ($changed) {
                         $tally->matchedWhoSignsIn($person->id);
                     }

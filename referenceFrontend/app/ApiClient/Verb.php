@@ -27,6 +27,7 @@ enum Verb: string
     case Reactivate = 'reactivate';
     case End = 'end';
     case SendSetUpLink = 'sendSetUpLink';
+    case SetTemporaryPassword = 'setTemporaryPassword';
     case Preview = 'preview';
     case PreviewNeeds = 'previewNeeds';
     case Take = 'take';
@@ -118,6 +119,7 @@ enum Verb: string
             self::Reactivate => 'Reactivate',
             self::End => 'End',
             self::SendSetUpLink => 'Send set-up link',
+            self::SetTemporaryPassword => 'Set temporary password',
             self::Preview => 'Preview',
             self::PreviewNeeds => 'Preview needs',
             self::Take => 'Take',

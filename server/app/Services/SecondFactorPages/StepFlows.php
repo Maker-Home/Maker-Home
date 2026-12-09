@@ -317,7 +317,7 @@ final readonly class StepFlows
      */
     private function opened(Request $request): array
     {
-        $link = $this->links->openedIn($request->session(), LinkType::SetUp, LinkType::Reset);
+        $link = $this->links->openedIn($request->session(), ...LinkType::SETS_PASSWORD);
 
         return $link === null ? [null, null] : [$link, $this->accounts->byKey($link->person_id)];
     }

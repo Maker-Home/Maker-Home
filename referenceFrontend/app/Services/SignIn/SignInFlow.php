@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\FrontendSignInState;
 use App\ApiClient\IssueSignInCodeRequest;
+use App\ApiClient\OpenedSignInLink;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SignInWithPasswordRequest;
@@ -144,14 +145,16 @@ final readonly class SignInFlow
      *
      * @param  string  $address  The address typed, as typed.
      * @param  string  $password  The password typed.
-     * @return string|ShownRefusal|SignInRefusal The path to go to next: the page asked for once signed
-     *                                           in, or the second factor's step. The server's refusal,
-     *                                           in its own words, for the form to be drawn again empty
-     *                                           with it. A refusal of this page's own where the sign-in
-     *                                           could not be finished: AnswerLost where the server's
-     *                                           answer to the password was lost.
+     * @return string|OpenedSignInLink|ShownRefusal|SignInRefusal The path to go to next: the page asked for once signed
+     *                                                            in, or the second factor's step. The link a temporary password
+     *                                                            an admin set opened in the browser (SEC-69), whose new password
+     *                                                            is asked next, for the caller to keep. The server's refusal,
+     *                                                            in its own words, for the form to be drawn again empty
+     *                                                            with it. A refusal of this page's own where the sign-in
+     *                                                            could not be finished: AnswerLost where the server's
+     *                                                            answer to the password was lost.
      */
-    public function withPassword(string $address, #[\SensitiveParameter] string $password): string|ShownRefusal|SignInRefusal
+    public function withPassword(string $address, #[\SensitiveParameter] string $password): string|OpenedSignInLink|ShownRefusal|SignInRefusal
     {
         try {
             $answer = $this->api->signInWithPassword(new SignInWithPasswordRequest($address, $password));
@@ -164,6 +167,10 @@ final readonly class SignInFlow
                 RefusalCode::Unexpected->value => $this->answerLost($answer->error->devMessage),
                 default => $this->refusals->forPerson($answer, 'signInWithPassword'),
             };
+        }
+
+        if ($answer->state === FrontendSignInState::NewPasswordNeeded && $answer->link !== null) {
+            return $answer->link;
         }
 
         return match ($answer->state) {

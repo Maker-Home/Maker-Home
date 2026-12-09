@@ -523,6 +523,12 @@ enum RefusalCode: string
      */
     case SignInNeeded = 'signInNeeded';
 
+    /** The person has no sign-in address, so a password would not let them sign in. Give them one first (SEC-69, MEM-20). */
+    case NoSignInAddress = 'noSignInAddress';
+
+    /** The person is a system admin, whose sign-in is restored from the server's command line and never by a temporary password (SEC-69, OPS-31). */
+    case SystemAdminRecord = 'systemAdminRecord';
+
     // The ledger part.
 
     /** That is more than the person has in credit, so it cannot be paid out (PAY-41). */
@@ -1124,7 +1130,8 @@ enum RefusalCode: string
             self::SecondFactorNeeded,
             self::ReauthenticationNeeded,
             self::AddressBlocked,
-            self::RoleHolder => RefusalType::Forbidden,
+            self::RoleHolder,
+            self::SystemAdminRecord => RefusalType::Forbidden,
             self::NotFound => RefusalType::NotFound,
             self::OverLimit => RefusalType::RateLimited,
             self::RequestTooLarge => RefusalType::TooLarge,
@@ -1150,6 +1157,7 @@ enum RefusalCode: string
             self::NotStructured,
             self::OwnAddress,
             self::OwnRecord,
+            self::NoSignInAddress,
             self::PersonDoesNotWorkTaskList,
             self::TaskLeavesByFact,
             self::DateOfBirthOnRecord,

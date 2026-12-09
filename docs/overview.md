@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 335 of 385. Partly built: 14. Not started: 36.
+In the whole section, built: 336 of 386. Partly built: 14. Not started: 36.
 
 ### Members and plans
 Built: 33 of 36.
@@ -359,7 +359,7 @@ Built: 16 of 16.
 | Per-person channel choices | Launch | Asked | NTF-3 | ✓ |
 | Multi-step sequences that stop when the reason goes away | Launch | Asked | NTF-4 | ✓ |
 | Fallback to another channel; unreachable people flagged | Launch | Asked | NTF-6 | ✓ |
-| Security notices sent on every channel a person has: a phone enrolled, a card changed, a sign-in address changed, a second factor reset | Launch | Safe | NTF-9 | ✓ |
+| Security notices sent on every channel a person has: a phone enrolled, a card changed, a sign-in address changed, a second factor reset, a temporary password set by an admin | Launch | Safe | NTF-9 | ✓ |
 | Payment notices sent on every channel a person has, whatever they chose: a payment that failed, a saved card expired or about to expire, a dispute | Launch | Asked | NTF-9, PAY-20, PAY-23 | ✓ |
 | Mailing lists that follow the roll by themselves | Launch | WA | MSG-3 | ✓ |
 | Subscribed lists with confirmed opt-in | Launch | WA | MSG-3 | ✓ |
@@ -444,7 +444,7 @@ Built: 1 of 1.
 | Prepared at launch: one stable id for each person, one part that signs people in, one place that checks a token, and a sign-in that already follows the standard protocol | Launch | Asked | SSO-12 to SSO-20, API-15 | ✓ |
 
 ### Security
-Built: 23 of 32.
+Built: 24 of 33.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -455,6 +455,7 @@ Built: 23 of 32.
 | Where a request comes from grants nothing: the same sign-in, permission and second factor inside the building and outside. The one limit by place: any API key can be set with the networks that may use it, the building's network, ranges of its own, or both; a key with none set is used from anywhere | Launch | Asked | SEC-44, SEC-60, API-22 | ✓ |
 | Signing in with an email address and a password or an emailed link, on the website's own pages, which pass what is typed to the server to check; any other website or app sends the person to the server's own sign-in page and never sees the password | Launch | Asked | API-13, API-14, SEC-20, D199 | ✓ |
 | A password is at least 8 characters, and a page that asks for a new one suggests 15 or more | Launch | Asked | SEC-20 | ✓ |
+| An admin gives a person a temporary password, made by the server and shown once, and the person sets a new one the first time they sign in with it. It lasts a week by default, asks the person's second factor where they have one, signs them out everywhere, is never set for a system admin, and tells the person | Launch | Asked | SEC-69 | ✓ |
 | A website or an app receives a person's sign-in by OAuth 2, the standard protocol for it, from an established library and not home-made | Launch | Asked | API-14, API-15 | ✓ |
 | The API safe on the internet: it protects itself, with limits on size and cost | Launch | Asked | APP-1 to APP-3, SEC-47, SEC-48 | ✓ |
 | A personal token a member makes for their own scripts: it does everything the member may do, the permissions of their roles and certifications and money included, and stands for proving again who they are and, while they have one set up, for the second factor. It is closed only to changing how they sign in and to making a token or a key, and can be revoked at any time. Making one asks the member to prove again who they are | Launch | Asked | APP-6, API-18, PRM-14 | ✓ |

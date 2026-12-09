@@ -14,8 +14,10 @@ use App\Models\People\Person;
 use App\Models\SignInPages\Password;
 use App\Support\SignInPages\SampleAdmin;
 use App\Support\SignInPages\SignInPagesSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Database\ConnectionResolverInterface;
+use Psr\Clock\ClockInterface;
 
 /**
  * People's passwords (docs/design.md SEC-20, SEC-16, R28): the one place a password is set and checked,
@@ -39,6 +41,11 @@ use Illuminate\Database\ConnectionResolverInterface;
  * leaves a short password as somebody's only factor. The sample admins of a developer's machine are the
  * one exception there, as {@see SampleAdmin} decides, and anywhere else their sample passwords are
  * answered too short whatever their length, so a database that holds the samples opens nothing by them.
+ *
+ * A temporary password an admin set is kept as any password is, in place of the person's, with the moment
+ * it ends (SEC-69). It is right only where the caller takes one, as signing in does, and only until it
+ * ends: everywhere else, and once it has ended, it is answered as a wrong password, after the same work.
+ * Setting the person's own password ends it.
  */
 final readonly class Passwords
 {
@@ -62,6 +69,7 @@ final readonly class Passwords
      * @param  SignInAddresses  $signInAddresses  The person's sign-in address, for the sample admins.
      * @param  SampleAdmin  $sampleAdmin  Whether a short password is a sample admin's on a developer's machine, and whether a sample password is refused here.
      * @param  BreachedPasswords  $breached  Whether a password chosen is known to have been breached.
+     * @param  ClockInterface  $clock  Whether a temporary password has ended.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -71,6 +79,7 @@ final readonly class Passwords
         private SignInAddresses $signInAddresses,
         private SampleAdmin $sampleAdmin,
         private BreachedPasswords $breached,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -78,17 +87,23 @@ final readonly class Passwords
      *
      * @param  ?Person  $person  The person the address named; null when it named nobody.
      * @param  string  $password  The password typed.
+     * @param  bool  $takesTemporary  Whether a temporary password an admin set is answered as one, as signing
+     *                                in takes it; otherwise it is answered as a wrong password.
      * @return PasswordCheck Wrong for nobody, a person with no password, or a wrong one, each after the
-     *                       same work; too short for the person's own that is shorter than their least
-     *                       length now, or that is a sample admin's sample password where the short
-     *                       sign-in is not offered.
+     *                       same work, and for a temporary password that has ended or that the caller does
+     *                       not take; temporary for one that stands, where the caller takes it; too short for
+     *                       the person's own that is shorter than their least length now, or that is a
+     *                       sample admin's sample password where the short sign-in is not offered.
      */
-    public function check(?Person $person, #[\SensitiveParameter] string $password): PasswordCheck
+    public function check(?Person $person, #[\SensitiveParameter] string $password, bool $takesTemporary = false): PasswordCheck
     {
         $stored = $person === null ? null : Password::query()->where('person_id', $person->id)->first();
         $right = $this->hasher->check($password, $stored->hash ?? self::STAND_IN_HASH);
         if (! $right || $stored === null) {
             return PasswordCheck::Wrong;
+        }
+        if ($stored->temporary_until !== null) {
+            return $takesTemporary && $stored->temporary_until->isAfter($this->clock->now()) ? PasswordCheck::Temporary : PasswordCheck::Wrong;
         }
         $address = $this->signInAddresses->of($person)?->value;
         if ($this->sampleAdmin->refusesSamplePassword($address, $password)
@@ -125,6 +140,17 @@ final readonly class Passwords
     }
 
     /**
+     * Whether the person has a password they chose: one that is not a temporary password an admin set
+     * (SEC-69), what ends an import's charge of their details (MIG-25).
+     *
+     * @param  Person  $person  The person.
+     */
+    public function hasChosen(Person $person): bool
+    {
+        return Password::query()->where('person_id', $person->id)->whereNull('temporary_until')->exists();
+    }
+
+    /**
      * Whether the person has set up a way to sign in: a password, or a second factor, on record. A sign-in
      * address that is not confirmed does not say they have not: a person who changed theirs holds the new
      * one unconfirmed and still signs in.
@@ -152,6 +178,21 @@ final readonly class Passwords
     }
 
     /**
+     * Which of some people have a password they chose, in one read ({@see hasChosen()}).
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return array<int, true> By the row keys of those who have one.
+     */
+    public function choosersAmong(array $personKeys): array
+    {
+        if ($personKeys === []) {
+            return [];
+        }
+
+        return array_fill_keys(array_map(static fn (mixed $key): int => (int) $key, Password::query()->whereIn('person_id', $personKeys)->whereNull('temporary_until')->distinct()->pluck('person_id')->all()), true);
+    }
+
+    /**
      * What is wrong with a password the person chose; null when nothing is.
      *
      * @param  Person  $person  The person.
@@ -167,6 +208,10 @@ final readonly class Passwords
         }
         if ($length > self::GREATEST_LENGTH) {
             return 'A password has at most '.self::GREATEST_LENGTH.' characters.';
+        }
+        $stored = Password::query()->where('person_id', $person->id)->first();
+        if ($stored?->temporary_until !== null && $this->hasher->check($password, $stored->hash)) {
+            return 'Choose a password of your own. The admin who set the temporary one knows it.';
         }
         if ($this->breached->isKnownBreached($password)) {
             return 'That password is on a list of passwords that have been made public, so it would be easy to guess. Choose another.';
@@ -247,6 +292,29 @@ final readonly class Passwords
         return $this->connections->connection()->transaction(static function () use ($person, $hash): Password {
             $stored = Password::query()->where('person_id', $person->id)->lockForUpdate()->first() ?? new Password(['person_id' => $person->id]);
             $stored->hash = $hash;
+            $stored->temporary_until = null;
+            $stored->save();
+
+            return $stored;
+        });
+    }
+
+    /**
+     * Set a temporary password an admin gave the person, in place of any password they had, with the moment
+     * it ends (SEC-69), in one transaction joined to the caller's.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $password  The password the server made.
+     * @param  CarbonImmutable  $until  When it ends.
+     */
+    public function setTemporary(Person $person, #[\SensitiveParameter] string $password, CarbonImmutable $until): Password
+    {
+        $hash = $this->hasher->make($password);
+
+        return $this->connections->connection()->transaction(static function () use ($person, $hash, $until): Password {
+            $stored = Password::query()->where('person_id', $person->id)->lockForUpdate()->first() ?? new Password(['person_id' => $person->id]);
+            $stored->hash = $hash;
+            $stored->temporary_until = $until->utc();
             $stored->save();
 
             return $stored;

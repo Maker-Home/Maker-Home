@@ -61,15 +61,17 @@ final readonly class PasswordChecks
      * @param  ?Person  $person  The person the address named, who may sign in; null for nobody.
      * @param  string  $countedAs  What guesses are counted against: the address typed, or the person's sign-in address.
      * @param  string  $password  The password typed.
+     * @param  bool  $takesTemporary  Whether a temporary password an admin set is answered as one, as signing in
+     *                                takes it ({@see Passwords::check()}).
      *
      * @throws \LogicException When a transaction is open.
      */
-    public function check(Request $request, ?Person $person, string $countedAs, #[\SensitiveParameter] string $password): PasswordCheck
+    public function check(Request $request, ?Person $person, string $countedAs, #[\SensitiveParameter] string $password, bool $takesTemporary = false): PasswordCheck
     {
         if (! $this->wrongPasswords->guess($request, $countedAs)) {
             return PasswordCheck::Held;
         }
-        $checked = $this->passwords->check($person, $password);
+        $checked = $this->passwords->check($person, $password, $takesTemporary);
         if ($checked !== PasswordCheck::Wrong) {
             $this->wrongPasswords->wasRight($request, $countedAs);
 

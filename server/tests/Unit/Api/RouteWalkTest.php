@@ -244,7 +244,7 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('forgetSamplePerson: acts on the caller\'s own sign-in, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason', $findings);
     }
 
-    public function test_exactly_the_twelve_operations_that_change_how_a_person_signs_in_or_make_a_token_or_a_key_are_closed_and_each_scope_but_everything_is_a_links_or_a_hand_overs(): void
+    public function test_exactly_the_thirteen_operations_that_change_how_a_person_signs_in_or_make_a_credential_are_closed_and_each_scope_but_everything_is_a_links_or_a_hand_overs(): void
     {
         $walk = new RouteWalk($this->app);
         $operations = $this->app->make(OperationDeclarations::class);
@@ -262,6 +262,7 @@ final class RouteWalkTest extends TestCase
             'confirmAuthenticatorSetUp' => 'secondFactor', 'makeIntegrationKey' => 'tokenOrKey', 'makePersonalToken' => 'tokenOrKey',
             'makeRecoveryCodes' => 'secondFactor', 'registerPasskey' => 'secondFactor', 'removeAuthenticator' => 'secondFactor',
             'removePasskey' => 'secondFactor', 'replaceIntegrationKey' => 'tokenOrKey', 'requestOwnSignInAddressChange' => 'signInAddress',
+            'setTemporaryPassword' => 'password',
         ], $closed);
         foreach (TokenScope::cases() as $scope) {
             $this->assertTrue($scope === TokenScope::Everything || $scope->issuedForOneRecord() || $scope->isChoice(), $scope->value);

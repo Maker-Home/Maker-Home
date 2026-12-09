@@ -2,7 +2,7 @@
 
 /*
  * The admin's presses on another person's sign-ins (docs/design.md SEC-21, API-18, SEC-61), each from that
- * person's page alone: resetting their second factor (D238), ending one or all of their sessions and
+ * person's page alone: resetting their second factor (D238), setting a temporary password (SEC-69), ending one or all of their sessions and
  * revoking one of their tokens, none of which has a page or menu entry of its own. A person's own sessions
  * and tokens are the portal's Security page, which the account menu's Sign-in and security leads to.
  */
@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\People\EndPersonSignInSession;
 use App\Http\Controllers\Admin\People\EndPersonSignInSessions;
 use App\Http\Controllers\Admin\People\RevokePersonPersonalToken;
 use App\Http\Controllers\Admin\Sessions\ResetSecondFactor;
+use App\Http\Controllers\Admin\Sessions\SetTemporaryPassword;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,7 @@ $id = '[A-Za-z0-9]{22,64}';
 
 Route::prefix('admin/sessions')->middleware(RequireSignIn::ALIAS)->name('admin.sessions.')->group(function () use ($id): void {
     Route::post('/secondFactorResets/{personId}', ResetSecondFactor::class)->where('personId', $id)->name('reset');
+    Route::post('/temporaryPasswords/{personId}', SetTemporaryPassword::class)->where('personId', $id)->name('temporaryPassword');
     Route::delete('/people/{personId}', EndPersonSignInSessions::class)->where('personId', $id)->name('personEndAll');
     Route::delete('/people/{personId}/signInSessions/{signInSessionId}', EndPersonSignInSession::class)->where(['personId' => $id, 'signInSessionId' => $id])->name('personEnd');
     Route::delete('/people/{personId}/personalTokens/{personalTokenId}', RevokePersonPersonalToken::class)->where(['personId' => $id, 'personalTokenId' => $id])->name('personRevokeToken');

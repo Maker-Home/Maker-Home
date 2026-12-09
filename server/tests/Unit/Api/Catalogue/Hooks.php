@@ -37,6 +37,7 @@ final class Hooks
         'secondFactor.setUp' => 'signInAndSecurity',
         'secondFactor.removed' => 'signInAndSecurity',
         'secondFactor.reset' => 'signInAndSecurity',
+        'temporaryPassword.set' => 'signInAndSecurity',
         'role.granted' => 'signInAndSecurity',
         'role.ended' => 'signInAndSecurity',
         'role.neededCertificationStopped' => 'signInAndSecurity',

@@ -267,6 +267,7 @@ enum PermissionKey: string
     case MembersPersonMineEdit = 'members.person.mine.edit';
     case MembersPersonMineView = 'members.person.mine.view';
     case MembersPersonReinstate = 'members.person.reinstate';
+    case MembersPersonSetTemporaryPassword = 'members.person.setTemporaryPassword';
     case MembersPersonSuspend = 'members.person.suspend';
     case MembersPersonView = 'members.person.view';
     case MembersPersonListMineView = 'members.personList.mine.view';

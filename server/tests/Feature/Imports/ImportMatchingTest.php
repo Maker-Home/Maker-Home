@@ -11,11 +11,13 @@ use App\Enums\Integrations\PluginState;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Services\Integrations\PluginAdministration;
+use App\Services\SignInPages\Passwords;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\People\NewPerson;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
@@ -107,5 +109,23 @@ final class ImportMatchingTest extends ImportsTestCase
 
         $this->assertInstanceOf(InstalledPlugin::class, $off);
         $this->assertFalse($charge->isInChargeElsewhere($person));
+    }
+
+    public function test_a_temporary_password_leaves_the_source_in_charge_and_a_chosen_one_ends_its_charge(): void
+    {
+        $source = $this->source();
+        $this->held->hold($source->name(), self::personRecord('o2', 'Osier Sample'));
+        $this->importFrom($source);
+        $person = $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->sole()->localId())->sole();
+        $charge = $this->app->make(ContactDetailsCharge::class);
+        $passwords = $this->app->make(Passwords::class);
+
+        DB::transaction(static fn (): mixed => $passwords->setTemporary($person, 'k7mtw3hzr9cxv2pq', CarbonImmutable::now()->addDays(7)));
+
+        $this->assertTrue($charge->isInChargeElsewhere($person), 'An admin\'s temporary password leaves the source in charge.');
+        $this->assertArrayHasKey($person->id, $charge->inChargeElsewhereOfEach([$person]));
+        DB::transaction(static fn (): mixed => $passwords->set($person, 'a password the person chose'));
+        $this->assertFalse($charge->isInChargeElsewhere($person), 'A password the person chose ends its charge.');
+        $this->assertSame([], $charge->inChargeElsewhereOfEach([$person]));
     }
 }

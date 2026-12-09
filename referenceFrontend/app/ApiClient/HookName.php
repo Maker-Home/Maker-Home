@@ -36,6 +36,7 @@ enum HookName: string
     case SecondFactorSetUp = 'secondFactor.setUp';
     case SecondFactorRemoved = 'secondFactor.removed';
     case SecondFactorReset = 'secondFactor.reset';
+    case TemporaryPasswordSet = 'temporaryPassword.set';
     case RoleGranted = 'role.granted';
     case RoleEnded = 'role.ended';
     case RoleNeededCertificationStopped = 'role.neededCertificationStopped';

@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
+use App\ApiClient\OpenedSignInLink;
 use App\ApiClient\RefusalCode;
 use App\Enums\PageReason;
 use App\Enums\SignInRefusal;
 use App\Services\Admin\FormOutcome;
+use App\Services\SignIn\LinkPages;
 use App\Services\SignIn\SignInFlow;
 use App\Support\Admin\AnswersWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\LocalPath;
+use App\Support\SignIn\LinkPaths;
+use App\Support\SignIn\OpenedLink;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +25,9 @@ use Illuminate\Http\Response;
  * `POST /signIn/password`: pass the address and the password a person typed on to the server
  * (docs/design.md API-13, D199). It checks nothing and keeps nothing: the server decides. Signed in, the
  * browser goes to the page asked for, or to set up a second factor first; with a second factor to give,
- * to the step's page. Refused on the sign-in page, the form is drawn again with the server's own words,
+ * to the step's page. A temporary password an admin set leads to the page that sets a new password, or to
+ * the second factor's step for it first, the link it opened at the server kept as an opened link's page
+ * keeps one (SEC-69). Refused on the sign-in page, the form is drawn again with the server's own words,
  * the address put back and the password field empty, and nothing flashed into the session. A refusal of this site's own (its
  * key may not pass sign-ins on, the server unavailable) is the plain page that says so.
  *
@@ -42,11 +48,13 @@ final readonly class SignInWithPassword
      * @param  SignInFlow  $signIn  The sign-in.
      * @param  Factory  $views  Blade.
      * @param  FormOutcome  $outcome  How the write is answered: the one path.
+     * @param  LinkPages  $links  Keeps the link a temporary password opened.
      */
     public function __construct(
         private SignInFlow $signIn,
         private Factory $views,
         private FormOutcome $outcome,
+        private LinkPages $links,
     ) {}
 
     /**
@@ -66,6 +74,11 @@ final readonly class SignInWithPassword
         $next = $this->signIn->withPassword($address, is_string($password) ? $password : '');
         if (is_string($next)) {
             return new RedirectResponse($next, 303);
+        }
+        if ($next instanceof OpenedSignInLink) {
+            $this->links->keep(OpenedLink::of($next));
+
+            return new RedirectResponse($next->secondFactorFirst ? LinkPaths::SECOND_FACTOR_FOR_LINK : LinkPaths::NEW_PASSWORD, 303);
         }
         if ($next instanceof ShownRefusal && $returnTo !== null) {
             return $this->outcome->refusedShown($request, $next, self::FORM, $returnTo, []);

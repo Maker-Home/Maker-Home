@@ -21,12 +21,15 @@
     search for the record to merge into this one, in a modal, whose Review leads on to the page that compares
     the two; Reset second factor, where the read answered that one is set up, whose box says that the
     person's personal access tokens keep working and, for a caller who may revoke them ($signInsRevocable),
-    that they are revoked on the Sign-ins and tokens card; Resend confirmation email, which sends the link
+    that they are revoked on the Sign-ins and tokens card; Set temporary password (SEC-69), drawn disabled
+    with why on the caller's own page and where they have no sign-in address (a system admin's record is the
+    server's to refuse, since the page reads no one's roles but in the Roles card), whose form is marked shown once and answers with the page
+    that shows the password once (admin.people.temporaryPassword), never in place; Resend confirmation email, which sends the link
     that confirms their email address again with the idempotency key $emailLinkKey (SEC-14), drawn disabled
     with why where they have no email address or it is confirmed; a divider; then Suspend or Reinstate where
     the read answered whether they are suspended. Each is drawn disabled for a caller who may not make its
-    call (mergePeople or mergePeopleWithSignIn, resetSecondFactor, sendEmailConfirmationLink, suspendPerson,
-    reinstatePerson), and each acts in place (public/assets/parts.js), naming every part of the page that
+    call (mergePeople or mergePeopleWithSignIn, resetSecondFactor, setTemporaryPassword, sendEmailConfirmationLink, suspendPerson,
+    reinstatePerson), and each but Set temporary password acts in place (public/assets/parts.js), naming every part of the page that
     shows the same fact and the part that holds the form where it moves the person's version tag
     (ShowPerson::STANDING, ShowPerson::SECOND_FACTOR, ShowPerson::EMAIL). Suspend and Reinstate carry the
     person's version tag as the page read it (App\Support\Admin\RecordTags). The refusals of More's acts stand
@@ -87,6 +90,13 @@
         $person->emailConfirmed !== false => 'Their email address is confirmed.',
         default => null,
     };
+    // Set temporary password needs a sign-in address to sign in with; it says why where there is none.
+    $temporaryWhyOff = match (true) {
+        ! $currentPerson->mayCallAs('setTemporaryPassword', []) => \App\Support\Kit\NoPermission::WORDS,
+        $ownRecord => 'This is you. Change your password under Sign-in and security.',
+        $person->signInAddress === null => 'They have no sign-in address.',
+        default => null,
+    };
 @endphp
 <x-layouts.admin :title="$person->displayName">
     <x-slot:scripts>
@@ -127,6 +137,15 @@
                     </x-confirm-action>
                 </x-permitted-action>
             @endif
+            <x-permitted-action item operation="setTemporaryPassword" :when="$temporaryWhyOff === null" :words="$temporaryWhyOff ?? ''" label="Set temporary password" testid="temporaryPassword">
+                <x-confirm-action item id="temporaryPassword" testid="temporaryPassword" label="Set temporary password" confirm="Set password"
+                                  :title="'Set a temporary password for '.$person->displayName.'?'"
+                                  :action="route('admin.sessions.temporaryPassword', ['personId' => $person->id, ...$fromList])" page shown-once>
+                    <x-slot:fields>@foreach ($fromList as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
+                    <p>Their password stops working and they are signed out everywhere. The next page shows the new one once, for you to give them.</p>
+                    <p class="mb-0">They sign in with it once and choose a new password. You may be asked to confirm it is you.</p>
+                </x-confirm-action>
+            </x-permitted-action>
             <x-permitted-action item operation="sendEmailConfirmationLink" :relationships="$relationships" :when="$emailLinkWhyOff === null" :words="$emailLinkWhyOff ?? ''" label="Resend confirmation email" testid="emailLink">
                 <form method="post" action="{{ route('admin.people.emailLink', ['personId' => $person->id, ...$fromList]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::EMAIL }}" data-testid="emailLink">
                     @csrf

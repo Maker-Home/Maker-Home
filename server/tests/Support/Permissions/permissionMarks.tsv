@@ -247,6 +247,7 @@ members.person.mergeWithSignIn
 members.person.mine.edit	
 members.person.mine.view	
 members.person.reinstate	
+members.person.setTemporaryPassword	
 members.person.suspend	
 members.person.view	
 members.personList.mine.view	

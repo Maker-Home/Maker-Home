@@ -918,7 +918,12 @@ details.mh-dropdown .dropdown-item[aria-disabled="true"] {
     font-size: 0.75rem;
 }
 
-/* A line that asks first opens its box (<x-confirm-action item>): in place under it with script off. */
+/* A line that asks first opens its box (<x-confirm-action item>): in place under it with script off. Each
+   is a line of its own, so two such lines one after another never stand side by side. */
+details.mh-dropdown .mh-confirm-action {
+    display: block;
+}
+
 details.mh-dropdown .mh-confirm-action > summary {
     list-style: none;
     cursor: pointer;

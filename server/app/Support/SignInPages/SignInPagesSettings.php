@@ -24,7 +24,7 @@ use App\Support\Settings\SettingChecks;
  * a larger day's number of its own; and a signed-in browser's links to its person's own sign-in address,
  * to a day's number of their own (SEC-14, NTF-7). The links that confirm an address for messages are held
  * to a number a day for one person, and a person's own asks for a new sign-in address to a number a day
- * (SEC-14).
+ * (SEC-14). A temporary password an admin set lasts a number of days (SEC-69).
  */
 final class SignInPagesSettings
 {
@@ -101,6 +101,9 @@ final class SignInPagesSettings
     /** How many times a day a person may ask, from the security page, to move their sign-in address to a new one. */
     public const string OWN_SIGN_IN_ADDRESS_ASKS_PER_DAY = 'ownSignInAddressAsksPerDay';
 
+    /** How many days a temporary password an admin set lasts, from 1 to 30 (SEC-69). */
+    public const string TEMPORARY_PASSWORD_DAYS = 'temporaryPasswordDays';
+
     /** Each setting's default and its least value. */
     private const array VALUES = [
         self::SIGN_IN_LINK_SECONDS => [900, 60],
@@ -123,6 +126,7 @@ final class SignInPagesSettings
         self::LINK_LAST_WAY_INTERVAL_SECONDS => [900, 60],
         self::LINKS_TO_OWN_ADDRESS_PER_DAY => [50, 1],
         self::OWN_SIGN_IN_ADDRESS_ASKS_PER_DAY => [5, 1],
+        self::TEMPORARY_PASSWORD_DAYS => [7, 1],
     ];
 
     /**
@@ -151,6 +155,8 @@ final class SignInPagesSettings
         foreach (self::VALUES as $name => [, $least]) {
             $checks[$name] = SettingChecks::atLeast($least);
         }
+        // A temporary password is a credential someone else knows: it lasts a month at most (SEC-69).
+        $checks[self::TEMPORARY_PASSWORD_DAYS] = SettingChecks::between(1, 30);
 
         return $checks;
     }

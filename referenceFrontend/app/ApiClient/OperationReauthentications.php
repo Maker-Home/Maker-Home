@@ -185,6 +185,7 @@ final class OperationReauthentications
         'makePersonalToken' => Reauthentication::Recent,
         'revokePersonalToken' => Reauthentication::None,
         'resetSecondFactor' => Reauthentication::Recent,
+        'setTemporaryPassword' => Reauthentication::Recent,
         'listSignInSessions' => Reauthentication::None,
         'endAllSignInSessions' => Reauthentication::None,
         'endSignInSession' => Reauthentication::None,

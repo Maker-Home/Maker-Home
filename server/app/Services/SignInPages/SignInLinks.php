@@ -54,7 +54,8 @@ use Psr\Clock\ClockInterface;
  * confirming link was sent to the address it confirms; an undo's link to the address the change replaced; a sign-in, reset or reauthentication link to the
  * person's sign-in address. A set-up link the command line prints is sent to no address, and one sent by
  * email goes to the sign-in address it sets a password for, which the person signs in with from then
- * on, so its use takes nothing off the list.
+ * on, so its use takes nothing off the list; nor does the link of a sign-in with a temporary password,
+ * which is sent nowhere.
  */
 final readonly class SignInLinks
 {
@@ -394,13 +395,14 @@ final readonly class SignInLinks
 
     /**
      * The address a link was sent to; null for a set-up link, which the command line prints and is sent
-     * to no address, or which goes to the sign-in address it sets a password for.
+     * to no address, or which goes to the sign-in address it sets a password for, and for the link of a
+     * sign-in with a temporary password, which is sent nowhere.
      *
      * @param  SignInLink  $link  The link.
      */
     private function sentTo(SignInLink $link): ?string
     {
-        if ($link->type === LinkType::SetUp) {
+        if (in_array($link->type, [LinkType::SetUp, LinkType::TemporaryPassword], true)) {
             return null;
         }
         if (in_array($link->type, [LinkType::SignInAddress, LinkType::MessageAddress], true)) {

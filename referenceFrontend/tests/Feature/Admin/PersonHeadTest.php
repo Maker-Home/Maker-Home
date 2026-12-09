@@ -129,10 +129,41 @@ final class PersonHeadTest extends AdminTestCase
 
         $head = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personHead');
 
-        $this->assertMatchesRegularExpression('#data-testid="more".*href="http://localhost'.self::PAGE.'/merges/find"[^>]*data-testid="merge"[^>]*>.*Merge.*data-testid="resetSecondFactor".*data-testid="emailLink".*class="dropdown-divider.*data-testid="suspend"#s', $head);
+        $this->assertMatchesRegularExpression('#data-testid="more".*href="http://localhost'.self::PAGE.'/merges/find"[^>]*data-testid="merge"[^>]*>.*Merge.*data-testid="resetSecondFactor".*data-testid="temporaryPassword".*data-testid="emailLink".*class="dropdown-divider.*data-testid="suspend"#s', $head);
         $this->assertMatchesRegularExpression('#<a [^>]*href="http://localhost'.self::PAGE.'/merges/find"[^>]*data-mh-modal#', $head, 'Merge opens Merge records in the modal.');
         $this->assertStringContainsString('data-testid="save"', $head, 'The page is the person\'s form, saved by Save.');
         $this->assertStringNotContainsString('>Edit<', $head, 'It has no Edit.');
+    }
+
+    public function test_set_temporary_password_is_a_shown_once_form_of_its_own_page_and_is_drawn_disabled_with_why(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonSetTemporaryPassword);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'sample@example.org']));
+
+        $head = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personHead');
+
+        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/admin/sessions/temporaryPasswords/'.self::OTHER.'" data-mh-page(="")? data-mh-shown-once(="")?>#', $head, 'Its answer is a whole page, sent by the browser itself.');
+        $this->assertStringContainsString('Set a temporary password for Sample Person?', $head);
+        $this->assertStringContainsString('Their password stops working and they are signed out everywhere.', $head);
+
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $noAddress = $this->get(self::PAGE)->assertOk();
+        $noAddress->assertSee('<button type="button" class="dropdown-item mh-dropdown__off" disabled title="They have no sign-in address." data-testid="temporaryPassword">', false);
+
+        $this->answerOtherSections(self::ME);
+        $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME, ['signInAddress' => 'me@example.org']));
+        $this->get('/admin/people/'.self::ME)->assertOk()->assertSee('disabled title="This is you. Change your password under Sign-in and security." data-testid="temporaryPassword"', false);
+    }
+
+    public function test_set_temporary_password_is_drawn_disabled_for_a_caller_without_its_permission(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'sample@example.org']));
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        self::assertControlDisabled($page, 'temporaryPassword');
+        $page->assertDontSee('/admin/sessions/temporaryPasswords/', false);
     }
 
     public function test_every_section_is_on_the_one_page_at_open_and_no_tab_has_an_address(): void

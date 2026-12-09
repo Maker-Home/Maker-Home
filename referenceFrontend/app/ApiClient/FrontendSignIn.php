@@ -15,9 +15,11 @@ final readonly class FrontendSignIn
      * The fields, as the contract names them.
      *
      * @param  FrontendSignInState|string  $state  Where the sign-in stands, which says the page the frontend draws next.
+     * @param  OpenedSignInLink|null  $link  The link a temporary password opened in the browser, of the type `passwordReset`, whose new password the frontend asks next by `setPasswordFromLink`, after the second factor's step for the link where it says so; left out for any other step.
      */
     public function __construct(
         public FrontendSignInState|string $state,
+        public ?OpenedSignInLink $link,
     ) {}
 
     /**
@@ -31,6 +33,7 @@ final readonly class FrontendSignIn
     {
         return new self(
             state: Decode::caseOrValue(FrontendSignInState::class, Decode::asString(Decode::field($data, 'state'))),
+            link: ($data['link'] ?? null) === null ? null : OpenedSignInLink::fromArray(Decode::asObject($data['link'] ?? null)),
         );
     }
 
@@ -43,6 +46,7 @@ final readonly class FrontendSignIn
     {
         $fields = [];
         $fields['state'] = ($this->state instanceof FrontendSignInState ? $this->state->value : $this->state);
+        $fields['link'] = $this->link === null ? null : $this->link->toArray();
 
         return $fields;
     }

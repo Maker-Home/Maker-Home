@@ -16,7 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The one closure of delegated credentials (docs/design.md PRM-14, API-10, API-18), declared by an
  * operation where it applies, and run at the scope step: an operation that changes how the caller's own
- * person signs in, or makes a personal token or a key, refuses a personal token and a key alone
+ * person signs in, or makes a personal token, a key or another person's temporary password, refuses a
+ * personal token and a key alone
  * `scopeExcludes`. So a leaked token or key is cured by revoking it: nothing it can do outlasts that, and it
  * can take nothing of its person's sign-in. Every other operation is open to them, within what their person
  * or their permissions allow. A browser's token, alone or beside a frontend's key, passes.

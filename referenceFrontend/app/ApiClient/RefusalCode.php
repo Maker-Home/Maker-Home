@@ -144,6 +144,8 @@ enum RefusalCode: string
     case AnotherLinkOpened = 'anotherLinkOpened';
     case SignInRanOut = 'signInRanOut';
     case SignInNeeded = 'signInNeeded';
+    case NoSignInAddress = 'noSignInAddress';
+    case SystemAdminRecord = 'systemAdminRecord';
     case NotEnoughCredit = 'notEnoughCredit';
     case PayoutOrderLapsed = 'payoutOrderLapsed';
     case CaseNotOpen = 'caseNotOpen';

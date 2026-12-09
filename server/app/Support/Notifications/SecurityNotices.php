@@ -25,7 +25,7 @@ use App\Support\Permissions\StartingRoles;
  *
  * None can be switched off, since each is about the person's own security; a changed sign-in address
  * and a reset second factor go on every channel the person has, whatever they chose, since the one
- * channel they chose may be the one an intruder reads; so does a phone set up for the badge (ACC-26), and an
+ * channel they chose may be the one an intruder reads, as does a temporary password an admin set (SEC-69); so does a phone set up for the badge (ACC-26), and an
  * access card assigned or unassigned (ACC-18). Each goes at once, by email or a chat direct
  * message, and is filled with the person's name, the organization's name and when it happened. None
  * carries a link. A notice of a person's goes to their sign-in address as well as to the address their
@@ -69,6 +69,9 @@ final readonly class SecurityNotices
                 'Hello {name}. A second factor was removed from your {organization} account at {when}. If it was not you, tell an admin immediately.'),
             self::notice('security.secondFactorReset', HookName::SecondFactorReset, 'Your second factor was reset',
                 'Hello {name}. The second factor of your {organization} account was reset by an admin at {when}. If you did not ask for it, tell an admin immediately.',
+                everywhere: true),
+            self::notice('security.temporaryPasswordSet', HookName::TemporaryPasswordSet, 'An admin set a temporary password for you',
+                'Hello {name}. An admin set a temporary password for your {organization} account at {when}. It replaces your password, and you choose a new one the first time you sign in with it. If you did not ask for it, tell an admin immediately.',
                 everywhere: true),
             self::notice('security.roleGiven', HookName::RoleGranted, 'You were given a role',
                 'Hello {name}. You were given a role in {organization} at {when}. What it lets you do is on your page. A role works only with a second factor: if you have none, you are asked to set one up the next time you sign in.'),

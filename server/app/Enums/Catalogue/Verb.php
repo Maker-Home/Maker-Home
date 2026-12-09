@@ -48,6 +48,8 @@ enum Verb: string
 
     case SendSetUpLink = 'sendSetUpLink';
 
+    case SetTemporaryPassword = 'setTemporaryPassword';
+
     case Preview = 'preview';
 
     case PreviewNeeds = 'previewNeeds';

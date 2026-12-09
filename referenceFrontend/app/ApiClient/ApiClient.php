@@ -4344,6 +4344,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Set a temporary password for another person.
+     *
+     * `POST /api/v1/people/{personId}/setTemporaryPassword`, permission members.person.setTemporaryPassword.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setTemporaryPassword(string $personId): TemporaryPassword|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/setTemporaryPassword', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TemporaryPassword::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List a person's sign-in sessions.
      *
      * `GET /api/v1/people/{personId}/signInSessions`, permission members.signInSession.view.

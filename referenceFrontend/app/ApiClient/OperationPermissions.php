@@ -190,6 +190,7 @@ final class OperationPermissions
         'makePersonalToken' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'revokePersonalToken' => ['permission' => PermissionKey::MembersPersonalTokenDelete, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'resetSecondFactor' => ['permission' => PermissionKey::MembersSecondFactorReset, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'setTemporaryPassword' => ['permission' => PermissionKey::MembersPersonSetTemporaryPassword, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::SystemGlobalAdmin]],
         'listSignInSessions' => ['permission' => PermissionKey::MembersSignInSessionView, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'endAllSignInSessions' => ['permission' => PermissionKey::MembersSignInSessionDelete, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'endSignInSession' => ['permission' => PermissionKey::MembersSignInSessionDelete, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],

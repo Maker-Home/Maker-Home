@@ -18,8 +18,9 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The page a set-up link or a reset link opens (docs/design.md SEC-20, SEC-21, OPS-31): the person
- * chooses a password, of the least length their account asks and with no rule about types of character.
+ * The page a set-up link or a reset link opens, and a sign-in with a temporary password leads to
+ * (docs/design.md SEC-20, SEC-21, SEC-69, OPS-31): the person chooses a password, of the least length their
+ * account asks and with no rule about types of character.
  *
  * Setting it is the flow's ({@see SignInFlows::setPassword()}), which a first-party frontend's operation
  * runs too. A person who has a second factor gives it first, in this browser, for this link: until they
@@ -54,7 +55,7 @@ final readonly class NewPasswordPage extends SignInPageController
      */
     public function show(Request $request): Response|RedirectResponse
     {
-        $facts = $this->flows->openedFacts($request, LinkType::SetUp, LinkType::Reset);
+        $facts = $this->flows->openedFacts($request, ...LinkType::SETS_PASSWORD);
         if (! $facts instanceof LinkFacts) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }

@@ -71,12 +71,12 @@ final readonly class OpenedSignInLink
      */
     public static function of(LinkFacts $facts, string $openingId): self
     {
-        $setsPassword = in_array($facts->type, [LinkType::Reset, LinkType::SetUp], true);
+        $setsPassword = $facts->type->setsPassword();
 
         return new self(
             match ($facts->type) {
                 LinkType::SignIn => FrontendLinkType::SignIn,
-                LinkType::Reset => FrontendLinkType::PasswordReset,
+                LinkType::Reset, LinkType::TemporaryPassword => FrontendLinkType::PasswordReset,
                 LinkType::SetUp => FrontendLinkType::SetUp,
                 LinkType::SignInAddress => FrontendLinkType::SignInAddress,
                 LinkType::UndoSignInAddress => FrontendLinkType::UndoSignInAddress,

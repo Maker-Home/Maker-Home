@@ -785,6 +785,9 @@ enum Permission: string
     /** Reinstate a person. */
     case MembersPersonReinstate = 'members.person.reinstate';
 
+    /** Set a person's temporary password. */
+    case MembersPersonSetTemporaryPassword = 'members.person.setTemporaryPassword';
+
     /** Suspend a person. */
     case MembersPersonSuspend = 'members.person.suspend';
 

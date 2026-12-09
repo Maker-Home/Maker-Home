@@ -529,7 +529,7 @@ final readonly class Reauthenticating
         return match ($checked) {
             PasswordCheck::Held => $this->held($this->passwords->heldWords($request, $countedAs), $field),
             PasswordCheck::TooShort => new Refusal(RefusalCode::PasswordTooShort, PasswordChecks::TOO_SHORT, 'The password is right and shorter than the least length the account now asks (R99).', [$field => PasswordChecks::TOO_SHORT]),
-            PasswordCheck::Wrong, PasswordCheck::Right => StandardRefusals::malformed([$field => self::WRONG_PASSWORD], 'The password is not the person\'s.'),
+            PasswordCheck::Wrong, PasswordCheck::Right, PasswordCheck::Temporary => StandardRefusals::malformed([$field => self::WRONG_PASSWORD], 'The password is not the person\'s.'),
         };
     }
 

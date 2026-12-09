@@ -11,6 +11,7 @@ use App\ApiClient\Refusal;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Http\Middleware\StartBrowserSession;
 use App\Services\Api\BrowserHandle;
+use App\Services\SignIn\LinkPages;
 use App\Services\SignIn\SessionSignInStore;
 use App\Services\SignIn\SignInFlow;
 use App\Support\FrontendWiring;
@@ -18,6 +19,7 @@ use App\Support\SignIn\PendingSignIn;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Cache\CacheManager;
 use Illuminate\Contracts\Cache\LockProvider;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Client\Request as SentRequest;
 use Illuminate\Session\SessionManager;
 use Illuminate\Session\Store;
@@ -133,6 +135,24 @@ final class SignInOnTheFrontendTest extends TestCase
         $this->assertSame(self::NEW_HANDLE, $this->handleCookie($step)?->getValue());
         $this->assertNull(session(SessionSignInStore::GRANT));
         $this->assertSame([], $this->api->callsTo('POST', self::CODES));
+    }
+
+    public function test_a_temporary_password_keeps_the_link_it_opened_and_goes_to_the_new_password_or_the_links_step_first(): void
+    {
+        foreach ([[false, '/signIn/newPassword'], [true, '/signIn/secondFactor?step=link']] as [$factorFirst, $next]) {
+            $link = ['type' => 'passwordReset', 'name' => 'Sam Sample', 'signInAddress' => 'someone@example.org', 'replaces' => null, 'minPasswordLength' => 8, 'suggestedPasswordLength' => 15,
+                'secondFactorFirst' => $factorFirst, 'address' => null, 'messagesMove' => false, 'openingId' => 'OpeningId0000000000001'];
+            $this->api->answerWithHeaders('POST', self::PASSWORDS, 200, ['state' => 'newPasswordNeeded', 'link' => $link], ['MH-Browser-Session' => self::NEW_HANDLE]);
+
+            $answer = $this->post('/signIn/password', ['address' => 'someone@example.org', 'password' => 'k7mtw3hzr9cxv2pq']);
+
+            $answer->assertStatus(303)->assertRedirect($next);
+            $this->assertSame('OpeningId0000000000001', session(LinkPages::OPENED.'.openingId'), 'The link is kept as an opened link is.');
+            $this->assertNull(session(SessionSignInStore::GRANT));
+            $this->assertSame([], $this->api->callsTo('POST', self::CODES));
+            $this->assertStringNotContainsString('k7mtw3hzr9cxv2pq', (string) json_encode($this->app->make(Session::class)->all()));
+        }
+        $this->get('/signIn/newPassword')->assertOk()->assertSee('Choose a new password')->assertSee('This sets the password of Sam Sample, someone@example.org.')->assertSee('value="OpeningId0000000000001"', false);
     }
 
     public function test_a_refused_password_draws_the_form_again_with_the_servers_words_the_address_and_no_password(): void

@@ -146,6 +146,8 @@ final class RefusalCodes
         'anotherLinkOpened' => 409,
         'signInRanOut' => 409,
         'signInNeeded' => 401,
+        'noSignInAddress' => 422,
+        'systemAdminRecord' => 403,
         // The ledger part.
         'notEnoughCredit' => 422,
         'payoutOrderLapsed' => 422,
