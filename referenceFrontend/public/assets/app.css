@@ -3216,30 +3216,50 @@ a.mh-month__day:hover {
     gap: 0.75rem;
 }
 
-/* A part's guide: three cells side by side from the kit's medium breakpoint, stacked on a phone. */
-.mh-kit-guide {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--mh-gutter);
-    margin-bottom: 1rem;
+/* An entry's usage: each attribute or slot with its words, one to a line; a theme element's classes. */
+.mh-kit-usage {
+    margin: 0 0 1rem;
+    font-size: 0.875rem;
 }
 
-@media (min-width: 48rem) {
-    .mh-kit-guide {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+.mh-kit-usage__line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
 }
 
-.mh-kit-guide__cell {
-    min-width: 0;
-    padding: 0.75rem 1rem;
-    background: var(--tblr-bg-surface);
-    border: 1px solid var(--mh-line);
-    border-radius: var(--mh-radius);
+.mh-kit-usage dt,
+.mh-kit-usage dd {
+    margin: 0;
+    font-weight: normal;
 }
 
-.mh-kit-guide__title {
-    margin-bottom: 0.35rem;
+.mh-kit-usage dd {
+    color: var(--mh-muted);
+}
+
+.mh-kit-part__parts {
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+/* A theme element's samples, each variant beside the next, wrapping. */
+.mh-kit-theme > * + * {
+    margin-top: 1rem;
+}
+
+/* The rows of the groups: the kit's, then the theme's, each with its label. */
+.mh-kit-groups {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    margin-top: 0.5rem;
+}
+
+.mh-kit-groups__label {
+    min-width: 3.5rem;
     color: var(--mh-muted);
     font-size: 0.875rem;
     font-weight: 600;
@@ -3256,12 +3276,7 @@ a.mh-month__day:hover {
     font-weight: 600;
 }
 
-/* The overview: how a part is chosen, and each group's parts, each its link and its line. */
-.mh-kit-steps {
-    margin-bottom: 1rem;
-    padding-left: 1.25rem;
-}
-
+/* The overview: each group's entries, each its link and its line. */
 .mh-kit-index {
     margin: 0;
     padding: 0;
@@ -3275,6 +3290,16 @@ a.mh-month__day:hover {
 .mh-kit-index__line {
     display: block;
     color: var(--mh-muted);
+}
+
+.mh-kit-index--inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+}
+
+.mh-kit-index--inline .mh-kit-index__part + .mh-kit-index__part {
+    margin-top: 0;
 }
 
 /* A sample menu stands in its box at every width, where a page's own is a sheet on a phone. */

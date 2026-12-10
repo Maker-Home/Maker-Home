@@ -52,6 +52,10 @@ final class PagesTest extends TestCase
             'the component page in the portal layout' => ['/components/portal', false],
             'the component page in the admin layout' => ['/components/admin', false],
             'a group\'s page of the kit' => ['/components/forms', false],
+            'the theme\'s page of its base' => ['/components/theme/base', false],
+            'the theme\'s page of its layout' => ['/components/theme/layout', false],
+            'the theme\'s page of its components' => ['/components/theme/components', false],
+            'the theme\'s page of its forms' => ['/components/theme/forms/admin', false],
             'a page that does not exist' => ['/noSuchPage', false],
             'the portal home page' => ['/portal', true],
             'the admin home page' => ['/admin', true],
@@ -332,7 +336,7 @@ final class PagesTest extends TestCase
     {
         $this->organizationForTheKit();
         foreach (['' => 'publicNavigation', '/portal' => 'portalNavigation', '/admin' => 'adminNavigation'] as $face => $navigation) {
-            foreach (['forms' => [$navigation, 'buttons', 'form', 'modal', 'refusal'], 'telling' => [$navigation, 'alerts'], 'lists' => [$navigation, 'table']] as $group => $testIds) {
+            foreach (['forms' => [$navigation, 'buttons', 'form', 'modal', 'refusal'], 'telling' => [$navigation, 'alerts'], 'lists' => [$navigation, 'x-table']] as $group => $testIds) {
                 $response = $this->get('/components/'.$group.$face)->assertOk();
                 foreach ($testIds as $testId) {
                     $response->assertSee('data-testid="'.$testId.'"', false);

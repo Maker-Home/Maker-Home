@@ -3,7 +3,7 @@
     (App\Support\Admin\Face): the calendar with sample lines counted from $today ($events) and a time an
     area is taken by a private event ($busyTimes, App\Support\Kit\ComponentSamples), with its views and a
     card beside it; then as every page draws it until events can be read, empty, and with a filter on that
-    nothing matches. It is an <x-kit.part>: its guide, its samples and where it stands.
+    nothing matches. It is an <x-kit.part>.
 --}}
 @php
     $here = request()->url();
@@ -11,9 +11,7 @@
 <x-layouts.face :face="$face" :title="$group->title()">
     @include('kit.groupHead')
 
-    <x-kit.part part="calendarsTitle" testid="calendars" tag="x-calendar" :pages="['Home', 'Classes']">
-        <x-slot:not>Classes to compare side by side: <x-kit.link part="tableTitle">a table</x-kit.link>. Nor a calendar the server could not give: it says it cannot be shown, never that nothing is on.</x-slot:not>
-        <x-slot:how>It draws the lines it is given by day, as a list, a month or a week, and filters none itself: its chips choose what is asked for. A card beside it stands in its slot.</x-slot:how>
+    <x-kit.part tag="calendar" testid="calendars" :usage="['feed' => 'what the calendar\'s feed read', 'events, categories, today, query, page' => 'the same, one by one', 'busyTimes' => 'times taken by private events', 'unavailable' => 'the server could not be read', 'views' => 'List, Month and Week', 'signedIn' => 'offers Mine', 'title, id' => 'its heading', 'first, slot' => 'the cards beside it', 'x-calendar.list' => 'the days and their lines', 'x-calendar.month' => 'a month, small or big', 'x-calendar.event' => 'one line', 'x-calendar.busy' => 'a time taken']" :pages="['Home', 'Member home', 'Classes']">
         <p class="mh-kit-part__line">With sample events, and as every page draws it until events can be read: empty, and with a filter on that nothing matches.</p>
         <x-calendar :events="$events" :busy-times="$busyTimes" :today="$today" id="sampleCalendar" title="Sample calendar" testid="sampleCalendar" views>
             <x-card title="Members pay less" id="sampleMembersCard" level="3">

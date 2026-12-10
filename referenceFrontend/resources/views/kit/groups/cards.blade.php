@@ -1,8 +1,9 @@
 {{--
     The kit's group Cards and tiles (App\Enums\KitGroup::Cards), in the layout of the face $face names
-    (App\Support\Admin\Face): cards in columns, figure tiles, item tiles ($items, two sample items of the
-    Store, and $itemPicture, the picture drawn for the first, App\Support\Kit\ComponentSamples), facts and a
-    gallery of pictures. Each part is an <x-kit.part>: its guide, its samples and where it stands.
+    (App\Support\Admin\Face): cards in a grid, a plain card, figure tiles as the admin's home draws them,
+    item tiles ($items, two sample items of the Store, and $itemPicture, the picture drawn for the first), a
+    course's tile ($course), facts, a gallery and a picture, all from App\Support\Kit\ComponentSamples.
+    Each component is an <x-kit.part>.
 --}}
 @php
     $here = request()->url();
@@ -10,37 +11,28 @@
 <x-layouts.face :face="$face" :title="$group->title()">
     @include('kit.groupHead')
 
-    <x-kit.part part="gridTitle" testid="grid" :tag="['x-grid', 'x-card']" :pages="['People', 'Join', 'Classes', 'Billing', 'Membership']" more>
-        <x-slot:not>A list of alike records: <x-kit.link part="tableTitle">a table</x-kit.link>.</x-slot:not>
-        <x-slot:how>One column on a phone, and as many as fit beside each other at the narrowest a card may get; two halves from the medium breakpoint where the grid is drawn two up. Each card is labelled by its title and may link to more in its head.</x-slot:how>
-        <p class="mh-kit-part__line">One column on a phone, two at 1024 pixels, three at 1440, four at 1920 in the admin area.</p>
+    <x-kit.part tag="card" :usage="['title' => 'its heading', 'id' => 'the title\'s id', 'slot' => 'what one operation answers', 'href, more' => 'the link to more and its words', 'actions' => 'Add in its head', 'subtitle' => 'a line under the title', 'level' => 'the heading level', 'flush' => 'no padding', 'plain' => 'the public and member look', 'part' => 'redrawn in place']" :pages="['Money', 'Registrations', 'People', 'Roles', 'Store']" more>
         <x-grid>
-            <x-card title="Waiting for you" id="sampleCardTaskLists" :href="$here" more="All lists" level="3">
-                <x-tiles label="Sample lists">
-                    <x-tile :href="$here" label="System faults" figure="18" attention />
-                    <x-tile :href="$here" label="Security events" figure="3" attention />
-                    <x-tile :href="$here" label="Gone quiet" figure="0" />
-                </x-tiles>
-            </x-card>
             <x-card title="Failed jobs" id="sampleCardJobs" :href="$here" level="3">
                 <x-empty>No job has failed.</x-empty>
             </x-card>
-            <x-card title="Find a person" id="sampleCardFind" level="3">
-                <form method="get" action="{{ $here }}" aria-label="Sample search">
-                    <x-field field="search" id="sampleSearch" label="Name or email address" type="search" width="long" placeholder="Name or email address" hide-label>
-                        <x-slot:suffix><x-button variant="primary">Find</x-button></x-slot:suffix>
-                    </x-field>
-                </form>
-            </x-card>
-            <x-card title="The last import" id="sampleCardImport" :href="$here" more="See the run" level="3">
+            <x-card title="The last import" id="sampleCardImport" :href="$here" more="See the run" subtitle="Two records" level="3">
                 <p class="mb-0">Finished. Two records could not be placed.</p>
+            </x-card>
+            <x-card plain title="Members pay less" id="sampleCardPlain" level="3">
+                <p>Members take classes at the member price.</p>
+                <x-slot:actions>
+                    <x-button variant="soft" small :href="$here">Join</x-button>
+                </x-slot:actions>
             </x-card>
         </x-grid>
     </x-kit.part>
 
-    <x-kit.part part="tilesTitle" testid="tiles" tag="x-tiles" :pages="['Home', 'Store']">
-        <x-slot:not>A figure worked out by paging a list: a tile's figure is one an operation answers. Nor many numbers to compare: <x-kit.link part="tableTitle">a table</x-kit.link>.</x-slot:not>
-        <x-slot:how>Each tile names what it counts before its figure, as one link to it. A figure a person should act on is marked for attention, in amber; a tile with nowhere to lead is no link.</x-slot:how>
+    <x-kit.part tag="grid" testid="grid" :usage="['slot' => 'cards', 'two' => 'two halves from the medium breakpoint']" :pages="['Join', 'Classes', 'Violations', 'Memberships', 'Store']" more>
+        <p class="mh-kit-part__line mb-0">One column on a phone, two at 1024 pixels, three at 1440, four at 1920 in the admin area: the cards above stand in one.</p>
+    </x-kit.part>
+
+    <x-kit.part tag="tiles" testid="tiles" :usage="['label' => 'what the tiles are', 'compact' => 'many small tiles to a row']" :pages="['Home', 'Store']">
         <x-tiles label="Sample figures">
             <x-tile :href="$here" label="Pending" figure="4" testid="sampleTile" />
             <x-tile :href="$here" label="In grace" figure="2" attention />
@@ -49,10 +41,18 @@
         </x-tiles>
     </x-kit.part>
 
-    <x-kit.part part="itemTilesTitle" testid="itemTiles" tag="x-item-tile" :pages="['Store']">
-        <x-slot:not>Records an admin manages: <x-kit.link part="tableTitle">a table</x-kit.link>.</x-slot:not>
-        <x-slot:how>The first picture at four to three, or a placeholder where there is none; the name; one line of price; and how many are free, or Sold out. The whole tile is one link to the item.</x-slot:how>
-        <p class="mh-kit-part__line">The Store's items as a shop shows them: with a picture, and without one.</p>
+    <x-kit.part tag="tile" testid="homeBands" :usage="['label' => 'what it counts', 'figure' => 'the figure', 'href' => 'what it counts\' list', 'note' => 'a second line', 'attention' => 'amber', 'tone' => 'the figure\'s colour', 'progress' => 'a part and its whole', 'muted' => 'faded']" :pages="['Home', 'Store']">
+        <x-tiles label="Sample things that need attention" class="mb-3">
+            <x-tile :href="$here" label="Payments failed" figure="3" note="The oldest is from 6 days ago" attention testid="sampleNeed" />
+            <x-tile label="A list this frontend cannot open" figure="1" note="From 2 hours ago" attention />
+        </x-tiles>
+        <x-tiles label="Sample numbers to watch">
+            <x-tile :href="$here" label="Members in good standing" figure="412" note="6 more are in their grace period" testid="sampleNumber" />
+            <x-tile :href="$here" label="Seats filled" figure="82%" note="41 of 50 seats this week" :progress="[41, 50]" testid="sampleProgress" />
+        </x-tiles>
+    </x-kit.part>
+
+    <x-kit.part tag="item-tile" testid="itemTiles" :usage="['item' => 'the item as read', 'href' => 'its page', 'lazy' => 'beyond the first row', 'pictureAddress' => 'the sample\'s picture']" :pages="['Store']">
         <x-grid class="mh-shop__grid">
             @foreach ($items as $item)
                 <x-item-tile :item="$item" :href="$here" :picture-address="$itemPicture" :testid="'sampleItemTile'.$loop->iteration" />
@@ -60,9 +60,11 @@
         </x-grid>
     </x-kit.part>
 
-    <x-kit.part part="factsTitle" testid="facts" tag="x-facts" :pages="['Events', 'Family account', 'No-shows', 'Courses', 'Classes']" more>
-        <x-slot:not>A record's status and summaries beside its sections: its aside (<x-kit.link part="recordLinkTitle">a record's page</x-kit.link>). Nor the fields of a form.</x-slot:not>
-        <x-slot:how>Each fact is a label and its value, read as names and values: four in a row, two by two on a phone. A value a person should notice, as few seats left, is marked in amber.</x-slot:how>
+    <x-kit.part tag="course-tile" :usage="['card' => 'the course\'s card', 'lazy' => 'beyond the first row']" :pages="['Classes']">
+        <x-grid><x-course-tile :card="$course" testid="sampleCourseTile" /></x-grid>
+    </x-kit.part>
+
+    <x-kit.part tag="facts" :usage="['testid' => 'its test id', 'x-facts.fact' => 'label, value (one line or several), attention']" :pages="['Events', 'Classes', 'No shows', 'Household', 'Courses']" more>
         <x-facts testid="sampleFacts">
             <x-facts.fact label="When" :value="['A sample day', '10:00 am to 1:00 pm']" />
             <x-facts.fact label="Location" value="Room one" />
@@ -71,15 +73,19 @@
         </x-facts>
     </x-kit.part>
 
-    <x-kit.part part="galleryTitle" testid="gallery" tag="x-gallery" :pages="['Classes', 'Class reviews']">
-        <x-slot:not>A record's one picture: that is a field of the record (<x-kit.link part="pictureTitle">the picture field</x-kit.link>).</x-slot:not>
-        <x-slot:how>Pictures stand at one height in a row that wraps, each loaded as it nears the screen, and each opens large in the modal, or as a page of its own with script off.</x-slot:how>
-        <p class="mh-kit-part__line">Pictures at one height in a row that wraps, each opening large in the modal, and as a page of its own with script off; or a picture alone with what stands under it.</p>
+    <x-kit.part tag="gallery" :usage="['label' => 'its name for a screen reader', 'x-gallery.picture' => 'picture, alt, href (opens in the modal), public, src']" :pages="['Classes', 'Class reviews']">
         <x-gallery label="Sample pictures" testid="sampleGallery">
             @foreach ([1, 2, 3, 4] as $place)
                 <x-gallery.picture :picture="$items[0]->pictures[0]" :href="route('kit.modal')" :alt="'Sample picture '.$place" :src="$itemPicture" />
             @endforeach
             <x-gallery.picture :picture="$items[0]->pictures[0]" alt="Sample picture 5" :src="$itemPicture"><span class="small text-secondary">With what stands under it, and no link</span></x-gallery.picture>
         </x-gallery>
+    </x-kit.part>
+
+    <x-kit.part tag="picture" :usage="['picture' => 'the picture as read', 'alt' => 'its words, empty beside a name', 'public' => 'the public address', 'lazy' => 'loaded as it nears', 'icon, tileClass' => 'the tile where there is none', 'size' => 'thumb or small', 'opens' => 'a link to itself whole', 'src' => 'the sample\'s address']" :pages="['Events', 'Classes', 'Store', 'Reimbursements', 'Donate']" more>
+        <p class="d-flex flex-wrap gap-3 mb-0">
+            <x-picture :picture="$items[0]->pictures[0]" :src="$itemPicture" alt="A sample picture" size="thumb" />
+            <x-picture icon="inbox" tile-class="mh-item-tile__placeholder" />
+        </p>
     </x-kit.part>
 </x-layouts.face>

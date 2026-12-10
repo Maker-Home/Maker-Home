@@ -37,7 +37,9 @@ use Tests\TestCase;
  *   components whose format is not one a machine reads (DATE_ATOM, DateTimeInterface::ATOM, Y-m-d), where
  *   `<x-moment>` or the day's helper (App\Support\Admin\MembershipWords::day()) draws it; or a number by
  *   `number_format`, where App\Support\Admin\SystemWords::number() or count() writes it.
- * A component's own view is not read for the markup it is.
+ * A component's own view is not read for the markup it is, and a theme page of the component pages
+ * (kit/theme/) not for the theme's own buttons, fields, badges, alerts and menus, which it shows as the
+ * theme draws them; its head and its buttons' places are held as any page's.
  *
  * What breaks a rule today is named in {@see NOT_MOVED}, each list in order. A view named there that now
  * keeps the rule fails the test, so each list only shrinks.
@@ -152,7 +154,6 @@ final class KitMarkupTest extends TestCase
             'components/permissions/card.blade.php',
             'components/permissions/single.blade.php',
             'components/tabs.blade.php',
-            'kit/groups/pages.blade.php',
             'kit/registerParts.blade.php',
             'portal/classes/index.blade.php',
             'portal/security/show.blade.php',
@@ -227,6 +228,18 @@ final class KitMarkupTest extends TestCase
         'dropdown' => ['components/confirm-action.blade.php', 'components/dropdown.blade.php', 'components/menu/group.blade.php'],
     ];
 
+    /** The folder of the views that draw the theme's own elements, with the theme's own markup: the theme's pages of the component pages. */
+    private const string THEME = 'kit/theme/';
+
+    /**
+     * The rules a theme page keeps by drawing the theme's own markup, which the kit's components wrap
+     * elsewhere: each element is shown as the theme draws it. Its head, the place of its buttons, its
+     * notices and its formats are held as any page's are.
+     *
+     * @var list<string>
+     */
+    private const array THEME_RULES = ['button', 'field', 'badge', 'alert', 'dropdown'];
+
     /** The one view, other than the dropdown's own, that draws the kit's class dropdown-menu: the search box's results, no button's list. */
     private const string SEARCH_RESULTS = 'components/search-box.blade.php';
 
@@ -242,11 +255,11 @@ final class KitMarkupTest extends TestCase
 
     /**
      * The tags that hold a button where it may stand: a head, a card, a row (a combobox's among them), a tab and a form,
-     * and a part of the kit on its group's page, which shows a button as a sample wherever it stands.
+     * and an entry of the component pages, a component's or a theme element's, which shows a button as a sample wherever it stands.
      *
      * @var list<string>
      */
-    private const array PLACES = ['x-page-header', 'x-record-head', 'x-list-bar', 'x-card', 'tr', 'li', 'x-tabs', 'x-tab-panel', 'form', 'x-modal-page', 'x-confirm-action', 'x-repeater', 'x-table', 'x-combobox.row', 'x-kit.part'];
+    private const array PLACES = ['x-page-header', 'x-record-head', 'x-list-bar', 'x-card', 'tr', 'li', 'x-tabs', 'x-tab-panel', 'form', 'x-modal-page', 'x-confirm-action', 'x-repeater', 'x-table', 'x-combobox.row', 'x-kit.part', 'x-kit.element'];
 
     /**
      * The classes that make an element a place a button may stand.
@@ -299,6 +312,12 @@ final class KitMarkupTest extends TestCase
             'handTitle.blade.php' => '<x-layouts.admin title="People"><x-page-header title="People" /><h1 class="h2">People</h1></x-layouts.admin>',
             'box.blade.php' => '<x-layouts.admin title="Find"><section class="mh-modal-page" data-mh-modal-body><x-modal-header title="Find a person" id="findTitle" /></section></x-layouts.admin>',
         ]);
+        $theme = $this->walk(['kit/theme/sample.blade.php' => ViewMarkup::withoutComments(<<<'BLADE'
+            <x-layouts.admin title="Components">
+                <x-kit.element element="themeBadge"><span class="badge">New</span><div class="alert alert-info">A line</div><button class="btn">Edit</button><input class="form-control" aria-label="Name"></x-kit.element>
+                <button class="btn">Outside</button>
+            </x-layouts.admin>
+            BLADE)]);
         $plainSummary = $this->walk(['bare.blade.php' => '<details><summary>Views<x-icon name="chevron-down" /></summary><div>{{ $list }}</div></details>']);
         $kit = $this->walk(['kit.blade.php' => ViewMarkup::withoutComments(<<<'BLADE'
             <x-layouts.admin title="People">
@@ -323,6 +342,7 @@ final class KitMarkupTest extends TestCase
         $this->assertSame(['day.blade.php', 'count.blade.php'], $formats['format'], 'A day or a number written by hand breaks the rule format; a machine\'s format and the kit\'s own components keep it.');
         $this->assertSame(['handTitle.blade.php'], $handTitle['head'], 'A page that writes an h1 by hand breaks the rule head, whatever head it draws too; a box of the modal headed by <x-modal-header> keeps it.');
         $this->assertSame(['bare.blade.php'], $plainSummary['dropdown'], 'A menu written again with a bare summary breaks the rule dropdown by its chevron.');
+        $this->assertSame(['head' => ['kit/theme/sample.blade.php'], 'buttonPlace' => ['kit/theme/sample.blade.php']], array_filter($theme), 'A theme page draws the theme\'s own markup, and keeps its head and its buttons\' places as any page does.');
         $this->assertSame(['button' => ['kit.blade.php']], array_filter($kit), 'A view of the kit breaks only the rule of the button it still draws by hand.');
     }
 
@@ -390,7 +410,7 @@ final class KitMarkupTest extends TestCase
             $broken['head'] = $page && ($handTitle || (! $formPage && ! $headed && ! $this->includesHead($blade, $views, 3)));
             $broken['buttonPlace'] = $page && $this->buttonOutsideItsPlaces($tags);
             foreach ($broken as $rule => $breaks) {
-                if ($breaks && ! in_array($path, self::KIT[$rule], true)) {
+                if ($breaks && ! in_array($path, self::KIT[$rule], true) && ! (str_starts_with($path, self::THEME) && in_array($rule, self::THEME_RULES, true))) {
                     $found[$rule][] = $path;
                 }
             }

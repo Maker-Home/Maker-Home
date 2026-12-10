@@ -24,6 +24,10 @@ for (const group of ['start', 'pages', 'lists', 'forms', 'cards', 'telling', 'na
     smokeTest(`the kit's page of the group ${group} in the public layout passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing`, `/components/${group}`);
 }
 
+for (const group of ['base', 'layout', 'components', 'forms']) {
+    smokeTest(`the theme's page of the group ${group} in the public layout passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing`, `/components/theme/${group}`);
+}
+
 /**
  * Whether the page is drawn at a wide screen's width, where the menu stands along the top.
  *

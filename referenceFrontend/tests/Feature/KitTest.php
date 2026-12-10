@@ -205,7 +205,7 @@ final class KitTest extends TestCase
 
     public function test_the_component_page_shows_a_tile_with_its_progress_under_its_second_line(): void
     {
-        $html = (string) $this->get('/components/pages/admin')->assertOk()->getContent();
+        $html = (string) $this->get('/components/cards/admin')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="sampleProgress"\s*>\s*<a class="mh-tile" href="[^"]+">\s*<span class="mh-tile__label">Seats filled</span>\s*<span class="mh-tile__figure" data-testid="count">82%</span>\s*<span class="small text-secondary" data-testid="note">41 of 50 seats this week</span>\s*<progress class="progress progress-sm" value="41" max="50" aria-label="Seats filled" data-testid="progress">#', $html);
     }
@@ -528,9 +528,9 @@ final class KitTest extends TestCase
     {
         $parts = [
             'navigation' => ['componentLayouts', 'menus', 'sampleAccountMenu', 'sampleSwitchMember', 'dropdowns', 'sampleDropdown', 'sampleDropdownClosed'],
-            'cards' => ['componentLayouts', 'grid', 'tiles', 'itemTiles', 'gallery', 'sampleGallery'],
-            'pages' => ['componentLayouts', 'split', 'tabs', 'steppingParts', 'sampleStepsFromList', 'sampleStepsBackAlone'],
-            'lists' => ['componentLayouts', 'emptyStates', 'areaTabs', 'stackingTable', 'scrollingTable', 'chips'],
+            'cards' => ['componentLayouts', 'grid', 'tiles', 'itemTiles', 'x-gallery', 'sampleGallery', 'sampleCourseTile'],
+            'pages' => ['componentLayouts', 'x-split', 'x-tabs', 'steppingParts', 'sampleStepsFromList', 'sampleStepsBackAlone'],
+            'lists' => ['componentLayouts', 'emptyStates', 'areaTabs', 'stackingTable', 'scrollingTable', 'x-chips'],
             'calendar' => ['componentLayouts', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar'],
         ];
         foreach (['', '/portal', '/admin'] as $face) {
@@ -554,7 +554,7 @@ final class KitTest extends TestCase
             $this->assertStringContainsString('<body class="mh-area-'.$area.'" data-mh-layout="', $html);
             $this->assertStringContainsString('data-testid="'.$navigation.'"', $html);
             $this->assertStringContainsString('<header class="mh-header">', $html);
-            $this->assertStringContainsString('data-testid="howChosen"', $html, 'The shell is drawn around the overview of the kit\'s groups.');
+            $this->assertStringContainsString('data-testid="kitIndex"', $html, 'The shell is drawn around the overview of the components.');
             if ($area === 'public') {
                 $this->assertStringNotContainsString('data-testid="areaSwitch"', $html);
                 $this->assertStringNotContainsString('data-testid="accountMenu"', $html);

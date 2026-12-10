@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * The groups the kit's parts are organized in on the component pages (docs/design.md ADM-20), each by
- * the job of the page a part serves, in the order the overview shows them (/components,
- * App\Http\Controllers\Kit\ShowComponents). Each group but one has a page of its own,
- * /components/{group} and /components/{group}/{face} (App\Http\Controllers\Kit\ShowComponentGroup,
+ * The groups of the kit's components on the component pages (docs/design.md ADM-20), in the order the
+ * overview shows them (/components, App\Http\Controllers\Kit\ShowComponents). Each group but one has a page
+ * of its own, /components/{group} and /components/{group}/{face} (App\Http\Controllers\Kit\ShowComponentGroup,
  * resources/views/kit/groups/); Acting in place is the kit's page of the parts that act in place
- * (/components/inPlace). Each part is named here by the id of its heading on its group's page, with
- * its name and its "use it when", which the overview cuts to its first sentence and the part's guide
- * (<x-kit.guide>) draws whole, so each is written once.
+ * (/components/inPlace). Each entry is one component of resources/views/components, by its tag without the
+ * `x-` (`table`, `admin.pager`), with its name and its one line, which the overview and the group's page
+ * both draw (<x-kit.part>). A component under a folder is drawn with the entry of its parent
+ * (App\Support\Kit\KitComponents).
  */
 enum KitGroup: string
 {
@@ -38,35 +38,33 @@ enum KitGroup: string
     }
 
     /**
-     * The group that holds a part, and the part's name and "use it when", by the id of its heading.
+     * The group that holds an entry, and the entry's name and line, by its tag.
      *
-     * @param  string  $part  The id of the part's heading on its group's page.
-     * @return array{group: self, name: string, use: string}
+     * @param  string  $tag  The entry's tag without the `x-`, as `admin.pager`.
+     * @return array{group: self, name: string, line: string}
      *
-     * @throws \InvalidArgumentException Where no group holds a part of that id, which is a fault of the view.
+     * @throws \InvalidArgumentException Where no group holds an entry of that tag, which is a fault of the view.
      */
-    public static function part(string $part): array
+    public static function entry(string $tag): array
     {
         foreach (self::cases() as $group) {
-            $parts = $group->parts();
-            if (array_key_exists($part, $parts)) {
-                return ['group' => $group, 'name' => $parts[$part][0], 'use' => $parts[$part][1]];
+            $entries = $group->entries();
+            if (array_key_exists($tag, $entries)) {
+                return ['group' => $group, 'name' => $entries[$tag][0], 'line' => $entries[$tag][1]];
             }
         }
 
-        throw new \InvalidArgumentException('No group of the kit holds the part '.$part.'.');
+        throw new \InvalidArgumentException('No group of the kit holds the component '.$tag.'.');
     }
 
     /**
-     * The first sentence of a part's "use it when", the line the overview shows for it.
+     * The id of an entry's heading on its group's page, which the overview and a theme element link to.
      *
-     * @param  string  $use  The part's "use it when".
+     * @param  string  $tag  The entry's tag without the `x-`.
      */
-    public static function firstSentence(string $use): string
+    public static function anchor(string $tag): string
     {
-        $end = strpos($use, '. ');
-
-        return $end === false ? $use : substr($use, 0, $end + 1);
+        return 'x-'.str_replace('.', '-', $tag);
     }
 
     /**
@@ -75,7 +73,7 @@ enum KitGroup: string
     public function title(): string
     {
         return match ($this) {
-            self::Start => 'Start here: the frame a page sits in',
+            self::Start => 'Start here',
             self::Pages => 'Pages and records',
             self::Lists => 'Lists',
             self::Forms => 'Forms',
@@ -89,11 +87,11 @@ enum KitGroup: string
     }
 
     /**
-     * The group's name in the row of groups: its title, or the title's first words where it is long.
+     * The group's name in the row of groups.
      */
     public function label(): string
     {
-        return $this === self::Start ? 'Start here' : $this->title();
+        return $this->title();
     }
 
     /**
@@ -102,16 +100,16 @@ enum KitGroup: string
     public function line(): string
     {
         return match ($this) {
-            self::Start => 'The layouts, the shells and the approved sketches every page stands in, and the head every page has.',
-            self::Pages => 'How a record\'s page and a detail page are laid out, and how a person moves from one to the next.',
-            self::Lists => 'A list of records: its table, its bar, its filters, its pages and what it says when it is empty.',
-            self::Forms => 'Buttons, fields, and the forms they stand in, on a page or in the modal.',
-            self::InPlace => 'A press that draws again only the parts of the page it changes.',
-            self::Cards => 'Cards, tiles, facts and pictures that stand side by side.',
-            self::Telling => 'What a page says to the person: alerts, notices, statuses, and a control they may not use.',
-            self::Navigation => 'The menus, the switch between the areas, the account menu and More.',
-            self::Flows => 'The parts of a task done in steps: registering, the roster, onboarding, the tour, the permissions and the badge.',
-            self::Calendar => 'The calendar of classes and events: full, empty, and filtered to nothing.',
+            self::Start => 'The layouts, the page head and what the page shell draws on every page.',
+            self::Pages => 'A record\'s page, a detail page, tabs and a document\'s body.',
+            self::Lists => 'Tables, the list bar, its pages, filters and search.',
+            self::Forms => 'Buttons, fields, the modal and what a form is refused.',
+            self::InPlace => 'What a press that redraws parts of the page in place carries.',
+            self::Cards => 'Cards, tiles, facts and pictures.',
+            self::Telling => 'Alerts, notices, statuses and a control the person may not use.',
+            self::Navigation => 'Menus, the switch, the account menu, the dropdown and links.',
+            self::Flows => 'Registering, the roster, onboarding, the tour, the permissions, the badge and paying.',
+            self::Calendar => 'The calendar of classes and events.',
         };
     }
 
@@ -140,89 +138,139 @@ enum KitGroup: string
     }
 
     /**
-     * The group's parts in the order its page shows them: each by the id of its heading, with its name
-     * and its "use it when", one to three sentences.
+     * The group's entries in the order its page shows them: each component by its tag without the `x-`,
+     * with its name and its one line.
      *
      * @return array<string, array{0: string, 1: string}>
      */
-    public function parts(): array
+    public function entries(): array
     {
         return match ($this) {
             self::Start => [
-                'layoutsTitle' => ['The three layouts', 'Every page is drawn in the layout of the person who opens it: public for a visitor, portal for a member, admin for an admin. A page never has a look of its own.'],
-                'shellsTitle' => ['The three shells', 'To see the header, the menu and the footer of each area alone, with sample words.'],
-                'sketchPartsTitle' => ['The approved sketches and their parts', 'The look every public and member page is held to. Start a new public or member page from the nearest sketch.'],
-                'pageHeadTitle' => ['The page head', 'Every page has one: the title, a line under it, the way back and the page\'s own actions. A page never draws its own title.'],
+                'page-header' => ['Page head', 'The head of every page: the way back, the title, a line and the page\'s actions.'],
+                'hero' => ['Headline block', 'The block that leads a home page, with its one h1.'],
+                'icon' => ['Icon', 'One icon of the kit\'s set, beside words.'],
+                'source-footer' => ['Footer', 'The footer of every page, with the link to the source.'],
+                'theme-choice' => ['Theme choice', 'Light, Dark and Auto, in Preferences.'],
+                'theme-menu' => ['Theme menu', 'The theme\'s choice in a visitor\'s header.'],
+                'dev-bar' => ['Development bar', 'The calls to the API a page made, at its foot.'],
+                'dev-bar-choice' => ['Development bar choice', 'On and Off for the development bar, in Preferences.'],
+                'feedback-widget' => ['Feedback button', 'The button that sends feedback, at the bottom right.'],
+                'layouts.public' => ['Public layout', 'The layout of a visitor\'s page.'],
+                'layouts.portal' => ['Portal layout', 'The layout of a member\'s page.'],
+                'layouts.admin' => ['Admin layout', 'The layout of an admin\'s page.'],
+                'layouts.face' => ['Shared layout', 'The layout of a page every face shares, chosen by the page it serves.'],
+                'layouts.badge' => ['Badge layout', 'The layout of the badge page.'],
+                'layouts.page' => ['Page shell', 'The shell every layout stands on: the header, the menu, the footer and the modal.'],
+                'kit.part' => ['Component entry', 'One entry of these pages.'],
+                'kit.element' => ['Theme element entry', 'One theme element on these pages.'],
+                'kit.where' => ['Where it stands', 'The pages that use a component, under its entry.'],
+                'kit.link' => ['Link to an entry', 'A link to a component\'s entry.'],
+                'kit.groups' => ['Group links', 'The rows of the groups of these pages.'],
             ],
             self::Pages => [
-                'recordLinkTitle' => ['A record\'s page in sections', 'When a page shows one record that has a page of its own: its status in the head, its sections as tabs, one main act and an aside.'],
-                'recordSavesTitle' => ['A record that is its form', 'When the record\'s page is its one form: it opens filled in, and Save in the head sends what changed. Where a change can be saved several ways, each way is a Save of its own.'],
-                'splitTitle' => ['A detail page\'s two columns', 'When a summary stands beside the cards of a page that is not a record\'s page in sections, as an event\'s page for a visitor.'],
-                'tabsTitle' => ['Tabs', 'When an area has sibling pages a person moves between, each a page of its own. The strip switches them in place.'],
-                'steppingTitle' => ['The way back from a record, and stepping through its list', 'On every record reached from a list: Back, Previous, Next and the place in the list.'],
-                'homeBandsTitle' => ['The admin\'s home: shortcuts, what needs attention, numbers', 'Only the admin\'s home uses them.'],
+                'record-head' => ['Record head', 'The head of a record\'s page in sections: the way back, the title with its status, the tabs, More and Save.'],
+                'record-section' => ['Record section', 'One section of a record\'s page, the panel of one tab.'],
+                'record-aside' => ['Record aside', 'The cards of status and summaries beside a record\'s sections.'],
+                'stepping' => ['Stepping', 'Back to the list, and Previous and Next through it.'],
+                'split' => ['Two columns', 'A detail page: a column of cards and a summary beside it.'],
+                'tabs' => ['Tabs', 'A strip of tabs between sibling pages.'],
+                'tab-panel' => ['Tab panel', 'The region under a strip of tabs that its tabs switch.'],
+                'event-panel' => ['Event panel', 'A page about one course as one box, opened in the modal.'],
+                'version-body' => ['Version body', 'The text of one version of a document.'],
+                'invoice-document' => ['Invoice', 'One invoice laid out as a printed invoice.'],
             ],
             self::Lists => [
-                'tableTitle' => ['Table', 'For a list of records with several columns. The first column opens the record.'],
-                'stackingTitle' => ['A table that stacks on a phone', 'Every table stacks on a phone unless it cannot: each row becomes a block, its first cell the title. Mark a cell a phone can do without as minor.'],
-                'scrollingTitle' => ['A table that scrolls in its own box', 'For a table whose columns cannot be stacked or dropped, as roles against areas. The box scrolls sideways; the page does not.'],
-                'chipsTitle' => ['Filters that are links', 'For the few named views of a list or a calendar, each a link that changes the address.'],
-                'areaTabsTitle' => ['Tabs between the lists of one area', 'When an area has several lists of equal standing, each a page of its own. A tab whose list needs attention says so.'],
-                'listBarTitle' => ['The list bar and its pages', 'On every list that can grow past a screen: the search, the filters, Sort and the pages.'],
-                'emptyTitle' => ['When there is nothing', 'On every list and card that can be empty: one sentence, and the one thing to do where there is one.'],
+                'table' => ['Table', 'A list of records in columns, stacked on a phone.'],
+                'list-bar' => ['List bar', 'The search, the filters and Sort over an admin list.'],
+                'admin.pager' => ['Pager', 'The pages of a list, with its total.'],
+                'chips' => ['Chips', 'Filters that are links, for the few named views of a list.'],
+                'empty' => ['Empty state', 'What a list or a card says when there is nothing.'],
+                'search-box' => ['Search box', 'The search in the header, with its results as a person types.'],
+                'search-link' => ['Search link', 'The magnifier that opens the results page on a phone.'],
+                'search.line' => ['Search result', 'One line of a search\'s results.'],
+                'person-link' => ['Person', 'A person by their picture and their name, linked to their page.'],
+                'moment' => ['Moment', 'A moment or a day in the organization\'s time zone.'],
+                'admin.key-state' => ['Key status', 'How an integration key stands.'],
+                'admin.key-client' => ['Key client', 'The client an integration key serves.'],
+                'admin.personal-token-cells' => ['Token cells', 'The cells of a personal token\'s row.'],
             ],
             self::Forms => [
-                'buttonsTitle' => ['Buttons', 'For every act a person presses. One primary button to a form: the page\'s one main act.'],
-                'fieldWidthsTitle' => ['Field widths and a row of fields', 'Every field is as wide as what goes in it. A row only for fields read as one, as a city with its state and postal code.'],
-                'formTitle' => ['Form fields', 'For everything a person types or chooses in a form, each with its label, its hint and its error.'],
-                'pictureTitle' => ['The picture field', 'Wherever a picture is chosen or taken. It offers the camera where the browser has one.'],
-                'comboboxLinkTitle' => ['The combobox', 'To pick one row of a long list as the person types, as a person from the roll.'],
-                'modalTitle' => ['Adding and editing in a modal', 'For every form of five fields or fewer of a thing with no page of its own. The form has a page of its own, which works with script off.'],
-                'refusalTitle' => ['A refusal beside its form', 'For what the server refused, in its words, above the form it refused. A field\'s own error stands at the field.'],
-                'confirmTitle' => ['Are you sure', 'Before an act that cannot be undone or that ends something: Delete, Remove, End, Disable, Cancel.'],
+                'button' => ['Button', 'Every act a person presses, as a button or a link.'],
+                'field' => ['Field', 'A labelled field with its hint and its error: text, select, textarea, checkbox, switch, file or picture.'],
+                'field-row' => ['Field row', 'Two or three fields read as one, side by side.'],
+                'choices' => ['Choices', 'A question with a few answers, side by side or as rows.'],
+                'pills-field' => ['Pills field', 'A set chosen from many, as a line of pills.'],
+                'time-before' => ['Time before', 'An amount of hours or days before a start.'],
+                'combobox' => ['Combobox', 'A search that offers rows to pick as a person types.'],
+                'repeater' => ['Repeater', 'A list of like rows a person adds to and removes from.'],
+                'choose-file' => ['Choose file', 'An Add that sends a file as soon as it is chosen.'],
+                'who-can-come' => ['Who can come', 'The audience and the age bands of a course or an event.'],
+                'modal-page' => ['Modal form', 'A form\'s own page, shown in the modal.'],
+                'modal-header' => ['Modal head', 'The head of a box in the modal.'],
+                'refusal' => ['Refusal', 'What the server refused, in its words.'],
+                'admin.field-error' => ['Field error', 'What the server said is wrong with one field.'],
+                'changed-since' => ['Changed since', 'The way to a record that changed since the form was read.'],
+                'kept-fields' => ['Kept fields', 'What a form typed, carried as hidden fields to its review.'],
+                'confirm-action' => ['Are you sure', 'A box that asks before an act that cannot be undone.'],
+                'sign-in-form' => ['Sign-in form', 'The email address, the password and Sign in.'],
             ],
             self::InPlace => [
-                'inPlaceListTitle' => ['A press in a long list', 'When a press on a row changes the row and the counts beside the list, as Check in on a roster.'],
-                'inPlaceCardsTitle' => ['A modal that redraws a card, and a sheet with steps', 'When a card is changed through a small form in the modal, or a count is stepped up and down in a sheet that stays open.'],
-                'inPlaceFilesTitle' => ['A confirm that removes a row', 'When a row is deleted or removed after the person confirms it.'],
-                'inPlaceBrowseTitle' => ['A list with Apply, order and pages', 'On every list with a bar: Apply, Sort and the pages draw the list again in place, and the address follows.'],
-                'inPlaceRefusalTitle' => ['A refusal beside the press', 'When a press is refused: its refusal stands beside the button, in the part the press draws again.'],
-                'inPlaceLostTitle' => ['A press whose answer does not arrive', 'For any press: where the answer is lost, the page says it may have gone through, and never to try again.'],
-                'inPlaceFailTitle' => ['A press answered with a fault', 'For any press: a fault is said once in a notice that stays, and the press is never sent again by itself.'],
-                'inPlaceSafeTitle' => ['Nothing in a part runs', 'For every part drawn again: a script, an inline handler or a refresh in the answer never runs.'],
-                'inPlacePagesTitle' => ['Forms the script leaves alone, and a button with a route of its own', 'When a form holds a sign-in secret or a passkey, it is sent as a page. When a second button sends to a route of its own, the press follows it.'],
-                'inPlaceStartTitle' => ['A press that takes its own button away', 'When the press removes the button that made it, as Start that becomes Undo.'],
-                'inPlaceCodeTitle' => ['A panel to look at', 'When a press opens something the person reads or scans, as a code to show.'],
+                'record-tag' => ['Record tag', 'The hidden field with the version a form was read at.'],
+                'kept-line' => ['Kept line', 'What a press said beyond its notice, in the part it redraws.'],
             ],
             self::Cards => [
-                'gridTitle' => ['Cards in columns', 'For a few things of different types side by side, as the cards of a home page.'],
-                'tilesTitle' => ['Figure tiles', 'For a handful of numbers that matter at a glance, each a link to what it counts.'],
-                'itemTilesTitle' => ['Item tiles', 'For things bought or chosen from the Store, with a picture and a price.'],
-                'factsTitle' => ['Facts', 'For a few labelled values of one thing in a row, as an event\'s when, where and seats.'],
-                'galleryTitle' => ['A gallery of pictures', 'When pictures are the content, each opening large in the modal or on a page of its own.'],
+                'card' => ['Card', 'A title, what one operation answers, and a link to more.'],
+                'grid' => ['Grid', 'Cards in columns that add themselves.'],
+                'tiles' => ['Tiles', 'A row of figure tiles.'],
+                'tile' => ['Tile', 'One figure, what it counts, and a link to it.'],
+                'item-tile' => ['Item tile', 'One item of the Store, with its picture and price.'],
+                'course-tile' => ['Course tile', 'One course as the Classes page shows it.'],
+                'facts' => ['Facts', 'A few labelled values of one thing in a row.'],
+                'gallery' => ['Gallery', 'Pictures at one height in a row that wraps.'],
+                'picture' => ['Picture', 'A picture the API gives, or a plain tile.'],
             ],
             self::Telling => [
-                'alertsTitle' => ['Alerts', 'For a state of the page that stays while it lasts, as a payment that is due.'],
-                'noticesTitle' => ['Notices', 'For what a press just did, said once in one short line and then gone: "Item saved".'],
-                'badgesTitle' => ['Statuses', 'For a status word on a row or in a head: Current, Due, Lapsed.'],
-                'noPermissionTitle' => ['No permission', 'For every control the person lacks the permission for: it is drawn disabled and says so, never left out.'],
+                'alert' => ['Alert', 'A message that stays on the page while it holds.'],
+                'notices' => ['Notice', 'What a press just did, said once.'],
+                'status' => ['Status', 'A word that says how a thing stands.'],
+                'permitted-action' => ['No permission', 'A control drawn disabled where the person lacks the permission.'],
+                'popover' => ['Popover', 'A small box of words over the page.'],
+                'confirm-dialog' => ['Confirm it is you', 'The dialog that asks a person to confirm it is them.'],
+                'message-thread' => ['Message thread', 'A registration\'s thread of messages.'],
             ],
             self::Navigation => [
-                'menusTitle' => ['Menus', 'The area\'s menu, which every layout draws: down the side for an admin, along the top for a visitor and a member.'],
-                'switchTitle' => ['The switch', 'For a person who is both a member and an admin, to move between the two areas.'],
-                'accountMenuTitle' => ['The account menu', 'Who is signed in, with their own pages and Sign out, at the end of the header.'],
-                'dropdownTitle' => ['The dropdown button', 'For More: the acts that do not earn a button of their own, and every menu that drops from a button.'],
+                'menu' => ['Menu', 'An area\'s menu, down the side or along the top.'],
+                'area-switch' => ['Area switch', 'Between the member\'s and the admin\'s pages.'],
+                'account-menu' => ['Account menu', 'Who is signed in, their own pages and Sign out.'],
+                'dropdown' => ['Dropdown', 'A button that opens a list under it.'],
+                'external-link' => ['External link', 'A link to another site, opened in a new tab.'],
+                'document-link' => ['Document link', 'A document as a list links it.'],
+                'download-link' => ['Download link', 'A link that downloads a file.'],
+                'open-link' => ['Open link', 'The address of a document that is a link, with Open link.'],
             ],
             self::Flows => [
-                'registerTitle' => ['Registering for a class', 'On an event\'s page: a nonmember registers on one side, a member signs in on the other.'],
-                'rosterLinkTitle' => ['The roster', 'On a class that is running: the instructor checks people in, by name or by scanning their code.'],
-                'onboardingLinkTitle' => ['Onboarding', 'For the steps a new member takes before they are let in, each in its state.'],
-                'tourLinkTitle' => ['The guided tour', 'On a page whose controls a person meets for the first time, offered once and started again by "?".'],
-                'permissionsLinkTitle' => ['The permissions', 'Wherever permissions are chosen or shown: a role\'s form, a key\'s page, a certification\'s form.'],
-                'badgeTitle' => ['Your badge', 'On a phone, to show the member\'s QR code: the button in the header and the tile first on the member\'s home.'],
+                'register' => ['Registration panel', 'Registering for a class: a nonmember\'s side and a member\'s.'],
+                'roster' => ['Roster', 'The people of a running class, checked in by name.'],
+                'scan-panel' => ['Scan panel', 'A button that opens the camera to read a code, with the answer under it.'],
+                'code-panel' => ['Code panel', 'A code a person scans with their phone, in its state.'],
+                'onboarding' => ['Onboarding', 'The steps a new member takes, each in its state.'],
+                'tour' => ['Guided tour', 'A tour of a page\'s controls.'],
+                'permissions' => ['Permissions', 'The permissions in the API\'s groups, to choose or to read.'],
+                'badge-button' => ['Badge button', 'The QR icon in a phone\'s header.'],
+                'badge-tile' => ['Badge tile', 'The tile first on a member\'s home on a phone.'],
+                'badge-body' => ['Badge', 'The member\'s QR code, their name and the next code\'s line.'],
+                'badge-dialog' => ['Badge dialog', 'The badge over the page.'],
+                'badge-notices' => ['Badge notices', 'What the badge says when it cannot show a code.'],
+                'pay-with' => ['Pay with', 'The ways to pay, where more than one is offered.'],
+                'challenge' => ['Challenge', 'The check a public paying page asks before Pay.'],
+                'discount-code' => ['Discount code', 'A code typed on a purchase, with Apply.'],
+                'donation-line' => ['Donation', 'A donation added to what is paid.'],
+                'credit-off' => ['Credit', 'The credit that comes off a total, and what is paid.'],
+                'recurring' => ['Recurring', 'What recurs for a person, with End.'],
             ],
             self::Calendar => [
-                'calendarsTitle' => ['The calendar', 'Wherever classes and events are shown by day, with a card beside it. It says so when nothing is on, or nothing matches.'],
+                'calendar' => ['Calendar', 'Classes and events by day, as a list, a month or a week.'],
             ],
         };
     }

@@ -4,7 +4,7 @@
 import { openPage } from '../helpers/pages.js';
 import { expect, test } from '../helpers/watch.js';
 
-/** The pages held in the light theme: the approved sketches and the component page. */
+/** The pages held in the light theme: the approved sketches, the component page and a page of the theme's elements. */
 const LIGHT_PAGES = [
     '/components/sketches/visitorHome',
     '/components/sketches/visitorPanel',
@@ -12,6 +12,7 @@ const LIGHT_PAGES = [
     '/components/sketches/memberHome',
     '/components/sketches/badge',
     '/components',
+    '/components/theme/components',
 ];
 
 for (const address of LIGHT_PAGES) {

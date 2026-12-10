@@ -9,10 +9,15 @@ use App\ApiClient\ItemPicture;
 use App\ApiClient\ItemPrice;
 use App\ApiClient\ItemPriceTerm;
 use App\ApiClient\ItemTakenBy;
+use App\ApiClient\MarkedText;
 use App\ApiClient\Money;
+use App\ApiClient\SearchResult;
+use App\ApiClient\TextMark;
 use App\Enums\CalendarSeats;
 use App\Enums\CalendarTone;
+use App\Http\Controllers\Public\Classes\PublicCourseCard;
 use App\Services\Admin\OrganizationTime;
+use App\Services\Purchases\DonationLinePart;
 use App\Support\Admin\Lists\BarChoice;
 use App\Support\Admin\Lists\BarField;
 use App\Support\Admin\Lists\BarPill;
@@ -22,12 +27,14 @@ use App\Support\Api\ShownRefusal;
 use App\Support\Calendar\CalendarBusyTime;
 use App\Support\Calendar\CalendarEvent;
 use App\Support\Portal\CourseCard;
+use App\Support\Portal\VersionBody;
 use Psr\Clock\ClockInterface;
 
 /**
  * The sample words the kit's pages draw their parts with (App\Http\Controllers\Kit\ShowComponentGroup and
  * the kit's other pages), each page asking only for what its parts need: a refusal of the type the API
- * gives, a list's bar, two items of the Store, and a few lines of the calendar, each at a time counted from
+ * gives, a list's bar, two items of the Store, a course's tile, a search's line, a version's text, a
+ * thread of messages, a donation's line, and a few lines of the calendar, each at a time counted from
  * today, so the page shows the calendar full on any day. None of it is a record, and no page but the
  * kit's draws a sample.
  */
@@ -175,6 +182,59 @@ final readonly class ComponentSamples
             new CalendarEvent($visitorPanel, 'Sample category', CalendarTone::Plain, 'A sample evening', $at(8, 14, 0), $at(8, 16, 0), 'Room two', '12 seats left', CalendarSeats::Plenty, 'Free', null, 'Register', true),
             new CalendarEvent($visitorPanel, 'Sample category', CalendarTone::Teaching, 'One more sample class', $at(14, 13, 0), $at(14, 16, 0), 'Room one', '8 seats left', CalendarSeats::Plenty, $this->amount(5500, $currency), 'members '.$this->amount(4000, $currency), 'Register', true, lacks: ['Needs a sample certification']),
         ];
+    }
+
+    /**
+     * A sample course as the Classes page shows it, with no picture, a few seats left at its next class,
+     * and a price for a visitor and a member.
+     *
+     * @param  string  $href  Where the tile leads, as the component page has no course to open.
+     * @param  string  $currency  The currency of its prices, the organization's ({@see currency()}).
+     */
+    public function courseTile(string $href, string $currency): PublicCourseCard
+    {
+        return new PublicCourseCard('sampleCourse', 'Introduction to welding', $href, true, null, [], ['16 and over'], 'Four evenings at the welding bench, from the first bead.', $this->today()->setTime(18, 30)->modify('+2 days'), '3 seats left', CalendarSeats::Few, $this->amount(22000, $currency), 'members '.$this->amount(16000, $currency), false);
+    }
+
+    /**
+     * A sample line of a search for the member's area, a person, which the member's area draws with no link.
+     */
+    public function searchLine(): SearchResult
+    {
+        return new SearchResult('sampleSearchLine', self::sampleTag('sampleSearchLine'), new MarkedText('Sample Person', [new TextMark(0, 6)]), new MarkedText('someone@example.org', []), false);
+    }
+
+    /**
+     * The text of a sample version, drawn with the marks: a heading and two paragraphs.
+     */
+    public function versionBody(): VersionBody
+    {
+        return VersionBody::of("# Sample rules\n\nWear safety glasses in the shop.\n\nPut every tool back where it was.", null);
+    }
+
+    /**
+     * A sample thread of two messages of today, newest first, as App\Support\Portal\MessageThread words its rows.
+     *
+     * @return list<array{id: string, who: string, as: string, when: string, text: string, dropped: ?string, deliveries: list<string>}>
+     */
+    public function messages(): array
+    {
+        $when = $this->today()->setTime(18, 10)->format('D j M, g:i a');
+
+        return [
+            ['id' => 'sampleMessage2', 'who' => 'Sample Instructor', 'as' => 'Instructor', 'when' => $when, 'text' => 'Yes, bring your own gloves.', 'dropped' => null, 'deliveries' => []],
+            ['id' => 'sampleMessage1', 'who' => 'You', 'as' => 'Member', 'when' => $when, 'text' => "May I bring my own gloves?\nThey fit better.", 'dropped' => null, 'deliveries' => []],
+        ];
+    }
+
+    /**
+     * A sample donation line with one item of two set amounts, nothing chosen, sending to the page that draws it.
+     *
+     * @param  string  $action  The page that draws it, which its forms send to.
+     */
+    public function donationLine(string $action): DonationLinePart
+    {
+        return new DonationLinePart($action, [['name' => 'Sample fund', 'prices' => [['id' => 'sampleDonation10', 'words' => '$10.00'], ['id' => 'sampleDonation25', 'words' => '$25.00']]]], null, false, 'sampleDonationKey', null);
     }
 
     /**

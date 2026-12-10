@@ -2,8 +2,8 @@
     The kit's group Navigation (App\Enums\KitGroup::Navigation), in the layout of the face $face names
     (App\Support\Admin\Face): the menus down the side, along the top and offline, the switch between the
     member's and the admin's areas, the account menu, and the dropdown button, each as a layout or a page
-    draws it, shown here in place. Each part is an <x-kit.part>: its guide, its samples and where it
-    stands. Every entry leads back to this page.
+    draws it, shown here in place, and the links to another site, a document, a file and a link's own
+    address. Each component is an <x-kit.part>. Every entry leads back to this page.
 --}}
 @php
     $here = request()->url();
@@ -11,10 +11,7 @@
 <x-layouts.face :face="$face" :title="$group->title()">
     @include('kit.groupHead')
 
-    <x-kit.part part="menusTitle" testid="menus" :tag="['x-menu', 'x-menu.group', 'x-menu.entry']" :pages="['Every page']">
-        <x-slot:not>The acts of a page: they stand in <x-kit.link part="pageHeadTitle">its head</x-kit.link>. Nor the named views of a list: <x-kit.link part="chipsTitle">filters that are links</x-kit.link>.</x-slot:not>
-        <x-slot:how>The layout draws it; a page never does. A group is open where it holds the page shown. An entry the person may not open is drawn greyed and says why; offline, every entry is greyed.</x-slot:how>
-        <p class="mh-kit-part__line">Each as a layout draws it in the header or down the side, shown here in place. A group is open where it holds the page shown. An entry greyed out cannot be opened.</p>
+    <x-kit.part tag="menu" testid="menus" :usage="['variant' => 'side or top', 'label' => 'its name', 'id' => 'menu for a page\'s own', 'before' => 'first in the phone\'s sheet', 'x-menu.group' => 'label, open, secondary', 'x-menu.entry' => 'href, label, current, disabled, noPermission']" :pages="['Every page']">
         <div class="mh-kit-samples">
             <div class="mh-kit-sample">
                 <h3 class="mh-kit-sample__title">Down the side</h3>
@@ -47,9 +44,7 @@
         </div>
     </x-kit.part>
 
-    <x-kit.part part="switchTitle" testid="switchPart" tag="x-area-switch" :pages="['Every page of the portal and the admin screens']">
-        <x-slot:not>A person with one area alone: the switch is not drawn.</x-slot:not>
-        <x-slot:how>Two links, the side the person is on filled. It stands in the header, and first in the menu on a phone.</x-slot:how>
+    <x-kit.part tag="area-switch" testid="switchPart" :usage="['area' => 'member or admin', 'memberHref, adminHref' => 'the two links', 'label' => 'its name for a screen reader']" :pages="['Every page of the portal and the admin screens']">
         <div class="mh-kit-samples">
             <div class="mh-kit-sample">
                 <div class="mh-kit-sample__row">
@@ -60,9 +55,7 @@
         </div>
     </x-kit.part>
 
-    <x-kit.part part="accountMenuTitle" testid="accountMenuPart" tag="x-account-menu" :pages="['Every page']">
-        <x-slot:not>A visitor: the header offers Sign in in its place.</x-slot:not>
-        <x-slot:how>It names the person, or says they are signed in where it has no name, and holds their own pages and Sign out. It is drawn by the dropdown, so it opens with script off.</x-slot:how>
+    <x-kit.part tag="account-menu" testid="accountMenuPart" :usage="['name, email' => 'the person', 'photo' => 'their picture', 'slot' => 'their own entries', 'open' => 'drawn open']" :pages="['Every page']">
         <div class="mh-kit-samples">
             <div class="mh-kit-sample">
                 <div class="mh-kit-sample__row">
@@ -75,10 +68,7 @@
         </div>
     </x-kit.part>
 
-    <x-kit.part part="dropdownTitle" testid="dropdowns" :tag="['x-dropdown', 'x-dropdown.item']" :pages="['Payments', 'People', 'Broadcasts', 'Task lists', 'Notifications']" more>
-        <x-slot:not>The page's main act: it is a button of its own, last in <x-kit.link part="pageHeadTitle">the head</x-kit.link>.</x-slot:not>
-        <x-slot:how>It is a details element, so it opens with script off, and it closes on Escape or a press outside it. A line the person may not use is disabled and says why. On a phone its list is a sheet from the foot of the screen.</x-slot:how>
-        <p class="mh-kit-part__line">A button that opens a list under it. It opens with script off, and closes on Escape or a press outside it. A line the person may not use says why under its words.</p>
+    <x-kit.part tag="dropdown" testid="dropdowns" :usage="['label' => 'the button\'s words', 'variant, small, icon' => 'the button\'s look', 'hideLabel' => 'the words heard alone', 'toggle' => 'the button\'s own content', 'align' => 'start or end', 'current' => 'a pill that is set', 'open' => 'drawn open', 'x-dropdown.item' => 'href, modal, target, current, name, value, icon, tone, operation, disabled', 'x-dropdown.header' => 'a heading over lines', 'x-dropdown.divider' => 'a rule between groups']" :pages="['Money', 'Events', 'Classes', 'Hardware', 'Broadcasts']" more>
         <div class="mh-kit-samples">
             <div class="mh-kit-sample">
                 <h3 class="mh-kit-sample__title">Open</h3>
@@ -105,5 +95,24 @@
                 </div>
             </div>
         </div>
+    </x-kit.part>
+
+    <x-kit.part tag="external-link" :usage="['title' => 'the link\'s words', 'address' => 'the other site\'s address', 'slot' => 'drawn where there is none']" :pages="['Events', 'Documents']">
+        <x-external-link title="A sample guide" address="https://example.org/guide" testid="sampleExternalLink" />
+    </x-kit.part>
+
+    <x-kit.part tag="document-link" :usage="['title' => 'the document\'s title', 'address' => 'a document that is a link', 'pdf' => 'a document that is a PDF', 'slot' => 'the link to its page']" :pages="['Documents']">
+        <ul class="mb-0">
+            <li><x-document-link title="Shop rules" testid="sampleDocumentLink"><a href="{{ $here }}">Shop rules</a></x-document-link></li>
+            <li><x-document-link title="A sample guide" address="https://example.org/guide" /></li>
+        </ul>
+    </x-kit.part>
+
+    <x-kit.part tag="download-link" :usage="['href' => 'the file\'s address', 'type' => 'its type, as PDF', 'slot' => 'its words']" :pages="['Documents']">
+        <x-download-link :href="$here" type="PDF" testid="sampleDownloadLink">Shop rules</x-download-link>
+    </x-kit.part>
+
+    <x-kit.part tag="open-link" :usage="['address' => 'the link\'s address']" :pages="['Documents']">
+        <x-open-link address="https://example.org/guide" />
     </x-kit.part>
 </x-layouts.face>

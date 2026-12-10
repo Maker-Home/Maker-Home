@@ -1,7 +1,7 @@
 {{--
     The kit's links to the page shown in each face's layout and to the overview in the kit's own shell in
     each area, the one shown marked. `shown` is the face (`public`, `portal`, `admin`) or the shell's area
-    (`shell-public`, `shell-member`, `shell-admin`). `group` (App\Enums\KitGroup), where given, is the group
+    (`shell-public`, `shell-member`, `shell-admin`). `group` (App\Enums\KitGroup or ThemeGroup), where given, is the group
     whose page is shown: each face's link then leads to that group's page in that face, and each shell's
     to the overview in it.
 --}}

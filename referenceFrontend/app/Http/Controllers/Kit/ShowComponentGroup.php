@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Kit;
 
 use App\ApiClient\Item;
 use App\Enums\KitGroup;
+use App\Http\Controllers\Public\Classes\PublicCourseCard;
+use App\Services\Purchases\DonationLinePart;
 use App\Support\Admin\Face;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\ComponentSamples;
@@ -15,13 +17,15 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Response;
 
 /**
- * `GET /components/{group}` and `GET /components/{group}/{face}`: one group's page of the kit's parts
+ * `GET /components/{group}` and `GET /components/{group}/{face}`: one group's page of the kit's components
  * (App\Enums\KitGroup), in the layout of one face, one view for each group under
- * resources/views/kit/groups/. Each part stands in the same order: its guide, its samples in each state,
- * and where it stands in the app (<x-kit.part>). The page asks the samples (ComponentSamples) only for
- * what its own parts draw: the forms a refusal, the lists a list's bar, the cards the Store's items, whose
- * prices need the organization's currency, and the calendar its lines. It calls no API but the reads every
- * page makes. It is served where the overview is, and nowhere else (routes/web/kit.php).
+ * resources/views/kit/groups/. Each entry stands in the same order: its tag and name, its line, its usage,
+ * its sample and where it stands in the app (<x-kit.part>). The page asks the samples (ComponentSamples)
+ * only for what its own entries draw: the forms a refusal, the lists a list's bar and a search's line, the
+ * pages a version's text, telling a thread of messages, the cards the Store's items and a course, and the
+ * flows a donation's line, whose prices need the organization's currency, and the calendar its lines. It
+ * calls no API but the reads every page makes. It is served where the overview is, and nowhere else
+ * (routes/web/kit.php).
  */
 final readonly class ShowComponentGroup
 {
@@ -48,9 +52,12 @@ final readonly class ShowComponentGroup
         $here = $this->urls->route('kit.group', $face === null ? ['group' => $group] : ['group' => $group, 'face' => $face], false);
         $samples = match ($shown) {
             KitGroup::Forms => ['refusal' => $this->samples->refusal()],
-            KitGroup::Lists => ['bar' => $this->samples->listBar($here)],
+            KitGroup::Lists => ['bar' => $this->samples->listBar($here), 'searchLine' => $this->samples->searchLine(), 'today' => $this->samples->today()],
+            KitGroup::Pages => ['versionBody' => $this->samples->versionBody()],
+            KitGroup::Telling => ['messages' => $this->samples->messages()],
+            KitGroup::Flows => $this->flows($here),
             KitGroup::Calendar => ['today' => $this->samples->today(), 'events' => $this->samples->events($here), 'busyTimes' => $this->samples->busyTimes()],
-            KitGroup::Cards => $this->cards(),
+            KitGroup::Cards => $this->cards($here),
             default => [],
         };
         if ($samples instanceof ShownRefusal) {
@@ -78,18 +85,36 @@ final readonly class ShowComponentGroup
     }
 
     /**
-     * What the cards' page draws: two items of the Store and the picture of the first, or the refusal of
-     * the page where the organization's currency, which their prices are in, cannot be read.
+     * What the cards' page draws: two items of the Store and the picture of the first, and a course's tile,
+     * or the refusal of the page where the organization's currency, which their prices are in, cannot be read.
      *
-     * @return array{items: list<Item>, itemPicture: string}|ShownRefusal
+     * @param  string  $here  The page's own path, where the course's tile leads.
+     * @return array{items: list<Item>, itemPicture: string, course: PublicCourseCard}|ShownRefusal
      */
-    private function cards(): array|ShownRefusal
+    private function cards(string $here): array|ShownRefusal
     {
         $currency = $this->samples->currency();
         if ($currency instanceof ShownRefusal) {
             return $currency;
         }
 
-        return ['items' => $this->samples->items($currency), 'itemPicture' => $this->samples->itemPicture()];
+        return ['items' => $this->samples->items($currency), 'itemPicture' => $this->samples->itemPicture(), 'course' => $this->samples->courseTile($here, $currency)];
+    }
+
+    /**
+     * What the flows' page draws: a donation's line sending to the page, and the currency of the credit's
+     * amounts, or the refusal of the page where the organization's currency cannot be read.
+     *
+     * @param  string  $here  The page's own path, where the donation's forms send.
+     * @return array{donation: DonationLinePart, currency: string}|ShownRefusal
+     */
+    private function flows(string $here): array|ShownRefusal
+    {
+        $currency = $this->samples->currency();
+        if ($currency instanceof ShownRefusal) {
+            return $currency;
+        }
+
+        return ['donation' => $this->samples->donationLine($here), 'currency' => $currency];
     }
 }

@@ -269,7 +269,7 @@ final class KitSketchTest extends TestCase
                 $this->assertStringContainsString('href="'.route('kit.sketch', ['sketch' => $sketch]).'"', $html);
             }
             $this->assertStringContainsString('data-testid="sampleFacts"', $cards, 'The facts stand with the cards.');
-            foreach (['sampleBadgeParts', 'sampleBadgeButton', 'sampleBadgeTile'] as $testId) {
+            foreach (['sampleBadgeButton', 'sampleBadgeTile'] as $testId) {
                 $this->assertStringContainsString('data-testid="'.$testId.'"', $flows, $testId.' stands with the flows');
             }
             $this->assertStringContainsString('<h3 class="mh-hero__title" id="sampleHeroTitle">A sample headline</h3>', $html, 'The sample block is no second h1.');

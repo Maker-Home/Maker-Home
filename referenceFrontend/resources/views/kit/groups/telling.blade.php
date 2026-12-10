@@ -1,8 +1,9 @@
 {{--
     The kit's group Telling the person (App\Enums\KitGroup::Telling), in the layout of the face $face names
     (App\Support\Admin\Face): alerts, notices, which the shell draws and the samples of other pages show,
-    statuses, and a control the person lacks the permission for, in each place one stands. Each part is an
-    <x-kit.part>: its guide, its samples and where it stands.
+    statuses, a control the person lacks the permission for in each place one stands, a popover, the
+    dialog that confirms it is you, which the shell draws, and a thread of messages ($messages,
+    App\Support\Kit\ComponentSamples). Each component is an <x-kit.part>.
 --}}
 @php
     $here = request()->url();
@@ -10,35 +11,28 @@
 <x-layouts.face :face="$face" :title="$group->title()">
     @include('kit.groupHead')
 
-    <x-kit.part part="alertsTitle" testid="alerts" tag="x-alert" :pages="['Payments', 'Events', 'People', 'Sign in', 'Security']" more>
-        <x-slot:not>The outcome of a press: <x-kit.link part="noticesTitle">a notice</x-kit.link>. Nor what the server refused of a form: <x-kit.link part="refusalTitle">a refusal</x-kit.link>.</x-slot:not>
-        <x-slot:how>Its tone is its colour, one colour for one meaning: success, info, warning, danger. A fault is read out at once; the rest are read as a status.</x-slot:how>
+    <x-kit.part tag="alert" testid="alerts" :usage="['slot' => 'its words', 'tone' => 'success, info, warning or danger', 'title' => 'a heading over them', 'icon' => 'an icon before them']" :pages="['Money', 'Sign in', 'Events', 'Hardware', 'People']" more>
         <x-alert tone="success">The membership was saved.</x-alert>
         <x-alert tone="info">The badge is ready to be picked up.</x-alert>
-        <x-alert tone="warning">The payment is due in three days.</x-alert>
+        <x-alert tone="warning" icon="alert-triangle" title="Due soon">The payment is due in three days.</x-alert>
         <x-alert tone="danger">The card was declined.</x-alert>
     </x-kit.part>
 
-    <x-kit.part part="noticesTitle" testid="notices" tag="x-notices" :pages="['Every page']">
-        <x-slot:not>A state that stays: <x-kit.link part="alertsTitle">an alert</x-kit.link>. Nor a result already in view: where the part drawn again shows it, nothing more is said.</x-slot:not>
-        <x-slot:how>The shell draws it once and no view draws one. It is the thing, then what happened, one at a time, gone after six seconds unless the pointer or the focus is on it; a refusal that names no form stays until it is closed.</x-slot:how>
-        <p class="mh-kit-part__line">Save the <x-kit.link part="modalTitle">sample form</x-kit.link>, or press anything on the <a href="{{ route('kit.inPlace') }}">page of the parts that act in place</a>, to see one.</p>
+    <x-kit.part tag="notices" :usage="['drawn' => 'a refusal its box draws itself', 'x-notices.from' => 'faults, everyRefusal: what a page tells it']" :pages="['Every page']">
+        <p class="mh-kit-part__line mb-0">Save the <a href="{{ route('kit.group', ['group' => 'forms']) }}#x-modal-page">sample form</a>, or press anything on the <a href="{{ route('kit.inPlace') }}">page of the parts that act in place</a>, to see one.</p>
     </x-kit.part>
 
-    <x-kit.part part="badgesTitle" testid="badges" tag="x-status" :pages="['Hardware', 'People', 'Payments', 'Billing', 'Events']" more>
-        <x-slot:not>A sentence: <x-kit.link part="alertsTitle">an alert</x-kit.link>. Nor a count: <x-kit.link part="tilesTitle">figure tiles</x-kit.link>.</x-slot:not>
-        <x-slot:how>Its tone is its colour, one colour for one meaning. Where a record's status is shown in several views, the record's words give the word and its tone, so it reads the same on every page.</x-slot:how>
+    <x-kit.part tag="status" testid="badges" :usage="['slot' => 'its word', 'tone' => 'success, info, warning, danger or neutral']" :pages="['Money', 'People', 'Events', 'Store', 'Hardware']" more>
         <div class="d-flex flex-wrap gap-2">
             <x-status tone="success">Current</x-status>
             <x-status tone="warning">Due</x-status>
             <x-status tone="info">New</x-status>
             <x-status tone="danger">Lapsed</x-status>
+            <x-status>Ended</x-status>
         </div>
     </x-kit.part>
 
-    <x-kit.part part="noPermissionTitle" testid="noPermission" :tag="['x-permitted-action', 'no-permission']" :pages="['People', 'Courses', 'Events', 'Documents', 'Hardware']" more>
-        <x-slot:not>A control that does not apply, where the record's state rules it out: that is left out. Nor a record or a field the person may not see, which is left out whole.</x-slot:not>
-        <x-slot:how>The control is drawn where the person may make its call, and in its place a disabled control with the kit's sentence where they may not. A menu entry, a tab, a field and a Save are drawn so the same way. The server still decides.</x-slot:how>
+    <x-kit.part tag="permitted-action" testid="noPermission" :usage="['slot' => 'the working control', 'operation' => 'the call it makes', 'also' => 'calls it needs besides', 'relationships' => 'what the person is to the record', 'when' => 'the page\'s own condition', 'label' => 'the disabled button\'s words', 'words' => 'why, where not the kit\'s sentence', 'small, icon, item' => 'its look']" :pages="['Money', 'People', 'Events', 'Teaching', 'No shows']" more>
         <div class="d-flex flex-wrap gap-2 mb-3">
             <x-permitted-action :when="true" label="Close" testid="samplePermitted"><x-button variant="primary" :href="$here" testid="samplePermitted">Close</x-button></x-permitted-action>
             <x-permitted-action :when="false" label="Close" testid="sampleNotPermitted"><x-button variant="primary" :href="$here">Close</x-button></x-permitted-action>
@@ -61,5 +55,18 @@
                 <x-permitted-action :when="false" label="Save" testid="sampleNoPermissionSave"><x-button variant="primary">Save</x-button></x-permitted-action>
             </fieldset>
         </form>
+    </x-kit.part>
+
+    <x-kit.part tag="popover" :usage="['id' => 'its id, for its host and button', 'label' => 'its name for a screen reader', 'slot' => 'what it holds', 'x-popover.button' => 'for, label: opens it on a press']" :pages="['Home', 'Classes']">
+        <p class="mb-0"><span data-mh-popover-host="samplePopover">A day with two classes</span> <x-popover.button for="samplePopover" label="Show the two classes">2</x-popover.button></p>
+        <x-popover id="samplePopover" label="The classes of the day"><p class="mb-0">Two sample classes.</p></x-popover>
+    </x-kit.part>
+
+    <x-kit.part tag="confirm-dialog" :usage="['dialog' => 'what the server asks to confirm']" :pages="['Every page, over a press that asks it']">
+        <p class="mh-kit-part__line mb-0">The page shell draws it over the page whose press the server asks a person to confirm.</p>
+    </x-kit.part>
+
+    <x-kit.part tag="message-thread" :usage="['rows' => 'the messages, newest first', 'roles' => 'what each writer is to the registration']" :pages="['Registrations', 'Messages']">
+        <x-message-thread :rows="$messages" roles />
     </x-kit.part>
 </x-layouts.face>

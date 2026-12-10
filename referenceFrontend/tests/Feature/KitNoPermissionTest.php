@@ -91,7 +91,7 @@ final class KitNoPermissionTest extends TestCase
     {
         $this->app->instance(ApiTransport::class, (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization()));
         $html = (string) $this->get('/components/telling')->assertOk()->getContent();
-        $this->assertSame(1, preg_match('#<section class="mh-kit-part" aria-labelledby="noPermissionTitle" data-testid="noPermission">(.*?)</section>#s', $html, $found));
+        $this->assertSame(1, preg_match('#<section class="mh-kit-part" aria-labelledby="x-permitted-action" data-testid="noPermission">(.*?)</section>#s', $html, $found));
         $part = $found[1] ?? '';
         $words = NoPermission::WORDS;
 

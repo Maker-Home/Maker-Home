@@ -1,10 +1,11 @@
 {{--
     The kit's group Lists (App\Enums\KitGroup::Lists), in the layout of the face $face names
-    (App\Support\Admin\Face): a table with its pages, a table that stacks on a phone, one that scrolls in
-    its own box, filters that are links, tabs between the lists of one area, a list's bar over a sample
-    list with its pages ($bar, App\Support\Admin\Lists\ListBar, from App\Support\Kit\ComponentSamples), and
-    what a list says when there is nothing. Each part is an <x-kit.part>: its guide, its samples and where
-    it stands. Every link and form of the samples leads back to this page.
+    (App\Support\Admin\Face): a table with its pages, stacking on a phone and scrolling in its own box,
+    the list's bar over a sample list with its pages ($bar, App\Support\Admin\Lists\ListBar), chips, tabs
+    between the lists of one area, what a list says when there is nothing, the search box, its link and
+    one of its lines ($searchLine), a person, a moment ($today), and the cells of a key's and a token's
+    rows, which need a live answer. Every sample is from App\Support\Kit\ComponentSamples, and every link
+    and form of the samples leads back to this page. Each component is an <x-kit.part>.
 --}}
 @php
     $here = request()->url();
@@ -12,9 +13,7 @@
 <x-layouts.face :face="$face" :title="$group->title()">
     @include('kit.groupHead')
 
-    <x-kit.part part="tableTitle" testid="table" tag="x-table" :pages="['People', 'Payments', 'Billing', 'Events', 'Roles']" more>
-        <x-slot:not>Four or fewer alike things with a picture each: <x-kit.link part="itemTilesTitle">item tiles</x-kit.link>. A handful of numbers: <x-kit.link part="tilesTitle">figure tiles</x-kit.link>.</x-slot:not>
-        <x-slot:how>It takes the columns' headings and writes each cell's, so a phone can stack it. The last column may hold the row's actions. A list's pages are <code>&lt;x-admin.pager&gt;</code>, under the table in its card.</x-slot:how>
+    <x-kit.part tag="table" :usage="['headings' => 'the columns\' headings', 'label' => 'its name for a screen reader', 'actions' => 'the last column holds the row\'s acts', 'scroll' => 'scrolls in its own box', 'wide' => 'scrolls where wider than its card', 'card' => 'false: no frame of its own', 'caption' => 'its caption', 'data-minor' => 'a cell a phone leaves out']" :pages="['Money', 'Events', 'People', 'Roles', 'Documents']" more>
         <section id="sampleTable" data-mh-part class="card" aria-label="A sample table">
             <x-table label="The rows" :headings="['Name', 'Plan', 'Standing', 'Paid through']">
                 <tr>
@@ -32,11 +31,8 @@
             </x-table>
             <x-admin.pager :next="$here" target="sampleTable" footer />
         </section>
-    </x-kit.part>
-
-    <x-kit.part part="stackingTitle" testid="stackingTable" tag="x-table" :pages="['People', 'Payments', 'Billing', 'Events', 'Roles']" more>
-        <x-slot:not>A wide report whose columns cannot be dropped: <x-kit.link part="scrollingTitle">the table that scrolls</x-kit.link>.</x-slot:not>
-        <x-slot:how>Under 62rem each row is a block, its first cell the title and each other cell a line "heading: value"; a cell marked <code>data-minor</code> is left out, and the actions come last. Between a phone and a wide screen it shrinks to fit, and leaves nothing out.</x-slot:how>
+        <div data-testid="stackingTable">
+        <h3 class="mh-kit-sample__title mt-3">Stacked on a phone, a minor cell left out</h3>
         <div class="card">
             <x-table label="Sample people" :headings="['Name', 'Plan', 'Standing', 'Paid through', 'Note', 'Actions']" actions>
                 <tr>
@@ -57,22 +53,19 @@
                 </tr>
             </x-table>
         </div>
-    </x-kit.part>
-
-    <x-kit.part part="scrollingTitle" testid="scrollingTable" tag="x-table scroll" :pages="['Roles', 'Audit trail']">
-        <x-slot:not>A table that can stack: <x-kit.link part="stackingTitle">every other table</x-kit.link>.</x-slot:not>
-        <x-slot:how>The table scrolls sideways inside its own box, which the keyboard reaches; the page itself never scrolls sideways.</x-slot:how>
+        </div>
+        <div data-testid="scrollingTable">
+        <h3 class="mh-kit-sample__title mt-3">Scrolling in its own box</h3>
         <div class="card">
             <x-table label="Sample roles against areas" :headings="['Role', 'Room one', 'Room two', 'Room three', 'Room four', 'Room five', 'Room six', 'Room seven']" scroll>
                 <tr><th scope="row">Employee</th><td>Opens</td><td>Opens</td><td>No</td><td>No</td><td>Opens</td><td>No</td><td>No</td></tr>
                 <tr><th scope="row">Instructor</th><td>Opens</td><td>Opens</td><td>Opens</td><td>Opens</td><td>No</td><td>Opens</td><td>No</td></tr>
             </x-table>
         </div>
+        </div>
     </x-kit.part>
 
-    <x-kit.part part="chipsTitle" testid="chips" tag="x-chips" :pages="['Plugins', 'Classes', 'People', 'Events', 'Limits and blocks']" more>
-        <x-slot:not>A free search, or filters a person sets and applies: <x-kit.link part="listBarTitle">the list bar</x-kit.link>.</x-slot:not>
-        <x-slot:how>Each chip is a link that adds or drops one word of the address, the chosen ones filled, and draws its target again in place. On a phone the row scrolls sideways, or, kept to one line, puts the rest behind More.</x-slot:how>
+    <x-kit.part tag="list-bar" testid="listBarPart" :usage="['bar' => 'what the list declares', 'label' => 'the list\'s name', 'target' => 'the parts it redraws', 'x-list-bar.results' => 'the rows, the refusal and the pager under it', 'x-list-bar.pill' => 'one filter', 'x-list-bar.choices' => 'a filter\'s fields']" :pages="['Money', 'Class demand', 'Violations', 'Store', 'People']" more>
         <x-chips id="kitChips" data-mh-part label="Sample filters" target="kitChips" :chips="[
             ['label' => 'Everything', 'href' => $here, 'current' => false],
             ['label' => 'Classes', 'href' => $here, 'current' => true],
@@ -80,33 +73,26 @@
         ]" />
     </x-kit.part>
 
-    <x-kit.part part="areaTabsTitle" testid="areaTabs" tag="x-tabs" :pages="['Instructor pay', 'Class demand', 'Payments', 'Billing', 'Reimbursements']" more>
-        <x-slot:not>Sibling pages that are not lists: <x-kit.link part="tabsTitle">tabs</x-kit.link>. Nor the sections of one record: <x-kit.link part="recordLinkTitle">a record's page</x-kit.link>.</x-slot:not>
-        <x-slot:how>The same strip of tabs as an area's pages: each tab is a list of its own, and a word beside a tab flags the list that needs attention.</x-slot:how>
+    <x-kit.part tag="admin.pager" :usage="['list' => 'the list\'s answer, for the total', 'next' => 'the next page\'s address', 'previous' => 'the page before\'s', 'first' => 'the first page\'s', 'cursor' => 'the next cursor', 'name' => 'the cursor\'s field', 'filters' => 'the fields it keeps', 'footer' => 'in a card\'s footer', 'target' => 'the parts it redraws', 'total' => 'the total\'s words']" :pages="['Money', 'People', 'Events', 'Class demand', 'Roles']" more>
+        <p class="mh-kit-part__line mb-0">Under the tables above.</p>
+    </x-kit.part>
+
+    <x-kit.part tag="chips" :usage="['label' => 'its name for a screen reader', 'chips' => 'each label, address and chosen', 'target' => 'the parts a chip redraws', 'oneRow' => 'one line, the rest behind More']" :pages="['Plugins', 'Classes', 'Events', 'People', 'Teaching']" more>
+        <x-chips id="kitChips" data-mh-part label="Sample filters" target="kitChips" :chips="[
+            ['label' => 'Everything', 'href' => $here, 'current' => false],
+            ['label' => 'Classes', 'href' => $here, 'current' => true],
+            ['label' => 'Free', 'href' => $here, 'current' => false],
+        ]" />
+        <div data-testid="areaTabs">
+        <h3 class="mh-kit-sample__title mt-3">Tabs between the lists of one area</h3>
         <x-tabs label="Sample area" :tabs="['admin.instructorPay.index' => 'Waiting', 'admin.instructorPay.approved' => 'Approved', 'admin.instructorPay.paid' => 'Paid']" :flags="['admin.instructorPay.index' => 'Overdue']" current="admin.instructorPay.index" :pages="['admin.instructorPay.index', 'admin.instructorPay.approved', 'admin.instructorPay.paid']" />
         <x-tab-panel>
             <p class="mh-kit-part__line mb-0">These tabs lead out of this page to the lists of a sample area, so each is a page of its own.</p>
         </x-tab-panel>
+        </div>
     </x-kit.part>
 
-    <x-kit.part part="listBarTitle" testid="listBarPart" :tag="['x-list-bar', 'x-admin.pager']" :pages="['Billing', 'Class demand', 'Violations', 'Payments', 'Store']" more>
-        <x-slot:not>A handful of named views: <x-kit.link part="chipsTitle">filters that are links</x-kit.link>.</x-slot:not>
-        <x-slot:how>It draws the search, a pill for each filter, Apply and Sort after it, from what the list declares. Nothing is sent until Apply. Apply and the pages draw the list again in place, and the address follows. Its guided tour starts the first time a person opens a list with the bar.</x-slot:how>
-        <x-list-bar :bar="$bar" label="Sample people" class="mb-3" />
-        <x-list-bar.results>
-            <div class="card">
-                <x-table label="Sample people" :headings="['Name', 'Standing']">
-                    <tr><td>Sample Person</td><td><x-status tone="success">Current</x-status></td></tr>
-                    <tr><td>Another Sample</td><td><x-status tone="danger">Lapsed</x-status></td></tr>
-                </x-table>
-                <x-admin.pager :next="$here" label="Pages of the sample list" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer />
-            </div>
-        </x-list-bar.results>
-    </x-kit.part>
-
-    <x-kit.part part="emptyTitle" testid="emptyStates" tag="x-empty" :pages="['People', 'Billing', 'Payments', 'Roles', 'Violations']" more>
-        <x-slot:not>A list or a card that could not be read: it says it cannot be shown, never that nothing is there.</x-slot:not>
-        <x-slot:how>One sentence, and in <code>action</code> the one thing to do, as Show everything after a search that matched nothing. Inside a card it has no frame of its own.</x-slot:how>
+    <x-kit.part tag="empty" testid="emptyStates" :usage="['slot' => 'one sentence', 'action' => 'the one thing to do', 'icon' => 'an icon', 'testid' => 'its test id']" :pages="['Money', 'People', 'Events', 'Roles', 'Store']" more>
         <div class="mh-grid">
             <x-empty testid="sampleEmpty">Nobody is over a limit now.</x-empty>
             <x-empty icon="calendar-event" testid="sampleEmptyWithAction">
@@ -114,5 +100,40 @@
                 <x-slot:action><x-button :href="$here">Show everything</x-button></x-slot:action>
             </x-empty>
         </div>
+    </x-kit.part>
+
+    <x-kit.part tag="search-box" :usage="['action' => 'the area\'s results page']" :pages="['Every admin and member page']">
+        <div class="mh-kit-sample"><x-search-box :action="route('kit.combobox')" /></div>
+    </x-kit.part>
+
+    <x-kit.part tag="search-link" :usage="['action' => 'the area\'s results page']" :pages="['Every admin and member page, on a phone']">
+        <x-search-link :action="$here" />
+    </x-kit.part>
+
+    <x-kit.part tag="search.line" :usage="['line' => 'the result', 'group' => 'its group', 'area' => 'admin or member', 'from' => 'its group\'s page', 'at' => 'its place there']" :pages="['Search']">
+        <div class="list-group"><x-search.line :line="$searchLine" :group="\App\ApiClient\SearchGroup::People" :area="\App\Enums\SearchArea::Member" /></div>
+    </x-kit.part>
+
+    <x-kit.part tag="person-link" :usage="['person' => 'the mention the API gives', 'id' => 'their id', 'name' => 'their name', 'photoUrl' => 'their picture', 'size' => 'sm or md', 'plain' => 'the name alone', 'href' => 'where it leads, or false', 'words' => 'the words typed, marked']" :pages="['Money', 'People', 'Reimbursements', 'Class demand', 'Roles']" more>
+        <p class="d-flex flex-wrap gap-3 mb-0">
+            <x-person-link id="samplePerson" name="Sample Person" :href="$here" />
+            <x-person-link id="samplePerson" name="Sample Person" size="md" :href="false" />
+        </p>
+    </x-kit.part>
+
+    <x-kit.part tag="moment" :usage="['at' => 'the moment', 'day' => 'its day alone']" :pages="['Money', 'People', 'Events', 'Hooks', 'Store']" more>
+        <p class="mb-0"><x-moment :at="$today" /> · <x-moment :at="$today" day /> · <x-moment /></p>
+    </x-kit.part>
+
+    <x-kit.part tag="admin.key-state" :usage="['key' => 'the key as read', 'since' => 'when it was revoked']" :pages="['Keys', 'Roles']">
+        <p class="mh-kit-part__line mb-0">It is drawn from a key the server answers: open one under API keys.</p>
+    </x-kit.part>
+
+    <x-kit.part tag="admin.key-client" :usage="['key' => 'the key as read', 'name' => 'the client\'s name', 'none' => 'words for no client']" :pages="['Keys']">
+        <p class="mh-kit-part__line mb-0">It is drawn from a key the server answers: open one under API keys.</p>
+    </x-kit.part>
+
+    <x-kit.part tag="admin.personal-token-cells" :usage="['token' => 'the token as read', 'words' => 'the choices\' words']" :pages="['Keys', 'People']">
+        <p class="mh-kit-part__line mb-0">It is drawn from a token the server answers: open Personal access tokens.</p>
     </x-kit.part>
 </x-layouts.face>
