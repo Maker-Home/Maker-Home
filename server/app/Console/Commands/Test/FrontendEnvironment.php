@@ -48,6 +48,7 @@ final readonly class FrontendEnvironment
             'MH_SOURCE_URL' => 'https://example.org/source',
             'MH_FRONT_ADDRESS_HEADER' => '',
             'MH_ASK_REAUTHENTICATION' => 'true',
+            'MH_FRONTEND_CONCURRENCY' => '4',
             'MH_LOG_WRITE' => 'file',
             'MH_LOG_FILE' => $temporaryDirectory.'/frontendLog',
             'MH_LOG_LEVEL' => 'debug',
