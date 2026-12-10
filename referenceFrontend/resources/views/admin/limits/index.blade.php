@@ -46,6 +46,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager target="hitsList" :list="$hits" :cursor="$hits->nextCursor" label="Pages of who is over a limit" footer />
+        <x-pager target="hitsList" :list="$hits" :cursor="$hits->nextCursor" label="Pages of who is over a limit" footer />
     </section>
 </x-layouts.admin>

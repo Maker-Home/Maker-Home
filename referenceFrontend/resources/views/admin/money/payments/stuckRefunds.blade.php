@@ -26,7 +26,7 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :list="$orders" target="stuckRefundsList" footer :first="$cursor !== null ? route('admin.refundOrders.stuck') : null"
+        <x-pager :list="$orders" target="stuckRefundsList" footer :first="$cursor !== null ? route('admin.refundOrders.stuck') : null"
                        :previous="$orders->previousCursor !== null ? route('admin.refundOrders.stuck', ['cursor' => $orders->previousCursor]) : null"
                        :next="$orders->nextCursor !== null ? route('admin.refundOrders.stuck', ['cursor' => $orders->nextCursor]) : null" label="Pages of the stuck refunds" />
     </x-card>

@@ -88,7 +88,7 @@ final class InPlaceDeclaredTest extends TestCase
     ];
 
     /** @var list<string> The views whose form or link is declared by the properties of the kit part each draws, read where the part is drawn. */
-    private const array DRAWN_BY_PROPERTIES = ['resources/views/components/calendar/event.blade.php', 'resources/views/components/calendar/month.blade.php', 'resources/views/components/button.blade.php', 'resources/views/components/confirm-action.blade.php', 'resources/views/components/onboarding/step.blade.php'];
+    private const array DRAWN_BY_PROPERTIES = ['resources/views/components/calendar/event.blade.php', 'resources/views/components/calendar/month.blade.php', 'resources/views/components/button.blade.php', 'resources/views/components/confirm-action.blade.php', 'resources/views/features/onboarding/onboarding/step.blade.php'];
 
     /** @var list<string> The kit parts whose combobox takes its source from a property, read where the part is drawn: a line of pills by its `search`, the header's box by its `action`. */
     private const array SOURCE_BY_PROPERTY = ['resources/views/components/pills-field.blade.php', 'resources/views/components/search-box.blade.php'];
@@ -100,7 +100,7 @@ final class InPlaceDeclaredTest extends TestCase
     ];
 
     /** @var list<string> The kit parts whose presses take the target the page gives the part, which is then read where the part is drawn. */
-    private const array PRESS_PARTS = ['x-recurring', 'x-discount-code', 'x-donation-line', 'x-posting-act', 'x-posting-line'];
+    private const array PRESS_PARTS = ['x-feature::billing.recurring', 'x-feature::billing.discount-code', 'x-feature::billing.donation-line', 'x-feature::accounting.posting-act', 'x-feature::accounting.posting-line'];
 
     /**
      * @var array<string, array{0: string, 1: string, 2: int}> The view of each part of PRESS_PARTS, with the tag each of its presses
@@ -109,20 +109,20 @@ final class InPlaceDeclaredTest extends TestCase
      *                                                         views are read.
      */
     private const array TARGET_BY_PROPERTY = [
-        'resources/views/components/discount-code.blade.php' => ['<form ', 'data-mh-target="…"', 2],
-        'resources/views/components/donation-line.blade.php' => ['<form ', 'data-mh-target="…"', 3],
-        'resources/views/components/posting-act.blade.php' => ['<form ', 'data-mh-target="…"', 2],
-        'resources/views/components/posting-line.blade.php' => ['<x-posting-act ', ':target="$target"', 1],
-        'resources/views/components/recurring.blade.php' => ['<x-confirm-action ', ':target="$target"', 1],
+        'resources/views/features/accounting/posting-act.blade.php' => ['<form ', 'data-mh-target="…"', 2],
+        'resources/views/features/accounting/posting-line.blade.php' => ['<x-feature::accounting.posting-act ', ':target="$target"', 1],
+        'resources/views/features/billing/discount-code.blade.php' => ['<form ', 'data-mh-target="…"', 2],
+        'resources/views/features/billing/donation-line.blade.php' => ['<form ', 'data-mh-target="…"', 3],
+        'resources/views/features/billing/recurring.blade.php' => ['<x-confirm-action ', ':target="$target"', 1],
     ];
 
     /**
      * @var list<string> The kit parts that draw a link to a modal where they are given a target, which is then read where the part is drawn.
      */
-    private const array MODAL_LINK_PARTS = ['x-onboarding.step'];
+    private const array MODAL_LINK_PARTS = ['x-feature::onboarding.onboarding.step'];
 
     /** @var array<string, int> The views of PRESS_PARTS that draw links to a modal naming the target the page gives the part, with how many. */
-    private const array MODAL_LINKS_BY_PROPERTY = ['resources/views/components/recurring.blade.php' => 1];
+    private const array MODAL_LINKS_BY_PROPERTY = ['resources/views/features/billing/recurring.blade.php' => 1];
 
     /** @var list<string> The scripts that read an answer as a document. */
     private const array PARSERS = ['public/assets/parts.js', 'public/assets/modal.js'];
@@ -417,7 +417,7 @@ final class InPlaceDeclaredTest extends TestCase
         }
         $found = [];
         foreach ($views as $path => $source) {
-            if (str_starts_with($path, 'resources/views/components/')) {
+            if (str_starts_with($path, 'resources/views/components/') || str_starts_with($path, 'resources/views/features/')) {
                 continue;
             }
             $source = (string) preg_replace('/\{\{--.*?--\}\}/s', '', $source);
@@ -458,7 +458,7 @@ final class InPlaceDeclaredTest extends TestCase
      * own route with no parameter of the path, or with a field of the query besides them (a filter, a
      * cursor, the fields it spreads), or is the address of the request itself. Such a link names the
      * parts it redraws (data-mh-target), or closes a modal or a box (data-mh-modal-close), or is a tab
-     * (data-mh-tab). The kit's filters that are links (<x-chips>) and its pager (<x-admin.pager>) always
+     * (data-mh-tab). The kit's filters that are links (<x-chips>) and its pager (<x-pager>) always
      * lead back to their page, so every use of either is given the parts it redraws, wherever it is
      * drawn. A link to another record of the same route, by the parameters of its path alone, leads to
      * another page, and so does a route given by an expression the check cannot read.
@@ -523,7 +523,7 @@ final class InPlaceDeclaredTest extends TestCase
                     $found[] = $path.': '.self::shown($address);
                 }
             }
-            foreach (['x-chips', 'x-admin.pager'] as $part) {
+            foreach (['x-chips', 'x-pager'] as $part) {
                 foreach (self::tags($markup, $part) as $tag) {
                     $looked++;
                     if (! $declared($tag, 'target')) {
@@ -550,8 +550,8 @@ final class InPlaceDeclaredTest extends TestCase
             <form method="post" action="/after/the/body" data-mh-step>@csrf</form>
             <form method="post" action="/dynamic" data-mh-target="{{ $parts }}">@csrf</form>
             <x-confirm-action id="end" label="End" title="End it?" confirm="End it" :action="$end" :target="$parts"><p>Sure?</p></x-confirm-action>
-            <x-onboarding.step id="step" mark="toDo" title="Step" action="Do it" :href="$form" :target="$parts" />
-            <x-recurring from="store" />
+            <x-feature::onboarding.onboarding.step id="step" mark="toDo" title="Step" action="Do it" :href="$form" :target="$parts" />
+            <x-feature::billing.recurring from="store" />
             <x-button :href="$edit" modal>Edit</x-button>
             BLADE;
         $declared = <<<'BLADE'
@@ -566,9 +566,9 @@ final class InPlaceDeclaredTest extends TestCase
             <a href="{{ $edit }}" data-mh-modal data-mh-target="cardFacts">Edit</a>
             <a href="{{ $panel }}" data-mh-modal data-mh-page>Open</a>
             <x-modal-page title="Edit" :back="$back" :action="$save" save="Save"><input name="name"></x-modal-page>
-            <x-onboarding.step id="step" mark="toDo" title="Step" action="Do it" :href="$form" target="cardFacts" />
-            <x-onboarding.step id="other" mark="toDo" title="Other" action="Open it" :href="$page" />
-            <x-recurring from="store" target="recurringList" />
+            <x-feature::onboarding.onboarding.step id="step" mark="toDo" title="Step" action="Do it" :href="$form" target="cardFacts" />
+            <x-feature::onboarding.onboarding.step id="other" mark="toDo" title="Other" action="Open it" :href="$page" />
+            <x-feature::billing.recurring from="store" target="recurringList" />
             <x-button :href="$edit" modal target="cardFacts">Edit</x-button>
             <x-button :href="$page">Open</x-button>
             BLADE;
@@ -583,7 +583,7 @@ final class InPlaceDeclaredTest extends TestCase
     {
         $source = <<<'BLADE'
             <form method="post" action="/x" data-mh-target="{{ \App\Http\Controllers\Kit\ShowInPlaceParts::ROSTER }}">@csrf</form>
-            <x-admin.pager :first="$first" :next="$next" :target="\App\Http\Controllers\Kit\ShowInPlaceParts::LIST" />
+            <x-pager :first="$first" :next="$next" :target="\App\Http\Controllers\Kit\ShowInPlaceParts::LIST" />
             <div id="inPlaceRoster" data-mh-part></div>
             <x-card title="Note" id="noteTitle" part="inPlaceNote">A note.</x-card>
             <x-list-bar :bar="$bar" label="People" />

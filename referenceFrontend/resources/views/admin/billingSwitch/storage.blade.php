@@ -69,7 +69,7 @@
                         @endforeach
                     </x-table>
                 @endif
-                <x-admin.pager :list="$holdings" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.billingSwitch.storage', $kept) : null"
+                <x-pager :list="$holdings" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.billingSwitch.storage', $kept) : null"
                                :previous="$holdings !== null && $holdings->previousCursor !== null ? route('admin.billingSwitch.storage', [...$kept, 'cursor' => $holdings->previousCursor]) : null"
                                :next="$holdings !== null && $holdings->nextCursor !== null ? route('admin.billingSwitch.storage', [...$kept, 'cursor' => $holdings->nextCursor]) : null" label="Pages of the storage billed at the store" />
             </section>

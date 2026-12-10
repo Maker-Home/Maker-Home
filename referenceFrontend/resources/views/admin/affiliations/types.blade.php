@@ -63,7 +63,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :list="$types" target="affiliationTypesList" footer :first="$cursor !== null ? route('admin.affiliationTypes.index', $kept) : null" :previous="$types->previousCursor !== null ? route('admin.affiliationTypes.index', [...$kept, 'cursor' => $types->previousCursor]) : null" :next="$types->nextCursor !== null ? route('admin.affiliationTypes.index', [...$kept, 'cursor' => $types->nextCursor]) : null" label="Pages of the affiliation types" />
+            <x-pager :list="$types" target="affiliationTypesList" footer :first="$cursor !== null ? route('admin.affiliationTypes.index', $kept) : null" :previous="$types->previousCursor !== null ? route('admin.affiliationTypes.index', [...$kept, 'cursor' => $types->previousCursor]) : null" :next="$types->nextCursor !== null ? route('admin.affiliationTypes.index', [...$kept, 'cursor' => $types->nextCursor]) : null" label="Pages of the affiliation types" />
         </section>
     </x-list-bar.results>
 </x-layouts.admin>

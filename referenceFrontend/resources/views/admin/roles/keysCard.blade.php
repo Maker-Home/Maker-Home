@@ -19,11 +19,11 @@
                         <td><a href="{{ route('admin.keys.show', ['integrationKeyId' => $key->id]) }}">{{ $key->name }}</a></td>
                         <td>{{ $moments->show($key->lastUsedAt, 'Not used yet') }}</td>
                         <td>{{ $moments->show($key->expiresAt, 'No expiration') }}</td>
-                        <td><x-admin.key-state :key="$key" /></td>
+                        <td><x-feature::keys.key-state :key="$key" /></td>
                     </tr>
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :target="$pagedParts ?? $cardId.'List'" :list="$keys" :cursor="$keys->nextCursor" :name="$cursorName" :label="'Pages of '.lcfirst($title)" :footer="true" />
+        <x-pager :target="$pagedParts ?? $cardId.'List'" :list="$keys" :cursor="$keys->nextCursor" :name="$cursorName" :label="'Pages of '.lcfirst($title)" :footer="true" />
     @endif
 </x-card>

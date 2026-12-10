@@ -50,7 +50,7 @@
             </x-table>
         @endif
         @if (! $phones instanceof ShownRefusal)
-            <x-admin.pager :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :list="$phones" :cursor="$phones->nextCursor" :name="PersonAccessReader::PHONES_CURSOR"
+            <x-pager :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :list="$phones" :cursor="$phones->nextCursor" :name="PersonAccessReader::PHONES_CURSOR"
                            :filters="\App\Http\Controllers\Admin\People\ShowPerson::KEPT" label="Pages of the phones" />
         @endif
     </section>

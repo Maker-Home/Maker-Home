@@ -27,22 +27,22 @@
         <x-slot:side>
             <div class="card" data-testid="eventSide">
                 @if ($signedIn)
-                    <x-register id="eventRegister" label="Become a member" testid="eventRegister" :signed-in="true">
+                    <x-feature::events.register id="eventRegister" label="Become a member" testid="eventRegister" :signed-in="true">
                         <x-slot:member>
                             @include('public.events.joinSide')
                         </x-slot:member>
-                    </x-register>
+                    </x-feature::events.register>
                 @else
-                    <x-register id="eventRegister" label="Become a member or sign in" testid="eventRegister" :signed-in="false">
+                    <x-feature::events.register id="eventRegister" label="Become a member or sign in" testid="eventRegister" :signed-in="false">
                         <x-slot:nonmember>
                             @include('public.events.joinSide')
                         </x-slot:nonmember>
                         <x-slot:member>
-                            <x-register.side id="eventMemberTitle" title="I am a member" level="2">
-                                <x-register.sign-in id="eventSignIn" :return-to="$here" level="3" />
-                            </x-register.side>
+                            <x-feature::events.register.side id="eventMemberTitle" title="I am a member" level="2">
+                                <x-feature::events.register.sign-in id="eventSignIn" :return-to="$here" level="3" />
+                            </x-feature::events.register.side>
                         </x-slot:member>
-                    </x-register>
+                    </x-feature::events.register>
                 @endif
             </div>
         </x-slot:side>

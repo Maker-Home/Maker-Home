@@ -10,7 +10,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 
 /**
- * `GET /components/onboarding`: the list of onboarding's steps (<x-onboarding>, <x-onboarding.step>), in
+ * `GET /components/onboarding`: the list of onboarding's steps (<x-feature::onboarding.onboarding>, <x-feature::onboarding.onboarding.step>), in
  * the member's layout, with sample words: one card, two of five steps done, whose rows show between them
  * every state of a step, each mark, a row with no button, a working button, a button disabled
  * for want of the permission, one that waits on another step, and a refusal. Each working button opens

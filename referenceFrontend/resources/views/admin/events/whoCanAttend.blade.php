@@ -3,7 +3,7 @@
     (docs/design.md EVT-1). A class's who can come is its course's: from $courseFacts, the class as the API
     answered it or the course scheduled as readCourse answered it, drawn read only with a link to the course
     ($courseFactsId) where it is changed. A general event, $courseFacts null, asks who can come
-    (<x-who-can-come>, as $group holds it, or null for a new event) and whether agreements are required.
+    (<x-feature::events.who-can-come>, as $group holds it, or null for a new event) and whether agreements are required.
 
     It draws its fields alone: where it stands, and whether it is shown for the course chosen, is the
     caller's. admin/events/facts.blade.php draws it inside the course's facts or the general event's.
@@ -12,9 +12,9 @@
     the choice that one left unchosen is the event's it starts from.
 --}}
 @if ($courseFacts !== null)
-    <x-who-can-come :form="$form" :faults="$faults" :group="$courseFacts->whoCanCome" :read-only="true" :course="$courseFactsId === null ? null : route('admin.courses.show', ['courseId' => $courseFactsId])" testid="classWhoCanCome" />
+    <x-feature::events.who-can-come :form="$form" :faults="$faults" :group="$courseFacts->whoCanCome" :read-only="true" :course="$courseFactsId === null ? null : route('admin.courses.show', ['courseId' => $courseFactsId])" testid="classWhoCanCome" />
 @else
-    <x-who-can-come :form="$form" :faults="$faults" :group="$group" testid="eventWhoCanCome" />
+    <x-feature::events.who-can-come :form="$form" :faults="$faults" :group="$group" testid="eventWhoCanCome" />
 
     <div class="mb-3">
         <x-choices name="agreementsAsked" id="{{ $form }}-agreementsAsked" label="Agreements required" :value="$now('agreementsAsked')" :choices="['1' => 'Yes', '0' => 'No']" />

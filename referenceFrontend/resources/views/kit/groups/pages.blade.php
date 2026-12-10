@@ -1,9 +1,8 @@
 {{--
     The kit's group Pages and records (App\Enums\KitGroup::Pages), in the layout of the face $face names
     (App\Support\Admin\Face): a record's head, sections and aside, each drawn on a page of their own and
-    linked here, stepping through a list, a detail page's two columns, tabs and their panel, the event's
-    panel, linked to the sketches that draw it, a version's text ($versionBody,
-    App\Support\Kit\ComponentSamples) and the invoice. Each component is an <x-kit.part>. The sample tabs
+    linked here, stepping through a list, a detail page's two columns, and tabs and their panel. Each
+    component is an <x-kit.part>. The sample tabs
     lead out of this page, so each is a page of its own.
 --}}
 @php
@@ -67,20 +66,5 @@
 
     <x-kit.part tag="tab-panel" :usage="['slot' => 'what the tab shown draws']" :pages="['Class demand', 'Jobs', 'Roles', 'Money', 'Security']" more>
         <p class="mh-kit-part__line mb-0">The tabs above stand over one.</p>
-    </x-kit.part>
-
-    <x-kit.part tag="event-panel" :usage="['title' => 'the course\'s name', 'back' => 'Close\'s address', 'mark' => 'the first mark', 'tone' => 'its colour', 'marks' => 'more marks', 'facts' => 'its facts', 'notice' => 'one sentence', 'sides' => 'the registration panel', 'foot' => 'the closing line', 'jumpTo' => 'the member\'s side']" :pages="['Classes']">
-        <div class="btn-list">
-            <x-button :href="route('kit.sketch', ['sketch' => 'visitorPanel'])" modal data-mh-page>The panel for a visitor</x-button>
-            <x-button :href="route('kit.sketch', ['sketch' => 'memberPanel'])" modal data-mh-page>The panel for a member</x-button>
-        </div>
-    </x-kit.part>
-
-    <x-kit.part tag="version-body" :usage="['body' => 'the version\'s text', 'level' => 'the heading it stands under', 'files' => 'the files it may name', 'address' => 'each file\'s address', 'empty' => 'words for no text', 'links' => 'false for text alone']" :pages="['Documents', 'Agreements', 'Signing', 'Events', 'Join']" more>
-        <div class="card"><div class="card-body"><x-version-body :body="$versionBody" :level="3" /></div></div>
-    </x-kit.part>
-
-    <x-kit.part tag="invoice-document" :usage="['invoice' => 'the invoice as read', 'actions' => 'a view for each line\'s last cell', 'with' => 'what that view takes', 'paymentLinks' => 'each receipt a link']" :pages="['Money', 'Payments']">
-        <p class="mh-kit-part__line mb-0">It is drawn from an invoice the server answers: open one under Payments.</p>
     </x-kit.part>
 </x-layouts.face>

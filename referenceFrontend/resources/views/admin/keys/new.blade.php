@@ -62,8 +62,8 @@
                     <div class="mb-3" data-testid="keyPermissions">
                         <p class="form-label required mb-1">Permissions</p>
                         <div class="form-hint mb-2" id="keyPermissionsHint">A key can do whatever its permissions allow, payments included, except make tokens or keys. You can give it only permissions you have.</div>
-                        <x-permissions :grid="$grid" id="keyPermissionsGrid" :given="$chosen" :holds="$given" :closed="$closed" name="permissions" testid="keyPermissionsGrid" />
-                        <x-admin.field-error field="permissions" id="keyPermissionsError" />
+                        <x-feature::permissions.permissions :grid="$grid" id="keyPermissionsGrid" :given="$chosen" :holds="$given" :closed="$closed" name="permissions" testid="keyPermissionsGrid" />
+                        <x-field-error field="permissions" id="keyPermissionsError" />
                     </div>
                     @if ($mark !== null)
                         <fieldset class="mb-3" aria-describedby="keyMarkWarning keyClientError" data-testid="keyMark">

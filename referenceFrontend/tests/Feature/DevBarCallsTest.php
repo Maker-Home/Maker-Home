@@ -74,7 +74,7 @@ final class DevBarCallsTest extends TestCase
                 $recorder->send($method, $path, $query, $body, $headers);
             }
 
-            return Blade::render('<x-dev-bar />');
+            return Blade::render('<x-feature::shell.dev-bar />');
         });
     }
 
@@ -251,7 +251,7 @@ final class DevBarCallsTest extends TestCase
         Route::middleware('web')->get('/aTokenFetched', function (): string {
             $grant = $this->app->make(AuthorizationServer::class)->exchange('theCode', 'theVerifierOfTheSignInThatIsLongEnough', 'http://localhost/signIn/return');
 
-            return ($grant instanceof TokenGrant ? 'fetched' : 'refused').Blade::render('<x-dev-bar />');
+            return ($grant instanceof TokenGrant ? 'fetched' : 'refused').Blade::render('<x-feature::shell.dev-bar />');
         });
 
         $page = (string) $this->get('/aTokenFetched')->assertOk()->getContent();

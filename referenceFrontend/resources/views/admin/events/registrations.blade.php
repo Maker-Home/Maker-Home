@@ -139,7 +139,7 @@
                     </tr>
                 @endforeach
             </x-table>
-            <x-admin.pager target="registrantsList" :list="$registrants['list']" :cursor="$registrants['list']->nextCursor" :name="EventRegistrants::CURSOR" label="More of who is registered" footer />
+            <x-pager target="registrantsList" :list="$registrants['list']" :cursor="$registrants['list']->nextCursor" :name="EventRegistrants::CURSOR" label="More of who is registered" footer />
         @endif
     </section>
 @endif

@@ -3,7 +3,7 @@
     opens, the tools and the areas that require it as the read names them; the courses that require it first,
     and the courses its instructors teach, each a link to the course's page, where the read names any; then
     what it carries, a group of the page's form: Within, where its permissions reach, Everywhere, Its area or
-    Its course (<x-choices>), above the permissions component (<x-permissions>, with Advanced). While the reach
+    Its course (<x-choices>), above the permissions component (<x-feature::permissions.permissions>, with Advanced). While the reach
     is its area or its course, a permission that can't be limited to that type is drawn disabled, and All
     permissions always is: a certification can't carry it. Beside them stand, hidden, the reach and the
     permissions as drawn (App\Support\Admin\CertificationPermissionsForm), so a Save sends the group only where
@@ -58,7 +58,7 @@
         @endforeach
         <x-choices :name="CertificationPermissionsForm::WITHIN" id="certificationWithin" label="Within" :choices="['everywhere' => 'Everywhere', 'area' => 'Its area', 'course' => 'Its course']" :value="$within" class="mb-1" :form="$form" :faults="$faults" :field="CertificationPermissionsForm::WITHIN" />
         <div class="form-hint mb-3">Its area is the area it is managed from. Its course is each course whose instructors hold it. Whoever holds it while it counts can do what is set here.</div>
-        <x-permissions :grid="$grid" id="certificationPermissionsGrid" :given="$given" :limited-to="CertificationPermissionsForm::limitedTo($within)" :advanced="true" :name="RoleForm::PERMISSIONS" testid="certificationPermissionsGrid" class="mb-3" />
+        <x-feature::permissions.permissions :grid="$grid" id="certificationPermissionsGrid" :given="$given" :limited-to="CertificationPermissionsForm::limitedTo($within)" :advanced="true" :name="RoleForm::PERMISSIONS" testid="certificationPermissionsGrid" class="mb-3" />
         @if ($open['grid'])
             <p class="form-hint" data-testid="certificationPermissionsReviewed">Save shows what will change for the people who hold it before anything is saved.</p>
         @endif

@@ -33,13 +33,13 @@
     (public/assets/portal/install.js) shows it, with the parts that fit the browser, once on a phone and
     never in the installed portal. The badge screen's own line to add the site (POR-4) stands apart.
 
-    The header holds the search box (<x-search-box>) and its magnifier for a phone (<x-search-link>), which sends its words to the member's results page,
+    The header holds the search box (<x-search-box>) and its magnifier for a phone (<x-feature::shell.search-link>), which sends its words to the member's results page,
     with assets/search.js, its key "/".
 
-    On a phone the header holds the badge button (<x-badge-button>), first on the right, on every page.
+    On a phone the header holds the badge button (<x-feature::badge.badge-button>), first on the right, on every page.
     Every page loads the badge's script (public/assets/portal/badge.js) with the person's id and name, so a
     phone is enrolled quietly the first time the person opens the portal on it (ACC-26), and the QR code
-    encoder, and draws the badge's dialog (<x-badge-dialog>), which the badge button and the home's badge
+    encoder, and draws the badge's dialog (<x-feature::badge.badge-dialog>), which the badge button and the home's badge
     tile open over the page.
 --}}
 @props(['title', 'scripts' => null, 'width' => 'full', 'lead' => null, 'head' => null])
@@ -71,7 +71,7 @@
         <x-search-box :action="route('portal.search')" />
     </x-slot:search>
     <x-slot:searchLink>
-        <x-search-link :action="route('portal.search')" />
+        <x-feature::shell.search-link :action="route('portal.search')" />
     </x-slot:searchLink>
     @if ($lead !== null)
         <x-slot:lead>{{ $lead }}</x-slot:lead>
@@ -80,7 +80,7 @@
         <x-menu label="Your pages" testid="portalNavigation">
             @if ($hasAdminPages)
                 <x-slot:before>
-                    <x-area-switch area="member" testid="areaSwitchInMenu" />
+                    <x-feature::shell.area-switch area="member" testid="areaSwitchInMenu" />
                 </x-slot:before>
             @endif
             @foreach ($bar as $item)
@@ -97,15 +97,15 @@
         </x-menu>
     </x-slot:menu>
     <x-slot:actions>
-        <x-badge-button :href="route('portal.badge', [], false)" />
+        <x-feature::badge.badge-button :href="route('portal.badge', [], false)" />
         @if ($hasAdminPages)
-            <x-area-switch area="member" />
+            <x-feature::shell.area-switch area="member" />
         @endif
-        <x-account-menu :name="$caller->name()" :email="$caller->signInAddress()" :photo="$caller->photo()">
+        <x-feature::shell.account-menu :name="$caller->name()" :email="$caller->signInAddress()" :photo="$caller->photo()">
             @foreach ($accountEntries as $entry)
                 <x-menu.entry :label="$entry->label" :href="route($entry->routeName)" :current="request()->routeIs(...$entry->marksRoutes())" :no-permission="$entry->isDisabledFor($caller)" />
             @endforeach
-        </x-account-menu>
+        </x-feature::shell.account-menu>
     </x-slot:actions>
     <x-alert tone="info" role="status" data-mh-install hidden data-testid="installOffer">
         <p class="mb-2">Add {{ $organization->name() }} to your home screen for your badge and your membership in one tap.</p>
@@ -121,6 +121,6 @@
     @endforeach
     {{ $slot }}
     @if ($caller->id() !== null)
-        <x-badge-dialog />
+        <x-feature::badge.badge-dialog />
     @endif
 </x-layouts.page>

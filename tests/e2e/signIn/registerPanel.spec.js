@@ -1,4 +1,4 @@
-// The registration panel (<x-register>) on the kit's page of the flows, with sample words: on a wide screen the
+// The registration panel (<x-feature::events.register>) on the kit's page of the flows, with sample words: on a wide screen the
 // guest's side and the member's side stand side by side with the line upright between them; at 360
 // pixels the guest's side is above the member's, the line lies across, and "I am a member: sign in"
 // jumps down to the member's side. The member's side alone is drawn for a member. With script off the
@@ -11,7 +11,7 @@ import { frontendAddress, PASSWORD } from './frontendSignInPages.js';
 
 test('on a wide screen the two sides stand side by side with the line upright between them', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await openPage(page, '/components/flows');
+    await openPage(page, '/components/register');
     const panel = page.getByTestId('registerSample');
     const guest = await panel.getByTestId('registerSampleNonmember').boundingBox();
     const member = await panel.getByTestId('registerSampleMember').boundingBox();
@@ -28,7 +28,7 @@ test('on a wide screen the two sides stand side by side with the line upright be
 
 test('at 360 pixels the guest\'s side is above the member\'s, and the link jumps down to the member\'s side', async ({ page }) => {
     await page.setViewportSize({ width: NARROWEST, height: 800 });
-    await openPage(page, '/components/flows');
+    await openPage(page, '/components/register');
     const panel = page.getByTestId('registerSample');
     const guest = await panel.getByTestId('registerSampleNonmember').boundingBox();
     const member = await panel.getByTestId('registerSampleMember').boundingBox();
@@ -40,12 +40,12 @@ test('at 360 pixels the guest\'s side is above the member\'s, and the link jumps
     const jump = panel.getByTestId('registerSampleJump');
     await expect(jump).toBeVisible();
     await jump.click();
-    await expect(page).toHaveURL(frontendAddress('/components/flows#registerSampleMember'));
+    await expect(page).toHaveURL(frontendAddress('/components/register#registerSampleMember'));
     await expect(panel.getByTestId('registerSampleMember').getByLabel('Email address')).toBeInViewport();
 });
 
 test('the member\'s side alone stands by itself, with one button and no sign-in form', async ({ page }) => {
-    await openPage(page, '/components/flows');
+    await openPage(page, '/components/register');
     const alone = page.getByTestId('registerAlone');
 
     await expect(alone.getByTestId('registerAloneNonmember')).toHaveCount(0);
@@ -59,14 +59,14 @@ test.describe('with script off', () => {
 
     test('the panel is drawn the same and its sign-in comes back to the page', async ({ page, request }) => {
         const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
-        await openPage(page, '/components/flows');
+        await openPage(page, '/components/register');
         const member = page.getByTestId('registerSample').getByTestId('registerSampleMember');
 
         await member.getByLabel('Email address').fill(made.address);
         await member.getByLabel('Password').fill(PASSWORD);
         await member.getByRole('button', { name: 'Sign in' }).click();
 
-        await expect(page).toHaveURL(frontendAddress('/components/flows#registerSample'));
+        await expect(page).toHaveURL(frontendAddress('/components/register#registerSample'));
         await expect(page.getByTestId('registerSample').getByRole('button', { name: 'Register and pay $160.00' })).toBeVisible();
     });
 });

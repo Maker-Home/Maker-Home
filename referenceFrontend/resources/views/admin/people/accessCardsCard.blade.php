@@ -72,7 +72,7 @@
             </x-table>
         @endif
         @if (! $accessCards instanceof ShownRefusal)
-            <x-admin.pager :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :list="$accessCards" :cursor="$accessCards->nextCursor" :name="PersonAccessReader::CARDS_CURSOR"
+            <x-pager :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :list="$accessCards" :cursor="$accessCards->nextCursor" :name="PersonAccessReader::CARDS_CURSOR"
                            :filters="\App\Http\Controllers\Admin\People\ShowPerson::KEPT" label="Pages of the access cards" />
         @endif
     </section>

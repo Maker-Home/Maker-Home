@@ -5,8 +5,8 @@
     event asks it, and where the place waits in the event's own list at an event with several pricing levels,
     a choice of level for each seat ($levelEvent, $levelPeople, public/events/levelChoice.blade.php): it goes on to the purchase's own pages and the checkout, so it is a page of its own
     (data-mh-page), with the ways to pay offered for the seat where there is more than one ($payChoice,
-    <x-pay-with>); where public checkout asks a check of a seat with a price, its form draws the check
-    (<x-challenge>) and the button is disabled until it answers. "No thanks", or "Leave the list", behind the kit's "are you sure" box, acts in place:
+    <x-feature::billing.pay-with>); where public checkout asks a check of a seat with a price, its form draws the check
+    (<x-feature::signIn.challenge>) and the button is disabled until it answers. "No thanks", or "Leave the list", behind the kit's "are you sure" box, acts in place:
     it draws the place's part again (ShowWaitlistPlace::PART), with what was done as the notice. An ended
     place has nothing to press. Where the browser holds no token for the place, or the link has stopped,
     it says the link no longer works.
@@ -44,9 +44,9 @@
                     @if ($levelEvent !== null)
                         @include('public.events.levelChoice', ['event' => $levelEvent, 'people' => $levelPeople, 'idPrefix' => 'waitlistTakeLevel'])
                     @endif
-                    <x-pay-with :choice="$payChoice" />
+                    <x-feature::billing.pay-with :choice="$payChoice" />
                     @if ($challenge !== null)
-                        <x-challenge :challenge="$challenge" />
+                        <x-feature::signIn.challenge :challenge="$challenge" />
                     @endif
                     <x-button variant="primary" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">{{ WaitlistWords::TAKE }}</x-button>
                 </form>

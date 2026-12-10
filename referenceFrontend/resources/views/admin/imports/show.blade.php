@@ -135,7 +135,7 @@
                         </tr>
                     @endforeach
                 </x-table>
-                <x-admin.pager :list="$unplacedPage" :target="\App\Http\Controllers\Admin\Imports\ShowImportRun::LIST" :first="$firstUnplaced" :previous="$previousUnplaced" :next="$nextUnplaced" label="Pages of the records that need a look" footer />
+                <x-pager :list="$unplacedPage" :target="\App\Http\Controllers\Admin\Imports\ShowImportRun::LIST" :first="$firstUnplaced" :previous="$previousUnplaced" :next="$nextUnplaced" label="Pages of the records that need a look" footer />
             @endif
         </x-record-section>
     </div>

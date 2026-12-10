@@ -28,7 +28,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /portal/classes/{courseId}`: one course's page (docs/design.md EVT-17, POR-8), from readCourse,
- * drawn as one <x-event-panel> with one side, which the modal shows over the page of classes and which
+ * drawn as one <x-feature::events.event-panel> with one side, which the modal shows over the page of classes and which
  * stands as a page of its own when opened by its address, with script off too.
  *
  * The top: the mark "Class", the name, the description as text, and the facts Length, Member price,

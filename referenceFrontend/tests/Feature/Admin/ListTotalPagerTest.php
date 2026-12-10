@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Tests\TestCase;
 
 /**
- * The pager says the list's total beside its links (docs/design.md ADM-1, <x-admin.pager>): "142 total"
+ * The pager says the list's total beside its links (docs/design.md ADM-1, <x-pager>): "142 total"
  * with the links; the total alone where the list fits on one page; the number and a plus where the count
  * stopped at its ceiling; the links alone where the answer carries no total; nothing of an empty
  * list, whose own empty state says so; and "Previous page" between "First page" and "Next page", a link
@@ -89,7 +89,7 @@ final class ListTotalPagerTest extends TestCase
      */
     private function pager(EventCategoryHeadingList $list, string $attributes): string
     {
-        return (string) $this->blade('<x-admin.pager :list="$list" '.$attributes.' />', ['list' => $list, 'none' => null]);
+        return (string) $this->blade('<x-pager :list="$list" '.$attributes.' />', ['list' => $list, 'none' => null]);
     }
 
     /**

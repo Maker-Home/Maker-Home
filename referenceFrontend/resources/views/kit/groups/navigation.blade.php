@@ -1,9 +1,8 @@
 {{--
     The kit's group Navigation (App\Enums\KitGroup::Navigation), in the layout of the face $face names
-    (App\Support\Admin\Face): the menus down the side, along the top and offline, the switch between the
-    member's and the admin's areas, the account menu, and the dropdown button, each as a layout or a page
-    draws it, shown here in place, and the links to another site, a document, a file and a link's own
-    address. Each component is an <x-kit.part>. Every entry leads back to this page.
+    (App\Support\Admin\Face): the menus down the side, along the top and offline, and the dropdown
+    button, each as a layout or a page draws it, shown here in place, and the links to another site, a
+    document, a file and a link's own address. Each component is an <x-kit.part>. Every entry leads back to this page.
 --}}
 @php
     $here = request()->url();
@@ -40,30 +39,6 @@
                     <x-menu.entry label="Home" disabled />
                     <x-menu.entry label="Classes and events" disabled />
                 </x-menu>
-            </div>
-        </div>
-    </x-kit.part>
-
-    <x-kit.part tag="area-switch" testid="switchPart" :usage="['area' => 'member or admin', 'memberHref, adminHref' => 'the two links', 'label' => 'its name for a screen reader']" :pages="['Every page of the portal and the admin screens']">
-        <div class="mh-kit-samples">
-            <div class="mh-kit-sample">
-                <div class="mh-kit-sample__row">
-                    <x-area-switch area="member" :member-href="$here" :admin-href="$here" testid="sampleSwitchMember" label="Sample switch on the member side" />
-                    <x-area-switch area="admin" :member-href="$here" :admin-href="$here" testid="sampleSwitchAdmin" label="Sample switch on the admin side" />
-                </div>
-            </div>
-        </div>
-    </x-kit.part>
-
-    <x-kit.part tag="account-menu" testid="accountMenuPart" :usage="['name, email' => 'the person', 'photo' => 'their picture', 'slot' => 'their own entries', 'open' => 'drawn open']" :pages="['Every page']">
-        <div class="mh-kit-samples">
-            <div class="mh-kit-sample">
-                <div class="mh-kit-sample__row">
-                    <x-account-menu name="Sample Person" email="someone@example.org" testid="sampleAccountMenu" open>
-                        <x-menu.entry :href="$here" label="Profile" />
-                    </x-account-menu>
-                    <x-account-menu testid="sampleAccountMenuUnnamed" />
-                </div>
             </div>
         </div>
     </x-kit.part>

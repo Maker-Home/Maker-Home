@@ -70,9 +70,9 @@ final class ViewParts
     {
         $markup = self::markup($source);
         $ids = [];
-        preg_match_all('/<[a-z][\w.-]*\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/i', $markup, $tags);
+        preg_match_all('/<[a-z][\w.:-]*\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/i', $markup, $tags);
         foreach ($tags[0] as $tag) {
-            if (preg_match('/^<x-(?:card|register\.side|page-header|record-head)\b/', $tag) === 1 && preg_match('/\spart="([^"'.self::BLANK.']+)"/', $tag, $part) === 1) {
+            if (preg_match('/^<x-(?:card|feature::events\.register\.side|page-header|record-head)\b/', $tag) === 1 && preg_match('/\spart="([^"'.self::BLANK.']+)"/', $tag, $part) === 1) {
                 $ids[] = $part[1];
             } elseif (preg_match('/^<x-list-bar(?=[\s>\/])/', $tag) === 1) {
                 $ids[] = ListBar::PART;

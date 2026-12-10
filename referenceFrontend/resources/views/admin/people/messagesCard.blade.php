@@ -47,7 +47,7 @@
                 </x-table>
             @endif
             @if (! $messages instanceof ShownRefusal)
-                <x-admin.pager :list="$messages" :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :cursor="$messages->nextCursor" :name="\App\Support\Admin\Lists\ListDeclaration::CURSOR"
+                <x-pager :list="$messages" :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :cursor="$messages->nextCursor" :name="\App\Support\Admin\Lists\ListDeclaration::CURSOR"
                                :filters="\App\Http\Controllers\Admin\People\ShowPerson::KEPT" label="Pages of the messages" />
             @endif
         </x-list-bar.results>

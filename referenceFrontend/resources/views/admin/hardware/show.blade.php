@@ -262,7 +262,7 @@
                                         </x-field-row>
                                     @endfor
                                     <div class="form-hint">The words it shows while it waits. Each line has a name the screen knows, such as heading or note, and up to 100 characters of plain words. Whoever stands near can read them, so nothing about a person and nothing that is a key, a code or a password belongs here.</div>
-                                    <x-admin.field-error field="values" id="screenLinesError" />
+                                    <x-field-error field="values" id="screenLinesError" />
                                 </fieldset>
                             @endif
                             @if ($whyOff !== null)

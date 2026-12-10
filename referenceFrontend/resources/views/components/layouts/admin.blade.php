@@ -18,10 +18,10 @@
     App\Providers\AdminServiceProvider. `width` is the page's word for its width (App\Enums\PageWidth). The
     dialog that confirms it is you is drawn by the page shell.
 
-    The header holds the search box (<x-search-box>) and its magnifier for a phone (<x-search-link>), which sends its words to the admin area's results
+    The header holds the search box (<x-search-box>) and its magnifier for a phone (<x-feature::shell.search-link>), which sends its words to the admin area's results
     page, with assets/search.js, its key "/", ahead of the page's own `scripts`. On a phone it holds the
-    badge button (<x-badge-button>), first on the right, which opens the badge's dialog
-    (<x-badge-dialog>) over the page, drawn by the badge's script (public/assets/portal/badge.js) with the
+    badge button (<x-feature::badge.badge-button>), first on the right, which opens the badge's dialog
+    (<x-feature::badge.badge-dialog>) over the page, drawn by the badge's script (public/assets/portal/badge.js) with the
     QR code encoder; with script off it leads to the badge page.
 --}}
 @props(['title', 'scripts' => null, 'width' => 'full'])
@@ -38,13 +38,13 @@
         <x-search-box :action="route('admin.search')" />
     </x-slot:search>
     <x-slot:searchLink>
-        <x-search-link :action="route('admin.search')" />
+        <x-feature::shell.search-link :action="route('admin.search')" />
     </x-slot:searchLink>
     <x-slot:menu>
         <x-menu variant="side" label="Admin screens" testid="adminNavigation">
             @if ($showsSwitch)
                 <x-slot:before>
-                    <x-area-switch area="admin" testid="areaSwitchInMenu" />
+                    <x-feature::shell.area-switch area="admin" testid="areaSwitchInMenu" />
                 </x-slot:before>
             @endif
             @foreach ($adminMenu as $section)
@@ -63,14 +63,14 @@
         </x-menu>
     </x-slot:menu>
     <x-slot:actions>
-        <x-badge-button :href="route('portal.badge', [], false)" />
+        <x-feature::badge.badge-button :href="route('portal.badge', [], false)" />
         @if ($showsSwitch)
-            <x-area-switch area="admin" />
+            <x-feature::shell.area-switch area="admin" />
         @endif
-        <x-account-menu :name="$accountName" :email="$accountAddress" :photo="$accountPhoto">
+        <x-feature::shell.account-menu :name="$accountName" :email="$accountAddress" :photo="$accountPhoto">
             <x-menu.entry :href="route('portal.profile')" label="Profile" />
-        </x-account-menu>
+        </x-feature::shell.account-menu>
     </x-slot:actions>
     {{ $slot }}
-    <x-badge-dialog />
+    <x-feature::badge.badge-dialog />
 </x-layouts.page>

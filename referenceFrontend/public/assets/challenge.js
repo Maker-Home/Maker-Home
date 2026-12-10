@@ -1,5 +1,5 @@
 // The check a public paying page draws while public checkout asks one (docs/design.md SEC-12, SEC-15). The
-// component <x-challenge> declares its widget to the kit's widget mechanism (public/assets/widgets.js),
+// component <x-feature::signIn.challenge> declares its widget to the kit's widget mechanism (public/assets/widgets.js),
 // on an element marked data-mh-challenge with the challenge's id, and this file reads what the widget
 // answers, on a page of its own and in the dialog alike. With a token, it writes the challenge's id, a
 // full stop and the token into each form's hidden field for it, marked data-mh-challenge-answer, and lets

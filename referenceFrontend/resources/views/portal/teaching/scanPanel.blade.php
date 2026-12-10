@@ -1,6 +1,6 @@
 {{--
     The scan panel of a roster (docs/design.md POR-12, EVT-9), for the teaching card and the kit's live
-    sample: <x-scan-panel> with the camera's picture in its view, the one form a code read is sent by,
+    sample: <x-feature::events.scan-panel> with the camera's picture in its view, the one form a code read is sent by,
     and the line public/assets/portal/scan.js shows in the panel's answer line where the camera cannot be
     opened.
     It is drawn hidden: the script shows it where the browser can open a camera, so with script off or
@@ -27,14 +27,14 @@
     $kit ??= false;
 @endphp
 <div id="scanPanel" class="mb-3" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR.js?v={{ (int) filemtime(public_path('assets/vendor/jsqr/jsQR.js')) }}" data-mh-tour-target="scanPanel" hidden>
-    <x-scan-panel id="scan" testid="scanPanel" :answer="$scan['answer']" :tone="$scan['tone']">
+    <x-feature::events.scan-panel id="scan" testid="scanPanel" :answer="$scan['answer']" :tone="$scan['tone']">
         <video playsinline muted data-mh-scan-video></video>
         @if (($scan['offer'] ?? null) !== null)
             <x-slot:offer><x-button variant="soft" testid="scanWalkIn" form="{{ $scan['offer'] }}" data-mh-tour-target="addWalkIn">Add a walk-in</x-button></x-slot:offer>
         @elseif ($scan['early'] ?? false)
             <x-slot:offer><x-button variant="primary" testid="scanEarly" form="{{ RosterActions::EARLY_FORM }}">Check in</x-button></x-slot:offer>
         @endif
-    </x-scan-panel>
+    </x-feature::events.scan-panel>
     @if ($kit)
         <form method="post" action="{{ $scan['action'] }}" id="scanForm" hidden data-mh-target="{{ \App\Http\Controllers\Kit\ShowRosterParts::SCAN }}">
             @csrf

@@ -214,7 +214,7 @@
                     </x-table>
                 @endif
                 @if ($items->items !== [] || $cursor !== null)
-                    <x-admin.pager :list="$items" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.taskLists.show', ['taskListKey' => $taskList->value, ...$listQuery]) : null" :previous="$items->previousCursor !== null ? route('admin.taskLists.show', ['taskListKey' => $taskList->value, ...$listQuery, 'cursor' => $items->previousCursor]) : null" :next="$items->nextCursor !== null ? route('admin.taskLists.show', ['taskListKey' => $taskList->value, ...$listQuery, 'cursor' => $items->nextCursor]) : null" label="Pages of the list" />
+                    <x-pager :list="$items" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.taskLists.show', ['taskListKey' => $taskList->value, ...$listQuery]) : null" :previous="$items->previousCursor !== null ? route('admin.taskLists.show', ['taskListKey' => $taskList->value, ...$listQuery, 'cursor' => $items->previousCursor]) : null" :next="$items->nextCursor !== null ? route('admin.taskLists.show', ['taskListKey' => $taskList->value, ...$listQuery, 'cursor' => $items->nextCursor]) : null" label="Pages of the list" />
                 @endif
             </div>
         </div>

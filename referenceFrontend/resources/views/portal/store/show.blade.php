@@ -6,7 +6,7 @@
     link to the item's page. A heading with nothing under it is not drawn, and with nothing offered at
     all the page says so in one line. A list the API refused says so in the grids' place ($itemsRefused).
     The tiles after the first row of the first grid fetch their picture lazily. Under the grids, the card Recurring
-    (<x-recurring>), whose End and Stop act in place and redraw it (ShowStore::RECURRING). The sentence that
+    (<x-feature::billing.recurring>), whose End and Stop act in place and redraw it (ShowStore::RECURRING). The sentence that
     says what was done, or a refusal, is at the top. Works with script switched off.
     Kept to an event or a course ($keptTo, its title or name, or '' where it could not be read; null for the
     whole Store; $keptToCourse where it is a course), the page
@@ -53,7 +53,7 @@
     @endif
 
     @if ($keptTo === null)
-        <x-recurring from="store" :target="\App\Http\Controllers\Portal\Store\ShowStore::RECURRING" />
+        <x-feature::billing.recurring from="store" :target="\App\Http\Controllers\Portal\Store\ShowStore::RECURRING" />
     @endif
     </div>
 </x-layouts.portal>

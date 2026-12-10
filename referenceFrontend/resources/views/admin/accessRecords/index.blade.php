@@ -107,7 +107,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :list="$records" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.accessRecords', $kept) : null"
+            <x-pager :list="$records" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.accessRecords', $kept) : null"
                            :previous="$records !== null && $records->previousCursor !== null ? route('admin.accessRecords', [...$kept, 'cursor' => $records->previousCursor]) : null"
                            :next="$records !== null && $records->nextCursor !== null ? route('admin.accessRecords', [...$kept, 'cursor' => $records->nextCursor]) : null" label="Pages of the access record" />
         </section>

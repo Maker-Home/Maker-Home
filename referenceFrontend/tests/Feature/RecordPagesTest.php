@@ -62,7 +62,7 @@ use Tests\TestCase;
  *    `@includeWhen` or `@includeIf`, by the first quoted name after it, and by no other way. No
  *    component's view is read.
  * 2. A field component counts one wherever it stands, whatever it draws, a loop included: `<x-field>`,
- *    `<x-choices>`, `<x-repeater>`, `<x-who-can-come>`, `<x-permissions>`, `<x-time-before>`. A component
+ *    `<x-choices>`, `<x-repeater>`, `<x-feature::events.who-can-come>`, `<x-feature::permissions.permissions>`, `<x-time-before>`. A component
  *    that draws fields is added to the list when it is written.
  * 3. An input, a select or a text area written by hand counts toward the innermost `<fieldset>` that
  *    encloses it, across views, and that fieldset counts one however many it holds. Outside every
@@ -84,7 +84,7 @@ use Tests\TestCase;
 final class RecordPagesTest extends TestCase
 {
     /** The fields of the kit that a form holds, as rule G reads them. */
-    private const array FIELD_COMPONENTS = ['x-field', 'x-choices', 'x-pills-field', 'x-repeater', 'x-who-can-come', 'x-permissions', 'x-time-before'];
+    private const array FIELD_COMPONENTS = ['x-field', 'x-choices', 'x-pills-field', 'x-repeater', 'x-feature::events.who-can-come', 'x-feature::permissions.permissions', 'x-time-before'];
 
     /** The most fields a form that opens in a modal writes. */
     private const int MOST_IN_A_MODAL = 5;
@@ -341,7 +341,7 @@ final class RecordPagesTest extends TestCase
         $heads = [];
         $faults = [];
         foreach (array_keys($views) as $path) {
-            $found = str_starts_with($path, 'components/') ? null : $this->sentBeforeTheTwin($path, $views);
+            $found = str_starts_with($path, 'components/') || str_starts_with($path, 'features/') ? null : $this->sentBeforeTheTwin($path, $views);
             if ($found !== null) {
                 $heads[] = $path;
                 array_push($faults, ...array_map(static fn (string $fault): string => "{$path}: {$fault}.", $found));
@@ -511,7 +511,7 @@ final class RecordPagesTest extends TestCase
     {
         $found = [];
         foreach ($views as $path => $blade) {
-            if (str_starts_with($path, 'components/') || str_starts_with($path, 'kit/')) {
+            if (str_starts_with($path, 'components/') || str_starts_with($path, 'features/') || str_starts_with($path, 'kit/')) {
                 continue;
             }
             foreach (ViewMarkup::tags($blade) as $tag) {
@@ -610,6 +610,9 @@ final class RecordPagesTest extends TestCase
         foreach ($views as $view => $blade) {
             if (str_starts_with($view, 'components/') && preg_match('/<form\b/', $blade) === 1 && $view !== 'components/layouts/page.blade.php') {
                 $writers[] = 'x-'.str_replace('/', '.', substr($view, strlen('components/'), -strlen('.blade.php')));
+            }
+            if (str_starts_with($view, 'features/') && preg_match('/<form\b/', $blade) === 1) {
+                $writers[] = strtolower('x-feature::'.str_replace('/', '.', substr($view, strlen('features/'), -strlen('.blade.php'))));
             }
         }
         foreach ($whole as $file => $blade) {

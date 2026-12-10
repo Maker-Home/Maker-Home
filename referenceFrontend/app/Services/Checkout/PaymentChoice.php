@@ -14,7 +14,7 @@ use App\ApiClient\CheckoutsPlugin;
  * (`data-mh-shown-when`, public/assets/formFits.js). Each set is drawn under its own legend, "Pay with" where
  * it carries none ({@see LEGEND}). A set of one plugin, or of none, draws nothing, and its
  * press goes to the one offered, or is answered that there is no way to pay ({@see CheckoutWords::noWayToPay()}).
- * Drawn by `<x-pay-with>`; its press is read by {@see CheckoutStarts::plugin()}.
+ * Drawn by `<x-feature::billing.pay-with>`; its press is read by {@see CheckoutStarts::plugin()}.
  */
 final readonly class PaymentChoice
 {

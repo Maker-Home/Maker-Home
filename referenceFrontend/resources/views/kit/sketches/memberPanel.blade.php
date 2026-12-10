@@ -6,7 +6,7 @@
 @php
     $day = app(\App\Support\Kit\ComponentSamples::class)->dayAfter(4);
 @endphp
-<x-event-panel id="sketchMemberPanel" testid="sketchMemberPanel" title="Another sample class" :back="$home" mark="Class · 4 Wednesdays">
+<x-feature::events.event-panel id="sketchMemberPanel" testid="sketchMemberPanel" title="Another sample class" :back="$home" mark="Class · 4 Wednesdays">
     <p>Four evenings at the bench, and a small sample project to take home.</p>
     <x-slot:facts>
         <x-facts>
@@ -15,10 +15,10 @@
         </x-facts>
     </x-slot:facts>
     <x-slot:sides>
-        <x-register id="sketchMemberRegister" label="Register for another sample class" testid="sketchMemberRegister" :signed-in="true">
+        <x-feature::events.register id="sketchMemberRegister" label="Register for another sample class" testid="sketchMemberRegister" :signed-in="true">
             <x-slot:member>
                 @include('kit.registerMember', ['panel' => 'sketchMemberSide', 'level' => 2])
             </x-slot:member>
-        </x-register>
+        </x-feature::events.register>
     </x-slot:sides>
-</x-event-panel>
+</x-feature::events.event-panel>

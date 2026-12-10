@@ -64,15 +64,15 @@
                                     <div class="form-hint" data-testid="keyForHardware">Key of <a href="{{ route('admin.hardware.show', ['hardwareId' => $key->hardware->id]) }}">{{ $key->hardware->name }}</a></div>
                                 @endif
                             </td>
-                            <td><x-admin.key-state :key="$key" /></td>
-                            <td><x-admin.key-client :key="$key" :name="$key->clientId === null ? null : ($clientNames[$key->clientId] ?? null)" none="No" /></td>
+                            <td><x-feature::keys.key-state :key="$key" /></td>
+                            <td><x-feature::keys.key-client :key="$key" :name="$key->clientId === null ? null : ($clientNames[$key->clientId] ?? null)" none="No" /></td>
                             <td>{{ $moments->show($key->lastUsedAt) }}</td>
                             <td>{{ $moments->show($key->expiresAt, 'No expiration') }}</td>
                         </tr>
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :list="$keys" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage"
+            <x-pager :list="$keys" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage"
                            :previous="$keys->previousCursor !== null ? route('admin.keys.index', [...$kept, 'cursor' => $keys->previousCursor]) : null"
                            :next="$keys->nextCursor !== null ? route('admin.keys.index', [...$kept, 'cursor' => $keys->nextCursor]) : null" label="Pages of the keys" />
         </x-card>
@@ -91,7 +91,7 @@
                 @foreach ($tokens->items as $personalToken)
                     <tr>
                         <td><x-person-link :person="$personalToken->person" /></td>
-                        <x-admin.personal-token-cells :token="$personalToken" :words="$tokenWords" />
+                        <x-feature::keys.personal-token-cells :token="$personalToken" :words="$tokenWords" />
                         <td>
                             <x-confirm-action :id="'revokeToken-'.$personalToken->id" testid="revokeToken" small label="Revoke" confirm="Revoke" :level="3"
                                               :title="'Revoke '.$personalToken->person->name.'\'s token '.$personalToken->name.'?'"
@@ -108,7 +108,7 @@
                     @endif
                 @endforeach
             </x-table>
-            <x-admin.pager target="personalTokensList" :list="$tokens" :cursor="$tokens->nextCursor" name="tokensCursor" label="Pages of the personal tokens" footer />
+            <x-pager target="personalTokensList" :list="$tokens" :cursor="$tokens->nextCursor" name="tokensCursor" label="Pages of the personal tokens" footer />
         @endif
     </x-card>
 </x-layouts.admin>

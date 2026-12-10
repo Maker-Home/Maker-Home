@@ -127,7 +127,7 @@ final class FormFieldCount
     {
         $found = [];
         foreach ($views as $path => $blade) {
-            if (str_starts_with($path, 'components/') || str_starts_with($path, 'kit/')) {
+            if (str_starts_with($path, 'components/') || str_starts_with($path, 'features/') || str_starts_with($path, 'kit/')) {
                 continue;
             }
             $text = self::source($blade);

@@ -5,11 +5,11 @@
     was opened from, where there is one. Under it, the code on a white panel, as large as the phone's screen
     allows while the lines under it still fit; then `turn`, the line that says when the next code comes;
     the member's name (`name`) as the page's heading; and "Works with no signal. Hold it up to the
-    reader.", drawn by <x-badge-body>, which the badge's dialog draws too. Nothing of membership is drawn.
+    reader.", drawn by <x-feature::badge.badge-body>, which the badge's dialog draws too. Nothing of membership is drawn.
 
     The slot is what the panel holds: the code, which the badge page draws, or a placeholder.
     `notice`, a slot, is drawn under the line for the next code and is read aloud: the badge page's
-    sentences for a phone that is being set up or cannot show a code (<x-badge-notices>).
+    sentences for a phone that is being set up or cannot show a code (<x-feature::badge.badge-notices>).
     `head`, a slot, is passed on to the shell's head: the badge page's manifest link.
     `scripts`, a slot, is passed on to the shell: the badge page's own script files.
     `siteName` is passed on to the shell, for a page that must ask the API nothing.
@@ -22,5 +22,5 @@
     <x-slot:actions>
         <a class="mh-badge-close" href="{{ $close }}" aria-label="Close" data-testid="badgeClose"><x-icon name="x" /></a>
     </x-slot:actions>
-    <x-badge-body :name="$name" :turn="$turn" :notice="$notice">{{ $slot }}</x-badge-body>
+    <x-feature::badge.badge-body :name="$name" :turn="$turn" :notice="$notice">{{ $slot }}</x-feature::badge.badge-body>
 </x-layouts.page>

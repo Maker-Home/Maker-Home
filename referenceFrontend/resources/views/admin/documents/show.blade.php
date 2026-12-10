@@ -189,7 +189,7 @@
                                     </x-permitted-action>
                                 @endif
                             </x-slot:actions>
-                            <x-version-body :body="$text" :files="$files" :address="$address" empty="The document has no text, only its title and its files." />
+                            <x-feature::documents.version-body :body="$text" :files="$files" :address="$address" empty="The document has no text, only its title and its files." />
                         @else
                             <fieldset class="mb-0" @disabled(! $fieldsOpen['publish']) data-testid="textGroup">
                                 <legend class="visually-hidden">{{ $link ? 'Link' : 'Text' }}</legend>
@@ -211,7 +211,7 @@
                                     </div>
                                 @else
                                     <div data-testid="documentTextRead">
-                                        <x-version-body :body="$text" :files="$files" :address="$address" empty="The document has no text, only its title and its files." />
+                                        <x-feature::documents.version-body :body="$text" :files="$files" :address="$address" empty="The document has no text, only its title and its files." />
                                     </div>
                                 @endif
                             </fieldset>
@@ -293,7 +293,7 @@
                     </x-table>
                 @endif
                 @if (! $versions instanceof ShownRefusal)
-                    <x-admin.pager :list="$versions" :target="ShowDocument::VERSIONS" footer :first="$cursor !== null ? route('admin.documents.show', ['documentId' => $document->id, ...$fromList]) : null" :previous="$versions->previousCursor !== null ? route('admin.documents.show', ['documentId' => $document->id, ...$fromList, ShowDocument::CURSOR => $versions->previousCursor]) : null" :next="$versions->nextCursor !== null ? route('admin.documents.show', ['documentId' => $document->id, ...$fromList, ShowDocument::CURSOR => $versions->nextCursor]) : null" label="Pages of the versions" />
+                    <x-pager :list="$versions" :target="ShowDocument::VERSIONS" footer :first="$cursor !== null ? route('admin.documents.show', ['documentId' => $document->id, ...$fromList]) : null" :previous="$versions->previousCursor !== null ? route('admin.documents.show', ['documentId' => $document->id, ...$fromList, ShowDocument::CURSOR => $versions->previousCursor]) : null" :next="$versions->nextCursor !== null ? route('admin.documents.show', ['documentId' => $document->id, ...$fromList, ShowDocument::CURSOR => $versions->nextCursor]) : null" label="Pages of the versions" />
                 @endif
             </x-card>
         </x-record-section>

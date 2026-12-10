@@ -49,6 +49,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :list="$categories" target="categoriesList" footer :first="$cursor !== null ? route('admin.eventCategories.index') : null" :previous="$categories->previousCursor !== null ? route('admin.eventCategories.index', ['cursor' => $categories->previousCursor]) : null" :next="$categories->nextCursor !== null ? route('admin.eventCategories.index', ['cursor' => $categories->nextCursor]) : null" label="Pages of the categories" />
+        <x-pager :list="$categories" target="categoriesList" footer :first="$cursor !== null ? route('admin.eventCategories.index') : null" :previous="$categories->previousCursor !== null ? route('admin.eventCategories.index', ['cursor' => $categories->previousCursor]) : null" :next="$categories->nextCursor !== null ? route('admin.eventCategories.index', ['cursor' => $categories->nextCursor]) : null" label="Pages of the categories" />
     </section>
 </x-layouts.admin>

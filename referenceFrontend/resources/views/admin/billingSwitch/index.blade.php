@@ -187,7 +187,7 @@
                         @endforeach
                     </x-table>
                 @endif
-                <x-admin.pager :list="$switches" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.billingSwitch.index', $kept) : null"
+                <x-pager :list="$switches" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.billingSwitch.index', $kept) : null"
                                :previous="$switches !== null && $switches->previousCursor !== null ? route('admin.billingSwitch.index', [...$kept, 'cursor' => $switches->previousCursor]) : null"
                                :next="$switches !== null && $switches->nextCursor !== null ? route('admin.billingSwitch.index', [...$kept, 'cursor' => $switches->nextCursor]) : null" label="Pages of the billing switch" />
             </section>

@@ -10,7 +10,7 @@
       (public/events/attendees.blade.php), the saved card as the chosen
       row and "Another card" under it, or "Another card" alone where none is saved (typed at the checkout
       page, which comes back here), under it, while "Another card" is chosen, the ways to pay offered for the
-      seats' checkout where there is more than one ($side->payChoice, <x-pay-with>, data-mh-shown-when,
+      seats' checkout where there is more than one ($side->payChoice, <x-feature::billing.pay-with>, data-mh-shown-when,
       assets/formFits.js), one wide button whose words carry the amount the server quotes for the card, its
       amountDue for everyone ticked when the page was drawn, with "Credit" and "You pay" above the form where some of their credit comes off, the form carrying that amount
       whom it is for back so the press is held to it, and the closing line from the
@@ -18,7 +18,7 @@
       form carries back, so the press charges the saved card no amount this page did not show; where the server names agreements still to sign, above the button the offer to sign
       them now, each on its own page, which comes back here, or to register and sign later
       (public/events/toSign.blade.php), never a tick; where there is something to pay and no event walk-in code, under the price the
-      discount code (<x-discount-code>) and the donation line (<x-donation-line>), whose presses act in
+      discount code (<x-feature::billing.discount-code>) and the donation line (<x-feature::billing.donation-line>), whose presses act in
       place and redraw this side (ShowEvent::YOURS), each carrying back who was ticked so the side is
       quoted again for the same people; with a code or a donation kept, the quote's lines, each discount
       under its line and the donation as "Donation: {item name}", then the total, every figure the quote's;
@@ -67,7 +67,7 @@
 @use('App\Support\Portal\OnItsWayWords')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
-<x-register.side id="eventYoursTitle" part="eventYours" :data-mh-read-again="$side->state === MemberSide::WAITING ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$side->state === MemberSide::WAITING ? ($side->chargeId ?? '') : null" :title="$side->title()" :line="$personName !== null ? 'As '.$personName : null" :price="$side->priceNote !== null && $side->quote !== null ? MoneyAmount::shown($side->quote->total->amount, $side->quote->total->currency) : $panel->yourPrice" :price-note="$side->priceNote ?? ($panel->yourPriceIsMembers ? 'member price' : null)" level="2" :good="$panel->yourFree">
+<x-feature::events.register.side id="eventYoursTitle" part="eventYours" :data-mh-read-again="$side->state === MemberSide::WAITING ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$side->state === MemberSide::WAITING ? ($side->chargeId ?? '') : null" :title="$side->title()" :line="$personName !== null ? 'As '.$personName : null" :price="$side->priceNote !== null && $side->quote !== null ? MoneyAmount::shown($side->quote->total->amount, $side->quote->total->currency) : $panel->yourPrice" :price-note="$side->priceNote ?? ($panel->yourPriceIsMembers ? 'member price' : null)" level="2" :good="$panel->yourFree">
     <x-kept-line :of="\App\Http\Controllers\Portal\Registrations\Cancellations::REFUNDED" testid="refunded" />
     @if ($side->registered() && $side->toSign !== [])
         @if ($side->done !== null)
@@ -95,11 +95,11 @@
         <p class="fw-bold d-flex justify-content-between" data-testid="eventDue"><span>You pay</span><span>{{ $side->walkInCredit[1] }}</span></p>
     @endif
     @if ($side->registers() && $side->code !== null)
-        <x-discount-code :action="$side->code->action" :applied="$side->code->applied" :target="\App\Http\Controllers\Public\Events\ShowEvent::YOURS"
+        <x-feature::billing.discount-code :action="$side->code->action" :applied="$side->code->applied" :target="\App\Http\Controllers\Public\Events\ShowEvent::YOURS"
                          :key="$side->code->key" :refusal="$side->code->refusal" :fields="$side->partyFields()" />
     @endif
     @if ($side->registers() && $side->donation !== null)
-        <x-donation-line :line="$side->donation" :target="\App\Http\Controllers\Public\Events\ShowEvent::YOURS" />
+        <x-feature::billing.donation-line :line="$side->donation" :target="\App\Http\Controllers\Public\Events\ShowEvent::YOURS" />
     @endif
     @if ($side->registers())
         <form method="post" action="{{ route('events.register', ['eventId' => $event->id]) }}" data-mh-page data-testid="eventRegisterForm">
@@ -128,7 +128,7 @@
                     <x-choices name="method" id="eventMethod" label="Pay with" stacked
                                :choices="$side->method === null ? [MemberSide::ANOTHER => 'Another card'] : [MemberSide::SAVED => $side->method, MemberSide::ANOTHER => 'Another card']"
                                :value="$chosenMethod" data-testid="eventMethod" />
-                    <x-pay-with :choice="$side->payChoice" />
+                    <x-feature::billing.pay-with :choice="$side->payChoice" />
                 @endif
                 @if ($side->toSign !== [])
                     @include('public.events.toSign', ['reminder' => false])
@@ -203,4 +203,4 @@
     @else
         <p class="mb-0" data-testid="eventMissing">{{ $side->sentence() }}</p>
     @endif
-</x-register.side>
+</x-feature::events.register.side>

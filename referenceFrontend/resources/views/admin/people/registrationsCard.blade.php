@@ -71,7 +71,7 @@
             </x-table>
         @endif
         @if (! $registrations instanceof ShownRefusal)
-            <x-admin.pager :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :list="$registrations" :cursor="$registrations->nextCursor" :name="PersonRegistrationsReader::CURSOR"
+            <x-pager :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :list="$registrations" :cursor="$registrations->nextCursor" :name="PersonRegistrationsReader::CURSOR"
                            :filters="\App\Http\Controllers\Admin\People\ShowPerson::KEPT" label="Pages of the registrations" />
         @endif
     </section>

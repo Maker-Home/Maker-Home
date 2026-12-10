@@ -1,7 +1,7 @@
 {{--
-    The samples of the registration panel on the page of the kit's group Flows (kit/groups/flows.blade.php), with sample words, since no event
+    The samples of the registration panel on its own page (kit/register.blade.php), with sample words, since no event
     exists yet: across the top what an event's page shows of it, then the two sides with the line between
-    them (<x-register>). The member's side is real: it is the frontend's own sign-in, which comes back to
+    them (<x-feature::events.register>). The member's side is real: it is the frontend's own sign-in, which comes back to
     this page, here, and draws a refusal above an empty form. Signed in, the panel shows the member's side
     alone. Under it, that side alone as a member sees it, drawn whatever the session holds. The nonmember's
     fields and the member's Register wait for the operations of events, so their buttons send nothing.
@@ -35,28 +35,28 @@
         </div>
     </div>
     <div class="card-body p-0 border-top">
-        <x-register id="registerSample" label="Register for the safety class" testid="registerSample">
+        <x-feature::events.register id="registerSample" label="Register for the safety class" testid="registerSample">
             <x-slot:nonmember>
-                <x-register.side id="registerSampleGuestTitle" title="Not a member? Register here" line="No account is created." price="$40.00" level="4">
+                <x-feature::events.register.side id="registerSampleGuestTitle" title="Not a member? Register here" line="No account is created." price="$40.00" level="4">
                     <div role="group" aria-labelledby="registerSampleGuestTitle">
                         <x-field field="name" id="registerSampleGuestName" label="Your name" width="long" autocomplete="name" />
                         <x-field field="email" id="registerSampleGuestEmail" label="Email address" type="email" width="long" autocomplete="email" />
-                        <x-register.to-sign :href="$panelReturn" :sentence="\App\Http\Controllers\Public\Events\MemberSide::toSignWords('Membership agreement', false)" :after="\App\Http\Controllers\Public\Events\MemberSide::SIGN_LATER_WORDS" />
+                        <x-feature::events.register.to-sign :href="$panelReturn" :sentence="\App\Http\Controllers\Public\Events\MemberSide::toSignWords('Membership agreement', false)" :after="\App\Http\Controllers\Public\Events\MemberSide::SIGN_LATER_WORDS" />
                         <x-button variant="primary" class="w-100" type="button">Continue to payment</x-button>
                         <p class="text-secondary small mt-3 mb-0">Your seat is kept for you while you pay. Your confirmation and your pass for the day come by email.</p>
                     </div>
-                </x-register.side>
+                </x-feature::events.register.side>
             </x-slot:nonmember>
             <x-slot:member>
                 @if (app(\App\Services\SignIn\SignedInSession::class)->isSignedIn())
                     @include('kit.registerMember', ['panel' => 'registerSampleSignedIn'])
                 @else
-                    <x-register.side id="registerSampleMemberTitle" title="I am a member" line="Sign in to register at the member price." price="Free" price-note="for members" level="4">
-                        <x-register.sign-in id="registerSampleSignIn" :return-to="$panelReturn" level="5" />
-                    </x-register.side>
+                    <x-feature::events.register.side id="registerSampleMemberTitle" title="I am a member" line="Sign in to register at the member price." price="Free" price-note="for members" level="4">
+                        <x-feature::events.register.sign-in id="registerSampleSignIn" :return-to="$panelReturn" level="5" />
+                    </x-feature::events.register.side>
                 @endif
             </x-slot:member>
-        </x-register>
+        </x-feature::events.register>
     </div>
     <div class="card-footer text-secondary">Cancel up to two days before for a full refund.</div>
 </div>
@@ -64,11 +64,11 @@
     <div class="mh-kit-sample">
         <h3 class="mh-kit-sample__title">Signed in: the member's side alone</h3>
         <div class="card">
-            <x-register id="registerAlone" label="Register for the welding course" testid="registerAlone" :signed-in="true">
+            <x-feature::events.register id="registerAlone" label="Register for the welding course" testid="registerAlone" :signed-in="true">
                 <x-slot:member>
                     @include('kit.registerMember', ['panel' => 'registerSampleMemberAlone', 'title' => 'Register for the welding course'])
                 </x-slot:member>
-            </x-register>
+            </x-feature::events.register>
         </div>
     </div>
 </div>

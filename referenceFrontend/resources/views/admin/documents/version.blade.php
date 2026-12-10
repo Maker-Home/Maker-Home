@@ -5,7 +5,7 @@
     number, and in the head's line who made it and when. It has no Save, no main act and no More: a version
     has no press. One section, so the head draws no links: where it asks everyone who signed an earlier
     version of an agreement to sign it again, the day by which they must (AGR-3); its text as members saw
-    it, drawn as that version is drawn ($text, <x-version-body>), and every file the document held then, by
+    it, drawn as that version is drawn ($text, <x-feature::documents.version-body>), and every file the document held then, by
     name, type and size ($files, by id), each a link that saves it as the version held it, and its picture
     drawn, through the version (admin.documents.versions.file). A version of a document that is a link draws, in
     place of its text and its files, the address it gave the link as text, and Open link, which opens it in
@@ -42,7 +42,7 @@
     </x-card>
     @else
     <x-card title="As members saw it" id="versionBodyTitle" testid="versionBody" :level="3">
-        <x-version-body :body="$text" :files="$files" :address="$address" empty="The document has no text, only its title and its files." />
+        <x-feature::documents.version-body :body="$text" :files="$files" :address="$address" empty="The document has no text, only its title and its files." />
     </x-card>
     <x-card title="Files" id="versionFilesTitle" testid="versionFiles" flush :level="3">
         @if ($version->files === [])

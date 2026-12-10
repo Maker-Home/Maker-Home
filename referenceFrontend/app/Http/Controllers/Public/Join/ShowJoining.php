@@ -30,7 +30,7 @@ use Psr\Clock\ClockInterface;
  * MEM-5, D243), drawn by where the purchase stands as `readPurchase` answers it:
  *
  * - **Open:** what is paid, line by line with each line's discounts and taxes by the server's words, and
- *   the total; while no payment is under way, the discount code (<x-discount-code>), whose Apply and Remove
+ *   the total; while no payment is under way, the discount code (<x-feature::billing.discount-code>), whose Apply and Remove
  *   act in place and redraw what is paid and the button that pays ({@see self::PRICE}, {@see ApplyJoiningCode},
  *   {@see RemoveJoiningCode}); by when it must be finished, each agreement it
  *   asks, signed or with the way to its own page, and once all are signed one button that goes on to the

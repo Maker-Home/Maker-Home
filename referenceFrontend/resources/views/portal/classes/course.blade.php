@@ -1,5 +1,5 @@
 {{--
-    A course's page (App\Http\Controllers\Portal\Classes\ShowCourse, EVT-17), one <x-event-panel> with one
+    A course's page (App\Http\Controllers\Portal\Classes\ShowCourse, EVT-17), one <x-feature::events.event-panel> with one
     side, which marks the modal's body itself, asks the modal to show this page's own address while it is
     open (data-mh-modal-address) and to draw in itself what follows a press of its forms
     (data-mh-modal-stays). Its close link leads to the page of classes ($back).
@@ -27,7 +27,7 @@
     $refusal = $faults->refusalFor(RequestCourseClass::FORM) ?? $faults->refusalFor(WithdrawClassRequest::FORM);
 @endphp
 <x-layouts.portal :title="$course->name">
-    <x-event-panel id="coursePanel" testid="coursePanel" :title="$course->name" :back="$back" mark="Class" data-mh-modal-address data-mh-modal-stays>
+    <x-feature::events.event-panel id="coursePanel" testid="coursePanel" :title="$course->name" :back="$back" mark="Class" data-mh-modal-address data-mh-modal-stays>
         @foreach ($text as $paragraph)
             <p>{{ $paragraph }}</p>
         @endforeach
@@ -61,9 +61,9 @@
             @endif
         </x-slot:facts>
         <x-slot:sides>
-            <x-register id="courseAsk" label="I'm interested!" testid="courseAsk" :signed-in="true">
+            <x-feature::events.register id="courseAsk" label="I'm interested!" testid="courseAsk" :signed-in="true">
                 <x-slot:member>
-                    <x-register.side id="courseAskTitle" title="I'm interested!" level="2" part="courseAskSide">
+                    <x-feature::events.register.side id="courseAskTitle" title="I'm interested!" level="2" part="courseAskSide">
                         @if ($refusal !== null)
                             <div data-testid="courseRefused"><x-refusal :refusal="$refusal" /></div>
                         @endif
@@ -92,9 +92,9 @@
                         @elseif ($missing !== null)
                             <p class="mb-0" data-testid="courseMissing">{{ $missing }}</p>
                         @endif
-                    </x-register.side>
+                    </x-feature::events.register.side>
                 </x-slot:member>
-            </x-register>
+            </x-feature::events.register>
         </x-slot:sides>
-    </x-event-panel>
+    </x-feature::events.event-panel>
 </x-layouts.portal>

@@ -44,7 +44,7 @@ final class PermissionsScriptLoadedTest extends TestCase
         $root = resource_path('views/');
         $parts = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'admin', \FilesystemIterator::SKIP_DOTS)) as $file) {
-            if ($file instanceof \SplFileInfo && preg_match('/<x-permissions\b/', (string) file_get_contents($file->getPathname())) === 1) {
+            if ($file instanceof \SplFileInfo && preg_match('/<x-feature::permissions\.permissions\b/', (string) file_get_contents($file->getPathname())) === 1) {
                 $parts[] = substr($file->getPathname(), strlen($root), -strlen('.blade.php'));
             }
         }

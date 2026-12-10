@@ -10,7 +10,7 @@
     and a link that checks again; the card is then a part of the page that public/assets/parts.js reads
     again by itself after $checkAgainSeconds, a set number of times for the checkout, and draws what came
     of it in place, or loads the page whole where the answer leads elsewhere. Settled: what came
-    of it, and the way back; a failure offers another try, with the check (<x-challenge>) in its form while
+    of it, and the way back; a failure offers another try, with the check (<x-feature::signIn.challenge>) in its form while
     public checkout asks one. Nothing here is the frontend's own card field.
     A purchase's checkout ($forPurchase) is never drawn paid, since the controller sends the browser back
     to the purchase's page; refused because of where the purchase stands, it says what to do next beside
@@ -120,7 +120,7 @@
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     @if ($challenge !== null)
-                        <x-challenge :challenge="$challenge" />
+                        <x-feature::signIn.challenge :challenge="$challenge" />
                     @endif
                     <x-button variant="primary" testid="checkoutRetry" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">Try again</x-button>
                 </form>

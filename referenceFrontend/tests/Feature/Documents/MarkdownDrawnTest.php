@@ -12,7 +12,7 @@ use Tests\Support\MarkdownCases;
 use Tests\TestCase;
 
 /**
- * A version's text drawn by the one component that draws every format (<x-version-body>, docs/design.md
+ * A version's text drawn by the one component that draws every format (<x-feature::documents.version-body>, docs/design.md
  * CNT-7, SEC-19): every case of the shared Markdown file drawn with no element, attribute or address but
  * the reader's own; a line drawn with no space the writer did not type; a tight list and a loose one; a
  * link and a file drawn as their text where links are off; and a body of the marks and a plain one drawn
@@ -94,7 +94,7 @@ final class MarkdownDrawnTest extends TestCase
 
     public function test_an_empty_text_says_so(): void
     {
-        $this->assertStringContainsString('data-testid="pageEmpty">Nothing here.</p>', Blade::render('<x-version-body :body="$body" empty="Nothing here." />', ['body' => VersionBody::of("\n\n", VersionBody::MARKDOWN)]));
+        $this->assertStringContainsString('data-testid="pageEmpty">Nothing here.</p>', Blade::render('<x-feature::documents.version-body :body="$body" empty="Nothing here." />', ['body' => VersionBody::of("\n\n", VersionBody::MARKDOWN)]));
     }
 
     public function test_a_body_of_the_marks_and_a_plain_one_are_drawn_exactly_as_before(): void
@@ -104,11 +104,11 @@ final class MarkdownDrawnTest extends TestCase
         $this->assertSame(
             '<h3 class="mt-3">Head</h3> <p> Read <em>all</em> of <a href="https://example.org" rel="noopener noreferrer">it</a>.<br> next </p> '
             .'<ul> <li>one</li> <li><a href="'.self::FILES.'sampleShopRules" download>rules</a></li> </ul> ',
-            self::collapsed(Blade::render('<x-version-body :body="$body" :files="$files" :address="$address" />', ['body' => VersionBody::of($body, DocumentBodyFormat::Marks, MarkdownCases::files()), ...self::files()])),
+            self::collapsed(Blade::render('<x-feature::documents.version-body :body="$body" :files="$files" :address="$address" />', ['body' => VersionBody::of($body, DocumentBodyFormat::Marks, MarkdownCases::files()), ...self::files()])),
         );
         $this->assertSame(
             '<p class="">Hold the pelican *by* its wings.</p> <p class="mb-0">&lt;b&gt;Gently&lt;/b&gt;</p> ',
-            self::collapsed(Blade::render('<x-version-body :body="$body" />', ['body' => VersionBody::of("Hold the pelican *by* its wings.\n\n<b>Gently</b>\n", DocumentBodyFormat::Plain)])),
+            self::collapsed(Blade::render('<x-feature::documents.version-body :body="$body" />', ['body' => VersionBody::of("Hold the pelican *by* its wings.\n\n<b>Gently</b>\n", DocumentBodyFormat::Plain)])),
         );
         $this->assertNotNull(VersionBody::of("# Head\n", null)->blocks, 'A body whose format is not given, as an announcement\'s, is drawn with the marks.');
     }
@@ -122,7 +122,7 @@ final class MarkdownDrawnTest extends TestCase
     private static function drawn(string $markdown, bool $links = true): string
     {
         return Blade::render(
-            '<x-version-body :body="$body" :files="$files" :address="$address" :links="$links" />',
+            '<x-feature::documents.version-body :body="$body" :files="$files" :address="$address" :links="$links" />',
             ['body' => VersionBody::of($markdown, VersionBody::MARKDOWN, MarkdownCases::files()), 'links' => $links, ...self::files()],
         );
     }

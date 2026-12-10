@@ -55,7 +55,7 @@
 </div>
 
 <h3 class="mh-kit-sample__title mt-4">The panel with two sides</h3>
-<x-event-panel id="samplePanelTwo" testid="samplePanelTwo" title="Sample class" :back="$here" mark="Sample category" jump-to="samplePanelRegisterMember" level="4">
+<x-feature::events.event-panel id="samplePanelTwo" testid="samplePanelTwo" title="Sample class" :back="$here" mark="Sample category" jump-to="samplePanelRegisterMember" level="4">
     <p>A sample description of the class.</p>
     <x-slot:facts>
         <x-facts testid="samplePanelTwoFacts">
@@ -66,26 +66,26 @@
         </x-facts>
     </x-slot:facts>
     <x-slot:sides>
-        <x-register id="samplePanelRegister" label="Register for the sample class" testid="samplePanelRegister" :signed-in="false" :jump="false">
+        <x-feature::events.register id="samplePanelRegister" label="Register for the sample class" testid="samplePanelRegister" :signed-in="false" :jump="false">
             <x-slot:nonmember>
-                <x-register.side id="samplePanelGuestTitle" title="Not a member? Register for the sample class" line="No account is created." price="$40.00" level="5">
+                <x-feature::events.register.side id="samplePanelGuestTitle" title="Not a member? Register for the sample class" line="No account is created." price="$40.00" level="5">
                     <p class="mb-0">You cannot register on this site yet.</p>
-                </x-register.side>
+                </x-feature::events.register.side>
             </x-slot:nonmember>
             <x-slot:member>
-                <x-register.side id="samplePanelMemberTitle" title="I am a member of the space" line="Members pay the member price." price="Free" price-note="for members" level="5" good>
+                <x-feature::events.register.side id="samplePanelMemberTitle" title="I am a member of the space" line="Members pay the member price." price="Free" price-note="for members" level="5" good>
                     <x-button variant="soft" :href="route('signIn.start')" class="w-100">Sign in</x-button>
-                </x-register.side>
+                </x-feature::events.register.side>
             </x-slot:member>
-        </x-register>
+        </x-feature::events.register>
     </x-slot:sides>
     <x-slot:foot>A sample closing line.</x-slot:foot>
-</x-event-panel>
+</x-feature::events.event-panel>
 
 <div class="mh-kit-samples mt-4">
     <div class="mh-kit-sample">
         <h3 class="mh-kit-sample__title">The panel with one side and no closing line</h3>
-        <x-event-panel id="samplePanelOne" testid="samplePanelOne" title="Another sample class" :back="$here" mark="Class · 4 Wednesdays" level="4">
+        <x-feature::events.event-panel id="samplePanelOne" testid="samplePanelOne" title="Another sample class" :back="$here" mark="Class · 4 Wednesdays" level="4">
             <x-slot:marks><x-status tone="success">You are registered</x-status></x-slot:marks>
             <x-slot:facts>
                 <x-facts testid="samplePanelOneFacts">
@@ -94,22 +94,22 @@
                 </x-facts>
             </x-slot:facts>
             <x-slot:sides>
-                <x-register id="samplePanelOneRegister" label="Register for another sample class" testid="samplePanelOneRegister" :signed-in="true">
+                <x-feature::events.register id="samplePanelOneRegister" label="Register for another sample class" testid="samplePanelOneRegister" :signed-in="true">
                     <x-slot:member>
-                        <x-register.side id="samplePanelOneSideTitle" title="Register at the member price" line="As Sample Person" price="$160.00" price-note="member price" level="5">
+                        <x-feature::events.register.side id="samplePanelOneSideTitle" title="Register at the member price" line="As Sample Person" price="$160.00" price-note="member price" level="5">
                             <p class="mb-0">You cannot register on this site yet.</p>
-                        </x-register.side>
+                        </x-feature::events.register.side>
                     </x-slot:member>
-                </x-register>
+                </x-feature::events.register>
             </x-slot:sides>
-        </x-event-panel>
+        </x-feature::events.event-panel>
     </div>
     <div class="mh-kit-sample">
         <h3 class="mh-kit-sample__title">The panel with a sentence in place of the sides</h3>
-        <x-event-panel id="samplePanelNone" testid="samplePanelNone" title="Sample open evening" :back="$here" mark="Drop-in" :tone="\App\Enums\CalendarTone::Open" level="4">
+        <x-feature::events.event-panel id="samplePanelNone" testid="samplePanelNone" title="Sample open evening" :back="$here" mark="Drop-in" :tone="\App\Enums\CalendarTone::Open" level="4">
             A sample description, given as plain words.
             <x-slot:notice>This event was moved to a sample day.</x-slot:notice>
             <x-slot:sides><p>No sign-up needed. Just come.</p></x-slot:sides>
-        </x-event-panel>
+        </x-feature::events.event-panel>
     </div>
 </div>

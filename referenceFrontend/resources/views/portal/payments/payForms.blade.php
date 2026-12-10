@@ -32,7 +32,7 @@
             @endif
             @if ($read !== null)
                 <input type="hidden" name="{{ PayWithSavedMethod::SHOWN }}" value="{{ AmountShown::field($read->amountDue) }}">
-                <x-credit-off :credit="$read->creditApplied" :due="$read->amountDue" testid="invoiceToPay" />
+                <x-feature::billing.credit-off :credit="$read->creditApplied" :due="$read->amountDue" testid="invoiceToPay" />
             @endif
             @if ($read !== null && $read->amountDue->amount === 0)
                 <x-button variant="primary" :of="'invoice '.$invoice->reference">Pay with your credit</x-button>
@@ -53,7 +53,7 @@
                          :checked="MembershipChoices::paysMembershipTerm($invoice)" />
             </div>
         @endif
-        <x-pay-with :choice="$payChoice" />
+        <x-feature::billing.pay-with :choice="$payChoice" />
         <x-button :variant="$method === null ? 'primary' : 'secondary'" :of="'invoice '.$invoice->reference">Pay with a new card</x-button>
     </form>
 </div>

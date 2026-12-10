@@ -22,7 +22,7 @@ final class PortalShellTest extends TestCase
         $shell = new PortalShell($folder.'/public', $folder.'/views');
         $before = $shell->workerAddress('/portal/serviceWorker.js');
 
-        touch($folder.'/views/components/badge-notices.blade.php', 2000);
+        touch($folder.'/views/features/badge/badge-notices.blade.php', 2000);
         clearstatcache();
 
         $this->assertSame('/portal/serviceWorker.js?v=1000', $before);

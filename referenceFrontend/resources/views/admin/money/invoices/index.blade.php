@@ -60,7 +60,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :list="$invoices" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage"
+            <x-pager :list="$invoices" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage"
                            :previous="$invoices->previousCursor !== null ? route('admin.invoices.index', [...$kept, 'cursor' => $invoices->previousCursor]) : null"
                            :next="$invoices->nextCursor !== null ? route('admin.invoices.index', [...$kept, 'cursor' => $invoices->nextCursor]) : null" label="Pages of the invoices" />
         </x-card>

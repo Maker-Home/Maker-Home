@@ -254,7 +254,7 @@
                         </x-table>
                     @endif
                     @if (! $holders instanceof ShownRefusal)
-                        <x-admin.pager :list="$holders" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.certifications.show', [...$holdersKept, ...$fromList]) : null"
+                        <x-pager :list="$holders" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.certifications.show', [...$holdersKept, ...$fromList]) : null"
                                        :previous="$holders->previousCursor !== null ? route('admin.certifications.show', [...$holdersKept, ...$fromList, 'cursor' => $holders->previousCursor]) : null"
                                        :next="$holders->nextCursor !== null ? route('admin.certifications.show', [...$holdersKept, ...$fromList, 'cursor' => $holders->nextCursor]) : null" label="Pages of the holders" />
                     @endif

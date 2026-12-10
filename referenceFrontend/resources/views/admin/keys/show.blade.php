@@ -1,7 +1,7 @@
 {{--
     One integration key, a page that is its form (App\Http\Controllers\Admin\Keys\ShowIntegrationKey, API-22,
     INT-14, SEC-60, ADM-1, D317). Under its head (<x-record-head>, the part #keyHead), which stays in view: the way
-    back and stepping ($steps), its name, and in the head's line how it stands (<x-admin.key-state>, in $tone),
+    back and stepping ($steps), its name, and in the head's line how it stands (<x-feature::keys.key-state>, in $tone),
     with a mark where its maker can no longer back it; Save, which sends
     the form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff where the person may not change
     keys; and More. A key that works ($working) has Save, and holds Replace the key and Revoke the key in More; a
@@ -57,7 +57,7 @@
                    :sections="['keySection' => 'API key', 'keyPermissionsSection' => 'Permissions', 'keyUnusualSection' => 'Unusual activity']"
                    :discard="route('admin.keys.show', ['integrationKeyId' => $key->id, ...$kept])" :redraw="ShowIntegrationKey::DETAILS" :changed="$faults->form === $form">
         <x-slot:line>
-            <x-admin.key-state :key="$key" :since="true" />
+            <x-feature::keys.key-state :key="$key" :since="true" />
             @if ($key->outlivesMaker)
                 <x-status tone="danger" data-testid="keyOutlivesMaker">Maker can no longer back it</x-status>
             @endif
@@ -139,7 +139,7 @@
                     <dl class="row mb-0" data-testid="keyFacts">
                         <dt class="col-5">Signs people in</dt>
                         <dd class="col-7" data-testid="keySignIn">
-                            <x-admin.key-client :key="$key" :name="$clientName" none="No" />
+                            <x-feature::keys.key-client :key="$key" :name="$clientName" none="No" />
                             @if ($key->firstParty)
                                 <div class="text-secondary" data-testid="keySignInHint">The site that uses this key shows its own sign-in page and sees every password and code typed there. The app cannot be changed: for another app, create a new key.</div>
                             @endif
@@ -170,7 +170,7 @@
 
         <x-record-section id="keyPermissionsSection" title="Permissions" card testid="keyPermissions">
             @if ($grid !== null)
-                <x-permissions :grid="$grid" id="keyGiven" :mode="\App\Support\Admin\Permissions\PermissionsMode::Key" :given="$key->permissions" :unusable="$unusable" :aside="array_fill_keys($unusable, 'Not usable now')" testid="keyGivenPermissions" />
+                <x-feature::permissions.permissions :grid="$grid" id="keyGiven" :mode="\App\Support\Admin\Permissions\PermissionsMode::Key" :given="$key->permissions" :unusable="$unusable" :aside="array_fill_keys($unusable, 'Not usable now')" testid="keyGivenPermissions" />
             @else
                 <dl class="row mb-0">
                     <dt class="col-sm-4">Permissions given</dt>

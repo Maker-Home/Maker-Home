@@ -166,7 +166,7 @@ final class PagesTest extends TestCase
             }
         }
 
-        foreach (['components/account-menu.blade.php signOut', 'portal/security/show.blade.php portal.security.endAll', 'portal/security/show.blade.php portal.security.end'] as $expected) {
+        foreach (['features/shell/account-menu.blade.php signOut', 'portal/security/show.blade.php portal.security.endAll', 'portal/security/show.blade.php portal.security.end'] as $expected) {
             $this->assertContains($expected, $found, 'The walk finds '.$expected.'.');
         }
         $this->assertSame([], $unmarked, 'Every form that signs this browser out is marked data-mh-sign-out (a box by `sign-out`).');

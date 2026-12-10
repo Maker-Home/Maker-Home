@@ -70,7 +70,7 @@
                 </x-table>
             @endif
             @if ($referrals !== null)
-                <x-admin.pager :list="$referrals" :cursor="$referrals->nextCursor" :target="ShowReferrals::LIST" label="More of your referrals" footer />
+                <x-pager :list="$referrals" :cursor="$referrals->nextCursor" :target="ShowReferrals::LIST" label="More of your referrals" footer />
             @endif
         </x-card>
     @endif

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * Where one step of onboarding stands (<x-onboarding.step>): done, or still to do. Each is drawn with its
+ * Where one step of onboarding stands (<x-feature::onboarding.onboarding.step>): done, or still to do. Each is drawn with its
  * own icon, and a screen reader hears its word before the step's name, so the colour is never the only sign.
  */
 enum OnboardingMark: string

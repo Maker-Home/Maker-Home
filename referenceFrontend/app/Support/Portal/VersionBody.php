@@ -9,7 +9,7 @@ use App\Support\Admin\AgreementWords;
 
 /**
  * The body of one version of a document, ready to be drawn as that version is drawn (docs/design.md AGR-1,
- * CNT-7; the contract's `bodyFormat`), which <x-version-body> draws on every page that shows a version's
+ * CNT-7; the contract's `bodyFormat`), which <x-feature::documents.version-body> draws on every page that shows a version's
  * text, an agreement's above all, so a version always reads as it did when it was published and signed.
  * A version of the format `markdown` is read into a tree of nodes as CommonMark ({@see DocumentMarkdown}); one
  * of the format `marks` is read into blocks by the server's marks ({@see DocumentMarks}); a

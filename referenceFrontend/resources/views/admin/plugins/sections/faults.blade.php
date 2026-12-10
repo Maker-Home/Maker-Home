@@ -24,6 +24,6 @@
                 </tr>
             @endforeach
         </x-table>
-        <x-admin.pager :list="$faultsPage" target="faultsList runsList" :first="$firstFaults" :previous="$previousFaults" :next="$nextFaults" label="Pages of the problems" footer />
+        <x-pager :list="$faultsPage" target="faultsList runsList" :first="$firstFaults" :previous="$previousFaults" :next="$nextFaults" label="Pages of the problems" footer />
     @endif
 </x-record-section>

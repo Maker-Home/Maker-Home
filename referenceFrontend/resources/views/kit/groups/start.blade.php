@@ -2,12 +2,8 @@
     The kit's group Start here (App\Enums\KitGroup::Start), in the layout of the face $face names
     (App\Support\Admin\Face): the shells and the approved sketches, each drawn whole on a page of their own
     and linked here with the sketches' parts (kit/sketchParts.blade.php); then the page head, the headline
-    block, the icon, what the page shell draws on every page, and the layouts and the kit's own components,
-    which have no sample. Each component is an <x-kit.part>.
+    block, the icon, and the layouts and the kit's own components, which have no sample. Each component is an <x-kit.part>.
 --}}
-@php
-    $here = request()->url();
-@endphp
 <x-layouts.face :face="$face" :title="$group->title()">
     @include('kit.groupHead')
 
@@ -36,30 +32,6 @@
 
     <x-kit.part tag="icon" :usage="['name' => 'an icon of resources/icons']" :pages="['Hardware', 'Onboarding', 'Teaching', 'Classes', 'People']" more>
         <p class="d-flex flex-wrap gap-3 mb-0"><x-icon name="search" /> <x-icon name="calendar-event" /> <x-icon name="qrcode" /> <x-icon name="inbox" /></p>
-    </x-kit.part>
-
-    <x-kit.part tag="source-footer" :pages="['Every page']">
-        <p class="mh-kit-part__line mb-0">Drawn at the foot of this page, as of every page.</p>
-    </x-kit.part>
-
-    <x-kit.part tag="theme-choice" :pages="['Preferences']">
-        <x-theme-choice />
-    </x-kit.part>
-
-    <x-kit.part tag="theme-menu" :usage="['class' => 'added to its button\'s']" :pages="['Every page for a visitor']">
-        <div class="mh-kit-sample"><x-theme-menu /></div>
-    </x-kit.part>
-
-    <x-kit.part tag="dev-bar" :pages="['Every page, where a person has it on']">
-        <p class="mh-kit-part__line mb-0">The page shell draws it for a person signed in who has it on in Preferences.</p>
-    </x-kit.part>
-
-    <x-kit.part tag="dev-bar-choice" :pages="['Preferences']">
-        <x-dev-bar-choice />
-    </x-kit.part>
-
-    <x-kit.part tag="feedback-widget" :usage="['kiosk' => 'drawn nowhere at a kiosk']" :pages="['Every page, for a person signed in']">
-        <p class="mh-kit-part__line mb-0">The page shell draws it for a person signed in, where the setting is on.</p>
     </x-kit.part>
 
     <x-kit.part tag="layouts.public" own :usage="['title' => 'the page\'s title', 'width' => 'full or reading', 'lead' => 'the headline block', 'head' => 'added to the head', 'signInReturnTo' => 'where a sign-in comes back to']" :pages="['Sign in', 'Events', 'Join', 'Donate', 'Home']" more />

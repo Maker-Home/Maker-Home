@@ -85,7 +85,7 @@ final class KitTest extends TestCase
     {
         $view = $this->blade(<<<'BLADE'
             <x-menu label="Your pages" testid="portalNavigation">
-                <x-slot:before><x-area-switch area="member" testid="areaSwitchInMenu" /></x-slot:before>
+                <x-slot:before><x-feature::shell.area-switch area="member" testid="areaSwitchInMenu" /></x-slot:before>
                 <x-menu.entry label="Home" disabled />
             </x-menu>
             BLADE);
@@ -106,8 +106,8 @@ final class KitTest extends TestCase
 
     public function test_the_switch_is_two_links_with_the_side_the_person_is_on_filled(): void
     {
-        $member = (string) $this->blade('<x-area-switch area="member" />');
-        $admin = (string) $this->blade('<x-area-switch area="admin" />');
+        $member = (string) $this->blade('<x-feature::shell.area-switch area="member" />');
+        $admin = (string) $this->blade('<x-feature::shell.area-switch area="admin" />');
 
         $this->assertStringContainsString('aria-label="Switch between the public pages and the admin pages"', $member);
         $this->assertStringContainsString('<a href="'.route('portal.home').'"  aria-current="true" >Public</a>', $member);
@@ -120,15 +120,15 @@ final class KitTest extends TestCase
     {
         $this->expectException(\Throwable::class);
 
-        $this->blade('<x-area-switch area="public" />')->assertSee('never');
+        $this->blade('<x-feature::shell.area-switch area="public" />')->assertSee('never');
     }
 
     public function test_the_account_menu_says_who_you_are_and_holds_your_security_and_signing_out(): void
     {
         $view = $this->blade(<<<'BLADE'
-            <x-account-menu name="Sample Person" email="someone@example.org">
+            <x-feature::shell.account-menu name="Sample Person" email="someone@example.org">
                 <x-menu.entry href="/portal/profile" label="Profile" />
-            </x-account-menu>
+            </x-feature::shell.account-menu>
             BLADE);
 
         $html = (string) $view;
@@ -142,7 +142,7 @@ final class KitTest extends TestCase
 
     public function test_an_account_menu_with_no_name_says_signed_in_with_the_mark_of_a_person(): void
     {
-        $html = (string) $this->blade('<x-account-menu />');
+        $html = (string) $this->blade('<x-feature::shell.account-menu />');
 
         $this->assertMatchesRegularExpression('#<span class="mh-account__who-name">Signed in</span>#', $html);
         $this->assertStringContainsString('icon-tabler-user', $html);
@@ -487,7 +487,7 @@ final class KitTest extends TestCase
         $view = $this->blade(<<<'BLADE'
             <x-layouts.page title="Home" area="member" site-name="Sample organization" home="/portal">
                 <x-slot:menu><x-menu label="Your pages" testid="portalNavigation"><x-menu.entry href="/portal" label="Home" current /></x-menu></x-slot:menu>
-                <x-slot:actions><x-account-menu name="Sample Person" /></x-slot:actions>
+                <x-slot:actions><x-feature::shell.account-menu name="Sample Person" /></x-slot:actions>
                 The page
             </x-layouts.page>
             BLADE);
@@ -527,8 +527,8 @@ final class KitTest extends TestCase
     public function test_the_component_page_shows_each_part_of_the_kit_in_each_face(): void
     {
         $parts = [
-            'navigation' => ['componentLayouts', 'menus', 'sampleAccountMenu', 'sampleSwitchMember', 'dropdowns', 'sampleDropdown', 'sampleDropdownClosed'],
-            'cards' => ['componentLayouts', 'grid', 'tiles', 'itemTiles', 'x-gallery', 'sampleGallery', 'sampleCourseTile'],
+            'navigation' => ['componentLayouts', 'menus', 'dropdowns', 'sampleDropdown', 'sampleDropdownClosed'],
+            'cards' => ['componentLayouts', 'grid', 'tiles', 'itemTiles', 'x-gallery', 'sampleGallery'],
             'pages' => ['componentLayouts', 'x-split', 'x-tabs', 'steppingParts', 'sampleStepsFromList', 'sampleStepsBackAlone'],
             'lists' => ['componentLayouts', 'emptyStates', 'areaTabs', 'stackingTable', 'scrollingTable', 'x-chips'],
             'calendar' => ['componentLayouts', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar'],

@@ -3595,7 +3595,7 @@ dialog.mh-confirm .modal-content {
 /*
  * ---------- A course's page as one box, and the modal that shows it ----------
  *
- * <x-event-panel> writes the box (`.mh-event-panel`, the element marked data-mh-modal-body): a round
+ * <x-feature::events.event-panel> writes the box (`.mh-event-panel`, the element marked data-mh-modal-body): a round
  * close link, the top (`.mh-modal__event`: the marks, the title, the text, the facts, a notice, the jump
  * to the member's side), the sides and the closing line. It is the member's page of a course, which the
  * page of classes opens in the dialog, and the kit's approved sketches of a panel with one side and with
@@ -3806,10 +3806,10 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
 /*
  * ---------- Registering: the two sides and the line between them ----------
  *
- * <x-register> is a container, so its sides go by the panel's own width and not the screen's: from
+ * <x-feature::events.register> is a container, so its sides go by the panel's own width and not the screen's: from
  * 44rem the guest's side and the member's stand side by side with the line upright and "or" in a pill
  * on it; narrower, the guest's side, a level line, the member's side, and a link at the top that jumps
- * down to the member's side. <x-register.side> writes a side's head: the title and a line under it on
+ * down to the member's side. <x-feature::events.register.side> writes a side's head: the title and a line under it on
  * the left, the price on the right with a small note under it, green where it is good news.
  */
 .mh-register {
@@ -4811,7 +4811,7 @@ dialog.mh-badge-dialog::backdrop {
 /* ---------- Onboarding: one person's steps ---------- */
 
 /*
- * <x-onboarding>: the count under the card's title, then the steps. <x-onboarding.step>: the mark, the
+ * <x-feature::onboarding.onboarding>: the count under the card's title, then the steps. <x-feature::onboarding.onboarding.step>: the mark, the
  * step's name with its line and a refusal under it, and one button. On a phone, under 36rem, the button
  * stands under them at the full width; wider, at the row's end. Every button is 2.75rem high.
  */
@@ -5173,7 +5173,7 @@ dialog.mh-badge-dialog::backdrop {
     color: var(--tblr-danger);
 }
 
-/* One course on the visitor's Classes page (<x-course-tile>): its picture at sixteen to nine, or the kit's plain
+/* One course on the visitor's Classes page (<x-feature::events.course-tile>): its picture at sixteen to nine, or the kit's plain
    tile, then its marks, name, first line, next class and price, as one link. On a phone, one compact row with
    the picture small at the left, as the calendar's List view draws an event with a picture. */
 .mh-course-tile {
@@ -5895,7 +5895,7 @@ dialog.mh-badge-dialog::backdrop {
     border-bottom: 0;
 }
 
-/* ---------- The permissions (<x-permissions>, public/assets/permissions.js): a toolbar, All permissions, a card for each area, a row for each group ---------- */
+/* ---------- The permissions (<x-feature::permissions.permissions>, public/assets/permissions.js): a toolbar, All permissions, a card for each area, a row for each group ---------- */
 
 .mh-perms {
     --mh-perms-name: 13rem;
@@ -6605,7 +6605,7 @@ dialog.mh-badge-dialog::backdrop {
 }
 
 /*
- * The Feedback button (docs/design.md ADM-19, <x-feedback-widget>): very small, in the kit's primary blue,
+ * The Feedback button (docs/design.md ADM-19, <x-feature::shell.feedback-widget>): very small, in the kit's primary blue,
  * floating at the bottom right of every page for a signed-in person, above the page and below a dialog. The
  * widget's panel takes the same blue as its accent, in both themes. A report's message keeps its lines, and
  * an error's stack scrolls within its cell.

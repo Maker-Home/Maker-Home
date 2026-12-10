@@ -30,7 +30,7 @@ final class SecretFieldsTest extends TestCase
         $query = ['search' => 'kept'] + array_fill_keys(SecretFields::KEPT_OUT, 'aValueNeverCarried');
         $this->app->instance('request', Request::create('/admin/aList', 'GET', $query + ['cursor' => 'thisPage']));
 
-        $pager = (string) $this->blade('<x-admin.pager cursor="nextPage" />');
+        $pager = (string) $this->blade('<x-pager cursor="nextPage" />');
 
         $this->assertStringContainsString('search=kept', $pager, 'A field of the list is kept.');
         $this->assertStringContainsString('cursor=nextPage', $pager);

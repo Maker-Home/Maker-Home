@@ -5,7 +5,7 @@
     and the class's documents as one line, "Documents: {title}, {title}", each a link
     (portal.documents.carried), its facts ($facts), the meetings as a choice
     by date ($meetings, for an event of several), then the roster ($rows), each a row of the kit
-    (<x-roster.row>) with its one button and More, the person's sheet, whose forms post to this page's
+    (<x-feature::events.roster.row>) with its one button and More, the person's sheet, whose forms post to this page's
     routes, and under it Submit attendance behind a box
     that counts what is about to be submitted ($submit), drawn disabled where the server says the admin
     may not submit the attendance (the server's maySubmitAttendance, which answers for the class's instructor as for a role). Once attendance is submitted ($submitted) the
@@ -84,9 +84,9 @@
         <x-empty icon="user" testid="nobodyRegistered">No one is registered.</x-empty>
     @else
         @include('portal.teaching.levelCounts', ['event' => $event, 'lines' => array_map(static fn (array $row): \App\Support\Events\RosterLine => $row['line'], $rows)])
-        <x-roster label="Registered">
+        <x-feature::events.roster label="Registered">
             @foreach ($rows as $row)
-                <x-roster.row :id="'rosterRow-'.$row['line']->registrationId" :name="$row['line']->name" :guests="$row['line']->guests" :signed="$row['line']->signed"
+                <x-feature::events.roster.row :id="'rosterRow-'.$row['line']->registrationId" :name="$row['line']->name" :guests="$row['line']->guests" :signed="$row['line']->signed"
                               :checked-in-at="$row['line']->checkedInAt" :completed="$row['line']->completed" :not-completed="$row['line']->notCompletedAt !== null" :not-completed-before="$row['line']->notCompletedBefore !== null" :messages="$row['line']->messageCount ?? 0" :no-show="$row['line']->noShow"
                               :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :permitted="$permitted"
                               :check-in="$row['checkIn']" :key="$row['key']" :arrived="$row['line']->arrived"
@@ -96,7 +96,7 @@
                               :signing="$row['signing']" :sent="$row['sent']" :refusal="$refused['rows'][$row['line']->registrationId] ?? null"
                               :waiting-line="$row['line']->waitingLine()" :level="($event->severalPricingLevels ?? false) ? $row['line']->level : null" />
             @endforeach
-        </x-roster>
+        </x-feature::events.roster>
     @endif
     </div>
 

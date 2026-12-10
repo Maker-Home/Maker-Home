@@ -8,7 +8,7 @@ use PHPUnit\Framework\Assert;
 
 /**
  * A version given as a PDF, as the API answers it, and what a page that draws such a version must hold
- * (docs/design.md AGR-1, AGR-2; <x-version-body>): the block with the version's title, "PDF" and its size,
+ * (docs/design.md AGR-1, AGR-2; <x-feature::documents.version-body>): the block with the version's title, "PDF" and its size,
  * and the link that opens the file, with no text of the version and nothing that draws the PDF inside
  * the page.
  */

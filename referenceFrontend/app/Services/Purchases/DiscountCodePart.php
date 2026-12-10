@@ -7,7 +7,7 @@ namespace App\Services\Purchases;
 use App\Support\Api\ShownRefusal;
 
 /**
- * What the part <x-discount-code> is given where a page holds it in an object of its own words (an event's
+ * What the part <x-feature::billing.discount-code> is given where a page holds it in an object of its own words (an event's
  * held seats): the address its presses send to, whether the purchase has a code applied, as the server
  * answered it last, its form's idempotency key and the refusal of its last press. What that press did is
  * said by the page's notice (<x-notices>).

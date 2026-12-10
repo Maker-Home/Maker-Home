@@ -23,7 +23,7 @@
                         <x-combobox.row :id="$person->id" :name="$person->displayName" :detail="$person->email" person :photo-url="$person->photoUrl" :href="route('admin.plugins.runs.confirmLink', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $person->id, 'sourceReference' => $sourceReference])" testid="personFound" />
                     @endforeach
                     @if ($people !== null)
-                        <x-slot:pager><x-admin.pager target="findResults" :list="$people" :cursor="$people->nextCursor" label="Pages of the people found" /></x-slot:pager>
+                        <x-slot:pager><x-pager target="findResults" :list="$people" :cursor="$people->nextCursor" label="Pages of the people found" /></x-slot:pager>
                     @endif
                 </x-combobox.rows>
             @endif

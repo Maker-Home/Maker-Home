@@ -39,7 +39,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :list="$violations" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.violations.index', $kept) : null"
+            <x-pager :list="$violations" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.violations.index', $kept) : null"
                            :previous="$violations->previousCursor !== null ? route('admin.violations.index', [...$kept, 'cursor' => $violations->previousCursor]) : null"
                            :next="$violations->nextCursor !== null ? route('admin.violations.index', [...$kept, 'cursor' => $violations->nextCursor]) : null" label="Pages of the violations" />
         </x-card>

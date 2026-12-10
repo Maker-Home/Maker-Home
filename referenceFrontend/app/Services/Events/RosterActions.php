@@ -75,7 +75,7 @@ final readonly class RosterActions
     public const string GUESTS_PRESENT = 'guestsPresent';
 
     /**
-     * The form field each form of a person's sheet carries (<x-roster.sheet>), so its refusal goes back
+     * The form field each form of a person's sheet carries (<x-feature::events.roster.sheet>), so its refusal goes back
      * to the sheet, where it was pressed, and not to the roster.
      */
     public const string FROM_SHEET = 'fromSheet';

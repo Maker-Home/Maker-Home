@@ -35,7 +35,7 @@ use App\Support\Payments\ShownChallenge;
  * - {@see HELD}: the seats are held, as a buyer who comes back without having paid sees them: until when, the email address the confirmation goes to with "Change
  *   it", each agreement asked with the offer to sign it now on its own page or later (never a tick), the
  *   total, each priced line a rule changed with its discounts, and, while no payment is under way, the
- *   discount code (<x-discount-code>), whose Apply and Remove act in place and redraw the side
+ *   discount code (<x-feature::billing.discount-code>), whose Apply and Remove act in place and redraw the side
  *   ({@see PART}); then one button that pays, or finishes where there is nothing to pay; and a way to let
  *   the seats go.
  * - {@see PAYING}: the hold's time is past and the purchase is still open, since its payment is still

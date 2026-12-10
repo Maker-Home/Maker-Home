@@ -16,7 +16,7 @@
         <x-menu :variant="$area->menuDownTheSide() ? 'side' : 'top'" :label="$labels[$area->value]" :testid="$testids[$area->value]">
             @if ($switch !== null)
                 <x-slot:before>
-                    <x-area-switch :area="$switch" :member-href="route('kit.shell', ['area' => 'member'])" :admin-href="route('kit.shell', ['area' => 'admin'])" testid="areaSwitchInMenu" />
+                    <x-feature::shell.area-switch :area="$switch" :member-href="route('kit.shell', ['area' => 'member'])" :admin-href="route('kit.shell', ['area' => 'admin'])" testid="areaSwitchInMenu" />
                 </x-slot:before>
             @endif
             @if ($area === \App\Enums\PageArea::Admin)
@@ -62,11 +62,11 @@
     </x-slot:menu>
     <x-slot:actions>
         @if ($switch !== null)
-            <x-badge-button :href="route('kit.sketch', ['sketch' => 'badge'])" />
-            <x-area-switch :area="$switch" :member-href="route('kit.shell', ['area' => 'member'])" :admin-href="route('kit.shell', ['area' => 'admin'])" />
-            <x-account-menu name="Sample Person" email="someone@example.org">
+            <x-feature::badge.badge-button :href="route('kit.sketch', ['sketch' => 'badge'])" />
+            <x-feature::shell.area-switch :area="$switch" :member-href="route('kit.shell', ['area' => 'member'])" :admin-href="route('kit.shell', ['area' => 'admin'])" />
+            <x-feature::shell.account-menu name="Sample Person" email="someone@example.org">
                 <x-menu.entry :href="$here" label="Profile" />
-            </x-account-menu>
+            </x-feature::shell.account-menu>
         @else
             <x-button variant="primary" :href="route('signIn.start')">Sign in</x-button>
         @endif

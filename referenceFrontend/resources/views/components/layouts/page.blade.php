@@ -14,7 +14,7 @@
     the API nothing but on the first page after a sign-in): the kit's theme on the root element
     (data-bs-theme), and the choice beside it (data-mh-theme). Auto is drawn dark, and the theme's script
     (assets/theme.js), which loads first and is not deferred, sets the browser's own before the page is
-    painted and follows it as it changes; it also sends the theme's control in place (<x-theme-choice>),
+    painted and follows it as it changes; it also sends the theme's control in place (<x-feature::preferences.theme-choice>),
     which Preferences holds.
     At the end of every page stands one empty sign-out form (SignOut::FORM_ID), outside every other form,
     which a refusal's Sign in again and Sign out send by their `form` attribute (<x-refusal>), so a refusal
@@ -82,7 +82,7 @@
 
     `search`, a slot, is the area's search box (<x-search-box>), drawn in the header after the brand and
     the menu along the top, before the space. `searchLink`, a slot, is the magnifier that stands for it
-    on a phone (<x-search-link>), drawn apart from it, before `actions`.
+    on a phone (<x-feature::shell.search-link>), drawn apart from it, before `actions`.
 
     `lead`, a slot, is what leads the page, such as the headline block (<x-hero>): it is drawn first in
     the main region, flush under the header at the full width, and the page's own block follows it. A
@@ -102,7 +102,7 @@
     title is drawn larger, to be read from a step away (.mh-shell--kiosk). A page
     that read the organization with the hardware's own client passes its logo as `organizationLogo`.
 
-    For a signed-in person who has it on, the foot of the page is the development bar (<x-dev-bar>, D236,
+    For a signed-in person who has it on, the foot of the page is the development bar (<x-feature::shell.dev-bar>, D236,
     R571), with its own stylesheet and script: a choice of Preferences, on from the start on a development
     site and off on any other (App\Services\DevBar\DevBarChoice, read from its cookie as the theme is).
     Where it is off neither is drawn nor loaded. For anyone signed in the bar stands in a part of its own,
@@ -221,7 +221,7 @@
                     </div>
                     <x-button href="#" icon="arrow-up" of="Back to the top" title="Back to the top" class="mh-up" data-mh-up hidden testid="upButton"></x-button>
                 </main>
-                <x-source-footer />
+                <x-feature::shell.source-footer />
             </div>
         </div>
     @else
@@ -276,13 +276,13 @@
                         @endunless
                     </main>
                     @unless ($kiosk)
-                        <x-source-footer />
+                        <x-feature::shell.source-footer />
                     @endunless
                 </div>
             </div>
         </div>
     @endif
-    <x-feedback-widget :kiosk="$kiosk" />
+    <x-feature::shell.feedback-widget :kiosk="$kiosk" />
     @unless ($kept)
         <form id="{{ \App\Http\Controllers\SignIn\SignOut::FORM_ID }}" method="post" action="{{ route('signOut', [], false) }}" data-mh-sign-out hidden>@csrf</form>
     @endunless
@@ -291,7 +291,7 @@
     @if ($devBarOffered)
         <div id="devBar" data-mh-part>
             @if ($devBar)
-                <x-dev-bar />
+                <x-feature::shell.dev-bar />
             @endif
         </div>
     @endif

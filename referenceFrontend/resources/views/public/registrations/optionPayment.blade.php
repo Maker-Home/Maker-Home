@@ -39,9 +39,9 @@
                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
                 <input type="hidden" name="{{ ShowOptionPayment::SHOWN }}" value="{{ $shown }}">
                 @if ($challenge !== null)
-                    <x-challenge :challenge="$challenge" />
+                    <x-feature::signIn.challenge :challenge="$challenge" />
                 @endif
-                <x-pay-with :choice="$payChoice" />
+                <x-feature::billing.pay-with :choice="$payChoice" />
                 <x-button variant="primary" class="w-100" testid="optionPaymentPay" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">Pay {{ MoneyAmount::shown($purchase->amountDue->amount, $purchase->amountDue->currency) }}</x-button>
             </form>
             @endif

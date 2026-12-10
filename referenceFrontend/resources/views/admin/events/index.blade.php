@@ -60,7 +60,7 @@
                         </x-slot:action>
                     </x-empty>
                 @endif
-                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage" label="Pages of the events" />
+                <x-pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage" label="Pages of the events" />
             </div>
         @else
             <div class="card">
@@ -88,7 +88,7 @@
                         </tr>
                     @endforeach
                 </x-table>
-                <x-admin.pager :list="$events" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage"
+                <x-pager :list="$events" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage"
                                :previous="$events->previousCursor !== null ? route('admin.events.index', [...$kept, 'cursor' => $events->previousCursor]) : null"
                                :next="$events->nextCursor !== null ? route('admin.events.index', [...$kept, 'cursor' => $events->nextCursor]) : null" label="Pages of the events" />
             </div>

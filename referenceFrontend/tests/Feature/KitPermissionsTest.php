@@ -37,7 +37,6 @@ final class KitPermissionsTest extends TestCase
         $this->assertStringContainsString('mh-perms__mark--unusable', $html);
         $this->assertStringContainsString('data-testid="permsFormBuiltIn-people"', $html);
         $this->assertStringContainsString('data-testid="permsFormBuiltIn-registrations"', $html);
-        $this->assertStringContainsString('href="'.route('kit.permissions').'"', (string) $this->get('/components/flows/admin')->assertOk()->getContent());
     }
 
     public function test_every_input_the_page_sends_is_a_key_labelled_by_that_keys_words_in_the_sample(): void

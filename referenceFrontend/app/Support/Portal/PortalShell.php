@@ -56,7 +56,7 @@ final readonly class PortalShell
     public const array PAGE_ASSETS = ['assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js'];
 
     /** The views the badge page is made of, under the views folder. */
-    public const array BADGE_VIEWS = ['portal/badge/show.blade.php', 'components/layouts/badge.blade.php', 'components/layouts/page.blade.php', 'components/badge-body.blade.php', 'components/badge-notices.blade.php'];
+    public const array BADGE_VIEWS = ['portal/badge/show.blade.php', 'components/layouts/badge.blade.php', 'components/layouts/page.blade.php', 'features/badge/badge-body.blade.php', 'features/badge/badge-notices.blade.php'];
 
     /**
      * @param  string  $publicPath  The frontend's public folder.

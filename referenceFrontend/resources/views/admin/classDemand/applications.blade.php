@@ -68,7 +68,7 @@
                         @endforeach
                     </x-table>
                 @endif
-                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" :list="$listed" :cursor="$listed->nextCursor" :filters="array_keys($kept)" label="Pages of the applications" footer />
+                <x-pager :target="\App\Support\Admin\Lists\ListBar::TARGET" :list="$listed" :cursor="$listed->nextCursor" :filters="array_keys($kept)" label="Pages of the applications" footer />
             </x-card>
         </x-list-bar.results>
     </x-tab-panel>

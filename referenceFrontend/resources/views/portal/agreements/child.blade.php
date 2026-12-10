@@ -3,7 +3,7 @@
     (App\Http\Controllers\Portal\Agreements\ShowChildAgreement), at the reading width: the way back
     ($back, $backLabel) to where it was opened from, the child's registrations or the child's page, kept in
     the form ($carried), whom it is for, who has signed its two parts so far ($signedBy), the whole text of the
-    version it signs, drawn as that version is drawn ($text, <x-version-body>), and at its foot the guardian's part: the required tick box,
+    version it signs, drawn as that version is drawn ($text, <x-feature::documents.version-body>), and at its foot the guardian's part: the required tick box,
     their full legal name, and Sign. Where the guardian's part is signed already ($signed), it says who
     has signed, as the agreements card does, and draws no form. A refusal of the form is drawn inside it, in the server's words, with the name typed put
     back. The page is one element marked data-mh-modal-body, so the child's page shows it in its modal,
@@ -29,7 +29,7 @@
         @endif
         <section class="card mb-3" aria-label="{{ $title }}" data-testid="agreementText">
             <div class="card-body">
-                <x-version-body :body="$text" :files="$files" :address="$address" />
+                <x-feature::documents.version-body :body="$text" :files="$files" :address="$address" />
             </div>
         </section>
         @if (! $signed)

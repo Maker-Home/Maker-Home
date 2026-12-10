@@ -83,8 +83,8 @@ final class KitInPlaceTest extends TestCase
         $pageBox = (string) $this->blade('<x-confirm-action id="end" label="End" title="End it?" confirm="End it" action="/end" page>Sure?</x-confirm-action>');
         $plainBox = (string) $this->blade('<x-confirm-action id="end" label="End" title="End it?" confirm="End it" action="/end">Sure?</x-confirm-action>');
         $outBox = (string) $this->blade('<x-confirm-action id="out" label="Out" title="Sign out?" confirm="Sign out" action="/out" target="cardFoot" sign-out>Sure?</x-confirm-action>');
-        $pager = (string) $this->blade('<x-admin.pager first="/list" next="/list?page=3" target="listBar listResults" />');
-        $plainPager = (string) $this->blade('<x-admin.pager first="/list" next="/list?page=3" />');
+        $pager = (string) $this->blade('<x-pager first="/list" next="/list?page=3" target="listBar listResults" />');
+        $plainPager = (string) $this->blade('<x-pager first="/list" next="/list?page=3" />');
 
         $this->assertStringContainsString('<section class="card mh-card" aria-labelledby="noteTitle" id="noteCard" data-mh-part', $card);
         $this->assertStringNotContainsString('data-mh-part', $plainCard);

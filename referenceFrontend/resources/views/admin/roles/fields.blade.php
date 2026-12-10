@@ -1,6 +1,6 @@
 {{--
     The fields of a role, for a new role and on a role's page, which is its form (docs/design.md PRM-3): its name, then its
-    permissions in the permissions component (<x-permissions>), a tick box form whose every input is a
+    permissions in the permissions component (<x-feature::permissions.permissions>), a tick box form whose every input is a
     single permission, sent under `permissions[]`, with Advanced, and at the right of each opened
     permission a chip for each other role that holds it ($chips). All permissions sits above the cards; a
     role with it reads All on every card. A field the API refused is marked on its field, and what was
@@ -22,10 +22,10 @@
     $needsFault = RoleNeeds::fault($refused);
 @endphp
 <x-field field="name" id="roleName" label="Name" width="long" :value="old('name', $role?->name ?? '')" required maxlength="100" hint="At most 100 characters." :error="$refused?->fields['name'] ?? null" />
-<x-admin.field-error field="name" id="roleNameError" />
+<x-field-error field="name" id="roleNameError" />
 <div class="mb-3">
-    <x-permissions :grid="$grid" id="rolePermissions" :given="$given" :aside="$chips" :advanced="true" :name="RoleForm::PERMISSIONS" :level="$level ?? 3" testid="rolePermissions" />
-    <x-admin.field-error :field="RoleForm::PERMISSIONS" id="rolePermissionsError" />
+    <x-feature::permissions.permissions :grid="$grid" id="rolePermissions" :given="$given" :aside="$chips" :advanced="true" :name="RoleForm::PERMISSIONS" :level="$level ?? 3" testid="rolePermissions" />
+    <x-field-error :field="RoleForm::PERMISSIONS" id="rolePermissionsError" />
 </div>
 <fieldset class="mb-3" aria-describedby="needsCertificationsHint needsCertificationsError" data-testid="roleNeeds">
     <legend class="form-label">Needs</legend>

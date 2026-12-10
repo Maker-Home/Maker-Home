@@ -1,5 +1,5 @@
 /*
- * The development bar (docs/design.md D236, R571; resources/views/components/dev-bar.blade.php), loaded
+ * The development bar (docs/design.md D236, R571; resources/views/features/shell/dev-bar.blade.php), loaded
  * on a development site alone. With script off it is a plain section at the foot of the page. With
  * script, assets/devBar.js marks it live: a thin strip fixed to the foot of the window, which the page
  * leaves room for so it covers nothing, and a list that slides up over the page when it is opened.

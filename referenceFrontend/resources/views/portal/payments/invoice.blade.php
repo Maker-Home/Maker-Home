@@ -6,7 +6,7 @@
     the Billing page's To pay card (portal.payments.payForms), which carry back that they were sent from here.
     Under the head, and not printed: a refusal of those forms, and for an invoice that passed to this person
     from the household's former payer ($invoice->reassigned), the line that says so. Then the invoice document
-    (<x-invoice-document>), alone at the reading width, which is what prints. Every form works with script
+    (<x-feature::billing.invoice-document>), alone at the reading width, which is what prints. Every form works with script
     switched off; Print needs script, and the browser's own Print does the same.
 --}}
 @use('App\Http\Controllers\Portal\Payments\ShowPayments')
@@ -42,5 +42,5 @@
         @endif
     </div>
 
-    <x-invoice-document :invoice="$invoice" />
+    <x-feature::billing.invoice-document :invoice="$invoice" />
 </x-layouts.portal>

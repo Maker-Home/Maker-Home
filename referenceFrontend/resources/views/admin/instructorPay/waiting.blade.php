@@ -78,7 +78,7 @@
                         </section>
                     @endforeach
                 @endif
-                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" :list="$listed" :cursor="$listed->nextCursor" :filters="array_keys($kept)" label="Pages of the pay waiting" footer />
+                <x-pager :target="\App\Support\Admin\Lists\ListBar::TARGET" :list="$listed" :cursor="$listed->nextCursor" :filters="array_keys($kept)" label="Pages of the pay waiting" footer />
             </x-card>
             <x-card title="Reimbursements waiting" id="reimbursementsWaitingTitle" part="reimbursementsWaiting" flush testid="reimbursementsWaiting" class="mt-3">
                 @if ($requestsRefused !== null)

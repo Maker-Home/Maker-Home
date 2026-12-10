@@ -8,7 +8,7 @@
     ($shown), the page the card was drawn on ($from) and the recurring item's version tag as it was read
     (App\Support\Admin\RecordTags), and its refusal is drawn at the top, in the server's
     words. Where it would charge and no card is saved, Add card, with the ways to pay offered for saving one
-    where there is more than one ($saveChoice, <x-pay-with>), goes to the checkout page, which comes back
+    where there is more than one ($saveChoice, <x-feature::billing.pay-with>), goes to the checkout page, which comes back
     to that page ($methodsRefused, where the list was refused, in its place). With none, the press is drawn
     disabled with a sentence that says who can keep it ($none), and Close. It is a form's own page (<x-modal-page>), a page of its own with script off.
 --}}
@@ -30,7 +30,7 @@
             <p class="mb-0" data-testid="keepDays">Keep {{ $what }} from {{ MembershipWords::day($renewal->startsOn) }} to {{ MembershipWords::day($renewal->endsOn) }}.</p>
             @if ($renewal->creditApplied->amount > 0)
                 <p class="d-flex justify-content-between mt-2 mb-1" data-testid="keepTotal"><span>Total</span><span>{{ MembershipWords::money($renewal->total) }}</span></p>
-                <x-credit-off :credit="$renewal->creditApplied" :due="$renewal->amountDue" testid="keep" class="mb-0" />
+                <x-feature::billing.credit-off :credit="$renewal->creditApplied" :due="$renewal->amountDue" testid="keep" class="mb-0" />
             @endif
             @if ($pays)
                 <p class="text-secondary small mt-2 mb-0" data-testid="keepCard">Charged to your {{ PaymentWords::method($method->type, $method->brand, $method->lastFour) }}.</p>
@@ -63,7 +63,7 @@
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keepKey }}">
                     <input type="hidden" name="{{ RecurringPage::FIELD }}" value="{{ $from->value }}">
-                    <x-pay-with :choice="$saveChoice" />
+                    <x-feature::billing.pay-with :choice="$saveChoice" />
                     <footer class="mh-modal__actions">
                         <x-button variant="link" :href="$back" data-mh-modal-close>Cancel</x-button>
                         <x-button variant="primary">Add card</x-button>

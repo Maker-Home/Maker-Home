@@ -235,7 +235,7 @@
                                 Link not opened
                             @endif
                         </div>
-                        <x-admin.pager :list="$messages" target="messagesList notesList" footer :first="$cursors['messages'] !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'messages', null, $kept)) : null"
+                        <x-pager :list="$messages" target="messagesList notesList" footer :first="$cursors['messages'] !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'messages', null, $kept)) : null"
                                        :previous="$messages->previousCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'messages', $messages->previousCursor, $kept)) : null"
                                        :next="$messages->nextCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'messages', $messages->nextCursor, $kept)) : null" label="Pages of the messages" />
                     @endif
@@ -270,7 +270,7 @@
                                 @endforeach
                             </ul>
                         @endif
-                        <x-admin.pager :list="$notes" target="messagesList notesList" footer :first="$cursors['notes'] !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'notes', null, $kept)) : null"
+                        <x-pager :list="$notes" target="messagesList notesList" footer :first="$cursors['notes'] !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'notes', null, $kept)) : null"
                                        :previous="$notes->previousCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'notes', $notes->previousCursor, $kept)) : null"
                                        :next="$notes->nextCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'notes', $notes->nextCursor, $kept)) : null" label="Pages of the notes" />
                     @endif

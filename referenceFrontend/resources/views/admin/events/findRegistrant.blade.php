@@ -32,7 +32,7 @@
                         </x-combobox.row>
                     @endforeach
                     @if ($people !== null)
-                        <x-slot:pager><x-admin.pager target="findResults" :list="$people" :cursor="$people->nextCursor" label="Pages of the people found" /></x-slot:pager>
+                        <x-slot:pager><x-pager target="findResults" :list="$people" :cursor="$people->nextCursor" label="Pages of the people found" /></x-slot:pager>
                     @endif
                 </x-combobox.rows>
             @endif

@@ -13,7 +13,7 @@ use Tests\TestCase;
 /**
  * Every press that sends an operation taking the checkout guard's answer draws the check (docs/design.md
  * SEC-12, SEC-15). The operations are those whose request, as the contract declares it, has the field
- * `challengeAnswer`. Each place in the frontend that sends one either draws `<x-challenge>` on the page
+ * `challengeAnswer`. Each place in the frontend that sends one either draws `<x-feature::signIn.challenge>` on the page
  * whose form makes the press, and passes the answer on, or is a signed-in person paying, or saving a card,
  * for themselves, whom the guard never asks a check of, which the table below says of each. An operation
  * that takes the answer and is in neither table fails here, so a new one is drawn before it ships, and so
@@ -117,7 +117,7 @@ final class ChallengeCoverageTest extends TestCase
 
                 $this->assertMatchesRegularExpression('/ChallengePages::answer\(\$request\)|PurchaseCheckouts \$checkouts|PayForEventPurchase \$pay/', $controller, $name.' passes the answer on.');
                 $this->assertStringContainsString("route('".$name."'", $drawn, $view.' draws the press of '.$name.'.');
-                $this->assertStringContainsString('<x-challenge', $drawn, $view.' draws the check for '.$request.'.');
+                $this->assertStringContainsString('<x-feature::signIn.challenge', $drawn, $view.' draws the check for '.$request.'.');
             }
         }
     }

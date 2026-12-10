@@ -1,6 +1,6 @@
 {{--
     One document the person may read (App\Http\Controllers\Portal\Documents\ShowDocument): its title, its text drawn
-    as its version is drawn ($text, <x-version-body>), into markup of the frontend's own, every value written
+    as its version is drawn ($text, <x-feature::documents.version-body>), into markup of the frontend's own, every value written
     escaped, so whatever the writer typed, a script or a tag among it, shows as the text it is; and its
     files, each a link that saves it. A picture or a file the text names is drawn from the frontend's own
     address for it ($address). A heading of the text is a level under the document's title. A document that
@@ -18,7 +18,7 @@
         </x-card>
     @else
         <x-card title="Text" id="pageBodyTitle" testid="pageBody">
-            <x-version-body :body="$text" :files="$files" :address="$address" :level="1" empty="This document has no text, only its files." />
+            <x-feature::documents.version-body :body="$text" :files="$files" :address="$address" :level="1" empty="This document has no text, only its files." />
         </x-card>
     @endif
     @if ($document->linkAddress === null && ($document->files ?? []) !== [])

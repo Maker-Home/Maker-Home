@@ -22,7 +22,7 @@
         <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::BADGE_SCRIPT) }}" data-mh-badge="page" data-enroll-address="{{ route('portal.badge.enroll', [], false) }}" data-enrollment-address="{{ route('portal.badge.enroll', [], false) }}" data-time-address="{{ route('portal.badge.time', [], false) }}" defer></script>
     </x-slot:scripts>
     <x-slot:notice>
-        <x-badge-notices />
+        <x-feature::badge.badge-notices />
         <noscript><p class="mb-0">Turn on JavaScript to show your badge.</p></noscript>
     </x-slot:notice>
 </x-layouts.badge>

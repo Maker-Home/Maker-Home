@@ -1,7 +1,7 @@
 {{--
     The Getting started card, first in the Overview tab of a person's page (ADM-2), read from what the page
     reads anyway (App\Http\Controllers\Admin\People\PersonOverviewReader): one line for each of four things in
-    this order, each with its mark (<x-onboarding.step>, App\Enums\OnboardingMark: a check for one done, an
+    this order, each with its mark (<x-feature::onboarding.onboarding.step>, App\Enums\OnboardingMark: a check for one done, an
     empty circle for one still to do) and how it stands, and, while it is still to do, the act's own button,
     the same as the card below offers it (its route, its modal or page, drawn disabled for a caller who may not
     make the call):
@@ -53,7 +53,7 @@
     <x-card title="Getting started" id="gettingStartedTitle" part="personGettingStarted" testid="gettingStarted" flush class="mh-onboarding">
         <ul class="list-group list-group-flush">
             @foreach ($lines as $key => $line)
-                <x-onboarding.step :id="'gettingStarted'.ucfirst($key)" :mark="$line['done'] ? OnboardingMark::Done : OnboardingMark::ToDo" :title="$line['title']" :line="$line['line']" :testid="'gettingStarted'.ucfirst($key)">
+                <x-feature::onboarding.onboarding.step :id="'gettingStarted'.ucfirst($key)" :mark="$line['done'] ? OnboardingMark::Done : OnboardingMark::ToDo" :title="$line['title']" :line="$line['line']" :testid="'gettingStarted'.ucfirst($key)">
                     @unless ($line['done'])
                         @if ($key === 'membership')
                             <x-button :href="route('admin.people.memberships.create', ['personId' => $person->id])" modal testid="gettingStartedAssignMembership" data-mh-page operation="assignMembership">Assign membership</x-button>
@@ -65,7 +65,7 @@
                             <x-button :href="route('portal.onboarding.person', ['personId' => $person->id])" data-mh-page testid="gettingStartedOnboarding" operation="readPerson" :when="\App\Support\Portal\OnboardingPermissions::anyHeld($currentPerson)">Open Onboarding</x-button>
                         @endif
                     @endunless
-                </x-onboarding.step>
+                </x-feature::onboarding.onboarding.step>
             @endforeach
         </ul>
     </x-card>

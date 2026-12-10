@@ -7,7 +7,7 @@
     sure" box, which with a seat offered declines it, carrying the place's version tag $entryTag. $key is the idempotency key of the press that joins
     or takes the seat. $eventId is the event. Optional: $small draws the buttons small, for a row of a
     list; $registrations says they stand on the page of registrations; $payChoice the ways to pay offered
-    for the seat, drawn in "Take the seat" above its button where there is more than one (<x-pay-with>),
+    for the seat, drawn in "Take the seat" above its button where there is more than one (<x-feature::billing.pay-with>),
     none by default; $who who is attending, drawn in "Take the seat" first where the server names others
     the person may register (public/events/attendees.blade.php, with $adultsSign), none by default;
     $levels the sold-out pricing levels whose own waiting lists $join offers, at an event that waits by
@@ -63,7 +63,7 @@
             @elseif (isset($event) && $event instanceof \App\ApiClient\CalendarEvent)
                 @include('public.events.levelChoice', ['event' => $event, 'people' => \App\Http\Controllers\Public\Events\MemberSides::levelPeople($who), 'idPrefix' => 'takeSeatLevel'])
             @endif
-            <x-pay-with :choice="$payChoice" />
+            <x-feature::billing.pay-with :choice="$payChoice" />
             <x-button variant="primary" :small="$small" @class(['w-100' => ! $small])>{{ WaitlistWords::TAKE }}</x-button>
         </form>
     @endif

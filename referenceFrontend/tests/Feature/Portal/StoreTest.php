@@ -821,7 +821,7 @@ final class StoreTest extends CheckoutTestCase
 
     public function test_no_view_of_the_store_says_service_or_take_to_a_person(): void
     {
-        $views = [...(glob(resource_path('views/portal/store/*.blade.php')) ?: []), resource_path('views/components/recurring.blade.php')];
+        $views = [...(glob(resource_path('views/portal/store/*.blade.php')) ?: []), resource_path('views/features/billing/recurring.blade.php')];
         $this->assertCount(9, $views);
         foreach ($views as $view) {
             $text = (string) file_get_contents($view);

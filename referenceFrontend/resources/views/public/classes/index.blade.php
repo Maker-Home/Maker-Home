@@ -9,7 +9,7 @@
       person's saved views, since a visitor has none;
     - the chips (<x-chips>): All, then one for each group;
     - each group, A to Z and "Other classes" last, its heading with how many it holds and its courses as
-      tiles in the kit's grid (<x-course-tile>), each a link to the course's own page; a group with nothing coming says so under its heading;
+      tiles in the kit's grid (<x-feature::events.course-tile>), each a link to the course's own page; a group with nothing coming says so under its heading;
     - the fold at the end, "Courses looking for an instructor", a <details> that opens with script off, with
       its line, the one button Interested in teaching, which signs the visitor in and comes back to the
       member's form (EVT-41), and each course as a compact row: its picture small, its name and its groups.
@@ -74,7 +74,7 @@
                     @else
                         <x-grid class="mh-classes__grid">
                             @foreach ($group['cards'] as $card)
-                                <x-course-tile :card="$card" :lazy="$loop->parent->index > 0 || $loop->index > 3" />
+                                <x-feature::events.course-tile :card="$card" :lazy="$loop->parent->index > 0 || $loop->index > 3" />
                             @endforeach
                         </x-grid>
                     @endif

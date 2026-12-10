@@ -6,13 +6,13 @@
       GET form that reloads the page with the term, and Clear search while a term is set.
     - Documents for you: the documents in the menu, a table that stacks on a phone, each title a link to its
       document, for a document that is a link its address opening in a new tab with its host, and for one
-      given as a PDF its file, downloaded (<x-document-link>), with when it last changed; the pager (<x-admin.pager>) under them.
+      given as a PDF its file, downloaded (<x-document-link>), with when it last changed; the pager (<x-pager>) under them.
     - A card for each course the person took ($courses, App\Http\Controllers\Portal\Documents\DocumentsForYou),
       each a <details> with the course's name, the first ShowDocuments::OPEN open, every one while a term is
       set: the course's documents, with Sign it beside one still to sign (portal.documents.carried), then
       each class's links under "From your class, {day}".
     - From your events: the links of the general events the person took, each under its name and day.
-    - The pager of the classes (<x-admin.pager>), where the person's registrations have a next page.
+    - The pager of the classes (<x-pager>), where the person's registrations have a next page.
 
     With nothing at all it says so; with nothing for a term it says that. A refusal is drawn in the API's words.
     Each link of a pager carries the term and the other list's cursor.
@@ -54,7 +54,7 @@
                         @endforeach
                     </x-table>
                 @endif
-                <x-admin.pager :cursor="$nextCursor" :name="ShowDocuments::CURSOR_FIELD" :filters="array_keys($carried)" :target="ShowDocuments::LIST" label="Pages of the documents" footer />
+                <x-pager :cursor="$nextCursor" :name="ShowDocuments::CURSOR_FIELD" :filters="array_keys($carried)" :target="ShowDocuments::LIST" label="Pages of the documents" footer />
             </x-card>
         @endif
 
@@ -84,6 +84,6 @@
         @if ($classesRefused !== null)
             <div class="mb-3" data-testid="classesRefused"><x-refusal :refusal="$classesRefused" /></div>
         @endif
-        <x-admin.pager :cursor="$olderCursor" :name="ShowDocuments::CLASSES_FIELD" :filters="array_keys($carried)" :target="ShowDocuments::LIST" label="Pages of your classes" />
+        <x-pager :cursor="$olderCursor" :name="ShowDocuments::CLASSES_FIELD" :filters="array_keys($carried)" :target="ShowDocuments::LIST" label="Pages of your classes" />
     </div>
 </x-layouts.portal>

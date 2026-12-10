@@ -73,7 +73,7 @@
                         @endif
                     @endforeach
                     @if ($found !== null)
-                        <x-slot:pager><x-admin.pager target="findResults" :list="$found" :cursor="$found->nextCursor" :name="PersonSearch::CURSOR" :filters="[TypedWords::FIELD, ...array_keys($kept)]" label="Pages of the people found" /></x-slot:pager>
+                        <x-slot:pager><x-pager target="findResults" :list="$found" :cursor="$found->nextCursor" :name="PersonSearch::CURSOR" :filters="[TypedWords::FIELD, ...array_keys($kept)]" label="Pages of the people found" /></x-slot:pager>
                     @endif
                 </x-combobox.rows>
             @endif

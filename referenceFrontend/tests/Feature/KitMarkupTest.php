@@ -66,20 +66,20 @@ final class KitMarkupTest extends TestCase
             'admin/events/repeatFields.blade.php',
             'admin/money/paymentSettings/index.blade.php',
             'admin/people/identityChecksCard.blade.php',
-            'components/badge-dialog.blade.php',
             'components/calendar/event.blade.php',
             'components/confirm-action.blade.php',
             'components/list-bar/pill.blade.php',
             'components/modal-page.blade.php',
-            'components/onboarding/step.blade.php',
-            'components/permissions/info.blade.php',
-            'components/permissions/row.blade.php',
             'components/permitted-action.blade.php',
-            'components/roster/sheet.blade.php',
             'components/stepping.blade.php',
             'components/tour/start.blade.php',
             'devBar/callPart.blade.php',
             'events/linkRow.blade.php',
+            'features/badge/badge-dialog.blade.php',
+            'features/events/roster/sheet.blade.php',
+            'features/onboarding/onboarding/step.blade.php',
+            'features/permissions/permissions/info.blade.php',
+            'features/permissions/permissions/row.blade.php',
             'hardware/tablet/sign.blade.php',
             'kit/tour.blade.php',
             'portal/classes/index.blade.php',
@@ -118,13 +118,13 @@ final class KitMarkupTest extends TestCase
             'admin/store/assign.blade.php',
             'admin/store/listedFields.blade.php',
             'admin/taskLists/settings.blade.php',
-            'components/permissions/all.blade.php',
-            'components/permissions/box.blade.php',
-            'components/permissions/row.blade.php',
-            'components/permissions/single.blade.php',
-            'components/permissions/toolbar.blade.php',
             'events/completion.blade.php',
             'events/linkRow.blade.php',
+            'features/permissions/permissions/all.blade.php',
+            'features/permissions/permissions/box.blade.php',
+            'features/permissions/permissions/row.blade.php',
+            'features/permissions/permissions/single.blade.php',
+            'features/permissions/permissions/toolbar.blade.php',
             'portal/classes/times.blade.php',
             'portal/notifications/edit.blade.php',
             'portal/referrals/show.blade.php',
@@ -151,9 +151,9 @@ final class KitMarkupTest extends TestCase
             'admin/plugins/index.blade.php',
             'admin/reports/show.blade.php',
             'admin/roles/index.blade.php',
-            'components/permissions/card.blade.php',
-            'components/permissions/single.blade.php',
             'components/tabs.blade.php',
+            'features/permissions/permissions/card.blade.php',
+            'features/permissions/permissions/single.blade.php',
             'kit/registerParts.blade.php',
             'portal/classes/index.blade.php',
             'portal/security/show.blade.php',
@@ -406,7 +406,7 @@ final class KitMarkupTest extends TestCase
                 $broken['alert'] = $broken['alert'] || in_array('alert', $classes, true);
                 $broken['dropdown'] = $broken['dropdown'] || ($tag['name'] === 'summary' && $this->isHandMenu($blade, $tag, $classes));
             }
-            $page = $page && ! str_starts_with($path, 'components/');
+            $page = $page && ! str_starts_with($path, 'components/') && ! str_starts_with($path, 'features/');
             $broken['head'] = $page && ($handTitle || (! $formPage && ! $headed && ! $this->includesHead($blade, $views, 3)));
             $broken['buttonPlace'] = $page && $this->buttonOutsideItsPlaces($tags);
             foreach ($broken as $rule => $breaks) {
@@ -431,7 +431,7 @@ final class KitMarkupTest extends TestCase
         if (preg_match('/(?<![\w$>])number_format\s*\(/', $blade) === 1) {
             return true;
         }
-        if (str_starts_with($path, 'components/')) {
+        if (str_starts_with($path, 'components/') || str_starts_with($path, 'features/')) {
             return false;
         }
         preg_match_all('/->format\(\s*([^()]*?)\s*\)/', $blade, $formats);

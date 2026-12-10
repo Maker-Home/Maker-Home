@@ -126,7 +126,7 @@
                             @endforeach
                         </x-table>
                     @endif
-                    <x-admin.pager :target="ShowMailingList::RECIPIENTS" :list="$members" :cursor="$members->nextCursor" :filters="[ListAddress::FIELD]" label="Pages of the recipients" :footer="true" />
+                    <x-pager :target="ShowMailingList::RECIPIENTS" :list="$members" :cursor="$members->nextCursor" :filters="[ListAddress::FIELD]" label="Pages of the recipients" :footer="true" />
                 @endif
             </x-card>
         </x-record-section>

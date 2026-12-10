@@ -21,7 +21,7 @@
     another charge, opens the form that asks it in a modal (admin.money.payments.companyReference), drawn
     disabled for a person who may not set it, and a refusal of the id is drawn there. Then Refunds waiting, each refund ordered and not yet settled leading to
     its own page, and the refunds, each with the dispute it answers, what of it nothing could take and, for a
-    person who may read the postings, its posting line (<x-posting-line>) in a column Books, whose act redraws the card (#paymentRefundList).
+    person who may read the postings, its posting line (<x-feature::accounting.posting-line>) in a column Books, whose act redraws the card (#paymentRefundList).
     Beside the sections, the At a glance column (admin.money.payments.glance): the status with the amount,
     and the Summary of what became of the money.
 
@@ -179,7 +179,7 @@
                                     @if ($refundPostings !== [])
                                         <td>
                                             @if (($refundPostings[$refund->id] ?? null) !== null)
-                                                <x-posting-line :posting="$refundPostings[$refund->id]" target="paymentRefundList" :books="$booksName" />
+                                                <x-feature::accounting.posting-line :posting="$refundPostings[$refund->id]" target="paymentRefundList" :books="$booksName" />
                                             @else
                                                 None
                                             @endif

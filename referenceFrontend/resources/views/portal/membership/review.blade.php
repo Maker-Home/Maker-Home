@@ -33,7 +33,7 @@
                     @endforeach
                 </ul>
                 <p class="fw-bold d-flex justify-content-between"><span>Total, tax included</span><span data-testid="reviewTotal">{{ MembershipWords::money($preview->price->total) }}</span></p>
-                <x-credit-off :credit="$preview->creditApplied" :due="$preview->amountDue" testid="review" />
+                <x-feature::billing.credit-off :credit="$preview->creditApplied" :due="$preview->amountDue" testid="review" />
                 @if ($preview->amountDue->amount > 0)
                     <p class="text-secondary">Charged to your saved card. Your plan changes as soon as the payment goes through.</p>
                 @endif

@@ -65,7 +65,7 @@
                         @endforeach
                     </x-table>
                 @endif
-                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" :list="$listed" :cursor="$listed->nextCursor" :filters="array_keys(array_diff_key($kept, ['cursor' => true]))" label="Pages of the requests" footer />
+                <x-pager :target="\App\Support\Admin\Lists\ListBar::TARGET" :list="$listed" :cursor="$listed->nextCursor" :filters="array_keys(array_diff_key($kept, ['cursor' => true]))" label="Pages of the requests" footer />
             </x-card>
         </x-list-bar.results>
     </x-tab-panel>

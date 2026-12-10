@@ -47,7 +47,7 @@ final class MenusMeetTest extends TestCase
     {
         $this->assertSame(route('portal.home', [], false), SignInFlow::HOME);
 
-        $switch = $this->blade('<x-area-switch area="member" />');
+        $switch = $this->blade('<x-feature::shell.area-switch area="member" />');
         $switch->assertSee('href="'.route('portal.home').'"', false);
         $switch->assertSee('href="'.route('admin.home').'"', false);
     }

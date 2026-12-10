@@ -4,8 +4,8 @@
     Expired or canceled: nothing was charged, and "Start again" to Donate. Unfulfilled: the server's words, then
     where the money is as the server says it (RefundWords).
     Open: while the payment is still going through, it says so; otherwise the gift line by line with the
-    total and the one button that pays it, with the check (<x-challenge>) in its form while payments ask one
-    and the ways to pay offered for the purchase where there is more than one ($payChoice, <x-pay-with>), or, while payments cannot be taken, what is so and no button. Where
+    total and the one button that pays it, with the check (<x-feature::signIn.challenge>) in its form while payments ask one
+    and the ways to pay offered for the purchase where there is more than one ($payChoice, <x-feature::billing.pay-with>), or, while payments cannot be taken, what is so and no button. Where
     the giver's credit covers it all (amountDue is nothing), the button gives it with the credit and no card,
     never "Give $0", and the thanks then say it was paid with their credit; its receipt is sent all the same.
     Every press is a plain form and works with script off, but for the check, which says it needs script.
@@ -63,7 +63,7 @@
                 @endforeach
             </ul>
             <p class="fw-bold d-flex justify-content-between mb-3"><span>Total</span><span data-testid="donationTotal">{{ MoneyAmount::shown($total->amount, $total->currency) }}</span></p>
-            <x-credit-off :credit="$purchase->creditApplied" :due="$due" testid="donation" class="mb-3" />
+            <x-feature::billing.credit-off :credit="$purchase->creditApplied" :due="$due" testid="donation" class="mb-3" />
             @if ($due->amount === 0)
                 <form method="post" action="{{ route('donate.checkouts', ['purchaseId' => $purchase->id], false) }}" data-testid="donationFinishForm" data-mh-page>
                     @csrf
@@ -83,9 +83,9 @@
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     <input type="hidden" name="{{ PurchaseCheckouts::SHOWN }}" value="{{ AmountShown::field($due) }}">
                     @if ($challenge !== null)
-                        <x-challenge :challenge="$challenge" />
+                        <x-feature::signIn.challenge :challenge="$challenge" />
                     @endif
-                    <x-pay-with :choice="$payChoice" />
+                    <x-feature::billing.pay-with :choice="$payChoice" />
                     <p class="form-hint">You type your card on the next page.</p>
                     <x-button variant="primary" testid="donationPay" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">Give {{ MoneyAmount::shown($due->amount, $due->currency) }}</x-button>
                 </form>

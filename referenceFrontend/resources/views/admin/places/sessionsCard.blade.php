@@ -3,7 +3,7 @@
     (App\Http\Controllers\Admin\Places\ToolSessions): who used the tool, newest first, twenty at a time:
     the person, when the session started and ended, how long it ran and how it ended. An open session
     reads In use under Ended and its length so far. A person the server gave as null is not shown. Under
-    the rows, the pager (<x-admin.pager>). "Nobody has used this tool yet." for none. For a person
+    the rows, the pager (<x-pager>). "Nobody has used this tool yet." for none. For a person
     who may not read the access record the card says they can't see who used the tool and nothing is
     read. Where the server asks the person to confirm it is them first, the card says so, and Confirm it's
     you opens the page again by its address to ask it. A refusal of the read is drawn in the server's words.
@@ -44,6 +44,6 @@
                 </tr>
             @endforeach
         </x-table>
-        <x-admin.pager :list="$sessions['list']" :cursor="$sessions['list']->nextCursor" :name="ToolSessions::CURSOR" :target="ToolSessions::PART" label="Pages of the sessions" footer />
+        <x-pager :list="$sessions['list']" :cursor="$sessions['list']->nextCursor" :name="ToolSessions::CURSOR" :target="ToolSessions::PART" label="Pages of the sessions" footer />
     @endif
 </x-card>

@@ -74,6 +74,6 @@
             @endforeach
         </x-table>
     @endif
-    <x-admin.pager :list="$runsPage" target="faultsList runsList" :first="$firstRuns" :previous="$previousRuns" :next="$nextRuns" label="Pages of the runs" footer />
+    <x-pager :list="$runsPage" target="faultsList runsList" :first="$firstRuns" :previous="$previousRuns" :next="$nextRuns" label="Pages of the runs" footer />
 </section>
 </x-record-section>

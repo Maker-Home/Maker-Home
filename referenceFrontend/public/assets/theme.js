@@ -1,4 +1,4 @@
-// The site's theme, Light, Dark or Auto (docs/design.md section 5.4; resources/views/components/theme-choice.blade.php,
+// The site's theme, Light, Dark or Auto (docs/design.md section 5.4; resources/views/features/preferences/theme-choice.blade.php,
 // App\Services\Theme\ThemeChoice). The page shell loads this file first in the head and does not defer it,
 // so it runs before the page is painted.
 //

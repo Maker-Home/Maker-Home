@@ -28,8 +28,8 @@
     one is signed, what is still left ($signing['words']); its New code sends the hidden form #signingNewCode and Close sends #signingClose.
 
     The roster (#cardRoster): a refusal of it ($rosterRefused) in its place, and otherwise its groups
-    ($groups), each <x-roster> with a heading and its count, each person a row of the kit
-    (<x-roster.row>) with one button and More; a person waiting to sign has Show code to sign, one for each
+    ($groups), each <x-feature::events.roster> with a heading and its count, each person a row of the kit
+    (<x-feature::events.roster.row>) with one button and More; a person waiting to sign has Show code to sign, one for each
     document where more than one is left, "Show code to sign {title}", each asking its document, and the
     line of where their newest link went. The waiting group is "Waiting to sign", and each waiting row
     says what is left, from the server's `toSign`; a person who arrived with nothing left is under Not
@@ -297,9 +297,9 @@
                 @else
                     @include('portal.teaching.levelCounts', ['event' => $event, 'lines' => array_map(static fn (array $row): \App\Support\Events\RosterLine => $row['line'], array_merge([], ...array_map(static fn (array $group): array => $group['rows'], $groups)))])
                     @foreach ($groups as $group)
-                        <x-roster :heading="$group['heading']" :count="count($group['rows'])" :testid="$group['testid']">
+                        <x-feature::events.roster :heading="$group['heading']" :count="count($group['rows'])" :testid="$group['testid']">
                             @foreach ($group['rows'] as $row)
-                                <x-roster.row :id="'rosterRow-'.$row['line']->registrationId" :name="$row['line']->name" :guests="$row['line']->guests" :signed="$row['line']->signed"
+                                <x-feature::events.roster.row :id="'rosterRow-'.$row['line']->registrationId" :name="$row['line']->name" :guests="$row['line']->guests" :signed="$row['line']->signed"
                                               :checked-in-at="$row['line']->checkedInAt" :completed="$row['line']->completed" :not-completed="$row['line']->notCompletedAt !== null" :not-completed-before="$row['line']->notCompletedBefore !== null" :messages="$row['line']->messageCount ?? 0" :no-show="$row['line']->noShow"
                                               :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :editable="$editable"
                                               :check-in="$row['checkIn']" :key="$row['key']" :arrived="$row['line']->arrived"
@@ -310,7 +310,7 @@
                                               :refusal="$refused['rows'][$row['line']->registrationId] ?? null"
                                               :onboard="$row['onboard'] ?? null" :onboarded="$row['onboarded'] ?? false" :waiting-line="$row['line']->waitingLine()" :level="($event->severalPricingLevels ?? false) ? $row['line']->level : null" />
                             @endforeach
-                        </x-roster>
+                        </x-feature::events.roster>
                     @endforeach
                 @endif
             </div>

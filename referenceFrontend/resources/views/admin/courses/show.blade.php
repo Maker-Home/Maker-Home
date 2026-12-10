@@ -303,7 +303,7 @@
                                 </tr>
                             @endforeach
                         </x-table>
-                        <x-admin.pager target="instructorsList" :list="$instructors['list']" :cursor="$instructors['list']->nextCursor" :name="CourseInstructorCard::CURSOR" :filters="[]" label="Pages of the instructors" :footer="true" />
+                        <x-pager target="instructorsList" :list="$instructors['list']" :cursor="$instructors['list']->nextCursor" :name="CourseInstructorCard::CURSOR" :filters="[]" label="Pages of the instructors" :footer="true" />
                     @endif
                 </x-card>
                 <x-card :title="DirectorySyncWords::COURSE_TITLE" id="courseDirectorySyncTitle" :level="3" part="courseDirectorySync" testid="courseDirectorySync" :subtitle="DirectorySyncWords::courseLine($syncs)" flush>

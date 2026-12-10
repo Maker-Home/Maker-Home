@@ -9,9 +9,9 @@
     nothing. A refusal of the last press is at the top, in the server's words, with what was typed put back;
     where the address is on file (accountExists), it adds the way to sign in, which comes back here, and the
     way to the forgotten password page, as joining's page does.
-    While public checkout asks a visitor a check, the form draws it (<x-challenge>) and every button that
+    While public checkout asks a visitor a check, the form draws it (<x-feature::signIn.challenge>) and every button that
     gives is disabled until it answers. Where more than one payment plugin is offered for what a gift
-    pays, the top of the form draws the ways to pay ($payChoice, <x-pay-with>): one set for the gifts paid
+    pays, the top of the form draws the ways to pay ($payChoice, <x-feature::billing.pay-with>): one set for the gifts paid
     once and one for those that save the card, each only where such a price is shown, each saying which
     gifts it is for where both are drawn; a press restores the one chosen where it comes back refused. For
     each price it sends back which set pays it, so Give checks that set's choice before it opens the gift.
@@ -49,7 +49,7 @@
         <form method="post" action="{{ route('donate.give', [], false) }}" novalidate autocomplete="off" data-testid="donateForm" data-mh-page>
             @csrf
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-            <x-pay-with :choice="$payChoice" />
+            <x-feature::billing.pay-with :choice="$payChoice" />
             @foreach ($donations as $entry)
                 @foreach ($entry->prices as $price)
                     @if (ShowDonate::setOf($price) !== null)
@@ -64,7 +64,7 @@
                 </x-card>
             @endunless
             @if ($challenge !== null)
-                <x-challenge :challenge="$challenge" />
+                <x-feature::signIn.challenge :challenge="$challenge" />
             @endif
             <x-card title="Donations" id="donationsTitle" testid="donateDonations">
                 <ul class="list-unstyled mb-0">

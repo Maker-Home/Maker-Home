@@ -2,7 +2,7 @@
     One person's onboarding (App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson, MEM-22, POR-12),
     made for a phone. The head, a part of its own: $picture, the private photo or the person's own
     (a data: address, null for none), $person's display name, $legalName beside it where the two differ,
-    and the standing. Then the steps, a part of their own (<x-onboarding>): "{n} of {m} done" ($done of
+    and the standing. Then the steps, a part of their own (<x-feature::onboarding.onboarding>): "{n} of {m} done" ($done of
     the rows drawn), and each row of $steps as its record says it, its button opening its form in the
     modal and naming the parts a save redraws: the steps, and the head too where the form can change the
     legal name or the photo. A step the person lacks the permission for keeps its button, disabled. The
@@ -89,7 +89,7 @@
         @include('portal.teaching.signingPanel', ['signing' => $signing, 'target' => ShowOnboardingPerson::CODE_AND_STEPS, 'words' => $signing['words'], 'class' => 'mb-3'])
     </div>
     <div id="onboardingSteps" data-mh-part>
-        <x-onboarding id="onboardingStepsTitle" :done="$done" :of="$of">
+        <x-feature::onboarding.onboarding id="onboardingStepsTitle" :done="$done" :of="$of">
             @foreach ($steps as $key => $step)
                 @continue(! str_starts_with($key, 'requirement:'))
                 @if (isset($step['refused']))
@@ -104,7 +104,7 @@
                         $code = $step['code'];
                         $age = $step['age'];
                     @endphp
-                    <x-onboarding.step :id="$stepId" testid="stepAgreement" :title="$step['title']" :mark="$step['mark']" :line="$age === null ? $step['line'] : $age['question']"
+                    <x-feature::onboarding.onboarding.step :id="$stepId" testid="stepAgreement" :title="$step['title']" :mark="$step['mark']" :line="$age === null ? $step['line'] : $age['question']"
                                        :refusal="$step['refusal']" :more="$step['more']"
                                        :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS">
                         @if ($age !== null)
@@ -132,13 +132,13 @@
                                 </form>
                             </x-permitted-action>
                         @endif
-                    </x-onboarding.step>
+                    </x-feature::onboarding.onboarding.step>
                 @elseif ($step['type'] === 'identityCheck')
-                    <x-onboarding.step id="stepIdentity" testid="stepIdentity" :title="$step['title']" :mark="$step['mark']" :line="$step['line']"
+                    <x-feature::onboarding.onboarding.step id="stepIdentity" testid="stepIdentity" :title="$step['title']" :mark="$step['mark']" :line="$step['line']"
                                        :action="$step['action']" :href="$step['href']" :permitted="$step['permitted']"
                                        :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::HEAD_AND_STEPS" />
                 @elseif ($step['type'] === 'credential')
-                    <x-onboarding.step :id="'stepCredential'.ucfirst($step['accepts'])" testid="stepCredential" :title="$step['title']" :mark="$step['mark']" :line="$step['line']"
+                    <x-feature::onboarding.onboarding.step :id="'stepCredential'.ucfirst($step['accepts'])" testid="stepCredential" :title="$step['title']" :mark="$step['mark']" :line="$step['line']"
                                        :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS">
                         <div class="d-flex flex-column gap-2">
                             @if ($step['card'] !== null)
@@ -147,9 +147,9 @@
                             @if ($step['scan'] !== null)
                                 <x-permitted-action :when="$step['scan']['permitted']" label="Scan badge" testid="scanPanelButton">
                                     <div id="scanPanel" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR.js?v={{ (int) filemtime(public_path('assets/vendor/jsqr/jsQR.js')) }}" hidden data-testid="stepCredentialScan">
-                                        <x-scan-panel id="scan" testid="scanPanel" label="Scan badge" :answer="$step['scan']['answer']" :tone="$step['scan']['tone']">
+                                        <x-feature::events.scan-panel id="scan" testid="scanPanel" label="Scan badge" :answer="$step['scan']['answer']" :tone="$step['scan']['tone']">
                                             <video playsinline muted data-mh-scan-video></video>
-                                        </x-scan-panel>
+                                        </x-feature::events.scan-panel>
                                         <form method="post" action="{{ $step['scan']['action'] }}" id="scanForm" hidden data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS }}">
                                             @csrf
                                             <input type="hidden" name="{{ \App\Services\Events\RosterActions::CREDENTIAL }}" value="">
@@ -159,9 +159,9 @@
                                 </x-permitted-action>
                             @endif
                         </div>
-                    </x-onboarding.step>
+                    </x-feature::onboarding.onboarding.step>
                 @else
-                    <x-onboarding.step :id="'stepRequirement'.$loop->index" testid="stepRequirement" :title="$step['title']" :mark="$step['mark']" :line="$step['line']" />
+                    <x-feature::onboarding.onboarding.step :id="'stepRequirement'.$loop->index" testid="stepRequirement" :title="$step['title']" :mark="$step['mark']" :line="$step['line']" />
                 @endif
             @endforeach
             @foreach ($steps as $key => $step)
@@ -174,7 +174,7 @@
                 @endif
                 @php($stepId = 'step'.ucfirst(str_replace(':', '', $step['field'])))
                 @if ($step['field'] === 'privatePhoto')
-                    <x-onboarding.step id="stepPhoto" testid="stepPhoto" :title="$step['title']" :mark="$step['mark']" :line="$step['line']" :refusal="$step['refusal']"
+                    <x-feature::onboarding.onboarding.step id="stepPhoto" testid="stepPhoto" :title="$step['title']" :mark="$step['mark']" :line="$step['line']" :refusal="$step['refusal']"
                                        :action="$step['action']" :href="$step['href']" :permitted="$step['permitted']"
                                        :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::HEAD_AND_STEPS">
                         @if ($step['usePhoto'] !== null)
@@ -191,9 +191,9 @@
                                 </x-permitted-action>
                             </div>
                         @endif
-                    </x-onboarding.step>
+                    </x-feature::onboarding.onboarding.step>
                 @else
-                    <x-onboarding.step :id="$stepId" :testid="$stepId" :title="$step['title']" :mark="$step['mark']" :line="$step['line']" :refusal="$step['refusal']"
+                    <x-feature::onboarding.onboarding.step :id="$stepId" :testid="$stepId" :title="$step['title']" :mark="$step['mark']" :line="$step['line']" :refusal="$step['refusal']"
                                        :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS">
                         <div class="d-flex flex-wrap gap-2">
                             @if ($step['confirm'] !== null)
@@ -211,15 +211,15 @@
                             @endif
                             <x-button :variant="$step['confirm'] === null ? 'primary' : 'secondary'" :href="$step['edit']" modal :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS" :testid="$stepId.'Edit'" :when="$step['permitted']">Edit</x-button>
                         </div>
-                    </x-onboarding.step>
+                    </x-feature::onboarding.onboarding.step>
                 @endif
             @endforeach
             @isset($steps['grant'])
-                <x-onboarding.step id="stepGrant" testid="stepOrientation" :title="$steps['grant']['title']" :mark="$steps['grant']['mark']" :line="$steps['grant']['line']"
+                <x-feature::onboarding.onboarding.step id="stepGrant" testid="stepOrientation" :title="$steps['grant']['title']" :mark="$steps['grant']['mark']" :line="$steps['grant']['line']"
                                    :refusal="$steps['grant']['refusal']" :action="$steps['grant']['action']" :href="$steps['grant']['href']"
                                    :permitted="$steps['grant']['permitted']" :waits-on="$steps['grant']['waitsOn']"
                                    :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS" />
             @endisset
-        </x-onboarding>
+        </x-feature::onboarding.onboarding>
     </div>
 </x-layouts.portal>

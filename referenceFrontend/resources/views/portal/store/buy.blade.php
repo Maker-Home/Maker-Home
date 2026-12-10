@@ -8,7 +8,7 @@
     press. Otherwise one that charges nothing, or one with a saved card, has one press: Give for a
     donation, Buy for a price paid once, and for a recurring price words carrying what is charged; one with
     no saved card has Add card, with the ways to pay offered for saving one where there is more than one
-    ($saveChoice, <x-pay-with>), which goes to the checkout page and comes back here. Each form sends $buyKey once, and the amount chosen; the press sends $shown, which the server charges or refuses, and its refusal draws this page again from a fresh preview. The refusal of a
+    ($saveChoice, <x-feature::billing.pay-with>), which goes to the checkout page and comes back here. Each form sends $buyKey once, and the amount chosen; the press sends $shown, which the server charges or refuses, and its refusal draws this page again from a fresh preview. The refusal of a
     press is drawn at the top. Works with script off. Each form is a payment, or leads to one, so each is a
     page of its own (data-mh-page) and never acts in place.
 --}}
@@ -90,7 +90,7 @@
                     @if ($chosen !== null)
                         <input type="hidden" name="{{ ShowBuyItem::AMOUNT }}" value="{{ $chosen }}">
                     @endif
-                    <x-pay-with :choice="$saveChoice" />
+                    <x-feature::billing.pay-with :choice="$saveChoice" />
                     <x-button variant="primary" class="w-100">Add card</x-button>
                 </form>
             @endif

@@ -5,7 +5,7 @@
     shows as the text it is, and nothing but these elements is ever drawn. `nodes` are the nodes; `files`
     the document's files by id, `fetched` a closure of a file's id that gives the address it is fetched
     from, `level` the level of the heading the text stands under, and `links` false where a link and a file
-    are drawn as their text alone (<x-version-body>). `tight` is true for the blocks of an item of a tight
+    are drawn as their text alone (<x-feature::documents.version-body>). `tight` is true for the blocks of an item of a tight
     list, whose paragraphs are drawn without a paragraph's space. The view is written with no indentation,
     each line inside a line of text ended by a directive, so that no space is drawn that the writer did not
     type.

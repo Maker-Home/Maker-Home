@@ -89,7 +89,7 @@
             </x-table>
         @endif
         <div class="card-footer">
-            <x-admin.pager :list="$listPage" target="settingsList" :previous="$previous" :next="$next" :first="$first" />
+            <x-pager :list="$listPage" target="settingsList" :previous="$previous" :next="$next" :first="$first" />
         </div>
     </x-card>
 </x-layouts.admin>

@@ -74,7 +74,7 @@
                             @endforeach
                         </x-table>
                     @endif
-                    <x-admin.pager :list="$listPage" :target="\App\Support\Admin\Lists\ListBar::TARGET" :cursor="$nextCursor" :filters="array_keys($kept)" :label="'More of '.$child->name.'\'s registrations'" footer />
+                    <x-pager :list="$listPage" :target="\App\Support\Admin\Lists\ListBar::TARGET" :cursor="$nextCursor" :filters="array_keys($kept)" :label="'More of '.$child->name.'\'s registrations'" footer />
                 </x-card>
             @endif
         </div>

@@ -6,7 +6,7 @@
     side.
 --}}
 @use('App\Http\Controllers\Public\Events\JoinSide')
-<x-register.side id="eventJoinTitle" :title="JoinSide::TITLE" :line="JoinSide::LINE" level="2" data-testid="eventJoin">
+<x-feature::events.register.side id="eventJoinTitle" :title="JoinSide::TITLE" :line="JoinSide::LINE" level="2" data-testid="eventJoin">
     @if ($join->reasons !== [])
         <p class="mb-3" data-testid="eventJoinReasons">
             @foreach ($join->reasons as $line)
@@ -25,4 +25,4 @@
         </ul>
     @endif
     <x-button variant="primary" href="/join" testid="eventJoinButton" class="w-100">{{ JoinSide::BUTTON }}</x-button>
-</x-register.side>
+</x-feature::events.register.side>

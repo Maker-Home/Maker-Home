@@ -96,7 +96,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :list="$types" :target="\App\Http\Controllers\Admin\Violations\ListViolationTypes::ROWS" footer :first="$cursor !== null ? route('admin.violationTypes.index', $kept) : null" :previous="$types->previousCursor !== null ? route('admin.violationTypes.index', [...$kept, 'cursor' => $types->previousCursor]) : null" :next="$types->nextCursor !== null ? route('admin.violationTypes.index', [...$kept, 'cursor' => $types->nextCursor]) : null" label="Pages of the violation types" />
+            <x-pager :list="$types" :target="\App\Http\Controllers\Admin\Violations\ListViolationTypes::ROWS" footer :first="$cursor !== null ? route('admin.violationTypes.index', $kept) : null" :previous="$types->previousCursor !== null ? route('admin.violationTypes.index', [...$kept, 'cursor' => $types->previousCursor]) : null" :next="$types->nextCursor !== null ? route('admin.violationTypes.index', [...$kept, 'cursor' => $types->nextCursor]) : null" label="Pages of the violation types" />
         </section>
     </x-list-bar.results>
 </x-layouts.admin>

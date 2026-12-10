@@ -13,6 +13,6 @@
     @include('admin.roles.tabs')
 
     <x-tab-panel>
-        <x-permissions :grid="$grid" id="catalogue" :mode="\App\Support\Admin\Permissions\PermissionsMode::Catalogue" :aside="$aside" :advanced="true" :level="2" testid="permissions" />
+        <x-feature::permissions.permissions :grid="$grid" id="catalogue" :mode="\App\Support\Admin\Permissions\PermissionsMode::Catalogue" :aside="$aside" :advanced="true" :level="2" testid="permissions" />
     </x-tab-panel>
 </x-layouts.admin>

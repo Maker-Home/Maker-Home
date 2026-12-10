@@ -67,7 +67,7 @@ final class KitGroupsTest extends TestCase
                 $this->assertInstanceOf(Element::class, $section, $tag.' on '.$address);
                 $this->assertSame('<x-'.$tag.'> '.$name, $section->querySelector('#'.$anchor)?->textContent);
                 $this->assertStringContainsString($line, (string) $section->querySelector('[data-testid="kitLine"]')?->textContent);
-                if (! str_starts_with($tag, 'kit.') && ! in_array($tag, ['source-footer', 'theme-choice', 'dev-bar', 'dev-bar-choice', 'badge-dialog', 'badge-notices'], true)) {
+                if (! str_starts_with($tag, 'kit.')) {
                     $this->assertNotNull($section->querySelector('[data-testid="kitUsage"] code'), $tag.' says its usage.');
                 }
             }

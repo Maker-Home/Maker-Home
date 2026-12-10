@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /theme`: keep the site's theme a person chose, Light, Dark or Auto (docs/design.md section 5.4,
- * API-27), for anyone, signed in or not. The control of Preferences (<x-theme-choice>) sends it as a form:
+ * API-27), for anyone, signed in or not. The control of Preferences (<x-feature::preferences.theme-choice>) sends it as a form:
  * `theme`, one of the three words. It keeps the choice in this browser's cookie and, for a signed-in
  * person, in the frontend's app data for them ({@see ThemeChoice::choose()}), and sends the browser back
  * to the page the form was sent from, read from the Referer where it is an address of this frontend, with

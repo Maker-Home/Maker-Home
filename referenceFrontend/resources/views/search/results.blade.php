@@ -37,7 +37,7 @@
         <x-card :title="\App\Support\Search\SearchGroupWords::heading($shown->group)" :id="'searchGroup-'.$shown->group->value" flush testid="searchGroup" data-mh-combobox-group>
             <div class="list-group list-group-flush">
                 @foreach ($shown->lines as $line)
-                    <x-search.line :line="$line" :group="$shown->group" :area="$area" :from="$stepFrom" :at="$loop->iteration" />
+                    <x-feature::search.line :line="$line" :group="$shown->group" :area="$area" :from="$stepFrom" :at="$loop->iteration" />
                 @endforeach
                 @if ($shown->more)
                     <a class="list-group-item list-group-item-action mh-search__line mh-search__see-all" href="{{ route($area->groupRoute(), ['searchGroupKey' => \App\Support\Search\SearchGroupAddress::of($shown->group), \App\Support\Search\TypedWords::FIELD => $words->text]) }}" data-mh-combobox-option data-testid="searchSeeAll">

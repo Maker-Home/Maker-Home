@@ -65,7 +65,7 @@
                 @if (array_intersect($given, $grid->keys()) === [])
                     <x-empty>No role gives them any permission.</x-empty>
                 @else
-                    <x-permissions :grid="$grid" id="personHeld" :mode="\App\Support\Admin\Permissions\PermissionsMode::Held" :given="$given" :aside="$sources" testid="personHeldPermissions" />
+                    <x-feature::permissions.permissions :grid="$grid" id="personHeld" :mode="\App\Support\Admin\Permissions\PermissionsMode::Held" :given="$given" :aside="$sources" testid="personHeldPermissions" />
                 @endif
             </x-card>
         </div>

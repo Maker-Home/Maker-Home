@@ -7,7 +7,7 @@
     up" and "not working" as a plain notice. $group is the App\ApiClient\SearchGroup, $lines its
     App\ApiClient\SearchResult of this page, $area the App\Enums\SearchArea, $words the words typed, and
     $first, $previous and $next the addresses of the first page and the pages beside, or null, which the
-    pager draws (<x-admin.pager>). Where the group steps, $stepFrom is
+    pager draws (<x-pager>). Where the group steps, $stepFrom is
     this page's own address, which each line's link carries with the line's place among the group's
     lines, $linesBefore and its place on this page; otherwise null. The lines are a part,
     #searchGroupLines, which the pager redraws in place.
@@ -34,10 +34,10 @@
         @else
             <div class="list-group list-group-flush">
                 @foreach ($lines as $line)
-                    <x-search.line :line="$line" :group="$group" :area="$area" :from="$stepFrom" :at="$linesBefore + $loop->iteration" />
+                    <x-feature::search.line :line="$line" :group="$group" :area="$area" :from="$stepFrom" :at="$linesBefore + $loop->iteration" />
                 @endforeach
             </div>
         @endif
-        <x-admin.pager :first="$first" :previous="$previous" :next="$next" :total="$lines === [] ? null : $total" target="searchGroupLines" label="Pages of the lines found" footer />
+        <x-pager :first="$first" :previous="$previous" :next="$next" :total="$lines === [] ? null : $total" target="searchGroupLines" label="Pages of the lines found" footer />
     </section>
 @endif

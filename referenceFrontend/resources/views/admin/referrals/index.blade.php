@@ -98,7 +98,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :list="$referrals" :cursor="$referrals->nextCursor" :filters="array_keys($kept)" :target="\App\Support\Admin\Lists\ListBar::TARGET" label="Pages of the referrals" footer />
+            <x-pager :list="$referrals" :cursor="$referrals->nextCursor" :filters="array_keys($kept)" :target="\App\Support\Admin\Lists\ListBar::TARGET" label="Pages of the referrals" footer />
         </section>
     </x-list-bar.results>
 </x-layouts.admin>

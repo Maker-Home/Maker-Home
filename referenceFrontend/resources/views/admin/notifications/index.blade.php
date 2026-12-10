@@ -39,7 +39,7 @@
             </x-table>
         @endif
         <div class="card-footer">
-            <x-admin.pager :list="$listPage" target="notificationsList" :first="$firstPage" :previous="$previousPage" :next="$nextPage" label="Pages of the notifications" />
+            <x-pager :list="$listPage" target="notificationsList" :first="$firstPage" :previous="$previousPage" :next="$nextPage" label="Pages of the notifications" />
         </div>
     </section>
 </x-layouts.admin>

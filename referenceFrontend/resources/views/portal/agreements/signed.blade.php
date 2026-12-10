@@ -2,7 +2,7 @@
     One agreement the person signed, to read (App\Http\Controllers\Portal\Agreements\ShowSignedAgreement),
     at the reading width: the way back to the profile, the version they signed, the day and time and the
     name they signed it with, a guardian's signature said as such, a signature that does not count said as
-    such, and the whole text of that version, drawn as that version is drawn ($text, <x-version-body>). No form.
+    such, and the whole text of that version, drawn as that version is drawn ($text, <x-feature::documents.version-body>). No form.
 --}}
 <x-layouts.portal :title="$title" width="reading">
     <x-page-header :title="$title" :back="$back" back-label="Profile" title-id="signedAgreementTitle" />
@@ -21,7 +21,7 @@
     @endif
     <section class="card" aria-labelledby="signedAgreementTitle" data-testid="signedAgreementText">
         <div class="card-body">
-            <x-version-body :body="$text" :files="$files" :address="$address" />
+            <x-feature::documents.version-body :body="$text" :files="$files" :address="$address" />
         </div>
     </section>
 </x-layouts.portal>

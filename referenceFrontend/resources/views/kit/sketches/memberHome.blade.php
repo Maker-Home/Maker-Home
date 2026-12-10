@@ -14,7 +14,7 @@
 </x-alert>
 <x-calendar :events="$events" :today="$today" id="sketchHomeCalendar" testid="sketchHomeCalendar" views>
     <x-slot:first>
-        <x-badge-tile :href="$badgePage" />
+        <x-feature::badge.badge-tile :href="$badgePage" />
         <x-card title="To finish" id="sketchToFinishTitle" testid="sketchToFinish" flush>
             <ul class="list-group list-group-flush">
                 <li class="list-group-item">

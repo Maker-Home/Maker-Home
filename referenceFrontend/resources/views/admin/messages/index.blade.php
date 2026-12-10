@@ -28,7 +28,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :list="$messages" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.messages.index', $kept) : null"
+            <x-pager :list="$messages" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.messages.index', $kept) : null"
                            :previous="$messages->previousCursor !== null ? route('admin.messages.index', [...$kept, 'cursor' => $messages->previousCursor]) : null"
                            :next="$messages->nextCursor !== null ? route('admin.messages.index', [...$kept, 'cursor' => $messages->nextCursor]) : null" label="Pages of the messages" />
         </x-card>

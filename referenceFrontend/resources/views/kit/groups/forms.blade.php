@@ -2,10 +2,9 @@
     The kit's group Forms (App\Enums\KitGroup::Forms), in the layout of the face $face names
     (App\Support\Admin\Face): buttons, every type of field with its widths and the picture field, a row of
     fields, choices, pills, a time before a start, the combobox (on a page of its own, linked here), a
-    repeater, choosing a file, who can come, the modal's form and its head, a refusal ($refusal, of the type
-    the API gives) with a field's error and a record changed since it was read, the fields kept for a
-    review, "are you sure", the act on a posting to the books ($postings, App\Support\Kit\ComponentSamples)
-    and the sign-in form. Each component is an <x-kit.part>.
+    repeater, choosing a file, the modal's form and its head, a refusal ($refusal, of the type the API
+    gives) with a field's error and a record changed since it was read, the fields kept for a review, and
+    "are you sure". Each component is an <x-kit.part>.
 
     The modal: with script, Open a sample form opens the sample form's own page (/components/modal) in the
     modal; it can be refused (leave the name empty), saved, closed with Cancel, Escape or Back, and its save
@@ -95,10 +94,6 @@
         <x-choose-file id="sampleChooseFile" :action="$here" field="file" key="sampleChooseFileKey" />
     </x-kit.part>
 
-    <x-kit.part tag="who-can-come" :usage="['form, faults' => 'its refusal', 'group' => 'who can come as read', 'readOnly' => 'words, not choices', 'course' => 'where they are changed']" :pages="['Events', 'Courses']">
-        <x-who-can-come form="sampleWho" :faults="$noFaults" testid="sampleWhoCanCome" />
-    </x-kit.part>
-
     <x-kit.part tag="modal-page" testid="modal" :usage="['title' => 'its h1', 'back' => 'Cancel\'s address', 'action, method' => 'the form\'s', 'save' => 'Save\'s words', 'line' => 'a line under the title', 'refusal' => 'the server\'s refusal', 'actions' => 'a second button', 'width' => 'reading or full', 'files' => 'sends a file', 'etag' => 'the record\'s version', 'readOnly' => 'no Save', 'operation' => 'Save disabled where the person may not']" :pages="['Money', 'Events', 'Onboarding', 'Teaching', 'People']" more>
         @if ($sampleDone !== null)
             <x-alert tone="success" data-testid="done">{{ $sampleDone }}</x-alert>
@@ -132,7 +127,7 @@
         <x-field field="email" id="sampleRefusedEmail" label="Email" type="email" width="long" value="someone@example" autocomplete="email" :error="$refusal->fields['email'] ?? ''" />
     </x-kit.part>
 
-    <x-kit.part tag="admin.field-error" :usage="['field' => 'the field', 'id' => 'its id, which the field names']" :pages="['Hardware', 'Keys', 'Certifications', 'Roles']">
+    <x-kit.part tag="field-error" :usage="['field' => 'the field', 'id' => 'its id, which the field names']" :pages="['Hardware', 'Keys', 'Certifications', 'Roles']">
         <p class="mh-kit-part__line mb-0">Drawn under a field the last press's refusal names, as the email address above.</p>
     </x-kit.part>
 
@@ -160,31 +155,5 @@
                 </x-confirm-action>
             </div>
         </div>
-    </x-kit.part>
-
-    <x-kit.part tag="posting-act" :usage="['posting' => 'the posting', 'target' => 'the part its answer redraws', 'small' => 'a row\'s', 'step' => 'a step of the modal it stands in', 'when' => 'the page\'s own condition']" :pages="['Accounting postings', 'Payments', 'Instructor pay']">
-        <p class="mh-kit-part__line">Retry and Post again work for a person who may retry a posting, and are drawn disabled for anyone else. Each press here is refused, since the samples are no postings.</p>
-        <div class="mh-kit-samples">
-            <div class="mh-kit-sample" id="samplePostingFailed" data-mh-part data-testid="samplePostingFailed">
-                <h3 class="mh-kit-sample__title">Failed: Retry</h3>
-                <x-posting-act :posting="$postings['failed']" target="samplePostingFailed" />
-            </div>
-            <div class="mh-kit-sample" id="samplePostingDeleted" data-mh-part data-testid="samplePostingDeleted">
-                <h3 class="mh-kit-sample__title">Deleted in the books: Post again</h3>
-                <x-posting-act :posting="$postings['deleted']" target="samplePostingDeleted" />
-            </div>
-            <div class="mh-kit-sample" id="samplePostingPosted" data-mh-part data-testid="samplePostingPosted">
-                <h3 class="mh-kit-sample__title">Posted: nothing</h3>
-                <x-posting-act :posting="$postings['posted']" target="samplePostingPosted" />
-            </div>
-            <div class="mh-kit-sample" id="samplePostingNotPermitted" data-mh-part data-testid="samplePostingNotPermitted">
-                <h3 class="mh-kit-sample__title">For a person who may not retry</h3>
-                <x-posting-act :posting="$postings['failed']" target="samplePostingNotPermitted" :when="false" />
-            </div>
-        </div>
-    </x-kit.part>
-
-    <x-kit.part tag="sign-in-form" :usage="['id' => 'the start of its fields\' ids', 'address' => 'put back in the address', 'returnTo' => 'where a sign-in comes back to', 'refusal' => 'the server\'s refusal', 'level' => 'the refusal\'s heading level', 'soft' => 'Sign in as the soft button']" :pages="['Sign in', 'Events']">
-        <div class="mh-kit-sample"><x-sign-in-form id="sampleSignIn" testid="sampleSignIn" /></div>
     </x-kit.part>
 </x-layouts.face>

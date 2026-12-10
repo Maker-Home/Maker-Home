@@ -41,7 +41,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :list="$reports" :cursor="$reports->nextCursor" :filters="array_keys($kept)" :target="\App\Support\Admin\Lists\ListBar::TARGET" label="Pages of the feedback reports" footer />
+            <x-pager :list="$reports" :cursor="$reports->nextCursor" :filters="array_keys($kept)" :target="\App\Support\Admin\Lists\ListBar::TARGET" label="Pages of the feedback reports" footer />
         </section>
     </x-list-bar.results>
 </x-layouts.admin>

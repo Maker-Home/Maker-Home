@@ -9,14 +9,15 @@
  * the overview in the kit's own shell in each area (/components/shell/public, member, admin), with a sample form's
  * page that it opens in the modal (/components/modal), and the approved sketches drawn whole from the
  * kit's parts (/components/sketches/visitorHome, visitorPanel, memberPanel, memberHome, badge), and the
- * roster's parts with the addresses their sample forms and their live scan panel send to (/components/roster), and onboarding's list of steps (/components/onboarding),
+ * roster's parts with the addresses their sample forms and their live scan panel send to (/components/roster), and onboarding's list of steps (/components/onboarding), and the registration panel in each face's
+ * layout (/components/register, /components/register/{face}),
  * and a sample guided tour over the sample form
  * (/components/tour), and a strip of tabs that switch in place (/components/tabs, /components/tabs/reading), and a record's page in
  * sections that is no form (/components/record), and one that is its form and is saved in several ways (/components/record/saves), and the parts that act in place with the addresses their presses send to, the
  * note's form and the guests' sheet (/components/inPlace), and the permissions with the address their sample form sends to (/components/permissions), and the combobox in each of its states, which answers its live sample's rows by POST (/components/combobox), served on every site
  * (App\Http\Controllers\Kit\ShowComponents, ShowComponentGroup, ShowThemeGroup, ShowComponentShell,
  * ShowSampleForm, SaveSampleForm, ShowSketch, ShowRosterParts, SendRosterSample, SendScanSample,
- * ShowOnboardingParts, ShowTourParts, ShowTabParts, ShowRecordParts, ShowRecordSavesParts, ShowInPlaceParts, ShowInPlaceNote, ShowInPlaceGuests, ShowInPlaceMark, SendInPlaceSample, ShowPermissionParts, SendPermissionsSample, ShowComboboxParts).
+ * ShowOnboardingParts, ShowRegisterParts, ShowTourParts, ShowTabParts, ShowRecordParts, ShowRecordSavesParts, ShowInPlaceParts, ShowInPlaceNote, ShowInPlaceGuests, ShowInPlaceMark, SendInPlaceSample, ShowPermissionParts, SendPermissionsSample, ShowComboboxParts).
  */
 
 declare(strict_types=1);
@@ -43,6 +44,7 @@ use App\Http\Controllers\Kit\ShowOnboardingParts;
 use App\Http\Controllers\Kit\ShowPermissionParts;
 use App\Http\Controllers\Kit\ShowRecordParts;
 use App\Http\Controllers\Kit\ShowRecordSavesParts;
+use App\Http\Controllers\Kit\ShowRegisterParts;
 use App\Http\Controllers\Kit\ShowRosterParts;
 use App\Http\Controllers\Kit\ShowSampleForm;
 use App\Http\Controllers\Kit\ShowSketch;
@@ -64,6 +66,7 @@ Route::match(['POST', 'PUT', 'PATCH', 'DELETE'], '/components/roster/sample', Se
 Route::post('/components/roster/scan', SendScanSample::class)->name('kit.roster.scan');
 Route::get('/components/onboarding', ShowOnboardingParts::class)->name('kit.onboarding');
 Route::get('/components/tour', ShowTourParts::class)->name('kit.tour');
+Route::get('/components/register/{face?}', ShowRegisterParts::class)->whereIn('face', ShowComponents::FACES)->name('kit.register');
 Route::get('/components/tabs', ShowTabParts::class)->name(ShowTabParts::OVERVIEW);
 Route::get('/components/tabs/reading', ShowTabParts::class)->name(ShowTabParts::READING);
 Route::get('/components/record', ShowRecordParts::class)->name('kit.record');

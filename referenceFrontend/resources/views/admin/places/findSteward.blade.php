@@ -47,7 +47,7 @@
                             </x-combobox.row>
                         @endforeach
                         @if ($found !== null)
-                            <x-slot:pager><x-admin.pager target="stewardFound" :list="$found" :cursor="$found->nextCursor" :name="FindAreaSteward::CURSOR" :filters="[TypedWords::FIELD, AddAreaSteward::ROLE]" label="Pages of the people found" /></x-slot:pager>
+                            <x-slot:pager><x-pager target="stewardFound" :list="$found" :cursor="$found->nextCursor" :name="FindAreaSteward::CURSOR" :filters="[TypedWords::FIELD, AddAreaSteward::ROLE]" label="Pages of the people found" /></x-slot:pager>
                         @endif
                     </x-combobox.rows>
                 @endif

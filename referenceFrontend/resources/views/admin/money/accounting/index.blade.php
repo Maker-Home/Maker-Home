@@ -6,7 +6,7 @@
     record's type, a link to its page where the admin screens have one, its reference in the books and,
     where it was posted, Open in the books; the
     day and the amount; the person, a link to their page; the status, with the books' own words of the last
-    fault under it; the tries and the next try; and, last, Retry or Post again where it offers one (<x-posting-act>), which redraws the list. $booksName names
+    fault under it; the tries and the next try; and, last, Retry or Post again where it offers one (<x-feature::accounting.posting-act>), which redraws the list. $booksName names
     the books. Under the list, Clearing balances (admin.money.accounting.balances), where the person may
     read them (where they were read, $balances or their refusal). On a phone the table is a stack of blocks.
 --}}
@@ -67,13 +67,13 @@
                                 @endif
                             </td>
                             <td>
-                                <x-posting-act :posting="$posting" target="postingsList" small />
+                                <x-feature::accounting.posting-act :posting="$posting" target="postingsList" small />
                             </td>
                         </tr>
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :list="$postings" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.accountingPostings.index', $kept) : null"
+            <x-pager :list="$postings" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.accountingPostings.index', $kept) : null"
                            :previous="$postings->previousCursor !== null ? route('admin.accountingPostings.index', [...$kept, 'cursor' => $postings->previousCursor]) : null"
                            :next="$postings->nextCursor !== null ? route('admin.accountingPostings.index', [...$kept, 'cursor' => $postings->nextCursor]) : null" label="Pages of the postings" />
         </x-card>

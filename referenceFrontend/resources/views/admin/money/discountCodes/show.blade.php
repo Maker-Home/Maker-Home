@@ -126,7 +126,7 @@
                         </x-table>
                     @endif
                     @if (! $claims instanceof ShownRefusal)
-                        <x-admin.pager :list="$claims" :target="ListBar::TARGET" footer :first="$cursor !== null ? route('admin.discountCodes.show', $kept) : null"
+                        <x-pager :list="$claims" :target="ListBar::TARGET" footer :first="$cursor !== null ? route('admin.discountCodes.show', $kept) : null"
                                        :previous="$claims->previousCursor !== null ? route('admin.discountCodes.show', [...$kept, 'cursor' => $claims->previousCursor]) : null"
                                        :next="$claims->nextCursor !== null ? route('admin.discountCodes.show', [...$kept, 'cursor' => $claims->nextCursor]) : null" label="Pages of the claims" />
                     @endif

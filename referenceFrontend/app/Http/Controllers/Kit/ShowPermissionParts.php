@@ -12,7 +12,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 
 /**
- * `GET /components/permissions`: the permissions component (<x-permissions>), in the admin's layout,
+ * `GET /components/permissions`: the permissions component (<x-feature::permissions.permissions>), in the admin's layout,
  * drawn from the kit's sample catalogues (PermissionSamples) with the Events starting role's permissions,
  * as a role's form draws them and its pictures are taken: first the form, with Advanced, for a maker who
  * holds neither All permissions, nor the Money card's row, nor a date of birth; then the list of permissions, read only with a

@@ -16,7 +16,7 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The registration panel (<x-register>, <x-register.side>, <x-register.sign-in>), as the component page
+ * The registration panel (<x-feature::events.register>, <x-feature::events.register.side>, <x-feature::events.register.sign-in>), as its sample page
  * draws it with sample words, and its member's side, which is the frontend's own sign-in coming back to
  * the page the panel is on (docs/design.md API-13, D199): two sides with the line between them, the
  * member's side alone for a person signed in, a sign-in that comes back to the page, through the second
@@ -40,23 +40,23 @@ final class RegisterPanelTest extends TestCase
     /** The browser handle the server answers a password with, which a sign-in it made is held by. */
     private const string NEW_HANDLE = 'aNewBrowserHandleOfFortyLettersAndDig456';
 
-    /** The page the component page's panel comes back to. */
-    private const string BACK = '/components/flows#registerSample';
+    /** The page the sample page's panel comes back to. */
+    private const string BACK = '/components/register#registerSample';
 
     private ScriptedApi $api;
 
     public function test_the_component_page_draws_the_panel_with_both_sides_the_line_and_a_sign_in_that_comes_back_here(): void
     {
-        $page = $this->get('/components/flows')->assertOk();
+        $page = $this->get('/components/register')->assertOk();
         $html = (string) $page->getContent();
 
         $page->assertSee('data-testid="registerPanel"', false)->assertSee('data-testid="registerFacts"', false);
         $page->assertSeeInOrder(['data-testid="registerSampleJump"', 'I am a member: sign in', 'data-testid="registerSampleNonmember"', 'Not a member? Register here', 'No account is created.', '$40', 'Continue to payment', 'data-testid="registerSampleRule"', 'or', 'id="registerSampleMember"', 'I am a member', 'Free', 'for members', 'Email address', 'Password', 'Sign in', 'Send me a sign-in link', 'Forgot your password?'], false);
         $this->assertStringContainsString('href="#registerSampleMember"', $html);
-        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/signIn/password" data-testid="registerSampleSignIn">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="returnTo" value="/components/flows\#registerSample">#', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/signIn/password" data-testid="registerSampleSignIn">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="returnTo" value="/components/register\#registerSample">#', $html);
         $this->assertStringContainsString('type="password" class="form-control" id="registerSampleSignInPassword" name="password" value=""', $html);
         $this->assertStringContainsString('id="registerSampleSignInAddress" name="address" value=""', $html);
-        $this->assertStringContainsString('href="/signIn?returnTo=%2Fcomponents%2Fflows%23registerSample#withLinkTitle"', $html);
+        $this->assertStringContainsString('href="/signIn?returnTo=%2Fcomponents%2Fregister%23registerSample#withLinkTitle"', $html);
         $this->assertStringContainsString('href="/signIn/reset"', $html);
         $this->assertStringNotContainsString('data-testid="signInError"', $html);
         $this->assertSame([], array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['path'] !== self::ORGANIZATION)), 'The panel reads nothing from the API; the page reads the organization\'s time for its calendar.');
@@ -64,14 +64,14 @@ final class RegisterPanelTest extends TestCase
 
     public function test_the_panel_comes_back_to_the_face_it_is_drawn_in(): void
     {
-        foreach (['/components/flows/portal', '/components/flows/admin'] as $path) {
+        foreach (['/components/register/portal', '/components/register/admin'] as $path) {
             $this->get($path)->assertOk()->assertSee('name="returnTo" value="'.$path.'#registerSample"', false);
         }
     }
 
     public function test_the_member_side_alone_is_drawn_for_a_member_and_never_holds_a_sign_in_form(): void
     {
-        $page = $this->get('/components/flows')->assertOk();
+        $page = $this->get('/components/register')->assertOk();
         $alone = self::part((string) $page->getContent(), 'registerAlone');
 
         $this->assertStringNotContainsString('registerAloneGuest', $alone);
@@ -87,7 +87,7 @@ final class RegisterPanelTest extends TestCase
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', time() + 600))->toArray()]);
 
-        $html = (string) $this->get('/components/flows')->assertOk()->getContent();
+        $html = (string) $this->get('/components/register')->assertOk()->getContent();
         $panel = self::part($html, 'registerSample');
 
         $this->assertStringNotContainsString('data-testid="registerSampleNonmember"', $panel);
@@ -136,7 +136,7 @@ final class RegisterPanelTest extends TestCase
         $this->assertNull(session(SessionSignInStore::GRANT));
         $this->assertKeptNowhere();
 
-        $page = $this->get('/components/flows')->assertOk();
+        $page = $this->get('/components/register')->assertOk();
         $panel = self::part((string) $page->getContent(), 'registerSample');
         $this->assertMatchesRegularExpression('#data-testid="signInError" data-code="signInRefused">\s*<h5 class="alert-title h4">That address and password do not go together.</h5>#', $panel);
         $this->assertStringContainsString('id="registerSampleSignInAddress" name="address" value=""', $panel);
@@ -145,14 +145,14 @@ final class RegisterPanelTest extends TestCase
         $this->assertStringNotContainsString(self::PASSWORD, (string) $page->getContent());
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="signInError"'), 'The words are shown beside the panel\'s form alone.');
 
-        $this->get('/components/flows')->assertOk()->assertDontSee('data-testid="signInError"', false);
+        $this->get('/components/register')->assertOk()->assertDontSee('data-testid="signInError"', false);
     }
 
     public function test_a_refusal_of_another_form_is_not_drawn_in_the_panel(): void
     {
         $this->withSession([AdminFeedback::REFUSAL => ['code' => 'malformed', 'message' => 'Another form was refused.', 'fields' => []]]);
 
-        $this->get('/components/flows')->assertOk()->assertDontSee('data-testid="signInError"', false);
+        $this->get('/components/register')->assertOk()->assertDontSee('data-testid="signInError"', false);
     }
 
     public function test_a_page_to_come_back_to_that_is_not_a_path_here_is_not_used(): void
@@ -181,34 +181,34 @@ final class RegisterPanelTest extends TestCase
 
     public function test_the_panel_stands_two_sides_with_the_line_or_one_side_for_a_member(): void
     {
-        $two = $this->blade('<x-register id="aPanel" label="Register" :signed-in="false"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-register>');
+        $two = $this->blade('<x-feature::events.register id="aPanel" label="Register" :signed-in="false"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-feature::events.register>');
         $two->assertSeeInOrder(['role="group" aria-label="Register" data-testid="register"', 'href="#aPanelMember"', 'data-testid="registerNonmember"', 'The nonmember side', 'data-testid="registerRule"', '<span class="mh-register__or">or</span>', 'id="aPanelMember" data-testid="registerMember"', 'The member side'], false);
         $this->assertStringNotContainsString('mh-register--one', (string) $two);
 
-        $one = (string) $this->blade('<x-register id="aPanel" label="Register" :signed-in="true"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-register>');
+        $one = (string) $this->blade('<x-feature::events.register id="aPanel" label="Register" :signed-in="true"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-feature::events.register>');
         $this->assertStringContainsString('mh-register--one', $one);
         $this->assertStringNotContainsString('The nonmember side', $one);
         $this->assertStringNotContainsString('mh-register__rule', $one);
         $this->assertStringNotContainsString('#aPanelMember', $one);
         $this->assertStringContainsString('The member side', $one);
 
-        $noGuest = (string) $this->blade('<x-register id="aPanel" label="Register" :signed-in="false"><x-slot:member><p>The member side</p></x-slot:member></x-register>');
+        $noGuest = (string) $this->blade('<x-feature::events.register id="aPanel" label="Register" :signed-in="false"><x-slot:member><p>The member side</p></x-slot:member></x-feature::events.register>');
         $this->assertStringNotContainsString('mh-register__rule', $noGuest);
     }
 
     public function test_a_side_says_its_title_its_line_and_its_price(): void
     {
-        $view = $this->blade('<x-register.side id="aSide" title="I am a member" line="Sign in to register." price="$35" price-note="member price" level="4"><p>Inside</p></x-register.side>');
+        $view = $this->blade('<x-feature::events.register.side id="aSide" title="I am a member" line="Sign in to register." price="$35" price-note="member price" level="4"><p>Inside</p></x-feature::events.register.side>');
 
         $view->assertSeeInOrder(['aria-labelledby="aSide"', '<h4 class="mh-register__title" id="aSide">I am a member</h4>', 'Sign in to register.', '$35', 'member price', 'Inside'], false);
-        $bare = (string) $this->blade('<x-register.side id="aSide" title="Register"><p>Inside</p></x-register.side>');
+        $bare = (string) $this->blade('<x-feature::events.register.side id="aSide" title="Register"><p>Inside</p></x-feature::events.register.side>');
         $this->assertStringNotContainsString('data-testid="price"', $bare);
         $this->assertStringNotContainsString('mh-register__line', $bare);
     }
 
     public function test_the_panels_sign_in_never_sends_an_address_that_is_not_a_path_here(): void
     {
-        $html = (string) $this->blade('<x-register.sign-in id="aSignIn" return-to="//elsewhere.example" />');
+        $html = (string) $this->blade('<x-feature::events.register.sign-in id="aSignIn" return-to="//elsewhere.example" />');
 
         $this->assertStringNotContainsString('name="returnTo"', $html);
         $this->assertStringNotContainsString('elsewhere.example', $html);

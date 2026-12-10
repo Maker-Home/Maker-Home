@@ -162,7 +162,7 @@ final readonly class ShowIntegrationKey
     }
 
     /**
-     * The tone of the mark of how the key stands, in the head, as its status draws it (<x-admin.key-state>).
+     * The tone of the mark of how the key stands, in the head, as its status draws it (<x-feature::keys.key-state>).
      *
      * @param  IntegrationKey  $key  The key.
      */

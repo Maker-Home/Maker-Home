@@ -31,7 +31,7 @@
             @endforeach
             <section class="card mb-3" aria-label="{{ $heading['title'] }}" data-testid="signingText">
                 <div class="card-body">
-                    <x-version-body :body="$text" :links="$textLinks" :files="$files" :address="$address" />
+                    <x-feature::documents.version-body :body="$text" :links="$textLinks" :files="$files" :address="$address" />
                 </div>
             </section>
             @foreach ($parts as $part)

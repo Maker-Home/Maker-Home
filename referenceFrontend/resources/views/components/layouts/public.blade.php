@@ -48,10 +48,10 @@
     </x-slot:menu>
     <x-slot:actions>
         @if ($signedIn)
-            <x-account-menu>
+            <x-feature::shell.account-menu>
                 <x-menu.entry :href="route('portal.home')" label="Your home" />
                 <x-menu.entry :href="route('portal.profile')" label="Profile" />
-            </x-account-menu>
+            </x-feature::shell.account-menu>
         @else
             <x-button variant="primary" :href="$signInHref" testid="signInLink">Sign in</x-button>
         @endif

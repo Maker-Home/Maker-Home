@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * What one person's sheet of a roster draws (<x-roster.sheet>, docs/design.md POR-12, EVT-9, EVT-24), the
+ * What one person's sheet of a roster draws (<x-feature::events.roster.sheet>, docs/design.md POR-12, EVT-9, EVT-24), the
  * page More on their row opens, for any page that takes attendance: the line of their marks and each rare
  * act on them, by their state at the meeting. Not here yet: No-show, or Undo no-show once marked. Arrived
  * and not checked in, waiting to sign or with nothing left: Undo, which takes back the arrival. Here: "Guests here" with Fewer and More where they

@@ -7,7 +7,7 @@
 @php
     $day = app(\App\Support\Kit\ComponentSamples::class)->dayAfter(7);
 @endphp
-<x-event-panel id="sketchPanel" testid="sketchPanel" title="Sample class" :back="$home" mark="Sample category" jump-to="sketchRegisterMember">
+<x-feature::events.event-panel id="sketchPanel" testid="sketchPanel" title="Sample class" :back="$home" mark="Sample category" jump-to="sketchRegisterMember">
     <p>Three hours with your hands on each machine in the room. Bring closed shoes.</p>
     <x-slot:facts>
         <x-facts>
@@ -18,24 +18,24 @@
         </x-facts>
     </x-slot:facts>
     <x-slot:sides>
-        <x-register id="sketchRegister" label="Register for the sample class" testid="sketchRegister" :signed-in="false" :jump="false">
+        <x-feature::events.register id="sketchRegister" label="Register for the sample class" testid="sketchRegister" :signed-in="false" :jump="false">
             <x-slot:nonmember>
-                <x-register.side id="sketchGuestTitle" title="Not a member? Register here" line="No account is created." :price="$nonmemberPrice" level="2">
+                <x-feature::events.register.side id="sketchGuestTitle" title="Not a member? Register here" line="No account is created." :price="$nonmemberPrice" level="2">
                     <div role="group" aria-labelledby="sketchGuestTitle">
                         <x-field field="name" id="sketchGuestName" label="Your name" width="long" autocomplete="name" />
                         <x-field field="email" id="sketchGuestEmail" label="Email address" type="email" width="long" autocomplete="email" />
-                        <x-register.to-sign :href="$here" :sentence="\App\Http\Controllers\Public\Events\MemberSide::toSignWords('Membership agreement', false)" :after="\App\Http\Controllers\Public\Events\MemberSide::SIGN_LATER_WORDS" />
+                        <x-feature::events.register.to-sign :href="$here" :sentence="\App\Http\Controllers\Public\Events\MemberSide::toSignWords('Membership agreement', false)" :after="\App\Http\Controllers\Public\Events\MemberSide::SIGN_LATER_WORDS" />
                         <x-button variant="primary" class="w-100" type="button">Continue to payment</x-button>
                         <p class="mh-register__after">Your seat is held while you pay. Your confirmation comes by email.</p>
                     </div>
-                </x-register.side>
+                </x-feature::events.register.side>
             </x-slot:nonmember>
             <x-slot:member>
-                <x-register.side id="sketchMemberTitle" title="I am a member" line="Sign in to register at the member price." price="Free" price-note="for members" level="2" good>
-                    <x-register.sign-in id="sketchSignIn" :return-to="$here" level="3" />
-                </x-register.side>
+                <x-feature::events.register.side id="sketchMemberTitle" title="I am a member" line="Sign in to register at the member price." price="Free" price-note="for members" level="2" good>
+                    <x-feature::events.register.sign-in id="sketchSignIn" :return-to="$here" level="3" />
+                </x-feature::events.register.side>
             </x-slot:member>
-        </x-register>
+        </x-feature::events.register>
     </x-slot:sides>
     <x-slot:foot>Cancel up to two days before for a full refund. Not a member yet? <a href="{{ $here }}">See membership</a></x-slot:foot>
-</x-event-panel>
+</x-feature::events.event-panel>

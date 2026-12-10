@@ -12,7 +12,7 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * Onboarding's list of steps in the kit (resources/views/components/onboarding.blade.php and
+ * Onboarding's list of steps in the kit (resources/views/features/onboarding/onboarding.blade.php and
  * onboarding/step.blade.php): the count, each mark with its word, the one button in each of its states, a
  * row with no button and a refusal; and its page in the kit (/components/onboarding).
  */
@@ -24,7 +24,7 @@ final class KitOnboardingTest extends TestCase
 
     public function test_the_card_says_how_many_steps_are_done_in_a_live_region_above_the_steps(): void
     {
-        $html = (string) $this->blade('<x-onboarding id="onboarding" :done="2" :of="5"><x-onboarding.step id="stepOne" mark="done" title="Agreements" /></x-onboarding>');
+        $html = (string) $this->blade('<x-feature::onboarding.onboarding id="onboarding" :done="2" :of="5"><x-feature::onboarding.onboarding.step id="stepOne" mark="done" title="Agreements" /></x-feature::onboarding.onboarding>');
 
         $this->assertSeeInOrderIn($html, [
             '<section class="card mh-card mh-onboarding" aria-labelledby="onboarding"',
@@ -39,8 +39,8 @@ final class KitOnboardingTest extends TestCase
 
     public function test_each_mark_has_its_own_icon_and_its_word_read_before_the_steps_name(): void
     {
-        $done = (string) $this->blade('<x-onboarding.step id="stepDone" :mark="\App\Enums\OnboardingMark::Done" title="Agreements" line="Signed at 9:58, on their phone" />');
-        $toDo = (string) $this->blade('<x-onboarding.step id="stepToDo" :mark="\App\Enums\OnboardingMark::ToDo" title="ID and legal name" />');
+        $done = (string) $this->blade('<x-feature::onboarding.onboarding.step id="stepDone" :mark="\App\Enums\OnboardingMark::Done" title="Agreements" line="Signed at 9:58, on their phone" />');
+        $toDo = (string) $this->blade('<x-feature::onboarding.onboarding.step id="stepToDo" :mark="\App\Enums\OnboardingMark::ToDo" title="ID and legal name" />');
 
         $this->assertSeeInOrderIn($done, [
             '<span class="mh-onboarding__mark mh-onboarding__mark--done" data-testid="onboardingStepMark">',
@@ -59,7 +59,7 @@ final class KitOnboardingTest extends TestCase
 
     public function test_a_working_button_is_a_link_to_the_steps_form(): void
     {
-        $html = (string) $this->blade('<x-onboarding.step id="stepId" mark="toDo" title="ID and legal name" line="Not checked yet." action="Check ID" href="/portal/onboarding/aPerson/identity" />');
+        $html = (string) $this->blade('<x-feature::onboarding.onboarding.step id="stepId" mark="toDo" title="ID and legal name" line="Not checked yet." action="Check ID" href="/portal/onboarding/aPerson/identity" />');
 
         $this->assertStringContainsString('<div class="mh-onboarding__action">', $html);
         $this->assertStringContainsString('<a class="btn btn-primary" href="/portal/onboarding/aPerson/identity" data-testid="onboardingStepAction">Check ID</a>', $html);
@@ -68,7 +68,7 @@ final class KitOnboardingTest extends TestCase
 
     public function test_a_button_the_person_lacks_the_permission_for_is_drawn_disabled_with_the_kits_sentence(): void
     {
-        $html = (string) $this->blade('<x-onboarding.step id="stepPhoto" mark="done" title="Private photo" action="Replace" href="/portal/onboarding/aPerson/photo" :permitted="false" />');
+        $html = (string) $this->blade('<x-feature::onboarding.onboarding.step id="stepPhoto" mark="done" title="Private photo" action="Replace" href="/portal/onboarding/aPerson/photo" :permitted="false" />');
 
         $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" disabled title="'.NoPermission::WORDS.'" data-testid="onboardingStepAction">Replace<span class="visually-hidden">, '.NoPermission::WORDS.'</span></button>', $html);
         $this->assertStringNotContainsString('href="/portal/onboarding/aPerson/photo"', $html, 'It cannot be followed.');
@@ -76,7 +76,7 @@ final class KitOnboardingTest extends TestCase
 
     public function test_a_button_that_waits_on_another_step_is_drawn_disabled_with_its_words(): void
     {
-        $html = (string) $this->blade('<x-onboarding.step id="stepOrientation" mark="toDo" title="Orientation" action="Grant" href="/portal/onboarding/aPerson/orientation" waits-on="Check the ID first." />');
+        $html = (string) $this->blade('<x-feature::onboarding.onboarding.step id="stepOrientation" mark="toDo" title="Orientation" action="Grant" href="/portal/onboarding/aPerson/orientation" waits-on="Check the ID first." />');
 
         $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" disabled title="Check the ID first." data-testid="onboardingStepAction">Grant<span class="visually-hidden">, Check the ID first.</span></button>', $html);
         $this->assertStringNotContainsString('href="/portal/onboarding/aPerson/orientation"', $html, 'It cannot be followed.');
@@ -85,7 +85,7 @@ final class KitOnboardingTest extends TestCase
 
     public function test_more_holds_the_steps_other_acts_as_links_each_disabled_without_its_permission(): void
     {
-        $html = (string) $this->blade('<x-onboarding.step id="stepAgreements" mark="toDo" title="Agreements" action="Show code to sign" href="/code" target="onboardingSteps" :more="$more" />',
+        $html = (string) $this->blade('<x-feature::onboarding.onboarding.step id="stepAgreements" mark="toDo" title="Agreements" action="Show code to sign" href="/code" target="onboardingSteps" :more="$more" />',
             ['more' => [['words' => 'Email the link', 'href' => '/email', 'permitted' => true], ['words' => 'Record paper signature', 'href' => '/paper', 'permitted' => false]]]);
 
         $this->assertSeeInOrderIn($html, [
@@ -101,7 +101,7 @@ final class KitOnboardingTest extends TestCase
 
     public function test_a_row_without_an_action_has_no_button(): void
     {
-        $html = (string) $this->blade('<x-onboarding.step id="stepAgreements" mark="done" title="Agreements" line="Signed at 9:58, on their phone" />');
+        $html = (string) $this->blade('<x-feature::onboarding.onboarding.step id="stepAgreements" mark="done" title="Agreements" line="Signed at 9:58, on their phone" />');
 
         $this->assertStringNotContainsString('mh-onboarding__action', $html);
         $this->assertStringNotContainsString('<a ', $html);
@@ -110,7 +110,7 @@ final class KitOnboardingTest extends TestCase
 
     public function test_a_refusal_is_the_servers_words_under_the_line_with_its_icon_and_its_word(): void
     {
-        $html = (string) $this->blade('<x-onboarding.step id="stepCard" mark="toDo" title="Access card" line="No card yet" action="Assign card" href="/portal/onboarding/aPerson/card" :refusal="$words" />', ['words' => 'This person <b> gets no card.']);
+        $html = (string) $this->blade('<x-feature::onboarding.onboarding.step id="stepCard" mark="toDo" title="Access card" line="No card yet" action="Assign card" href="/portal/onboarding/aPerson/card" :refusal="$words" />', ['words' => 'This person <b> gets no card.']);
 
         $this->assertSeeInOrderIn($html, [
             'data-testid="onboardingStepLine">No card yet</span>',
@@ -142,9 +142,6 @@ final class KitOnboardingTest extends TestCase
             'data-testid="sampleStepOrientation"', 'To do: ', 'Orientation', 'disabled title="Check the ID first." data-testid="sampleStepOrientationAction">Grant',
         ]);
         $this->assertSame([], $this->api->callsBesideTheOrganization(), 'The page calls nothing.');
-
-        $parts = (string) $this->get('/components/flows/portal')->assertOk()->getContent();
-        $this->assertStringContainsString('href="'.route('kit.onboarding').'"', $parts, 'The component page leads to it.');
     }
 
     #[\Override]

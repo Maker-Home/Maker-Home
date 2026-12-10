@@ -71,7 +71,7 @@
             </x-table>
         @endif
         @if ($violations !== null && ! $violations instanceof ShownRefusal)
-            <x-admin.pager :list="$violations" :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer
+            <x-pager :list="$violations" :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer
                            :first="$violationsCursor !== null ? route(ShowPerson::ROUTE, ['personId' => $person->id, ...ShowPerson::kept(request(), [PersonViolationsReader::CURSOR => null])]) : null"
                            :previous="$violations->previousCursor !== null ? route(ShowPerson::ROUTE, ['personId' => $person->id, ...ShowPerson::kept(request(), [PersonViolationsReader::CURSOR => $violations->previousCursor])]) : null"
                            :next="$violations->nextCursor !== null ? route(ShowPerson::ROUTE, ['personId' => $person->id, ...ShowPerson::kept(request(), [PersonViolationsReader::CURSOR => $violations->nextCursor])]) : null" label="Pages of the violations" />

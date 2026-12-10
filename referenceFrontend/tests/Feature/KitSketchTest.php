@@ -115,14 +115,14 @@ final class KitSketchTest extends TestCase
     public function test_the_event_panel_is_one_box_the_modal_takes_with_its_close_top_sides_and_foot(): void
     {
         $view = $this->blade(<<<'BLADE'
-            <x-event-panel id="thePanel" testid="thePanel" title="Sample class" back="/events" mark="Sample category" jump-to="theRegisterMember">
+            <x-feature::events.event-panel id="thePanel" testid="thePanel" title="Sample class" back="/events" mark="Sample category" jump-to="theRegisterMember">
                 <p>The text.</p>
                 <x-slot:marks><span class="badge">A second mark</span></x-slot:marks>
                 <x-slot:facts><x-facts testid="theFacts"><x-facts.fact label="Where" value="Room one" /></x-facts></x-slot:facts>
                 <x-slot:notice>One sentence of notice.</x-slot:notice>
                 <x-slot:sides><p>The sides.</p></x-slot:sides>
                 <x-slot:foot>The closing line.</x-slot:foot>
-            </x-event-panel>
+            </x-feature::events.event-panel>
             BLADE);
 
         $view->assertSeeInOrder([
@@ -144,7 +144,7 @@ final class KitSketchTest extends TestCase
 
     public function test_an_event_panel_draws_no_part_it_is_not_given(): void
     {
-        $html = (string) $this->blade('<x-event-panel title="Sample class" back="/events" level="2" :tone="\App\Enums\CalendarTone::Open" mark="Drop-in" />');
+        $html = (string) $this->blade('<x-feature::events.event-panel title="Sample class" back="/events" level="2" :tone="\App\Enums\CalendarTone::Open" mark="Drop-in" />');
 
         $this->assertStringContainsString('<h2 class="mh-modal__heading" id="eventPanelTitle">Sample class</h2>', $html);
         $this->assertStringContainsString('<span class="badge bg-success-lt">Drop-in</span>', $html);
@@ -156,7 +156,7 @@ final class KitSketchTest extends TestCase
 
     public function test_the_registration_panel_stands_on_the_kits_own_classes_and_none_of_the_vendored_grid(): void
     {
-        $html = (string) $this->blade('<x-register id="aPanel" label="Register" :signed-in="false"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-register>');
+        $html = (string) $this->blade('<x-feature::events.register id="aPanel" label="Register" :signed-in="false"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-feature::events.register>');
 
         $this->assertMatchesRegularExpression('#<div class="mh-register" id="aPanel" role="group" aria-label="Register" data-testid="register">\s*<p class="mh-register__jump">#', $html);
         $this->assertStringContainsString('<div class="mh-register__sides">', $html);
@@ -166,7 +166,7 @@ final class KitSketchTest extends TestCase
 
     public function test_a_registration_panel_inside_an_event_panel_leaves_its_own_jump_out(): void
     {
-        $html = (string) $this->blade('<x-register id="aPanel" label="Register" :signed-in="false" :jump="false"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-register>');
+        $html = (string) $this->blade('<x-feature::events.register id="aPanel" label="Register" :signed-in="false" :jump="false"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-feature::events.register>');
 
         $this->assertStringNotContainsString('mh-register__jump', $html);
         $this->assertStringContainsString('data-testid="registerRule"', $html);
@@ -175,10 +175,10 @@ final class KitSketchTest extends TestCase
 
     public function test_a_sides_price_can_be_green_and_the_members_sign_in_is_the_soft_button_on_the_panel_alone(): void
     {
-        $good = (string) $this->blade('<x-register.side id="aSide" title="I am a member" price="Free" price-note="for members" good><p>Inside</p></x-register.side>');
-        $plain = (string) $this->blade('<x-register.side id="aSide" title="Not a member? Register here" price="$40"><p>Inside</p></x-register.side>');
-        $panel = (string) $this->blade('<x-register.sign-in id="aSignIn" return-to="/events/a" />');
-        $page = (string) $this->blade('<x-sign-in-form id="aForm" />');
+        $good = (string) $this->blade('<x-feature::events.register.side id="aSide" title="I am a member" price="Free" price-note="for members" good><p>Inside</p></x-feature::events.register.side>');
+        $plain = (string) $this->blade('<x-feature::events.register.side id="aSide" title="Not a member? Register here" price="$40"><p>Inside</p></x-feature::events.register.side>');
+        $panel = (string) $this->blade('<x-feature::events.register.sign-in id="aSignIn" return-to="/events/a" />');
+        $page = (string) $this->blade('<x-feature::signIn.sign-in-form id="aForm" />');
 
         $this->assertMatchesRegularExpression('#<p class="mh-register__price mh-register__price--good" data-testid="price">\s*Free\s*<small>for members</small>#', $good);
         $this->assertStringContainsString('<p class="mh-register__price" data-testid="price">', $plain);
@@ -189,7 +189,7 @@ final class KitSketchTest extends TestCase
 
     public function test_the_footer_stands_past_a_rule_at_the_pages_width(): void
     {
-        $html = (string) $this->blade('<x-source-footer />');
+        $html = (string) $this->blade('<x-feature::shell.source-footer />');
 
         $this->assertMatchesRegularExpression('#<footer class="footer footer-transparent d-print-none mh-footer">\s*<div class="mh-page mh-footer__in">#', $html);
         $this->assertStringContainsString('data-testid="sourceLink"', $html);
@@ -260,7 +260,6 @@ final class KitSketchTest extends TestCase
             $path = '/components/start'.$face;
             $html = (string) $this->get($path)->assertOk()->getContent();
             $cards = (string) $this->get('/components/cards'.$face)->assertOk()->getContent();
-            $flows = (string) $this->get('/components/flows'.$face)->assertOk()->getContent();
 
             foreach (['sketchParts', 'sketchPages', 'openVisitorPanel', 'openMemberPanel', 'sampleHero', 'samplePlainCard', 'samplePlainBare', 'samplePanelTwo', 'samplePanelOne', 'samplePanelNone', 'samplePanelRegisterRule'] as $testId) {
                 $this->assertStringContainsString('data-testid="'.$testId.'"', $html, $testId.' on '.$path);
@@ -269,9 +268,6 @@ final class KitSketchTest extends TestCase
                 $this->assertStringContainsString('href="'.route('kit.sketch', ['sketch' => $sketch]).'"', $html);
             }
             $this->assertStringContainsString('data-testid="sampleFacts"', $cards, 'The facts stand with the cards.');
-            foreach (['sampleBadgeButton', 'sampleBadgeTile'] as $testId) {
-                $this->assertStringContainsString('data-testid="'.$testId.'"', $flows, $testId.' stands with the flows');
-            }
             $this->assertStringContainsString('<h3 class="mh-hero__title" id="sampleHeroTitle">A sample headline</h3>', $html, 'The sample block is no second h1.');
             $this->assertStringContainsString('<legend class="visually-hidden">Pay with</legend>', $html);
             $this->assertStringContainsString('No sign-up needed. Just come.', $html);
@@ -291,7 +287,7 @@ final class KitSketchTest extends TestCase
 
     public function test_the_badge_button_is_the_qr_icon_alone_read_aloud_as_show_my_membership_qr_code(): void
     {
-        $html = (string) $this->blade('<x-badge-button href="/portal/badge" />');
+        $html = (string) $this->blade('<x-feature::badge.badge-button href="/portal/badge" />');
 
         $this->assertMatchesRegularExpression('#^<a class="mh-badge-button" href="/portal/badge" aria-label="Show my membership QR code" data-testid="badgeButton"><svg aria-hidden="true" focusable="false"[^>]*icon-tabler-qrcode#', trim($html));
         $this->assertSame('', trim(strip_tags($html)), 'The button holds no words beside its label.');
@@ -299,7 +295,7 @@ final class KitSketchTest extends TestCase
 
     public function test_the_badge_tile_is_one_link_with_the_qr_icon_and_its_two_lines(): void
     {
-        $view = $this->blade('<x-badge-tile href="/portal/badge" />');
+        $view = $this->blade('<x-feature::badge.badge-tile href="/portal/badge" />');
 
         $view->assertSeeInOrder(['<a class="mh-badge-tile" href="/portal/badge" data-testid="badgeTile">', '<span class="mh-badge-tile__icon">', 'icon-tabler-qrcode', '<span class="mh-badge-tile__title">Show my membership QR code</span>', '<span class="mh-badge-tile__line">Works with no signal.</span>', '</a>'], false);
         $this->assertSame(1, substr_count((string) $view, '<a '));

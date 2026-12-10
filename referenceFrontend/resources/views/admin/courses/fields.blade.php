@@ -1,7 +1,7 @@
 {{--
     A course's fields for the form 'course', named as the course operations name them, but the length,
     typed in minutes and sent in seconds (App\Http\Controllers\Admin\Courses\CourseInput): what it is, its
-    name, text, categories and certifications; its rules, who can come (<x-who-can-come>) and whether its
+    name, text, categories and certifications; its rules, who can come (<x-feature::events.who-can-come>) and whether its
     classes ask the agreements of the place they are held in, which every class of it follows; and its
     pricing levels (admin.shared.pricingLevels), with its seat limit above them, one number or a number on
     each level, and its duration, which every class of it takes, and under its change of option and its
@@ -125,7 +125,7 @@
 @endif
 @endif
 @if ($shows('attend'))
-<x-who-can-come :form="$form" :faults="$faults" :group="$course?->whoCanCome" testid="courseWhoCanCome" />
+<x-feature::events.who-can-come :form="$form" :faults="$faults" :group="$course?->whoCanCome" testid="courseWhoCanCome" />
 @endif
 @if ($shows('roster'))
 <div class="mb-3" data-testid="courseRosterType">

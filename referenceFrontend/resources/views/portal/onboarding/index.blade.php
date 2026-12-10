@@ -3,7 +3,7 @@
     made for a phone, opened by Orientation in the home's Utilities card (POR-22), with a way back to Home.
     At the top, Type a name, the kit's combobox, whose source is this page: as a person types it asks the
     page by POST and shows the rows it draws under the box ($words, what was typed), and under it Scan a
-    code, the kit's scan panel (<x-scan-panel>) with the camera's view, the one form a code read is sent by
+    code, the kit's scan panel (<x-feature::events.scan-panel>) with the camera's view, the one form a code read is sent by
     ($scan['action']) and the answer to the last scan ($scan['answer'], $scan['tone']). The panel is drawn
     hidden: public/assets/portal/scan.js shows it where the browser can open a camera, so with script off
     the scan is not offered and the name is typed.
@@ -48,9 +48,9 @@
         <div id="onboardingScan" data-mh-part>
             <x-permitted-action operation="identifyPerson" label="Scan a code" testid="scanPanelButton" class="w-100">
                 <div id="scanPanel" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR.js?v={{ (int) filemtime(public_path('assets/vendor/jsqr/jsQR.js')) }}" hidden>
-                    <x-scan-panel id="scan" testid="scanPanel" :answer="$scan['answer']" :tone="$scan['tone']">
+                    <x-feature::events.scan-panel id="scan" testid="scanPanel" :answer="$scan['answer']" :tone="$scan['tone']">
                         <video playsinline muted data-mh-scan-video></video>
-                    </x-scan-panel>
+                    </x-feature::events.scan-panel>
                     <form method="post" action="{{ $scan['action'] }}" id="scanForm" hidden data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboarding::SCAN }}">
                         @csrf
                         <input type="hidden" name="{{ RosterActions::CREDENTIAL }}" value="">

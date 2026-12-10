@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 
 /**
  * Who can come, as the one section of an admin's form draws and sends it (docs/design.md R570, AGE-4):
- * the course's form and a general event's form alike, through <x-who-can-come>. It is sent whole, as the
+ * the course's form and a general event's form alike, through <x-feature::events.who-can-come>. It is sent whole, as the
  * operations take it (`whoCanCome`): who it is for, and the line for each age band the form drew. The form
  * also carries what the section was drawn with, under {@see DRAWN}, so a change sends the group only where
  * something in it was chosen otherwise.

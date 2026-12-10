@@ -8,7 +8,7 @@ use App\ApiClient\HoldingLimitType;
 use Illuminate\Contracts\Support\Htmlable;
 
 /**
- * What the permissions component (resources/views/components/permissions.blade.php) draws for one screen
+ * What the permissions component (resources/views/features/permissions/permissions.blade.php) draws for one screen
  * (docs/design.md PRM-3): the grid, how the screen draws it, what is given, and for a form what the maker
  * may give. From those it says, for every single permission, cell, extra tick and row, whether it is
  * ticked, half-ticked or clear, whether it is drawn disabled and the few words it says, and each card's

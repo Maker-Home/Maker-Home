@@ -5,7 +5,7 @@
     warning tone where it waits for the treasurer's decision, and otherwise Received (<x-status>); the amount
     in the kit's big line (.mh-record-aside__figure); and under it the method, the day it was received and
     the payer, a link to their page, and, where the payment has a posting to the books the person may read, its
-    posting line (<x-posting-line>, the part #paymentPosting) with Retry where it offers one. The Summary, what became of the money: Applied to, how many invoices its
+    posting line (<x-feature::accounting.posting-line>, the part #paymentPosting) with Retry where it offers one. The Summary, what became of the money: Applied to, how many invoices its
     lines paid, a link to the Payment tab; Refunded, Refundable (what the read says may still be refunded, or
     what is left of it), and Refunds waiting, where the read gives the refunds ordered and not yet settled,
     each a link to the Refunds tab; Left as credit, a link to the Payment tab; Dispute, its state as a link
@@ -36,7 +36,7 @@
             @endif
             <p class="mh-record-aside__figure" data-testid="glanceFigure">{{ MoneyWords::money($payment->amount) }}</p>
             <p @class(['text-secondary', 'mb-0' => $posting === null]) data-testid="glanceUnder">{{ MoneyWords::method($payment->method) }} · {{ MembershipWords::day($payment->receivedOn) }} · <x-person-link :person="$payment->payer" plain data-testid="payer" /></p>
-            <div id="paymentPosting" data-mh-part><x-posting-line :posting="$posting" target="paymentPosting" :books="$booksName" /></div>
+            <div id="paymentPosting" data-mh-part><x-feature::accounting.posting-line :posting="$posting" target="paymentPosting" :books="$booksName" /></div>
         </x-card>
         <x-card title="Summary" id="paymentGlanceSummaryTitle" part="paymentGlanceSummary" testid="glanceSummary" :level="2">
             <dl class="mb-0">

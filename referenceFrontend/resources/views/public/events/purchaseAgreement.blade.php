@@ -2,7 +2,7 @@
     The page of its own that signs an agreement held seats ask, for a person who registers without
     signing in (App\Http\Controllers\Public\Events\ShowPurchaseAgreement), at the reading width in the
     public layout: the way back to the event, one line that says for whom it is signed, the whole text of
-    the version it signs, drawn as that version is drawn ($text, <x-version-body>), and at its foot the form: the name typed as it is
+    the version it signs, drawn as that version is drawn ($text, <x-feature::documents.version-body>), and at its foot the form: the name typed as it is
     signed and one button. For a child it says it is signed as their parent or guardian. It is a plain
     form, so it works with script off. Where it is signed already ($signed) it says so and draws no form.
     A refusal of the form is drawn above the name, in the server's words, with the name typed put back.
@@ -30,7 +30,7 @@
         @else
             <section class="card mb-3" aria-label="{{ $title }}" data-testid="purchaseAgreementText">
                 <div class="card-body">
-                    <x-version-body :body="$text" :files="$files" :address="$address" />
+                    <x-feature::documents.version-body :body="$text" :files="$files" :address="$address" />
                 </div>
             </section>
             @if (! $signed)

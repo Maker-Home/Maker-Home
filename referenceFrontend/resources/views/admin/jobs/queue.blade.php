@@ -78,7 +78,7 @@
                         @endforeach
                     </x-table>
                 @endif
-                <x-admin.pager :list="$items" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.jobs.queue', $kept) : null"
+                <x-pager :list="$items" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.jobs.queue', $kept) : null"
                                :previous="$items !== null && $items->previousCursor !== null ? route('admin.jobs.queue', [...$kept, 'cursor' => $items->previousCursor]) : null"
                                :next="$items !== null && $items->nextCursor !== null ? route('admin.jobs.queue', [...$kept, 'cursor' => $items->nextCursor]) : null" label="Pages of the background jobs" />
             </x-card>

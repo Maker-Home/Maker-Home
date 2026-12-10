@@ -138,7 +138,7 @@
                 </x-table>
             @endif
             @if ($earlierRefused === null)
-                <x-admin.pager :list="$listPage" :target="\App\Support\Admin\Lists\ListBar::TARGET" :cursor="$nextCursor" :filters="array_keys($kept)" label="More of your registrations" footer />
+                <x-pager :list="$listPage" :target="\App\Support\Admin\Lists\ListBar::TARGET" :cursor="$nextCursor" :filters="array_keys($kept)" label="More of your registrations" footer />
             @endif
         </x-card>
     </x-list-bar.results>

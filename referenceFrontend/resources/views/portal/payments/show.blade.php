@@ -26,7 +26,7 @@
     (ShowPayments::MEMBERSHIP); End and Stop on the card Recurring redraw it and What you owe
     (ShowPayments::RECURRING). Add card, Replace the card, Pay with your saved card and Pay with a new card
     each start a checkout or a charge, so each is marked a page of its own (data-mh-page). Each form that starts a
-    checkout draws the ways to pay offered for it where there is more than one (<x-pay-with>, $methodChoice and
+    checkout draws the ways to pay offered for it where there is more than one (<x-feature::billing.pay-with>, $methodChoice and
     $payChoices); ticking "Also save the card for renewals" shows those offered for saving it in their place
     (assets/formFits.js). Where that form was refused, its box is drawn as it was sent, so the ways to pay
     shown, and the one chosen, are those the member left.
@@ -104,7 +104,7 @@
                 <form method="post" action="{{ route('portal.payments.saveMethod') }}" data-testid="saveMethodForm" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $methodKey }}">
-                    <x-pay-with :choice="$methodChoice" />
+                    <x-feature::billing.pay-with :choice="$methodChoice" />
                     <x-button variant="primary">Add card</x-button>
                 </form>
             @else
@@ -120,7 +120,7 @@
                     <form method="post" action="{{ route('portal.payments.replaceMethod') }}" data-testid="replaceMethodForm" data-mh-page>
                         @csrf
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $methodKey }}">
-                        <x-pay-with :choice="$methodChoice" />
+                        <x-feature::billing.pay-with :choice="$methodChoice" />
                         <x-button variant="primary">Replace the card</x-button>
                     </form>
                     <x-confirm-action id="removeMethod" testid="removeMethod" label="Remove the card" title="Remove your saved card?"
@@ -202,7 +202,7 @@
             </x-table>
         @endif
     </x-card>
-    <x-recurring from="payments" :target="\App\Http\Controllers\Portal\Payments\ShowPayments::RECURRING" />
+    <x-feature::billing.recurring from="payments" :target="\App\Http\Controllers\Portal\Payments\ShowPayments::RECURRING" />
 
     <x-card title="Reimbursements" id="reimbursementsTitle" part="billingReimbursements" testid="billingReimbursements">
         <p class="text-secondary">Bought something for the space? Ask to be paid back, with a picture of the receipt.</p>

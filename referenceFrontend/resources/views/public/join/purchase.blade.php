@@ -2,11 +2,11 @@
     The page of one joining (App\Http\Controllers\Public\Join\ShowJoining), at the reading width, drawn by
     where the purchase stands. Open: the steps, a refusal of the last press in the server's words (an
     address on file adds the way to sign in), what is paid line by line with each line's discounts and
-    taxes and the total, a donation added as "Donation: {item name}", then, while no payment is under way, the discount code (<x-discount-code>)
-    and under it the donation line (<x-donation-line>), by when to finish,
+    taxes and the total, a donation added as "Donation: {item name}", then, while no payment is under way, the discount code (<x-feature::billing.discount-code>)
+    and under it the donation line (<x-feature::billing.donation-line>), by when to finish,
     each agreement signed or with the way to its page, and for a visitor the address the confirmation goes
-    to with "Edit"; once all are signed the one button that pays or finishes, with the check (<x-challenge>) in its form while payments ask one
-    and the ways to pay offered for the purchase where there is more than one ($payChoice, <x-pay-with>); while payments cannot be taken it says so instead; then "Choose
+    to with "Edit"; once all are signed the one button that pays or finishes, with the check (<x-feature::signIn.challenge>) in its form while payments ask one
+    and the ways to pay offered for the purchase where there is more than one ($payChoice, <x-feature::billing.pay-with>); while payments cannot be taken it says so instead; then "Choose
     another plan", which lets this joining go and goes back to the plans. Completed: a member now, that the
     receipt is on its way where something was paid, by card or with their credit, and what
     comes next, with "Done", which forgets the joining in this browser. Expired or canceled: nothing was
@@ -109,13 +109,13 @@
                 @endforeach
             </ul>
             <p class="fw-bold d-flex justify-content-between mb-2"><span>Total</span><span data-testid="joinTotal">{{ MoneyAmount::shown($total->amount, $total->currency) }}</span></p>
-            <x-credit-off :credit="$purchase->creditApplied" :due="$due" testid="join" class="mb-2" />
+            <x-feature::billing.credit-off :credit="$purchase->creditApplied" :due="$due" testid="join" class="mb-2" />
             @if ($codeOpen)
-                <x-discount-code :action="$codeAction" :applied="$purchase->discountCodeApplied" :target="\App\Http\Controllers\Public\Join\ShowJoining::PRICE"
+                <x-feature::billing.discount-code :action="$codeAction" :applied="$purchase->discountCodeApplied" :target="\App\Http\Controllers\Public\Join\ShowJoining::PRICE"
                                  :key="$codeKey" :refusal="$codeRefusal" :start-again="$planPage"
                                  :etag="RecordTags::forForm(request(), ShowJoining::CODE_FORM, $purchase->etag)" />
                 @if ($donation !== null)
-                    <x-donation-line :line="$donation" :target="\App\Http\Controllers\Public\Join\ShowJoining::PRICE"
+                    <x-feature::billing.donation-line :line="$donation" :target="\App\Http\Controllers\Public\Join\ShowJoining::PRICE"
                                      :etag="RecordTags::forForm(request(), ShowJoining::DONATION_FORM, $purchase->etag)" />
                 @endif
             @elseif ($codeRefusal !== null)
@@ -172,9 +172,9 @@
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     <input type="hidden" name="{{ PurchaseCheckouts::SHOWN }}" value="{{ AmountShown::field($due) }}">
                     @if ($challenge !== null)
-                        <x-challenge :challenge="$challenge" />
+                        <x-feature::signIn.challenge :challenge="$challenge" />
                     @endif
-                    <x-pay-with :choice="$payChoice" />
+                    <x-feature::billing.pay-with :choice="$payChoice" />
                     <p class="form-hint">You type your card on the next page.@if ($purchase->savesMethod) It is then saved, and your renewals are charged to it.@endif</p>
                     <x-button variant="primary" testid="joinPayButton" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">Pay {{ MoneyAmount::shown($due->amount, $due->currency) }}</x-button>
                 </form>

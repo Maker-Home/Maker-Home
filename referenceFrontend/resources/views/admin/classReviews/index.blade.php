@@ -37,7 +37,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :list="$reviews" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.classReviews.index', $kept) : null"
+            <x-pager :list="$reviews" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.classReviews.index', $kept) : null"
                            :previous="$reviews->previousCursor !== null ? route('admin.classReviews.index', [...$kept, 'cursor' => $reviews->previousCursor]) : null"
                            :next="$reviews->nextCursor !== null ? route('admin.classReviews.index', [...$kept, 'cursor' => $reviews->nextCursor]) : null" label="Pages of the reviews" />
         </x-card>

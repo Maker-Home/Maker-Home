@@ -26,7 +26,7 @@
     listPersonReimbursementRequests), Class (leading to its card), Amount (with what was approved where less),
     What for, Status (ReimbursementWords) and Reason, the treasurer's.
 
-    Each list pages by its own cursor (<x-admin.pager>), redrawing its own part. A read the API refused is
+    Each list pages by its own cursor (<x-pager>), redrawing its own part. A read the API refused is
     shown in its card, in the server's words.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
@@ -92,7 +92,7 @@
                     </tr>
                 @endforeach
             </x-table>
-            <x-admin.pager target="payEarnings" :list="$earnings" :cursor="$earnings->nextCursor" :name="ShowPay::CURSOR" label="Pages of your earnings" footer />
+            <x-pager target="payEarnings" :list="$earnings" :cursor="$earnings->nextCursor" :name="ShowPay::CURSOR" label="Pages of your earnings" footer />
         @endif
     </x-card>
 
@@ -128,7 +128,7 @@
                     </dl>
                 </section>
             @endforeach
-            <x-admin.pager target="payTaught" :list="$taught" :cursor="$taught->nextCursor" :name="ShowPay::TAUGHT_CURSOR" label="Pages of the classes taught" footer />
+            <x-pager target="payTaught" :list="$taught" :cursor="$taught->nextCursor" :name="ShowPay::TAUGHT_CURSOR" label="Pages of the classes taught" footer />
         @endif
     </x-card>
 
@@ -148,7 +148,7 @@
                     </tr>
                 @endforeach
             </x-table>
-            <x-admin.pager target="payPayments" :list="$payments" :cursor="$payments->nextCursor" :name="ShowPay::PAYMENTS_CURSOR" label="Pages of the payments" footer />
+            <x-pager target="payPayments" :list="$payments" :cursor="$payments->nextCursor" :name="ShowPay::PAYMENTS_CURSOR" label="Pages of the payments" footer />
         @endif
     </x-card>
 
@@ -169,7 +169,7 @@
                     </tr>
                 @endforeach
             </x-table>
-            <x-admin.pager target="payReimbursements" :list="$requests" :cursor="$requests->nextCursor" :name="ShowPay::REIMBURSEMENTS_CURSOR" label="Pages of your reimbursement requests" footer />
+            <x-pager target="payReimbursements" :list="$requests" :cursor="$requests->nextCursor" :name="ShowPay::REIMBURSEMENTS_CURSOR" label="Pages of your reimbursement requests" footer />
         @endif
     </x-card>
 </x-layouts.portal>

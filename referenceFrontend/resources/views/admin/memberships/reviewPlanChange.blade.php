@@ -37,7 +37,7 @@
                     @endforeach
                 </ul>
                 <p class="fw-bold d-flex justify-content-between"><span>Total, tax included</span><span data-testid="reviewTotal">{{ MembershipWords::money($preview->price->total) }}</span></p>
-                <x-credit-off :credit="$preview->creditApplied" :due="$preview->amountDue" testid="review" />
+                <x-feature::billing.credit-off :credit="$preview->creditApplied" :due="$preview->amountDue" testid="review" />
                 @if (PlanChangeWords::isDown($preview))
                     <p class="text-secondary">This is a move to a lower-priced plan. Choose when it takes effect.</p>
                 @else

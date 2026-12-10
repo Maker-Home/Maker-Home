@@ -119,10 +119,10 @@ final class RegistrationMessagesTest extends PortalTestCase
 
     public function test_the_roster_row_counts_the_messages_and_the_sheet_offers_messages(): void
     {
-        $row = Blade::render('<x-roster.row name="Sample Person" :messages="2" :editable="false" />');
-        $one = Blade::render('<x-roster.row name="Sample Person" :messages="1" :editable="false" />');
-        $none = Blade::render('<x-roster.row name="Sample Person" :editable="false" />');
-        $sheet = Blade::render('<x-roster.sheet name="Sample Person" back="/back" messages="/thread" />');
+        $row = Blade::render('<x-feature::events.roster.row name="Sample Person" :messages="2" :editable="false" />');
+        $one = Blade::render('<x-feature::events.roster.row name="Sample Person" :messages="1" :editable="false" />');
+        $none = Blade::render('<x-feature::events.roster.row name="Sample Person" :editable="false" />');
+        $sheet = Blade::render('<x-feature::events.roster.sheet name="Sample Person" back="/back" messages="/thread" />');
 
         $this->assertStringContainsString('2 messages', $row);
         $this->assertStringContainsString('1 message<', $one);

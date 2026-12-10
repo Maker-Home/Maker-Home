@@ -62,7 +62,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :list="$entries" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.log', $kept) : null"
+            <x-pager :list="$entries" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.log', $kept) : null"
                            :previous="$entries !== null && $entries->previousCursor !== null ? route('admin.log', [...$kept, 'cursor' => $entries->previousCursor]) : null"
                            :next="$entries !== null && $entries->nextCursor !== null ? route('admin.log', [...$kept, 'cursor' => $entries->nextCursor]) : null" label="Pages of the system log" />
         </section>

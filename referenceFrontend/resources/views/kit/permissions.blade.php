@@ -22,7 +22,7 @@
         <p class="mh-kit-part__line">The Events role's permissions, for a maker whose roles give neither All permissions, nor a permission of Money, nor a date of birth. An area's title opens and closes its card; All and None beside it set the card whole, open or closed.</p>
         <form method="post" action="{{ $send }}" data-mh-target="{{ \App\Http\Controllers\Kit\ShowPermissionParts::SENT }}" data-testid="permissionsForm">
             @csrf
-            <x-permissions :grid="$grid" id="permsForm" :given="$role" :holds="$maker" :advanced="true" :name="\App\Http\Controllers\Kit\ShowPermissionParts::FIELD" testid="permsForm" />
+            <x-feature::permissions.permissions :grid="$grid" id="permsForm" :given="$role" :holds="$maker" :advanced="true" :name="\App\Http\Controllers\Kit\ShowPermissionParts::FIELD" testid="permsForm" />
             <x-button variant="primary" class="mt-3">Send</x-button>
         </form>
         <div class="mt-3" id="{{ \App\Http\Controllers\Kit\ShowPermissionParts::SENT }}" data-mh-part data-testid="permissionsSent">
@@ -40,24 +40,24 @@
     <section class="mh-kit-part" aria-labelledby="permissionsCatalogueTitle" data-testid="permissionsCataloguePart">
         <h2 class="mh-kit-part__title" id="permissionsCatalogueTitle">The list of permissions</h2>
         <p class="mh-kit-part__line">Read only, with a neutral mark where a permission is.</p>
-        <x-permissions :grid="$grid" id="permsCatalogue" :mode="\App\Support\Admin\Permissions\PermissionsMode::Catalogue" :aside="$whoHasIt" :advanced="true" testid="permsCatalogue" />
+        <x-feature::permissions.permissions :grid="$grid" id="permsCatalogue" :mode="\App\Support\Admin\Permissions\PermissionsMode::Catalogue" :aside="$whoHasIt" :advanced="true" testid="permsCatalogue" />
     </section>
 
     <section class="mh-kit-part" aria-labelledby="permissionsHeldTitle" data-testid="permissionsHeldPart">
         <h2 class="mh-kit-part__title" id="permissionsHeldTitle">What a person holds</h2>
         <p class="mh-kit-part__line">Filled where all under a cell is held, half filled where some is.</p>
-        <x-permissions :grid="$grid" id="permsHeld" :mode="\App\Support\Admin\Permissions\PermissionsMode::Held" :given="$role" :aside="$from" testid="permsHeld" />
+        <x-feature::permissions.permissions :grid="$grid" id="permsHeld" :mode="\App\Support\Admin\Permissions\PermissionsMode::Held" :given="$role" :aside="$from" testid="permsHeld" />
     </section>
 
     <section class="mh-kit-part" aria-labelledby="permissionsKeyTitle" data-testid="permissionsKeyPart">
         <h2 class="mh-kit-part__title" id="permissionsKeyTitle">An API key's page</h2>
         <p class="mh-kit-part__line">Filled where given; amber where given and not usable now.</p>
-        <x-permissions :grid="$grid" id="permsKey" :mode="\App\Support\Admin\Permissions\PermissionsMode::Key" :given="$role" :unusable="$unusable" :aside="$notUsable" testid="permsKey" />
+        <x-feature::permissions.permissions :grid="$grid" id="permsKey" :mode="\App\Support\Admin\Permissions\PermissionsMode::Key" :given="$role" :unusable="$unusable" :aside="$notUsable" testid="permsKey" />
     </section>
 
     <section class="mh-kit-part" aria-labelledby="permissionsCertificationTitle" data-testid="permissionsCertificationPart">
         <h2 class="mh-kit-part__title" id="permissionsCertificationTitle">A certification within an area</h2>
         <p class="mh-kit-part__line">What a holding within an area can't carry is disabled.</p>
-        <x-permissions :grid="$grid" id="permsCertification" limited-to="area" :advanced="true" testid="permsCertification" />
+        <x-feature::permissions.permissions :grid="$grid" id="permsCertification" limited-to="area" :advanced="true" testid="permsCertification" />
     </section>
 </x-layouts.admin>

@@ -1,6 +1,6 @@
 {{--
     The sign-in form (App\Http\Controllers\SignIn\StartSignIn, SignInWithPassword): with a password
-    (<x-sign-in-form>), or with a link sent to the address, and the way to a reset. The address field asks
+    (<x-feature::signIn.sign-in-form>), or with a link sent to the address, and the way to a reset. The address field asks
     for no shape, since on a developer's machine the sample admin signs in with a short name. The password
     field is always drawn empty; after a refusal only the address is put back, with the server's own words
     above the fields, each sentence once: a field's words that repeat the refusal's own are not drawn
@@ -18,7 +18,7 @@
             <section class="card" aria-labelledby="withPasswordTitle">
                 <div class="card-header"><h2 class="card-title" id="withPasswordTitle">With your password</h2></div>
                 <div class="card-body">
-                    <x-sign-in-form id="signIn" :address="$address" :refusal="$refusal" testid="signInForm" />
+                    <x-feature::signIn.sign-in-form id="signIn" :address="$address" :refusal="$refusal" testid="signInForm" />
                     <p class="mt-3 mb-0"><a href="/signIn/reset">Forgot your password?</a></p>
                 </div>
             </section>

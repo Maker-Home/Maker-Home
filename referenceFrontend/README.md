@@ -31,7 +31,8 @@ It runs in the development containers (`dev/README.md`), at <https://frontend.lo
 | `app/Http/Middleware/` | The layer every request passes through: the request id, the content security policy, the forgery check that sends no cookie, no-store for a signed-in person, the sign-in door, the dialog's answer and the modal's answer |
 | `app/Support/Admin/`, `app/Support/Portal/` | The admin menu and the member's menu, which each screen's service provider adds its entry to |
 | `routes/web/` | One route file for each part, every file loaded by listing the folder |
-| `resources/views/components/` | The kit's parts as Blade components. `layouts/` holds the page shell and the layout of each area |
+| `resources/views/components/` | The kit: the generic parts any page may use, as Blade components, written `<x-button>`. `layouts/` holds the page shell and the layout of each area |
+| `resources/views/features/` | Each feature's own parts, a folder for each feature, written `<x-feature::billing.pay-with>` |
 | `resources/views/kit/` | The kit's own pages |
 | `resources/icons/` | Single icons from the Tabler icon set, copied in as each is first used |
 | `public/assets/` | The frontend's own stylesheet and its plain script files, the portal's offline shell under `portal/`, the kit's built files under `vendor/tabler/`, and the API documentation's viewer under `vendor/redoc/` |

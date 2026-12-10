@@ -10,7 +10,7 @@
     The side, where there is one: the registration panel, one card, which scrolls with the page, since a
     form to register may be taller than the screen. As $panel says
     (App\Http\Controllers\Public\Events\EventPanel): for a visitor where people register here, the two sides
-    (<x-register>), the nonmember's, "Not a member? Register here", with the nonmember's price, its form and
+    (<x-feature::events.register>), the nonmember's, "Not a member? Register here", with the nonmember's price, its form and
     the steps that follow it (public/events/nonmemberSide.blade.php), and the member's with the member's
     price and the frontend's own sign-in, which comes back here, the one above the other with the link that
     jumps to the member's, and under both the closing line from the event's terms; for a person signed in,
@@ -64,25 +64,25 @@
                     @if ($panel->line !== null)
                         <p class="card-body mb-0" data-testid="eventWay">{{ $panel->line }}</p>
                     @elseif (! $signedIn)
-                        <x-register id="eventRegister" :label="'Register for '.$event->title" testid="eventRegister" :signed-in="false">
+                        <x-feature::events.register id="eventRegister" :label="'Register for '.$event->title" testid="eventRegister" :signed-in="false">
                             <x-slot:nonmember>
                                 @include('public.events.nonmemberSide', ['side' => $nonmember])
                             </x-slot:nonmember>
                             <x-slot:member>
-                                <x-register.side id="eventMemberTitle" title="I am a member" line="Members pay the member price." :price="$panel->memberPrice" price-note="for members" level="2" :good="$panel->memberFree">
-                                    <x-register.sign-in id="eventSignIn" :return-to="$here" level="3" />
-                                </x-register.side>
+                                <x-feature::events.register.side id="eventMemberTitle" title="I am a member" line="Members pay the member price." :price="$panel->memberPrice" price-note="for members" level="2" :good="$panel->memberFree">
+                                    <x-feature::events.register.sign-in id="eventSignIn" :return-to="$here" level="3" />
+                                </x-feature::events.register.side>
                             </x-slot:member>
-                        </x-register>
+                        </x-feature::events.register>
                         @if ($nonmember->closing !== '')
                             <div class="card-footer text-secondary small" data-testid="eventPanelFoot">{{ $nonmember->closing }}</div>
                         @endif
                     @else
-                        <x-register id="eventRegister" :label="'Register for '.$event->title" testid="eventRegister" :signed-in="true">
+                        <x-feature::events.register id="eventRegister" :label="'Register for '.$event->title" testid="eventRegister" :signed-in="true">
                             <x-slot:member>
                                 @include('public.events.memberSide')
                             </x-slot:member>
-                        </x-register>
+                        </x-feature::events.register>
                     @endif
                 </div>
             </x-slot:side>

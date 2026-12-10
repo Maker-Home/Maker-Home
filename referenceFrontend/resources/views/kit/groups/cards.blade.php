@@ -1,8 +1,8 @@
 {{--
     The kit's group Cards and tiles (App\Enums\KitGroup::Cards), in the layout of the face $face names
     (App\Support\Admin\Face): cards in a grid, a plain card, figure tiles as the admin's home draws them,
-    item tiles ($items, two sample items of the Store, and $itemPicture, the picture drawn for the first), a
-    course's tile ($course), facts, a gallery and a picture, all from App\Support\Kit\ComponentSamples.
+    item tiles ($items, two sample items of the Store, and $itemPicture, the picture drawn for the first),
+    facts, a gallery and a picture, all from App\Support\Kit\ComponentSamples.
     Each component is an <x-kit.part>.
 --}}
 @php
@@ -58,10 +58,6 @@
                 <x-item-tile :item="$item" :href="$here" :picture-address="$itemPicture" :testid="'sampleItemTile'.$loop->iteration" />
             @endforeach
         </x-grid>
-    </x-kit.part>
-
-    <x-kit.part tag="course-tile" :usage="['card' => 'the course\'s card', 'lazy' => 'beyond the first row']" :pages="['Classes']">
-        <x-grid><x-course-tile :card="$course" testid="sampleCourseTile" /></x-grid>
     </x-kit.part>
 
     <x-kit.part tag="facts" :usage="['testid' => 'its test id', 'x-facts.fact' => 'label, value (one line or several), attention']" :pages="['Events', 'Classes', 'No shows', 'Household', 'Courses']" more>

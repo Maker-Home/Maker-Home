@@ -60,6 +60,6 @@
                 </tr>
             @endforeach
         </x-table>
-        <x-admin.pager target="eventAccessLog" :list="$accessLog['list']" :cursor="$accessLog['list']->nextCursor" :name="EventAccessLog::CURSOR" label="More of the access log" footer />
+        <x-pager target="eventAccessLog" :list="$accessLog['list']" :cursor="$accessLog['list']->nextCursor" :name="EventAccessLog::CURSOR" label="More of the access log" footer />
     @endif
 </section>

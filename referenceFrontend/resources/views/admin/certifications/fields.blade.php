@@ -56,7 +56,7 @@
             </label>
         @endforeach
         <div class="form-hint">With none ticked, it is earned again from the start each time.</div>
-        <x-admin.field-error field="renewalMethods" id="certificationMethodsError" />
+        <x-field-error field="renewalMethods" id="certificationMethodsError" />
     </fieldset>
     @if ($courses !== null)
         <input type="hidden" name="{{ CertificationInput::COURSES_DRAWN }}" value="1">

@@ -34,12 +34,12 @@
         </x-slot:menu>
         <x-slot:actions>
             @if ($sketch === \App\Enums\KitSketch::MemberHome)
-                <x-badge-button :href="$badgePage" />
+                <x-feature::badge.badge-button :href="$badgePage" />
             @endif
             @if ($sketch->asMember())
-                <x-account-menu name="Sample Person" email="someone@example.org">
+                <x-feature::shell.account-menu name="Sample Person" email="someone@example.org">
                     <x-menu.entry :href="$sketch === \App\Enums\KitSketch::MemberHome ? $memberHome : $home" label="Your home" />
-                </x-account-menu>
+                </x-feature::shell.account-menu>
             @else
                 <x-button variant="primary" :href="route('signIn.start')" testid="signInLink">Sign in</x-button>
             @endif

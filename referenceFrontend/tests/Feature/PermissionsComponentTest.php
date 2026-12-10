@@ -15,7 +15,7 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * The permissions component (<x-permissions>) and the grid it draws (PermissionGrid), from a catalogue in
+ * The permissions component (<x-feature::permissions.permissions>) and the grid it draws (PermissionGrid), from a catalogue in
  * the contract's shape made here: cells ticked, half-ticked and clear, the grey dash, the extra ticks after
  * the four, the row tick, each disabled state with its words, All permissions, the counts, an opened row,
  * the built-in blocks, "Also", the card's band and its heading levels, the inputs' values and words, and
@@ -226,7 +226,7 @@ final class PermissionsComponentTest extends TestCase
 
     public function test_the_areas_take_the_level_the_screen_gives_and_what_is_under_them_the_next(): void
     {
-        $html = (string) preg_replace('/\s+/', ' ', (string) $this->blade('<x-permissions :grid="$grid" id="p" :mode="$mode" :advanced="true" :level="2" />', ['grid' => $this->grid(), 'mode' => PermissionsMode::Catalogue]));
+        $html = (string) preg_replace('/\s+/', ' ', (string) $this->blade('<x-feature::permissions.permissions :grid="$grid" id="p" :mode="$mode" :advanced="true" :level="2" />', ['grid' => $this->grid(), 'mode' => PermissionsMode::Catalogue]));
 
         $this->assertSame(2, substr_count($html, '<h2 class="mh-perms__area">'));
         $this->assertStringContainsString('<h3 class="mh-perms__also-title">Also</h3>', $html);
@@ -347,7 +347,7 @@ final class PermissionsComponentTest extends TestCase
      */
     private function draw(array $with = []): string
     {
-        return (string) preg_replace('/\s+/', ' ', (string) $this->blade('<x-permissions :grid="$grid" id="p" testid="p" :mode="$mode" :given="$given" :holds="$holds" :limited-to="$limitedTo" :unusable="$unusable" :aside="$aside" :advanced="$advanced" />', [
+        return (string) preg_replace('/\s+/', ' ', (string) $this->blade('<x-feature::permissions.permissions :grid="$grid" id="p" testid="p" :mode="$mode" :given="$given" :holds="$holds" :limited-to="$limitedTo" :unusable="$unusable" :aside="$aside" :advanced="$advanced" />', [
             'grid' => $this->grid(),
             'mode' => $with['mode'] ?? PermissionsMode::Form,
             'given' => $with['given'] ?? [],

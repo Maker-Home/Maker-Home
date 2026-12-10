@@ -18,7 +18,7 @@
     ($invoice->reassigned), who it was raised for (the legal name it keeps, or "another person" where the
     answer does not give it) and who owes it now, or paid it, with a link to that person; and the line that
     says the invoice was imported. Then the part #invoiceFacts holds the page's one section, the invoice
-    document (<x-invoice-document>), whose heading is the section's, with each line's Adjust in a last
+    document (<x-feature::billing.invoice-document>), whose heading is the section's, with each line's Adjust in a last
     column that is not printed (admin.money.invoices.lineActions, drawn disabled where the person may not
     adjust it), opening its form in a modal, and each payment received leading to its page. Beside it, the
     At a glance column (admin.money.invoices.glance): the status with the amount due, the details and the
@@ -103,7 +103,7 @@
         </div>
         <div id="invoiceFacts" data-mh-part>
             <x-record-section id="invoiceSummary" title="Invoice" testid="sectionInvoice">
-                <x-invoice-document :invoice="$invoice" actions="admin.money.invoices.lineActions" :with="['invoice' => $invoice, 'kept' => $kept]" payment-links />
+                <x-feature::billing.invoice-document :invoice="$invoice" actions="admin.money.invoices.lineActions" :with="['invoice' => $invoice, 'kept' => $kept]" payment-links />
             </x-record-section>
         </div>
         @include('admin.money.invoices.glance')

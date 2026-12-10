@@ -36,7 +36,7 @@
     <section class="card mb-3" aria-labelledby="pagePreviewTitle" data-testid="pagePreview">
         <div class="card-header"><h3 class="card-title" id="pagePreviewTitle">Preview: {{ $previewTitle ?? $input->title }}</h3></div>
         <div class="card-body">
-            <x-version-body :body="$preview" :files="$files" :address="$address" empty="The document has no text, only its title and its files." />
+            <x-feature::documents.version-body :body="$preview" :files="$files" :address="$address" empty="The document has no text, only its title and its files." />
         </div>
     </section>
 @endif

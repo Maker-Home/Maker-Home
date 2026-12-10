@@ -55,7 +55,7 @@
                         @endforeach
                     </x-table>
                 @endif
-                <x-admin.pager :list="$calls" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.incomingWebhooks', $kept) : null"
+                <x-pager :list="$calls" :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.incomingWebhooks', $kept) : null"
                                :previous="$calls !== null && $calls->previousCursor !== null ? route('admin.incomingWebhooks', [...$kept, 'cursor' => $calls->previousCursor]) : null"
                                :next="$calls !== null && $calls->nextCursor !== null ? route('admin.incomingWebhooks', [...$kept, 'cursor' => $calls->nextCursor]) : null" label="Pages of the messages" />
             </section>

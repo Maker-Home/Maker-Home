@@ -108,7 +108,7 @@ final class DevBarTest extends TestCase
         $recorder = new RecordingApiTransport($this->api, $log);
 
         $recorder->send('POST', '/api/v1/signIn/password', ['code' => $secrets['query']], ['password' => $secrets['password']], ['Idempotency-Key' => $secrets['key'], 'Authorization' => 'Bearer '.$secrets['token']]);
-        $bar = Blade::render('<x-dev-bar />');
+        $bar = Blade::render('<x-feature::shell.dev-bar />');
 
         $this->assertSame($secrets['password'], $this->api->calls[0]['body']['password'] ?? null, 'The call carried each secret through the recorder.');
         $this->assertStringContainsString('POST /api/v1/signIn/password?code', $bar);
@@ -129,7 +129,7 @@ final class DevBarTest extends TestCase
 
         (new RecordingApiTransport($this->api, $log))->send('GET', '/api/v1/health', [], null, []);
 
-        $this->assertStringContainsString('Request id <code>serverIdOfTheCall</code>', Blade::render('<x-dev-bar />'));
+        $this->assertStringContainsString('Request id <code>serverIdOfTheCall</code>', Blade::render('<x-feature::shell.dev-bar />'));
     }
 
     public function test_a_call_shows_the_server_s_time_and_statements_and_the_totals_add_them_up(): void
@@ -144,7 +144,7 @@ final class DevBarTest extends TestCase
 
         $recorder->send('GET', '/api/v1/health', [], null, []);
         $recorder->send('GET', '/api/v1/health', [], null, []);
-        $bar = Blade::render('<x-dev-bar />');
+        $bar = Blade::render('<x-feature::shell.dev-bar />');
 
         $this->assertStringContainsString('server 40 ms (boot 10) · db 2.5 ms / 3 stmts', $bar);
         $this->assertStringContainsString('server 30 ms (boot 10) · db 1.0 ms / 2 stmts', $bar);
@@ -169,7 +169,7 @@ final class DevBarTest extends TestCase
         $this->assertSame([['readOrganization', 'listEventCategories'], ['listMailingLists']], $this->api->sentTogether);
         $calls = $this->app->make(ApiCallLog::class)->made();
         $this->assertSame(['readOrganization', 'listEventCategories', 'listMailingLists', 'listAnnouncements'], array_map(static fn (ApiCallRecord $call): string => $call->operation, $calls));
-        $bar = Blade::render('<x-dev-bar />');
+        $bar = Blade::render('<x-feature::shell.dev-bar />');
         $this->assertSame(2, substr_count($bar, 'Sent with 1 other'));
         $this->assertSame(1, substr_count($bar, 'Sent alone'), 'A call sent from the pool by its answer, alone, is marked.');
         $this->assertSame(3, substr_count($bar, 'data-testid="devBarCallRound"'), 'A call sent through the client says nothing of a round.');

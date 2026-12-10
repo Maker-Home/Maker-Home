@@ -71,7 +71,7 @@
                         </tr>
                     @endforeach
                 </x-table>
-                <x-admin.pager :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :list="$signIns['sessions']" :cursor="$signIns['sessions']->nextCursor" :name="PersonSignIns::SESSIONS_CURSOR" :filters="\App\Http\Controllers\Admin\People\ShowPerson::KEPT" label="Pages of where they are signed in" />
+                <x-pager :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :list="$signIns['sessions']" :cursor="$signIns['sessions']->nextCursor" :name="PersonSignIns::SESSIONS_CURSOR" :filters="\App\Http\Controllers\Admin\People\ShowPerson::KEPT" label="Pages of where they are signed in" />
             @endif
             <div class="card-body pb-0">
                 <h3 class="h4" id="personalTokensTitle">Personal access tokens</h3>
@@ -85,7 +85,7 @@
                 <x-table label="Their personal access tokens" :headings="['Name', 'What it may do', 'Created', 'Last used', 'Expires', 'Revoke']" actions>
                     @foreach ($signIns['tokens']->items as $personalToken)
                         <tr>
-                            <x-admin.personal-token-cells :token="$personalToken" :words="$signIns['choices']" />
+                            <x-feature::keys.personal-token-cells :token="$personalToken" :words="$signIns['choices']" />
                             <td>
                                 <x-confirm-action :id="'revokeToken-'.$personalToken->id" small label="Revoke" :title="'Revoke '.$personalToken->name.'?'" confirm="Revoke" :level="3"
                                                   :action="route('admin.sessions.personRevokeToken', ['personId' => $person->id, 'personalTokenId' => $personalToken->id, ...($fromList ?? [])])" method="delete"
@@ -97,7 +97,7 @@
                         </tr>
                     @endforeach
                 </x-table>
-                <x-admin.pager :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :list="$signIns['tokens']" :cursor="$signIns['tokens']->nextCursor" :name="PersonSignIns::TOKENS_CURSOR" :filters="\App\Http\Controllers\Admin\People\ShowPerson::KEPT" label="Pages of their personal access tokens" />
+                <x-pager :target="\App\Http\Controllers\Admin\People\ShowPerson::PAGED" footer :list="$signIns['tokens']" :cursor="$signIns['tokens']->nextCursor" :name="PersonSignIns::TOKENS_CURSOR" :filters="\App\Http\Controllers\Admin\People\ShowPerson::KEPT" label="Pages of their personal access tokens" />
             @endif
         @endif
     </section>

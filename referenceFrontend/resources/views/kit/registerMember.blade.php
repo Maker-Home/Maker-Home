@@ -9,12 +9,12 @@
     which the page changes where it draws the side twice; $memberPrice, where the page gives it, the amount in the
     organization's currency.
 --}}
-<x-register.side :id="$panel.'Title'" :title="$title ?? 'Register'" line="As Sample Person" :price="$memberPrice ?? '$160.00'" price-note="member price" :level="$level ?? 4">
+<x-feature::events.register.side :id="$panel.'Title'" :title="$title ?? 'Register'" line="As Sample Person" :price="$memberPrice ?? '$160.00'" price-note="member price" :level="$level ?? 4">
     <div role="group" aria-labelledby="{{ $panel }}Title">
         <x-choices :name="$panel.'Card'" :id="$panel.'Card'" label="Pay with" stacked
                    :choices="['saved' => 'Card ending 4242', 'another' => 'Another card']" value="saved" />
-        <x-register.to-sign :href="request()->getPathInfo()" :sentence="\App\Http\Controllers\Public\Events\MemberSide::toSignWords('Membership agreement', false)" :after="\App\Http\Controllers\Public\Events\MemberSide::SIGN_LATER_WORDS" />
+        <x-feature::events.register.to-sign :href="request()->getPathInfo()" :sentence="\App\Http\Controllers\Public\Events\MemberSide::toSignWords('Membership agreement', false)" :after="\App\Http\Controllers\Public\Events\MemberSide::SIGN_LATER_WORDS" />
         <x-button variant="primary" :testid="($panel).'Register'" class="w-100" type="button">Register and pay {{ $memberPrice ?? '$160.00' }}</x-button>
         <p class="mh-register__after">Cancel up to two days before for a full refund.</p>
     </div>
-</x-register.side>
+</x-feature::events.register.side>

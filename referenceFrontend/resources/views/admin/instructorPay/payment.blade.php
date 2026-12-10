@@ -3,7 +3,7 @@
     $payment as read: whom it was paid to, the day, how, its reference and its amount, the server's; the
     lines it covers, each with its class, what it was worked from and its amount; its note; who recorded
     it; where it was voided, who voided it and why; and, where it has a posting to the books the person may
-    read ($posting), its posting line (<x-posting-line>), whose Retry is a step of the modal. The page asking opens it in a modal, by the
+    read ($posting), its posting line (<x-feature::accounting.posting-line>), whose Retry is a step of the modal. The page asking opens it in a modal, by the
     element marked data-mh-modal-body; with script off it is a page of its own, with a way back.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
@@ -38,7 +38,7 @@
                     <dd class="col-7" data-testid="recordedBy">{{ $recordedBy }}</dd>
                 @endif
             </dl>
-            <div id="instructorPaymentPosting" data-mh-part><x-posting-line :posting="$posting" target="instructorPaymentPosting" :books="$booksName" step /></div>
+            <div id="instructorPaymentPosting" data-mh-part><x-feature::accounting.posting-line :posting="$posting" target="instructorPaymentPosting" :books="$booksName" step /></div>
             <x-table label="The lines it covers" :headings="['Class', 'Worked from', 'Amount']">
                 @foreach ($payment->earnings as $line)
                     <tr data-testid="paymentLine">

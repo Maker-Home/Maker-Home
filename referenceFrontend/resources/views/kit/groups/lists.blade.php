@@ -2,10 +2,8 @@
     The kit's group Lists (App\Enums\KitGroup::Lists), in the layout of the face $face names
     (App\Support\Admin\Face): a table with its pages, stacking on a phone and scrolling in its own box,
     the list's bar over a sample list with its pages ($bar, App\Support\Admin\Lists\ListBar), chips, tabs
-    between the lists of one area, what a list says when there is nothing, the search box, its link and
-    one of its lines ($searchLine), a person, a moment ($today), and the cells of a key's and a token's
-    rows, which need a live answer. Every sample is from App\Support\Kit\ComponentSamples, and every link
-    and form of the samples leads back to this page. Each component is an <x-kit.part>.
+    between the lists of one area, what a list says when there is nothing, the search box, a person and
+    a moment ($today). Every sample is from App\Support\Kit\ComponentSamples, and every link and form of the samples leads back to this page. Each component is an <x-kit.part>.
 --}}
 @php
     $here = request()->url();
@@ -29,7 +27,7 @@
                     <td>Last month</td>
                 </tr>
             </x-table>
-            <x-admin.pager :next="$here" target="sampleTable" footer />
+            <x-pager :next="$here" target="sampleTable" footer />
         </section>
         <div data-testid="stackingTable">
         <h3 class="mh-kit-sample__title mt-3">Stacked on a phone, a minor cell left out</h3>
@@ -73,7 +71,7 @@
         ]" />
     </x-kit.part>
 
-    <x-kit.part tag="admin.pager" :usage="['list' => 'the list\'s answer, for the total', 'next' => 'the next page\'s address', 'previous' => 'the page before\'s', 'first' => 'the first page\'s', 'cursor' => 'the next cursor', 'name' => 'the cursor\'s field', 'filters' => 'the fields it keeps', 'footer' => 'in a card\'s footer', 'target' => 'the parts it redraws', 'total' => 'the total\'s words']" :pages="['Money', 'People', 'Events', 'Class demand', 'Roles']" more>
+    <x-kit.part tag="pager" :usage="['list' => 'the list\'s answer, for the total', 'next' => 'the next page\'s address', 'previous' => 'the page before\'s', 'first' => 'the first page\'s', 'cursor' => 'the next cursor', 'name' => 'the cursor\'s field', 'filters' => 'the fields it keeps', 'footer' => 'in a card\'s footer', 'target' => 'the parts it redraws', 'total' => 'the total\'s words']" :pages="['Money', 'People', 'Events', 'Class demand', 'Roles']" more>
         <p class="mh-kit-part__line mb-0">Under the tables above.</p>
     </x-kit.part>
 
@@ -106,14 +104,6 @@
         <div class="mh-kit-sample"><x-search-box :action="route('kit.combobox')" /></div>
     </x-kit.part>
 
-    <x-kit.part tag="search-link" :usage="['action' => 'the area\'s results page']" :pages="['Every admin and member page, on a phone']">
-        <x-search-link :action="$here" />
-    </x-kit.part>
-
-    <x-kit.part tag="search.line" :usage="['line' => 'the result', 'group' => 'its group', 'area' => 'admin or member', 'from' => 'its group\'s page', 'at' => 'its place there']" :pages="['Search']">
-        <div class="list-group"><x-search.line :line="$searchLine" :group="\App\ApiClient\SearchGroup::People" :area="\App\Enums\SearchArea::Member" /></div>
-    </x-kit.part>
-
     <x-kit.part tag="person-link" :usage="['person' => 'the mention the API gives', 'id' => 'their id', 'name' => 'their name', 'photoUrl' => 'their picture', 'size' => 'sm or md', 'plain' => 'the name alone', 'href' => 'where it leads, or false', 'words' => 'the words typed, marked']" :pages="['Money', 'People', 'Reimbursements', 'Class demand', 'Roles']" more>
         <p class="d-flex flex-wrap gap-3 mb-0">
             <x-person-link id="samplePerson" name="Sample Person" :href="$here" />
@@ -123,17 +113,5 @@
 
     <x-kit.part tag="moment" :usage="['at' => 'the moment', 'day' => 'its day alone']" :pages="['Money', 'People', 'Events', 'Hooks', 'Store']" more>
         <p class="mb-0"><x-moment :at="$today" /> · <x-moment :at="$today" day /> · <x-moment /></p>
-    </x-kit.part>
-
-    <x-kit.part tag="admin.key-state" :usage="['key' => 'the key as read', 'since' => 'when it was revoked']" :pages="['Keys', 'Roles']">
-        <p class="mh-kit-part__line mb-0">It is drawn from a key the server answers: open one under API keys.</p>
-    </x-kit.part>
-
-    <x-kit.part tag="admin.key-client" :usage="['key' => 'the key as read', 'name' => 'the client\'s name', 'none' => 'words for no client']" :pages="['Keys']">
-        <p class="mh-kit-part__line mb-0">It is drawn from a key the server answers: open one under API keys.</p>
-    </x-kit.part>
-
-    <x-kit.part tag="admin.personal-token-cells" :usage="['token' => 'the token as read', 'words' => 'the choices\' words']" :pages="['Keys', 'People']">
-        <p class="mh-kit-part__line mb-0">It is drawn from a token the server answers: open Personal access tokens.</p>
     </x-kit.part>
 </x-layouts.face>

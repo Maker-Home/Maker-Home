@@ -6,7 +6,7 @@
     letters, and shows its groups in the list, each line a link; the arrow keys move through the lines,
     Enter opens the highlighted one, or the results page with none, and Escape closes the list and then
     empties the box. "/" puts the focus in it (public/assets/search.js). On a phone the box is not drawn:
-    the header shows the magnifier (<x-search-link>), which opens the results page.
+    the header shows the magnifier (<x-feature::shell.search-link>), which opens the results page.
 --}}
 @use('App\Support\Search\SearchGroupWords')
 @props(['action'])

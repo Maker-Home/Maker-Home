@@ -33,5 +33,5 @@
         </fieldset>
     @endforeach
     <div class="form-hint" id="{{ $idPrefix }}ReadsHint">What its maker says it reads.</div>
-    <x-admin.field-error field="credentialTypes" :id="$idPrefix.'ReadsError'" />
+    <x-field-error field="credentialTypes" :id="$idPrefix.'ReadsError'" />
 </fieldset>

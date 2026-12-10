@@ -32,7 +32,7 @@ use Illuminate\Http\Response;
  * key may not pass sign-ins on, the server unavailable) is the plain page that says so.
  *
  * The form may carry `returnTo`, a path on the frontend: the registration panel's form does
- * (<x-register.sign-in>), so that a sign-in comes back to the page the panel is on. That path is kept as
+ * (<x-feature::events.register.sign-in>), so that a sign-in comes back to the page the panel is on. That path is kept as
  * the page to go to once signed in, through the second factor's step where there is one, and a refusal
  * goes back to it, 303, with the server's words kept for that page under {@see FORM}; the panel draws
  * them above its form, which is empty, since nothing typed is kept. A `returnTo` that is not a path on

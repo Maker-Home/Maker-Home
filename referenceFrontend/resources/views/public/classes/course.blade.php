@@ -12,7 +12,7 @@
     reviews ($gallery, App\Support\Classes\CourseGallery), each opening its own page in the modal; left out
     where it has none.
 
-    The side, two cards, each with the head of a registration side (<x-register.side>). "Coming classes":
+    The side, two cards, each with the head of a registration side (<x-feature::events.register.side>). "Coming classes":
     the line "Pick a day and register" and the price a visitor pays ($price) large, with the member's
     ($otherPrice) small under it; then each class for everyone still to come ($classes,
     App\Support\Calendar\CalendarEvent), the soonest first, as a row of its moment (<x-moment>), its seats as
@@ -40,7 +40,7 @@
             <x-slot:side>
                 <div class="card mb-3">
                     <div class="card-body">
-                        <x-register.side id="publicCourseClassesTitle" title="Coming classes" :line="ShowPublicCourse::PICK" :price="$price" :price-note="$otherPrice" level="2" data-testid="publicCourseClasses">
+                        <x-feature::events.register.side id="publicCourseClassesTitle" title="Coming classes" :line="ShowPublicCourse::PICK" :price="$price" :price-note="$otherPrice" level="2" data-testid="publicCourseClasses">
                             @if ($classesUnavailable)
                                 <p class="text-secondary mb-0" data-testid="publicCourseClassesUnavailable">The coming classes cannot be shown now. Try again in a minute.</p>
                             @elseif ($classes === [])
@@ -60,18 +60,18 @@
                                     @endforeach
                                 </ul>
                             @endif
-                        </x-register.side>
+                        </x-feature::events.register.side>
                     </div>
                 </div>
                 <div class="card">
                     <div class="card-body">
-                        <x-register.side id="publicCourseAskTitle" :title="ShowPublicCourse::ASK" level="2" data-testid="publicCourseAsk">
+                        <x-feature::events.register.side id="publicCourseAskTitle" :title="ShowPublicCourse::ASK" level="2" data-testid="publicCourseAsk">
                             <p class="text-secondary">Want a date that suits you? Sign in to say when, and you will be told first when one is set.</p>
                             <form method="get" action="{{ $signIn }}" data-testid="publicCourseSignInForm" data-mh-page>
                                 <input type="hidden" name="returnTo" value="{{ $signInReturnTo }}">
                                 <x-button :variant="$askVariant" class="w-100" testid="publicCourseSignIn">{{ ShowPublicCourse::SIGN_IN }}</x-button>
                             </form>
-                        </x-register.side>
+                        </x-feature::events.register.side>
                     </div>
                 </div>
             </x-slot:side>
