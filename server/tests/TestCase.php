@@ -187,7 +187,9 @@ abstract class TestCase extends LaravelTestCase
      * The controller dispatcher is forgotten with them: it extends Laravel's, which is not read-only, and
      * holds the answer writer, which would otherwise write every later answer with the services of the
      * first call, so a memo by the objects of one request, the subject of a link's token among them, would
-     * be asked of one instance by the checks and of another by the answer.
+     * be asked of one instance by the checks and of another by the answer. Each route forgets its controller
+     * for the same reason: Laravel keeps the controller a route built, with the services of its first call,
+     * where a server builds it anew for each request.
      */
     protected function forgetBuiltServices(): void
     {
@@ -196,6 +198,11 @@ abstract class TestCase extends LaravelTestCase
         foreach ($shared as $name => $object) {
             if (is_object($object) && (isset($this->builtServices[$object]) || $object instanceof ApiControllerDispatcher)) {
                 $this->app->forgetInstance($name);
+            }
+        }
+        if ($this->app->resolved('router')) {
+            foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
+                $route->flushController();
             }
         }
     }
