@@ -6,6 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Security\MakePersonalToken;
 use App\Http\Controllers\Portal\Security\ShowSecurity;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\Reauthentications;
 use App\Services\Portal\BadgeSignOut;
 use App\Services\SignIn\SessionSignInStore;
@@ -50,7 +51,7 @@ final class SecurityTest extends PortalTestCase
         $html = (string) $response->getContent();
         $response->assertSee('<title>Where you are signed in · ', false)->assertSee('<h1 class="page-title">Where you are signed in</h1>', false);
         $response->assertSeeInOrder(['data-testid="signInSessions"', 'This browser', 'Phone, Sample browser', 'Sign out here', 'Firefox on Linux', '>Sign out<'], false);
-        $response->assertDontSee(self::FIREFOX)->assertSee('<span class="visually-hidden"> on Firefox on Linux</span>', false);
+        $response->assertDontSee(self::FIREFOX)->assertSee('id="endSession-'.A::id('otherDevice').'Title">Sign out on Firefox on Linux?</h3>', false);
         $response->assertSeeInOrder(['data-testid="signInSessions"', 'data-testid="personalTokens"', 'Personal access tokens, for your own scripts', 'Calendar script', 'data-testid="makeTokenForm"'], false);
         $response->assertSee('You may be asked to confirm it is you. The token is shown once, on the next page.');
         $response->assertSee('data-label="Last used"', false)->assertSee('data-actions', false);
@@ -156,17 +157,51 @@ final class SecurityTest extends PortalTestCase
         self::assertPortalPage($this->get('/portal/security')->assertSee('Too many requests just now.'), 429);
     }
 
-    public function test_ending_another_session_says_so(): void
+    public function test_signing_out_another_browser_and_revoking_a_token_act_in_place_and_draw_their_own_list_again(): void
     {
         $this->signInAsMember();
-        $this->scriptLists();
         $other = A::id('otherDevice');
+        $token = A::id('calendarToken');
         $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$other, 204);
+        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/personalTokens/'.$token, 204);
+        $presses = [
+            ['/portal/security/sessions/'.$other, ShowSecurity::SESSIONS],
+            ['/portal/security/personalTokens/'.$token, ShowSecurity::TOKENS],
+        ];
 
-        $this->delete('/portal/security/sessions/'.$other)->assertRedirect('http://localhost/portal/security');
+        $parts = [];
+        foreach ($presses as [$address, $part]) {
+            $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSessions', 200, A::list([
+                ['id' => $this->sessionId, 'etag' => '"rbdab0f50164d81c556488bc55f089136"', 'device' => 'Phone, Sample browser', 'firstSeenAt' => A::MOMENT, 'lastUsedAt' => A::MOMENT, 'current' => true],
+            ]));
+            $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/personalTokens', 200, A::list([]));
+            $this->call('DELETE', $address, [], [], [], InPlace::pressed($part, 'http://localhost/portal/security'))
+                ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/security');
+            $html = (string) $this->get('/portal/security', InPlace::read($part))->assertOk()->getContent();
+            $this->assertStringNotContainsString('data-testid="done"', $html, 'The list drawn again is the answer, and nothing is said.');
+            $parts[] = InPlace::part($html, $part);
+        }
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$other));
-        $this->get('/portal/security')->assertSee('Session ended')->assertDontSee('The session was ended.');
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/people/'.$this->personId.'/personalTokens/'.$token));
+        $this->assertStringNotContainsString('Firefox on Linux', $parts[0]);
+        $this->assertStringContainsString('You have created no personal access tokens.', $parts[1]);
+        $this->assertNotNull(session(SessionSignInStore::GRANT), 'This browser stays signed in.');
+    }
+
+    public function test_with_script_off_each_lands_back_on_the_page(): void
+    {
+        $this->signInAsMember();
+        $other = A::id('otherDevice');
+        $token = A::id('calendarToken');
+        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$other, 204);
+        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/personalTokens/'.$token, 204);
+
+        $this->delete('/portal/security/sessions/'.$other)->assertRedirect('http://localhost/portal/security');
+        $this->delete('/portal/security/personalTokens/'.$token)->assertRedirect('http://localhost/portal/security');
+
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$other));
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/people/'.$this->personId.'/personalTokens/'.$token));
         $this->assertNotNull(session(SessionSignInStore::GRANT));
     }
 
@@ -180,16 +215,18 @@ final class SecurityTest extends PortalTestCase
         $this->assertNull(session(SessionSignInStore::GRANT));
     }
 
-    public function test_a_refused_end_comes_back_in_the_apis_words(): void
+    public function test_a_refused_revoke_is_drawn_in_the_tokens_list_in_the_apis_words(): void
     {
         $this->signInAsMember();
         $this->scriptLists();
-        $other = A::id('otherDevice');
-        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$other, 404, A::refusal('notFound', 'There is no such session.'));
+        $token = A::id('calendarToken');
+        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/personalTokens/'.$token, 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
 
-        $this->from('/portal/security')->delete('/portal/security/sessions/'.$other)->assertRedirect('http://localhost/portal/security');
+        $this->call('DELETE', '/portal/security/personalTokens/'.$token, [], [], [], InPlace::pressed(ShowSecurity::TOKENS, 'http://localhost/portal/security'));
+        $part = InPlace::part((string) $this->get('/portal/security', InPlace::read(ShowSecurity::TOKENS))->assertOk()->getContent(), ShowSecurity::TOKENS);
 
-        $this->get('/portal/security')->assertSee('There is no such session.')->assertDontSee('A developer\'s message the page never shows.');
+        $this->assertStringContainsString('Too many requests. Try again in a minute.', $part);
+        $this->assertStringContainsString('Calendar script', $part);
         $this->assertNotNull(session(SessionSignInStore::GRANT));
     }
 
@@ -368,19 +405,6 @@ final class SecurityTest extends PortalTestCase
             'Door script', 'data-testid="tokenCanDo" data-label="Can do">Money: read. Events: read and change.</td>',
             'Admin script', 'data-testid="tokenCanDo" data-label="Can do">Members: read, with your admin work.</td>',
         ], false);
-    }
-
-    public function test_revoking_a_token_says_so(): void
-    {
-        $this->signInAsMember();
-        $this->scriptLists();
-        $token = A::id('calendarToken');
-        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/personalTokens/'.$token, 204);
-
-        $this->delete('/portal/security/personalTokens/'.$token)->assertRedirect('http://localhost/portal/security');
-
-        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/people/'.$this->personId.'/personalTokens/'.$token));
-        $this->get('/portal/security')->assertSee('Token revoked');
     }
 
     public function test_a_token_the_api_will_not_read_is_the_refusal_page(): void

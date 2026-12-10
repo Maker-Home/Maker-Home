@@ -2,7 +2,7 @@
     Where the person is signed in (App\Http\Controllers\Portal\Security\ShowSecurity), the tab of that name
     in the strip the sign-in and security pages share: each browser they are signed in on, by a short name
     of the browser and its system (App\Support\Portal\DeviceName), when they signed in there and when it
-    was last used, with Sign out on each; Sign out everywhere, an "are you sure" box (<x-confirm-action>);
+    was last used, with Sign out on each, Sign out here on this browser's; Sign out everywhere, an "are you sure" box (<x-confirm-action>);
     then the phones with their badge (POR-5), each by its name, when it was added and when it was last
     used, with Revoke on each one not revoked; and under them their personal tokens, for their own
     scripts, with Revoke on each and the form that makes one, and above them, for a person who holds a
@@ -18,9 +18,14 @@
     the tokens' part, so what is typed in it stays. A form that signs this browser out is
     marked for the portal's script, which forgets what it kept on the phone as the form is sent. Each
     phone's row and Revoke carry its id for the badge's script, which marks the phone in hand "This phone"
-    and forgets its key as its Revoke is sent. Every form here ends a sign-in, a badge or a token, or makes
-    a token shown once, so each is a page of its own and never acts in place: Sign out and both Revokes are
-    marked data-mh-page, and Create the token data-mh-shown-once.
+    and forgets its key as its Revoke is sent.
+    Sign out on another browser's row and Revoke on a token's row each ask first (<x-confirm-action>) and
+    act in place, as the admin's Sign-ins and tokens card does: each redraws its own part, the sessions'
+    or the tokens', with a refusal drawn at the top of that part in the API's words; with script off each
+    is a form that lands back on this page. Sign out here and Sign out everywhere end this browser's own
+    sign-in, so each is a page (docs/codingStandards.md, Pages: signing this browser out): the page's own
+    sign-in is gone and the browser goes to the public home page. A phone's Revoke stays a page, marked
+    data-mh-page, and Create the token is data-mh-shown-once.
 --}}
 @use('App\Support\Portal\DeviceName')
 @inject('moments', 'App\Services\Admin\OrganizationTime')
@@ -69,11 +74,19 @@
                     <td>{{ $moments->show($signInSession->firstSeenAt) }}</td>
                     <td>{{ $moments->show($signInSession->lastUsedAt) }}</td>
                     <td>
-                        <form method="post" action="{{ route('portal.security.end', ['signInSessionId' => $signInSession->id]) }}" data-mh-page @if ($signInSession->current) data-mh-sign-out @endif>
-                            @csrf
-                            @method('DELETE')
-                            <x-button small :of="'on '.(DeviceName::of($signInSession->device))">{{ $signInSession->current ? 'Sign out here' : 'Sign out' }}</x-button>
-                        </form>
+                        @if ($signInSession->current)
+                            <form method="post" action="{{ route('portal.security.end', ['signInSessionId' => $signInSession->id]) }}" data-mh-page data-mh-sign-out>
+                                @csrf
+                                @method('DELETE')
+                                <x-button small :of="'on '.(DeviceName::of($signInSession->device))">Sign out here</x-button>
+                            </form>
+                        @else
+                            <x-confirm-action :id="'endSession-'.$signInSession->id" small label="Sign out" :title="'Sign out on '.DeviceName::of($signInSession->device).'?'" confirm="Sign out" :level="3"
+                                              :action="route('portal.security.end', ['signInSessionId' => $signInSession->id])" method="delete"
+                                              :target="\App\Http\Controllers\Portal\Security\ShowSecurity::SESSIONS">
+                                <p class="mb-0">{{ DeviceName::of($signInSession->device) }} is signed out at once.</p>
+                            </x-confirm-action>
+                        @endif
                     </td>
                 </tr>
             @endforeach
@@ -123,10 +136,10 @@
         @if ($holdsRole)
             <div class="card-body pb-0"><p class="mb-0" data-testid="tokenRoleLine">You hold an admin role. A token of yours can do your admin work.</p></div>
         @endif
-        @if ($faults->refusalFor($tokensForm) !== null)
-            <div class="card-body pb-0"><x-refusal :refusal="$faults->refusalFor($tokensForm)" /></div>
-        @endif
         <div id="{{ \App\Http\Controllers\Portal\Security\ShowSecurity::TOKENS }}" data-mh-part>
+            @if ($faults->refusalFor($tokensForm) !== null)
+                <div class="card-body pb-0"><x-refusal :refusal="$faults->refusalFor($tokensForm)" /></div>
+            @endif
             @if ($tokens->items === [])
                 <div class="card-body pb-0">
                     <x-empty icon="code" testid="noTokens">You have created no personal access tokens.</x-empty>
@@ -141,11 +154,11 @@
                             <td>{{ $moments->show($personalToken->lastUsedAt) }}</td>
                             <td>{{ $moments->show($personalToken->expiresAt) }}</td>
                             <td>
-                                <form method="post" action="{{ route('portal.security.revokeToken', ['personalTokenId' => $personalToken->id]) }}" data-mh-page>
-                                    @csrf
-                                    @method('DELETE')
-                                    <x-button small :of="$personalToken->name">Revoke</x-button>
-                                </form>
+                                <x-confirm-action :id="'revokeToken-'.$personalToken->id" small label="Revoke" :title="'Revoke '.$personalToken->name.'?'" confirm="Revoke" :level="3"
+                                                  :action="route('portal.security.revokeToken', ['personalTokenId' => $personalToken->id])" method="delete"
+                                                  :target="\App\Http\Controllers\Portal\Security\ShowSecurity::TOKENS">
+                                    <p class="mb-0">Scripts that use it stop working at once.</p>
+                                </x-confirm-action>
                             </td>
                         </tr>
                     @endforeach

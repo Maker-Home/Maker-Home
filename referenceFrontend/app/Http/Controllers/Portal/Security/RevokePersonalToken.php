@@ -16,7 +16,9 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/security/personalTokens/{personalTokenId}`: revoke one of one's own personal tokens,
- * which stops working at once (docs/design.md POR-16, API-18, `revokePersonalToken`).
+ * which stops working at once (docs/design.md POR-16, API-18, `revokePersonalToken`), behind an "are you
+ * sure" on its row. It acts in place: the page's list of tokens is drawn again without it, and a refusal is
+ * drawn at the top of that list in the API's words.
  */
 final readonly class RevokePersonalToken
 {
@@ -54,6 +56,6 @@ final readonly class RevokePersonalToken
             return $this->outcome->refused($request, $revoked, 'revokePersonalToken', self::FORM, $backTo, ['personId' => $token->person->id, 'personalTokenId' => $personalTokenId]);
         }
 
-        return $this->outcome->done($request, $backTo, 'Token revoked');
+        return $this->outcome->shown($request, $backTo, ShowSecurity::TOKENS);
     }
 }

@@ -22,8 +22,8 @@ test('this browser is listed, a token is made through a reauthentication, shown 
     expect(token.length).toBeGreaterThan(20);
     await page.getByRole('link', { name: 'Back to your personal access tokens' }).click();
     expect(await page.content()).not.toContain(token);
-    await page.getByTestId('personalTokens').getByRole('button', { name: `Revoke ${name}` }).click();
-    await expect(page.getByTestId('notices').getByTestId('notice')).toHaveText('Token revoked');
+    await page.getByTestId('personalTokens').getByRole('row').filter({ hasText: name }).locator('summary', { hasText: 'Revoke' }).click();
+    await page.getByRole('dialog', { name: `Revoke ${name}?` }).getByRole('button', { name: 'Revoke' }).click();
     await expect(page.getByTestId('personalTokens')).not.toContainText(name);
 });
 

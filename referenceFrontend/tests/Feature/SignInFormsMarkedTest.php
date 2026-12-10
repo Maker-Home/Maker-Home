@@ -7,8 +7,10 @@ namespace Tests\Feature;
 use Tests\TestCase;
 
 /**
- * Each form that holds or ends a way to sign in, shows a secret once, signs out, or pays is a page of its
- * own and never acts in place (docs/codingStandards.md, Pages: a press acts in place). The walking test
+ * Each form that holds or ends a way to sign in, shows a secret once, signs this browser out, or pays is a
+ * page of its own and never acts in place (docs/codingStandards.md, Pages: a press acts in place). Ending
+ * another browser's sign-in and revoking a personal token act in place through the "are you sure" box
+ * (<x-confirm-action>), which is not a form of the view, so they are not named here. The walking test
  * (InPlaceDeclaredTest) accepts any of the marks that make a form a page; this one holds each such form
  * of the sign-in, security and payment views to its own mark, exactly, and to no target, so a mark
  * swapped for another, a mark taken off, or a target added fails here. Every form of those views is
@@ -31,7 +33,6 @@ final class SignInFormsMarkedTest extends TestCase
         'portal/security/show' => [
             'portal.security.end' => ['page', 'sign-out'],
             'portal.security.revokeBadgeEnrollment' => ['badge-revoke', 'page'],
-            'portal.security.revokeToken' => ['page'],
             'portal.security.makeToken' => ['shown-once'],
         ],
         'components/confirm-dialog' => [

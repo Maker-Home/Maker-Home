@@ -20,10 +20,12 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/security/sessions/{signInSessionId}`: end one of the person's sign-in sessions, and every
- * token issued under it (docs/design.md POR-16, SEC-21, `endSignInSession`). Ending the session this
- * browser is signed in with signs this browser out too, and goes to the public home page; the portal's
- * script forgets what it kept on the phone as the form is sent (POR-3), and this phone's badge is revoked
- * first (ACC-28).
+ * token issued under it (docs/design.md POR-16, SEC-21, `endSignInSession`). Another browser's session is
+ * ended in place, behind an "are you sure" on its row, and the page's list of sessions is drawn again
+ * without it; a refusal is drawn at the top of that list in the API's words. Ending the session this
+ * browser is signed in with signs this browser out too, and goes to the public home page as a page of its
+ * own; the portal's script forgets what it kept on the phone as the form is sent (POR-3), and this phone's
+ * badge is revoked first (ACC-28).
  */
 #[AnswersWith(PageReason::SignOut)]
 final readonly class EndSignInSession
@@ -74,6 +76,6 @@ final readonly class EndSignInSession
             return new RedirectResponse($this->urls->route('public.home'), 303);
         }
 
-        return $this->outcome->done($request, $backTo, 'Session ended');
+        return $this->outcome->shown($request, $backTo, ShowSecurity::SESSIONS);
     }
 }
