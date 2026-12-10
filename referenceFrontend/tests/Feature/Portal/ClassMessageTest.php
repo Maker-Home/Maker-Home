@@ -19,7 +19,7 @@ use Tests\Support\InPlace;
  * Message the class, on an instructor's card of a class (docs/design.md EVT-11, POR-12), with the client
  * faked: the button in the card's foot, drawn disabled where the class answers that the person may not
  * message its people, and absent on a canceled class; the form's line and
- * fields; Send, which sends the subject, the message, email and the form's key once and redraws the foot
+ * fields; Send, which sends the subject, the message and the form's key once and redraws the foot
  * with the notice; the same key after an unknown outcome; each refusal in the server's words with what
  * was typed kept; and no other press that sends anything.
  */
@@ -87,21 +87,6 @@ final class ClassMessageTest extends PortalTestCase
     }
 
     /**
-     * The broadcast the server answers a message sent with, naming nobody.
-     *
-     * @return array<string, mixed>
-     */
-    private static function broadcast(): array
-    {
-        return [
-            'id' => A::id('broadcast'), 'etag' => '"r943c7bdb5fd4a29432336e66989c2918"', 'name' => 'Woodshop basics', 'status' => 'scheduled', 'channels' => ['email'],
-            'longVersion' => ['subject' => 'Bring safety glasses', 'body' => 'See you tomorrow.'], 'shortVersion' => null,
-            'sendAt' => A::MOMENT, 'sendOrderedBy' => A::personSummary('signedIn', 'Sample Member'), 'startedAt' => null, 'finishedAt' => null, 'canceledAt' => null,
-            'results' => [], 'createdAt' => A::MOMENT, 'announcementId' => null,
-        ];
-    }
-
-    /**
      * The address of the class's card, or of a page under it.
      *
      * @param  string  $under  The path under the card; empty for the card.
@@ -163,8 +148,8 @@ final class ClassMessageTest extends PortalTestCase
         $page = $this->get(self::card('/message'));
 
         self::assertPortalPage($page);
-        $page->assertSeeTextInOrder(['Message the class', 'To everyone registered for Woodshop basics, by email. A parent or guardian of anyone under 18 gets it too.', 'Subject', 'Message', 'Send']);
-        $page->assertSee('name="subject"', false)->assertSee('maxlength="200"', false)->assertSee('maxlength="20000"', false)
+        $page->assertSeeTextInOrder(['Message the class', 'To everyone registered for Woodshop basics, sent to them on the channels they chose. A parent or guardian of anyone under 18 gets it too.', 'Subject', 'Message', 'Send']);
+        $page->assertSee('name="subject"', false)->assertSee('maxlength="200"', false)->assertSee('maxlength="3700"', false)
             ->assertSee('action="'.self::card('/message').'"', false);
         $page->assertSeeInOrder(['<textarea', 'name="body"'], false);
     }
@@ -173,14 +158,14 @@ final class ClassMessageTest extends PortalTestCase
     {
         $this->signInTeaching();
         $meetingCard = self::card('/meetings/'.A::id(self::CLASS_WORD.'m0'));
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/message', 201, self::broadcast());
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/message', 200, ['peopleTold' => 3]);
 
         $this->call('POST', self::card('/message'), ['idempotencyKey' => str_repeat('a', 32), 'subject' => 'Bring safety glasses', 'body' => "See you tomorrow.\nWear closed shoes."], [], [], InPlace::fromModal($meetingCard))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $meetingCard);
 
         $sends = $this->sends();
         $this->assertCount(1, $sends);
-        $this->assertSame(['subject' => 'Bring safety glasses', 'body' => "See you tomorrow.\nWear closed shoes.", 'channels' => ['email']], $sends[0]['body']);
+        $this->assertSame(['subject' => 'Bring safety glasses', 'body' => "See you tomorrow.\nWear closed shoes."], $sends[0]['body']);
         $this->assertSame(str_repeat('a', 32), $sends[0]['headers']['Idempotency-Key'] ?? null);
         $this->scriptCard($this->taught());
         $html = (string) $this->get($meetingCard, InPlace::read(ShowTeachingCard::FOOT))->assertOk()->getContent();
@@ -215,7 +200,6 @@ final class ClassMessageTest extends PortalTestCase
     {
         return [
             'canceled' => [409, A::refusal('eventCanceled', 'You can\'t message the people of a canceled class.'), 'You can\'t message the people of a canceled class.', false],
-            'no working channel' => [422, A::refusal('noWorkingChannel', 'Email is not set up, so messages can\'t be sent yet.'), 'Email is not set up, so messages can\'t be sent yet.', false],
             'a field' => [400, A::refusal('malformed', 'Some fields aren\'t valid. Check them and try again.', ['subject' => 'The subject must be one line.']), 'The subject must be one line.', true],
         ];
     }

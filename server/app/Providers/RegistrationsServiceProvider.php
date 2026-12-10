@@ -44,6 +44,7 @@ use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
 use App\Models\Payments\Charge;
 use App\Services\Access\CredentialResolvers;
 use App\Services\Activity\ActivitySources;
+use App\Services\Events\EventMessageNotices;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Notifications\MessageOrigins;
@@ -359,8 +360,8 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SignatureRequestReferenceHolder::class));
         $this->app->make(RecordIncludes::class)->add(PersonInclude::SignatureRequests, fn (): RecordInclude => $this->app->make(PersonSignatureRequestsInclude::class));
         $this->app->make(RecordIncludes::class)->add(RegistrationInclude::Messages, fn (): RecordInclude => $this->app->make(RegistrationMessagesInclude::class));
-        // Who wrote each delivery of a thread's message, for the one list of messages (MSG-8).
-        $this->app->make(MessageOrigins::class)->add([RegistrationMessageNotices::FROM_STUDENT, RegistrationMessageNotices::FROM_INSTRUCTOR], fn (): MessageOriginReader => $this->app->make(RegistrationMessages::class));
+        // Who wrote each delivery of a thread's message, Message the class's among them, for the one list of messages (MSG-8).
+        $this->app->make(MessageOrigins::class)->add([RegistrationMessageNotices::FROM_STUDENT, RegistrationMessageNotices::FROM_INSTRUCTOR, EventMessageNotices::KEY], fn (): MessageOriginReader => $this->app->make(RegistrationMessages::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Registration, fn (): ActivitySource => $this->app->make(RegistrationActivitySource::class));
         $this->app->make(SchedulableJobs::class)->register(OfferWaitlistSeats::class);
         $this->app->make(SchedulableJobs::class)->register(AnnounceAttendanceDue::class);

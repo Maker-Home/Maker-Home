@@ -21,8 +21,8 @@ use Illuminate\Contracts\Cache\Repository;
  * class (`ended`), Submit attendance (`submitted`), each person's marks (`people`), the event walk-in codes
  * (`walkIn`, `walkInNumber`, `walkInAt`, `joined`), the signature requests (`requests`), the scans pressed
  * (`scans`), the change requests (`changes`), the links (`links`), the course's
- * text (`course`), the messages sent (`messages`), the reimbursement requests (`reimbursements`), the links
- * sent by email in the last hour (`emails`) and the broadcasts sent (`broadcasts`), as {@see PracticeAnswerer}
+ * text (`course`), the messages sent (`messages`), the reimbursement requests (`reimbursements`) and the links
+ * sent by email in the last hour (`emails`), as {@see PracticeAnswerer}
  * and {@see PracticeAnswers} read it. Each list keeps its newest entries alone, and the whole a most number of
  * bytes ({@see self::bounded()}), so a day of presses never grows it past what the card can show.
  */
@@ -157,7 +157,6 @@ final readonly class PracticeState
             'walkInAt' => [],
             'changes' => [],
             'emails' => [],
-            'broadcasts' => 0,
         ];
     }
 

@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Portal\Teaching;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\SendEventMessageRequest;
-use App\ApiClient\SendEventMessageRequestChannels;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -17,9 +16,9 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/teaching/{eventId}/message`: Send, from Message the class ({@see ShowClassMessage})
- * (`sendEventMessage`, docs/design.md EVT-11). It sends the subject and the message as typed, by email,
- * with the key the form carries, so a second press sends once (API-4); the server names the people it goes
- * to. Sent, it lands on the class's card, which says so once; refused, it goes back to the form in the
+ * (`sendEventMessage`, docs/design.md EVT-11). It sends the subject and the message as typed, with the key
+ * the form carries, so a second press sends once (API-4); the server tells the people registered on the
+ * channels each chose. Sent, it lands on the class's card, which says so once; refused, it goes back to the form in the
  * server's words, at the field it names or above the form, what was typed kept. Nothing else sends it.
  */
 final readonly class SendClassMessage
@@ -51,7 +50,7 @@ final readonly class SendClassMessage
     {
         $sent = $this->api->sendEventMessage(
             $eventId,
-            new SendEventMessageRequest(FormInput::text($request, 'subject'), FormInput::text($request, 'body'), [SendEventMessageRequestChannels::Email]),
+            new SendEventMessageRequest(FormInput::text($request, 'subject'), FormInput::text($request, 'body')),
             FormInput::text($request, IdempotencyKeys::FIELD),
         );
         if ($sent instanceof Refusal) {

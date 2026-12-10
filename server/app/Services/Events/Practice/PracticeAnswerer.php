@@ -17,6 +17,7 @@ use App\Enums\Files\StoredFileType;
 use App\Enums\Registrations\CredentialNotAcceptedReason;
 use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Http\Resources\EventChangeRequests\EventChangeRequestList;
+use App\Http\Resources\Events\EventMessageSent;
 use App\Http\Resources\Hardware\CheckInTabletList;
 use App\Http\Resources\Registrations\EventCheckInList;
 use App\Http\Resources\Registrations\EventWalkInCodeList;
@@ -144,7 +145,7 @@ final readonly class PracticeAnswerer
             'submitEventAttendance' => $this->submit($instructor),
             'requestEventChange' => $this->requestChange($instructor, $input),
             'withdrawEventChangeRequest' => $this->withdrawChange($instructor, $id('eventChangeRequestId')),
-            'sendEventMessage' => $this->broadcast($instructor, $input),
+            'sendEventMessage' => $this->classMessage($instructor),
             'sendRegistrationMessage' => $this->reply($instructor, $id('eventRegistrationId'), $input),
             'setEventLinks' => $this->links($instructor, $input),
             'changeCourseText' => $this->courseText($instructor, $input),
@@ -913,22 +914,15 @@ final readonly class PracticeAnswerer
     }
 
     /**
-     * Message the class: a broadcast made, which sends nothing.
+     * Message the class: how many people it would tell, the people on the roster, and nothing sent.
      *
      * @param  Person  $instructor  Whose class.
-     * @param  array<string, mixed>  $input  The subject and the body.
      */
-    private function broadcast(Person $instructor, array $input): object
+    private function classMessage(Person $instructor): EventMessageSent
     {
-        $number = 0;
-        $state = $this->pressed($instructor, static function (array $state) use (&$number): array {
-            $number = (int) ($state['broadcasts'] ?? 0) + 1;
-            $state['broadcasts'] = $number;
+        $state = $this->pressed($instructor, static fn (array $state): array => $state);
 
-            return $state;
-        });
-
-        return $this->answers->broadcast(['subject' => $input['subject'] ?? '', 'body' => $input['body'] ?? '', 'at' => $this->days->now()->getTimestamp()], $number, $instructor, count(PracticeAnswers::onRoster($state)));
+        return new EventMessageSent(count(PracticeAnswers::onRoster($state)));
     }
 
     /**

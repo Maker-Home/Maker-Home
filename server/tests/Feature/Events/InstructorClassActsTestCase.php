@@ -4,23 +4,26 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
+use App\Contracts\Notifications\ChatAccounts;
+use App\Enums\Notifications\TiedBy;
 use App\Http\Requests\Courses\ChangeCourseTextRequest;
 use App\Http\Requests\Courses\SetCoursePictureRequest;
 use App\Http\Requests\Events\ChangeEventTextRequest;
 use App\Http\Requests\Events\SendEventMessageRequest;
 use App\Http\Requests\Events\SetEventLinksRequest;
 use App\Http\Requests\Events\SetEventPictureRequest;
-use App\Models\Broadcasts\Broadcast;
+use App\Jobs\Events\SendEventMessageNotices;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
-use App\Models\Notifications\Message;
 use App\Models\People\Person;
-use App\Services\Broadcasts\BroadcastSending;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Notifications\MessageTransports;
-use App\Support\Broadcasts\BroadcastSendRun;
+use App\Support\Events\EventMessageTold;
+use App\Support\Integrations\InstalledPlugin;
+use App\Support\Refusal;
 use App\Support\System\SystemSettings;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
@@ -28,15 +31,16 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Files\LocalStorageInTest;
+use Tests\Support\MailingLists\QueuedJobWithId;
 use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
  * The base of the tests of what an instructor of an event does to it beside its roster (docs/design.md
  * EVT-11, EVT-38, MSG-4): change a general event's text and its picture, set an event's links, change a course's description and
- * picture, and message the people registered for an event, each through the API. One message transport of the test's own carries email and keeps what it carried in an
- * outbox, so nothing leaves the machine; the organization's postal address and the frontend's address are
- * set, as an email of a broadcast needs them. Pictures are kept on a local disk store of the test's own.
+ * picture, and message the people registered for an event, each through the API. Two message transports of the test's own carry email and
+ * chat direct messages and keep what it carried in an outbox, so nothing leaves the machine; the frontend's
+ * address is set, as the notices' links need it. Pictures are kept on a local disk store of the test's own.
  */
 abstract class InstructorClassActsTestCase extends AttendanceTestCase
 {
@@ -47,22 +51,30 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
 
     protected TransportOutbox $outbox;
 
+    /** The message transport of the test's own that carries chat direct messages. */
+    protected InstalledPlugin $chat;
+
+    /** The last job on the queue before the test. */
+    private int $jobsBefore = 0;
+
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
         $this->useLocalStorageRoot();
         $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://members.example.org');
-        $this->settings->set(SystemSettings::ORGANIZATION_POSTAL_ADDRESS, "12 Sample Street\nSample Town");
         $this->outbox = new TransportOutbox;
         $this->swap(TransportOutbox::class, $this->outbox);
-        $name = $this->folders->place([...RecordingTransport::placedWith(['carriesEmail']), 'abilities' => ['carriesEmail'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
-        // The store of files, the payment plugin and the transport are each in a folder of the test's own.
+        $email = $this->folders->place([...RecordingTransport::placedWith(['carriesEmail']), 'abilities' => ['carriesEmail'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
+        $chat = $this->folders->place([...RecordingTransport::placedWith(['carriesChat']), 'abilities' => ['carriesChat'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
+        // The store of files, the payment plugin and the transports are each in a folder of the test's own.
         $this->swap(PluginFolders::class, new PluginFolders([$this->localStorageRoot, $this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $this->app->forgetInstance(MessageTransports::class);
         $this->placeLocalStorage();
-        $this->enable($name);
+        $this->enable($email);
+        $this->chat = $this->enable($chat);
+        $this->jobsBefore = (int) DB::table('jobs')->max('id');
     }
 
     /**
@@ -225,7 +237,7 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
     }
 
     /**
-     * Press Send on a message to an event's registrants.
+     * Press Send on Message the class.
      *
      * @param  Event  $event  The event.
      * @param  array<string, string>  $as  The caller's headers.
@@ -235,43 +247,49 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
      */
     protected function message(Event $event, array $as, ?string $key = null, string $subject = 'Bring safety glasses'): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/message', ['subject' => $subject, 'body' => 'We start at ten sharp.', 'channels' => ['email']], [...$as, 'Idempotency-Key' => $key ?? 'message-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/message', ['subject' => $subject, 'body' => 'We start at ten sharp.'], [...$as, 'Idempotency-Key' => $key ?? 'message-'.$this->unknownId()->value]);
     }
 
     /**
-     * Run the pace of the sends once, as the scheduler's tick does, as the system: each send due starts,
-     * and its recipients are worked out and their messages recorded.
+     * Run each job of Message the class this test pushed, as a worker would, and take it off the queue.
+     *
+     * @return int How many were run.
      */
-    protected function tick(): BroadcastSendRun
+    protected function sendNotices(): int
     {
-        $run = $this->actors->actingAs(FakeActorContext::job('scheduledJob:broadcasts.sendDue'), fn (): mixed => $this->app->make(BroadcastSending::class)->run());
-        $this->assertInstanceOf(BroadcastSendRun::class, $run);
+        $run = 0;
+        foreach (DB::table('jobs')->where('id', '>', $this->jobsBefore)->where('payload', 'like', '%SendEventMessageNotices%')->orderBy('id')->get() as $row) {
+            $command = json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? '';
+            $job = is_string($command) ? unserialize($command, ['allowed_classes' => [SendEventMessageNotices::class, EventMessageTold::class]]) : null;
+            DB::table('jobs')->where('id', $row->id)->delete();
+            if (! $job instanceof SendEventMessageNotices) {
+                continue;
+            }
+            $job->setJob(new QueuedJobWithId('job-'.$this->unknownId()->value));
+            $this->actors->actingAs(FakeActorContext::job('queuedJob:sendEventMessageNotices'), function () use ($job): bool {
+                $this->app->call([$job, 'handle']);
+
+                return true;
+            });
+            $run++;
+        }
 
         return $run;
     }
 
     /**
-     * Whom a broadcast's send reached, by the people its messages were recorded for, in row key order.
+     * Tie a person to an account at the test's transport, so a chat direct message reaches them.
      *
-     * @param  Broadcast  $broadcast  The broadcast.
-     * @return list<int> The people's row keys.
+     * @param  Person  $person  The person.
+     * @return string The account.
      */
-    protected function reached(Broadcast $broadcast): array
+    protected function tieChat(Person $person): string
     {
-        $people = array_values(array_map(intval(...), (new Message)->newQuery()->where('broadcast_id', $broadcast->id)->where('test', false)->pluck('person_id')->all()));
-        sort($people);
+        $account = 'U'.strtoupper(bin2hex(random_bytes(5)));
+        $tied = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($person, $this->chat, $account, TiedBy::Hand)));
+        $this->assertNotInstanceOf(Refusal::class, $tied);
 
-        return $people;
-    }
-
-    /**
-     * A stored broadcast by its public id.
-     *
-     * @param  string  $id  Its public id.
-     */
-    protected function broadcast(string $id): Broadcast
-    {
-        return $this->stored(Broadcast::class)->where('public_id', $id)->sole();
+        return $account;
     }
 
     /**

@@ -177,6 +177,34 @@ final readonly class RegistrationMessages implements MessageOriginReader
     }
 
     /**
+     * Write the instructor's message to everyone registered into one registration's thread (docs/design.md
+     * EVT-11), inside the caller's transaction, which holds the class's event locked and has found the thread
+     * open ({@see windowsOf()}). It pushes no notice of its own: the message to the class tells the person's
+     * side by its own notice, which names this message as its origin, so a reply comes back into the thread. It
+     * counts toward neither number in the hour.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  ActedBy  $by  Who wrote it: a person, or an integration key.
+     * @param  RegistrationMessageWrittenAs  $as  An instructor, or an admin.
+     * @param  string  $text  Its words, 1 to 4,000 characters, already checked.
+     */
+    public function writeClassMessage(Registration $registration, ActedBy $by, RegistrationMessageWrittenAs $as, string $text): RegistrationMessage
+    {
+        $message = new RegistrationMessage([
+            'registration_id' => $registration->id,
+            ...$this->keyColumns->columns($by, 'registration_messages', 'written'),
+            'written_as' => $as,
+            'arrived_by' => RegistrationMessageArrivedBy::ClassMessage,
+            'in_reply_to_message_id' => null,
+            'text' => $text,
+            'attachments_dropped' => 0,
+        ]);
+        $message->save();
+
+        return $message;
+    }
+
+    /**
      * One page of a registration's messages, the newest first.
      *
      * @param  Registration  $registration  The registration.
@@ -323,10 +351,12 @@ final readonly class RegistrationMessages implements MessageOriginReader
     {
         $now = CarbonImmutable::instance($this->days->now());
         $since = $now->subSeconds(self::HOUR);
-        $ofClass = RegistrationMessage::query()->whereIn('registration_id', Registration::query()->where('event_id', $event->id)->select('id'))->where('created_at', '>', $since);
+        // Message the class is held by its own operation's limit, and counts toward neither number.
+        $counted = static fn (): Builder => RegistrationMessage::query()->where('arrived_by', '<>', RegistrationMessageArrivedBy::ClassMessage->value)->where('created_at', '>', $since);
+        $ofClass = $counted()->whereIn('registration_id', Registration::query()->where('event_id', $event->id)->select('id'));
         $writer = $by->key === null ? ['written_by_person_id', $by->person?->id] : ['written_by_integration_key_id', $by->key->id];
         $limits = [
-            [RegistrationMessage::query()->where($writer[0], $writer[1])->where('created_at', '>', $since), $this->mostByWriter(), false],
+            [$counted()->where($writer[0], $writer[1]), $this->mostByWriter(), false],
             [$ofClass, $this->mostByClass(), true],
         ];
         foreach ($limits as [$query, $most, $ofTheClass]) {

@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Events;
 
 use App\Enums\Catalogue\Permission;
-use App\Models\Broadcasts\Broadcast;
 use App\Models\Events\Event;
 use App\Models\Events\EventPicture;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Support\Refusal;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -131,8 +131,6 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
 
         $this->allThree($event, $token, 'a personal token');
         $this->allThree($event, KeysAlone::headers($key), 'a key');
-        $byKey = $this->stored(Broadcast::class)->where('made_by_integration_key_id', $key->key->id)->sole();
-        $this->assertSame([null, $key->key->id], [$byKey->ordered_by_person_id, $byKey->ordered_by_integration_key_id], 'The key is who made and ordered it.');
     }
 
     /**
@@ -149,7 +147,7 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
         $this->answered($this->changeText($event, ['description' => $words], $as), 200, $who.', text')->assertJsonPath('description', $words);
         $this->answered($this->setPicture($event, $as), 200, $who.', picture');
         $this->answered($this->removePicture($event, $as), 200, $who.', picture removed');
-        $this->answered($this->message($event, $as), 201, $who.', message')->assertJsonPath('status', 'scheduled');
+        $this->answered($this->message($event, $as), 200, $who.', message')->assertJsonPath('peopleTold', 1);
     }
 
     /**
@@ -190,21 +188,16 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
     {
         $this->assertSame(0, $this->stored(EventPicture::class)->where('event_id', $event->id)->count(), 'No picture.');
         $this->assertSame((string) $event->description, (string) $this->stored(Event::class)->whereKey($event->id)->sole()->description, 'The text stands.');
-        $this->assertSame([], $this->broadcastsOf($event), 'Nothing sent.');
+        $this->assertSame(0, $this->messagesTo($event), 'Nothing sent.');
     }
 
     /**
-     * The row keys of the broadcasts to an event's list of registrants.
+     * How many messages to an event's registrants wait to be sent.
      *
      * @param  Event  $event  The event.
-     * @return list<int>
      */
-    private function broadcastsOf(Event $event): array
+    private function messagesTo(Event $event): int
     {
-        return array_values(array_map(intval(...), $this->stored(Broadcast::class)
-            ->join('broadcast_lists', 'broadcast_lists.broadcast_id', '=', 'broadcasts.id')
-            ->join('mailing_lists', 'mailing_lists.id', '=', 'broadcast_lists.mailing_list_id')
-            ->where('mailing_lists.people_set_record', $event->public_id)
-            ->pluck('broadcasts.id')->all()));
+        return DB::table('jobs')->where('payload', 'like', '%SendEventMessageNotices%')->where('payload', 'like', '%'.$event->public_id.'%')->count();
     }
 }

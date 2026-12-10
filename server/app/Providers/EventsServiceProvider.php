@@ -41,6 +41,7 @@ use App\Services\Events\EventInstructorReferenceHolder;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventLinks;
 use App\Services\Events\EventLists;
+use App\Services\Events\EventMessageNotices;
 use App\Services\Events\EventMetrics;
 use App\Services\Events\EventPathResolver;
 use App\Services\Events\EventPicturePathResolver;
@@ -158,6 +159,7 @@ final class EventsServiceProvider extends ServiceProvider
         $this->app->singleton(EventRanges::class);
         $this->app->singleton(EventReadAnswers::class);
         $this->app->singleton(EventRegistrantMessages::class);
+        $this->app->singleton(EventMessageNotices::class);
         $this->app->singleton(EventRepeats::class);
         $this->app->singleton(EventRules::class);
         $this->app->singleton(EventSeats::class);
@@ -230,6 +232,7 @@ final class EventsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(EventInstructorReferenceHolder::class));
 
         $this->app->make(NotificationCatalogue::class)->declare(ClassScheduledNotice::entry());
+        $this->app->make(NotificationCatalogue::class)->declare(EventMessageNotices::entry());
 
         $this->app->make(SchedulableJobs::class)->register(RecordWhatClassesRanAt::class);
         $this->app->make(SchedulableJobs::class)->register(MakeRecurringEvents::class);

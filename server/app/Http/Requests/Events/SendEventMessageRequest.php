@@ -4,29 +4,25 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Events;
 
-use App\Enums\Broadcasts\BroadcastChannel;
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Broadcasts\BroadcastFields;
 use App\Http\Requests\MailingLists\MailingListFields;
-use App\Support\Broadcasts\BroadcastLongVersion;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
-use Illuminate\Validation\Rule;
 
 /**
- * The input of a message to the people registered for an event (docs/design.md EVT-11, MSG-4): its subject
- * and body, held to the limits of a broadcast's long version, and the channels it goes by, at least one.
+ * The input of Message the class (docs/design.md EVT-11): its subject and its message, which together fit a
+ * registration's thread (EVT-46), where the message is written as the subject, a blank line and the message.
  */
 #[Describes('The subject line, one line that is not blank.', field: 'subject')]
-#[Describes('The body, plain text, sent as written.', field: 'body')]
-#[Describes('The channels it goes by, each once, at least one: email.', field: 'channels')]
-#[Example(['subject' => 'Bring safety glasses on Saturday', 'body' => 'We start at ten sharp. Wear closed-toe shoes.', 'channels' => ['email']])]
+#[Describes('The message, plain text, sent as written.', field: 'body')]
+#[Example(['subject' => 'Bring safety glasses on Saturday', 'body' => 'We start at ten sharp. Wear closed-toe shoes.'])]
 final class SendEventMessageRequest extends ApiRequest
 {
-    use BroadcastFields;
+    /** The longest subject line. */
+    public const int SUBJECT_MAX = 200;
 
-    /** The channels a message to an event's registrants goes by. */
-    private const array CHANNELS = [BroadcastChannel::Email];
+    /** The longest message, so the subject, a blank line and the message fit a thread's 4,000 characters. */
+    public const int BODY_MAX = 3700;
 
     /**
      * The fields.
@@ -39,26 +35,22 @@ final class SendEventMessageRequest extends ApiRequest
         return [
             'subject' => ['required', 'string', 'min:1', 'max:'.self::SUBJECT_MAX, MailingListFields::LINE_PATTERN],
             'body' => ['required', 'string', 'min:1', 'max:'.self::BODY_MAX, MailingListFields::TEXT_PATTERN],
-            'channels' => ['required', 'list', 'min:1', 'max:'.count(self::CHANNELS)],
-            'channels.*' => ['distinct', Rule::enum(BroadcastChannel::class)->only(self::CHANNELS)],
         ];
     }
 
     /**
-     * The subject and body, as a broadcast's long version.
+     * The subject.
      */
-    public function message(): BroadcastLongVersion
+    public function subject(): string
     {
-        return new BroadcastLongVersion((string) $this->validated('subject'), (string) $this->validated('body'));
+        return (string) $this->validated('subject');
     }
 
     /**
-     * The channels sent, in their fixed order.
-     *
-     * @return list<BroadcastChannel>
+     * The message.
      */
-    public function channels(): array
+    public function body(): string
     {
-        return $this->channelsSent() ?? [];
+        return (string) $this->validated('body');
     }
 }

@@ -13,13 +13,11 @@ final readonly class SendEventMessageRequest
      * The fields, as the contract names them.
      *
      * @param  string  $subject  The subject line, one line that is not blank.
-     * @param  string  $body  The body, plain text, sent as written.
-     * @param  list<SendEventMessageRequestChannels>  $channels  The channels it goes by, each once, at least one: email.
+     * @param  string  $body  The message, plain text, sent as written.
      */
     public function __construct(
         public string $subject,
         public string $body,
-        public array $channels,
     ) {}
 
     /**
@@ -34,7 +32,6 @@ final readonly class SendEventMessageRequest
         return new self(
             subject: Decode::asString(Decode::field($data, 'subject')),
             body: Decode::asString(Decode::field($data, 'body')),
-            channels: array_map(static fn (mixed $item): SendEventMessageRequestChannels => Decode::case(SendEventMessageRequestChannels::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'channels'))),
         );
     }
 
@@ -48,7 +45,6 @@ final readonly class SendEventMessageRequest
         $fields = [];
         $fields['subject'] = $this->subject;
         $fields['body'] = $this->body;
-        $fields['channels'] = array_map(static fn (SendEventMessageRequestChannels $item): string => $item->value, $this->channels);
 
         return $fields;
     }

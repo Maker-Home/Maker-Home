@@ -14,4 +14,7 @@ enum RegistrationMessageArrivedBy: string
 
     /** A reply to a notice of the thread, which a plugin that receives replies handed in. */
     case Reply = 'reply';
+
+    /** The instructor's message to everyone registered, Message the class, written into each thread (EVT-11). */
+    case ClassMessage = 'classMessage';
 }

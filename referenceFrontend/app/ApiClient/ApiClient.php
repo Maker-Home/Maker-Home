@@ -8983,7 +8983,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Send a message to the people registered for an event.
+     * Message the class.
      *
      * `POST /api/v1/events/{eventId}/message`, permission events.event.message.
      *
@@ -8993,7 +8993,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function sendEventMessage(string $eventId, SendEventMessageRequest $body, string $idempotencyKey): Broadcast|Refusal
+    public function sendEventMessage(string $eventId, SendEventMessageRequest $body, string $idempotencyKey): EventMessageSent|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
@@ -9002,7 +9002,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Broadcast::fromArray(Decode::asObject($response->object()));
+        return EventMessageSent::fromArray(Decode::asObject($response->object()));
     }
 
     /**

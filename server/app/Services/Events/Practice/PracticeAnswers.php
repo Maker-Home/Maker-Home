@@ -7,8 +7,6 @@ namespace App\Services\Events\Practice;
 use App\Contracts\SettingsReader;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSigner;
-use App\Enums\Broadcasts\BroadcastChannel;
-use App\Enums\Broadcasts\BroadcastStatus;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Courses\RosterScope;
 use App\Enums\Documents\DocumentBodyFormat;
@@ -31,10 +29,6 @@ use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Enums\Registrations\SignatureRequestStatus;
 use App\Enums\Reimbursements\ReimbursementMethod;
 use App\Enums\Reimbursements\ReimbursementRequestState;
-use App\Http\Resources\Broadcasts\Broadcast;
-use App\Http\Resources\Broadcasts\BroadcastChannelResults;
-use App\Http\Resources\Broadcasts\BroadcastLongVersion;
-use App\Http\Resources\Broadcasts\BroadcastRecipientCount;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Http\Resources\Calendar\CalendarInstructor;
 use App\Http\Resources\Calendar\CalendarMeeting;
@@ -511,39 +505,6 @@ final readonly class PracticeAnswers
         usort($messages, static fn (RegistrationMessage $one, RegistrationMessage $other): int => [$other->createdAt->getTimestamp(), $other->id->value] <=> [$one->createdAt->getTimestamp(), $one->id->value]);
 
         return $messages;
-    }
-
-    /**
-     * A broadcast Message the class made, which sends nothing.
-     *
-     * @param  array<string, mixed>  $sent  Its subject and body, and when it was sent.
-     * @param  int  $number  Which, from 1.
-     * @param  Person  $instructor  Who sent it.
-     * @param  int  $recipients  How many people it would reach.
-     */
-    public function broadcast(array $sent, int $number, Person $instructor, int $recipients): Broadcast
-    {
-        $at = self::moment($sent['at']) ?? new \DateTimeImmutable;
-
-        return new Broadcast(
-            id: PracticeIds::id(PracticeIds::numbered('Broadcast', $number)),
-            name: (string) $sent['subject'],
-            status: BroadcastStatus::Scheduled,
-            channels: [BroadcastChannel::Email],
-            longVersion: new BroadcastLongVersion((string) $sent['subject'], (string) $sent['body']),
-            shortVersion: null,
-            lists: [],
-            sharedPlaces: [],
-            sendAt: $at,
-            sendOrderedBy: Reference::of($instructor),
-            sendOrderedByIntegrationKey: null,
-            startedAt: null,
-            finishedAt: null,
-            canceledAt: null,
-            results: [new BroadcastChannelResults(BroadcastChannel::Email, 0, 0, 0, 0, 0, 0, 0, 0)],
-            createdAt: $at,
-            recipientCounts: [new BroadcastRecipientCount(BroadcastChannel::Email, $recipients)],
-        );
     }
 
     /**

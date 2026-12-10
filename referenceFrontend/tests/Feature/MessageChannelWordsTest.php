@@ -18,8 +18,8 @@ use Tests\TestCase;
  * sign-in, reset or set-up link sent to an address, the confirmation of an address, a mailing list, which
  * is email by definition (MSG-3), the notices that go by email to both of a person's addresses (NTF-9),
  * what a visitor with no account is sent at the address they typed (EVT-4), a signature request's email way
- * (AGR-6), an announcement or a broadcast whose author ticked email, the message to a class, which goes
- * by email (EVT-11), a chat account found by its email address (SLK-2), and the kit's samples. A word
+ * (AGR-6), an announcement or a broadcast whose author ticked email, a chat account found by its email
+ * address (SLK-2), and the kit's samples. A word
  * that names the address itself, as "Email" or "Sign-in email", is not a message said to be emailed, and
  * is not read.
  *
@@ -73,8 +73,6 @@ final class MessageChannelWordsTest extends TestCase
         'app/Http/Controllers/Admin/Announcements/AnnouncementWords.php' => ['by email'],
         'resources/views/admin/broadcasts/index.blade.php' => ['by email'],
         'app/Http/Controllers/Admin/Broadcasts/BroadcastWords.php' => ['by email'],
-        // The message to a class, which goes by email (EVT-11).
-        'resources/views/portal/teaching/message.blade.php' => ['by email'],
         // The kit's samples: a choice of how to be reached, and a person's note of it.
         'resources/views/kit/groups/forms.blade.php' => ['by email'],
         'resources/views/kit/groups/lists.blade.php' => ['by email'],

@@ -116,8 +116,6 @@ Route::put('/events/{eventId}/links', [SetEventLinks::class, '__invoke'])->middl
     // attendance (EVT-15).
     RequireIfMatch::of('eventId'),
 ]);
-// A message to the people registered for an event: one broadcast to the computed list of its registrants, sent
-// now, by whoever manages events and by an instructor of the class (EVT-11, MSG-4).
 // Start over on the practice class (EVT-48): its instructor alone, through the relationship, puts the class back
 // as it starts, or sets it for the teacher card's guided tour. A press twice is the same as once.
 Route::post('/events/{eventId}/reset', [ResetPracticeClass::class, '__invoke'])->middleware([
@@ -128,16 +126,17 @@ Route::post('/events/{eventId}/reset', [ResetPracticeClass::class, '__invoke'])-
     DeclareRefusals::using(RefusalCode::UnknownReference),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
+// Message the class: a message to the people registered for an event, each told on the channels they chose and
+// written into each open thread, by whoever manages events and by an instructor of the class (EVT-11, EVT-46).
 Route::post('/events/{eventId}/message', [SendEventMessage::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::EventCanceled),
     KeepIdempotency::class,
     // A message sent twice by a person's hand is sent once (API-4).
     RequireIdempotencyKey::class,
-    AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // A general event's one picture (EVT-38, SEC-17): set in place of the one it had, or removed, by whoever

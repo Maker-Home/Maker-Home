@@ -16,6 +16,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\RegistrationMessage;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventMessageNotices;
 use App\Services\Notifications\MessageRecords;
 use App\Support\ActedBy;
 use App\Support\Api\RefusalResponse;
@@ -25,7 +26,7 @@ use Psr\Log\LoggerInterface;
  * The replies people send to a notice of a message about a registration (docs/design.md EVT-46): the core's
  * taker of replies, given to a message transport that declares it receives replies. A reply names the notice
  * it answers by the reply token the notice carried or by the outside id its transport answered for it, and is
- * placed in that notice's thread as its recipient's own message, arrived as a reply, and told as a message
+ * placed in that notice's thread as its recipient's own message, Message the class's notice among them (EVT-11), arrived as a reply, and told as a message
  * from the portal is.
  *
  * A reply token or a chat thread is the authority to write as its recipient, so a reply is placed only where
@@ -85,7 +86,7 @@ final readonly class RegistrationReplies implements MessageReplies, MessageRepli
 
             return new ReplyTaken(false, self::NOT_IN_THREAD);
         }
-        $notice = $this->pluginRecordId === null ? null : $this->records->answeredBy($reply->reference, [RegistrationMessageNotices::FROM_STUDENT, RegistrationMessageNotices::FROM_INSTRUCTOR], $this->pluginRecordId);
+        $notice = $this->pluginRecordId === null ? null : $this->records->answeredBy($reply->reference, [RegistrationMessageNotices::FROM_STUDENT, RegistrationMessageNotices::FROM_INSTRUCTOR, EventMessageNotices::KEY], $this->pluginRecordId);
         $thread = $notice?->origin === null ? null : $this->messages->find($notice->origin);
         if ($notice === null || $thread === null || $notice->person_id === null) {
             $this->log->warning('A reply named a message that is not a notice of a thread, and was not placed');
