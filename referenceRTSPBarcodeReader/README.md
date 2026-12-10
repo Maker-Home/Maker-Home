@@ -79,3 +79,7 @@ There's no stand-in program. The tests run the whole loop against a stand-in API
 - Change the words on the Hardware page. The next code uses them.
 - Run it as its user service once: ffmpeg reads the video and espeak-ng speaks under the unit's system call filter.
 - Pull the camera's cable. The Hardware page shows its stream fault within half a minute.
+
+## What a real door showed
+
+Tried at a door with a video doorbell's camera as the stream. In daylight it read a phone's badge and opened the door. At night the camera's own exposure and white balance, set for the dark lot, washed a phone screen held to it out to a white patch on both of its streams, and nothing decoded. The program and the stream were fine, so it stays as it is, built and tested, and is not used at that door. It is worth trying with a different camera, or a different RTSP source, that holds its exposure at night.
