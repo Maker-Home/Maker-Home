@@ -243,6 +243,8 @@ return [
     'App\\Http\\Resources\\System\\Migration' => null,
     'App\\Http\\Resources\\System\\MigrationList' => null,
     'App\\Http\\Resources\\System\\Organization' => null,
+    'App\\Http\\Resources\\System\\PluginInterface' => null,
+    'App\\Http\\Resources\\System\\PluginInterfaceList' => null,
     'App\\Http\\Resources\\System\\SystemStatus' => null,
     'App\\Http\\Resources\\Tasks\\Task' => null,
     'App\\Http\\Resources\\Tasks\\TaskList' => null,

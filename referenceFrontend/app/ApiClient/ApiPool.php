@@ -8017,6 +8017,19 @@ final class ApiPool
     }
 
     /**
+     * List the server's plugin interfaces.
+     *
+     * `GET /api/v1/pluginInterfaces`, public.
+     *
+     * @return PendingCall<PluginInterfaceList>
+     */
+    public function listPluginInterfaces(): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('listPluginInterfaces', '/api/v1/pluginInterfaces', [], [],
+            static fn (Response $response): PluginInterfaceList => PluginInterfaceList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * Read this specification.
      *
      * `GET /api/v1/specification`, public.

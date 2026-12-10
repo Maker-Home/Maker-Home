@@ -36,7 +36,7 @@ final class MenuGroupsTest extends TestCase
 
         $this->assertSame(['Plans', 'Store', 'Units', 'Discount codes', 'Tax rates', 'Event categories', 'Profile fields', 'Affiliations', 'Violation types', 'Documents', 'Hardware', 'Roles', 'Task lists', 'Settings'], $in(AdminMenuGroup::SetUp), 'What the organization offers, then how it runs.');
         $this->assertSame(['Plugins', 'Jobs', 'System status', 'System log', 'Backups', 'Limits and blocks', 'Search', 'Feedback'], $in(AdminMenuGroup::System));
-        $this->assertSame(['API documentation', 'API keys', 'Apps', 'Webhooks', 'Personal access tokens', 'Frontend components'], $in(AdminMenuGroup::Developer), 'What a person writing against the API reads, then their own tokens, then the kit where it is served.');
+        $this->assertSame(['API documentation', 'Plugin interfaces', 'API keys', 'Apps', 'Webhooks', 'Personal access tokens', 'Frontend components'], $in(AdminMenuGroup::Developer), 'What a person writing against the API reads, then their own tokens, then the kit where it is served.');
         $this->assertSame(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Reimbursements', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Payment settings'], $in(AdminMenuGroup::Money));
         $this->assertSame(['Access record', "Who's here", 'Tools', 'Areas', 'Certifications'], $in(AdminMenuGroup::Access));
         $this->assertSame(['Notifications', 'Messages', 'Mailing lists', 'Broadcasts', 'Announcements', 'Directory sync'], $in(AdminMenuGroup::Communications));
@@ -59,7 +59,7 @@ final class MenuGroupsTest extends TestCase
             array_fill_keys(['Reports', 'Audit trail', 'Violations'], AdminMenuGroup::ReportsAndRecords),
             array_fill_keys(['Plans', 'Store', 'Units', 'Discount codes', 'Tax rates', 'Event categories', 'Profile fields', 'Affiliations', 'Violation types', 'Documents', 'Hardware', 'Roles', 'Task lists', 'Settings'], AdminMenuGroup::SetUp),
             array_fill_keys(['Plugins', 'Jobs', 'System status', 'System log', 'Backups', 'Limits and blocks', 'Search', 'Feedback'], AdminMenuGroup::System),
-            array_fill_keys(['API documentation', 'API keys', 'Apps', 'Webhooks', 'Personal access tokens', 'Frontend components'], AdminMenuGroup::Developer),
+            array_fill_keys(['API documentation', 'Plugin interfaces', 'API keys', 'Apps', 'Webhooks', 'Personal access tokens', 'Frontend components'], AdminMenuGroup::Developer),
         );
         ksort($map);
         ksort($groups);

@@ -732,6 +732,7 @@ final class OperationPermissions
         'listMigrations' => ['permission' => PermissionKey::SystemJobView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readOrganization' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readOrganizationLogo' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'listPluginInterfaces' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readSpecification' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readSystemStatus' => ['permission' => PermissionKey::SystemJobView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::SystemPluginFaultView]],
         'listCheckoutAlerts' => ['permission' => PermissionKey::SystemCheckoutAlertView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

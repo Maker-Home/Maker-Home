@@ -30,7 +30,7 @@ final class DeveloperMenuTest extends AdminScreenTestCase
         $this->assertSame('Developer', $last->querySelector('.mh-menu__heading')?->textContent);
         $this->assertTrue($last->classList->contains('mh-menu__group--secondary'), 'It is drawn as a secondary group, grey.');
         $this->assertTrue($last->hasAttribute('open'), 'It holds the page shown, so it is open.');
-        $this->assertSame(['API documentation', 'API keys', 'Apps', 'Webhooks', 'Personal access tokens', 'Frontend components'], self::labels($last));
+        $this->assertSame(['API documentation', 'Plugin interfaces', 'API keys', 'Apps', 'Webhooks', 'Personal access tokens', 'Frontend components'], self::labels($last));
         foreach (['API keys', 'Apps', 'Webhooks'] as $label) {
             self::assertMenuDisables($page, $label);
         }
@@ -38,7 +38,7 @@ final class DeveloperMenuTest extends AdminScreenTestCase
         $this->assertNotNull($last->querySelector('a[href="'.route('kit.components').'"]'));
     }
 
-    public function test_the_account_menu_on_the_public_side_holds_the_developer_disclosure_collapsed_with_three_entries(): void
+    public function test_the_account_menu_on_the_public_side_holds_the_developer_disclosure_collapsed_with_four_entries(): void
     {
         $this->signInHolding([]);
 
@@ -52,7 +52,7 @@ final class DeveloperMenuTest extends AdminScreenTestCase
         $this->assertTrue($group->hasAttribute('data-mh-closes-on-load'), 'With script it closes as the page loads, and opens only on a press.');
         $this->assertTrue($group->hasAttribute('open'), 'With script off it is open.');
         $this->assertSame('Developer', trim((string) $group->querySelector('summary')?->textContent));
-        $this->assertSame(['API documentation', 'Personal access tokens', 'Frontend components'], self::labels($group));
+        $this->assertSame(['API documentation', 'Plugin interfaces', 'Personal access tokens', 'Frontend components'], self::labels($group));
         foreach (['API keys', 'Apps', 'Webhooks'] as $label) {
             $this->assertStringNotContainsString($label, (string) $menu->textContent, 'The account menu draws no entry a permission offers.');
         }

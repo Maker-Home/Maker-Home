@@ -1,0 +1,23 @@
+// The admin's Plugin interfaces page (docs/design.md INT-19, ADM-20): drawn from the server's plugin
+// interfaces, it lists the capabilities, and a typed object in a method's signature leads to the object's
+// card; a browser nobody is signed in through is sent to sign in.
+
+import { openPage } from '../../helpers/pages.js';
+import { expect, test } from '../../helpers/watch.js';
+import { signInAsAdmin } from '../adminSession.js';
+
+test('the page lists the capabilities and a signature leads to its object', async ({ page, request }) => {
+    await signInAsAdmin(page, request);
+    await openPage(page, '/admin/pluginInterfaces');
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Plugin interfaces' })).toBeVisible();
+    await expect(page.getByTestId('capabilities')).toContainText('paymentInterface');
+    await page.locator('#interface-paymentInterface').locator('..').locator('..').getByRole('link', { name: 'PaymentChargeRequest' }).first().click();
+    await expect(page).toHaveURL(/#object-PaymentChargeRequest$/);
+    await expect(page.locator('#object-PaymentChargeRequest')).toBeInViewport();
+});
+
+test('a browser nobody is signed in through is sent to sign in', async ({ page }) => {
+    await page.goto('/admin/pluginInterfaces');
+    await expect(page).toHaveURL(/\/signIn\?returnTo=/);
+});

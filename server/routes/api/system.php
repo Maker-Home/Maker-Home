@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the system tag (docs/design.md OPS-4, OPS-9, API-9, ADM-17): the health address, the
- * published specification, and what the organization calls itself, which are public; and where the system
+ * The operations of the system tag (docs/design.md OPS-4, OPS-9, API-9, ADM-17, INT-19): the health address, the
+ * published specification, the plugin interfaces, and what the organization calls itself, which are public; and where the system
  * stands and the list of the database's migrations, which an admin who reads the jobs reads; and the
  * organization's logo, which whoever changes the settings sets and removes, and anyone reads; and retrying a
  * failed item of the job queue, beside the list it is retried from. Loaded under /api/v1 in the api group.
@@ -17,6 +17,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\System\ListJobQueueItems;
 use App\Http\Controllers\Api\System\ListMigrations;
+use App\Http\Controllers\Api\System\ListPluginInterfaces;
 use App\Http\Controllers\Api\System\ReadHealth;
 use App\Http\Controllers\Api\System\ReadOrganization;
 use App\Http\Controllers\Api\System\ReadOrganizationLogo;
@@ -40,6 +41,12 @@ Route::get('/health', [ReadHealth::class, '__invoke'])->middleware([
     CheckScope::none(),
 ]);
 Route::get('/specification', [ReadSpecification::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+]);
+Route::get('/pluginInterfaces', [ListPluginInterfaces::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),

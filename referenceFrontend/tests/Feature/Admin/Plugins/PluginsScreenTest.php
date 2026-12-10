@@ -175,7 +175,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
         $response->assertOk()->assertSeeInOrder(['Sends chat messages', 'Posts to a shared channel or a mailing list']);
         $response->assertSeeInOrder(['Messages, send', 'It threw RuntimeException.', 'Calendar, publish listing', 'A value it answered breaks its contract.']);
-        $this->assertStringNotContainsString('Interface', (string) $response->getContent(), 'No screen shows the word interface (D204).');
+        $this->assertStringNotContainsString('Interface', str_replace(route('admin.pluginInterfaces'), '', (string) $response->getContent()), 'No screen shows the word interface (D204), but the menu\'s way to the Plugin interfaces page (docs/design.md section 6.2).');
     }
 
     public function test_a_plugin_that_does_not_fit_says_so_with_the_apis_reason_on_its_page_and_in_the_list(): void

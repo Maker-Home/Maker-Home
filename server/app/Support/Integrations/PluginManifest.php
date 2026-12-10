@@ -95,6 +95,42 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  */
 final readonly class PluginManifest
 {
+    /**
+     * The fields a manifest may give, each with what it holds and whether every manifest gives it, as the
+     * plugin interfaces publish them (docs/design.md INT-19). {@see read()} reads these and no others.
+     *
+     * @var array<string, array{required: bool, summary: string}>
+     */
+    public const array FIELDS = [
+        'name' => ['required' => true, 'summary' => 'The plugin\'s name, which is its folder\'s.'],
+        'version' => ['required' => true, 'summary' => 'The plugin\'s own version.'],
+        'capability' => ['required' => false, 'summary' => 'The key of the capability it implements. Left out only by a plugin that brings an access rule alone.'],
+        'contractVersion' => ['required' => false, 'summary' => 'The version of that capability\'s interface it was built for, given with the capability and never without it.'],
+        'class' => ['required' => true, 'summary' => 'Its main class, which implements the capability\'s interface, by its fully qualified name.'],
+        'abilities' => ['required' => false, 'summary' => 'The optional abilities it declares: those of its capability, those any plugin may declare and, for one that receives calls, those of the receiver. None where it is left out.'],
+        'settings' => ['required' => false, 'summary' => 'The settings and secrets it needs, each with its key, its type, whether it is a secret, whether it must be set before the plugin is used, and its description.'],
+        'leastAuthority' => ['required' => false, 'summary' => 'The least authority its key needs at the outside system, which a plugin that takes a secret states.'],
+        'services' => ['required' => false, 'summary' => 'The core services its classes take beside their context, each from the fixed list of services a manifest may name.'],
+        'webhook' => ['required' => false, 'summary' => 'For a plugin that receives calls: the receiver\'s version it was built for as contractVersion, the headers of a call it needs after the door as headers, and as resendDays the longest, in whole days, its sender may send a call again. Left out or null for a plugin that receives none.'],
+        'listensTo' => ['required' => false, 'summary' => 'The hooks it listens to. A manifest that names one is refused, since nothing yet hands a hook to a plugin.'],
+        'local' => ['required' => false, 'summary' => 'Whether it reaches nothing beyond this machine, so that it may run on a developer\'s machine. False where it is left out.'],
+        'presents' => ['required' => false, 'summary' => 'For a payment plugin: how its checkout is shown, fields or redirect.'],
+        'checkoutScript' => ['required' => false, 'summary' => 'For a payment plugin that shows fields: the file name, in its folder, of its own small script for them.'],
+        'scriptHosts' => ['required' => false, 'summary' => 'For a payment plugin that shows fields: the outside hosts a checkout page must allow scripts from.'],
+        'frameHosts' => ['required' => false, 'summary' => 'For a payment plugin that shows fields: the outside hosts a checkout page must allow frames from.'],
+        'connectHosts' => ['required' => false, 'summary' => 'For a payment plugin that shows fields: the outside hosts a checkout page must allow connections to.'],
+        'imageHosts' => ['required' => false, 'summary' => 'For a payment plugin that shows fields: the outside hosts a checkout page must allow images from.'],
+        'styleHosts' => ['required' => false, 'summary' => 'For a payment plugin that shows fields: the outside hosts a checkout page must allow styles from.'],
+        'fontHosts' => ['required' => false, 'summary' => 'For a payment plugin that shows fields: the outside hosts a checkout page must allow fonts from.'],
+        'redirectHosts' => ['required' => false, 'summary' => 'For a payment plugin that sends the payer away: the hosts of the pages it may send them to, at least one.'],
+        'devModeSetting' => ['required' => false, 'summary' => 'The key of its own yes-or-no setting that confines every call to its outside company\'s test account, which a development site forces on. Null where it has none.'],
+        'devModeReadsOnly' => ['required' => false, 'summary' => 'Whether its dev mode is reading alone, for a capability that writes nothing outside production. False where it is left out.'],
+        'devModeCredentials' => ['required' => false, 'summary' => 'The words that say which credentials a development site is to give it, for a plugin whose company marks no account as a test one. Never given with devModeSetting.'],
+        'cancelUrl' => ['required' => false, 'summary' => 'For a payment plugin that reports the subscriptions its company runs itself: the https address of the company\'s page where a payer cancels one.'],
+        'cancelInstructions' => ['required' => false, 'summary' => 'For a payment plugin that reports the subscriptions its company runs itself: the steps on that page, in plain words.'],
+        'accessRuleVersion' => ['required' => false, 'summary' => 'For a plugin that declares addsAccessRule: the version of the access rule\'s interface it was built for, given with that ability and never without it.'],
+    ];
+
     /** The headers a manifest may never keep, since each carries a credential of its own. */
     private const array CREDENTIAL_HEADERS = ['authorization', 'proxy-authorization', 'cookie', 'mh-integration-key', 'mh-caller-key'];
 

@@ -32,6 +32,7 @@ use App\Services\System\ExpiredCacheEntries;
 use App\Services\System\Health;
 use App\Services\System\OrganizationLogoPathResolver;
 use App\Services\System\OrganizationLogos;
+use App\Services\System\PluginInterfaces;
 use App\Services\System\Specification;
 use App\Services\System\StoredLog;
 use App\Services\Tasks\Facts\SystemFaults;
@@ -197,6 +198,7 @@ final class SystemServiceProvider extends ServiceProvider
         $this->app->singleton(Health::class);
         $this->app->singleton(OrganizationLogoPathResolver::class);
         $this->app->singleton(Specification::class);
+        $this->app->singleton(PluginInterfaces::class, static fn (Application $app): PluginInterfaces => new PluginInterfaces(dirname($app->basePath())));
     }
 
     /**

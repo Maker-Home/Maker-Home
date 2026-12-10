@@ -7,6 +7,7 @@ namespace App\Enums\Integrations;
 use App\Contracts\Capabilities\AccessRule;
 use App\Contracts\Capabilities\PluginAbility;
 use App\Contracts\Capabilities\PluginFactReporter;
+use App\Contracts\Capabilities\PluginInterface;
 
 /**
  * The optional abilities any plugin may declare, whatever its capability (docs/design.md INT-4, R575).
@@ -24,4 +25,17 @@ enum PluginOwnAbility: string implements PluginAbility
      * version as `accessRuleVersion`, and it may then name no capability.
      */
     case AddsAccessRule = 'addsAccessRule';
+
+    /**
+     * The PHP interface a plugin that declares it implements beside {@see PluginInterface}.
+     *
+     * @return class-string
+     */
+    public function interface(): string
+    {
+        return match ($this) {
+            self::ReportsFacts => PluginFactReporter::class,
+            self::AddsAccessRule => AccessRule::class,
+        };
+    }
 }

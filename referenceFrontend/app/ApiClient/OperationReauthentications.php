@@ -727,6 +727,7 @@ final class OperationReauthentications
         'listMigrations' => Reauthentication::None,
         'readOrganization' => Reauthentication::None,
         'readOrganizationLogo' => Reauthentication::None,
+        'listPluginInterfaces' => Reauthentication::None,
         'readSpecification' => Reauthentication::None,
         'readSystemStatus' => Reauthentication::None,
         'listCheckoutAlerts' => Reauthentication::None,

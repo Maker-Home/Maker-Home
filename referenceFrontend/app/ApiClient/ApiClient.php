@@ -18623,6 +18623,23 @@ final readonly class ApiClient
     }
 
     /**
+     * List the server's plugin interfaces.
+     *
+     * `GET /api/v1/pluginInterfaces`, public.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPluginInterfaces(): PluginInterfaceList|Refusal
+    {
+        $response = $this->transport->send('GET', '/api/v1/pluginInterfaces', [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PluginInterfaceList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read this specification.
      *
      * `GET /api/v1/specification`, public.
