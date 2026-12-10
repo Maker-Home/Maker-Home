@@ -6,7 +6,7 @@
  * address, with the form of a separate address for messages and the form of one's own date of birth, and a guardian's
  * page for each child, which is the child's form and is saved alike,
  * and the security page. App\Providers\PortalServiceProvider adds their menu entries. The manifest, the
- * service worker and the badge page, which a browser fetches with nobody signed in, are
+ * service worker and the offline page, which a browser fetches with nobody signed in, are
  * routes/web/portalShell.php.
  */
 

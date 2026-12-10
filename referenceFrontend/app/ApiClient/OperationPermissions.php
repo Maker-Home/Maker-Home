@@ -362,6 +362,7 @@ final class OperationPermissions
         'removeEventPicture' => ['permission' => PermissionKey::EventsEventTextEdit, 'public' => false, 'for' => [Relationship::Instructor], 'forEach' => [], 'alsoAsks' => []],
         'publishEvent' => ['permission' => PermissionKey::EventsEventPublish, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'repeatEvent' => ['permission' => PermissionKey::EventsEventRepeat, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'resetPracticeClass' => ['permission' => null, 'public' => false, 'for' => [Relationship::Instructor], 'forEach' => [], 'alsoAsks' => []],
         'changeEventText' => ['permission' => PermissionKey::EventsEventTextEdit, 'public' => false, 'for' => [Relationship::Instructor], 'forEach' => [], 'alsoAsks' => []],
         'readClassScheduling' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'listEventPublishers' => ['permission' => PermissionKey::EventsEventPublisherView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

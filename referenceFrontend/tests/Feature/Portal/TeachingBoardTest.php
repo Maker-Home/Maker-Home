@@ -150,7 +150,7 @@ final class TeachingBoardTest extends PortalTestCase
     private function scriptBoard(array $courses, array $offers = []): void
     {
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::practice(CarbonImmutable::now()->modify('-10 minutes'))]));
         $this->api->answer('GET', self::COURSES, 200, A::list($courses));
         $this->api->answer('GET', $this->offersPath(), 200, A::list($offers));
     }
@@ -243,7 +243,7 @@ final class TeachingBoardTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::practice(CarbonImmutable::now()->modify('-10 minutes'))]));
         $this->api->answer('GET', self::COURSES, 200, A::list([]));
 
         $page = $this->get('/portal/classes')->assertOk();

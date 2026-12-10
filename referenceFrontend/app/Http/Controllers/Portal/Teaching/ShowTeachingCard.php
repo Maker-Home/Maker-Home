@@ -16,6 +16,8 @@ use App\ApiClient\Relationship;
 use App\Enums\ScanTone;
 use App\Http\Controllers\Portal\Reimbursements\ShowAskReimbursement;
 use App\Http\Controllers\Portal\Reimbursements\WithdrawReimbursement;
+use App\Http\Controllers\Portal\Teaching\Practice\PracticeResets;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Events\ChangeRequestReader;
@@ -35,9 +37,12 @@ use App\Support\Api\ShownRefusal;
 use App\Support\Events\ChangeRequestWords;
 use App\Support\Events\GuestWords;
 use App\Support\Events\MeetingChoice;
+use App\Support\Events\PracticeId;
 use App\Support\Events\RosterLine;
 use App\Support\Portal\RosterScreen;
 use App\Support\Portal\RosterScreens;
+use App\Support\Portal\TeachingCardTour;
+use App\Support\Tours\Tour;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -127,6 +132,14 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * The card shows the codes, the roster and the people paying as they were when it was loaded, and the
  * browser's reload shows them as they now are. While the person's second factor is not live the server
  * refuses the roster, and the refusal leads them to give it again, or to set one up, and back here.
+ *
+ * The practice class (docs/design.md EVT-48, POR-21) is drawn as any class, since the server answers it as one,
+ * marked by its id ({@see PracticeId}). Above it stands a banner that says it is practice, with Take the tour
+ * and Start over ({@see PracticeResets}), and its guided tour ({@see TeachingCardTour}), which starts by itself
+ * the first time and at once after Take the tour; drawn with its attendance submitted, it carries the mark
+ * public/assets/portal/practice.js keeps the practice class as done by. A real class's card offers the tour, on
+ * the practice class whose id the classes on today give ({@see TeachingClasses::practiceId()}), where its roster
+ * type offers it.
  */
 final readonly class ShowTeachingCard
 {
@@ -158,6 +171,12 @@ final readonly class ShowTeachingCard
 
     /** The parts Submit attendance redraws: the whole card, the summary first, since a submitted card offers nothing more to press. */
     public const string WHOLE = 'cardFacts cardEarly cardTime cardScan cardCodes cardRoster cardSubmit cardFoot';
+
+    /** What the practice class's banner says. */
+    public const string PRACTICE_BANNER = 'Practice class. These people are made up, and nothing here is saved, charged or sent.';
+
+    /** What the page is told, once, where Take the tour has just set the practice class for the tour, so it starts at once. */
+    public const string TOUR_NOW = 'practiceTour';
 
     /** The id of the form Add a walk-in sends. */
     public const string WALK_IN_FORM = 'walkInNewCode';
@@ -193,6 +212,8 @@ final readonly class ShowTeachingCard
      * @param  RosterScreens  $screens  The screen of each roster type.
      * @param  CheckInTabletsCard  $tablets  The card of the check-in tablets.
      * @param  CourseTextEntry  $courseText  Edit the course, among the rare acts of a class.
+     * @param  TeachingClasses  $classes  The practice class's id, which a real class's card offers the tour on.
+     * @param  AdminFeedback  $feedback  Whether Take the tour has just set the practice class for the tour.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -213,6 +234,8 @@ final readonly class ShowTeachingCard
         private RosterScreens $screens,
         private CheckInTabletsCard $tablets,
         private CourseTextEntry $courseText,
+        private TeachingClasses $classes,
+        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -230,7 +253,11 @@ final readonly class ShowTeachingCard
         $this->walkIns->dropRunOut();
         $this->signing->dropRunOut();
         $personId = $this->access->id();
-        // The person's own asks on the class go in the card's first round, with the class.
+        // The person's own asks on the class go in the card's first round, with the class, and so do the
+        // classes on today, where a real class's card finds the practice class to offer the tour on.
+        if (! PracticeId::is($eventId)) {
+            $this->classes->askPractice();
+        }
         $askedReimbursements = $personId === null ? null : $this->pool->listPersonReimbursementRequests($personId, eventId: $eventId, limit: self::REIMBURSEMENTS_SHOWN);
         $event = $this->pool->readEvent($eventId)->answer();
         if ($event instanceof Refusal) {
@@ -284,6 +311,8 @@ final readonly class ShowTeachingCard
             'pending' => $this->pending($event),
             'ask' => $this->ask($event),
             'tour' => $screen->offersTour(),
+            'practice' => $this->practice($eventId, $event),
+            'tourPage' => $this->tourPage($eventId, $screen->offersTour()),
             'tablets' => $this->tablets->of($eventId, 'portal.teaching', $askedTablets),
             'message' => $this->message($event),
             'linksAct' => $this->links($event),
@@ -324,8 +353,8 @@ final readonly class ShowTeachingCard
      * (`time`); a scan in the scan's place (`scan`); Add a walk-in and its code's New code and Close by the
      * walk-in's panel (`walkIn`); Submit attendance over its button (`submit`); Withdraw in the card's foot
      * (`foot`); Withdraw of a reimbursement request in its part (`reimbursements`). Any other form's refusal names no place of the card, and is drawn as a notice (`page`). A
-     * check-in or Start class too early draws its confirm box in place of any. The practice class, which
-     * refuses nothing, and the admin's attendance page draw theirs by it too.
+     * check-in or Start class too early draws its confirm box in place of any. The admin's attendance page draws
+     * its own by it too.
      *
      * @param  FormFaults  $faults  What the last form left.
      * @param  bool  $early  Whether the last press was answered as too early, which its confirm box shows.
@@ -368,7 +397,7 @@ final readonly class ShowTeachingCard
 
     /**
      * The one line under the title: the day of the meeting chosen, its times, and where the class is,
-     * each where the server says. The practice class draws its own with it.
+     * each where the server says.
      *
      * @param  CalendarEvent  $event  The class.
      * @param  ?CalendarMeeting  $meeting  The meeting chosen; null where there is none.
@@ -396,7 +425,7 @@ final readonly class ShowTeachingCard
      * and the person's own times at the meeting where the class is timed. Where the roster could not be
      * read, the counts are the server's own for the class and the meeting. Once attendance is submitted,
      * `submitted` holds the words that count what was submitted, empty where the roster could not be read,
-     * as it cannot once an instructor's reach over the class has ended. The practice class draws its own with it.
+     * as it cannot once an instructor's reach over the class has ended.
      *
      * @param  CalendarEvent  $event  The class.
      * @param  ?CalendarMeeting  $meeting  The meeting chosen; null where there is none.
@@ -431,7 +460,7 @@ final readonly class ShowTeachingCard
      * The roster in groups, each with its heading and the rows the page gives for its people, by name, and
      * each drawn only where it has anyone: Waiting to sign ({@see RosterLine::waiting()}), Not here yet,
      * a person who arrived with nothing left to sign among them, and Here; once attendance is submitted,
-     * Here and Did not come. The practice class draws its own with it.
+     * Here and Did not come.
      *
      * @param  list<RosterLine>  $lines  The roster at the meeting.
      * @param  bool  $submitted  Whether attendance is submitted.
@@ -681,6 +710,45 @@ final readonly class ShowTeachingCard
             'ask' => $this->urls->route('portal.teaching.reimbursements.new', ['eventId' => $event->id]),
             'relationships' => $named ? [Relationship::Own] : [],
         ];
+    }
+
+    /**
+     * What the practice class's card draws above the class: the banner, Start over, its guided tour, where Take
+     * the tour opens, whether the tour starts at once, and whether its attendance is submitted, which the card
+     * marks for the browser to keep the practice class as done; null for any other class.
+     *
+     * @param  string  $eventId  The class.
+     * @param  CalendarEvent  $event  The class as the server answers it.
+     * @return ?array{banner: string, startOver: string, tour: Tour, tourAddress: string, tourNow: bool, done: bool}
+     */
+    private function practice(string $eventId, CalendarEvent $event): ?array
+    {
+        if (! PracticeId::is($eventId)) {
+            return null;
+        }
+
+        return [
+            'banner' => self::PRACTICE_BANNER,
+            'startOver' => $this->urls->route('portal.teaching.practice.startOver', ['eventId' => $eventId]),
+            'tour' => TeachingCardTour::tour(),
+            'tourAddress' => $this->urls->route('portal.teaching.practice.tour', ['eventId' => $eventId]),
+            'tourNow' => ($this->feedback->kept(self::TOUR_NOW)['now'] ?? null) === '1',
+            'done' => $event->attendanceSubmittedAt !== null,
+        ];
+    }
+
+    /**
+     * Where a real class's card offers its guided tour: Take the tour on the practice class; null on the
+     * practice class itself, on a roster type that offers no tour, and where no practice class is listed.
+     *
+     * @param  string  $eventId  The class.
+     * @param  bool  $offered  Whether the class's roster type offers the tour.
+     */
+    private function tourPage(string $eventId, bool $offered): ?string
+    {
+        $practiceId = $offered && ! PracticeId::is($eventId) ? $this->classes->practiceId() : null;
+
+        return $practiceId === null ? null : $this->urls->route('portal.teaching.practice.tour', ['eventId' => $practiceId]);
     }
 
     /**

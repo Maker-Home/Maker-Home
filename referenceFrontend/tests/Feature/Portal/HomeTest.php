@@ -23,7 +23,8 @@ use Tests\Support\PricingLevelAnswers;
 /**
  * The portal's home (App\Http\Controllers\Portal\Home\ShowHome): no membership card, and a warning of
  * the standing only where it asks something of the person or stops the membership counting, a block from registering for missed classes with the day it ends, the warning for a missed
- * class with Acknowledge, and the cards and banners later packages add; and the member's shell every portal page is drawn in: the bar and its groups,
+ * class with Acknowledge, the cards and banners later packages add, and what the page hands the portal's script to
+ * keep for the offline page; and the member's shell every portal page is drawn in: the bar and its groups,
  * the account menu under the person's name, and the switch to the admin pages for a person with a role.
  */
 final class HomeTest extends PortalTestCase
@@ -46,7 +47,7 @@ final class HomeTest extends PortalTestCase
         $this->assertSame([], $this->api->calls);
     }
 
-    public function test_the_home_has_one_hidden_main_heading_and_no_membership_card(): void
+    public function test_the_home_has_one_hidden_main_heading_no_membership_card_and_keeps_the_standing_for_the_offline_page(): void
     {
         $this->signInAsMember(['displayName' => 'Ada Sample'], [self::membershipAnswer('good', 'Sample monthly')]);
 
@@ -59,6 +60,7 @@ final class HomeTest extends PortalTestCase
         $this->assertSame(1, substr_count($html, '<h1'));
         $this->assertStringContainsString('<h1 class="visually-hidden" data-testid="pageTitle">Home</h1>', $html);
         $response->assertDontSee('Plan: Sample monthly')->assertDontSee('data-testid="standing"', false);
+        $response->assertSee('<span hidden data-mh-keep data-name="Ada Sample" data-standing="Your membership is in good standing."></span>', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.$this->personId));
     }
 
@@ -110,11 +112,18 @@ final class HomeTest extends PortalTestCase
         $withoutLogo->assertDontSee('mh-header__logo', false)->assertSee('<span class="mh-header__mark" aria-hidden="true"></span><span class="mh-header__name">Sample organization</span>', false);
     }
 
+    public function test_the_newest_membership_that_has_not_ended_is_the_one_kept_for_the_offline_page(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('ended', 'Old plan'), self::membershipAnswer('grace', 'Current plan')]);
+
+        $this->get('/portal')->assertOk()->assertSee('data-standing="A payment is late.', false)->assertDontSee('data-testid="standing"', false);
+    }
+
     public function test_a_person_whose_membership_is_in_force_is_told_its_standing_from_their_record_alone(): void
     {
         $this->signInAsMember(['standing' => 'good', 'plan' => ['id' => A::id('plan'), 'etag' => '"rfc27062dd2afa8b578f4dd48edfdf6c9"', 'name' => 'Sample plan'], 'paidThrough' => self::day('+20 days')], [self::membershipAnswer('good')]);
 
-        $this->get('/portal')->assertOk()->assertDontSee('data-testid="standing"', false);
+        $this->get('/portal')->assertOk()->assertSee('data-standing="Your membership is in good standing."', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/memberships'), 'The record carries the memberships not ended.');
     }
 
@@ -175,6 +184,7 @@ final class HomeTest extends PortalTestCase
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::STANDING))->assertOk()->getContent();
 
         $standing = InPlace::part($html, ShowHome::STANDING);
+        $this->assertStringContainsString('data-mh-keep', $standing);
         $this->assertStringNotContainsString('data-testid="standingKeep"', $standing);
         $this->assertStringContainsString('data-mh-notice data-testid="done">Membership kept</div>', $html);
     }
@@ -245,6 +255,7 @@ final class HomeTest extends PortalTestCase
         self::assertPortalPage($response);
         $response->assertSee('Too many requests just now. Wait a minute.')->assertSee('data-testid="refusal"', false);
         $response->assertDontSee('A developer\'s message the page never shows.');
+        $response->assertDontSee('data-mh-keep', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/memberships'));
     }
 

@@ -18,8 +18,7 @@
  * (no-store in the admin area, private for one person's answers elsewhere) outermost, so an answer the group's own steps make carries it too, then cookies, the session (one
  * request of a browser at a time, config/session.php, never keeping a link's landing address or a
  * sign-in secret flashed for a form, and never using up what was flashed on a part's own read), the forgery check, set to send no cookie of its own, the browser's
- * handle read from its cookie and any new one written back, on the portal's pages that open a session the
- * browser's device id read from its cookie and written back (App\Http\Middleware\KeepDeviceId), the refusal of a front header that is not
+ * handle read from its cookie and any new one written back, the refusal of a front header that is not
  * an address, the answer of the dialog that confirms it is you, given at the kept form's own address
  * before the form's fields are put back from the session store, and, innermost, the answer to a form sent
  * from a modal (App\Http\Middleware\AnswerModal), which turns a redirect into the modal's `204` from
@@ -49,7 +48,6 @@ use App\Http\Middleware\CheckHost;
 use App\Http\Middleware\ConfirmAndResume;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Http\Middleware\KeepBrowserHandle;
-use App\Http\Middleware\KeepDeviceId;
 use App\Http\Middleware\MarkCacheControl;
 use App\Http\Middleware\PreventForgery;
 use App\Http\Middleware\RequireSignIn;
@@ -99,7 +97,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             PreventRequestsDuringMaintenance::class,
         ]);
         $middleware->web(
-            append: [KeepBrowserHandle::class, KeepDeviceId::class, CheckCallerAddress::class, ConfirmAndResume::class, AnswerModal::class, CarryApiCalls::class, AskShellReads::class],
+            append: [KeepBrowserHandle::class, CheckCallerAddress::class, ConfirmAndResume::class, AnswerModal::class, CarryApiCalls::class, AskShellReads::class],
             prepend: [MarkCacheControl::class],
             replace: [PreventRequestForgery::class => PreventForgery::class, StartSession::class => StartBrowserSession::class],
         );

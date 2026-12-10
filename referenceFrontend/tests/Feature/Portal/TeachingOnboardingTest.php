@@ -45,6 +45,8 @@ final class TeachingOnboardingTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/walkInCodes', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/signatureRequests', 200, A::list([]));
+        // The classes on today, where the card finds the practice class to offer its tour on.
+        $this->api->fallback('GET', '/api/v1/events', 200, A::list([C::practice($this->now->modify('-10 minutes'))]));
     }
 
     /**

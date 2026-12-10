@@ -837,14 +837,30 @@ final readonly class EventAnswers
         foreach (AgeWords::of($this->ageLines->forEveryBand($set->whoCanCome->ageLines)) as $words) {
             $asks[] = new CalendarAsk(EventAskType::Age, $words);
         }
-        if ($agreements !== []) {
-            $titles = array_map(static fn (CalendarToSign $one): string => $one->title, $agreements);
-            $last = array_pop($titles);
-            $named = $titles === [] ? $last : implode(', ', $titles).' and '.$last;
-            $asks[] = new CalendarAsk(EventAskType::Agreements, "It asks you to sign {$named}. Each is signed once and kept on your profile.");
+        $signing = self::agreementsAsk($agreements);
+        if ($signing !== null) {
+            $asks[] = $signing;
         }
 
         return $asks;
+    }
+
+    /**
+     * What an event asks to be signed, as one sentence that names each, in order; null where it asks none. The
+     * practice class says it the same way (docs/design.md EVT-48).
+     *
+     * @param  list<CalendarToSign>  $agreements  What it asks to be signed, in order.
+     */
+    public static function agreementsAsk(array $agreements): ?CalendarAsk
+    {
+        if ($agreements === []) {
+            return null;
+        }
+        $titles = array_map(static fn (CalendarToSign $one): string => $one->title, $agreements);
+        $last = array_pop($titles);
+        $named = $titles === [] ? $last : implode(', ', $titles).' and '.$last;
+
+        return new CalendarAsk(EventAskType::Agreements, "It asks you to sign {$named}. Each is signed once and kept on your profile.");
     }
 
     /**

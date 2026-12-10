@@ -14,6 +14,7 @@ use App\Http\Resources\Calendar\CalendarEventList;
 use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAudiences;
 use App\Services\Events\EventLists;
+use App\Services\Events\Practice\PracticeClasses;
 use App\Services\Lists\DayRanges;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
@@ -39,6 +40,10 @@ use App\Support\Refusal;
  * or what is missing, in the words registering would refuse with, and whether they may take its
  * attendance. Where asked, the list holds only the events the caller is registered for.
  *
+ * Filtered to the caller as the instructor, on a span that holds today, the first page also holds the caller's
+ * practice class, in its place by its start, and the total counts it, for a person to whom teaching is offered
+ * (EVT-48); no other list holds it.
+ *
  * A caller who reads every event, an admin who runs events by a role whose powers are live, their personal
  * token, or a key given the permission, is listed every event whole whatever its audience, with the facts
  * that manage it as the read gives them, where it is posted aside: its state, whether it is private, its
@@ -57,6 +62,7 @@ final readonly class ListEvents
      * @param  PermissionAnswer  $permissions  Whether the caller reads every event, as the filter by run asks.
      * @param  RefusedPermissions  $refusals  Counts a refused filter as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
+     * @param  PracticeClasses  $practice  The practice class's row, where it is listed.
      */
     public function __construct(
         private EventLists $lists,
@@ -68,6 +74,7 @@ final readonly class ListEvents
         private PermissionAnswer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
+        private PracticeClasses $practice,
     ) {}
 
     /**
@@ -105,6 +112,8 @@ final readonly class ListEvents
             $this->audiences->stampWhereHidden($caller, $page->items);
         }
 
-        return new CalendarEventList($this->answers->calendar($page->items, $viewer, $person, asking: $caller, everyEvent: $everyEvent, withItems: $filter->mine), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        $listed = new CalendarEventList($this->answers->calendar($page->items, $viewer, $person, asking: $caller, everyEvent: $everyEvent, withItems: $filter->mine), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+
+        return $this->practice->withRow($caller, $filter, $listed);
     }
 }

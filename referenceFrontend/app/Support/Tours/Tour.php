@@ -14,7 +14,7 @@ use App\Services\Tours\ToursTaken;
  * page: the steps name their controls, and each control says it is one with `data-mh-tour-target`.
  *
  *     new Tour('teachingCard', 1, [
- *         new TourStep(null, 'A practice class', 'Nothing you press here is saved, charged or sent.'),
+ *         new TourStep(null, 'The card', 'Everything for one class, in the order you work.'),
  *         new TourStep('checkIn', 'Check in', 'Press Check in beside a name. Undo takes it back.'),
  *     ])
  */

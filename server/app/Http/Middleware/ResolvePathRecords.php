@@ -8,11 +8,14 @@ use App\Contracts\CatalogueEntryInPath;
 use App\Contracts\Permissions\PathPersons;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\ReadByOperationInPath;
+use App\Models\People\Person;
+use App\Services\Events\Practice\PracticeReach;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PathRecords;
+use App\Support\Api\PracticeCall;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\ResolvedPath;
 use App\Support\Api\StandardRefusals;
@@ -47,6 +50,12 @@ use Symfony\Component\HttpFoundation\Response;
  * the caller of an operation that is not public (SEC-28): a caller trying record after record is refused each
  * time, and the count is what shows it, whether the ids name records or not. A record for a set of people the
  * caller is not in names the set and hides nothing (R168), so it is not counted.
+ *
+ * An id of the practice class (docs/design.md EVT-48) is no record and is not looked for. A caller it is given
+ * ({@see PracticeReach}) is marked ({@see PracticeCall}), with the caller's own person beside it and no other
+ * record, and refused only as a real class refuses its instructor whose second factor is not live; the step that
+ * answers the practice class answers the call. Any other caller, and a practice id beside another record, is
+ * answered exactly as an id that names nothing.
  */
 final readonly class ResolvePathRecords
 {
@@ -55,12 +64,14 @@ final readonly class ResolvePathRecords
      * @param  OperationDeclarations  $operations  Reads what the operation declares.
      * @param  RefusedPermissions  $refusals  Counts an id that names nothing as a security event.
      * @param  RecordPermissions  $records  Judges each record, and says what an id that names nothing is answered.
+     * @param  PracticeReach  $practice  Whether the caller is given the practice class.
      */
     public function __construct(
         private PathRecords $resolvers,
         private OperationDeclarations $operations,
         private RefusedPermissions $refusals,
         private RecordPermissions $records,
+        private PracticeReach $practice,
     ) {}
 
     /**
@@ -77,12 +88,26 @@ final readonly class ResolvePathRecords
         $route = $request->route();
         $records = [];
         $ids = [];
+        $declared = null;
+        $practice = null;
         if ($route instanceof Route) {
             $declared = $route->parameterNames() === [] ? null : $this->operations->read($route);
             $caller = Caller::of($request);
             foreach ($route->parameterNames() as $name) {
                 $value = $route->parameter($name);
-                $record = is_string($value) ? $this->resolvers->resolverFor($name)->resolve($value, $records) : null;
+                // An id of the practice class is no record: a caller it is given is marked for the step that answers
+                // it, the caller's own person beside it, and any other caller, or any other record beside it, is
+                // answered as an id that names nothing (EVT-48).
+                $own = is_string($value) && $caller->signedInPersonId()?->value === $value;
+                if (PracticeCall::names($value) && ! $this->beside($records, $caller) && $this->practice->reaches($caller)) {
+                    $practice ??= $name;
+
+                    continue;
+                }
+                if ($practice !== null && $own) {
+                    continue;
+                }
+                $record = is_string($value) && ! PracticeCall::names($value) && $practice === null ? $this->resolvers->resolverFor($name)->resolve($value, $records) : null;
                 if ($record === null) {
                     $missing = $declared !== null && $declared->isPublic() ? $route->getMissing() : null;
                     if ($missing !== null) {
@@ -113,7 +138,32 @@ final readonly class ResolvePathRecords
             }
         }
         (new ResolvedPath($records, $ids))->keepOn($request);
+        if ($practice !== null) {
+            $lapsed = $this->practice->lapsed(Caller::of($request), $declared?->permission);
+            if ($lapsed !== null) {
+                return new RefusalResponse($lapsed);
+            }
+            (new PracticeCall($practice))->keepOn($request);
+        }
 
         return $next($request);
+    }
+
+    /**
+     * Whether a path's records resolved so far hold one beside which no practice id is taken: any but the caller's
+     * own person.
+     *
+     * @param  array<string, object>  $records  The records resolved so far, by parameter.
+     * @param  Caller  $caller  Who is calling.
+     */
+    private function beside(array $records, Caller $caller): bool
+    {
+        foreach ($records as $record) {
+            if (! $record instanceof Person || $caller->signedInPersonId()?->value !== $record->public_id) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

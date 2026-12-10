@@ -114,7 +114,7 @@
 
 <section class="mh-kit-part" aria-labelledby="menusTitle" data-testid="menus">
     <h2 class="mh-kit-part__title" id="menusTitle">Menus, the switch and the account menu</h2>
-    <p class="mh-kit-part__line">Each as a layout draws it in the header or down the side, shown here in place. A group is open where it holds the page shown. An entry greyed out cannot be opened.</p>
+    <p class="mh-kit-part__line">Each as a layout draws it in the header or down the side, shown here in place. A group is open where it holds the page shown. An entry greyed out is how the offline page draws one.</p>
     <div class="mh-kit-samples">
         <div class="mh-kit-sample">
             <h3 class="mh-kit-sample__title">Down the side</h3>

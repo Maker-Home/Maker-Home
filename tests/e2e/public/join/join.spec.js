@@ -189,7 +189,8 @@ test('a person signed in with no membership joins as themselves from their home'
     await expect(page.getByTestId('joinDone')).toBeVisible();
     await expect(page.getByTestId('joinYourHome')).toBeVisible();
     await page.getByTestId('joinYourHome').click();
-    await expect(page.getByTestId('standing'), 'a good standing draws no warning').toHaveCount(0);
+    await expect(page.locator('[data-mh-keep][data-standing]'), 'the home keeps the good standing for the phone').toHaveAttribute('data-standing', /good standing/);
+    await expect(page.getByTestId('standing'), 'and a good standing draws no warning').toHaveCount(0);
 });
 
 test('choosing another plan lets the joining go and goes back to the plans', async ({ page, request }) => {

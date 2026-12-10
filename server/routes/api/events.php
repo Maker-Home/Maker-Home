@@ -5,7 +5,7 @@
  * who run events make them, change them, give them their meetings and place and what their registrations
  * open and who teaches them, publish, cancel and repeat them, read every one, drafts and private ones included, list a
  * course's coming classes and list the areas one can be held in; an instructor of a course schedules a class of it from the member's side; and
- * an instructor of a general event changes its text and picture, an instructor of an event sets its links, and an instructor of an event messages the people registered for it (EVT-11). Loaded under /api/v1 in the api group.
+ * an instructor of a general event changes its text and picture, an instructor of an event sets its links, and an instructor of an event messages the people registered for it (EVT-11); and the instructor of the practice class starts it over (EVT-48). Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\Events\ReadClassScheduling;
 use App\Http\Controllers\Api\Events\ReadEventNeighbors;
 use App\Http\Controllers\Api\Events\RemoveEventPicture;
 use App\Http\Controllers\Api\Events\RepeatEvent;
+use App\Http\Controllers\Api\Events\ResetPracticeClass;
 use App\Http\Controllers\Api\Events\ScheduleClass;
 use App\Http\Controllers\Api\Events\SendEventMessage;
 use App\Http\Controllers\Api\Events\SetEventInstructors;
@@ -117,6 +118,16 @@ Route::put('/events/{eventId}/links', [SetEventLinks::class, '__invoke'])->middl
 ]);
 // A message to the people registered for an event: one broadcast to the computed list of its registrants, sent
 // now, by whoever manages events and by an instructor of the class (EVT-11, MSG-4).
+// Start over on the practice class (EVT-48): its instructor alone, through the relationship, puts the class back
+// as it starts, or sets it for the teacher card's guided tour. A press twice is the same as once.
+Route::post('/events/{eventId}/reset', [ResetPracticeClass::class, '__invoke'])->middleware([
+    CheckPermission::byPath(onlyFor: [Relationship::Instructor]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
+]);
 Route::post('/events/{eventId}/message', [SendEventMessage::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::Admin),

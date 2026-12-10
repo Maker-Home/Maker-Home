@@ -326,21 +326,15 @@ final readonly class RegistrationMessages implements MessageOriginReader
         $ofClass = RegistrationMessage::query()->whereIn('registration_id', Registration::query()->where('event_id', $event->id)->select('id'))->where('created_at', '>', $since);
         $writer = $by->key === null ? ['written_by_person_id', $by->person?->id] : ['written_by_integration_key_id', $by->key->id];
         $limits = [
-            [RegistrationMessage::query()->where($writer[0], $writer[1])->where('created_at', '>', $since), max(1, $this->settings->integer(RateLimitSettings::perSource(RateLimitClass::RegistrationMessage))), "You can't send more messages until %s.", 'The writer wrote the most messages in an hour (rateLimitRegistrationMessagePerHour).'],
-            [$ofClass, max(1, $this->settings->integer(RegistrationSettings::MESSAGES_PER_EVENT_PER_HOUR)), "You can't send more messages about this class until %s.", 'The class had the most messages in an hour (eventMessagesPerEventPerHour).'],
+            [RegistrationMessage::query()->where($writer[0], $writer[1])->where('created_at', '>', $since), $this->mostByWriter(), false],
+            [$ofClass, $this->mostByClass(), true],
         ];
-        foreach ($limits as [$query, $most, $words, $why]) {
+        foreach ($limits as [$query, $most, $ofTheClass]) {
             $written = $query->orderBy('created_at')->pluck('created_at')->map(static fn (mixed $at): CarbonImmutable => CarbonImmutable::parse((string) $at))->all();
-            if (count($written) < $most) {
-                continue;
+            $over = self::pastTheHour(array_values($written), $most, $ofTheClass, $now, fn (\DateTimeInterface $moment): \DateTimeImmutable => $this->days->local($moment));
+            if ($over !== null) {
+                return $over;
             }
-            // Room is made as the oldest of the hour's messages ages out of it.
-            $until = $written[count($written) - $most]->addSeconds(self::HOUR);
-
-            return new RefusalResponse(
-                new Refusal(StandardRefusals::overLimit()->code, sprintf($words, $this->days->local($until)->format('g:i a')), $why.' Retry-After gives the seconds to wait.'),
-                ['Retry-After' => (string) max(1, $until->getTimestamp() - $now->getTimestamp())],
-            );
         }
 
         return null;
@@ -362,5 +356,47 @@ final readonly class RegistrationMessages implements MessageOriginReader
         }
 
         return $last === null ? null : $this->instructors->messagesEndAt($last);
+    }
+
+    /**
+     * How many messages one writer writes in an hour at most, never less than one.
+     */
+    public function mostByWriter(): int
+    {
+        return max(1, $this->settings->integer(RateLimitSettings::perSource(RateLimitClass::RegistrationMessage)));
+    }
+
+    /**
+     * How many messages about one class are written in an hour at most, never less than one.
+     */
+    public function mostByClass(): int
+    {
+        return max(1, $this->settings->integer(RegistrationSettings::MESSAGES_PER_EVENT_PER_HOUR));
+    }
+
+    /**
+     * The refusal of a message past a number in the hour, with the seconds until the oldest message of the hour
+     * that counts ages out of it; null while under it. The practice class answers by it too (docs/design.md EVT-48).
+     *
+     * @param  list<\DateTimeImmutable>  $written  When each message of the hour was written, the oldest first.
+     * @param  int  $most  The number in the hour.
+     * @param  bool  $ofTheClass  Whether the number is the class's; otherwise the writer's.
+     * @param  \DateTimeImmutable  $now  Now.
+     * @param  \Closure(\DateTimeInterface): \DateTimeImmutable  $local  A moment where the organization is.
+     */
+    public static function pastTheHour(array $written, int $most, bool $ofTheClass, \DateTimeImmutable $now, \Closure $local): ?RefusalResponse
+    {
+        if (count($written) < $most) {
+            return null;
+        }
+        // Room is made as the oldest of the hour's messages ages out of it.
+        $until = $written[count($written) - $most]->modify('+'.self::HOUR.' seconds');
+        $words = $ofTheClass ? "You can't send more messages about this class until %s." : "You can't send more messages until %s.";
+        $why = $ofTheClass ? 'The class had the most messages in an hour (eventMessagesPerEventPerHour).' : 'The writer wrote the most messages in an hour (rateLimitRegistrationMessagePerHour).';
+
+        return new RefusalResponse(
+            new Refusal(StandardRefusals::overLimit()->code, sprintf($words, $local($until)->format('g:i a')), $why.' Retry-After gives the seconds to wait.'),
+            ['Retry-After' => (string) max(1, $until->getTimestamp() - $now->getTimestamp())],
+        );
     }
 }

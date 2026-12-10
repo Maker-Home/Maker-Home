@@ -14,6 +14,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\WorkingTable;
+use App\Http\Middleware\AnswerPracticeClass;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\AnswerUnknownInputIds;
 use App\Http\Middleware\CheckInput;
@@ -419,7 +420,7 @@ final class PipelineTest extends ApiTestCase
 
         $this->assertSame([
             KeepRequestMemo::class, IdentifyCaller::class, ResolveCallerAddress::class, CheckKeyNetwork::class, CheckPlainHttpCaller::class, RateLimit::class, CheckScope::class, CheckPermission::class,
-            ResolvePathRecords::class, CheckRecordPermission::class, CheckInput::class, ResolveInputIds::class, KeepIdempotency::class,
+            ResolvePathRecords::class, CheckRecordPermission::class, CheckInput::class, ResolveInputIds::class, AnswerPracticeClass::class, KeepIdempotency::class,
             CheckReauthentication::class, WrapInTransaction::class, AnswerUnknownInputIds::class, DeclareRefusals::class, AnswerStatus::class,
         ], $classes);
     }

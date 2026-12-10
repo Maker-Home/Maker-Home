@@ -16,24 +16,28 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * The guided tour of the instructor's card (docs/design.md POR-21, POR-12), with the client faked: its
- * fourteen steps in the card's order; Take the tour, which sets the practice class in the one state in
- * which every step's control is on the card and starts the tour on the card it comes back to; the
- * practice card's banner with the "?" button that starts it, and the tour drawn to start by itself; a real class's card,
- * which draws the notice that offers the tour and the small link kept after it, and nothing else of the
- * tour; and every part of it drawn hidden, so with script off nothing of it shows. Each part carries the
- * version the person took, from one read of the frontend's app data for them a page, or unknown where
- * the read is refused, the member system is away or its answer cannot be read; a page with no tour,
- * after the first page of a sign-in, which reads the person's theme (App\Services\Theme\ThemeChoice),
- * reads none.
+ * The guided tour of the instructor's card (docs/design.md POR-21, POR-12, EVT-48), with the client faked: its
+ * fourteen steps in the card's order; Take the tour, which asks the server to set the practice class for the
+ * tour, scans once so the card shows the answer with Add a walk-in, and starts the tour on the card it comes back
+ * to; Start over; the practice class's card, which the server answers as any class, with its banner and the "?"
+ * button that starts the tour, the tour drawn to start by itself, and the mark that keeps it done once its
+ * attendance is submitted; a real class's card, which draws the notice that offers the tour on the practice
+ * class the server lists and the small link kept after it, and nothing else of the tour; and every part of it
+ * drawn hidden, so with script off nothing of it shows. Each part carries the version the person took, from one
+ * read of the frontend's app data for them a page, or unknown where the read is refused, the member system is
+ * away or its answer cannot be read; a page with no tour, after the first page of a sign-in, which reads the
+ * person's theme (App\Services\Theme\ThemeChoice), reads none.
  */
 final class TeachingCardTourTest extends PortalTestCase
 {
-    /** The practice card's address. */
-    private const string PRACTICE = 'http://localhost/portal/teaching/practice';
+    /** The practice class's card. */
+    private const string PRACTICE = 'http://localhost/portal/teaching/'.C::PRACTICE;
 
     /** The address that sets the practice class for the tour. */
     private const string TOUR = self::PRACTICE.'/tour';
+
+    /** The practice class's path in the API. */
+    private const string PRACTICE_API = '/api/v1/events/'.C::PRACTICE;
 
     /** The real class the tests open. */
     private const string CLASS_WORD = 'woodClass';
@@ -45,7 +49,9 @@ final class TeachingCardTourTest extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
+        foreach ([A::id(self::CLASS_WORD), C::PRACTICE] as $class) {
+            $this->api->fallback('GET', '/api/v1/events/'.$class.'/checkInTablets', 200, ['items' => []]);
+        }
         $this->api->fallback('GET', '/api/v1/people/'.A::id('signedIn').'/reimbursementRequests', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
@@ -78,25 +84,25 @@ final class TeachingCardTourTest extends PortalTestCase
         ], array_map(static fn (TourStep $step): array => [$step->target, $step->text], $tour->steps));
     }
 
-    public function test_take_the_tour_sets_the_practice_class_so_every_steps_control_is_on_the_card_and_the_card_starts_the_tour_once(): void
+    public function test_take_the_tour_sets_the_practice_class_for_the_tour_scans_once_and_the_card_starts_the_tour_once(): void
     {
         $this->signInTeaching();
-        $this->post(self::PRACTICE.'/people/sample/checkIn')->assertRedirect(self::PRACTICE);
+        $this->scriptPractice();
+        $this->api->answer('POST', self::PRACTICE_API.'/reset', 200, $this->practiceEvent());
+        $this->api->answer('POST', self::PRACTICE_API.'/checkIns', 422, A::refusal('notRegistered', 'This person is not registered for this class. A seat is free: they can register on their own phone.'));
+        $made = $this->now->format(C::MOMENT);
+        $this->api->answer('POST', self::PRACTICE_API.'/walkInCodes', 201, ['id' => 'practiceWalkInCode0001', 'etag' => '"r8156662291f5b484d0e1ce55f285ffee"', 'eventId' => C::PRACTICE, 'createdAt' => $made, 'expiresAt' => $this->now->modify('+10 minutes')->format(C::MOMENT), 'status' => 'open', 'secret' => 'practice-walkIn-1']);
 
         $this->get(self::TOUR)->assertStatus(303)->assertRedirect(self::PRACTICE);
         $page = $this->get(self::PRACTICE)->assertOk();
         $html = (string) $page->getContent();
 
+        $this->assertSame([['forTour' => true]], array_column($this->api->callsTo('POST', self::PRACTICE_API.'/reset'), 'body'));
+        $this->assertCount(1, $this->api->callsTo('POST', self::PRACTICE_API.'/walkInCodes'), 'The tour adds a walk-in, whose code the card draws.');
+        $this->assertSame([['meetingId' => C::PRACTICE_MEETING, 'credential' => 'practice']], array_map(static fn (array $call): mixed => is_array($call['body']) ? array_intersect_key($call['body'], ['meetingId' => true, 'credential' => true]) : null, $this->api->callsTo('POST', self::PRACTICE_API.'/checkIns')));
         $this->assertStringContainsString('<ol class="mh-tour" hidden data-mh-tour="teachingCard" data-mh-tour-version="1" data-mh-tour-auto data-mh-tour-prepare="'.self::TOUR.'" data-mh-tour-now data-mh-tour-taken="unknown" data-testid="tour">', $html);
         $this->assertSame(14, substr_count($html, '<li data-mh-tour-step'));
-        $drawn = (string) preg_replace('#<ol class="mh-tour".*?</ol>#s', '', $html);
-        foreach (TeachingCardTour::tour()->steps as $step) {
-            if ($step->target !== null) {
-                $this->assertStringContainsString('data-mh-tour-target="'.$step->target.'"', $drawn, $step->target.' is drawn in the tour\'s state.');
-            }
-        }
-        $page->assertSeeTextInOrder(['This person is not registered for this class.', 'Add a walk-in', 'They scan this code with their phone.', 'Waiting to sign (1)', 'Person yet to sign', 'Not here yet (1)', 'Sample Person', 'Here (1)', 'Person with guests', 'Mark completed']);
-        $this->assertStringContainsString('data-testid="startClass"', $drawn, 'Start class is not pressed.');
+        $page->assertSeeTextInOrder(['This person is not registered for this class.', 'Add a walk-in']);
         $this->assertSame(1, substr_count($html, 'src="/assets/vendor/driver.js/driver.js.iife.js?v='));
         $this->assertSame(1, substr_count($html, 'src="/assets/tour.js?v='));
 
@@ -105,16 +111,33 @@ final class TeachingCardTourTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-tour-auto data-mh-tour-prepare="'.self::TOUR.'" data-mh-tour-taken="unknown" data-testid="tour"', $again);
     }
 
-    public function test_the_practice_banner_has_the_question_mark_before_start_over(): void
+    public function test_the_practice_banner_has_the_question_mark_before_start_over_which_starts_the_class_over(): void
     {
         $this->signInTeaching();
+        $this->scriptPractice();
 
         $html = (string) $this->get(self::PRACTICE)->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="practiceBanner">.*?<button type="button" class="btn btn-icon mh-btn--soft mh-tour-help btn-sm" data-mh-tour-start hidden aria-label="Take the tour" title="Take the tour" data-testid="tourStart">\?</button>\s*<form method="post" action="'.preg_quote(self::PRACTICE, '#').'" data-testid="practiceStartOver" data-mh-page>#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="practiceBanner">.*?<button type="button" class="btn btn-icon mh-btn--soft mh-tour-help btn-sm" data-mh-tour-start hidden aria-label="Take the tour" title="Take the tour" data-testid="tourStart">\?</button>\s*<form method="post" action="'.preg_quote(self::PRACTICE.'/reset', '#').'" data-testid="practiceStartOver" data-mh-page>#s', $html);
         $this->assertStringNotContainsString('data-mh-tour-now', $html, 'Opened plainly, the card starts the tour by itself only the first time, by way of Take the tour.');
         $this->assertStringNotContainsString('data-testid="tourOffer"', $html);
         $this->assertStringNotContainsString('data-testid="tourAgain"', $html);
+        $this->assertStringNotContainsString('data-mh-practice-done', $html);
+
+        $this->api->answer('POST', self::PRACTICE_API.'/reset', 200, $this->practiceEvent());
+        $this->post(self::PRACTICE.'/reset')->assertRedirect(self::PRACTICE);
+        $this->assertSame([[]], array_column($this->api->callsTo('POST', self::PRACTICE_API.'/reset'), 'body'));
+    }
+
+    public function test_the_practice_class_drawn_submitted_carries_the_mark_that_keeps_it_done(): void
+    {
+        $this->signInTeaching();
+        $this->scriptPractice(['attendanceSubmittedAt' => $this->now->format(C::MOMENT)]);
+
+        $html = (string) $this->get(self::PRACTICE)->assertOk()->getContent();
+
+        $this->assertStringContainsString('<span hidden data-testid="practiceDone" data-mh-practice-done></span>', $html);
+        $this->assertMatchesRegularExpression('#<script src="/assets/portal/practice\.js\?v=\d+" defer></script>#', $html);
     }
 
     public function test_a_real_class_draws_the_offer_and_the_link_kept_after_it_and_nothing_else_of_the_tour(): void
@@ -133,20 +156,29 @@ final class TeachingCardTourTest extends PortalTestCase
         }
     }
 
-    public function test_with_script_off_nothing_of_the_tour_shows_and_the_practice_class_works_as_before(): void
+    public function test_a_real_class_offers_no_tour_where_the_server_lists_no_practice_class(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass(false);
+
+        $html = (string) $this->get($this->card())->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-testid="tourOffer"', $html);
+        $this->assertStringNotContainsString('data-testid="tourAgain"', $html);
+    }
+
+    public function test_with_script_off_nothing_of_the_tour_shows(): void
     {
         $this->signInTeaching();
         $this->scriptClass();
 
         $real = (string) $this->get($this->card())->assertOk()->getContent();
-        $this->get(self::TOUR)->assertRedirect(self::PRACTICE);
+        $this->scriptPractice();
         $practice = (string) $this->get(self::PRACTICE)->assertOk()->getContent();
 
         foreach (['data-testid="tourOffer"' => $real, 'data-testid="tourAgain"' => $real, 'data-testid="tourStart"' => $practice, 'data-testid="tour"' => $practice] as $part => $page) {
             $this->assertMatchesRegularExpression('#<[a-z]+ [^>]*\bhidden\b[^>]*'.preg_quote($part, '#').'#', $page, $part.' is drawn hidden.');
         }
-        $this->post(self::PRACTICE.'/people/sample/checkIn')->assertRedirect(self::PRACTICE);
-        $this->get(self::PRACTICE)->assertOk()->assertSeeText('Sample Person is checked in.');
     }
 
     public function test_two_parts_of_a_tour_on_a_page_make_one_read_and_carry_the_version_the_person_took(): void
@@ -168,6 +200,7 @@ final class TeachingCardTourTest extends PortalTestCase
         $this->readAppData();
         $this->signInTeaching();
         $this->api->answer('GET', $this->appData(), 200, $this->appDataAnswer([]));
+        $this->scriptPractice();
 
         $html = (string) $this->get(self::PRACTICE)->assertOk()->getContent();
 
@@ -184,6 +217,7 @@ final class TeachingCardTourTest extends PortalTestCase
             $this->drawAfresh();
             $this->signInTeaching();
             $script();
+            $this->scriptPractice();
 
             $html = (string) $this->get(self::PRACTICE)->assertOk()->getContent();
 
@@ -203,11 +237,13 @@ final class TeachingCardTourTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('GET', $this->appData()));
     }
 
-    public function test_take_the_tour_is_not_there_for_a_person_teaching_is_not_offered_to(): void
+    public function test_take_the_tour_and_start_over_are_not_there_for_a_class_that_is_not_the_practice_class(): void
     {
-        $this->signInTeaching(false);
+        $this->signInTeaching();
 
-        $this->get(self::TOUR)->assertNotFound();
+        $this->get('http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/tour')->assertClientError();
+        $this->post('http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/reset')->assertClientError();
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/reset'));
     }
 
     /**
@@ -224,9 +260,12 @@ final class TeachingCardTourTest extends PortalTestCase
     }
 
     /**
-     * Script a real class this evening that the person teaches, with one person registered.
+     * Script a real class this evening that the person teaches, with one person registered, and the classes on
+     * today, which hold the practice class where the server lists it.
+     *
+     * @param  bool  $practiceListed  Whether the server lists the practice class today.
      */
-    private function scriptClass(): void
+    private function scriptClass(bool $practiceListed = true): void
     {
         $id = A::id(self::CLASS_WORD);
         $this->api->fallback('GET', '/api/v1/events/'.$id, 200, C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
@@ -234,11 +273,53 @@ final class TeachingCardTourTest extends PortalTestCase
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
             'instructors' => [['id' => $this->personId, 'etag' => '"r406c2e0a0fc28d39275160d6d6675079"', 'name' => 'Sample Member', 'photoUrl' => null]],
         ]));
-        $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
+        $this->scriptLists($id, [[
             'id' => A::id('amy'),
             'etag' => '"r0e41a869fb43266cfd3bfd6f2c5d81de"', 'person' => ['id' => A::id('amyP'), 'etag' => '"r1066f47485bd66c0a574a4e5c1c5156e"', 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
             'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
-        ]]));
+        ]]);
+        $this->api->fallback('GET', '/api/v1/events', 200, A::list($practiceListed ? [$this->practiceEvent()] : []));
+    }
+
+    /**
+     * Script the practice class as the server answers it to its instructor, with one made-up person registered.
+     *
+     * @param  array<string, mixed>  $fields  Fields of the class in place of the defaults.
+     */
+    private function scriptPractice(array $fields = []): void
+    {
+        $this->api->fallback('GET', self::PRACTICE_API, 200, $this->practiceEvent($fields));
+        $this->scriptLists(C::PRACTICE, [[
+            'id' => 'practiceRegistration06',
+            'etag' => '"r84c629241bf8a0bc6de6dde2916df22c"', 'person' => ['id' => 'practicePerson00000006', 'etag' => '"r43e9b43ef63def560862da4d839ce0ad"', 'name' => 'Sample Person'], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
+        ]]);
+        $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
+    }
+
+    /**
+     * The practice class, as the server answers it.
+     *
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private function practiceEvent(array $fields = []): array
+    {
+        return C::practice($this->now->modify('-10 minutes'), [
+            'instructors' => [['id' => $this->personId, 'etag' => '"r406c2e0a0fc28d39275160d6d6675079"', 'name' => 'Sample Member', 'photoUrl' => null]],
+            ...$fields,
+        ]);
+    }
+
+    /**
+     * Script a class's roster and the lists its card reads beside it.
+     *
+     * @param  string  $id  The class.
+     * @param  list<array<string, mixed>>  $registrants  The roster.
+     */
+    private function scriptLists(string $id, array $registrants): void
+    {
+        $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list($registrants));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/timeEntries', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/walkInCodes', 200, A::list([]));

@@ -13,7 +13,7 @@ final class PortalShellTest extends TestCase
     {
         $folder = sys_get_temp_dir().'/portalShell'.bin2hex(random_bytes(4));
         $files = [PortalShell::SCRIPT, PortalShell::BADGE_SCRIPT, PortalShell::ENCODER, PortalShell::WORKER, ...array_values(PortalShell::ICONS), ...PortalShell::PAGE_ASSETS];
-        foreach ([...array_map(static fn (string $file): string => 'public/'.$file, $files), ...array_map(static fn (string $view): string => 'views/'.$view, PortalShell::BADGE_VIEWS)] as $file) {
+        foreach ([...array_map(static fn (string $file): string => 'public/'.$file, $files), ...array_map(static fn (string $view): string => 'views/'.$view, [...PortalShell::OFFLINE_VIEWS, ...PortalShell::BADGE_VIEWS])] as $file) {
             if (! is_dir(dirname($folder.'/'.$file))) {
                 mkdir(dirname($folder.'/'.$file), 0777, true);
             }
@@ -22,7 +22,7 @@ final class PortalShellTest extends TestCase
         $shell = new PortalShell($folder.'/public', $folder.'/views');
         $before = $shell->workerAddress('/portal/serviceWorker.js');
 
-        touch($folder.'/views/components/badge-notices.blade.php', 2000);
+        touch($folder.'/views/portal/shell/offline.blade.php', 2000);
         clearstatcache();
 
         $this->assertSame('/portal/serviceWorker.js?v=1000', $before);
@@ -33,7 +33,7 @@ final class PortalShellTest extends TestCase
     {
         $folder = sys_get_temp_dir().'/portalShell'.bin2hex(random_bytes(4));
         $files = [PortalShell::SCRIPT, PortalShell::BADGE_SCRIPT, PortalShell::ENCODER, PortalShell::WORKER, ...array_values(PortalShell::ICONS), ...PortalShell::PAGE_ASSETS];
-        foreach ([...array_map(static fn (string $file): string => 'public/'.$file, $files), ...array_map(static fn (string $view): string => 'views/'.$view, PortalShell::BADGE_VIEWS)] as $file) {
+        foreach ([...array_map(static fn (string $file): string => 'public/'.$file, $files), ...array_map(static fn (string $view): string => 'views/'.$view, [...PortalShell::OFFLINE_VIEWS, ...PortalShell::BADGE_VIEWS])] as $file) {
             if (! is_dir(dirname($folder.'/'.$file))) {
                 mkdir(dirname($folder.'/'.$file), 0777, true);
             }

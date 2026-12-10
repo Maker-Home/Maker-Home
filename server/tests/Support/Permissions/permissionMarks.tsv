@@ -96,6 +96,7 @@ events.event.edit
 events.event.message	
 events.event.mine.create	
 events.event.mine.message	
+events.event.mine.reset	
 events.event.mine.submitAttendance	
 events.event.mine.view	
 events.event.publish	

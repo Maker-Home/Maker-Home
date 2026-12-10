@@ -56,17 +56,33 @@ use App\Services\Events\EventSeats;
 use App\Services\Events\EventsSearchSource;
 use App\Services\Events\EventTaxClasses;
 use App\Services\Events\EventUnlocks;
+use App\Services\Events\Practice\PracticeAnswerer;
+use App\Services\Events\Practice\PracticeAnswers;
+use App\Services\Events\Practice\PracticeClasses;
+use App\Services\Events\Practice\PracticePermissions;
+use App\Services\Events\Practice\PracticePhotoFiles;
+use App\Services\Events\Practice\PracticeReach;
+use App\Services\Events\Practice\PracticeState;
+use App\Services\Events\Practice\PracticeWriter;
 use App\Services\Events\PricingLevels;
 use App\Services\Files\StoredFiles;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Metrics\MetricSources;
+use App\Services\Permissions\MentionPhotos;
+use App\Services\Permissions\PersonMentions;
 use App\Services\Scheduling\ScheduledJobEvents;
+use App\Support\Api\AnswerFieldCatalogue;
+use App\Support\Api\AnswerWriter;
+use App\Support\Api\NoFieldsShownByRole;
 use App\Support\Api\PathRecords;
+use App\Support\Api\RecordTag;
+use App\Support\Api\SeenClasses;
 use App\Support\Events\EventsForMembers;
 use App\Support\Events\EventsSettings;
 use App\Support\Events\RosterTypes;
 use App\Support\Events\SeatsTaken;
 use App\Support\Files\FilePurposes;
+use App\Support\Files\PictureAddresses;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Registrations\RegistrationSettings;
@@ -157,6 +173,31 @@ final class EventsServiceProvider extends ServiceProvider
         $this->app->singleton(EventTermsReader::class);
         $this->app->singleton(WaitlistModes::class);
         $this->app->singleton(EventRecordAnswer::class);
+        // The practice class (EVT-48): who reaches it, what was pressed, its records, its writer and its answers.
+        $this->app->singleton(PracticeReach::class);
+        $this->app->singleton(PracticeState::class);
+        $this->app->singleton(PracticeAnswers::class);
+        $this->app->singleton(PracticePermissions::class);
+        $this->app->singleton(PracticePhotoFiles::class);
+        // The practice class's own answer writer, asking the permission function as the practice class's records
+        // are asked, with what it has seen and the photos it read of its own.
+        $this->app->singleton(PracticeWriter::class, static function (Application $app): PracticeWriter {
+            $permissions = $app->make(PracticePermissions::class);
+            $seen = new SeenClasses;
+
+            return new PracticeWriter(new AnswerWriter(
+                $permissions,
+                new NoFieldsShownByRole,
+                $app->make(AnswerFieldCatalogue::class),
+                $seen,
+                $app->make(RecordTag::class),
+                null,
+                new PersonMentions($permissions, $seen),
+                new MentionPhotos($permissions, $seen, $app->make(PracticePhotoFiles::class), $app->make(PictureAddresses::class), $permissions),
+            ));
+        });
+        $this->app->singleton(PracticeAnswerer::class);
+        $this->app->singleton(PracticeClasses::class);
     }
 
     /**

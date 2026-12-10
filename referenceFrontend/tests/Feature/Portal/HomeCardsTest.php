@@ -250,6 +250,7 @@ final class HomeCardsTest extends PortalTestCase
         $response = $this->get('/portal');
 
         $response->assertOk()->assertSeeInOrder(['data-testid="toFinish"', 'The member system gave a response this page cannot read. Try again in a minute.'], false);
+        $response->assertSee('data-mh-keep', false);
         $this->assertSame([], $this->api->callsTo('GET', $this->path('agreements')));
     }
 

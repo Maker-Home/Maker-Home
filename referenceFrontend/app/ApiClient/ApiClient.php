@@ -8997,6 +8997,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Start over on the practice class, called by the teacher card's Start over and Take the tour on the practice class.
+     *
+     * `POST /api/v1/events/{eventId}/reset`, built in for instructor.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  ResetPracticeClassRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function resetPracticeClass(string $eventId, ResetPracticeClassRequest $body): CalendarEvent|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/reset', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Change the text about a general event.
      *
      * `PATCH /api/v1/events/{eventId}/text`, permission events.eventText.edit.

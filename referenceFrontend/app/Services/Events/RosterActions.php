@@ -212,8 +212,7 @@ final readonly class RosterActions
 
     /**
      * What a page says once a mark of a person is set or cleared, said where the person is looking
-     * (public/assets/parts.js): "{name} is marked late.", or "{name} is no longer marked late.". The
-     * practice class says it with a made-up name.
+     * (public/assets/parts.js): "{name} is marked late.", or "{name} is no longer marked late.".
      *
      * @param  string  $name  The person's name.
      * @param  string  $mark  The mark, as the sentence names it ({@see self::MARK_LATE} and the others).
@@ -539,7 +538,7 @@ final readonly class RosterActions
     /**
      * The panel's line for a person checked in by a scan: "{name} is checked in.", or, where something is
      * left to sign, a warning that names each document left by its title: "{name} has arrived. They can't
-     * be checked in until they sign {title}." The practice class draws it with a made-up name.
+     * be checked in until they sign {title}."
      *
      * @param  string  $name  The person's name.
      * @param  list<string>  $left  The title of each document they have left to sign; empty where they are checked in.

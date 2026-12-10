@@ -108,6 +108,7 @@ enum PermissionKey: string
     case EventsEventMessage = 'events.event.message';
     case EventsEventMineCreate = 'events.event.mine.create';
     case EventsEventMineMessage = 'events.event.mine.message';
+    case EventsEventMineReset = 'events.event.mine.reset';
     case EventsEventMineSubmitAttendance = 'events.event.mine.submitAttendance';
     case EventsEventMineView = 'events.event.mine.view';
     case EventsEventPublish = 'events.event.publish';

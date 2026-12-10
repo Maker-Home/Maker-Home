@@ -270,7 +270,7 @@ final readonly class SignatureRequests
             return EventBook::canceled();
         }
         if ($event->attendance_submitted_at !== null) {
-            return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance for this class is submitted, so nobody more signs at its check-in.', 'The event\'s attendance is submitted.');
+            return self::submittedRefusal();
         }
         $unconfirmed = CheckIns::unconfirmed($registration);
         if ($unconfirmed !== null) {
@@ -280,14 +280,14 @@ final readonly class SignatureRequests
         $meeting = EventMeeting::query()->whereKey($stored->event_meeting_id)->firstOrFail();
         $left = $stored->checked_in_at !== null || ! $this->onTheMeetingsDay($meeting) ? [] : $this->checks->notCurrentIn($this->checks->askedOf($event), $person);
         if ($left === []) {
-            return new Refusal(RefusalCode::NotWaiting, "{$person->display_name} isn't waiting to sign anything.", 'The check-in waits on nothing: it is checked in, or its person is current in everything the event asks.');
+            return self::notWaiting($person->display_name);
         }
         $chosen = $documentId === null ? $left[0] : null;
         foreach ($documentId === null ? [] : $left as $one) {
             $chosen ??= $one['document']->public_id === $documentId ? $one : null;
         }
         if ($chosen === null) {
-            return new Refusal(RefusalCode::UnknownReference, "{$person->display_name} has nothing left to sign there.", 'documentId names no document the check-in waits on: read the check-in\'s toSign.', ['documentId' => 'Not a document still to sign.']);
+            return self::nothingLeftThere($person->display_name);
         }
 
         return new WaitingCheckIn($event, $stored, $person, $chosen['document'], $chosen['version']);
@@ -1127,5 +1127,36 @@ final readonly class SignatureRequests
         }
 
         return $waiting;
+    }
+
+    /**
+     * The refusal of a signature request once the class's attendance is submitted: the one sentence, which the
+     * practice class answers too (docs/design.md EVT-48).
+     */
+    public static function submittedRefusal(): Refusal
+    {
+        return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance for this class is submitted, so nobody more signs at its check-in.', 'The event\'s attendance is submitted.');
+    }
+
+    /**
+     * The refusal of a signature request for a person who waits to sign nothing: the one sentence, which the
+     * practice class answers too (docs/design.md EVT-48).
+     *
+     * @param  string  $name  The person's name, as the roster gives it.
+     */
+    public static function notWaiting(string $name): Refusal
+    {
+        return new Refusal(RefusalCode::NotWaiting, "{$name} isn't waiting to sign anything.", 'The check-in waits on nothing: it is checked in, or its person is current in everything the event asks.');
+    }
+
+    /**
+     * The refusal of a signature request that names a document the person does not wait on: the one sentence,
+     * which the practice class answers too (docs/design.md EVT-48).
+     *
+     * @param  string  $name  The person's name, as the roster gives it.
+     */
+    public static function nothingLeftThere(string $name): Refusal
+    {
+        return new Refusal(RefusalCode::UnknownReference, "{$name} has nothing left to sign there.", 'documentId names no document the check-in waits on: read the check-in\'s toSign.', ['documentId' => 'Not a document still to sign.']);
     }
 }

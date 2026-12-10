@@ -183,7 +183,7 @@ final readonly class TeachingTime
 
     /**
      * What the line says of a start and a stop: each recorded, and once attendance is submitted, each
-     * missing as not recorded. The practice class draws it with its own times.
+     * missing as not recorded.
      *
      * @param  ?\DateTimeImmutable  $startedAt  The start recorded; null for none.
      * @param  ?\DateTimeImmutable  $stoppedAt  The stop recorded; null for none.

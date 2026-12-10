@@ -36,10 +36,7 @@ use Psr\Log\LoggerInterface;
  * Enrolling takes the person's lock and the key's for the rest of the transaction, so the count against
  * the setting's limit and the check that the key is new cannot be raced: two enrollments sent at once for
  * one person past the limit are one made and one refused. A key enrolled once, revoked or not, is never
- * enrolled again. A client may name the device it enrolls for: the person's own live enrollment under the
- * same device id is then revoked in the same transaction, before the count, so a phone set up again
- * replaces its own earlier enrollment, and never touches another person's. The person is told of each
- * enrollment through its hook, on every channel they have, but for a replacement.
+ * enrolled again. The person is told of each enrollment through its hook, on every channel they have.
  *
  * A use ({@see claimUse()}) is claimed in the working table of uses, in the caller's transaction: the
  * first accepted code of an enrollment makes its row, and a later one moves it on only where the code's
@@ -91,48 +88,33 @@ final readonly class BadgeEnrollments
      * @param  Person  $person  Whose it is.
      * @param  string  $publicKey  The key, 32 bytes in base64url with no padding.
      * @param  ?string  $name  What it is listed by, 1 to 100 characters; the default where null.
-     * @param  ?string  $deviceId  The client's stable id of the device it enrolls for, 1 to 100 letters,
-     *                             digits, `_` and `-`; null where it names none. The person's own live
-     *                             enrollment under the same id is revoked as this one is made.
      * @return BadgeEnrollment|Refusal A refusal with code `badgeEnrollmentLimitReached` where the person
-     *                                 has as many enrolled as the setting allows, the one replaced not
-     *                                 counted, or `publicKeyTaken` where the key was ever enrolled. A
-     *                                 refusal revokes nothing.
+     *                                 has as many enrolled as the setting allows, or `publicKeyTaken`
+     *                                 where the key was ever enrolled.
      *
      * @throws \RuntimeException When another enrollment of the person or the key holds its lock past the wait.
      */
-    public function enroll(Person $person, string $publicKey, ?string $name, ?string $deviceId = null): BadgeEnrollment|Refusal
+    public function enroll(Person $person, string $publicKey, ?string $name): BadgeEnrollment|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($person, $publicKey, $name, $deviceId): BadgeEnrollment|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $publicKey, $name): BadgeEnrollment|Refusal {
             $this->lock('badgeEnrollments.person.'.$person->id);
             $this->lock('badgeEnrollments.publicKey.'.$publicKey);
             if (BadgeEnrollment::query()->where('public_key', $publicKey)->exists()) {
                 return new Refusal(RefusalCode::PublicKeyTaken, 'This phone\'s key is enrolled already. Set up the badge again to make a new one.', 'The public key is enrolled already; a key is enrolled once.');
             }
-            $replaced = $deviceId === null ? null : BadgeEnrollment::query()
-                ->where('person_id', $person->id)->where('device_id', $deviceId)->whereNull('revoked_at')
-                ->orderBy('id')->lockForUpdate()->first();
             $limit = $this->settings->integer(BadgeSettings::ENROLLMENT_LIMIT);
-            $live = BadgeEnrollment::query()->where('person_id', $person->id)->whereNull('revoked_at');
-            if ($replaced !== null) {
-                $live->whereKeyNot($replaced->id);
-            }
-            if ($live->count() >= $limit) {
+            if (BadgeEnrollment::query()->where('person_id', $person->id)->whereNull('revoked_at')->count() >= $limit) {
                 return new Refusal(RefusalCode::BadgeEnrollmentLimitReached, "You have {$limit} phones set up for your badge, which is the most allowed. Revoke one first.", 'The person has as many enrollments as the setting badgeEnrollmentLimit allows.');
-            }
-            if ($replaced !== null) {
-                $this->markRevoked($replaced);
             }
             $enrollment = new BadgeEnrollment([
                 'person_id' => $person->id,
                 'name' => $name ?? self::DEFAULT_NAME,
                 'public_key' => $publicKey,
-                'device_id' => $deviceId,
                 'revoked_at' => null,
             ]);
             $enrollment->save();
-            $this->hooks->announce(HookName::BadgeEnrollmentCreated, ['personId' => $person->public_id, 'badgeEnrollmentId' => $enrollment->public_id, 'replacedBadgeEnrollmentId' => $replaced?->public_id]);
-            $this->log->info('Badge enrollment created', ['badgeEnrollmentId' => $enrollment->public_id, 'personId' => $person->public_id, 'replacedBadgeEnrollmentId' => $replaced?->public_id]);
+            $this->hooks->announce(HookName::BadgeEnrollmentCreated, ['personId' => $person->public_id, 'badgeEnrollmentId' => $enrollment->public_id]);
+            $this->log->info('Badge enrollment created', ['badgeEnrollmentId' => $enrollment->public_id, 'personId' => $person->public_id]);
 
             return $enrollment;
         });

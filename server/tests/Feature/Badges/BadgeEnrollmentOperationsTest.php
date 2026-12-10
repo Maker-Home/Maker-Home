@@ -46,7 +46,7 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
         $this->assertStringNotContainsString($key->publicKey(), (string) $response->getContent(), 'The answer never holds the key.');
         $stored = $this->stored(BadgeEnrollment::class)->where('public_id', $response->json('id'))->sole();
         $this->assertSame([$person->id, 'Phone', $key->publicKey(), null], [$stored->person_id, $stored->name, $stored->public_key, $stored->revoked_at]);
-        $this->assertSame([['personId' => $person->public_id, 'badgeEnrollmentId' => $stored->public_id, 'replacedBadgeEnrollmentId' => null]], $this->announced(HookName::BadgeEnrollmentCreated));
+        $this->assertSame([['personId' => $person->public_id, 'badgeEnrollmentId' => $stored->public_id]], $this->announced(HookName::BadgeEnrollmentCreated));
         $entry = DB::table('audit_entries')->where('record_type', 'badgeEnrollment')->where('record_public_id', $stored->public_id)->sole();
         $this->assertSame([$person->public_id, 'enrollBadge', 'created'], [$entry->actor_person_id, $entry->operation_id, $entry->action]);
         $this->callOperation('POST', $this->enrollmentsOf($person), ['publicKey' => PhoneKey::make()->publicKey(), 'name' => 'Sample phone two'], $member['headers'])

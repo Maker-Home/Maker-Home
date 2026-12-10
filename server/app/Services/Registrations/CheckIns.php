@@ -54,6 +54,9 @@ use Illuminate\Database\Eloquent\Model;
  */
 final readonly class CheckIns
 {
+    /** The words of a check-in or a mark of a registration that was canceled, which the practice class answers too (docs/design.md EVT-48). */
+    public const string CANCELED = 'That registration was canceled.';
+
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each change runs in. Its default connection is asked at each call.
      * @param  EventDays  $days  The moment now and the organization's days.
@@ -420,9 +423,16 @@ final readonly class CheckIns
      */
     public static function submittedRefusal(Event $event, bool $asManager): ?Refusal
     {
-        return $event->attendance_submitted_at !== null && ! $asManager
-            ? new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance for this class is submitted, so its marks are changed no more. An admin who manages events can change them.', 'The event\'s attendance is submitted.')
-            : null;
+        return $event->attendance_submitted_at !== null && ! $asManager ? self::submitted() : null;
+    }
+
+    /**
+     * The refusal of a mark once the class's attendance is submitted, to a caller who does not manage events: the
+     * one sentence, which the practice class answers too (docs/design.md EVT-48).
+     */
+    public static function submitted(): Refusal
+    {
+        return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance for this class is submitted, so its marks are changed no more. An admin who manages events can change them.', 'The event\'s attendance is submitted.');
     }
 
     /**
@@ -445,7 +455,7 @@ final readonly class CheckIns
     {
         return match ($registration->state()) {
             RegistrationState::Confirmed => null,
-            RegistrationState::Canceled => self::notValid('That registration was canceled.'),
+            RegistrationState::Canceled => self::notValid(self::CANCELED),
             default => self::notValid('That registration is not confirmed: it is waiting or not paid yet.'),
         };
     }
@@ -484,9 +494,21 @@ final readonly class CheckIns
         }
         $found = $this->at($registration, $meeting);
 
-        return $found === null ? null : new Refusal(
+        return $found === null ? null : self::already($found->checked_in_at === null ? null : $this->days->local($found->checked_in_at));
+    }
+
+    /**
+     * The refusal of a second check-in of a person at a meeting, by the time they were checked in, where the
+     * organization is, or as arrived and waiting to sign: the one sentence, which the practice class answers too
+     * (docs/design.md EVT-48). The answer carries the check-in beside it.
+     *
+     * @param  ?\DateTimeImmutable  $checkedInAt  When they were checked in, where the organization is; null for a person who arrived and waits to sign.
+     */
+    public static function already(?\DateTimeImmutable $checkedInAt): Refusal
+    {
+        return new Refusal(
             RefusalCode::AlreadyCheckedIn,
-            $found->checked_in_at === null ? 'This person has arrived already, and is checked in once they sign.' : 'This person is checked in already, at '.$this->days->local($found->checked_in_at)->format('g:i a').'.',
+            $checkedInAt === null ? 'This person has arrived already, and is checked in once they sign.' : 'This person is checked in already, at '.$checkedInAt->format('g:i a').'.',
             'The registration is checked in at that meeting already.',
         );
     }

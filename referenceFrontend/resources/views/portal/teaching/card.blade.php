@@ -62,13 +62,13 @@
     Withdraw are behind the kit's "are you sure", answered in the dialog. A code panel that a press opens
     is scrolled into view and focused (data-mh-reveal). The codes, the summary and the roster are drawn as
     they were when the page was loaded, and the browser's reload shows them as they now are. A meeting's chip
-    is a link to another page, and the practice class's Start over is a page of its own.
+    is a link to another page.
 
     A refusal of a press is drawn beside it, inside the part it redraws, in the server's words ($refused,
     ShowTeachingCard::refusals()): a row's in that row, Start class's and End class's over them, a scan's
     in the scan's place, the walk-in's by its panel, Submit's over its button, Withdraw's in the foot;
     one that names no place of the card as a notice. What the last press did is the page's notice
-    (<x-notices>), said from $faults, which the practice class builds from its own store.
+    (<x-notices>), said from $faults.
 
     Where the person may not take the attendance ($permitted false, the class's own answer), each of
     those controls is drawn disabled with the kit's sentence (<x-permitted-action>), in place of being
@@ -81,20 +81,22 @@
     public/assets/portal/scan.js keeps the camera open across a scan and any press that redraws the scan
     panel; walkIn.js draws each open code again once its part is redrawn.
 
-    The practice class (App\Http\Controllers\Portal\Teaching\Practice\ShowPracticeCard, POR-21) is drawn
-    by this view with made-up values and $practice given: at the top a one-line banner that says so
-    ($practice['banner']), with the tour's "?" button (<x-tour.start>) and Start over at its end, a form to
-    $practice['startOver']; the scan panel shown, with no camera; public/assets/portal/scan.js not loaded;
-    and the guided tour of the card ($practice['tour'], App\Support\Portal\TeachingCardTour, <x-tour>),
-    to start by itself the first time, which first opens $practice['tourAddress'] to set the class for it
-    and starts at once on the card that comes back ($practice['tourNow']). Each control a step lights names
-    itself with `data-mh-tour-target`. $practice is not given for a real class.
+    The practice class (docs/design.md EVT-48, POR-21) is drawn as any class, which the server answers it as,
+    with $practice given: at the top a one-line banner that says so ($practice['banner']), with the tour's "?"
+    button (<x-tour.start>) and Start over at its end, a form to $practice['startOver']; and the guided tour of
+    the card ($practice['tour'], App\Support\Portal\TeachingCardTour, <x-tour>), to start by itself the first
+    time, which first opens $practice['tourAddress'] to set the class for it and starts at once on the card
+    that comes back ($practice['tourNow']). Each control a step lights names itself with
+    `data-mh-tour-target`. Drawn with its attendance submitted ($practice['done']), the banner holds a mark,
+    data-mh-practice-done, by which public/assets/portal/practice.js keeps that the person did the practice
+    class. $practice is not given for a real class.
 
     A real class's card draws nothing of the tour but, at the top, the notice that offers it on the practice
     class (<x-tour.offer>), shown once in a browser, and in the head the small "?" link
-    (<x-tour.again>), shown once the offer has ended; both lead to the practice class set for the tour, and
-    load public/assets/tour.js alone, never the library. Both are drawn only where the class's roster type
-    offers the tour ($tour), which is written for the standard roster.
+    (<x-tour.again>), shown once the offer has ended; both lead to the practice class set for the tour
+    ($tourPage), and load public/assets/tour.js alone, never the library. Both are drawn only where the
+    class's roster type offers the tour and the server lists a practice class ($tourPage not null), which is
+    written for the standard roster.
 
     The screen of the class's roster type gives each row what it draws beyond the card's own
     (ShowTeachingCard, App\Support\Portal\RosterScreen): on an Onboarding class, "Onboarded" in the line
@@ -115,7 +117,7 @@
     $permitted ??= true;
     $walkInWithheld ??= false;
     $refused ??= ShowTeachingCard::refusals(new \App\Support\Admin\FormFaults, false);
-    $tour ??= true;
+    $tourPage ??= null;
     $tablets ??= null;
     $editCourse ??= null;
     $message ??= null;
@@ -123,7 +125,7 @@
 @endphp
 <x-layouts.portal :title="$event->title">
     <x-slot:scripts>
-        @if ($scan !== null && $permitted && $practice === null)
+        @if ($scan !== null && $permitted)
             <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>
         @endif
         @if (($linksAct['allowed'] ?? false) === true)
@@ -132,28 +134,33 @@
         @if ($walkIn !== null || ($signing ?? null) !== null)
             <script src="/assets/portal/walkIn.js?v={{ (int) filemtime(public_path('assets/portal/walkIn.js')) }}" defer></script>
         @endif
+        @if (($practice['done'] ?? false) === true)
+            <script src="/assets/portal/practice.js?v={{ (int) filemtime(public_path('assets/portal/practice.js')) }}" defer></script>
+        @endif
     </x-slot:scripts>
     @if ($practice !== null)
         <x-alert tone="info" class="mh-teach__banner" data-testid="practiceBanner">
             <p class="mb-0">{{ $practice['banner'] }}</p>
+            @if ($practice['done'])
+                <span hidden data-testid="practiceDone" data-mh-practice-done></span>
+            @endif
             <div class="d-flex flex-wrap gap-2">
                 <x-tour.start class="btn-sm" />
                 <form method="post" action="{{ $practice['startOver'] }}" data-testid="practiceStartOver" data-mh-page>
                     @csrf
-                    @method('DELETE')
                     <x-button variant="soft" small>Start over</x-button>
                 </form>
             </div>
         </x-alert>
-    @elseif ($tour)
-        <x-tour.offer :tour="TeachingCardTour::tour()" :href="route('portal.teaching.practice.tour')" class="mb-3">{{ TeachingCardTour::OFFER }}</x-tour.offer>
+    @elseif ($tourPage !== null)
+        <x-tour.offer :tour="TeachingCardTour::tour()" :href="$tourPage" class="mb-3">{{ TeachingCardTour::OFFER }}</x-tour.offer>
     @endif
     <x-page-header :title="$event->title" :back="$back" back-label="Classes" part="cardHead">@if ($whenWhere !== '')<span data-testid="classWhen">{{ $whenWhere }}</span>@endif
         @if (($event->documents ?? []) !== [] || ($event->links ?? []) !== [])
             <span class="d-block">@include('portal.documents.carried', ['documents' => $event->documents ?? [], 'links' => $event->links ?? [], 'layout' => 'inline', 'testid' => 'classDocuments'])</span>
         @endif
-        @if ($practice === null && $tour)
-            <x-slot:actions><x-tour.again :tour="TeachingCardTour::tour()" :href="route('portal.teaching.practice.tour')" /></x-slot:actions>
+        @if ($practice === null && $tourPage !== null)
+            <x-slot:actions><x-tour.again :tour="TeachingCardTour::tour()" :href="$tourPage" /></x-slot:actions>
         @endif
     </x-page-header>
     @if ($refused['page'] !== null)
@@ -227,7 +234,7 @@
                 @endif
                 @if ($scan !== null)
                     <x-permitted-action :when="$permitted" label="Scan a code" testid="scanPanelButton" class="w-100 mb-3">
-                        @include('portal.teaching.scanPanel', ['scan' => $scan, 'practice' => $practice !== null])
+                        @include('portal.teaching.scanPanel', ['scan' => $scan])
                     </x-permitted-action>
                 @endif
             </div>

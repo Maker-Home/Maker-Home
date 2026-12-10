@@ -45,6 +45,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\AddServerTiming;
 use App\Http\Middleware\AnswerOrigins;
+use App\Http\Middleware\AnswerPracticeClass;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\AnswerUnknownInputIds;
 use App\Http\Middleware\ChangesCredentials;
@@ -132,6 +133,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             CheckRecordPermission::class,
             CheckInput::class,
             ResolveInputIds::class,
+            AnswerPracticeClass::class,
             WrapInTransaction::class,
             AnswerUnknownInputIds::class,
         ]);
@@ -154,6 +156,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             RequireIdempotencyKey::class,
             RequireIfMatch::class,
             ResolveInputIds::class,
+            AnswerPracticeClass::class,
             KeepIdempotency::class,
             CheckReauthentication::class,
             WrapInTransaction::class,

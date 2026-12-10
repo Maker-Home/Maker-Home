@@ -2437,7 +2437,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      *
      * @param  Permission  $permission  The permission.
      */
-    private static function secondFactorNeededToTeach(Permission $permission): Refusal
+    public static function secondFactorNeededToTeach(Permission $permission): Refusal
     {
         $what = match ($permission) {
             Permission::EventsEventChangeRequestMineCreate, Permission::EventsEventChangeRequestMineDelete, Permission::EventsEventChangeRequestMineView => 'ask for a change to a class you teach',

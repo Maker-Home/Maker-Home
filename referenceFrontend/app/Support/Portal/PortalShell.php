@@ -11,8 +11,9 @@ namespace App\Support\Portal;
  * service worker to what it keeps.
  *
  * Every file's address carries its modification time, so a changed file is fetched again. The version is
- * the newest modification time among the files the generic badge page is made of, its views included,
- * and it travels in the service worker's own address: a changed shell is a new address, so the browser installs
+ * the newest modification time among the files the two generic pages, the offline page and the badge
+ * page, are made of, their views included, and it
+ * travels in the service worker's own address: a changed shell is a new address, so the browser installs
  * the worker again, and the worker keeps that version's files under a name of its own and drops the last.
  */
 final readonly class PortalShell
@@ -23,7 +24,7 @@ final readonly class PortalShell
     /** The badge's script, which every signed-in portal page and the badge page load. */
     public const string BADGE_SCRIPT = 'assets/portal/badge.js';
 
-    /** The offer to add the portal to the home screen, which every portal page loads. */
+    /** The offer to add the portal to the home screen, which every portal page but the offline page loads. */
     public const string INSTALL_SCRIPT = 'assets/portal/install.js';
 
     /** The QR code encoder the badge page draws the code with, committed as its package publishes it. */
@@ -55,8 +56,11 @@ final readonly class PortalShell
     /** The kit's files and the frontend's own stylesheet, which every page loads and the worker keeps. */
     public const array PAGE_ASSETS = ['assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js'];
 
-    /** The views the badge page is made of, under the views folder. */
-    public const array BADGE_VIEWS = ['portal/badge/show.blade.php', 'components/layouts/badge.blade.php', 'components/layouts/page.blade.php', 'components/badge-body.blade.php', 'components/badge-notices.blade.php'];
+    /** The views the offline page is made of, under the views folder. */
+    public const array OFFLINE_VIEWS = ['portal/shell/offline.blade.php', 'components/layouts/portal.blade.php', 'components/layouts/page.blade.php', 'components/badge-button.blade.php'];
+
+    /** The views the badge page is made of, under the views folder, beyond the page shell. */
+    public const array BADGE_VIEWS = ['portal/badge/show.blade.php', 'components/layouts/badge.blade.php'];
 
     /**
      * @param  string  $publicPath  The frontend's public folder.
@@ -84,7 +88,7 @@ final readonly class PortalShell
     {
         $files = [
             ...array_map(fn (string $asset): string => $this->publicPath.'/'.$asset, [self::SCRIPT, self::BADGE_SCRIPT, self::ENCODER, self::WORKER, ...array_values(self::ICONS), ...self::PAGE_ASSETS]),
-            ...array_map(fn (string $view): string => $this->viewsPath.'/'.$view, self::BADGE_VIEWS),
+            ...array_map(fn (string $view): string => $this->viewsPath.'/'.$view, [...self::OFFLINE_VIEWS, ...self::BADGE_VIEWS]),
         ];
 
         return (string) max(array_map(static fn (string $file): int => (int) filemtime($file), $files));

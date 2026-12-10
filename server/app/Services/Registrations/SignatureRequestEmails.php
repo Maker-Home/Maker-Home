@@ -322,8 +322,7 @@ final readonly class SignatureRequestEmails
         $personKey = $waiting->person->id;
         $ofCheckIn = SignatureRequest::query()->where('event_check_in_id', $waiting->checkIn->id)->where('delivery', SignatureRequestDelivery::Email->value);
         $perPerson = max(1, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON));
-        $over = StandardRefusals::overLimit();
-        $personOver = new Refusal($over->code, "You can't send {$waiting->person->display_name} the link again. Show them the code instead.", 'The person was sent the most signature requests by email (signatureRequestEmailsPerPerson).');
+        $personOver = self::personOverRefusal($waiting->person->display_name);
         $notToGuardian = count(array_filter($targets, static fn (array $target): bool => $target[0] === null || $target[0]->id === $personKey));
         $sent = (clone $ofCheckIn)->where(static fn (Builder $query): Builder => $query->whereNull('sent_to_person_id')->orWhere('sent_to_person_id', $personKey))->count();
         if ($notToGuardian > 0 && $sent + $notToGuardian > $perPerson) {
@@ -362,11 +361,33 @@ final readonly class SignatureRequestEmails
         $freed = count($inTheHour) + count($targets) - $perEvent;
         $oldest = $inTheHour[min($freed, count($inTheHour)) - 1] ?? null;
         $until = $oldest === null ? $now->addSeconds(self::HOUR) : $oldest->addSeconds(self::HOUR);
-        $time = $this->days->local($until)->format('g:i a');
 
+        return self::classOverRefusal($this->days->local($until), max(1, (int) ceil($until->getTimestamp() - $now->getTimestamp())));
+    }
+
+    /**
+     * The refusal of a link to sign sent by email once the person of a check-in was sent their number of them:
+     * the one sentence, which the practice class answers too (docs/design.md EVT-48).
+     *
+     * @param  string  $name  The person's name, as the roster gives it.
+     */
+    public static function personOverRefusal(string $name): Refusal
+    {
+        return new Refusal(StandardRefusals::overLimit()->code, "You can't send {$name} the link again. Show them the code instead.", 'The person was sent the most signature requests by email (signatureRequestEmailsPerPerson).');
+    }
+
+    /**
+     * The refusal of a link to sign sent by email once the class was sent its number of them in an hour, with the
+     * seconds to wait: the one sentence, which the practice class answers too (docs/design.md EVT-48).
+     *
+     * @param  \DateTimeImmutable  $until  When a link may be sent again, where the organization is.
+     * @param  int  $seconds  How long until then, at least one.
+     */
+    public static function classOverRefusal(\DateTimeImmutable $until, int $seconds): RefusalResponse
+    {
         return new RefusalResponse(
-            new Refusal($over->code, "You can't send more links for this class until {$time}. Show them the code instead.", 'The class was sent the most signature requests by email in an hour (signatureRequestEmailsPerEventPerHour). Retry-After gives the seconds to wait.'),
-            ['Retry-After' => (string) max(1, (int) ceil($until->getTimestamp() - $now->getTimestamp()))],
+            new Refusal(StandardRefusals::overLimit()->code, "You can't send more links for this class until {$until->format('g:i a')}. Show them the code instead.", 'The class was sent the most signature requests by email in an hour (signatureRequestEmailsPerEventPerHour). Retry-After gives the seconds to wait.'),
+            ['Retry-After' => (string) $seconds],
         );
     }
 }

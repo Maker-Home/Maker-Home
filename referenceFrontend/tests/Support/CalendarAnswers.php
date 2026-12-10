@@ -16,6 +16,12 @@ final class CalendarAnswers
     /** How the API writes a moment. */
     public const string MOMENT = 'Y-m-d\TH:i:s\Z';
 
+    /** The practice class's id, as the server gives it. */
+    public const string PRACTICE = 'practiceClass000000000';
+
+    /** Its meeting's id. */
+    public const string PRACTICE_MEETING = 'practiceMeeting0000000';
+
     /**
      * One event as listEvents answers it: by default a class for everyone of one meeting, in an area, that
      * a person registers for here, with both prices and seats to spare, read by a visitor.
@@ -66,6 +72,30 @@ final class CalendarAnswers
             'cancellation' => null,
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0], 'yours' => null,
         ], $fields));
+    }
+
+    /**
+     * The practice class as listEvents and readEvent answer it to its instructor (docs/design.md EVT-48): a class
+     * like any other, under the practice class's own ids, one meeting today that started minutes ago, which the
+     * instructor may take the attendance of.
+     *
+     * @param  \DateTimeImmutable  $starts  When its meeting started.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    public static function practice(\DateTimeImmutable $starts, array $fields = []): array
+    {
+        $event = self::event('practice', 'Practice class', $starts, [
+            'id' => self::PRACTICE,
+            'etag' => '"rabefd09d4e78fe5618101d8da66330cb"',
+            'priceFor' => 'member',
+            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => true, 'maySetLinks' => true, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true],
+            'registeredCount' => 6,
+            ...$fields,
+        ]);
+        $event['meetings'][0]['id'] = self::PRACTICE_MEETING;
+
+        return $event;
     }
 
     /**

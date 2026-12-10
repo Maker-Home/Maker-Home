@@ -303,7 +303,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         yield 'a host with no scheme' => ['//elsewhere.example/admin/people'];
         yield 'a backslash' => ['/\\elsewhere.example/admin/people'];
         yield 'a scheme of script' => ['javascript:alert(1)'];
-        yield 'a page that is no admin page' => ['/portal/teaching/practice/tour'];
+        yield 'a page that is no admin page' => ['/portal/teaching/roster'];
         yield 'a GET that sets state' => ['/confirm/cancel?token=x'];
         yield 'too long' => ['/admin/people?q='.str_repeat('a', 1000)];
     }

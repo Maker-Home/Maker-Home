@@ -8,13 +8,16 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
+use App\Services\Events\Practice\PracticeReach;
 use App\Services\People\PersonPathResolver;
 use App\Services\Permissions\RecordPermissions;
 use App\Support\Api\Caller;
 use App\Support\Api\FileBodyRequest;
 use App\Support\Api\InputIdNames;
 use App\Support\Api\InputRecords;
+use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PathRecords;
+use App\Support\Api\PracticeCall;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\ResolvedPath;
 use App\Support\Contract\AsksBeforeAnotherPerson;
@@ -53,6 +56,10 @@ use Symfony\Component\HttpFoundation\Response;
  * ({@see AnswerUnknownInputIds}). A GET's
  * query is a list's filter, which only narrows the rows the caller reads, and is never looked for. The records found
  * are kept on the request ({@see InputRecords}), so the operation takes them from there.
+ *
+ * A call on the practice class (docs/design.md EVT-48) looks for none of its ids: each is a practice id or the
+ * caller's own person, any other is answered `unknownReference`, and the call is marked for the step that answers
+ * the practice class ({@see PracticeCall}).
  */
 final readonly class ResolveInputIds
 {
@@ -65,6 +72,8 @@ final readonly class ResolveInputIds
      * @param  RecordPermissions  $records  Judges a record a field declares judged as a record of the path.
      * @param  RefusedPermissions  $refusals  Counts the refusal of such a field as a security event.
      * @param  PermissionAnswer  $permissions  Asks a permission a request declares asked before another person.
+     * @param  PracticeReach  $practiceReach  Whether the caller is given the practice class.
+     * @param  OperationDeclarations  $operations  The permission the operation asks, which a lapsed second factor refuses on the practice class.
      */
     public function __construct(
         private Container $container,
@@ -72,6 +81,8 @@ final readonly class ResolveInputIds
         private RecordPermissions $records,
         private RefusedPermissions $refusals,
         private PermissionAnswer $permissions,
+        private PracticeReach $practiceReach,
+        private OperationDeclarations $operations,
     ) {}
 
     /**
@@ -100,6 +111,13 @@ final readonly class ResolveInputIds
         $held = null;
         $ids = self::ids($form->validated(), '', '');
         ksort($ids);
+        $practice = $this->practice($request, $ids, $declared, $before);
+        if ($practice instanceof Response) {
+            return $practice;
+        }
+        if ($practice) {
+            return $next($request);
+        }
         foreach ($ids as $path => [$pattern, $key, $value]) {
             if (self::isDeclared($declared, $pattern)) {
                 continue;
@@ -148,6 +166,49 @@ final readonly class ResolveInputIds
         $kept->keepOn($form);
 
         return $next($request);
+    }
+
+    /**
+     * A call on the practice class (docs/design.md EVT-48): one whose path holds a practice id, or whose input
+     * does and whose path names no record but the caller's own person, for a caller given the practice class
+     * ({@see PracticeReach}). Its input's ids are not looked for: each must be a practice id or the caller's own
+     * person, and any other is answered `unknownReference` on its field, as an id that names nothing, and counted.
+     * The call is marked for the step that answers it. False for any other call, whose practice ids are looked for
+     * as any id is, and found nowhere.
+     *
+     * @param  Request  $request  The request.
+     * @param  array<string, array{0: string, 1: string, 2: string}>  $ids  The input's ids, by their full path.
+     * @param  array<string, true>  $declared  The fields the request declares in another form.
+     * @param  array<string, object>  $before  The path's records.
+     */
+    private function practice(Request $request, array $ids, array $declared, array $before): bool|Response
+    {
+        $caller = Caller::of($request);
+        $own = $caller->signedInPersonId()?->value;
+        $listed = array_filter($ids, fn (array $id): bool => ! self::isDeclared($declared, $id[0]) && InputIdNames::parameterOf($id[1]) !== null && $this->resolvers->has((string) InputIdNames::parameterOf($id[1])));
+        $field = array_key_first(array_filter($listed, static fn (array $id): bool => PracticeCall::names($id[2])));
+        $marked = PracticeCall::find($request) !== null;
+        $onlyOwn = array_filter($before, static fn (object $record): bool => ! $record instanceof Person || $record->public_id !== $own) === [];
+        if (! $marked && ($field === null || ! $onlyOwn || ! $this->practiceReach->reaches($caller))) {
+            return false;
+        }
+        foreach ($listed as $path => [, , $value]) {
+            if (! PracticeCall::names($value) && $value !== $own) {
+                $this->refusals->refusedPermission($caller->logName());
+
+                return new RefusalResponse(self::unknown($path));
+            }
+        }
+        if (! $marked) {
+            $route = $request->route();
+            $lapsed = $this->practiceReach->lapsed($caller, $route instanceof Route ? $this->operations->read($route)->permission : null);
+            if ($lapsed !== null) {
+                return new RefusalResponse($lapsed);
+            }
+        }
+        (new PracticeCall(null, is_string($field) ? $field : null))->keepOn($request);
+
+        return true;
     }
 
     /**

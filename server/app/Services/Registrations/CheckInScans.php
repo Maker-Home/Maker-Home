@@ -140,7 +140,7 @@ final readonly class CheckInScans
      *
      * @param  CredentialNotAcceptedReason  $reason  Why.
      */
-    private static function notAccepted(CredentialNotAcceptedReason $reason): Refusal
+    public static function notAccepted(CredentialNotAcceptedReason $reason): Refusal
     {
         return new Refusal(RefusalCode::CredentialNotAccepted, $reason->words(), 'The scanned code was not accepted; reason says why.', reason: $reason);
     }
@@ -157,6 +157,17 @@ final readonly class CheckInScans
         $standing = EventSeats::standing($event, $this->events->rulesOf($event)->seats, $this->taken->of([$event->id])[$event->id] ?? 0, 1)->standing;
         $free = $this->checks->openRefusal($event) === null && ! in_array($standing, [EventSeatsStanding::Full, EventSeatsStanding::NotNeeded], true);
 
+        return self::notRegisteredRefusal($free);
+    }
+
+    /**
+     * The refusal of a person not registered for the class, which names nobody, by whether a seat is free for them
+     * now: the one sentence, which the practice class answers too (docs/design.md EVT-48).
+     *
+     * @param  bool  $free  Whether registering is open now and a seat is free for them.
+     */
+    public static function notRegisteredRefusal(bool $free): Refusal
+    {
         return new Refusal(
             RefusalCode::NotRegistered,
             $free ? 'This person is not registered for this class. A seat is free: they can register on their own phone.' : 'This person is not registered for this class.',
@@ -192,8 +203,20 @@ final readonly class CheckInScans
         $shown = $next ?? ($meetings === [] ? null : $meetings[count($meetings) - 1]);
         $title = $this->events->rulesOf($other)->title;
 
-        return CheckIns::notValid($shown === null
+        return self::otherClassRefusal($title, $shown === null ? null : $this->days->local($shown->starts_at));
+    }
+
+    /**
+     * The refusal of a pass of another class that the caller may read, naming it and the day of its next
+     * meeting, or its last: the one sentence, which the practice class answers too (docs/design.md EVT-48).
+     *
+     * @param  string  $title  The other class's title.
+     * @param  ?\DateTimeImmutable  $day  When the meeting shown starts, where the organization is; null for a class with none.
+     */
+    public static function otherClassRefusal(string $title, ?\DateTimeImmutable $day): Refusal
+    {
+        return CheckIns::notValid($day === null
             ? "This pass is for another class, {$title}."
-            : "This pass is for another class, {$title}, on ".$this->days->local($shown->starts_at)->format('l, F j').'.');
+            : "This pass is for another class, {$title}, on ".$day->format('l, F j').'.');
     }
 }

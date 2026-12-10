@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Events\Practice;
+
+use App\Contracts\EventGround\CourseInstructorList;
+use App\Contracts\Events\Teaching;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\Permissions\RolePowers;
+use App\Enums\CallerType;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Relationship;
+use App\Services\Permissions\PermissionFunction;
+use App\Support\Api\Caller;
+use App\Support\Refusal;
+
+/**
+ * Who is given the practice class (docs/design.md EVT-48): a person signed in, by a token not issued for one
+ * record, to whom teaching is offered, one who teaches a class that counts now or may schedule one, as the read
+ * of who is calling says. Each is its instructor, so a permission reaches it where the relationship `instructor`
+ * gives it, as on a class they teach. Nobody else reaches it, a key included, and a caller who does not is
+ * answered exactly as for an id that names nothing. As on a real class, the relationship holds only while the
+ * person's second factor is live in the session.
+ */
+final readonly class PracticeReach
+{
+    /**
+     * @param  PersonRecords  $people  The person signed in.
+     * @param  Teaching  $teaching  Whether the person teaches a class that counts now.
+     * @param  CourseInstructorList  $courseInstructors  Whether the person may schedule a class.
+     * @param  RolePowers  $powers  Whether the person's second factor is live in the session.
+     */
+    public function __construct(
+        private PersonRecords $people,
+        private Teaching $teaching,
+        private CourseInstructorList $courseInstructors,
+        private RolePowers $powers,
+    ) {}
+
+    /**
+     * Whether the caller is given the practice class.
+     *
+     * @param  Caller  $caller  Who is calling.
+     */
+    public function reaches(Caller $caller): bool
+    {
+        $personId = $caller->signedInPersonId();
+        if ($personId === null || $caller->type() !== CallerType::Person) {
+            return false;
+        }
+        $person = $this->people->find($personId->value);
+
+        return $person !== null && ($this->teaching->teaches($person) || $this->courseInstructors->teachesAny($person->id));
+    }
+
+    /**
+     * The refusal of an operation that a permission of the practice class's instructor gives, to a person who
+     * reaches it while their second factor is not live, in the words a real class gives; null where it is live,
+     * and for an operation that asks no permission, which is answered as it is to anyone.
+     *
+     * @param  Caller  $caller  A caller who reaches the practice class.
+     * @param  ?Permission  $permission  The permission the operation asks; null for a public one.
+     */
+    public function lapsed(Caller $caller, ?Permission $permission): ?Refusal
+    {
+        if ($permission === null || $this->powers->areLive($caller)) {
+            return null;
+        }
+
+        return PermissionFunction::secondFactorNeededToTeach($permission->mine() ?? $permission);
+    }
+
+    /**
+     * Whether a permission reaches the practice class's records for its instructor: its own twin for one's own
+     * records is given by the relationship `instructor`, or `courseInstructor` for its course, as on a class
+     * they teach.
+     *
+     * @param  Permission  $permission  The permission.
+     */
+    public static function gives(Permission $permission): bool
+    {
+        $twin = $permission->isMine() ? $permission : ($permission->mine() ?? $permission);
+        $through = $twin->builtInRelationships();
+
+        return in_array(Relationship::Instructor, $through, true) || in_array(Relationship::CourseInstructor, $through, true);
+    }
+}

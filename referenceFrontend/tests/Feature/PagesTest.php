@@ -8,7 +8,6 @@ use App\ApiClient\ApiTransport;
 use App\ApiClient\Refusal;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\DeviceId;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -200,9 +199,7 @@ final class PagesTest extends TestCase
         $response = $this->get('/portal');
 
         $this->assertStringNotContainsString('theAccessToken', (string) $response->getContent());
-        $this->assertSame([DeviceId::COOKIE, '__Host-mhSession'], array_map(static fn (Cookie $cookie): string => $cookie->getName(), $response->headers->getCookies()), 'A page of the portal sets the device id beside the session.');
-        $this->assertMatchesRegularExpression('/^[A-Za-z0-9]{40}$/', (string) $response->getCookie('__Host-mhSession')?->getValue());
-        $this->assertStringNotContainsString('theAccessToken', (string) $response->getCookie(DeviceId::COOKIE)?->getValue());
+        self::assertTheOneCookieNamesASession($response);
     }
 
     public function test_a_signed_in_persons_pages_are_theirs_alone_and_a_visitors_are_as_made(): void

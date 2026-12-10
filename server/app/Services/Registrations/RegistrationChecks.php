@@ -901,10 +901,19 @@ final readonly class RegistrationChecks
         }
         $closesAt = $this->terms->termsOf($event, $meetings)->closesAt;
         if ($closesAt === null || $this->days->now() >= $closesAt) {
-            return new Refusal(RefusalCode::RegistrationClosed, 'Registration for this event has closed.', 'Registration closes when the first meeting starts.');
+            return self::closed();
         }
 
         return null;
+    }
+
+    /**
+     * The refusal of registering once registration has closed: the one sentence, which the practice class's
+     * answer of what it is to its instructor says too (docs/design.md EVT-48).
+     */
+    public static function closed(): Refusal
+    {
+        return new Refusal(RefusalCode::RegistrationClosed, 'Registration for this event has closed.', 'Registration closes when the first meeting starts.');
     }
 
     /**

@@ -15,9 +15,8 @@ use Illuminate\Http\Request;
  * (<x-modal-page>) or of a page that stays in the modal, else the page shell, which is drawn after the
  * page it holds. A refusal the page already drew beside a form (<x-refusal>) is not said again.
  *
- * Where a page's controller built what the last press left itself, from a store of its own (the practice
- * class keeps its presses apart from the real ones), the page hands it over with {@see given()}, and the
- * notice says that in place of what the session holds.
+ * Where a page's controller built what the last press left itself, the page hands it over with
+ * {@see given()}, and the notice says that in place of what the session holds.
  *
  * A page of rows whose presses each name their form and draw their refusal in their row declares it with
  * {@see sayEveryRefusal()}, and the notice then says a refusal that names a form the page did not draw: a

@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Support\Portal;
 
-use App\Services\Portal\PracticeClass;
+use App\Http\Controllers\Portal\Teaching\Practice\PracticeResets;
 use App\Support\Tours\Tour;
 use App\Support\Tours\TourStep;
 
 /**
  * The guided tour of the instructor's card (docs/design.md POR-21, POR-12), in the card's order. It runs
- * on the practice class alone, never over a real class: the practice card draws it, and puts the practice
- * class first in the one state in which every step's control is on the page
- * ({@see PracticeClass::prepareTour()}). A real class's card offers it once, and then keeps a link to it.
+ * on the practice class alone (EVT-48), never over a real class: the practice class's card draws it, and Take
+ * the tour first has the server put the class in the one state in which every step's control is on the page
+ * ({@see PracticeResets::tour()}). A real class's card offers it once, and then keeps a link to it.
  * Each step names a control of the card by its `data-mh-tour-target`; the first stands in the middle of
  * the page.
  *

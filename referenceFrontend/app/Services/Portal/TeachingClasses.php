@@ -21,6 +21,7 @@ use App\Support\Api\ShownRefusal;
 use App\Support\Events\ChangeRequestWords;
 use App\Support\Events\GuestWords;
 use App\Support\Events\MeetingChoice;
+use App\Support\Events\PracticeId;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\TaughtClass;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -43,7 +44,10 @@ use Psr\Clock\ClockInterface;
  *   where the person may still take its attendance by a role, whose roster it leads to as any admin's.
  * - **Roster in the Utilities card** reads only today: one call, made only for a person who teaches, which
  *   the home asks with its other reads ({@see self::ask()}). It is bound for the request, so the card
- *   reads the call the home asked.
+ *   reads the call the home asked. The practice class is not counted there.
+ * - **The practice class** (EVT-48) is in the list where the server lists it, to a person to whom teaching is
+ *   offered, today, marked by its id ({@see PracticeId}); it is kept whatever its meetings and its
+ *   attendance, and its line says it is the practice class.
  */
 final class TeachingClasses implements PooledReader
 {
@@ -152,7 +156,7 @@ final class TeachingClasses implements PooledReader
         }
         $events = [];
         foreach ($listed as $event) {
-            if (self::counts($event) && (MeetingChoice::next($event->meetings, $now) !== null || self::notSubmitted($event, $token) || $event->teachingClosedAt !== null)) {
+            if (PracticeId::is($event->id) || (self::counts($event) && (MeetingChoice::next($event->meetings, $now) !== null || self::notSubmitted($event, $token) || $event->teachingClosedAt !== null))) {
                 $events[$event->id] = $event;
             }
         }
@@ -188,7 +192,8 @@ final class TeachingClasses implements PooledReader
 
     /**
      * The classes on today, for Roster in the Utilities card of the person's home (POR-22): one call, made
-     * only for a person who teaches. Exactly one opens its roster at once; any other number asks which.
+     * only for a person who teaches. Exactly one opens its roster at once; any other number asks which. The
+     * practice class is not one of them.
      *
      * @return list<TaughtClass>|ShownRefusal An empty list where the person teaches nothing today.
      */
@@ -204,9 +209,42 @@ final class TeachingClasses implements PooledReader
         if ($listed instanceof Refusal) {
             return $this->refusals->forPerson($listed, 'listEvents');
         }
-        $events = array_filter($listed->items, static fn (CalendarEvent $event): bool => self::counts($event) && MeetingChoice::today($event->meetings, $now, $zone) !== null);
+        $events = array_filter($listed->items, static fn (CalendarEvent $event): bool => ! PracticeId::is($event->id) && self::counts($event) && MeetingChoice::today($event->meetings, $now, $zone) !== null);
 
         return $this->ordered(array_values($events), $now);
+    }
+
+    /**
+     * Ask, once, for the classes on today, for a person to whom teaching is offered, so the practice class's id
+     * ({@see self::practiceId()}) is read with a page's first reads.
+     */
+    public function askPractice(): void
+    {
+        $token = $this->person->token();
+        if ($token instanceof CurrentToken && self::offered($this->person)) {
+            $this->todayCall($token);
+        }
+    }
+
+    /**
+     * The practice class's id, from the classes on today where the server lists it to the person (EVT-48): where
+     * a real class's card offers its guided tour, which runs on the practice class. Null where it is not listed,
+     * or the list could not be read.
+     */
+    public function practiceId(): ?string
+    {
+        $token = $this->person->token();
+        if (! $token instanceof CurrentToken || ! self::offered($this->person)) {
+            return null;
+        }
+        $listed = $this->todayCall($token)->answer();
+        foreach ($listed instanceof Refusal ? [] : $listed->items as $event) {
+            if (PracticeId::is($event->id)) {
+                return $event->id;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -295,6 +333,7 @@ final class TeachingClasses implements PooledReader
             $today,
             $event->pendingChangeRequest === null ? null : ChangeRequestWords::mark($event->pendingChangeRequest->type),
             self::closedWords($event),
+            PracticeId::is($event->id),
         );
     }
 

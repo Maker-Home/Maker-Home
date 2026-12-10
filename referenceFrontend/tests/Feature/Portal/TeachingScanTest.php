@@ -74,7 +74,7 @@ final class TeachingScanTest extends PortalTestCase
         $page = $this->get(self::card())->assertOk();
         $html = (string) $page->getContent();
 
-        $this->assertMatchesRegularExpression('#<div id="scanPanel" class="mb-3" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR\.js\?v=\d+" hidden>#', $html);
+        $this->assertMatchesRegularExpression('#<div id="scanPanel" class="mb-3" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR\.js\?v=\d+" data-mh-tour-target="scanPanel" hidden>#', $html);
         $this->assertMatchesRegularExpression('#<video playsinline muted data-mh-scan-video></video>#', $html);
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/scan" id="scanForm" hidden data-mh-target="'.ShowTeachingCard::SCAN.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="credential" value="">\s*</form>#', $html);
         $this->assertMatchesRegularExpression('#<script src="/assets/portal/scan\.js\?v=\d+" defer></script>#', $html);

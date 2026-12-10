@@ -308,6 +308,9 @@ enum Permission: string
     /** Message the people registered. */
     case EventsEventMineMessage = 'events.event.mine.message';
 
+    /** Reset events. */
+    case EventsEventMineReset = 'events.event.mine.reset';
+
     /** Submit a class's attendance. */
     case EventsEventMineSubmitAttendance = 'events.event.mine.submitAttendance';
 
@@ -1779,6 +1782,7 @@ enum Permission: string
             self::EventsDemandMineView => ['courseInstructor'],
             self::EventsEventMineCreate => ['courseInstructor'],
             self::EventsEventMineMessage => ['instructor'],
+            self::EventsEventMineReset => ['instructor'],
             self::EventsEventMineSubmitAttendance => ['instructor'],
             self::EventsEventMineView => ['audience'],
             self::EventsEventAttendanceMineEdit => ['instructor'],

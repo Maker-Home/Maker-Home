@@ -74,6 +74,7 @@ final class PortalServiceProvider extends ServiceProvider
     /**
      * Give the member's layout the menu and the signed-in person, from which it draws the bar, the account
      * menu and, for a person the API says has anything in the admin area, the switch to the admin pages.
+     * The layout asks nothing of either on the offline page.
      */
     public function boot(): void
     {

@@ -357,6 +357,7 @@ final class OperationReauthentications
         'removeEventPicture' => Reauthentication::None,
         'publishEvent' => Reauthentication::None,
         'repeatEvent' => Reauthentication::None,
+        'resetPracticeClass' => Reauthentication::None,
         'changeEventText' => Reauthentication::None,
         'readClassScheduling' => Reauthentication::None,
         'listEventPublishers' => Reauthentication::None,

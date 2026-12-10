@@ -4,7 +4,7 @@
 
 import { stage } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
-import { answerReauthenticationWithPassword, openPortalPage, signInAsPortalMember } from '../shell/portalPages.js';
+import { KEPT, answerReauthenticationWithPassword, openPortalPage, signInAsPortalMember } from '../shell/portalPages.js';
 
 test('this browser is listed, a token is made through a reauthentication, shown once and revoked', async ({ page, request }) => {
     await signInAsPortalMember(page, request, '/portal/security');
@@ -27,13 +27,17 @@ test('this browser is listed, a token is made through a reauthentication, shown 
     await expect(page.getByTestId('personalTokens')).not.toContainText(name);
 });
 
-test('signing out everywhere signs this browser out', async ({ page, request }) => {
+test('signing out everywhere signs this browser out and forgets what the phone kept', async ({ page, request }) => {
     await signInAsPortalMember(page, request);
+    await openPortalPage(page, '/portal');
+    await expect.poll(() => page.evaluate((key) => window.localStorage.getItem(key), KEPT)).not.toBeNull();
+
     await openPortalPage(page, '/portal/security');
     await page.getByTestId('endAll').locator('summary').click();
     await page.getByRole('dialog').getByRole('button', { name: 'Sign out everywhere' }).click();
 
     await expect(page.getByTestId('signInLink')).toBeVisible();
+    expect(await page.evaluate((key) => window.localStorage.getItem(key), KEPT)).toBeNull();
     await page.goto('/portal/security');
     await expect(page.getByRole('region', { name: 'With your password' })).toBeVisible();
 });

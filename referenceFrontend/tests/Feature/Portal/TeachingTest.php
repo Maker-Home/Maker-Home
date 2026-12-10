@@ -9,7 +9,6 @@ use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
-use App\Services\Portal\PracticeClass;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
@@ -24,7 +23,7 @@ use Tests\Support\PricingLevelAnswers;
 
 /**
  * Teaching on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11, AGR-6), with the client
- * faked: the menu's entry for everyone signed in; the list of classes, today's
+ * faked: the menu's entry for everyone signed in, and on the offline page; the list of classes, today's
  * first, and with none; the card in the order an instructor works: its top, its groups and each row's one
  * button, the person's sheet that More opens, the waiting row, Mark completed once the last meeting has
  * started, and the card once submitted; each mark's call and where it comes back to; the choice of
@@ -187,6 +186,7 @@ final class TeachingTest extends PortalTestCase
         $bar = self::barOf($this->get('/portal'));
         $this->assertStringNotContainsString('<span class="nav-link-title">Teaching</span>', $bar);
         $this->assertStringContainsString('<span class="nav-link-title">Classes</span>', $bar);
+        $this->get('/portal/offline')->assertDontSee('<span class="nav-link-title">Teaching</span>', false);
         $this->get('/portal/teaching')->assertStatus(301)->assertRedirect('http://localhost/portal/classes');
     }
 
@@ -371,6 +371,7 @@ final class TeachingTest extends PortalTestCase
             self::taught('overOpen', 'Past class to submit', $this->now->modify('-3 days')->setTime(18, 0)),
         ]));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([
+            C::practice($this->now->modify('-10 minutes')),
             self::taught('nextWeek', 'Laser cutting', $this->now->modify('+6 days')->setTime(18, 0)),
             $this->tonight(),
             self::taught('morning', 'Morning welding', $this->now->setTime(9, 0)),
@@ -380,10 +381,10 @@ final class TeachingTest extends PortalTestCase
 
         self::assertPortalPage($chooser);
         $chooser->assertSee('data-mh-modal-body data-mh-modal-title="Roster"', false)
-            ->assertSeeTextInOrder(['Roster', 'Morning welding', 'Woodshop basics', $this->now->format('D j F').', 6:00 pm · Area one', '8 registered, 5 checked in', 'Laser cutting', 'Past class to submit'])
+            ->assertSeeTextInOrder(['Roster', 'Morning welding', 'Woodshop basics', $this->now->format('D j F').', 6:00 pm · Area one', '8 registered, 5 checked in', 'Laser cutting', 'Past class to submit', 'Practice class'])
             ->assertSee('href="http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'" data-testid="rosterChoice"', false)
-            ->assertDontSeeText(PracticeClass::TITLE);
-        // The list ahead is kept as the last answer, and holds two classes today.
+            ->assertSee('href="http://localhost/portal/teaching/'.C::PRACTICE.'" data-testid="rosterChoice"', false);
+        // The list ahead is kept as the last answer, and holds two classes today and the practice class, which Roster does not count.
         $this->get('/portal')->assertOk()
             ->assertSee('<a class="mh-icon-tile" href="http://localhost/portal/teaching/roster" data-mh-modal data-mh-page data-testid="utilitiesRoster">', false);
     }

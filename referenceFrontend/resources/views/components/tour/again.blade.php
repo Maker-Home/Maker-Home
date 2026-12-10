@@ -7,7 +7,7 @@
     (App\Services\Tours\ToursTaken). It is drawn hidden: the script shows it while that tour, at its
     version, is taken, by that or the browser's own note, and as Not now on the offer is pressed. With script off it stays hidden.
 
-        <x-tour.again :tour="$tour" :href="$practicePage" />
+        <x-tour.again :tour="$tour" :href="$tourPage" />
 --}}
 @props(['tour', 'href'])
 @inject('toursTaken', 'App\Services\Tours\ToursTaken')

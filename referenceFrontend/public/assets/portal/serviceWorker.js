@@ -2,19 +2,17 @@
 // JavaScript). /portal/serviceWorker.js answers this file, and the portal's script registers it with the
 // scope /portal.
 //
-// What it keeps: one generic page, the badge page, and the files it loads, and nothing else. It fetches
-// them itself, at install, with no cookie, so nothing it keeps was ever an answer to a signed-in request,
-// and the page holds no personal data: the badge's script fills it in on the phone. It never puts an
-// answer it passes through into its store.
+// What it keeps: the two generic pages, the offline page and the badge page, and the files those pages
+// load, and nothing else. It fetches them itself, at install, with no cookie, so nothing it keeps was
+// ever an answer to a signed-in request, and neither page holds personal data: the portal's scripts fill
+// them in on the phone. It never puts an answer it passes through into its store.
 //
 // What it answers:
 // - The badge page: from its store first, so a tap never waits on a weak signal; from the network where
 //   the store does not hold it.
-// - Any other page of the portal opened with no network: the badge page, so the installed portal opens
-//   as the badge. With the network, the page as the frontend answers it, untouched.
-// - A file under /assets/ or /organization/logos/ (the organization's logo and the icons made from it,
-//   which the page's header and head name) that it keeps: from its store. Any other file: from the
-//   network, untouched.
+// - Any other page of the portal opened with no network: the offline page. With the network, the page as
+//   the frontend answers it, untouched.
+// - A file under /assets/ that it keeps: from its store. Any other file: from the network, untouched.
 // - Anything else, another method or another origin among it: not touched at all.
 //
 // The version in the worker's own address is the shell's (App\Support\Portal\PortalShell): a changed
@@ -22,24 +20,28 @@
 
 'use strict';
 
-/** The badge page, the one page it keeps. */
+/** The offline page. */
+var OFFLINE = '/portal/offline';
+
+/** The badge page. */
 var BADGE = '/portal/badge';
+
+/** The pages it keeps. */
+var PAGES = [OFFLINE, BADGE];
 
 /** The store this version of the worker keeps its files in. */
 var PREFIX = 'mhPortalShell-';
 var STORE = PREFIX + (new URL(self.location.href).searchParams.get('v') || '0');
 
 /**
- * The files under /assets/ and /organization/logos/ that a page loads, read from its markup, by their
- * paths, whether the page names them by the path alone or with this origin in front.
+ * The files under /assets/ that a page loads, read from its markup.
  *
  * @param {string} html The page.
  * @returns {string[]} Their addresses, each once.
  */
 function assetsOf(html) {
     var found = [];
-    // An address may be written whole, with this origin in front of its path: the path alone is kept.
-    var pattern = /(?:src|href)="(?:https?:\/\/[^\/"]+)?(\/(?:assets|organization\/logos)\/[^"]+)"/g;
+    var pattern = /(?:src|href)="(\/assets\/[^"]+)"/g;
     var match = pattern.exec(html);
     while (match !== null) {
         if (found.indexOf(match[1]) === -1) {
@@ -87,13 +89,15 @@ function keepPage(store, address) {
 }
 
 /**
- * Keep the badge page and the files it loads.
+ * Keep the generic pages and the files they load.
  *
  * @returns {Promise<void>}
  */
 function keepTheShell() {
     return caches.open(STORE).then(function (store) {
-        return keepPage(store, BADGE);
+        return Promise.all(PAGES.map(function (address) {
+            return keepPage(store, address);
+        }));
     });
 }
 
@@ -135,14 +139,14 @@ self.addEventListener('fetch', function (event) {
     if (request.mode === 'navigate') {
         event.respondWith(fetch(request).catch(function () {
             return caches.open(STORE).then(function (store) {
-                return store.match(BADGE);
+                return store.match(OFFLINE);
             }).then(function (page) {
                 return page || Response.error();
             });
         }));
         return;
     }
-    if (address.pathname.indexOf('/assets/') === 0 || address.pathname.indexOf('/organization/logos/') === 0) {
+    if (address.pathname.indexOf('/assets/') === 0) {
         event.respondWith(caches.open(STORE).then(function (store) {
             return store.match(address.pathname + address.search);
         }).then(function (kept) {

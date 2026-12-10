@@ -337,7 +337,7 @@ final class TeachingForMembersTest extends PortalTestCase
     {
         $this->signIn(true, "Share what you know.\n");
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::practice(CarbonImmutable::now()->modify('-10 minutes'))]));
         $this->api->answer('GET', self::COURSES, 200, A::list([self::course('wood', 'Woodshop basics', ['instructor' => ['active' => true], 'mayApply' => false])]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/teachingOffers', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));

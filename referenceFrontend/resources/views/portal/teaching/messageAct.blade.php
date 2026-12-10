@@ -2,7 +2,7 @@
     Message the class, among a class's card's rare acts in its foot
     (App\Http\Controllers\Portal\Teaching\ShowTeachingCard): a link that opens the form in the modal
     (App\Http\Controllers\Portal\Teaching\ShowClassMessage), whose send redraws the foot. $message is the
-    act, or null where the class is canceled, and on the practice class, which has none. Drawn disabled
+    act, or null where the class is canceled. Drawn disabled
     with the kit's sentence where the class's own answer says the person may not message its people now.
 --}}
 @if ($message !== null)

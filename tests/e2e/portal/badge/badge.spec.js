@@ -2,8 +2,8 @@
 // POR-5): the first signed-in page at a phone's width enrolls the phone once, asking nothing, and the
 // badge page draws a code of 49 modules a side; the bench's reader key checks it, allowed and told the
 // phone is new, and the same code again is refused as used; 8 seconds on the page draws another code;
-// with the network cut the page still draws one; the worker's store holds the badge page and its files
-// alone; the button shows at a phone's width and not at a desk's, where nothing is enrolled; a
+// with the network cut the page still draws one; the worker's store holds the two generic pages and their
+// files alone; the button shows at a phone's width and not at a desk's, where nothing is enrolled; a
 // phone revoked on the security page has its next code refused and is offered to be set up again; and a
 // sign-out leaves no key behind and revokes the phone.
 
@@ -81,7 +81,7 @@ test.describe('on a phone', () => {
         await context.setOffline(false);
     });
 
-    test('the worker keeps the badge page and its files, and nothing of the person', async ({ page, request }) => {
+    test('the worker keeps the two generic pages and their files, and nothing of the person', async ({ page, request }) => {
         const member = await signInAsPortalMember(page, request);
         await openPortalPage(page, '/portal');
         await waitForTheWorker(page);
@@ -98,7 +98,7 @@ test.describe('on a phone', () => {
         });
 
         const pages = kept.filter((entry) => !entry.path.startsWith('/assets/')).map((entry) => entry.path).sort();
-        expect(pages).toEqual(['/portal/badge']);
+        expect(pages).toEqual(['/portal/badge', '/portal/offline']);
         expect(kept.map((entry) => entry.path)).toEqual(expect.arrayContaining(['/assets/portal/badge.js', '/assets/vendor/qrcode-generator/qrcode.js']));
         for (const entry of kept.filter((cached) => !cached.path.startsWith('/assets/'))) {
             expect(entry.body, `${entry.path} holds no forgery secret`).not.toContain('name="_token"');
@@ -109,11 +109,14 @@ test.describe('on a phone', () => {
         }
     });
 
-    test('the button is in the header of the portal', async ({ page, request }) => {
+    test('the button is in the header of the portal and of the offline page', async ({ page, request }) => {
         await signInAsPortalMember(page, request);
         await openPortalPage(page, '/portal');
         await expect(page.getByTestId('badgeButton')).toBeVisible();
         await expect(page.getByTestId('badgeButton')).toHaveAccessibleName('Show my membership QR code');
+
+        await openPortalPage(page, '/portal/offline');
+        await expect(page.getByTestId('badgeButton')).toBeVisible();
     });
 
     test('a phone revoked on the security page has its next code refused and is offered to be set up again', async ({ page, request }) => {

@@ -104,6 +104,17 @@ final class PortalMenuTest extends TestCase
         $this->assertInstanceOf(PortalMenuEntry::class, $bar[1]);
     }
 
+    public function test_the_offline_page_is_given_only_the_entries_offered_to_everyone_and_no_question_is_asked(): void
+    {
+        $menu = new PortalMenu;
+        $menu->add(new PortalMenuEntry('Home', 'portal.home', 0));
+        $menu->add(new PortalMenuEntry('Children', 'portal.children', 15, static fn (PortalPerson $person): bool => throw new \LogicException('The offline page asks nothing.')));
+        $menu->add((new PortalMenuEntry('Profile', 'portal.profile', 10))->in(PortalMenuPlace::Account));
+
+        $this->assertSame(['Home'], array_map(self::shown(...), $menu->barFor(null)));
+        $this->assertSame(['Home', 'Profile'], array_map(static fn (PortalMenuEntry $entry): string => $entry->label, $menu->entriesFor(null)));
+    }
+
     public function test_a_group_has_a_heading_and_a_position_and_no_other_place_does(): void
     {
         $this->assertSame(['Membership', 30], [PortalMenuPlace::Membership->heading(), PortalMenuPlace::Membership->position()]);

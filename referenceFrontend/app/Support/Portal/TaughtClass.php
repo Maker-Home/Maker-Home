@@ -23,6 +23,7 @@ final readonly class TaughtClass
      * @param  bool  $today  Whether a meeting of it is on today.
      * @param  ?string  $requested  "Move requested" or "Cancel requested"; null where no request waits.
      * @param  ?string  $closed  "This class closed 3 days after it ended. Ask an admin to submit its attendance."; null where it is open to them.
+     * @param  bool  $practice  Whether it is the practice class (docs/design.md EVT-48), by its id.
      */
     public function __construct(
         public string $eventId,
@@ -34,6 +35,7 @@ final readonly class TaughtClass
         public bool $today,
         public ?string $requested = null,
         public ?string $closed = null,
+        public bool $practice = false,
     ) {}
 
     /**

@@ -51,6 +51,15 @@ final readonly class Completions
     public const string FIELD = 'certificationIds';
 
     /**
+     * The refusal of a mark of completion of a person checked in at no meeting of the class: the one sentence,
+     * which the practice class answers too (docs/design.md EVT-48).
+     */
+    public static function notCheckedIn(): Refusal
+    {
+        return new Refusal(RefusalCode::NotCheckedIn, 'This person is not checked in at any meeting of the class. Check them in first.', 'The registration is checked in at no meeting.');
+    }
+
+    /**
      * @param  ConnectionResolverInterface  $connections  The transaction each change runs in. Its default connection is asked at each call.
      * @param  EventDays  $days  The moment now.
      * @param  ClassCertifications  $certifications  What a course grants and refreshes, and the grant.
@@ -93,7 +102,7 @@ final readonly class Completions
                 return CheckIns::notValid('That registration is not confirmed, so it is not marked completed.');
             }
             if (! EventCheckIn::query()->where('event_registration_id', $locked->id)->whereNotNull('checked_in_at')->exists()) {
-                return new Refusal(RefusalCode::NotCheckedIn, 'This person is not checked in at any meeting of the class. Check them in first.', 'The registration is checked in at no meeting.');
+                return self::notCheckedIn();
             }
             $granted = $event->course_id === null ? [] : $this->certifications->grantedBy($event->course_id);
             $earned = [];
@@ -165,7 +174,7 @@ final readonly class Completions
                 return CheckIns::notValid('That registration is not confirmed, so it is not marked.');
             }
             if (! EventCheckIn::query()->where('event_registration_id', $locked->id)->whereNotNull('checked_in_at')->exists()) {
-                return new Refusal(RefusalCode::NotCheckedIn, 'This person is not checked in at any meeting of the class. Check them in first.', 'The registration is checked in at no meeting.');
+                return self::notCheckedIn();
             }
             foreach (EarnedCertification::query()->where('event_registration_id', $locked->id)->get()->all() as $row) {
                 $row->delete();

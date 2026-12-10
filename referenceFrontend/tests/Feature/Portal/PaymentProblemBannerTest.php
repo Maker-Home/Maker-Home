@@ -16,7 +16,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
  * App\Services\Portal\PaymentProblems): each open case the server lists for the person, with what it owes,
  * what it is for, the day the membership's grace ends where the case gives one, and Pay now to the Billing
  * page's To pay; a line where there are more; nothing where none is open or the read fails; one call a
- * page, with the open standings.
+ * page, with the open standings; and nothing on the offline page.
  */
 final class PaymentProblemBannerTest extends PortalTestCase
 {
@@ -121,6 +121,17 @@ final class PaymentProblemBannerTest extends PortalTestCase
 
         $this->assertStringNotContainsString('data-testid="paymentProblem"', $html);
         $this->assertStringContainsString('data-testid="standing"', $html, 'The page is drawn whole.');
+    }
+
+    public function test_the_offline_page_draws_no_banner_and_reads_no_case(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', $this->cases, 200, A::list([B::recoveryCase('firstCase')]));
+
+        $html = (string) $this->get('/portal/offline')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-testid="paymentProblem"', $html);
+        $this->assertSame([], $this->api->callsTo('GET', $this->cases));
     }
 
     /**

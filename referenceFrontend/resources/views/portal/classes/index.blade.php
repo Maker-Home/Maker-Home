@@ -22,10 +22,10 @@
     that waits. A class closed to its instructors with its attendance not submitted ($class->closed) is
     drawn with the line that says so, and its roster drawn disabled, never followed. With none, "No classes
     to teach". A refusal of the list ($classesRefused) is shown in its place. The practice class
-    ($practice, its card's address, POR-21) is its first row, in the primary color, and the only one where
-    the person teaches nothing, so the empty state is then not drawn; public/assets/portal/practice.js moves
-    it to the foot of the list and dims it once the browser keeps that it was done, which it writes where
-    the page says practice attendance was just submitted ($practiceDone, marked data-mh-practice-done).
+    ($practice, its line, docs/design.md EVT-48, POR-21), where the server lists it, is the first row, in the
+    primary color, and the only one where the person teaches nothing, so the empty state is then not drawn;
+    public/assets/portal/practice.js moves it to the foot of the list and dims it once the person did it, as
+    their app data says (data-mh-practice-taken) or the browser's own note does.
     Under it, "Courses you teach" ($taught, portal.teaching.coursesYouTeach), with the person's open offers
     to teach under their courses, drawn only where it is not null. Then, under the
     heading "Courses", the two columns, and "Courses that need teachers" ($needed,
@@ -52,7 +52,6 @@
 @use('App\Http\Controllers\Portal\Classes\ShowClasses')
 @use('App\Http\Controllers\Portal\Classes\WithdrawClassRequest')
 @use('App\Http\Controllers\Portal\Teaching\ShowApplyToTeach')
-@use('App\Services\Portal\PracticeClass')
 <x-layouts.portal :title="ShowClasses::TITLE">
     <x-slot:scripts>
         @if ($practice !== null)
@@ -73,10 +72,6 @@
             @endif
         </x-slot:actions>
     </x-page-header>
-    @if ($practiceDone !== null)
-        <x-alert tone="success" data-testid="practiceDone" data-mh-practice-done>{{ $practiceDone }}</x-alert>
-    @endif
-
     @if ($teacher)
         <h2 class="h3 mb-3" id="teachingHeading" data-testid="teachingHeading">Teaching</h2>
         <div class="d-grid gap-3 mb-4">
@@ -88,8 +83,8 @@
                 @else
                     <div class="list-group list-group-flush" data-mh-practice-list>
                         @if ($practice !== null)
-                            <a class="list-group-item list-group-item-action" href="{{ $practice }}" data-testid="practiceClass" data-mh-practice data-mh-practice-taken="{{ ($practiceTaken = $toursTaken->practiceDone()) === null ? 'unknown' : ($practiceTaken ? 'true' : 'false') }}">
-                                <span class="d-block fw-bold text-primary">{{ PracticeClass::TITLE }}</span>
+                            <a class="list-group-item list-group-item-action" href="{{ $practice->href }}" data-testid="practiceClass" data-mh-practice data-mh-practice-taken="{{ ($practiceTaken = $toursTaken->practiceDone()) === null ? 'unknown' : ($practiceTaken ? 'true' : 'false') }}">
+                                <span class="d-block fw-bold text-primary">{{ $practice->title }}</span>
                                 <span class="badge bg-primary text-primary-fg">Practice</span>
                                 <span class="d-block text-secondary">Made-up people.</span>
                             </a>

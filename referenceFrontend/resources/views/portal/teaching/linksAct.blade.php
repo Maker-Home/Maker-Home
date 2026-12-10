@@ -3,7 +3,7 @@
     a link that opens the form of the class's own links in the modal
     (App\Http\Controllers\Portal\Teaching\ShowClassLinks), whose save redraws the card's head, where the
     links are shown after the course's documents, and the foot (ShowTeachingCard::LINKS). $linksAct is the
-    act, or null where the class is canceled, and on the practice class, which has none. Drawn disabled with
+    act, or null where the class is canceled. Drawn disabled with
     the kit's sentence where the class's own answer says the person may not set its links now.
 --}}
 @if ($linksAct !== null)

@@ -25,8 +25,8 @@ use App\Support\Permissions\StartingRoles;
  *
  * None can be switched off, since each is about the person's own security; a changed sign-in address
  * and a reset second factor go on every channel the person has, whatever they chose, since the one
- * channel they chose may be the one an intruder reads, as does a temporary password an admin set (SEC-69); so does a phone set up for the badge (ACC-26), but not one
- * that replaces the same device's earlier enrollment, and an access card assigned or unassigned (ACC-18). Each goes at once, by email or a chat direct
+ * channel they chose may be the one an intruder reads, as does a temporary password an admin set (SEC-69); so does a phone set up for the badge (ACC-26), and an
+ * access card assigned or unassigned (ACC-18). Each goes at once, by email or a chat direct
  * message, and is filled with the person's name, the organization's name and when it happened. None
  * carries a link. A notice of a person's goes to their sign-in address as well as to the address their
  * messages go to ({@see PersonOfHook}); one about an integration key goes to its maker
@@ -85,7 +85,7 @@ final readonly class SecurityNotices
                 KeyMakerOfHook::class),
             self::notice('security.badgeEnrollmentCreated', HookName::BadgeEnrollmentCreated, 'A phone was set up for your badge',
                 'Hello {name}. A phone was set up to show your {organization} badge at {when}. If it was not you, revoke it under Sign-in and security and tell an admin at once.',
-                everywhere: true, onlyWhen: ['replacedBadgeEnrollmentId' => null]),
+                everywhere: true),
             self::notice('security.accessCardAssigned', HookName::AccessCardAssigned, 'An access card was assigned to you',
                 'Hello {name}. An access card was assigned to you at {organization} at {when}. If you did not ask for one, tell an admin at once.',
                 everywhere: true),
@@ -123,7 +123,7 @@ final readonly class SecurityNotices
      * @param  string  $body  Its body on both channels.
      * @param  class-string<NotificationReceivers>  $receivers  Who it tells.
      * @param  bool  $everywhere  Whether it goes on every channel the person has.
-     * @param  array<string, bool|null>  $onlyWhen  The facts the hook carries when the person is told, a null for an id it carries none of; empty for every hook of its name.
+     * @param  array<string, bool>  $onlyWhen  The facts the hook carries when the person is told; empty for every hook of its name.
      */
     private static function notice(string $key, HookName $hook, string $subject, string $body, string $receivers = PersonOfHook::class, bool $everywhere = false, array $onlyWhen = []): NotificationEntry
     {

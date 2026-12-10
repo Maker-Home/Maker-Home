@@ -11,6 +11,7 @@ use App\Contracts\ReadByOperationInPath;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
+use App\Support\Api\PracticeCall;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\ResolvedPath;
 use Closure;
@@ -28,7 +29,8 @@ use Symfony\Component\HttpFoundation\Response;
  * catalogue that a path names ({@see CatalogueEntryInPath}), and an id the operation's own code reads for the
  * caller ({@see ReadByOperationInPath}), name no record here. An operation on the caller's own records alone
  * (`ownRecords`), and one whose own code asks the permission function of each record it lists or its body names
- * (`eachRecord`), are not asked. A public operation asks nothing. A refusal is counted as a security event
+ * (`eachRecord`), are not asked, nor is a call on the practice class, which the step that resolved its path
+ * judged ({@see PracticeCall}, docs/design.md EVT-48). A public operation asks nothing. A refusal is counted as a security event
  * against the caller, as the step for the operation counts its own (SEC-28).
  */
 final readonly class CheckRecordPermission
@@ -55,7 +57,7 @@ final readonly class CheckRecordPermission
         $route = $request->route();
         $declared = $route instanceof Route ? $this->operations->read($route) : null;
         $permission = $declared?->permission;
-        if ($declared !== null && $permission !== null && $declared->asksForEveryRecord()) {
+        if ($declared !== null && $permission !== null && $declared->asksForEveryRecord() && PracticeCall::find($request) === null) {
             $records = array_filter(ResolvedPath::of($request)->records, static fn (object $record): bool => ! $record instanceof CatalogueEntryInPath && ! $record instanceof ReadByOperationInPath);
             if ($records === []) {
                 $caller = Caller::of($request);

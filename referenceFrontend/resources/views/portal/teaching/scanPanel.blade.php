@@ -20,25 +20,15 @@
     App\Http\Controllers\Portal\Teaching\ShowTeachingCard::SCAN, the panel with the roster, its summary,
     its codes and Submit's count; on the kit's page ($kit) the part that holds the panel there. So a scan
     is answered in place (public/assets/parts.js), and the script keeps the camera across it.
-
-    For the practice class ($practice, POR-21) the panel is drawn shown, with no camera view, no decoder
-    and no templates, and its button sends the scan form itself, which reads no code.
 --}}
 @use('App\Enums\ScanTone')
 @use('App\Services\Events\RosterActions')
 @php
-    $practice ??= false;
     $kit ??= false;
 @endphp
-@if ($practice)
-<div id="scanPanel" class="mb-3" data-mh-tour-target="scanPanel">
-@else
-<div id="scanPanel" class="mb-3" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR.js?v={{ (int) filemtime(public_path('assets/vendor/jsqr/jsQR.js')) }}" hidden>
-@endif
-    <x-scan-panel id="scan" testid="scanPanel" :answer="$scan['answer']" :tone="$scan['tone']" :form="$practice ? 'scanForm' : null">
-        @unless ($practice)
-            <video playsinline muted data-mh-scan-video></video>
-        @endunless
+<div id="scanPanel" class="mb-3" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR.js?v={{ (int) filemtime(public_path('assets/vendor/jsqr/jsQR.js')) }}" data-mh-tour-target="scanPanel" hidden>
+    <x-scan-panel id="scan" testid="scanPanel" :answer="$scan['answer']" :tone="$scan['tone']">
+        <video playsinline muted data-mh-scan-video></video>
         @if (($scan['offer'] ?? null) !== null)
             <x-slot:offer><x-button variant="soft" testid="scanWalkIn" form="{{ $scan['offer'] }}" data-mh-tour-target="addWalkIn">Add a walk-in</x-button></x-slot:offer>
         @elseif ($scan['early'] ?? false)
@@ -64,7 +54,5 @@
             <input type="hidden" name="{{ \App\Services\Events\EarlyCheckIns::FIELD }}" value="1">
         </form>
     @endif
-    @unless ($practice)
-        <template id="scanNoCamera"><x-icon :name="ScanTone::Warning->icon()" /> <span class="mh-scan__word visually-hidden">{{ ScanTone::Warning->word() }}:</span> The camera could not be opened. Check in by name below.</template>
-    @endunless
+    <template id="scanNoCamera"><x-icon :name="ScanTone::Warning->icon()" /> <span class="mh-scan__word visually-hidden">{{ ScanTone::Warning->word() }}:</span> The camera could not be opened. Check in by name below.</template>
 </div>

@@ -210,13 +210,6 @@ final class ClassLinksTest extends PortalTestCase
         $this->get(self::card())->assertOk()->assertDontSee('data-testid="classLinks"', false);
     }
 
-    public function test_the_practice_class_draws_no_links_press(): void
-    {
-        $this->signInTeaching();
-
-        $this->get('/portal/teaching/practice')->assertOk()->assertSee('data-testid="askToMove"', false)->assertDontSee('data-testid="classLinks"', false);
-    }
-
     public function test_the_form_shows_the_courses_documents_read_only_then_lists_the_links_with_edit_remove_and_add_link(): void
     {
         $this->signInTeaching();

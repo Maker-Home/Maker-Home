@@ -516,7 +516,19 @@ final readonly class EventChangeRequests
      */
     private static function pending(EventChangeRequest $pending): Refusal
     {
-        return new Refusal(RefusalCode::ChangeRequestPending, 'This class has a request waiting for an admin already. Withdraw it first, or wait for the answer.', 'One request of a class waits at a time.', changeRequest: ['id' => $pending->public_id, 'type' => $pending->type->value]);
+        return self::pendingRefusal($pending->public_id, $pending->type);
+    }
+
+    /**
+     * The refusal of a second request while one waits, carrying the one waiting by its id and type: the one
+     * sentence, which the practice class answers too (docs/design.md EVT-48).
+     *
+     * @param  string  $id  The id of the request waiting.
+     * @param  EventChangeRequestType  $type  What it asks.
+     */
+    public static function pendingRefusal(string $id, EventChangeRequestType $type): Refusal
+    {
+        return new Refusal(RefusalCode::ChangeRequestPending, 'This class has a request waiting for an admin already. Withdraw it first, or wait for the answer.', 'One request of a class waits at a time.', changeRequest: ['id' => $id, 'type' => $type->value]);
     }
 
     /**

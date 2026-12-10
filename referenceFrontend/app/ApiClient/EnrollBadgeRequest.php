@@ -14,12 +14,10 @@ final readonly class EnrollBadgeRequest
      *
      * @param  string  $publicKey  The phone's Ed25519 public key: its 32 raw bytes in base64url with no padding, 43 characters. A key is enrolled once, ever.
      * @param  string|Omitted  $name  What the phone is listed by, so it can be told from the person's others and revoked by itself.
-     * @param  string|Omitted  $deviceId  A stable id of the device the client enrolls for, of the client's own choosing: 1 to 100 letters, digits, `_` and `-`. Where the person already has an enrollment not revoked under the same id, that one is revoked as this one is made, before the count against the limit, and the person is not told of a new phone. It reaches only the person's own enrollments.
      */
     public function __construct(
         public string $publicKey,
         public string|Omitted $name = Omitted::Field,
-        public string|Omitted $deviceId = Omitted::Field,
     ) {}
 
     /**
@@ -34,7 +32,6 @@ final readonly class EnrollBadgeRequest
         return new self(
             publicKey: Decode::asString(Decode::field($data, 'publicKey')),
             name: array_key_exists('name', $data) ? (Decode::asString($data['name'])) : Omitted::Field,
-            deviceId: array_key_exists('deviceId', $data) ? (Decode::asString($data['deviceId'])) : Omitted::Field,
         );
     }
 
@@ -49,9 +46,6 @@ final readonly class EnrollBadgeRequest
         $fields['publicKey'] = $this->publicKey;
         if ($this->name !== Omitted::Field) {
             $fields['name'] = $this->name;
-        }
-        if ($this->deviceId !== Omitted::Field) {
-            $fields['deviceId'] = $this->deviceId;
         }
 
         return $fields;

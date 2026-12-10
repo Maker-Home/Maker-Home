@@ -11,6 +11,9 @@ import { expect } from '../../helpers/watch.js';
 
 export { PASSWORD };
 
+/** The key the portal's script keeps the person's name and standing under (public/assets/portal/portal.js). */
+export const KEPT = 'mhPortalKept';
+
 /**
  * A member in good standing, signed in at the portal.
  *

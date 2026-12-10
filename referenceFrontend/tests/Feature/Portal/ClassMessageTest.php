@@ -18,7 +18,7 @@ use Tests\Support\InPlace;
 /**
  * Message the class, on an instructor's card of a class (docs/design.md EVT-11, POR-12), with the client
  * faked: the button in the card's foot, drawn disabled where the class answers that the person may not
- * message its people, and absent on a canceled class and on the practice class; the form's line and
+ * message its people, and absent on a canceled class; the form's line and
  * fields; Send, which sends the subject, the message, email and the form's key once and redraws the foot
  * with the notice; the same key after an unknown outcome; each refusal in the server's words with what
  * was typed kept; and no other press that sends anything.
@@ -153,14 +153,6 @@ final class ClassMessageTest extends PortalTestCase
         $this->scriptCard($this->taught(false, ['cancellation' => ['canceledAt' => A::MOMENT, 'reason' => 'Snow.']]));
 
         $this->get(self::card())->assertOk()->assertDontSee('data-testid="messageClass"', false);
-    }
-
-    public function test_the_practice_class_draws_no_message_the_class(): void
-    {
-        $this->signInTeaching();
-
-        $this->get('/portal/teaching/practice')->assertOk()->assertSee('data-testid="askToMove"', false)->assertDontSee('data-testid="messageClass"', false);
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/message'));
     }
 
     public function test_the_form_says_who_it_goes_to_and_asks_the_subject_and_the_message(): void

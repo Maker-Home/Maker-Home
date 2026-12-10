@@ -8,7 +8,7 @@
     starts the tour by itself (<x-tour auto>), which ends it too. It dims nothing. With script off it
     stays hidden.
 
-        <x-tour.offer :tour="$tour" :href="$practicePage">First time here? Take the tour on a practice class.</x-tour.offer>
+        <x-tour.offer :tour="$tour" :href="$tourPage">First time here? Take the tour on a practice class.</x-tour.offer>
 --}}
 @props(['tour', 'href'])
 @inject('toursTaken', 'App\Services\Tours\ToursTaken')

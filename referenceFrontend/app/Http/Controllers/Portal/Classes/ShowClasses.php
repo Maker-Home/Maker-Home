@@ -17,15 +17,16 @@ use App\Http\Controllers\Portal\Teaching\WithdrawTeachingOffer;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
-use App\Services\Portal\PracticeClass;
 use App\Services\Portal\TeachingBoard;
 use App\Services\Portal\TeachingClasses;
 use App\Services\Portal\TeachingWalkIns;
+use App\Services\Tours\ToursTaken;
 use App\Support\Admin\FormFaults;
 use App\Support\Portal\ClassRequestWords;
 use App\Support\Portal\CourseCard;
 use App\Support\Portal\MessageThread;
 use App\Support\Portal\PortalRefusals;
+use App\Support\Portal\TaughtClass;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -52,7 +53,8 @@ use Illuminate\Http\Response;
  * ({@see TeachingClasses::offered()}), or one whose list of courses holds any. For an instructor the
  * teaching stands first, under the heading Teaching: "Classes you teach", the classes they teach, today's
  * first, then by the next meeting ({@see TeachingClasses::classes()}), each one link to its roster, the
- * practice class ({@see PracticeClass}, POR-21) drawn first where teaching is offered; then the card
+ * practice class (EVT-48, POR-21), which the server lists to a person to whom teaching is offered, drawn first,
+ * or last and dimmed once the person did it; then the card
  * of {@see TeachingBoard} (CERT-11), "Courses you teach", each with Pause my teaching or Resume my teaching
  * ({@see ChangeActive}) and Edit the course, and under it each open offer of the person's to teach it with
  * Withdraw ({@see WithdrawTeachingOffer}, EVT-18). The courses and the side follow under the heading Courses, then "Courses that need teachers"
@@ -63,8 +65,8 @@ use Illuminate\Http\Response;
  * an instructor it offers Your pay first ({@see ShowPay}, INS-7), and to a person who may schedule a
  * class of a course they teach, Schedule a class ({@see ShowScheduleClass}, EVT-11).
  *
- * Once practice attendance is submitted the page says so once, with the mark
- * public/assets/portal/practice.js reads to keep that it was done. Reading the page drops
+ * Whether the person did the practice class is what their app data holds ({@see ToursTaken::practiceDone()}),
+ * and public/assets/portal/practice.js goes by the browser's own note beside it. Reading the page drops
  * the secret of an event walk-in code kept past the moment it runs out ({@see TeachingWalkIns::dropRunOut()}).
  *
  * Every press acts in place (public/assets/parts.js): Not interested, the course's page and Suggest a
@@ -92,7 +94,6 @@ final readonly class ShowClasses
      * @param  Factory  $views  Blade.
      * @param  TeachingClasses  $classes  The classes the person teaches.
      * @param  TeachingWalkIns  $walkIns  The event walk-in codes this person keeps.
-     * @param  PracticeClass  $practice  The practice class, and whether its attendance was just submitted.
      * @param  TeachingBoard  $board  The courses they teach with their open offers, the courses that need teachers, and their applications.
      */
     public function __construct(
@@ -105,7 +106,6 @@ final readonly class ShowClasses
         private Factory $views,
         private TeachingClasses $classes,
         private TeachingWalkIns $walkIns,
-        private PracticeClass $practice,
         private TeachingBoard $board,
     ) {}
 
@@ -150,7 +150,7 @@ final readonly class ShowClasses
             'suggest' => $this->urls->route('portal.classes.suggest'),
             'faults' => $faults,
             'teacher' => $teacher,
-            'classes' => is_array($taught) ? $taught : [],
+            'classes' => is_array($taught) ? array_values(array_filter($taught, static fn (TaughtClass $class): bool => ! $class->practice)) : [],
             'classesRefused' => is_array($taught) ? null : $taught,
             'schedule' => TeachingClasses::schedules($this->person) ? $this->urls->route('portal.teaching.schedule') : null,
             'pay' => $teacher ? $this->urls->route('portal.teaching.pay') : null,
@@ -161,8 +161,7 @@ final readonly class ShowClasses
             'taught' => $teacher ? $cards['courses'] : null,
             'needed' => $needed,
             'applications' => $applications === [] ? null : $applications,
-            'practice' => is_array($taught) && TeachingClasses::offered($this->person) ? $this->urls->route('portal.teaching.practice.card') : null,
-            'practiceDone' => $this->practice->takeDone() ? PracticeClass::DONE : null,
+            'practice' => is_array($taught) ? array_values(array_filter($taught, static fn (TaughtClass $class): bool => $class->practice))[0] ?? null : null,
         ])->render());
     }
 

@@ -7,6 +7,7 @@ namespace Tests\Feature\Events;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
+use App\Support\Events\PracticeIds;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -88,7 +89,9 @@ final class EventInRunReadersTest extends InstructorClassActsTestCase
             DB::disableQueryLog();
             DB::flushQueryLog();
         }
-        $this->assertSame([true, true, true], array_map(static fn (mixed $item): mixed => is_array($item) ? $item['inRun'] ?? null : null, $items));
+        // The instructor's practice class is listed beside the run on today (EVT-48), and is in no run.
+        $run = array_filter($items, static fn (mixed $item): bool => is_array($item) && ! PracticeIds::is((string) $item['id']));
+        $this->assertSame([true, true, true], array_values(array_map(static fn (array $item): mixed => $item['inRun'] ?? null, $run)));
         $this->assertSame([], array_values($statements), 'Nothing is read of the run but each event\'s own row.');
     }
 

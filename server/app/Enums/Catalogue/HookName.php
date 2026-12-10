@@ -124,7 +124,7 @@ enum HookName: string
     /** An integration key was replaced by a new one (SEC-28, R72). */
     case IntegrationKeyReplaced = 'integrationKey.replaced';
 
-    /** A phone was enrolled for a person's badge. It carries the person's id, the enrollment's, and `replacedBadgeEnrollmentId`, the id of the person's enrollment under the same device id that it replaced, or null where it replaced none (ACC-26, NTF-9). */
+    /** A phone was enrolled for a person's badge. It carries the person's id and the enrollment's (ACC-26, NTF-9). */
     case BadgeEnrollmentCreated = 'badgeEnrollment.created';
 
     /** An access card was assigned to a person. It carries the person's id and the card's, and never its number (ACC-18, NTF-9). */
