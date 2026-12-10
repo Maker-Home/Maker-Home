@@ -496,7 +496,7 @@ Built: 16 of 16.
 | A PHP interface per capability | Launch | Asked | INT-1 | ✓ |
 | Plugins as drop-in directories with a manifest | Launch | Asked | INT-2 | ✓ |
 | A plugin is on or off, and one that something still depends on is not switched off | Launch | Asked | INT-15 | ✓ |
-| The server's plugin interfaces, read from the code by one public operation and shown on the Developer group's page Plugin interfaces, for someone writing a plugin | Launch | Asked | INT-19 | |
+| The specification of the server's plugin interfaces, what each supports, read from the code by one public operation and shown on the Developer group's page Plugin interfaces, so that someone can write a plugin from it | Launch | Asked | INT-19 | |
 | Dependency injection | Launch | Asked | INT-3 | ✓ |
 | Conformance suite and fake for each interface | Launch | Useful | INT-5 | ✓ |
 | Hooks through an outbox | Launch | Asked | INT-7 | ✓ |
