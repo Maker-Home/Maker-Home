@@ -4,8 +4,7 @@
     PersonPhotoInput): Photo, then Private photo. Each shows the picture the page read ($personPhoto,
     $privatePhoto: a data: address the page's policy allows, false for none, the read's refusal, or null where
     the caller may not read it and no picture is drawn), at the size the kit draws a person's photo on a form
-    (mh-form-photo), then the kit's one photo field (<x-photo-field>, with public/assets/camera.js, which the
-    page loads) with the refusal of that file beside it, and, under the photo where the person gave one
+    (mh-form-photo), then the kit's one picture field (<x-field :picture=...>, with Take a picture) with the refusal of that file beside it, and, under the photo where the person gave one
     ($photoRemovable), the tick that removes it, ticked again after a refusal where it was ticked. Nothing
     removes a private photo, so it has no tick. A group the caller may not change ($mayChangePhoto,
     $maySetPrivatePhoto false, or the caller's own private photo) is drawn disabled with the kit's sentence,
@@ -39,8 +38,8 @@
                     @endif
                 </div>
             @endif
-            <x-photo-field :id="'details-'.$group['field']" :name="$group['field']" label="Picture" :testid="$group['testid'].'Camera'" camera="environment"
-                           :error="$faults->fieldFor('details', $group['field'])" />
+            <x-field :id="'details-'.$group['field']" :field="$group['field']" label="Picture" type="file" :picture="\App\Enums\PictureField::PersonPhoto" camera="environment" :camera-testid="$group['testid'].'Camera'" hint="A PNG, JPEG, GIF or WebP picture."
+                     :error="$faults->fieldFor('details', $group['field'])" />
             @if ($group['remove'])
                 <div class="mt-3">
                     <x-field form="details" :faults="$faults" :field="PersonPhotoInput::REMOVE_PHOTO_FIELD" label="Remove the photo" type="checkbox" testid="removePhoto" />

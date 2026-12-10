@@ -169,7 +169,7 @@ final class ProfileMoreTest extends PortalTestCase
         $html = (string) $this->get('/portal/profile')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#<script src="/assets/camera\.js\?v=\d+" defer></script>#', $html);
-        $this->assertSame(1, preg_match('#<div class="mt-3" data-mh-camera="details-photo" data-testid="photoCamera" hidden>(.*?)<p class="form-hint mb-0" data-mh-camera-status#s', $html, $found), 'The camera\'s part is drawn hidden and names the field it fills.');
+        $this->assertSame(1, preg_match('#<div class="mt-2" data-mh-camera="details-photo"\s+data-testid="photoCamera"\s+hidden>(.*?)<p class="form-hint mb-0" data-mh-camera-status#s', $html, $found), 'The camera\'s part is drawn hidden and names the field it fills.');
         $this->assertSame(1, preg_match_all('#<input type="file"[^>]* name="#', $this->part($html)), 'The form sends one file field, and the camera\'s own field has no name.');
         $this->assertStringContainsString('>Take a picture</button>', $found[1] ?? '');
         $this->assertDoesNotMatchRegularExpression('# style=|<script>|<style#', $this->part($html));

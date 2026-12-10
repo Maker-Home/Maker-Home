@@ -22,14 +22,12 @@
     - Your guardians, where the record names any, each with their name and how to reach them.
     - Your children, where they are a guardian, each linked to the child's page.
     The sentence that says a change was saved, or that an agreement was signed, is the notice. The page loads
-    public/assets/camera.js, which takes a picture with the device's camera on the photo, and
     public/assets/recordHead.js, the head's script.
 --}}
 @use('App\Http\Controllers\Portal\Profile\ShowProfile')
 @use('App\Http\Controllers\Portal\Profile\UpdateProfile')
 <x-layouts.portal title="Profile">
     <x-slot:scripts>
-        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
     <x-record-head title="Profile" :steps="$steps" part="profileHead" :form="ShowProfile::FORM_ID" :sections="$sections"

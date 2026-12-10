@@ -24,7 +24,7 @@
     const PLACE = '__place__';
 
     /** The attributes that carry a row's place. */
-    const NAMED = ['name', 'id', 'for', 'aria-describedby', 'data-mh-shown-when', 'value'];
+    const NAMED = ['name', 'id', 'for', 'aria-describedby', 'data-mh-shown-when', 'data-mh-camera', 'value'];
 
     /** What can hold the focus in a row. */
     const FOCUSABLE = 'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])';

@@ -23,8 +23,9 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Add picture on the page a review's link opens (docs/design.md EVT-47, SEC-32): the picture chosen, sent with
- * the link's token and the press's idempotency key, while the review is open and unsent. The card is drawn again
- * in place; a refusal is drawn in it in the server's words, the key kept. A link that no longer works leads to
+ * the link's token and the form's idempotency key, while the review is open and unsent, from its form
+ * ({@see ShowAddClassReviewLinkPicture}), opened in the modal. The card is drawn again; a refusal goes back to the
+ * form in the server's words, the key kept. A link that no longer works leads to
  * the page that says so.
  */
 final readonly class AddClassReviewLinkPicture
@@ -76,7 +77,9 @@ final readonly class AddClassReviewLinkPicture
                 return $this->outcome->showKept($this->urls->route('classReviewLinks.notWorking', [], false));
             }
 
-            return $this->outcome->refusedShown($request, $this->refusals->forPerson($added, 'addClassReviewPicture'), ClassReviewPictureWords::FORM, $page, [IdempotencyKeys::FIELD => $key]);
+            $form = $this->urls->route('classReviewLinks.pictures.new', ['classReviewId' => $classReviewId], false);
+
+            return $this->outcome->refusedShown($request, $this->refusals->forPerson($added, 'addClassReviewPicture'), ClassReviewPictureWords::FORM, $form, [IdempotencyKeys::FIELD => $key]);
         }
 
         return $this->outcome->shown($request, $page, ShowClassReviewLink::PICTURES);

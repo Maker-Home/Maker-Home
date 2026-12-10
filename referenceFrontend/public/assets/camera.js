@@ -1,9 +1,9 @@
-// The script of a picture field: a person's photo (resources/views/components/photo-field.blade.php,
-// docs/design.md MEM-13, D296) and an item's picture, on the pages that draw one, whether the form is a
-// page of its own or shown in the modal. A picture field is a file field marked data-mh-picture, with the
-// largest picture the API takes for it, its bytes (data-mh-picture-bytes) and its longest side in pixels
-// (data-mh-picture-side), from App\Enums\PictureField. The form works without this file: its field
-// chooses a file, which is sent as it was chosen.
+// The script of the kit's one picture field (<x-field type="file" :picture=...>, App\Enums\PictureField,
+// docs/design.md MEM-13, D296), which every page loads, so a picture field works on a page of its own and
+// in the modal alike, a row added to a field of several pictures among them. A picture field is a file
+// field marked data-mh-picture, with the largest picture the API takes for it, its bytes
+// (data-mh-picture-bytes) and its longest side in pixels (data-mh-picture-side). The form works without
+// this file: its field chooses a file, which is sent as it was chosen.
 //
 // A picture chosen in such a field that is longer than LONGEST_SIDE on its longer side, or larger in
 // bytes than the field's limit, is made smaller here before it is sent, so a phone's photo is never kept
@@ -16,19 +16,20 @@
 // and refuses. A press of the form while a picture is being made smaller waits for it, and is then sent.
 // A file field that is no picture field (a document's file, a signature's scan) is never touched.
 //
-// Taking a picture with the device's camera, on a person's photo field. Where the browser can take a
-// picture, this shows the field's part marked data-mh-camera. On a phone (a coarse pointer) its button
-// opens the phone's own camera, through a file field that asks for it. On a computer it asks the browser
-// for the camera, shows what the camera sees, and Capture takes a still. Either way the picture is drawn
-// on the page, at most LONGEST_SIDE pixels on its longer side, and put into the form's file field as a
-// JPEG, so the form sends it exactly as it sends a file chosen there. Retake takes another, and choosing a
-// file instead puts that in its place.
+// Taking a picture with the device's camera, on every picture field. Where the browser can take a
+// picture, this shows the field's part marked data-mh-camera, Take a picture. On a phone (a coarse
+// pointer) its button opens the phone's own camera, through a file field that asks for the camera the
+// field names (its capture, user or environment). On a computer it asks the browser for that camera,
+// shows what the camera sees, and Capture takes a still. Either way the picture is drawn on the page, the
+// preview, at most LONGEST_SIDE pixels on its longer side, and put into the form's file field as a JPEG,
+// so the form sends it exactly as it sends a file chosen there. Retake takes another, and choosing a file
+// instead puts that in its place.
 //
 // A browser or a person that refuses the camera is told so in one sentence and keeps the field. The
-// camera is stopped as soon as a still is taken, on Cancel, when the form leaves the page (the modal
-// closes) and when the page is left. Nothing is kept anywhere: the picture is only in the form's field,
-// and on a canvas while it is drawn, until the form is sent or the page is left; nothing of it is written
-// to the browser's storage or the console, and this file talks to no address at all.
+// camera is stopped as soon as a still is taken, on Cancel, when the field leaves the page (the modal
+// closes, its row is removed) and when the page is left. Nothing is kept anywhere: the picture is only in
+// the form's field, and on a canvas while it is drawn, until the form is sent or the page is left; nothing
+// of it is written to the browser's storage or the console, and this file talks to no address at all.
 'use strict';
 
 (() => {
@@ -51,7 +52,7 @@
     const UNREADABLE = 'That picture could not be read. You can choose a file instead.';
 
     /** What the person reads once a picture is ready to send. */
-    const READY = 'Your picture is ready. Save the photo to keep it, or retake it.';
+    const READY = 'Your picture is ready to send. You can retake it.';
 
     /** The parts set up, each with a function that stops its camera. */
     const parts = new Map();
@@ -249,6 +250,7 @@
         if (!canHandOver() || typeof picture.toBlob !== 'function' || !(webcam || (phone && drawsFile))) {
             return;
         }
+        const facing = shot.getAttribute('capture') === 'environment' ? 'environment' : 'user';
         let stream = null;
 
         /** Stop the camera, where it is on. */
@@ -284,7 +286,7 @@
             taken.hidden = true;
             start.hidden = true;
             try {
-                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false });
                 if (!part.isConnected) {
                     stop();
                     return;

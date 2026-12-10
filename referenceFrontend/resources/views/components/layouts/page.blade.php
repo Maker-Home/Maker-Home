@@ -27,7 +27,8 @@
     link marked data-mh-modal, or an "are you sure" box, is shown in the one modal the shell draws, an
     empty <dialog data-mh-modal> at the end of the page (assets/modal.js, <x-modal-page>,
     <x-confirm-action>), a list of rows adds and removes its rows in place (assets/repeater.js,
-    <x-repeater>), a press whose form names parts of the page acts in place (assets/parts.js),
+    <x-repeater>), a picture field makes a picture chosen smaller before it is sent and offers Take a picture
+    where the browser has a camera (assets/camera.js, <x-field type="file" :picture=...>), a press whose form names parts of the page acts in place (assets/parts.js),
     saying what was done in the one place for notices the shell draws beside the dialog, an empty
     <div data-mh-notices>, the live region (role="status") a screen reader hears as it changes, and a
     search that offers rows to pick from offers them as a person types (assets/combobox.js,
@@ -122,7 +123,7 @@
     $pageArea = \App\Enums\PageArea::from($area);
     $pageWidth = \App\Enums\PageWidth::from($width);
     $theme = app(\App\Services\Theme\ThemeChoice::class)->shown();
-    $assets = ['assets/theme.js', 'assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/parts.js', 'assets/combobox.js', 'assets/repeater.js', 'assets/upButton.js', 'assets/chips.js', 'assets/popover.js', 'assets/portal/icon.svg', \App\Support\Portal\PortalShell::ICONS['192x192']];
+    $assets = ['assets/theme.js', 'assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/parts.js', 'assets/combobox.js', 'assets/repeater.js', 'assets/camera.js', 'assets/upButton.js', 'assets/chips.js', 'assets/popover.js', 'assets/portal/icon.svg', \App\Support\Portal\PortalShell::ICONS['192x192']];
     $versioned = [];
     foreach ($assets as $asset) {
         $versioned[$asset] = '/'.$asset.'?v='.(int) filemtime(public_path($asset));
@@ -179,6 +180,7 @@
     <script src="{{ $versioned['assets/parts.js'] }}" defer></script>
     <script src="{{ $versioned['assets/combobox.js'] }}" defer></script>
     <script src="{{ $versioned['assets/repeater.js'] }}" defer></script>
+    <script src="{{ $versioned['assets/camera.js'] }}" defer></script>
     <script src="{{ $versioned['assets/upButton.js'] }}" defer></script>
     <script src="{{ $versioned['assets/chips.js'] }}" defer></script>
     <script src="{{ $versioned['assets/popover.js'] }}" defer></script>

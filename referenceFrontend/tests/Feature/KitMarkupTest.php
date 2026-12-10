@@ -120,7 +120,6 @@ final class KitMarkupTest extends TestCase
             'components/permissions/row.blade.php',
             'components/permissions/single.blade.php',
             'components/permissions/toolbar.blade.php',
-            'components/photo-field.blade.php',
             'events/completion.blade.php',
             'events/linkRow.blade.php',
             'portal/classes/times.blade.php',

@@ -6,8 +6,7 @@
     the rows drawn), and each row of $steps as its record says it, its button opening its form in the
     modal and naming the parts a save redraws: the steps, and the head too where the form can change the
     legal name or the photo. A step the person lacks the permission for keeps its button, disabled. The
-    page loads public/assets/camera.js for the photo's form, which the modal draws over it, and
-    public/assets/portal/scan.js for Scan badge.
+    page loads public/assets/portal/scan.js for Scan badge.
 
     First the steps of what the certifications Grant is for require ($steps keyed "requirement:"), in the
     server's order, each done or not as the server says. An agreement's step, titled by the agreement, while not
@@ -56,7 +55,6 @@
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.portal :title="'Onboarding '.$person->displayName">
     <x-slot:scripts>
-        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
         <script src="/assets/portal/walkIn.js?v={{ (int) filemtime(public_path('assets/portal/walkIn.js')) }}" defer></script>
         <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>
     </x-slot:scripts>

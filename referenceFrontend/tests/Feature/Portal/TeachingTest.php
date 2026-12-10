@@ -722,7 +722,7 @@ final class TeachingTest extends PortalTestCase
 
         $page = $this->get(self::card())->assertOk();
 
-        $page->assertSeeText('Amy Arrived')->assertDontSeeText('ID')->assertDontSeeText('Photo')->assertDontSee('camera.js', false)->assertDontSee('/identityCheck', false)->assertDontSee('/privatePhoto', false);
+        $page->assertSeeText('Amy Arrived')->assertDontSeeText('ID')->assertDontSeeText('Photo')->assertDontSee('data-mh-camera', false)->assertDontSee('/identityCheck', false)->assertDontSee('/privatePhoto', false);
         $this->get(self::person('amy').'/identityCheck')->assertNotFound();
         $this->get(self::person('amy').'/privatePhoto')->assertNotFound();
     }

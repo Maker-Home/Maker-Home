@@ -17,7 +17,7 @@ final class FormFieldCount
      *
      * @var list<string>
      */
-    public const array FIELDS = ['field', 'choices', 'photo-field', 'repeater', 'who-can-come', 'permissions', 'time-before'];
+    public const array FIELDS = ['field', 'choices', 'repeater', 'who-can-come', 'permissions', 'time-before'];
 
     /**
      * The tags written by hand that head a group of fields.

@@ -19,9 +19,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Add picture on the person's page of their review (docs/design.md EVT-47): the picture chosen, sent to the
- * API with the press's idempotency key, so a second press adds it once. The card is drawn again in place; a
- * refusal is drawn in it in the server's words, the key kept.
+ * Add picture on the person's page of their review (docs/design.md EVT-47), from its form
+ * ({@see ShowAddClassReviewPicture}), opened in the modal: the picture chosen or taken, sent to the API with the
+ * form's idempotency key, so a second press adds it once. The card is drawn again; a refusal goes back to the
+ * form in the server's words, the key kept.
  */
 final readonly class AddClassReviewPicture
 {
@@ -58,7 +59,9 @@ final readonly class AddClassReviewPicture
             ? new Refusal(new RefusalError(RefusalCode::Malformed->value, $upload->fault, 'The picture form carried no file that was uploaded whole.', [], null, null, null, null, null, null, null, null, null, null, null, null))
             : $this->api->addClassReviewPicture($classReviewId, $upload->bytes, $key);
         if ($added instanceof Refusal) {
-            return $this->outcome->refusedShown($request, $this->refusals->forPerson($added, 'addClassReviewPicture'), ClassReviewPictureWords::FORM, $back, [IdempotencyKeys::FIELD => $key]);
+            $form = $this->urls->route('portal.classReview.pictures.new', ['eventRegistrationId' => $eventRegistrationId, 'classReviewId' => $classReviewId]);
+
+            return $this->outcome->refusedShown($request, $this->refusals->forPerson($added, 'addClassReviewPicture'), ClassReviewPictureWords::FORM, $form, [IdempotencyKeys::FIELD => $key]);
         }
 
         return $this->outcome->shown($request, $back, ShowClassReview::PICTURES);

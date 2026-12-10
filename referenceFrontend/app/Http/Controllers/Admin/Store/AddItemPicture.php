@@ -19,20 +19,17 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/store/{itemId}/pictures`: add a picture to an item, after the ones it has (docs/design.md
- * SVC-1, `addItemPicture`), from the file chooser Add picture on the item's card Pictures opens, which sends
- * the picture as soon as it is chosen, or, with script off, from its form ({@see ShowAddItemPicture}). Its bytes go to the API as they
+ * SVC-1, `addItemPicture`), from its form ({@see ShowAddItemPicture}), which Add picture on the item's card
+ * Pictures opens in the modal, or as a page of its own with script off. Its bytes go to the API as they
  * came, as a person's photo does, and the API reads their type from them and refuses a file that is no
  * picture it takes, one too large, or a seventh, in its own words; the frontend keeps nothing of it. The
  * press carries the idempotency key its page drew, so a second press adds it once. Back to the item's page,
- * where the card drawn again shows the new picture and nothing more is said, or with the refusal to the
- * card where the press came from it ({@see FROM_CARD}), else to the form, drawn again; of what was sent only the key is put back,
+ * where the card drawn again shows the new picture and nothing more is said, or with the refusal to the form,
+ * drawn again; of what was sent only the key is put back,
  * since a file cannot be, so a press after an unsure answer sends the same key.
  */
 final readonly class AddItemPicture
 {
-    /** The query's field of a press sent from the card's file chooser, whose refusal is drawn in the card. */
-    public const string FROM_CARD = 'fromCard';
-
     /** The form's name on the item's page. */
     public const string FORM = 'itemPicture';
 
@@ -65,7 +62,7 @@ final readonly class AddItemPicture
     public function __invoke(Request $request, string $itemId): RedirectResponse
     {
         $back = $this->urls->route('admin.store.show', ['itemId' => $itemId]);
-        $form = $request->query(self::FROM_CARD) === '1' ? $back : $this->urls->route('admin.store.pictures.new', ['itemId' => $itemId]);
+        $form = $this->urls->route('admin.store.pictures.new', ['itemId' => $itemId]);
         $key = FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, self::FORM);
         $file = $request->files->get(self::FILE_FIELD);
         $upload = $this->uploads->read($file, 'Choose a picture to add.');

@@ -110,14 +110,16 @@ final class ClassReviewTest extends PortalTestCase
         $this->scriptPage(R::answered(['pictures' => [R::picture('firstPicture')]]));
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowClassReview::PICTURES);
         $this->assertStringContainsString(e(ClassReviewPictureWords::grant('Sample organization')), $card);
-        $this->assertStringContainsString('data-mh-choose-file="classReviewPictureFile"', $card);
-        $this->assertStringContainsString('data-mh-picture-reencode', $card, 'Every picture is drawn again before it is sent, so none leaves with its metadata.');
+        $this->assertMatchesRegularExpression('#href="'.preg_quote(url(self::PAGE.'/'.R::REVIEW.'/pictures/new'), '#').'" data-mh-modal(="")? data-mh-target="classReviewPictures" data-testid="addClassReviewPicture"#', $card, 'Add picture opens its form in the modal.');
+        $form = (string) $this->get(self::PAGE.'/'.R::REVIEW.'/pictures/new')->assertOk()->getContent();
+        $this->assertStringContainsString('data-mh-picture-reencode', $form, 'Every picture is drawn again before it is sent, so none leaves with its metadata.');
+        $this->assertStringContainsString('data-mh-camera="class-review-picture"', $form, 'The form offers Take a picture.');
         $this->assertStringContainsString('src="/photos/classReviewPictures/'.A::id('firstPicture').'"', $card);
         $key = str_repeat('ab', 16);
         $bytes = "\x89PNG\r\n\x1a\nsample";
         $this->api->answer('POST', '/api/v1/classReviews/'.R::REVIEW.'/pictures', 201, R::picture('secondPicture'));
 
-        $this->call('POST', self::PAGE.'/'.R::REVIEW.'/pictures', ['idempotencyKey' => $key], [], ['picture' => UploadedFile::fake()->createWithContent('class.png', $bytes)], InPlace::pressed(ShowClassReview::PICTURES, url(self::PAGE)))
+        $this->call('POST', self::PAGE.'/'.R::REVIEW.'/pictures', ['idempotencyKey' => $key], [], ['picture' => UploadedFile::fake()->createWithContent('class.png', $bytes)], InPlace::fromModal(url(self::PAGE)))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE));
         $this->api->answer('DELETE', '/api/v1/classReviews/'.R::REVIEW.'/pictures/'.A::id('firstPicture'), 204, null);
         $this->call('DELETE', self::PAGE.'/'.R::REVIEW.'/pictures/'.A::id('firstPicture'), [], [], [], InPlace::pressed(ShowClassReview::PICTURES, url(self::PAGE)))
@@ -132,21 +134,20 @@ final class ClassReviewTest extends PortalTestCase
         $this->scriptPage(R::answered(['pictures' => array_map(static fn (int $place): array => R::picture('picture'.$place), [1, 2, 3, 4, 5])]));
         $full = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowClassReview::PICTURES);
         $this->assertStringContainsString(ClassReviewPictureWords::AT_MOST, $full);
-        $this->assertStringNotContainsString('data-mh-choose-file', $full, 'A sixth is drawn disabled, with why.');
+        $this->assertStringNotContainsString('/pictures/new', $full, 'A sixth is drawn disabled, with why.');
         $this->assertSame(5, substr_count($full, 'data-testid="classReviewPicture"'));
     }
 
-    public function test_a_picture_refused_is_drawn_in_the_card_in_the_servers_words(): void
+    public function test_a_picture_refused_comes_back_to_its_form_in_the_servers_words(): void
     {
         $this->signInAsMember();
         $this->api->answer('POST', '/api/v1/classReviews/'.R::REVIEW.'/pictures', 422, A::refusal('classReviewPictureLimitReached', 'A review takes five pictures at most. Remove one before adding another.'));
+        $form = url(self::PAGE.'/'.R::REVIEW.'/pictures/new');
 
-        $this->call('POST', self::PAGE.'/'.R::REVIEW.'/pictures', ['idempotencyKey' => str_repeat('cd', 16)], [], ['picture' => UploadedFile::fake()->createWithContent('a.png', "\x89PNG\r\n\x1a\nsixth")], InPlace::pressed(ShowClassReview::PICTURES, url(self::PAGE)))
-            ->assertRedirect(url(self::PAGE));
-        $this->scriptPage(R::review());
-        $card = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowClassReview::PICTURES))->assertOk()->getContent(), ShowClassReview::PICTURES);
+        $this->call('POST', self::PAGE.'/'.R::REVIEW.'/pictures', ['idempotencyKey' => str_repeat('cd', 16)], [], ['picture' => UploadedFile::fake()->createWithContent('a.png', "\x89PNG\r\n\x1a\nsixth")], InPlace::fromModal(url(self::PAGE)))
+            ->assertRedirect($form);
 
-        $this->assertStringContainsString('A review takes five pictures at most. Remove one before adding another.', $card);
+        $this->get($form)->assertOk()->assertSeeText('A review takes five pictures at most. Remove one before adding another.');
     }
 
     /**

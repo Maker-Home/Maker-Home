@@ -264,7 +264,6 @@
 <x-layouts.admin :title="$title">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
-        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
         <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
         <script src="/assets/pillsField.js?v={{ (int) filemtime(public_path('assets/pillsField.js')) }}" defer></script>
         <script src="/assets/copy.js?v={{ (int) filemtime(public_path('assets/copy.js')) }}" defer></script>
@@ -468,8 +467,8 @@
                                             @else
                                                 <p class="text-secondary" data-testid="noPicture">{{ EventWords::NO_PICTURE }}</p>
                                             @endif
-                                            <x-photo-field id="eventFacts-picture" :name="EventPictureInput::FILE_FIELD" label="Picture" testid="eventPictureCamera" camera="environment" :picture="\App\Enums\PictureField::EventPicture"
-                                                           :error="$faults->fieldFor($form, EventPictureInput::FILE_FIELD)" />
+                                            <x-field id="eventFacts-picture" :field="EventPictureInput::FILE_FIELD" label="Picture" type="file" :picture="\App\Enums\PictureField::EventPicture" camera-testid="eventPictureCamera" hint="A PNG, JPEG, GIF or WebP picture."
+                                                     :error="$faults->fieldFor($form, EventPictureInput::FILE_FIELD)" />
                                             @if (! $new && $event->picture !== null)
                                                 <div class="mt-3">
                                                     <x-field field="removePicture" :name="EventPictureInput::REMOVE_FIELD" id="eventFacts-removePicture" :label="EventWords::REMOVE_PICTURE" type="checkbox" value="1" :checked="old(EventPictureInput::REMOVE_FIELD) === '1'" testid="removePicture" />

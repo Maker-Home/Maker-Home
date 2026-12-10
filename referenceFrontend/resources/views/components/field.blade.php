@@ -18,8 +18,24 @@
     `mixed` draws a checkbox or a switch half ticked, for one that stands for several things that disagree,
     which public/assets/parts.js sets as the page loads (data-mh-mixed); it is drawn clear without script,
     so its hint says it is mixed, and a press ticks it;
-    `picture`, a case of App\Enums\PictureField, makes a file field a picture field, whose size the
-    script makes smaller before it is sent (public/assets/camera.js).
+    `picture`, a case of App\Enums\PictureField, makes a file field a picture field, the kit's one field
+    for a picture: public/assets/camera.js, which every page loads, makes a picture chosen in it smaller
+    before it is sent where it is larger than the API takes. Under it stands Take a picture, drawn hidden
+    and named for the tests by `cameraTestid` (the input's `testid` and Camera, unless given), which the
+    same script shows wherever the browser has a camera: on a phone it opens the phone's own camera, and on
+    a computer it shows what the webcam sees, with Capture and Cancel; the picture taken is drawn, the
+    preview, with Retake, and is put into the field above, so the form sends it as it sends a chosen file
+    and shrinks it the same way. `camera` is the camera it opens, `user` (the screen's side) or
+    `environment` (the back), the picture's own where not given (PictureField::camera()). With script off,
+    where there is no camera or where it is refused, the file field alone stands. A field drawn disabled
+    draws no Take a picture.
+    `most`, above one, makes a picture field one that takes several pictures, up to that many: a group
+    headed by `label`, with its hint and a refusal of the whole under the heading, whose rows the kit's
+    list of rows draws (<x-repeater>, "+ Add a picture", Remove beside each), one row to start, each row a
+    picture field (components/field/pictureRow.blade.php) sent as `<name>[<place>][picture]` beside
+    `<name>[<place>][row]`, which keeps the rows' count where the form is drawn again, since a file is never
+    drawn back. A refusal of one picture is named `<field>.<place>.picture`. `required` makes the first row
+    required. The field's `field` is then one name, never a dotted path.
 
     `value` is what the record holds now. A form drawn again after a refusal of it shows what was typed
     in its place, and a checkbox as it was ticked; a password is never drawn back. `required` is marked
@@ -39,7 +55,7 @@
 
         <x-field :form="SavePlace::FORM" :faults="$faults" field="name" label="Name" required autocomplete="off" :value="$place?->name" />
 --}}
-@props(['form' => null, 'field', 'name' => null, 'label', 'type' => \App\Enums\FieldType::Text, 'value' => null, 'options' => null, 'hint' => null, 'required' => false, 'disabled' => false, 'noPermission' => false, 'apiField' => null, 'testid' => null, 'faults' => null, 'error' => null, 'id' => null, 'checked' => false, 'rows' => 3, 'picture' => null, 'hideLabel' => false, 'width' => \App\Enums\FieldWidth::Full, 'mixed' => false])
+@props(['form' => null, 'field', 'name' => null, 'label', 'type' => \App\Enums\FieldType::Text, 'value' => null, 'options' => null, 'hint' => null, 'required' => false, 'disabled' => false, 'noPermission' => false, 'apiField' => null, 'testid' => null, 'faults' => null, 'error' => null, 'id' => null, 'checked' => false, 'rows' => 3, 'picture' => null, 'camera' => null, 'cameraTestid' => null, 'most' => 1, 'hideLabel' => false, 'width' => \App\Enums\FieldWidth::Full, 'mixed' => false])
 @php
     $widthClass = ($width instanceof \App\Enums\FieldWidth ? $width : \App\Enums\FieldWidth::from($width))->className();
     $fieldType = $type instanceof \App\Enums\FieldType ? $type : \App\Enums\FieldType::from($type);
@@ -64,7 +80,39 @@
     $states = ($testid !== null ? ' data-testid="'.e($testid).'"' : '').($required ? ' required' : '').($off ? ' disabled' : '').($mixed && $fieldType->ticked() ? ' data-mh-mixed' : '')
         .($fault !== null ? ' aria-invalid="true"' : '').($describedBy !== '' ? ' aria-describedby="'.e($describedBy).'"' : '');
     $grouped = isset($prefix) || isset($suffix);
+    $isPicture = $fieldType === \App\Enums\FieldType::File && $picture instanceof \App\Enums\PictureField;
+    $severalPictures = $isPicture && (int) $most > 1;
+    $cameraShown = $isPicture && ! $off;
+    $cameraTestid ??= $testid !== null ? $testid.'Camera' : null;
+    if ($severalPictures) {
+        $pictureRows = [];
+        $keptRows = $redrawn ? old($field) : null;
+        foreach (is_array($keptRows) ? $keptRows : [] as $place => $kept) {
+            if (is_int($place) || ctype_digit((string) $place)) {
+                $pictureRows[(int) $place] = [];
+            }
+        }
+        $pictureWith = [
+            'pictureForm' => $form, 'pictureFaults' => $faults, 'pictureField' => $field, 'pictureId' => $inputId, 'picture' => $picture,
+            'pictureCamera' => $camera, 'pictureAccept' => $attributes->get('accept') ?? 'image/png,image/jpeg,image/gif,image/webp', 'pictureRequired' => $required,
+            'pictureFirst' => $pictureRows === [] ? '0' : (string) array_key_first($pictureRows), 'pictureTestid' => $testid, 'pictureCameraTestid' => $cameraTestid,
+            'pictureDescribedBy' => $describedBy, 'pictureOff' => $off,
+        ];
+    }
 @endphp
+@if ($severalPictures)
+<fieldset @class(['mb-3', $widthClass => $widthClass !== null]) @if ($testid !== null) data-testid="{{ $testid }}" @endif>
+    <legend @class(['form-label', 'required' => $required, 'visually-hidden' => $hideLabel])>{{ $label }}</legend>
+    @if ($hintText !== null)
+        <div class="form-hint mb-2" id="{{ $inputId }}-hint">{{ $hintText }}</div>
+    @endif
+    @if ($fault !== null)
+        <div class="invalid-feedback d-block mb-2" id="{{ $inputId }}-error">{{ $fault }}</div>
+    @endif
+    <x-repeater :name="$name" thing="a picture" :rows="$pictureRows" :blank="[]" row="components.field.pictureRow" :with="$pictureWith" :most="(int) $most"
+                :most-words="'Up to '.(int) $most.' pictures.'" :testid="$testid !== null ? $testid.'Row' : null" :disabled="$off && $hintText !== null ? $inputId.'-hint' : null" />
+</fieldset>
+@else
 <div @class(['mb-3' => ! $fieldType->ticked(), $widthClass => $widthClass !== null])>
     @if ($fieldType->ticked())
         <label @class(['form-check', 'form-switch' => $fieldType === \App\Enums\FieldType::Switch]) for="{{ $inputId }}">
@@ -111,4 +159,25 @@
     @if ($fault !== null)
         <div @class(['invalid-feedback', 'd-block' => $fieldType->ticked() || $grouped]) id="{{ $inputId }}-error">{{ $fault }}</div>
     @endif
+    @if ($cameraShown)
+        <div class="mt-2" data-mh-camera="{{ $inputId }}" @if ($cameraTestid !== null) data-testid="{{ $cameraTestid }}" @endif hidden>
+            <input type="file" accept="image/*" capture="{{ ($camera ?? $picture->camera()) === 'user' ? 'user' : 'environment' }}" data-mh-camera-shot tabindex="-1" aria-hidden="true" hidden>
+            <x-button small type="button" data-mh-camera-start>Take a picture</x-button>
+            <div data-mh-camera-live hidden>
+                <video class="img-fluid rounded mb-2" data-mh-camera-video aria-label="What your camera sees" muted playsinline></video>
+                <div>
+                    <x-button variant="primary" small type="button" data-mh-camera-capture>Capture</x-button>
+                    <x-button small type="button" data-mh-camera-cancel>Cancel</x-button>
+                </div>
+            </div>
+            <div data-mh-camera-taken hidden>
+                <canvas class="img-fluid rounded mb-2" data-mh-camera-picture role="img" aria-label="The picture you took"></canvas>
+                <div>
+                    <x-button small type="button" data-mh-camera-retake>Retake</x-button>
+                </div>
+            </div>
+            <p class="form-hint mb-0" data-mh-camera-status role="status"></p>
+        </div>
+    @endif
 </div>
+@endif

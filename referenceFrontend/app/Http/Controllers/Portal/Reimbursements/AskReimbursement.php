@@ -30,20 +30,25 @@ use Illuminate\Http\Request;
  * a class's card: Send request, from Ask for a reimbursement ({@see ShowAskReimbursement},
  * `createReimbursementRequest`, docs/design.md PAY-74): for the person signed in, the amount, read in the currency
  * the form carries, what it was for, the way, Paid out or Credit, the class where it is asked on one, and the
- * receipt's pictures, one to three, each passed on as it arrived in base64, with the key the form carries, so a
- * second press asks once (API-4). An amount that cannot be read, no words, no way or no picture is marked and
- * nothing is sent. The page it was asked from comes back and says "Request sent" once, redrawing the person's
+ * receipt's pictures, one to three, the rows of the form's one picture field that takes several, each passed on
+ * as it arrived in base64, in the rows' order, with the key the form carries, so a second press asks once (API-4).
+ * A press of + Add a picture or Remove with script off draws the form again with one row more or one row less and
+ * sends nothing ({@see FormOutcome::rowsChanged()}). An amount that cannot be read, no words, no way, no picture
+ * at all or a picture that cannot be read is marked, beside its row, and nothing is sent. The page it was asked from comes back and says "Request sent" once, redrawing the person's
  * requests ({@see ShowPayments::REIMBURSEMENTS}, {@see ShowTeachingCard::REIMBURSEMENTS}). A refusal goes back to
- * the form in the server's words, a fault of a receipt beside the field it was chosen in, what was typed kept and
- * the pictures asked for again.
+ * the form in the server's words, a fault of a receipt beside the row it was chosen in, what was typed and the
+ * rows kept and the pictures asked for again.
  */
 final readonly class AskReimbursement
 {
     /** The form's name. */
     public const string FORM = 'askReimbursement';
 
-    /** The fields of the receipt's pictures, the first required, by the place each is sent at. */
-    public const array RECEIPTS = ['receipt', 'receipt2', 'receipt3'];
+    /** The field of the receipt's pictures, one picture field that takes several, each row's sent as `receipts[<place>][picture]`. */
+    public const string RECEIPTS = 'receipts';
+
+    /** The most pictures of a receipt a request takes, the API's own (PictureLimitsAgreeTest holds them alike). */
+    public const int MOST_RECEIPTS = 3;
 
     /** What the page says once the request is sent. */
     public const string SENT = 'Request sent';
@@ -75,6 +80,10 @@ final readonly class AskReimbursement
     public function __invoke(Request $request, ?string $eventId = null): RedirectResponse
     {
         $backTo = $eventId === null ? $this->urls->route('portal.payments.reimbursements.new') : $this->urls->route('portal.teaching.reimbursements.new', ['eventId' => $eventId]);
+        $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);
+        if ($rows !== null) {
+            return $rows;
+        }
         $page = $eventId === null ? $this->urls->route('portal.payments') : $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
         $method = ReimbursementMethod::tryFrom(FormInput::text($request, self::METHOD));
         $currency = MoneyForms::currency($request);
@@ -84,16 +93,25 @@ final readonly class AskReimbursement
         $faults = [];
         $receipts = [];
         $sentFrom = [];
-        foreach (self::RECEIPTS as $place => $field) {
-            $file = $request->files->get($field);
-            $request->files->remove($field);
-            $upload = $this->uploads->read($file, 'Take a picture of the receipt, or choose one.');
-            if ($upload->fault !== null && ($place === 0 || $upload->chosen)) {
-                $faults[$field] = $upload->fault;
+        $files = $request->files->get(self::RECEIPTS);
+        $files = is_array($files) ? $files : [];
+        $request->files->remove(self::RECEIPTS);
+        $kept = $request->input(self::RECEIPTS);
+        $places = self::places(is_array($kept) ? $kept : [], $files);
+        $notKept = array_map(static fn (int $place): string => self::RECEIPTS.'.'.$place.'.picture', $places);
+        $noneChosen = 'Take a picture of the receipt, or choose one.';
+        foreach ($places as $place) {
+            $row = $files[$place] ?? null;
+            $upload = $this->uploads->read(is_array($row) ? ($row['picture'] ?? null) : null, $noneChosen);
+            if ($upload->fault !== null && $upload->chosen) {
+                $faults[self::RECEIPTS.'.'.$place.'.picture'] = $upload->fault;
             } elseif ($upload->fault === null) {
                 $receipts[] = base64_encode($upload->bytes);
-                $sentFrom[] = $field;
+                $sentFrom[] = self::RECEIPTS.'.'.$place.'.picture';
             }
+        }
+        if ($receipts === [] && $faults === []) {
+            $faults[self::RECEIPTS.'.'.$places[0].'.picture'] = $noneChosen;
         }
         if ($amount === null || $amount < 1) {
             $faults['amount'] = 'Enter the amount you paid, such as 42.50.';
@@ -106,17 +124,38 @@ final readonly class AskReimbursement
         }
         $personId = $this->access->id();
         if ($faults !== [] || $amount === null || $method === null || $personId === null) {
-            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, MoneyForms::NOT_SENT, $faults), self::FORM, $backTo, notKept: self::RECEIPTS);
+            return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Malformed->value, MoneyForms::NOT_SENT, $faults), self::FORM, $backTo, notKept: $notKept);
         }
         $asked = $this->api->createReimbursementRequest($personId, new CreateReimbursementRequestRequest(new CreateReimbursementRequestRequestAmount($amount, $currency), $description, $method, $receipts, $eventId ?? Omitted::Field), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($asked instanceof Refusal && self::namesReceipts($asked)) {
-            return $this->outcome->refusedShown($request, self::besideTheirFields(ShownRefusal::of($asked), $sentFrom), self::FORM, $backTo, notKept: self::RECEIPTS);
+            return $this->outcome->refusedShown($request, self::besideTheirFields(ShownRefusal::of($asked), $sentFrom), self::FORM, $backTo, notKept: $notKept);
         }
         if ($asked instanceof Refusal) {
-            return $this->outcome->refused($request, $asked, 'createReimbursementRequest', self::FORM, $backTo, notKept: self::RECEIPTS);
+            return $this->outcome->refused($request, $asked, 'createReimbursementRequest', self::FORM, $backTo, notKept: $notKept);
         }
 
         return $this->outcome->done($request, $page, self::SENT);
+    }
+
+    /**
+     * The places of the receipt's rows, in the order drawn: each row the form sent, by its field that keeps the
+     * row or by its picture, and the first place where it sent none.
+     *
+     * @param  array<array-key, mixed>  $kept  The rows' fields as the form sent them, by place.
+     * @param  array<array-key, mixed>  $files  The rows' pictures, by place.
+     * @return non-empty-list<int>
+     */
+    private static function places(array $kept, array $files): array
+    {
+        $places = [];
+        foreach ([...array_keys($kept), ...array_keys($files)] as $place) {
+            if (is_int($place) || ctype_digit($place)) {
+                $places[(int) $place] = (int) $place;
+            }
+        }
+        ksort($places);
+
+        return $places === [] ? [0] : array_values($places);
     }
 
     /**

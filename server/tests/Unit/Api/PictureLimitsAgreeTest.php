@@ -15,7 +15,8 @@ use PHPUnit\Framework\TestCase;
  * The reference frontend's limits for a picture are the API's own (docs/design.md MEM-13, SVC-1, EVT-38, EVT-42): its
  * picture field makes a picture smaller in the browser where it is past them, and no answer of the API
  * gives them, so the frontend keeps the numbers in one file. The two apps share no code and the
- * frontend's own checks forbid it a path into the server, so the comparison is held here. A course's
+ * frontend's own checks forbid it a path into the server, so the comparison is held here, with the most pictures
+ * of a receipt the frontend's form takes. A course's
  * picture is measured by an event's picture's limits, so it has no numbers of its own to compare.
  */
 final class PictureLimitsAgreeTest extends TestCase
@@ -35,6 +36,11 @@ final class PictureLimitsAgreeTest extends TestCase
             'A photo, an item\'s picture and an event\'s picture are taken up to one number of pixels on a side, the one the frontend states.',
         );
         $this->assertSame([ReimbursementReceipts::MAX_BYTES, ReimbursementReceipts::MAX_PIXELS], [self::stated($field, 'mostBytes', true), self::stated($field, 'longestSide', true)], 'A receipt of a reimbursement request is taken up to the numbers the frontend states for it.');
+        $ask = (string) file_get_contents(dirname(__DIR__, 4).'/referenceFrontend/app/Http/Controllers/Portal/Reimbursements/AskReimbursement.php');
+        if (preg_match('/const int MOST_RECEIPTS = (\d+);/', $ask, $most) !== 1) {
+            self::fail('The frontend\'s form does not state the most pictures of a receipt it draws rows for.');
+        }
+        $this->assertSame(ReimbursementReceipts::MOST, (int) $most[1], 'The form draws rows for as many pictures of a receipt as a request takes.');
         $this->assertSame([ClassReviewPictures::MAX_BYTES, ClassReviewPictures::MAX_WIDTH, ClassReviewPictures::MAX_HEIGHT], [self::ofReview($field, 'mostBytes'), self::ofReview($field, 'longestSide'), self::ofReview($field, 'longestSide')], 'A class review\'s picture is taken up to the limits the frontend states for it.');
     }
 

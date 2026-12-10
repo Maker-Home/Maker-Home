@@ -7,6 +7,7 @@ namespace Tests\Feature\Portal;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Middleware\AnswerModal;
 use App\Services\SignIn\SessionSignInStore;
+use App\Support\Kit\Repeater;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
@@ -151,12 +152,12 @@ final class TeachingReimbursementsTest extends PortalTestCase
         $this->signInTeaching();
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $form = $this->get(self::card('/reimbursements/new'))->assertOk();
-        $form->assertSeeTextInOrder(['Ask for a reimbursement', 'Woodshop basics', 'Amount', 'What for', 'How you\'re paid back', 'Paid out', 'Credit', 'Receipt', 'Second page of the receipt', 'Third page of the receipt', 'Send request']);
+        $form->assertSeeTextInOrder(['Ask for a reimbursement', 'Woodshop basics', 'Amount', 'What for', 'How you\'re paid back', 'Paid out', 'Credit', 'Receipt', 'Take a picture', '+ Add a picture', 'Send request']);
         $form->assertSee('enctype="multipart/form-data"', false)->assertSee('accept="image/png,image/jpeg,image/webp"', false);
         $this->api->answer('POST', self::theirs(), 201, $this->request('made'));
 
         $this->call('POST', self::card('/reimbursements'), ['idempotencyKey' => str_repeat('k', 32), 'currency' => 'USD', 'amount' => '42.50', 'description' => 'Plywood and glue', 'method' => 'credit'], [], [
-            'receipt' => UploadedFile::fake()->createWithContent('receipt.png', self::RECEIPT),
+            'receipts' => [0 => ['picture' => UploadedFile::fake()->createWithContent('receipt.png', self::RECEIPT)]],
         ], InPlace::fromModal(self::card()))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::card());
 
         $call = $this->api->callsTo('POST', self::theirs())[0];
@@ -179,7 +180,7 @@ final class TeachingReimbursementsTest extends PortalTestCase
         $this->signInTeaching();
         $this->api->answer('POST', self::theirs(), 422, A::refusal('fileRefused', 'That receipt can\'t be taken. A receipt is a PNG, JPEG or WebP picture.', ['receiptsBase64.0' => 'That file is not a picture.']));
         $this->from(self::card('/reimbursements/new'))->post(self::card('/reimbursements'), ['idempotencyKey' => str_repeat('k', 32), 'currency' => 'USD', 'amount' => '42.50', 'description' => 'Plywood', 'method' => 'paidOut',
-            'receipt' => UploadedFile::fake()->createWithContent('receipt.pdf', '%PDF-1.4'),
+            'receipts' => [0 => ['picture' => UploadedFile::fake()->createWithContent('receipt.pdf', '%PDF-1.4')]],
         ])->assertRedirect(self::card('/reimbursements/new'));
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
 
@@ -189,20 +190,39 @@ final class TeachingReimbursementsTest extends PortalTestCase
         $page->assertSee('value="42.50"', false)->assertSee('value="Plywood"', false);
     }
 
-    public function test_a_receipts_fault_stands_beside_the_field_it_was_chosen_in(): void
+    public function test_a_receipts_fault_stands_beside_the_row_it_was_chosen_in_and_the_rows_are_kept(): void
     {
         $this->signInTeaching();
         $this->api->answer('POST', self::theirs(), 422, A::refusal('fileRefused', 'That receipt can\'t be taken.', ['receiptsBase64.1' => 'That file is not a picture.']));
         $this->from(self::card('/reimbursements/new'))->post(self::card('/reimbursements'), ['idempotencyKey' => str_repeat('k', 32), 'currency' => 'USD', 'amount' => '42.50', 'description' => 'Plywood', 'method' => 'paidOut',
-            'receipt' => UploadedFile::fake()->createWithContent('one.png', self::RECEIPT),
-            'receipt3' => UploadedFile::fake()->createWithContent('three.pdf', '%PDF-1.4'),
+            'receipts' => [
+                0 => ['row' => '1', 'picture' => UploadedFile::fake()->createWithContent('one.png', self::RECEIPT)],
+                1 => ['row' => '1'],
+                2 => ['row' => '1', 'picture' => UploadedFile::fake()->createWithContent('three.pdf', '%PDF-1.4')],
+            ],
         ])->assertRedirect(self::card('/reimbursements/new'));
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
 
         $html = (string) $this->get(self::card('/reimbursements/new'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('id="askReimbursement-receipt3-error">That file is not a picture.', $html, 'The second receipt sent came from the third field.');
-        $this->assertStringNotContainsString('askReimbursement-receipt2-error', $html);
+        $this->assertStringContainsString('id="askReimbursement-receipts-2-error">That file is not a picture.', $html, 'The second receipt sent came from the third row.');
+        $this->assertStringNotContainsString('askReimbursement-receipts-1-error', $html);
+        $this->assertSame(3, preg_match_all('#name="receipts\[\d\]\[picture\]"#', $html), 'The three rows are drawn again.');
+    }
+
+    public function test_add_a_picture_with_script_off_draws_the_form_again_with_one_row_more_and_sends_nothing(): void
+    {
+        $this->signInTeaching();
+        $this->from(self::card('/reimbursements/new'))->post(self::card('/reimbursements'), ['idempotencyKey' => str_repeat('k', 32), 'currency' => 'USD', 'amount' => '42.50', 'description' => 'Plywood',
+            'receipts' => [0 => ['row' => '1']], Repeater::FIELD => 'add receipts',
+        ])->assertRedirect(self::card('/reimbursements/new'));
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+
+        $html = (string) $this->get(self::card('/reimbursements/new'))->assertOk()->getContent();
+
+        $this->assertSame([], $this->api->callsTo('POST', self::theirs()));
+        $this->assertSame(2, preg_match_all('#name="receipts\[\d\]\[picture\]"#', $html));
+        $this->assertStringContainsString('value="Plywood"', $html);
     }
 
     public function test_withdraw_sends_the_requests_tag_and_redraws_the_requests_in_place(): void

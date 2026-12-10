@@ -14,6 +14,7 @@ use App\Support\Kit\Pills;
 use App\Support\Kit\Repeater;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 /**
  * Where an admin form's browser goes once the API has answered (docs/design.md API-3, SEC-59): back to
@@ -115,17 +116,17 @@ final readonly class FormOutcome
             return $this->pillPressed($request, $form, $backTo, $pill);
         }
         $pressed = $request->input(Repeater::FIELD);
-        // Read nothing more of a form that pressed no list's button: its files are the save's to take.
+        // Read nothing more of a form that pressed no list's button: its files are the save's to take. A file
+        // is never drawn back, so what is drawn again is what was typed alone.
         if (! is_string($pressed)) {
             return null;
         }
-        $input = Repeater::changed($request->except(['_token', Repeater::FIELD]), $pressed);
+        $input = Repeater::changed(Arr::except($request->input(), ['_token', Repeater::FIELD]), $pressed);
         if ($input === null) {
             return null;
         }
-        $request->replace($input);
 
-        return $this->shownAgain($request, $form, $backTo);
+        return $this->shownAgain($request, $form, $backTo, $input);
     }
 
     /**

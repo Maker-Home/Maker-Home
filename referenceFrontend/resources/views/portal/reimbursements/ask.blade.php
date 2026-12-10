@@ -3,13 +3,13 @@
     POR-12), the one form a person asks with, from Billing or from a class's card, a page of its own made for a
     phone (<x-modal-page>, sent as files). From a class's card ($event) its line names the class; from Billing it
     names none. Amount, in the organization's currency ($currency), What for, one line, How you're paid back,
-    Paid out or Credit (<x-choices>, nothing chosen to start), and the receipt: Receipt, a picture of it,
-    required, and two more fields for a receipt of several pages, each a picture field the kit makes smaller where
-    it is larger than the API takes (App\Enums\PictureField::ReimbursementReceipt). A phone's own picker offers
-    its camera or a picture already taken, a screenshot among them. Send request sends it. A refusal is drawn at
-    the top in the server's words, with what was typed kept, a fault of a receipt beside the field it was chosen in
-    (the controller puts the API's place among the receipts sent back to its field), and the pictures asked for
-    again. $idempotencyKey is the key the form sends, so a second press asks once. Where the organization's
+    Paid out or Credit (<x-choices>, nothing chosen to start), and the receipt: Receipt, the kit's picture field
+    that takes several pictures, one row to start, + Add a picture for each further page up to the most the API takes
+    (AskReimbursement::MOST_RECEIPTS) and Remove beside each, each row with Take a picture and the file field,
+    a picture made smaller where it is larger than the API takes (App\Enums\PictureField::ReimbursementReceipt).
+    Send request sends it. A refusal is drawn at the top in the server's words, with what was typed and the rows
+    kept, a fault of a receipt beside the row it was chosen in (the controller puts the API's place among the
+    receipts sent back to its row), and the pictures asked for again. $idempotencyKey is the key the form sends, so a second press asks once. Where the organization's
     currency cannot be read ($currencyRefused), that is said at the top and Send request is drawn disabled.
 --}}
 @use('App\ApiClient\Relationship')
@@ -33,10 +33,7 @@
                    :choices="['paidOut' => 'Paid out', 'credit' => 'Credit']" :value="$chosenMethod"
                    :hint="'Paid out: the treasurer pays you by check, cash or transfer. Credit: it comes off your next purchase or dues.'"
                    :form="$form" :field="AskReimbursement::METHOD" :faults="$faults" testid="method" />
-        @foreach (AskReimbursement::RECEIPTS as $place => $field)
-            <x-field :form="$form" :field="$field" :label="$place === 0 ? 'Receipt' : ($place === 1 ? 'Second page of the receipt' : 'Third page of the receipt')" type="file" :picture="PictureField::ReimbursementReceipt"
-                     accept="image/png,image/jpeg,image/webp" :required="$place === 0" :faults="$faults"
-                     :hint="$place === 0 ? 'Take a picture of it, or choose a photo or a screenshot: a PNG, JPEG or WebP picture.' : 'Where the receipt runs on.'" :testid="$field" />
-        @endforeach
+        <x-field :form="$form" :faults="$faults" :field="AskReimbursement::RECEIPTS" label="Receipt" type="file" :picture="PictureField::ReimbursementReceipt" :most="AskReimbursement::MOST_RECEIPTS"
+                 accept="image/png,image/jpeg,image/webp" required hint="Take a picture of it, or choose a photo or a screenshot: a PNG, JPEG or WebP picture. Add a picture for each further page." testid="receipts" />
     </x-modal-page>
 </x-layouts.portal>

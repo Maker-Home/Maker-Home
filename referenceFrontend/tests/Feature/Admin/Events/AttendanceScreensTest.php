@@ -643,7 +643,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->scriptGuests();
         $this->scriptGuests();
 
-        $this->get(self::roster())->assertOk()->assertDontSee('camera.js', false)->assertDontSee('/identityCheck', false)->assertDontSee('/privatePhoto', false);
+        $this->get(self::roster())->assertOk()->assertDontSee('data-mh-camera', false)->assertDontSee('/identityCheck', false)->assertDontSee('/privatePhoto', false);
         foreach (['amy', 'bob'] as $who) {
             $this->get(self::person($who))->assertOk()->assertDontSeeText('Check ID')->assertDontSeeText('Photo')
                 ->assertDontSee('/identityCheck', false)->assertDontSee('/privatePhoto', false);

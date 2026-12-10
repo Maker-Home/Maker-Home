@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 
 /**
  * One picture group of the Details section of a person's page, which is their form (docs/design.md MEM-13, MEM-18): the photo (setPersonPhoto,
- * removePersonPhoto), a file chosen in the kit's one photo field or the tick that removes the photo they
+ * removePersonPhoto), a file chosen in the kit's one picture field or the tick that removes the photo they
  * gave; or the private photo (setPersonPrivatePhoto), a file chosen alone, since nothing removes it. It is
  * sent after the person's other changes, the photo before the private photo, and only where a file was
  * chosen or the tick set ({@see ChangePerson}). The bytes go to the API as they came, which reads their type

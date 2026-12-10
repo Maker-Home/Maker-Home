@@ -56,7 +56,7 @@ use Illuminate\Http\Request;
  * sent where the form is ({@see RecordTags::keptFromSending()}).
  *
  * Beside them, the groups Photo and Private photo, each with the picture the page read for the Overview's
- * reader ({@see PersonOverviewReader}), where the caller may read it, and the kit's photo field, drawn
+ * reader ({@see PersonOverviewReader}), where the caller may read it, and the kit's picture field, drawn
  * disabled with the kit's sentence for a caller who may not set it. Save is drawn disabled with the kit's
  * sentence where the caller may make no call of the form.
  */

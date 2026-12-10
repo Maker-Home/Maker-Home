@@ -18,9 +18,6 @@
     $pictureOnly = EventPictureInput::isOfThePicture($refusal);
 @endphp
 <x-layouts.portal :title="ShowCourseText::TITLE" width="reading">
-    <x-slot:scripts>
-        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
-    </x-slot:scripts>
     @if (! $allowed)
         <x-page-header :title="ShowCourseText::TITLE" :back="$back">{{ $course->name }}</x-page-header>
         <x-alert tone="info" data-testid="courseTextNotAllowed">{{ ShowCourseText::ONLY_INSTRUCTORS }}</x-alert>

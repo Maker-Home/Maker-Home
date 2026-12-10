@@ -2,7 +2,7 @@
     The form that adds a picture to an item of the Store (App\Http\Controllers\Admin\Store\ShowAddItemPicture,
     SVC-1): one picture field, which sends $pictureKey once, with its limits under it; a refusal is drawn
     in the API's words where the box draws one, and beside the field where it names the field. Its field is a picture field (App\Enums\PictureField,
-    public/assets/camera.js, which this page and the item's page load): a chosen picture longer than the kit
+    public/assets/camera.js, with Take a picture where the browser has a camera): a chosen picture longer than the kit
     draws one, or larger in bytes than the API takes, is made smaller in the browser before it is sent. A
     form's own page (<x-modal-page>), sent as multipart form data, which Add picture on the item's card
     Pictures opens in a modal; its save redraws the card (itemPictures).
@@ -16,9 +16,6 @@
     $fileFault = $faults->fieldFor(AddItemPicture::FORM, AddItemPicture::FILE_FIELD);
 @endphp
 <x-layouts.admin :title="ShowAddItemPicture::TITLE" width="reading">
-    <x-slot:scripts>
-        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
-    </x-slot:scripts>
     <x-modal-page operation="addItemPicture" :title="ShowAddItemPicture::TITLE" id="itemPicture" testid="addPicture" save="Add picture" files :refusal="$refusal"
                   :back="route('admin.store.show', ['itemId' => $itemId])" :action="route('admin.store.pictures.add', ['itemId' => $itemId])">
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $pictureKey }}">

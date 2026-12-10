@@ -68,8 +68,7 @@
     card. Add an instructor opens the page that finds a person in a modal, whose Add redraws the same parts.
     The card's button's save and a row's Stop syncing redraw the card (CourseDirectorySyncCard::PART). The
     page loads public/assets/recordHead.js for its head, orderRows.js, which orders the documents and the
-    items ticked, pillsField.js, which adds to and removes from its lines of pills, formFits.js and
-    camera.js.
+    items ticked, pillsField.js, which adds to and removes from its lines of pills, and formFits.js.
 --}}
 @use('App\ApiClient\PeopleSetKey')
 @use('App\Enums\Tone')
@@ -110,7 +109,6 @@
 <x-layouts.admin :title="$course?->name ?? 'New course'">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
-        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
         <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
         <script src="/assets/pillsField.js?v={{ (int) filemtime(public_path('assets/pillsField.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>

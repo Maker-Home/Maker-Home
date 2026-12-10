@@ -59,6 +59,7 @@
                     <x-field field="email" id="sampleEmail" label="Email" type="email" width="long" value="someone@example" autocomplete="email" required :error="$refusal->fields['email'] ?? ''" />
                     <x-field field="plan" id="samplePlan" label="Plan" type="select" :options="['' => 'Choose a plan', 'first' => 'First plan', 'second' => 'Second plan']" />
                     <x-field field="note" id="sampleNote" label="Note" type="textarea" />
+                    <x-field field="picture" id="samplePicture" label="Picture" type="file" :picture="\App\Enums\PictureField::ItemPicture" hint="A PNG, JPEG, GIF or WebP picture. Take a picture shows where the browser has a camera." testid="samplePicture" />
                     <x-choices class="mb-3" name="reach" id="sampleReach" label="How to be reached" stacked :hide-label="false" value="email" :choices="['email' => 'By email', 'text' => 'By text message']" />
                     <div class="mb-3">
                         <x-field field="agree" id="sampleAgree" label="Send me the newsletter" type="checkbox" />

@@ -56,8 +56,8 @@ use Illuminate\Http\Response;
  * units, {@see ItemFormChoices}). Every field and Save are drawn disabled with the kit's sentence for a person
  * who may not call changeItem, the tax class also for one who may not set it. After them, the cards of other
  * records: Pictures, its pictures in order, from the item's own answer, each small with Make first and Remove,
- * and Add picture in the card's head, which opens the file chooser and sends the picture at once, with the key
- * it is drawn with, or with script off opens its form ({@see ShowAddItemPicture}); Units, for
+ * and Add picture in the card's head, which opens its form in the modal, or as a page of its own with script off
+ * ({@see ShowAddItemPicture}); Units, for
  * an item with numbered units and a person who may see them: a page of its units, retired ones among them, the
  * first from the item's read, which names it as an include (`units`, API-25), and a later one from listItemUnits
  * by its own cursor ({@see UNITS_CURSOR}), each number leading to the unit's page, which steps
@@ -210,7 +210,6 @@ final readonly class ShowItem
             'drawnItem' => $drawn(ChangeItem::DRAWN_ITEM, ChangeItem::drawn($item)),
             'drawnTaxClass' => $drawn(ChangeItem::DRAWN_TAX_CLASS, $item->taxClassKey ?? ''),
             'idempotencyKey' => null,
-            'pictureKey' => $this->keys->forForm($request, AddItemPicture::FORM),
             ...$choices,
             'units' => $units,
             'cursor' => $cursor,

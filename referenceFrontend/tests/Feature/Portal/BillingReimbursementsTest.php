@@ -96,7 +96,7 @@ final class BillingReimbursementsTest extends CheckoutTestCase
         $this->api->answer('POST', $this->theirs(), 201, $this->request('made', ['method' => 'credit']));
 
         $this->call('POST', self::PAGE.'/reimbursements', ['idempotencyKey' => str_repeat('b', 32), 'currency' => 'USD', 'amount' => '28.99', 'description' => 'Filament for the printers', 'method' => 'credit'], [], [
-            'receipt' => UploadedFile::fake()->createWithContent('receipt.png', self::RECEIPT),
+            'receipts' => [0 => ['picture' => UploadedFile::fake()->createWithContent('receipt.png', self::RECEIPT)]],
         ], InPlace::fromModal(self::PAGE))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
 
         $call = $this->api->callsTo('POST', $this->theirs())[0];
@@ -109,7 +109,7 @@ final class BillingReimbursementsTest extends CheckoutTestCase
         $this->signInAsMember();
 
         $this->from(self::PAGE.'/reimbursements/new')->post(self::PAGE.'/reimbursements', ['idempotencyKey' => str_repeat('b', 32), 'currency' => 'USD', 'amount' => '28.99', 'description' => 'Filament',
-            'receipt' => UploadedFile::fake()->createWithContent('receipt.png', self::RECEIPT),
+            'receipts' => [0 => ['picture' => UploadedFile::fake()->createWithContent('receipt.png', self::RECEIPT)]],
         ])->assertRedirect(self::PAGE.'/reimbursements/new');
 
         $this->assertSame([], $this->api->callsTo('POST', $this->theirs()));

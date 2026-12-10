@@ -1095,8 +1095,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         self::assertStoreWords($page);
         $page->assertSeeInOrder(['Pictures', 'Add picture', A::id('pic1'), 'Remove picture 1?', A::id('pic2'), 'Make first', 'Remove picture 2?', A::id('pic3'), 'Make first', 'Remove picture 3?'], false);
-        $this->assertMatchesRegularExpression('#<div class="card-header">.*<div class="card-actions">.*href="'.preg_quote(url('/admin/store/'.$toteId.'/pictures/new'), '#').'" data-mh-modal(="")? data-mh-choose-file="itemPictureFile" data-mh-target="itemPictures" data-testid="addPicture">Add picture</a>#s', $card);
-        $this->assertStringContainsString('<template id="itemPictureFile" data-mh-action="'.url('/admin/store/'.$toteId.'/pictures').'?fromCard=1">', $card, 'Add picture opens the file chooser and sends the picture as it is chosen.');
+        $this->assertMatchesRegularExpression('#<div class="card-header">.*<div class="card-actions">.*href="'.preg_quote(url('/admin/store/'.$toteId.'/pictures/new'), '#').'" data-mh-modal(="")? data-mh-target="itemPictures" data-testid="addPicture">Add picture</a>#s', $card, 'Add picture opens its form in the modal.');
         $this->assertStringNotContainsString('enctype="multipart/form-data"', $card, 'No form stands open on the card.');
         $this->assertSame(2, substr_count($html, 'data-testid="makeFirst"'), 'The first picture offers no Make first.');
         $this->assertSame(3, substr_count($html, 'data-testid="removePicture"'));
@@ -1328,28 +1327,6 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="recurringNext"', InPlace::part($html, 'recurringFacts'));
         $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertCount(2, $this->api->callsTo('POST', '/api/v1/recurringItems/'.$id.'/end'));
-    }
-
-    public function test_a_picture_sent_from_the_cards_file_chooser_is_drawn_in_the_card_and_its_refusal_stands_in_the_card(): void
-    {
-        $this->signInHolding(['members.item.create', 'members.item.edit']);
-        $toteId = A::id('tote');
-        $page = url('/admin/store/'.$toteId);
-        $this->api->answer('POST', '/api/v1/items/'.$toteId.'/pictures', 422, A::refusal('itemPictureLimitReached', 'An item has six pictures at most. Remove one first.'));
-        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin', ['pictures' => [self::picture('pic1')]]));
-        $this->api->answer('POST', '/api/v1/items/'.$toteId.'/pictures', 201, self::picture('pic2'));
-        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin', ['pictures' => [self::picture('pic1'), self::picture('pic2')]]));
-
-        $this->call('POST', '/admin/store/'.$toteId.'/pictures?fromCard=1', ['idempotencyKey' => str_repeat('ab', 16)], [], ['picture' => UploadedFile::fake()->createWithContent('a.png', "\x89PNG\r\n\x1a\nseventh")], InPlace::pressed('itemPictures', $page))
-            ->assertRedirect($page);
-        $refused = (string) $this->get($page, InPlace::read('itemPictures'))->getContent();
-        $this->call('POST', '/admin/store/'.$toteId.'/pictures?fromCard=1', ['idempotencyKey' => str_repeat('cd', 16)], [], ['picture' => UploadedFile::fake()->createWithContent('b.png', "\x89PNG\r\n\x1a\nsecond")], InPlace::pressed('itemPictures', $page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $added = (string) $this->get($page, InPlace::read('itemPictures'))->getContent();
-
-        $this->assertStringContainsString('An item has six pictures at most. Remove one first.', InPlace::part($refused, 'itemPictures'), 'The refusal stands in the card the press was made on.');
-        $this->assertSame(2, substr_count(InPlace::part($added, 'itemPictures'), 'data-testid="pictureEntry"'));
-        $this->assertStringNotContainsString('data-testid="done"', $added, 'The new picture is in view: nothing more is said.');
     }
 
     public function test_the_pictures_act_in_place_and_add_pictures_save_redraws_them_from_the_modal(): void

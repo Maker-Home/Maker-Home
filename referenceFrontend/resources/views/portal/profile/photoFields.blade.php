@@ -3,7 +3,7 @@
     docs/design.md MEM-13, MEM-18), beside the details, saved by the head's one Save
     (App\Http\Controllers\Portal\Profile\UpdateProfile). The picture the person is shown by now ($photo, a
     data: address the page's policy allows), small, or "No photo.", or the API's refusal of its read
-    ($photoRefused); the kit's one photo field (<x-photo-field>), a file chosen or a picture taken with the
+    ($photoRefused); the kit's one picture field (<x-field :picture=...>), a file chosen or a picture taken with the
     device's camera, with the refusal of the photo beside it; Remove my photo wherever they have a picture
     ($photoRemovable), ticked again after a refusal where it was ticked; and, where the organization looks
     pictures up from Gravatar ($gravatarOffered), the box Use my Gravatar, ticked as the record has it, which
@@ -30,7 +30,7 @@
             <p class="text-secondary mb-0" data-testid="formNoPhoto">No photo.</p>
         @endif
     </div>
-    <x-photo-field id="details-photo" :name="UpdateProfile::PHOTO_FIELD" label="Picture" testid="photoCamera" :error="$photoFault" />
+    <x-field id="details-photo" :field="UpdateProfile::PHOTO_FIELD" label="Picture" type="file" :picture="\App\Enums\PictureField::PersonPhoto" camera-testid="photoCamera" hint="A PNG, JPEG, GIF or WebP picture." :error="$photoFault" />
     @if ($photoRemovable)
         <div class="mt-3">
             <x-field :form="$form" :faults="$faults" :field="UpdateProfile::REMOVE_FIELD" id="details-removePhoto" label="Remove my photo" type="checkbox" />

@@ -11,7 +11,6 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\FormFaults;
-use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
 use App\Support\Portal\ClassReviewForm;
 use App\Support\Portal\ClassReviewPictureWords;
@@ -59,7 +58,6 @@ final readonly class ShowClassReview
      * @param  Session  $session  What the last press left.
      * @param  UrlGenerator  $urls  The presses' addresses.
      * @param  Factory  $views  Blade.
-     * @param  IdempotencyKeys  $keys  The key Add picture sends, kept across a refusal.
      * @param  ClockInterface  $clock  Now, against which the review is still open to pictures.
      */
     public function __construct(
@@ -70,7 +68,6 @@ final readonly class ShowClassReview
         private Session $session,
         private UrlGenerator $urls,
         private Factory $views,
-        private IdempotencyKeys $keys,
         private ClockInterface $clock,
     ) {}
 
@@ -113,9 +110,7 @@ final readonly class ShowClassReview
             'faults' => $faults,
             'organization' => $this->organization->name(),
             'picturesOpen' => ClassReviewPictureWords::stillOpen($review, $this->clock->now()),
-            'addPicture' => $this->urls->route('portal.classReview.pictures.add', $at),
             'newPicture' => $this->urls->route('portal.classReview.pictures.new', $at),
-            'pictureKey' => $this->keys->forForm($request, ClassReviewPictureWords::FORM),
             'pictureRefusal' => $faults->refusalFor(ClassReviewPictureWords::FORM),
             'removePicture' => fn (ClassReviewPicture $picture): string => $this->urls->route('portal.classReview.pictures.remove', [...$at, 'classReviewPictureId' => $picture->id]),
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);

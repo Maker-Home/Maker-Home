@@ -8,13 +8,12 @@
     start. Where the person may not make a person ($saveWhyOff, the kit's sentence) the fields and Create are
     drawn disabled with it. The section is one column of headed groups beside the Photo card and What happens
     next, which says a new person gets no sign-in. Create leads to the new person's page. The page loads
-    public/assets/camera.js for the photo field and public/assets/newPerson.js for the Guardian group.
+    public/assets/newPerson.js for the Guardian group.
 --}}
 @use('App\Http\Controllers\Admin\People\CreatePerson')
 @use('App\Http\Controllers\Admin\People\ShowPerson')
 <x-layouts.admin title="New person">
     <x-slot:scripts>
-        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
         <script src="/assets/newPerson.js?v={{ (int) filemtime(public_path('assets/newPerson.js')) }}" defer></script>
     </x-slot:scripts>

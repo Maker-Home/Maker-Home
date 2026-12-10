@@ -67,8 +67,7 @@
     page, drawn always, empty where it shows nothing. Every list pages as it did on its own: each pager keeps
     the page's other cursors in its link (ShowPerson::KEPT) and redraws every paged card together
     (ShowPerson::PAGED), so the address describes the screen. $looksLike are the people a person just made
-    looks like. The page loads public/assets/camera.js for the photo fields, and public/assets/recordHead.js
-    for the head.
+    looks like. The page loads public/assets/recordHead.js for the head.
 --}}
 @use('App\Http\Controllers\Admin\People\ShowPerson')
 @use('App\Http\Controllers\Admin\People\SuspendPerson')
@@ -101,7 +100,6 @@
 <x-layouts.admin :title="$person->displayName">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
-        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
     <x-record-head :title="$person->displayName" :steps="$steps" :sections="$sections->sections" :flags="$sections->flags" :disabled="$sections->disabled" part="personHead" :tone="$tone"

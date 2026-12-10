@@ -9,8 +9,9 @@ namespace App\Enums;
  * longest side in pixels, one limit for every picture. It is the one place in the kit these limits are
  * kept, since no answer of the API gives them. A picture field carries them (`data-mh-picture-bytes`,
  * `data-mh-picture-side`, and `data-mh-picture-reencode` where every picture is drawn again), and public/assets/camera.js makes a chosen picture smaller before it is sent
- * where it is longer than the kit's own longest side or larger in bytes than the field's limit. The
- * server still measures what it is sent and refuses in its own words. A document's file and a
+ * where it is longer than the kit's own longest side or larger in bytes than the field's limit. Every
+ * picture field also offers Take a picture where the browser has a camera, by the camera its picture is
+ * most often taken with ({@see camera()}). The server still measures what it is sent and refuses in its own words. A document's file and a
  * signature's scan are no picture field: they are sent as they were chosen.
  */
 enum PictureField: string
@@ -55,6 +56,16 @@ enum PictureField: string
             self::ReimbursementReceipt => 8192,
             self::ClassReviewPicture => 1600,
         };
+    }
+
+    /**
+     * The camera Take a picture opens where the form names none, as the file field's `capture` names it:
+     * `user`, the one on the screen's side, for a person's own photo, and `environment`, the one on the back,
+     * for a picture of a thing, a document or a receipt.
+     */
+    public function camera(): string
+    {
+        return $this === self::PersonPhoto ? 'user' : 'environment';
     }
 
     /**

@@ -42,9 +42,8 @@
     After the form, the cards of other records, each in its section: Pictures, the item's pictures small, in
     order, each with Make first (but the first), which carries the item's version tag as it was read
     (App\Support\Admin\RecordTags), and Remove behind its "are you sure", and Add picture in the card's head,
-    which opens the file chooser at once and sends the picture chosen, with $pictureKey, as soon as it is
-    chosen (<x-choose-file>, public/assets/chooseFile.js and public/assets/camera.js, which this page loads),
-    and with script off opens the form that adds one; Make first, Remove and Add picture redraw the pictures
+    which opens the form that adds one in the modal, its picture field with Take a picture, and with script off
+    as a page of its own; Make first, Remove and Add picture redraw the pictures
     (itemPictures), the new one in view and nothing said, with the refusal of any of them inside the card.
     None of them is a field of the form, so the head says nothing of them. Units ($units, a page of its units, a refusal, or null where the card is
     not drawn), with $cursor the page's cursor (ShowItem::UNITS_CURSOR): each row names the unit's number,
@@ -70,7 +69,6 @@
 --}}
 @use('App\ApiClient\ItemPriceTerm')
 @use('App\ApiClient\ItemTakenBy')
-@use('App\Enums\PictureField')
 @use('App\Enums\Tone')
 @use('App\Http\Controllers\Admin\Store\AddItemPicture')
 @use('App\Http\Controllers\Admin\Store\ChangeItem')
@@ -132,10 +130,6 @@
 @endphp
 <x-layouts.admin :title="$title">
     <x-slot:scripts>
-        @unless ($new)
-            <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
-            <script src="/assets/chooseFile.js?v={{ (int) filemtime(public_path('assets/chooseFile.js')) }}" defer></script>
-        @endunless
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
@@ -254,8 +248,7 @@
             <x-record-section id="itemPicturesSection" title="Pictures" testid="sectionPictures">
             <x-card title="In the order shown" id="picturesTitle" part="itemPictures" testid="pictures" :level="3">
                 <x-slot:actions>
-                    <x-button small :href="route('admin.store.pictures.new', ['itemId' => $item->id])" modal target="itemPictures" operation="addItemPicture" testid="addPicture" data-mh-choose-file="itemPictureFile">Add picture</x-button>
-                    <x-choose-file id="itemPictureFile" :action="route('admin.store.pictures.add', ['itemId' => $item->id, AddItemPicture::FROM_CARD => '1'])" :field="AddItemPicture::FILE_FIELD" :key="$pictureKey" :picture="PictureField::ItemPicture" accept="image/jpeg,image/png,image/webp" />
+                    <x-button small :href="route('admin.store.pictures.new', ['itemId' => $item->id])" modal target="itemPictures" operation="addItemPicture" testid="addPicture">Add picture</x-button>
                 </x-slot:actions>
                 @if ($faults->refusalFor(AddItemPicture::FORM) !== null)
                     <x-refusal :refusal="$faults->refusalFor(AddItemPicture::FORM)" />
