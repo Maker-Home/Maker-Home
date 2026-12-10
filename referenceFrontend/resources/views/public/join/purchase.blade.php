@@ -50,8 +50,8 @@
     @elseif ($state === PurchaseState::Completed)
         <x-alert tone="success" data-testid="joinDone">{{ match (true) {
             $purchase->price->total->amount === 0 => 'Welcome. Your membership has started.',
-            $purchase->amountDue->amount === 0 => 'Welcome. Your membership has started. It was paid with your credit, and your receipt is on its way to your email.',
-            default => 'Welcome. Your membership has started, and your receipt is on its way to your email.',
+            $purchase->amountDue->amount === 0 => 'Welcome. Your membership has started. It was paid with your credit, and your receipt is on its way.',
+            default => 'Welcome. Your membership has started, and your receipt is on its way.',
         } }}</x-alert>
         <x-card title="What comes next" id="joinNextTitle" testid="joinNext">
             <ol class="mb-0">

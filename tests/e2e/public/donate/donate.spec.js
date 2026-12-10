@@ -32,7 +32,7 @@ test('a visitor gives monthly from Donate and is thanked', async ({ page, reques
     await page.getByLabel('Test outcome').selectOption('succeeded');
     await page.getByTestId('checkoutPay').click();
 
-    await expect(page.getByTestId('donationDone')).toHaveText('Thank you. Your receipt is on its way to your email.');
+    await expect(page.getByTestId('donationDone')).toHaveText('Thank you. Your receipt is on its way.');
     expect(new URL(page.url()).pathname).toMatch(/^\/donate\/[A-Za-z0-9]{22}$/);
 });
 

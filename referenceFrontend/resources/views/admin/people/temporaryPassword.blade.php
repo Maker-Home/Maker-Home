@@ -15,7 +15,7 @@
             <x-alert tone="warning">It is shown this once and never again. Don't reload this page: that makes another password, and this one stops working.</x-alert>
             <x-field field="temporaryPassword" id="shownPassword" label="Temporary password" :value="$made->password" width="medium" class="font-monospace" readonly autocomplete="off" spellcheck="false" testid="shownPassword" />
             <p data-testid="passwordEnds">It works until <x-moment :at="$made->expiresAt" /></p>
-            <p class="mb-0">They sign in with their email address and this password, and then choose a new password before anything else. They were signed out everywhere, and told where they have email or chat.</p>
+            <p class="mb-0">They sign in with their email address and this password, and then choose a new password before anything else. They were signed out everywhere, and told on every channel they have.</p>
         </div>
         <div class="card-footer">
             <x-button variant="primary" :href="$backTo">Back to the person</x-button>

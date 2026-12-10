@@ -248,7 +248,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->keepPurchase();
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('completed', [self::asked(signed: true)], 5000, ['creditApplied' => ['amount' => 5000, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]));
 
-        $this->get($this->purchasePath())->assertOk()->assertSee('It was paid with your credit, and your receipt is on its way to your email.');
+        $this->get($this->purchasePath())->assertOk()->assertSee('It was paid with your credit, and your receipt is on its way.');
     }
 
     public function test_a_free_joining_promises_no_receipt(): void

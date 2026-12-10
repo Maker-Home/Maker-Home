@@ -27,7 +27,7 @@
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header part="tabHead" title="Background jobs">Work the system does in the background, such as sending an email or a webhook. A job that failed stays here until you try it again.</x-page-header>
+    <x-page-header part="tabHead" title="Background jobs">Work the system does in the background, such as sending a message or a webhook. A job that failed stays here until you try it again.</x-page-header>
     @include('admin.jobs.tabs')
 
     <x-tab-panel>

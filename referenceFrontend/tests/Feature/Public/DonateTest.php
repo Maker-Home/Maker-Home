@@ -356,7 +356,7 @@ final class DonateTest extends CheckoutTestCase
         $this->keepPurchase();
         $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('completed'));
 
-        $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('Thank you. Your receipt is on its way to your email.')->assertDontSee('data-testid="donationPay"', false);
+        $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('Thank you. Your receipt is on its way.')->assertDontSee('data-testid="donationPay"', false);
         $this->assertSame(self::PURCHASE_SECRET, $this->api->callsTo('GET', '/api/v1/purchases/'.$this->purchaseId)[0]['query']['secret'] ?? null);
     }
 
@@ -456,7 +456,7 @@ final class DonateTest extends CheckoutTestCase
         $this->keepPurchase();
         $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('completed', ['creditApplied' => ['amount' => 2500, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]));
 
-        $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('Thank you. It was paid with your credit, and your receipt is on its way to your email.');
+        $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('Thank you. It was paid with your credit, and your receipt is on its way.');
     }
 
     public function test_while_a_check_is_asked_the_donations_form_draws_it_with_give_disabled_and_the_press_sends_its_answer(): void

@@ -171,7 +171,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 1. An admin adds the visitor, who signs on their own phone from a code or a link made in Onboarding, or on paper that the admin records.
 2. The admin shows them round.
 3. The admin records the tour on their phone. The visitor now holds the "Tour" certification.
-4. The visitor gets an email with a link to join.
+4. The visitor is sent a link to join, on the channels they chose.
 
 **Ends with:** a nonmember on record, a signed waiver and the tour recorded.
 **Goes wrong:** the visitor was already on record under another email (MEM-14).
@@ -519,7 +519,7 @@ These steps are built: a job reads the register's sales daily and keeps each bes
 **Who:** a member or a nonmember; the treasurer reads the result. **Starts when:** they open the donate page, or tick the donation line while paying for something else.
 1. They choose an amount, and whether it is once or repeating.
 2. They pay through the payment company's fields, alone or in the same payment as a class or their dues.
-3. A receipt is emailed, with the wording the treasurer supplied.
+3. A receipt is sent to them on the channels they chose, or by email to the address typed where they have no account, with the wording the treasurer supplied.
 4. A repeating donation is charged on its day by the member system, to the method they saved. They stop it from the portal, signed in. A giver with no sign-in is sent the link to set up their sign-in once, when the first payment is confirmed, and each receipt says that it is stopped by signing in, with the address of the page where it is stopped.
 
 **Ends with:** the donation in the ledger as a donation, counted beside the ones taken at the register (W-103).
@@ -539,7 +539,7 @@ Where an agreement is set to hold a membership's standing until it is signed, a 
 
 Where the board member ticks "Require everyone to sign again" and gives the day, each person who signed only an earlier version is told, with a link to sign, and reminded from seven days before the day. Their profile shows the day. A person who has not signed the new version by then is no longer current (AGR-3). A member among them stays in good standing, and is refused by each thing that asks for the agreement, at a class's check-in, a door or a tool, until they sign (AGR-4). A person under 18 is told as well, and each guardian on record, each while their own part is missing (AGR-3, AGR-8). This is built.
 
-Where signatures expire with time, a person whose signature is about to expire is told ahead, by email or chat message, with a link to sign it again, within the days ahead an admin sets, once an admin turns the notices on. A person under 18 and each guardian on record are told for their own part (AGR-10). This is built.
+Where signatures expire with time, a person whose signature is about to expire is told ahead, on the channels they chose, with a link to sign it again, within the days ahead an admin sets, once an admin turns the notices on. A person under 18 and each guardian on record are told for their own part (AGR-10). This is built.
 
 This is built on the documents' screens: the list shows and filters Signing, a document's Signing card holds whether it must be signed and its terms, and an agreement's Text card publishes its next version and shows any version whole (`design.md` AGR-1, CNT-7). A save sent again after a lost answer makes no second version: the first answer comes back.
 

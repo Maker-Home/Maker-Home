@@ -162,7 +162,7 @@ final readonly class MemberSide
     public const string SHOWN_FOR_FIELD = 'shownFor';
 
     /** What the side says under who may attend where it lists another adult and the event asks something to be signed. */
-    public const string ADULTS_SIGN = 'Each adult signs their own agreements. They get a link by email and can sign at check-in.';
+    public const string ADULTS_SIGN = 'Each adult signs their own agreements. They are sent a link on the channels they chose, and can sign at check-in.';
 
     /** What the side says under a child's name. */
     public const string UNDER_18 = 'Under 18';
