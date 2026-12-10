@@ -6,7 +6,7 @@ namespace App\Enums;
 
 /**
  * Where the frontend runs, as `MH_ENVIRONMENT` names it with Laravel's words. Anything unset or unknown
- * is production, so showing a development-only page never depends on remembering to say so.
+ * is production, so a development site's start never depends on remembering to say so.
  */
 enum EnvironmentName: string
 {
@@ -25,9 +25,9 @@ enum EnvironmentName: string
     }
 
     /**
-     * Whether pages made for developers, such as the component page, are served.
+     * Whether the development bar is drawn from the start, before a person has chosen (App\Services\DevBar\DevBarChoice).
      */
-    public function servesDevelopmentPages(): bool
+    public function drawsDevelopmentBarFromTheStart(): bool
     {
         return $this !== self::Production;
     }

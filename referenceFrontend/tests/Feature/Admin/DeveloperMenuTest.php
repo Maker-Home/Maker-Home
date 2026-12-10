@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Enums\EnvironmentName;
-use App\Support\Admin\AdminMenu;
-use App\Support\Admin\AdminMenuEntry;
-use App\Support\Admin\AdminMenuGroup;
 use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Testing\TestResponse;
@@ -16,8 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The Developer group, one definition feeding two menus (docs/design.md ADM-20, section 5.4): the admin
  * menu's secondary group at its foot with every entry, those a permission offers drawn disabled without
- * it; the account menu's collapsed disclosure with only the entries that name no operation; and
- * Components only where the site serves the component page.
+ * it; the account menu's collapsed disclosure with only the entries that name no operation.
  */
 final class DeveloperMenuTest extends AdminScreenTestCase
 {
@@ -61,21 +56,6 @@ final class DeveloperMenuTest extends AdminScreenTestCase
         foreach (['API keys', 'Apps', 'Webhooks'] as $label) {
             $this->assertStringNotContainsString($label, (string) $menu->textContent, 'The account menu draws no entry a permission offers.');
         }
-    }
-
-    public function test_where_the_site_does_not_serve_the_component_page_neither_menu_has_components(): void
-    {
-        $this->app->instance(EnvironmentName::class, EnvironmentName::Production);
-        $this->app->forgetInstance(AdminMenu::class);
-
-        $entries = array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
-            $this->app->make(AdminMenu::class)->entries(),
-            static fn (AdminMenuEntry $entry): bool => $entry->shownIn() === AdminMenuGroup::Developer,
-        )));
-        $account = $this->blade('<x-account-menu />');
-
-        $this->assertSame(['API documentation', 'API keys', 'Apps', 'Webhooks', 'Personal access tokens'], $entries);
-        $account->assertSee('Personal access tokens')->assertDontSee('Components');
     }
 
     /**

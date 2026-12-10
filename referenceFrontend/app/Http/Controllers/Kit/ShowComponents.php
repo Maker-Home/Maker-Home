@@ -14,8 +14,8 @@ use Illuminate\Http\Response;
 /**
  * The component page: each part of the Tabler kit the frontend uses, and each part of the frontend's
  * own kit (resources/views/components), with the frontend's own stylesheet over it (docs/design.md
- * D168). It is served in the local and testing environments only (routes/web/kit.php), in the layout of
- * each face, so each face's navigation is there too, without a sign-in. The browser tests check it for
+ * D168). It is served on every site (routes/web/kit.php), in the layout of each face, so each face's
+ * navigation is there too, without a sign-in. The browser tests check it for
  * accessibility, at 360 pixels wide and under the content security policy, which is how the kit is shown
  * to meet the project's needs. Each part is drawn with sample words (ComponentSamples), in each of its
  * states; the shell itself is shown in each area by ShowComponentShell.

@@ -9,15 +9,14 @@
  * and a sample guided tour over the sample form
  * (/components/tour), and a strip of tabs that switch in place (/components/tabs, /components/tabs/reading), and a record's page in
  * sections that is no form (/components/record), and one that is its form and is saved in several ways (/components/record/saves), and the parts that act in place with the addresses their presses send to, the
- * note's form and the guests' sheet (/components/inPlace), and the permissions with the address their sample form sends to (/components/permissions), and the combobox in each of its states, which answers its live sample's rows by POST (/components/combobox), served in the local and testing environments only: in
- * production none of these routes exists (App\Http\Controllers\Kit\ShowComponents, ShowComponentShell,
+ * note's form and the guests' sheet (/components/inPlace), and the permissions with the address their sample form sends to (/components/permissions), and the combobox in each of its states, which answers its live sample's rows by POST (/components/combobox), served on every site
+ * (App\Http\Controllers\Kit\ShowComponents, ShowComponentShell,
  * ShowSampleForm, SaveSampleForm, ShowSketch, ShowRosterParts, SendRosterSample, SendScanSample,
  * ShowOnboardingParts, ShowTourParts, ShowTabParts, ShowRecordParts, ShowRecordSavesParts, ShowInPlaceParts, ShowInPlaceNote, ShowInPlaceGuests, ShowInPlaceMark, SendInPlaceSample, ShowPermissionParts, SendPermissionsSample, ShowComboboxParts).
  */
 
 declare(strict_types=1);
 
-use App\Enums\EnvironmentName;
 use App\Enums\KitInPlacePress;
 use App\Enums\KitSketch;
 use App\Enums\PageArea;
@@ -44,34 +43,31 @@ use App\Http\Controllers\Kit\ShowTabParts;
 use App\Http\Controllers\Kit\ShowTourParts;
 use Illuminate\Support\Facades\Route;
 
-$environment = config('app.env');
-if (EnvironmentName::fromVariable(is_string($environment) ? $environment : null)->servesDevelopmentPages()) {
-    Route::get('/components/shell/{area}', ShowComponentShell::class)
-        ->whereIn('area', array_map(static fn (PageArea $area): string => $area->value, PageArea::cases()))
-        ->name('kit.shell');
-    Route::get('/components/sketches/{sketch}', ShowSketch::class)
-        ->whereIn('sketch', array_map(static fn (KitSketch $sketch): string => $sketch->value, KitSketch::cases()))
-        ->name('kit.sketch');
-    Route::get('/components/modal', ShowSampleForm::class)->name('kit.modal');
-    Route::post('/components/modal', SaveSampleForm::class)->name('kit.modal.save');
-    Route::get('/components/roster', ShowRosterParts::class)->name('kit.roster');
-    Route::match(['POST', 'PUT', 'PATCH', 'DELETE'], '/components/roster/sample', SendRosterSample::class)->name('kit.roster.send');
-    Route::post('/components/roster/scan', SendScanSample::class)->name('kit.roster.scan');
-    Route::get('/components/onboarding', ShowOnboardingParts::class)->name('kit.onboarding');
-    Route::get('/components/tour', ShowTourParts::class)->name('kit.tour');
-    Route::get('/components/tabs', ShowTabParts::class)->name(ShowTabParts::OVERVIEW);
-    Route::get('/components/tabs/reading', ShowTabParts::class)->name(ShowTabParts::READING);
-    Route::get('/components/record', ShowRecordParts::class)->name('kit.record');
-    Route::get('/components/record/saves', ShowRecordSavesParts::class)->name('kit.record.saves');
-    Route::get('/components/inPlace', ShowInPlaceParts::class)->name('kit.inPlace');
-    Route::get('/components/inPlace/note', ShowInPlaceNote::class)->name('kit.inPlace.note');
-    Route::get('/components/inPlace/guests', ShowInPlaceGuests::class)->name('kit.inPlace.guests');
-    Route::get('/components/inPlace/mark.js', ShowInPlaceMark::class)->name('kit.inPlace.mark');
-    Route::post('/components/inPlace/{press}', SendInPlaceSample::class)
-        ->whereIn('press', array_map(static fn (KitInPlacePress $press): string => $press->value, KitInPlacePress::cases()))
-        ->name('kit.inPlace.send');
-    Route::get('/components/permissions', ShowPermissionParts::class)->name('kit.permissions');
-    Route::post('/components/permissions', SendPermissionsSample::class)->name('kit.permissions.send');
-    Route::match(['GET', 'POST'], '/components/combobox', ShowComboboxParts::class)->name('kit.combobox');
-    Route::get('/components/{face?}', ShowComponents::class)->whereIn('face', ShowComponents::FACES)->name('kit.components');
-}
+Route::get('/components/shell/{area}', ShowComponentShell::class)
+    ->whereIn('area', array_map(static fn (PageArea $area): string => $area->value, PageArea::cases()))
+    ->name('kit.shell');
+Route::get('/components/sketches/{sketch}', ShowSketch::class)
+    ->whereIn('sketch', array_map(static fn (KitSketch $sketch): string => $sketch->value, KitSketch::cases()))
+    ->name('kit.sketch');
+Route::get('/components/modal', ShowSampleForm::class)->name('kit.modal');
+Route::post('/components/modal', SaveSampleForm::class)->name('kit.modal.save');
+Route::get('/components/roster', ShowRosterParts::class)->name('kit.roster');
+Route::match(['POST', 'PUT', 'PATCH', 'DELETE'], '/components/roster/sample', SendRosterSample::class)->name('kit.roster.send');
+Route::post('/components/roster/scan', SendScanSample::class)->name('kit.roster.scan');
+Route::get('/components/onboarding', ShowOnboardingParts::class)->name('kit.onboarding');
+Route::get('/components/tour', ShowTourParts::class)->name('kit.tour');
+Route::get('/components/tabs', ShowTabParts::class)->name(ShowTabParts::OVERVIEW);
+Route::get('/components/tabs/reading', ShowTabParts::class)->name(ShowTabParts::READING);
+Route::get('/components/record', ShowRecordParts::class)->name('kit.record');
+Route::get('/components/record/saves', ShowRecordSavesParts::class)->name('kit.record.saves');
+Route::get('/components/inPlace', ShowInPlaceParts::class)->name('kit.inPlace');
+Route::get('/components/inPlace/note', ShowInPlaceNote::class)->name('kit.inPlace.note');
+Route::get('/components/inPlace/guests', ShowInPlaceGuests::class)->name('kit.inPlace.guests');
+Route::get('/components/inPlace/mark.js', ShowInPlaceMark::class)->name('kit.inPlace.mark');
+Route::post('/components/inPlace/{press}', SendInPlaceSample::class)
+    ->whereIn('press', array_map(static fn (KitInPlacePress $press): string => $press->value, KitInPlacePress::cases()))
+    ->name('kit.inPlace.send');
+Route::get('/components/permissions', ShowPermissionParts::class)->name('kit.permissions');
+Route::post('/components/permissions', SendPermissionsSample::class)->name('kit.permissions.send');
+Route::match(['GET', 'POST'], '/components/combobox', ShowComboboxParts::class)->name('kit.combobox');
+Route::get('/components/{face?}', ShowComponents::class)->whereIn('face', ShowComponents::FACES)->name('kit.components');

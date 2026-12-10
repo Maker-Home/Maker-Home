@@ -14,7 +14,6 @@ use App\Enums\CalendarView;
 use App\Support\Calendar\CalendarEvent;
 use App\Support\Calendar\CalendarMark;
 use App\Support\Calendar\CalendarQuery;
-use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -569,21 +568,5 @@ final class KitTest extends TestCase
             $this->get($path)->assertStatus(503)->assertSee('data-testid="errorPage"', false)->assertDontSee('$40.00');
             $this->asANewRequest();
         }
-    }
-
-    public function test_the_kits_shell_page_does_not_exist_in_production(): void
-    {
-        $previous = (string) getenv('MH_ENVIRONMENT');
-        putenv('MH_ENVIRONMENT=production');
-        $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = 'production';
-        try {
-            $app = $this->createApplication();
-            $response = $app->make(Kernel::class)->handle(Request::create('/components/shell/admin'));
-        } finally {
-            putenv('MH_ENVIRONMENT='.$previous);
-            $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = $previous;
-        }
-
-        $this->assertSame(404, $response->getStatusCode());
     }
 }

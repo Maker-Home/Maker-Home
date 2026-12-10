@@ -25,11 +25,11 @@ final class EnumsTest extends TestCase
         $this->assertSame(EnvironmentName::Production, EnvironmentName::fromVariable('Local'));
     }
 
-    public function test_only_production_leaves_out_the_pages_for_developers(): void
+    public function test_only_production_starts_without_the_development_bar(): void
     {
-        $this->assertTrue(EnvironmentName::Local->servesDevelopmentPages());
-        $this->assertTrue(EnvironmentName::Testing->servesDevelopmentPages());
-        $this->assertFalse(EnvironmentName::Production->servesDevelopmentPages());
+        $this->assertTrue(EnvironmentName::Local->drawsDevelopmentBarFromTheStart());
+        $this->assertTrue(EnvironmentName::Testing->drawsDevelopmentBarFromTheStart());
+        $this->assertFalse(EnvironmentName::Production->drawsDevelopmentBarFromTheStart());
     }
 
     public function test_every_sign_in_refusal_has_a_sentence_for_the_person(): void

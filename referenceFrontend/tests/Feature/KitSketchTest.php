@@ -9,8 +9,6 @@ use App\Http\Middleware\ContentSecurityHeaders;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Dom\HTMLDocument;
-use Illuminate\Contracts\Http\Kernel;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\ScriptedApi;
 use Tests\TestCase;
@@ -275,22 +273,6 @@ final class KitSketchTest extends TestCase
             $this->assertStringContainsString('No sign-up needed. Just come.', $html);
             $this->assertStringContainsString('<span class="badge bg-success-lt">You are registered</span>', $html);
         }
-    }
-
-    public function test_the_sketch_pages_do_not_exist_in_production(): void
-    {
-        $previous = (string) getenv('MH_ENVIRONMENT');
-        putenv('MH_ENVIRONMENT=production');
-        $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = 'production';
-        try {
-            $app = $this->createApplication();
-            $response = $app->make(Kernel::class)->handle(Request::create('/components/sketches/visitorHome'));
-        } finally {
-            putenv('MH_ENVIRONMENT='.$previous);
-            $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = $previous;
-        }
-
-        $this->assertSame(404, $response->getStatusCode());
     }
 
     public function test_a_person_signed_in_still_sees_the_visitors_panel_with_both_sides(): void

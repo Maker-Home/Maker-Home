@@ -14,8 +14,6 @@ use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Api\ShownRefusal;
 use App\Support\SignIn\TokenGrant;
-use Illuminate\Contracts\Http\Kernel;
-use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
@@ -342,17 +340,6 @@ final class PagesTest extends TestCase
         $this->get('/components/other')->assertNotFound();
     }
 
-    public function test_the_component_page_does_not_exist_in_production(): void
-    {
-        [$home, $components] = $this->inEnvironment('production', static fn (Application $app): array => [
-            $app->make(Kernel::class)->handle(Request::create('/')),
-            $app->make(Kernel::class)->handle(Request::create('/components')),
-        ]);
-
-        $this->assertSame(200, $home->getStatusCode());
-        $this->assertSame(404, $components->getStatusCode());
-    }
-
     public function test_a_refusal_shows_the_persons_sentences_escaped(): void
     {
         $view = $this->blade('<x-refusal :refusal="$refusal" />', [
@@ -453,25 +440,5 @@ final class PagesTest extends TestCase
     private function fakeRevocation(): void
     {
         Http::fake(['*/api/v1/tokens/current' => Http::response('', 204)]);
-    }
-
-    /**
-     * Run something against an application booted in another environment, then put the run's back.
-     *
-     * @param  string  $environment  The value of MH_ENVIRONMENT.
-     * @param  \Closure(Application): list<Response>  $run  What to do with it.
-     * @return list<Response> What it answered.
-     */
-    private function inEnvironment(string $environment, \Closure $run): array
-    {
-        $previous = (string) getenv('MH_ENVIRONMENT');
-        putenv('MH_ENVIRONMENT='.$environment);
-        $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = $environment;
-        try {
-            return $run($this->createApplication());
-        } finally {
-            putenv('MH_ENVIRONMENT='.$previous);
-            $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = $previous;
-        }
     }
 }

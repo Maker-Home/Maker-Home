@@ -6,8 +6,6 @@ namespace Tests\Feature;
 
 use App\ApiClient\ApiTransport;
 use App\Support\Kit\NoPermission;
-use Illuminate\Contracts\Http\Kernel;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\InPlace;
 use Tests\Support\ScriptedApi;
@@ -92,22 +90,6 @@ final class KitTabsTest extends TestCase
         $this->assertStringNotContainsString('data-mh-tab', $html, 'Each sample tab leads out of the component page.');
         $this->assertStringNotContainsString('id="tabStrip"', $html);
         $this->assertStringContainsString('<a href="http://localhost/components/tabs" data-testid="tabsInPlaceLink">', InPlace::part($html, 'tabPanel'));
-    }
-
-    public function test_the_kits_page_of_tabs_does_not_exist_in_production(): void
-    {
-        $previous = (string) getenv('MH_ENVIRONMENT');
-        putenv('MH_ENVIRONMENT=production');
-        $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = 'production';
-        try {
-            $app = $this->createApplication();
-            $page = $app->make(Kernel::class)->handle(Request::create('/components/tabs'));
-        } finally {
-            putenv('MH_ENVIRONMENT='.$previous);
-            $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = $previous;
-        }
-
-        $this->assertSame(404, $page->getStatusCode());
     }
 
     #[\Override]

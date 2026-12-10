@@ -9,8 +9,6 @@ use App\Http\Controllers\Kit\ShowTourParts;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Support\Tours\Tour;
 use App\Support\Tours\TourStep;
-use Illuminate\Contracts\Http\Kernel;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\ScriptedApi;
 use Tests\TestCase;
@@ -132,22 +130,6 @@ final class KitTourTest extends TestCase
         $this->assertStringContainsString('sha512-BnCFuNU8QO2rrYiDra43Ortx6D6chqMvEMF1q3fWQfsC3xNyCX4T1P1vZDTXTxGdtcXh2v5r11hxSpNLF3DJVw==', $readme);
         $this->assertStringStartsWith('this.driver=this.driver||{},this.driver.js=(function(e){', (string) file_get_contents($folder.'/driver.js.iife.js'));
         $this->assertStringContainsString('.driver-popover{', (string) file_get_contents($folder.'/driver.css'));
-    }
-
-    public function test_the_tour_parts_do_not_exist_in_production(): void
-    {
-        $previous = (string) getenv('MH_ENVIRONMENT');
-        putenv('MH_ENVIRONMENT=production');
-        $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = 'production';
-        try {
-            $app = $this->createApplication();
-            $page = $app->make(Kernel::class)->handle(Request::create('/components/tour'));
-        } finally {
-            putenv('MH_ENVIRONMENT='.$previous);
-            $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = $previous;
-        }
-
-        $this->assertSame(404, $page->getStatusCode());
     }
 
     #[\Override]

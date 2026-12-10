@@ -23,7 +23,7 @@
     <details> element), closed until it is pressed: drawn open, so it is open with script off, and closed as the page loads (assets/menu.js,
     data-mh-closes-on-load), never opened on its own. It holds the admin menu's Developer entries that name
     no operation, from the one definition of the group (App\Support\Admin\AdminMenu::entriesForEveryoneIn()):
-    API documentation, Personal access tokens, and Components where the site serves that page. So it asks the
+    API documentation, Personal access tokens and Components. So it asks the
     API nothing, and API keys, Apps and Webhooks, which a permission offers, are the admin menu's alone
     (docs/design.md section 5.4). `testid` is the menu's test id, another only for a sample on the component page.
 --}}

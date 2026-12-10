@@ -8,8 +8,6 @@ use App\ApiClient\ApiTransport;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Support\Admin\IdempotencyKeys;
-use Illuminate\Contracts\Http\Kernel;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Psr\Clock\ClockInterface;
 use Tests\Support\ScriptedApi;
@@ -419,24 +417,6 @@ final class KitRosterTest extends TestCase
             $this->assertStringContainsString('data-testid="rosterPartsLink"', $html, $path);
             $this->assertStringContainsString('href="'.route('kit.roster').'"', $html, $path);
         }
-    }
-
-    public function test_the_roster_parts_do_not_exist_in_production(): void
-    {
-        $previous = (string) getenv('MH_ENVIRONMENT');
-        putenv('MH_ENVIRONMENT=production');
-        $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = 'production';
-        try {
-            $app = $this->createApplication();
-            $page = $app->make(Kernel::class)->handle(Request::create('/components/roster'));
-            $send = $app->make(Kernel::class)->handle(Request::create('/components/roster/sample', 'POST'));
-        } finally {
-            putenv('MH_ENVIRONMENT='.$previous);
-            $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = $previous;
-        }
-
-        $this->assertSame(404, $page->getStatusCode());
-        $this->assertNotSame(303, $send->getStatusCode());
     }
 
     #[\Override]

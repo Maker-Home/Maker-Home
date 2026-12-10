@@ -30,8 +30,8 @@ use Symfony\Component\HttpFoundation\Cookie;
  * it again. The kept choice there wins over the cookie and is written to the cookie. A sign-in forgets the
  * note (App\Services\SignIn\SessionSignInStore). A read that could not be made notes nothing and is tried
  * on the next page. A value that is not `on` or `off`, in the cookie or the app data, is no choice. With
- * none, the bar is on where the frontend serves development pages and off everywhere else
- * ({@see EnvironmentName::servesDevelopmentPages()}). The choice is a signed-in person's: a page drawn for
+ * none, the bar is on on a development site and off everywhere else
+ * ({@see EnvironmentName::drawsDevelopmentBarFromTheStart()}). The choice is a signed-in person's: a page drawn for
  * nobody signed in draws no bar, whatever the cookie says. One instance serves one request.
  */
 #[Scoped]
@@ -148,7 +148,7 @@ final class DevBarChoice
             return false;
         }
 
-        return $this->chosen() ?? $this->environment->servesDevelopmentPages();
+        return $this->chosen() ?? $this->environment->drawsDevelopmentBarFromTheStart();
     }
 
     /**

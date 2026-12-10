@@ -15,7 +15,6 @@ use App\Support\Admin\Lists\ListBar;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\InPlaceSamples;
 use Dom\HTMLDocument;
-use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
@@ -347,24 +346,6 @@ final class KitInPlaceTest extends TestCase
             $this->assertStringContainsString('data-testid="inPlacePartsLink"', $html, $path);
             $this->assertStringContainsString('href="'.route('kit.inPlace').'"', $html, $path);
         }
-    }
-
-    public function test_the_parts_that_act_in_place_do_not_exist_in_production(): void
-    {
-        $previous = (string) getenv('MH_ENVIRONMENT');
-        putenv('MH_ENVIRONMENT=production');
-        $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = 'production';
-        try {
-            $app = $this->createApplication();
-            $page = $app->make(Kernel::class)->handle(Request::create(self::PAGE));
-            $send = $app->make(Kernel::class)->handle(Request::create(self::PAGE.'/checkIn', 'POST'));
-        } finally {
-            putenv('MH_ENVIRONMENT='.$previous);
-            $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = $previous;
-        }
-
-        $this->assertSame(404, $page->getStatusCode());
-        $this->assertNotSame(303, $send->getStatusCode());
     }
 
     #[\Override]
