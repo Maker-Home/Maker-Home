@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\System;
 
 use App\Contracts\Capabilities\AccessRule;
+use App\Contracts\Capabilities\AccountingExporterInterface;
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\ChallengeInterface;
 use App\Contracts\Capabilities\EventPublisherInterface;
@@ -56,6 +57,7 @@ final readonly class PluginInterfaces
     public const array PARTS = [
         EveryPlugin::class => ServerPart::Integrations,
         PaymentInterface::class => ServerPart::Payments,
+        AccountingExporterInterface::class => ServerPart::Payments,
         MessageTransportInterface::class => ServerPart::Messages,
         EventPublisherInterface::class => ServerPart::Events,
         ImportSourceInterface::class => ServerPart::Imports,
