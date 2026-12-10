@@ -51,7 +51,7 @@
     <x-kit.part part="tabsTitle" testid="tabs" tag="x-tabs" :pages="['Webhooks', 'Payments', 'Jobs', 'Roles', 'Security']" more>
         <x-slot:not>The sections of one record: those are the tabs of <x-kit.link part="recordLinkTitle">the record's head</x-kit.link>. Nor the named views of one list: <x-kit.link part="chipsTitle">filters that are links</x-kit.link>.</x-slot:not>
         <x-slot:how>The strip links the sibling pages, the shown one marked, and <code>&lt;x-tab-panel&gt;</code> marks what a tab switches in place: the address changes and Back returns to the tab before. A tab that leads out of the set is a page of its own. On a phone the strip scrolls sideways.</x-slot:how>
-        <x-tabs label="Sample pages" :tabs="['kit.components' => 'Components', 'public.home' => 'Home', 'signIn.start' => 'Sign in']" current="kit.components" :pages="['kit.components', 'public.home', 'signIn.start']" />
+        <x-tabs label="Sample pages" :tabs="['kit.components' => 'Frontend components', 'public.home' => 'Home', 'signIn.start' => 'Sign in']" current="kit.components" :pages="['kit.components', 'public.home', 'signIn.start']" />
         <x-tab-panel>
             <p class="mh-kit-part__line mb-0">These tabs lead out of this page, so each is a page of its own. <a href="{{ route('kit.tabs') }}" data-testid="tabsInPlaceLink">Tabs that switch in place</a> are on a page of their own.</p>
         </x-tab-panel>

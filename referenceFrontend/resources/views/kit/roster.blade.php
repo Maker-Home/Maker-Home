@@ -26,7 +26,7 @@
     <x-slot:scripts>
         <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header title="Roster parts" :back="$components" back-label="Components">
+    <x-page-header title="Roster parts" :back="$components" back-label="Frontend components">
         The scan panel, the code panel and the roster's row, in each of their states.
     </x-page-header>
 

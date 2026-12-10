@@ -5,7 +5,7 @@
     page in the member's layout.
 --}}
 <x-layouts.portal title="Onboarding parts" width="reading">
-    <x-page-header title="Onboarding parts" :back="$components" back-label="Components">
+    <x-page-header title="Onboarding parts" :back="$components" back-label="Frontend components">
         The list of onboarding's steps, with a step in each state.
     </x-page-header>
 

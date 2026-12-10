@@ -5,7 +5,7 @@
     the one shown marked.
 --}}
 @php($linkFace = $face === \App\Support\Admin\Face::Public ? null : $face->value)
-<x-page-header :title="$group->title()" :back="route('kit.components', $linkFace === null ? [] : ['face' => $linkFace])" back-label="Components">
+<x-page-header :title="$group->title()" :back="route('kit.components', $linkFace === null ? [] : ['face' => $linkFace])" back-label="Frontend components">
     {{ $group->line() }}
     <x-slot:actions>
         @include('kit.layouts', ['shown' => $face->value, 'group' => $group])

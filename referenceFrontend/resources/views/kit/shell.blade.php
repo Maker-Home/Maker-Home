@@ -11,7 +11,7 @@
     $testids = ['public' => 'publicNavigation', 'member' => 'portalNavigation', 'admin' => 'adminNavigation'];
     $labels = ['public' => 'Pages', 'member' => 'Your pages', 'admin' => 'Admin screens'];
 @endphp
-<x-layouts.page title="Components" :area="$area->value" site-name="Sample organization" :home="$here">
+<x-layouts.page title="Frontend components" :area="$area->value" site-name="Sample organization" :home="$here">
     <x-slot:menu>
         <x-menu :variant="$area->menuDownTheSide() ? 'side' : 'top'" :label="$labels[$area->value]" :testid="$testids[$area->value]">
             @if ($switch !== null)
@@ -72,7 +72,7 @@
         @endif
     </x-slot:actions>
 
-    <x-page-header title="Components" :back="route('public.home')" back-label="Home">
+    <x-page-header title="Frontend components" :back="route('public.home')" back-label="Home">
         The parts of the kit the pages are built from, in the kit's own shell, in the {{ $area->value }} area. Each group's page draws its parts in a face's layout.
         <x-slot:actions>
             @include('kit.layouts', ['shown' => 'shell-'.$area->value])

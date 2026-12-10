@@ -17,7 +17,7 @@
     <x-slot:scripts>
         <script src="/assets/pillsField.js?v={{ (int) filemtime(public_path('assets/pillsField.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header title="Combobox parts" :back="$components" back-label="Components">
+    <x-page-header title="Combobox parts" :back="$components" back-label="Frontend components">
         A search that offers rows to pick from as a person types, in each of its states.
     </x-page-header>
 

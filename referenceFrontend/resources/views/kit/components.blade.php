@@ -5,8 +5,8 @@
     shell draws too. Each group's parts stand on the group's page, which the browser tests hold to the
     project's needs (docs/design.md D168).
 --}}
-<x-layouts.face :face="$face" title="Components">
-    <x-page-header title="Components" :back="route('public.home')" back-label="Home">
+<x-layouts.face :face="$face" title="Frontend components">
+    <x-page-header title="Frontend components" :back="route('public.home')" back-label="Home">
         The parts of the kit the pages are built from, in the {{ $face->value }} layout. Pick the group the page's job falls in, then the part whose "use it when" fits.
         <x-slot:actions>
             @include('kit.layouts', ['shown' => $face->value])

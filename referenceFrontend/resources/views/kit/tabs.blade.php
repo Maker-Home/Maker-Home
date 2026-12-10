@@ -3,12 +3,12 @@
     layout: the same head on every tab, the strip (<x-tabs>), and the region its tabs switch
     (<x-tab-panel>). Overview says what a press on a tab does; Reading, flagged, says when its page was
     read ($readAt); a tab the person may not open is drawn disabled with the
-    kit's sentence; Components leads out of the strip, to the component page ($components), and so is a
+    kit's sentence; Components leads out of the strip, to the frontend components page ($components), and so is a
     page. $reading says which tab is shown.
 --}}
 @php($kit = \App\Http\Controllers\Kit\ShowTabParts::class)
 <x-layouts.portal :title="$reading ? 'Reading' : 'Tabs'" width="reading">
-    <x-page-header title="Tabs" :back="$components" back-label="Components">
+    <x-page-header title="Tabs" :back="$components" back-label="Frontend components">
         Each tab switches in place: the strip and what is under it are drawn again from the tab's page, the address changes, and Back returns to the tab before.
     </x-page-header>
     <x-tabs label="Sample tabs" :tabs="[$kit::OVERVIEW => 'Overview', $kit::READING => 'Reading', 'kit.inPlace' => 'Locked', 'kit.components' => 'Components']"

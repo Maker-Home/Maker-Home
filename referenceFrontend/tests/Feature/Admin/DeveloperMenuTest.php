@@ -30,7 +30,7 @@ final class DeveloperMenuTest extends AdminScreenTestCase
         $this->assertSame('Developer', $last->querySelector('.mh-menu__heading')?->textContent);
         $this->assertTrue($last->classList->contains('mh-menu__group--secondary'), 'It is drawn as a secondary group, grey.');
         $this->assertTrue($last->hasAttribute('open'), 'It holds the page shown, so it is open.');
-        $this->assertSame(['API documentation', 'API keys', 'Apps', 'Webhooks', 'Personal access tokens', 'Components'], self::labels($last));
+        $this->assertSame(['API documentation', 'API keys', 'Apps', 'Webhooks', 'Personal access tokens', 'Frontend components'], self::labels($last));
         foreach (['API keys', 'Apps', 'Webhooks'] as $label) {
             self::assertMenuDisables($page, $label);
         }
@@ -52,7 +52,7 @@ final class DeveloperMenuTest extends AdminScreenTestCase
         $this->assertTrue($group->hasAttribute('data-mh-closes-on-load'), 'With script it closes as the page loads, and opens only on a press.');
         $this->assertTrue($group->hasAttribute('open'), 'With script off it is open.');
         $this->assertSame('Developer', trim((string) $group->querySelector('summary')?->textContent));
-        $this->assertSame(['API documentation', 'Personal access tokens', 'Components'], self::labels($group));
+        $this->assertSame(['API documentation', 'Personal access tokens', 'Frontend components'], self::labels($group));
         foreach (['API keys', 'Apps', 'Webhooks'] as $label) {
             $this->assertStringNotContainsString($label, (string) $menu->textContent, 'The account menu draws no entry a permission offers.');
         }

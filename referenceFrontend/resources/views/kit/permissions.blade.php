@@ -13,7 +13,7 @@
     <x-slot:scripts>
         <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header title="Permission parts" :back="$components" back-label="Components">
+    <x-page-header title="Permission parts" :back="$components" back-label="Frontend components">
         The permissions, as every screen that shows or sets them draws them, from sample catalogues.
     </x-page-header>
 

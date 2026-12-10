@@ -34,6 +34,6 @@
     <x-kit.part part="pageHeadTitle" testid="pageHead" tag="x-page-header" :pages="['Sign in', 'Events', 'My registrations', 'Security', 'Documents']" more>
         <x-slot:not>A record's page in sections, whose head is <x-kit.link part="recordLinkTitle">the record's head</x-kit.link>. Never an h1 written by hand.</x-slot:not>
         <x-slot:how>It draws the way back, the title as the page's one h1, the line under it, and on the right the page's actions, the main one last, the rest in More. A page whose own content leads draws its title heard and not seen.</x-slot:how>
-        <p class="mh-kit-part__line">This page's own head is one: its title, its line, Components as the way back, and the links to the other layouts as its actions.</p>
+        <p class="mh-kit-part__line">This page's own head is one: its title, its line, Frontend components as the way back, and the links to the other layouts as its actions.</p>
     </x-kit.part>
 </x-layouts.face>

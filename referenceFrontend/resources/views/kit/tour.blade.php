@@ -7,7 +7,7 @@
     its own (data-mh-page): what it shows is the tour, not its answer.
 --}}
 <x-layouts.portal title="Tour parts" width="reading">
-    <x-page-header title="Tour parts" :back="$components" back-label="Components">
+    <x-page-header title="Tour parts" :back="$components" back-label="Frontend components">
         <x-slot:actions><x-tour.start /></x-slot:actions>
         A guided tour of a sample form.
     </x-page-header>

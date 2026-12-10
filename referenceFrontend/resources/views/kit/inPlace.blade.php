@@ -34,7 +34,7 @@
     $refused = $faults->refusalFor($kit::REFUSED_FORM);
 @endphp
 <x-layouts.portal title="In-place parts" width="reading">
-    <x-page-header title="In-place parts" :back="$components" back-label="Components">
+    <x-page-header title="In-place parts" :back="$components" back-label="Frontend components">
         Each press here acts in place: the parts it names are drawn again, the page does not move, and a notice says what was done.
     </x-page-header>
 
