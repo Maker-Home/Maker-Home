@@ -1,9 +1,9 @@
 {{--
     The kit's group Telling the person (App\Enums\KitGroup::Telling), in the layout of the face $face names
     (App\Support\Admin\Face): alerts, notices, which the shell draws and the samples of other pages show,
-    statuses, a control the person lacks the permission for in each place one stands, a popover, the
-    dialog that confirms it is you, which the shell draws, and a thread of messages ($messages,
-    App\Support\Kit\ComponentSamples). Each component is an <x-kit.part>.
+    statuses, the line of a record's posting to the books ($postings), a control the person lacks the
+    permission for in each place one stands, a popover, the dialog that confirms it is you, which the shell
+    draws, and a thread of messages ($messages; both App\Support\Kit\ComponentSamples). Each component is an <x-kit.part>.
 --}}
 @php
     $here = request()->url();
@@ -29,6 +29,23 @@
             <x-status tone="info">New</x-status>
             <x-status tone="danger">Lapsed</x-status>
             <x-status>Ended</x-status>
+        </div>
+    </x-kit.part>
+
+    <x-kit.part tag="posting-line" :usage="['posting' => 'the record\'s posting; nothing where null', 'target' => 'the part it stands in, which its act redraws', 'books' => 'the books\' own name', 'step' => 'its act a step of the modal']" :pages="['Payments', 'Instructor pay']">
+        <div class="mh-kit-samples">
+            <div class="mh-kit-sample">
+                <h3 class="mh-kit-sample__title">Failed</h3>
+                <div id="sampleLineFailed" data-mh-part><x-posting-line :posting="$postings['failed']" target="sampleLineFailed" /></div>
+            </div>
+            <div class="mh-kit-sample">
+                <h3 class="mh-kit-sample__title">Deleted in the books</h3>
+                <div id="sampleLineDeleted" data-mh-part><x-posting-line :posting="$postings['deleted']" target="sampleLineDeleted" /></div>
+            </div>
+            <div class="mh-kit-sample">
+                <h3 class="mh-kit-sample__title">Posted</h3>
+                <div id="sampleLinePosted" data-mh-part><x-posting-line :posting="$postings['posted']" target="sampleLinePosted" /></div>
+            </div>
         </div>
     </x-kit.part>
 

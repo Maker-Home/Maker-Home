@@ -213,6 +213,7 @@ enum KitGroup: string
                 'changed-since' => ['Changed since', 'The way to a record that changed since the form was read.'],
                 'kept-fields' => ['Kept fields', 'What a form typed, carried as hidden fields to its review.'],
                 'confirm-action' => ['Are you sure', 'A box that asks before an act that cannot be undone.'],
+                'posting-act' => ['Posting act', 'Retry or Post again on a posting to the books, acting in place.'],
                 'sign-in-form' => ['Sign-in form', 'The email address, the password and Sign in.'],
             ],
             self::InPlace => [
@@ -234,6 +235,7 @@ enum KitGroup: string
                 'alert' => ['Alert', 'A message that stays on the page while it holds.'],
                 'notices' => ['Notice', 'What a press just did, said once.'],
                 'status' => ['Status', 'A word that says how a thing stands.'],
+                'posting-line' => ['Posting line', 'Where a record\'s posting to the books stands, with its act.'],
                 'permitted-action' => ['No permission', 'A control drawn disabled where the person lacks the permission.'],
                 'popover' => ['Popover', 'A small box of words over the page.'],
                 'confirm-dialog' => ['Confirm it is you', 'The dialog that asks a person to confirm it is them.'],

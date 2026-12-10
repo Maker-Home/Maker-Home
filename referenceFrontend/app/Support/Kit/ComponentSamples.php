@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support\Kit;
 
+use App\ApiClient\AccountingPosting;
+use App\ApiClient\AccountingPostingState;
+use App\ApiClient\AccountingRecordType;
 use App\ApiClient\Item;
 use App\ApiClient\ItemPicture;
 use App\ApiClient\ItemPrice;
@@ -34,7 +37,7 @@ use Psr\Clock\ClockInterface;
  * The sample words the kit's pages draw their parts with (App\Http\Controllers\Kit\ShowComponentGroup and
  * the kit's other pages), each page asking only for what its parts need: a refusal of the type the API
  * gives, a list's bar, two items of the Store, a course's tile, a search's line, a version's text, a
- * thread of messages, a donation's line, and a few lines of the calendar, each at a time counted from
+ * thread of messages, three postings to the books, a donation's line, and a few lines of the calendar, each at a time counted from
  * today, so the page shows the calendar full on any day. None of it is a record, and no page but the
  * kit's draws a sample.
  */
@@ -224,6 +227,46 @@ final readonly class ComponentSamples
         return [
             ['id' => 'sampleMessage2', 'who' => 'Sample Instructor', 'as' => 'Instructor', 'when' => $when, 'text' => 'Yes, bring your own gloves.', 'dropped' => null, 'deliveries' => []],
             ['id' => 'sampleMessage1', 'who' => 'You', 'as' => 'Member', 'when' => $when, 'text' => "May I bring my own gloves?\nThey fit better.", 'dropped' => null, 'deliveries' => []],
+        ];
+    }
+
+    /**
+     * Three sample postings of a payment to the books, one in each state that draws its act differently:
+     * failed, with the books' words, which offers Retry; deleted in the books, which offers Post again; and
+     * posted, with its link, which offers nothing.
+     *
+     * @param  string  $currency  The currency of their amounts, the organization's ({@see currency()}).
+     * @return array{failed: AccountingPosting, deleted: AccountingPosting, posted: AccountingPosting}
+     */
+    public function postings(string $currency): array
+    {
+        $today = $this->today();
+        $posting = static fn (string $id, AccountingPostingState $state, int $tries, ?string $words, ?string $link): AccountingPosting => new AccountingPosting(
+            id: $id,
+            etag: self::sampleTag($id),
+            recordType: AccountingRecordType::Payment,
+            recordId: $id.'Payment',
+            day: $today->format('Y-m-d'),
+            amount: new Money(5000, $currency),
+            person: null,
+            paymentPlugin: null,
+            state: $state,
+            tries: $tries,
+            nextTryAt: null,
+            lastFaultCode: $words === null ? null : 'sampleFault',
+            lastFaultWords: $words,
+            externalType: $link === null ? null : 'SalesReceipt',
+            externalId: $link === null ? null : '1001',
+            externalLink: $link,
+            docNumber: null,
+            postedAt: $state === AccountingPostingState::Posted ? $today : null,
+            createdAt: $today,
+        );
+
+        return [
+            'failed' => $posting('samplePostingFailed', AccountingPostingState::Failed, 3, 'The account Sample Bank is inactive.', null),
+            'deleted' => $posting('samplePostingDeleted', AccountingPostingState::DeletedThere, 1, 'The sales receipt was deleted in the books.', null),
+            'posted' => $posting('samplePostingPosted', AccountingPostingState::Posted, 1, null, 'https://books.example.org/receipt/1001'),
         ];
     }
 

@@ -4,7 +4,8 @@
     fields, choices, pills, a time before a start, the combobox (on a page of its own, linked here), a
     repeater, choosing a file, who can come, the modal's form and its head, a refusal ($refusal, of the type
     the API gives) with a field's error and a record changed since it was read, the fields kept for a
-    review, "are you sure" and the sign-in form. Each component is an <x-kit.part>.
+    review, "are you sure", the act on a posting to the books ($postings, App\Support\Kit\ComponentSamples)
+    and the sign-in form. Each component is an <x-kit.part>.
 
     The modal: with script, Open a sample form opens the sample form's own page (/components/modal) in the
     modal; it can be refused (leave the name empty), saved, closed with Cancel, Escape or Back, and its save
@@ -157,6 +158,28 @@
                     <x-slot:fields><input type="hidden" name="name" value="The sample"></x-slot:fields>
                     <p class="mb-0">Sample Person loses what the role gives immediately.</p>
                 </x-confirm-action>
+            </div>
+        </div>
+    </x-kit.part>
+
+    <x-kit.part tag="posting-act" :usage="['posting' => 'the posting', 'target' => 'the part its answer redraws', 'small' => 'a row\'s', 'step' => 'a step of the modal it stands in', 'when' => 'the page\'s own condition']" :pages="['Accounting postings', 'Payments', 'Instructor pay']">
+        <p class="mh-kit-part__line">Retry and Post again work for a person who may retry a posting, and are drawn disabled for anyone else. Each press here is refused, since the samples are no postings.</p>
+        <div class="mh-kit-samples">
+            <div class="mh-kit-sample" id="samplePostingFailed" data-mh-part data-testid="samplePostingFailed">
+                <h3 class="mh-kit-sample__title">Failed: Retry</h3>
+                <x-posting-act :posting="$postings['failed']" target="samplePostingFailed" />
+            </div>
+            <div class="mh-kit-sample" id="samplePostingDeleted" data-mh-part data-testid="samplePostingDeleted">
+                <h3 class="mh-kit-sample__title">Deleted in the books: Post again</h3>
+                <x-posting-act :posting="$postings['deleted']" target="samplePostingDeleted" />
+            </div>
+            <div class="mh-kit-sample" id="samplePostingPosted" data-mh-part data-testid="samplePostingPosted">
+                <h3 class="mh-kit-sample__title">Posted: nothing</h3>
+                <x-posting-act :posting="$postings['posted']" target="samplePostingPosted" />
+            </div>
+            <div class="mh-kit-sample" id="samplePostingNotPermitted" data-mh-part data-testid="samplePostingNotPermitted">
+                <h3 class="mh-kit-sample__title">For a person who may not retry</h3>
+                <x-posting-act :posting="$postings['failed']" target="samplePostingNotPermitted" :when="false" />
             </div>
         </div>
     </x-kit.part>

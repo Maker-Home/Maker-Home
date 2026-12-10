@@ -21,10 +21,11 @@ use Illuminate\Http\Response;
  * (App\Enums\KitGroup), in the layout of one face, one view for each group under
  * resources/views/kit/groups/. Each entry stands in the same order: its tag and name, its line, its usage,
  * its sample and where it stands in the app (<x-kit.part>). The page asks the samples (ComponentSamples)
- * only for what its own entries draw: the forms a refusal, the lists a list's bar and a search's line, the
- * pages a version's text, telling a thread of messages, the cards the Store's items and a course, and the
- * flows a donation's line, whose prices need the organization's currency, and the calendar its lines. It
- * calls no API but the reads every page makes. It is served where the overview is, and nowhere else
+ * only for what its own entries draw: the forms a refusal and three postings to the books, the lists a
+ * list's bar and a search's line, the pages a version's text, telling a thread of messages and the
+ * postings, the cards the Store's items and a course, and the flows a donation's line, whose prices, as
+ * the postings' amounts, need the organization's currency, and the calendar its lines. It calls no API but
+ * the reads every page makes. It is served where the overview is, and nowhere else
  * (routes/web/kit.php).
  */
 final readonly class ShowComponentGroup
@@ -51,10 +52,10 @@ final readonly class ShowComponentGroup
         $shown = KitGroup::from($group);
         $here = $this->urls->route('kit.group', $face === null ? ['group' => $group] : ['group' => $group, 'face' => $face], false);
         $samples = match ($shown) {
-            KitGroup::Forms => ['refusal' => $this->samples->refusal()],
+            KitGroup::Forms => $this->withPostings(['refusal' => $this->samples->refusal()]),
             KitGroup::Lists => ['bar' => $this->samples->listBar($here), 'searchLine' => $this->samples->searchLine(), 'today' => $this->samples->today()],
             KitGroup::Pages => ['versionBody' => $this->samples->versionBody()],
-            KitGroup::Telling => ['messages' => $this->samples->messages()],
+            KitGroup::Telling => $this->withPostings(['messages' => $this->samples->messages()]),
             KitGroup::Flows => $this->flows($here),
             KitGroup::Calendar => ['today' => $this->samples->today(), 'events' => $this->samples->events($here), 'busyTimes' => $this->samples->busyTimes()],
             KitGroup::Cards => $this->cards($here),
@@ -99,6 +100,23 @@ final readonly class ShowComponentGroup
         }
 
         return ['items' => $this->samples->items($currency), 'itemPicture' => $this->samples->itemPicture(), 'course' => $this->samples->courseTile($here, $currency)];
+    }
+
+    /**
+     * A page's samples with the postings to the books beside them, or the refusal of the page where the
+     * organization's currency, which their amounts are in, cannot be read.
+     *
+     * @param  array<string, mixed>  $samples  The page's other samples.
+     * @return array<string, mixed>|ShownRefusal
+     */
+    private function withPostings(array $samples): array|ShownRefusal
+    {
+        $currency = $this->samples->currency();
+        if ($currency instanceof ShownRefusal) {
+            return $currency;
+        }
+
+        return [...$samples, 'postings' => $this->samples->postings($currency)];
     }
 
     /**
