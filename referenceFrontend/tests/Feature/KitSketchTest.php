@@ -256,17 +256,21 @@ final class KitSketchTest extends TestCase
 
     public function test_the_component_page_shows_each_new_part_in_each_state_and_links_the_sketches(): void
     {
-        foreach (['/components', '/components/portal', '/components/admin', '/components/shell/member'] as $path) {
+        foreach (['', '/portal', '/admin'] as $face) {
+            $path = '/components/start'.$face;
             $html = (string) $this->get($path)->assertOk()->getContent();
+            $cards = (string) $this->get('/components/cards'.$face)->assertOk()->getContent();
+            $flows = (string) $this->get('/components/flows'.$face)->assertOk()->getContent();
 
-            foreach (['sketchParts', 'sketchPages', 'openVisitorPanel', 'openMemberPanel', 'sampleHero', 'samplePlainCard', 'samplePlainBare', 'sampleFacts', 'samplePanelTwo', 'samplePanelOne', 'samplePanelNone', 'samplePanelRegisterRule'] as $testId) {
+            foreach (['sketchParts', 'sketchPages', 'openVisitorPanel', 'openMemberPanel', 'sampleHero', 'samplePlainCard', 'samplePlainBare', 'samplePanelTwo', 'samplePanelOne', 'samplePanelNone', 'samplePanelRegisterRule'] as $testId) {
                 $this->assertStringContainsString('data-testid="'.$testId.'"', $html, $testId.' on '.$path);
             }
             foreach ([...self::SKETCHES, ...self::BADGE_SKETCHES] as $sketch) {
                 $this->assertStringContainsString('href="'.route('kit.sketch', ['sketch' => $sketch]).'"', $html);
             }
+            $this->assertStringContainsString('data-testid="sampleFacts"', $cards, 'The facts stand with the cards.');
             foreach (['sampleBadgeParts', 'sampleBadgeButton', 'sampleBadgeTile'] as $testId) {
-                $this->assertStringContainsString('data-testid="'.$testId.'"', $html, $testId.' on '.$path);
+                $this->assertStringContainsString('data-testid="'.$testId.'"', $flows, $testId.' stands with the flows');
             }
             $this->assertStringContainsString('<h3 class="mh-hero__title" id="sampleHeroTitle">A sample headline</h3>', $html, 'The sample block is no second h1.');
             $this->assertStringContainsString('<legend class="visually-hidden">Pay with</legend>', $html);

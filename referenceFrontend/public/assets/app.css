@@ -3216,6 +3216,67 @@ a.mh-month__day:hover {
     gap: 0.75rem;
 }
 
+/* A part's guide: three cells side by side from the kit's medium breakpoint, stacked on a phone. */
+.mh-kit-guide {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mh-gutter);
+    margin-bottom: 1rem;
+}
+
+@media (min-width: 48rem) {
+    .mh-kit-guide {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.mh-kit-guide__cell {
+    min-width: 0;
+    padding: 0.75rem 1rem;
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius);
+}
+
+.mh-kit-guide__title {
+    margin-bottom: 0.35rem;
+    color: var(--mh-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+/* Where a part stands in the app, under its samples. */
+.mh-kit-where {
+    margin: 1rem 0 0;
+    color: var(--mh-muted);
+    overflow-wrap: anywhere;
+}
+
+.mh-kit-where__label {
+    font-weight: 600;
+}
+
+/* The overview: how a part is chosen, and each group's parts, each its link and its line. */
+.mh-kit-steps {
+    margin-bottom: 1rem;
+    padding-left: 1.25rem;
+}
+
+.mh-kit-index {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mh-kit-index__part + .mh-kit-index__part {
+    margin-top: 0.5rem;
+}
+
+.mh-kit-index__line {
+    display: block;
+    color: var(--mh-muted);
+}
+
 /* A sample menu stands in its box at every width, where a page's own is a sheet on a phone. */
 .mh-kit-sample .mh-menu,
 .mh-kit-sample .mh-menu--side {

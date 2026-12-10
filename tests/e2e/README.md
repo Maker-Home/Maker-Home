@@ -34,7 +34,7 @@ A browser test is required for signing in, joining and paying, buying in the Sto
 | `stage/` | `stage` | No page | The server's smoke, the fixture address, and the helpers' own checks |
 | `helpers/` | | | What every spec uses |
 
-Each project also opens the kit's own pages, `/components` and `/components/shell/...` (`referenceFrontend/README.md`), most of them in a `components.spec.js`. That is how the kit and the shell are held to the accessibility check, to 360 pixels and to the content security policy before a screen is built on them.
+Each project also opens the kit's own pages, the overview `/components`, each group's page `/components/{group}` and `/components/shell/...` (`referenceFrontend/README.md`), most of them in a `components.spec.js`. That is how the kit and the shell are held to the accessibility check, to 360 pixels and to the content security policy before a screen is built on them.
 
 ## Writing a spec
 

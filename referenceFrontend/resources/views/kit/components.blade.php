@@ -1,15 +1,16 @@
 {{--
-    The component page (App\Http\Controllers\Kit\ShowComponents): each part of the kit a MakerHome page
-    uses, in the layout of the face $face names, with no style attribute and no script of its own. A
-    part added here is one the browser tests then hold to the project's needs (docs/design.md D168). The
-    parts are kit/parts.blade.php, which the same page in the kit's own shell draws too.
+    The component pages' overview (App\Http\Controllers\Kit\ShowComponents), in the layout of the face
+    $face names (App\Support\Admin\Face): the page head with the links to the other layouts and shells,
+    then the overview of the kit's groups (kit/overview.blade.php), which the same page in the kit's own
+    shell draws too. Each group's parts stand on the group's page, which the browser tests hold to the
+    project's needs (docs/design.md D168).
 --}}
-<x-dynamic-component :component="'layouts.'.$face" title="Components">
+<x-layouts.face :face="$face" title="Components">
     <x-page-header title="Components" :back="route('public.home')" back-label="Home">
-        The parts of the kit the pages are built from, in the {{ $face }} layout.
+        The parts of the kit the pages are built from, in the {{ $face->value }} layout. Pick the group the page's job falls in, then the part whose "use it when" fits.
         <x-slot:actions>
-            @include('kit.layouts', ['shown' => $face])
+            @include('kit.layouts', ['shown' => $face->value])
         </x-slot:actions>
     </x-page-header>
-    @include('kit.parts')
-</x-dynamic-component>
+    @include('kit.overview', ['linkFace' => $face === \App\Support\Admin\Face::Public ? null : $face->value])
+</x-layouts.face>

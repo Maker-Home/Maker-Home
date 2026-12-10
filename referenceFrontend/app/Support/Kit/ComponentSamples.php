@@ -13,6 +13,10 @@ use App\ApiClient\Money;
 use App\Enums\CalendarSeats;
 use App\Enums\CalendarTone;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\Lists\BarChoice;
+use App\Support\Admin\Lists\BarField;
+use App\Support\Admin\Lists\BarPill;
+use App\Support\Admin\Lists\ListBar;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Api\ShownRefusal;
 use App\Support\Calendar\CalendarBusyTime;
@@ -21,10 +25,11 @@ use App\Support\Portal\CourseCard;
 use Psr\Clock\ClockInterface;
 
 /**
- * The sample words the component page draws its parts with (App\Http\Controllers\Kit\ShowComponents):
- * a refusal of the type the API gives, and a few lines of the calendar, each at a time counted from
- * today, so the page shows the calendar full on any day. None of it is a record: the component page is
- * served in development and testing alone, and no other page draws a sample.
+ * The sample words the kit's pages draw their parts with (App\Http\Controllers\Kit\ShowComponentGroup and
+ * the kit's other pages), each page asking only for what its parts need: a refusal of the type the API
+ * gives, a list's bar, two items of the Store, and a few lines of the calendar, each at a time counted from
+ * today, so the page shows the calendar full on any day. None of it is a record, and no page but the
+ * kit's draws a sample.
  */
 final readonly class ComponentSamples
 {
@@ -170,6 +175,49 @@ final readonly class ComponentSamples
             new CalendarEvent($visitorPanel, 'Sample category', CalendarTone::Plain, 'A sample evening', $at(8, 14, 0), $at(8, 16, 0), 'Room two', '12 seats left', CalendarSeats::Plenty, 'Free', null, 'Register', true),
             new CalendarEvent($visitorPanel, 'Sample category', CalendarTone::Teaching, 'One more sample class', $at(14, 13, 0), $at(14, 16, 0), 'Room one', '8 seats left', CalendarSeats::Plenty, $this->amount(5500, $currency), 'members '.$this->amount(4000, $currency), 'Register', true, lacks: ['Needs a sample certification']),
         ];
+    }
+
+    /**
+     * A sample list's bar, as an admin list draws it from what the list declares: the search, a filter
+     * shown from the start and Sort, nothing set, and no views. Each sends to the page that draws it.
+     *
+     * @param  string  $path  The path of the page that draws it, which the bar's form sends to.
+     */
+    public function listBar(string $path): ListBar
+    {
+        return new ListBar(
+            action: $path,
+            search: new BarField('search', 'Search the sample people', '', 'search'),
+            viewButton: 'Views',
+            views: [],
+            saved: [],
+            openView: null,
+            saveView: null,
+            saveAsNew: null,
+            sort: self::pill('order', 'Sort', ['' => 'Name, first to last', 'nameDesc' => 'Name, last to first']),
+            pills: [self::pill('status', 'Status', ['' => 'Any', 'current' => 'Current', 'lapsed' => 'Lapsed'])],
+            more: [],
+            clear: null,
+            from: [],
+            address: $path,
+        );
+    }
+
+    /**
+     * A pill of the sample list's bar with nothing set: a radio for each choice, the list's own first.
+     *
+     * @param  string  $field  The query field.
+     * @param  string  $label  What the pill is called.
+     * @param  array<string, string>  $choices  The words of each value, the list's own (empty) first.
+     */
+    private static function pill(string $field, string $label, array $choices): BarPill
+    {
+        $radios = [];
+        foreach ($choices as $value => $words) {
+            $radios[] = new BarChoice((string) $value, $words, (string) $value === '');
+        }
+
+        return new BarPill($field, $label, $label, false, false, $radios, [], null);
     }
 
     /**

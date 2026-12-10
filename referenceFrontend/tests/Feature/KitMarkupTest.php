@@ -26,7 +26,8 @@ use Tests\TestCase;
  *   `<x-record-head>`, the head of a record's page that is its form); or any page that writes an `h1` by
  *   hand, outside those heads;
  * - `buttonPlace`: a button of a page that stands outside the page's head, a card, a row, a tab or a
- *   form. Only a page is read for this: a view a page includes stands wherever the page puts it.
+ *   form, or a sample in a part of the kit's group pages (<x-kit.part>). Only a page is read for this: a
+ *   view a page includes stands wherever the page puts it.
  * - `dropdown`: a menu that drops down from a button, drawn by hand and not by `<x-dropdown>`: a
  *   `<summary>` of the class btn or mh-pill, or one that holds the chevron icon, whatever its class but a
  *   card's header that folds its card open in place, and
@@ -151,7 +152,7 @@ final class KitMarkupTest extends TestCase
             'components/permissions/card.blade.php',
             'components/permissions/single.blade.php',
             'components/tabs.blade.php',
-            'kit/parts.blade.php',
+            'kit/groups/pages.blade.php',
             'kit/registerParts.blade.php',
             'portal/classes/index.blade.php',
             'portal/security/show.blade.php',
@@ -240,11 +241,12 @@ final class KitMarkupTest extends TestCase
     private const string NOTICE_DRAWERS = '/@include\(\s*[\'"]admin\.shared\.done[\'"]|<x-admin\.flash\b|<x-admin\.feedback\b|<x-admin-notices\b/';
 
     /**
-     * The tags that hold a button where it may stand: a head, a card, a row (a combobox's among them), a tab and a form.
+     * The tags that hold a button where it may stand: a head, a card, a row (a combobox's among them), a tab and a form,
+     * and a part of the kit on its group's page, which shows a button as a sample wherever it stands.
      *
      * @var list<string>
      */
-    private const array PLACES = ['x-page-header', 'x-record-head', 'x-list-bar', 'x-card', 'tr', 'li', 'x-tabs', 'x-tab-panel', 'form', 'x-modal-page', 'x-confirm-action', 'x-repeater', 'x-table', 'x-combobox.row'];
+    private const array PLACES = ['x-page-header', 'x-record-head', 'x-list-bar', 'x-card', 'tr', 'li', 'x-tabs', 'x-tab-panel', 'form', 'x-modal-page', 'x-confirm-action', 'x-repeater', 'x-table', 'x-combobox.row', 'x-kit.part'];
 
     /**
      * The classes that make an element a place a button may stand.

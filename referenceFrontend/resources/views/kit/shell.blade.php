@@ -1,5 +1,5 @@
 {{--
-    The component page in the kit's own shell (App\Http\Controllers\Kit\ShowComponentShell), in the area
+    The component pages' overview in the kit's own shell (App\Http\Controllers\Kit\ShowComponentShell), in the area
     $area names (App\Enums\PageArea): the header, the area's menu with sample entries and groups, the
     badge button on a phone, the switch for the member's and the admin's areas, and the account menu, or
     "Sign in" for the public one. The badge button leads to the kit's badge page.
@@ -73,10 +73,10 @@
     </x-slot:actions>
 
     <x-page-header title="Components" :back="route('public.home')" back-label="Home">
-        The parts of the kit the pages are built from, in the kit's own shell, in the {{ $area->value }} area.
+        The parts of the kit the pages are built from, in the kit's own shell, in the {{ $area->value }} area. Each group's page draws its parts in a face's layout.
         <x-slot:actions>
             @include('kit.layouts', ['shown' => 'shell-'.$area->value])
         </x-slot:actions>
     </x-page-header>
-    @include('kit.parts')
+    @include('kit.overview', ['linkFace' => null])
 </x-layouts.page>

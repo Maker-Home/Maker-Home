@@ -343,7 +343,7 @@ final class KitInPlaceTest extends TestCase
         foreach (['/components', '/components/portal', '/components/admin'] as $path) {
             $html = (string) $this->get($path)->assertOk()->getContent();
 
-            $this->assertStringContainsString('data-testid="inPlacePartsLink"', $html, $path);
+            $this->assertStringContainsString('data-testid="kitGroup-inPlace"', $html, $path);
             $this->assertStringContainsString('href="'.route('kit.inPlace').'"', $html, $path);
         }
     }

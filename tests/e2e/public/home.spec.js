@@ -1,5 +1,5 @@
 // The public area, on a desktop and on a phone 360 pixels wide: the visitor's home, with its month, and
-// the component page in the public layout. With the portal's and the admin's, the acceptance of the kit
+// the component pages in the public layout. With the portal's and the admin's, the acceptance of the kit
 // (docs/design.md D168): each page passes axe, fits 360 pixels, carries the policy, sets one cookie and
 // logs nothing. Then what a visitor sees: the organization's name, the calendar at the home's centre,
 // as the server lists it (public/calendar/ holds what it draws), the card that leads members in, and the
@@ -19,6 +19,10 @@ smokeTest('the public home page passes the accessibility check, fits 360 pixels,
 smokeTest('the public home\'s month passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/?view=month');
 
 smokeTest('the component page in the public layout passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components');
+
+for (const group of ['start', 'pages', 'lists', 'forms', 'cards', 'telling', 'navigation', 'flows', 'calendar']) {
+    smokeTest(`the kit's page of the group ${group} in the public layout passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing`, `/components/${group}`);
+}
 
 /**
  * Whether the page is drawn at a wide screen's width, where the menu stands along the top.

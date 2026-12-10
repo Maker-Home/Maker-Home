@@ -72,7 +72,7 @@ final class KitDropdownTest extends TestCase
     {
         $this->app->instance(ApiTransport::class, (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization()));
 
-        $html = (string) $this->get('/components')->assertOk()->getContent();
+        $html = (string) $this->get('/components/navigation')->assertOk()->getContent();
 
         $this->assertStringContainsString('<details class="dropdown mh-dropdown" open data-testid="sampleDropdown">', $html);
         $this->assertStringContainsString('<details class="dropdown mh-dropdown mh-dropdown--end" data-testid="sampleDropdownClosed">', $html);

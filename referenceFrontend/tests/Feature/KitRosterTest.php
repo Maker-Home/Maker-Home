@@ -411,7 +411,7 @@ final class KitRosterTest extends TestCase
 
     public function test_the_component_page_leads_to_the_roster_parts(): void
     {
-        foreach (['/components', '/components/portal', '/components/admin'] as $path) {
+        foreach (['/components/flows', '/components/flows/portal', '/components/flows/admin'] as $path) {
             $html = (string) $this->get($path)->assertOk()->getContent();
 
             $this->assertStringContainsString('data-testid="rosterPartsLink"', $html, $path);

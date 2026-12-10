@@ -1,5 +1,6 @@
-// The admin face's smoke, on a desktop: the component page in the admin layout, which shows every
-// component the admin screens use, and in the kit's own shell for the admin area (docs/design.md D168).
+// The admin face's smoke, on a desktop: the component pages' overview and each group's page in the admin
+// layout, which together show every component the admin screens use, and the overview in the kit's own
+// shell for the admin area (docs/design.md D168).
 // Then what the kit's parts do on a wide screen: the switch marks the admin side, the account menu opens
 // and Escape closes it (assets/menu.js), and the calendar says when it has nothing on.
 
@@ -8,6 +9,10 @@ import { smokeTest } from '../helpers/smoke.js';
 import { expect, test } from '../helpers/watch.js';
 
 smokeTest('the component page in the admin layout passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/admin');
+
+for (const group of ['start', 'pages', 'lists', 'forms', 'cards', 'telling', 'navigation', 'flows', 'calendar']) {
+    smokeTest(`the kit's page of the group ${group} in the admin layout passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing`, `/components/${group}/admin`);
+}
 
 smokeTest('the component page in the kit\'s admin shell passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/shell/admin');
 
@@ -47,7 +52,7 @@ test('the account menu opens under the name and closes on Escape and on a press 
 });
 
 test('a calendar with nothing on says so, and one filtered to nothing offers everything again', async ({ page }) => {
-    await openPage(page, '/components/shell/admin');
+    await openPage(page, '/components/calendar/admin');
 
     await expect(page.getByTestId('emptyCalendar').getByText('Nothing is on the calendar yet.')).toBeVisible();
     const filtered = page.getByTestId('filteredCalendar');

@@ -41,22 +41,22 @@ final class RegisterPanelTest extends TestCase
     private const string NEW_HANDLE = 'aNewBrowserHandleOfFortyLettersAndDig456';
 
     /** The page the component page's panel comes back to. */
-    private const string BACK = '/components#registerSample';
+    private const string BACK = '/components/flows#registerSample';
 
     private ScriptedApi $api;
 
     public function test_the_component_page_draws_the_panel_with_both_sides_the_line_and_a_sign_in_that_comes_back_here(): void
     {
-        $page = $this->get('/components')->assertOk();
+        $page = $this->get('/components/flows')->assertOk();
         $html = (string) $page->getContent();
 
         $page->assertSee('data-testid="registerPanel"', false)->assertSee('data-testid="registerFacts"', false);
         $page->assertSeeInOrder(['data-testid="registerSampleJump"', 'I am a member: sign in', 'data-testid="registerSampleNonmember"', 'Not a member? Register here', 'No account is created.', '$40', 'Continue to payment', 'data-testid="registerSampleRule"', 'or', 'id="registerSampleMember"', 'I am a member', 'Free', 'for members', 'Email address', 'Password', 'Sign in', 'Send me a sign-in link', 'Forgot your password?'], false);
         $this->assertStringContainsString('href="#registerSampleMember"', $html);
-        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/signIn/password" data-testid="registerSampleSignIn">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="returnTo" value="/components\#registerSample">#', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/signIn/password" data-testid="registerSampleSignIn">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="returnTo" value="/components/flows\#registerSample">#', $html);
         $this->assertStringContainsString('type="password" class="form-control" id="registerSampleSignInPassword" name="password" value=""', $html);
         $this->assertStringContainsString('id="registerSampleSignInAddress" name="address" value=""', $html);
-        $this->assertStringContainsString('href="/signIn?returnTo=%2Fcomponents%23registerSample#withLinkTitle"', $html);
+        $this->assertStringContainsString('href="/signIn?returnTo=%2Fcomponents%2Fflows%23registerSample#withLinkTitle"', $html);
         $this->assertStringContainsString('href="/signIn/reset"', $html);
         $this->assertStringNotContainsString('data-testid="signInError"', $html);
         $this->assertSame([], array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['path'] !== self::ORGANIZATION)), 'The panel reads nothing from the API; the page reads the organization\'s time for its calendar.');
@@ -64,14 +64,14 @@ final class RegisterPanelTest extends TestCase
 
     public function test_the_panel_comes_back_to_the_face_it_is_drawn_in(): void
     {
-        foreach (['/components/portal', '/components/admin', '/components/shell/member'] as $path) {
+        foreach (['/components/flows/portal', '/components/flows/admin'] as $path) {
             $this->get($path)->assertOk()->assertSee('name="returnTo" value="'.$path.'#registerSample"', false);
         }
     }
 
     public function test_the_member_side_alone_is_drawn_for_a_member_and_never_holds_a_sign_in_form(): void
     {
-        $page = $this->get('/components')->assertOk();
+        $page = $this->get('/components/flows')->assertOk();
         $alone = self::part((string) $page->getContent(), 'registerAlone');
 
         $this->assertStringNotContainsString('registerAloneGuest', $alone);
@@ -87,7 +87,7 @@ final class RegisterPanelTest extends TestCase
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', time() + 600))->toArray()]);
 
-        $html = (string) $this->get('/components')->assertOk()->getContent();
+        $html = (string) $this->get('/components/flows')->assertOk()->getContent();
         $panel = self::part($html, 'registerSample');
 
         $this->assertStringNotContainsString('data-testid="registerSampleNonmember"', $panel);
@@ -136,7 +136,7 @@ final class RegisterPanelTest extends TestCase
         $this->assertNull(session(SessionSignInStore::GRANT));
         $this->assertKeptNowhere();
 
-        $page = $this->get('/components')->assertOk();
+        $page = $this->get('/components/flows')->assertOk();
         $panel = self::part((string) $page->getContent(), 'registerSample');
         $this->assertMatchesRegularExpression('#data-testid="signInError" data-code="signInRefused">\s*<h5 class="alert-title h4">That address and password do not go together.</h5>#', $panel);
         $this->assertStringContainsString('id="registerSampleSignInAddress" name="address" value=""', $panel);
@@ -145,14 +145,14 @@ final class RegisterPanelTest extends TestCase
         $this->assertStringNotContainsString(self::PASSWORD, (string) $page->getContent());
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="signInError"'), 'The words are shown beside the panel\'s form alone.');
 
-        $this->get('/components')->assertOk()->assertDontSee('data-testid="signInError"', false);
+        $this->get('/components/flows')->assertOk()->assertDontSee('data-testid="signInError"', false);
     }
 
     public function test_a_refusal_of_another_form_is_not_drawn_in_the_panel(): void
     {
         $this->withSession([AdminFeedback::REFUSAL => ['code' => 'malformed', 'message' => 'Another form was refused.', 'fields' => []]]);
 
-        $this->get('/components')->assertOk()->assertDontSee('data-testid="signInError"', false);
+        $this->get('/components/flows')->assertOk()->assertDontSee('data-testid="signInError"', false);
     }
 
     public function test_a_page_to_come_back_to_that_is_not_a_path_here_is_not_used(): void

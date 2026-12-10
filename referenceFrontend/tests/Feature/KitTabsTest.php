@@ -85,7 +85,7 @@ final class KitTabsTest extends TestCase
 
     public function test_the_component_pages_sample_tabs_lead_out_as_pages_and_lead_to_the_kits_page_of_tabs(): void
     {
-        $html = (string) $this->get('/components')->assertOk()->getContent();
+        $html = (string) $this->get('/components/pages')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-mh-tab', $html, 'Each sample tab leads out of the component page.');
         $this->assertStringNotContainsString('id="tabStrip"', $html);

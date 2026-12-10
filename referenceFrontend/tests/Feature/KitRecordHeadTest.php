@@ -157,7 +157,7 @@ final class KitRecordHeadTest extends TestCase
         $this->assertSame(2, substr_count($html, 'data-mh-record-section'));
         $this->assertMatchesRegularExpression('#data-testid="recordAside">\s*<div class="mh-record-aside__lead" data-testid="recordAsideLead">.*data-testid="sampleRecordLead".*<div class="mh-record-aside__rest" data-testid="recordAsideRest">.*data-testid="sampleRecordCustomer"#s', $html, 'The sample has an aside with a lead card.');
         $this->assertStringContainsString('<p class="card-subtitle mb-0">Members and nonmembers</p>', $html);
-        $this->assertStringContainsString('href="http://localhost/components/record"', (string) $this->get('/components')->assertOk()->getContent());
+        $this->assertStringContainsString('href="http://localhost/components/record"', (string) $this->get('/components/pages')->assertOk()->getContent());
     }
 
     public function test_the_heads_row_is_a_tab_list_of_links_to_the_sections_the_first_selected(): void

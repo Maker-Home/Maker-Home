@@ -1,5 +1,5 @@
-// The portal face's smoke, on a phone with touch: the component page in the portal's layout, and in the
-// kit's own shell for the member area (docs/design.md D168). Then what the kit's parts do on a phone: the
+// The portal face's smoke, on a phone with touch: the component pages' overview and each group's page in
+// the portal's layout, and the overview in the kit's own shell for the member area (docs/design.md D168). Then what the kit's parts do on a phone: the
 // menu is a sheet opened by a link to its id, with the switch first, with script on and off; a dropdown
 // opens as a sheet from the foot of the screen, with Cancel, and closes by Cancel, the backdrop, Escape and
 // a turn past the breakpoint, and with script off by its button; a table stacks its rows as blocks and
@@ -11,6 +11,10 @@ import { smokeTest } from '../helpers/smoke.js';
 import { expect, test } from '../helpers/watch.js';
 
 smokeTest('the component page in the portal layout passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/portal');
+
+for (const group of ['start', 'pages', 'lists', 'forms', 'cards', 'telling', 'navigation', 'flows', 'calendar']) {
+    smokeTest(`the kit's page of the group ${group} in the portal layout passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing`, `/components/${group}/portal`);
+}
 
 smokeTest('the component page in the kit\'s member shell passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/shell/member');
 
@@ -108,7 +112,7 @@ test.describe('with script off', () => {
 });
 
 test('a table stacks its rows on a phone, each cell under its heading, a minor cell left out', async ({ page }) => {
-    await openPage(page, '/components/shell/member');
+    await openPage(page, '/components/lists/portal');
 
     const table = page.getByTestId('stackingTable');
     await expect(table.getByText('Sample Person')).toBeVisible();
@@ -120,7 +124,7 @@ test('a table stacks its rows on a phone, each cell under its heading, a minor c
 });
 
 test('the calendar on a phone is a list by day with no month beside it', async ({ page }) => {
-    await openPage(page, '/components/shell/member');
+    await openPage(page, '/components/calendar/portal');
 
     const calendar = page.getByTestId('sampleCalendar');
     await expect(calendar.getByRole('link', { name: /Introduction to welding/ })).toBeVisible();
@@ -129,7 +133,7 @@ test('the calendar on a phone is a list by day with no month beside it', async (
 });
 
 test('the gallery wraps its thumbnails within a phone\'s width and a thumbnail opens in the modal', async ({ page }) => {
-    await openPage(page, '/components/shell/member');
+    await openPage(page, '/components/cards/portal');
 
     const gallery = page.getByTestId('sampleGallery');
     const pictures = gallery.getByTestId('galleryPicture');

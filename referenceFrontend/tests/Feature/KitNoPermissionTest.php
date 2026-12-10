@@ -90,12 +90,12 @@ final class KitNoPermissionTest extends TestCase
     public function test_the_component_page_shows_each_part_for_a_person_without_the_permission(): void
     {
         $this->app->instance(ApiTransport::class, (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization()));
-        $html = (string) $this->get('/components')->assertOk()->getContent();
+        $html = (string) $this->get('/components/telling')->assertOk()->getContent();
         $this->assertSame(1, preg_match('#<section class="mh-kit-part" aria-labelledby="noPermissionTitle" data-testid="noPermission">(.*?)</section>#s', $html, $found));
         $part = $found[1] ?? '';
         $words = NoPermission::WORDS;
 
-        $this->assertStringContainsString('<a class="btn btn-primary" href="'.url('/components').'" data-testid="samplePermitted">Close</a>', $part);
+        $this->assertStringContainsString('<a class="btn btn-primary" href="'.url('/components/telling').'" data-testid="samplePermitted">Close</a>', $part);
         $this->assertStringContainsString('disabled title="'.$words.'" data-testid="sampleNotPermitted">Close', $part);
         $this->assertStringContainsString('class="btn btn-outline-secondary btn-sm" disabled title="'.$words.'" data-testid="sampleNotPermittedSmall">Remove', $part);
         $this->assertStringContainsString('aria-disabled="true" title="'.$words.'"><span class="nav-link-title">Audit trail</span>', $part);

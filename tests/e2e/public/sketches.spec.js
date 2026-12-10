@@ -159,19 +159,19 @@ test('the panel for a member is one side 34rem wide, with two facts in a row and
 
 test('the panel opens in the modal over the page, as wide as what it holds, and its round close closes it', async ({ page }) => {
     await page.setViewportSize({ width: WIDE, height: 900 });
-    await openPage(page, '/components');
+    await openPage(page, '/components/start');
     const modal = page.getByTestId('modalDialog');
 
     await page.getByTestId('openVisitorPanel').click();
     await expect(modal).toBeVisible();
     await expect(modal.getByRole('heading', { name: 'Sample class', level: 1 })).toBeVisible();
-    await expect(page).toHaveURL(/\/components$/);
+    await expect(page).toHaveURL(/\/components\/start$/);
     const two = await modal.boundingBox();
     expect(Math.round(two.width), 'with two sides the dialog is 58rem wide').toBe(58 * REM);
     await checkAccessibility(page);
     await modal.getByRole('link', { name: 'Close' }).click();
     await expect(modal).toBeHidden();
-    await expect(page).toHaveURL(/\/components$/);
+    await expect(page).toHaveURL(/\/components\/start$/);
 
     await page.getByTestId('openMemberPanel').click();
     await expect(modal.getByRole('heading', { name: 'Another sample class', level: 1 })).toBeVisible();
@@ -183,7 +183,7 @@ test('the panel opens in the modal over the page, as wide as what it holds, and 
 
 test('at 360 pixels the panel opened in the modal fills the screen', async ({ page }) => {
     await page.setViewportSize({ width: NARROWEST, height: 780 });
-    await openPage(page, '/components');
+    await openPage(page, '/components/start');
     const modal = page.getByTestId('modalDialog');
 
     await page.getByTestId('openVisitorPanel').click();

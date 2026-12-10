@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Kit;
 
+use App\Enums\KitGroup;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
@@ -15,14 +16,14 @@ use Illuminate\Http\Request;
  * `POST /components/modal`: the sample form sent. It answers as an admin form answers once the API has
  * (App\Services\Admin\FormOutcome), so the modal's answer is seen as a real form's is: with no name, a
  * refusal kept for the form's own page and the browser sent back to it with what was typed; with one,
- * the sentence that it was saved, and the browser sent on to the component page. It keeps nothing and
- * calls nothing. It is served where the component page is, and nowhere else (routes/web/kit.php).
+ * the sentence that it was saved, and the browser sent on to the page of the kit's forms, which opens it. It
+ * keeps nothing and calls nothing. It is served where the component pages are, and nowhere else (routes/web/kit.php).
  */
 final readonly class SaveSampleForm
 {
     /**
      * @param  FormOutcome  $outcome  Where the refusal or the sentence is kept for the next page.
-     * @param  UrlGenerator  $urls  The form's page and the component page.
+     * @param  UrlGenerator  $urls  The form's page and the page of the kit's forms.
      */
     public function __construct(
         private FormOutcome $outcome,
@@ -40,6 +41,6 @@ final readonly class SaveSampleForm
             return $this->outcome->refusedShown($request, new ShownRefusal('malformed', 'Some of what was entered needs another look.', ['name' => 'Give the sample a name.']), null, $this->urls->route('kit.modal'));
         }
 
-        return $this->outcome->done($request, $this->urls->route('kit.components'), 'Sample saved');
+        return $this->outcome->done($request, $this->urls->route('kit.group', ['group' => KitGroup::Forms->value]), 'Sample saved');
     }
 }

@@ -143,7 +143,7 @@ final class KitOnboardingTest extends TestCase
         ]);
         $this->assertSame([], $this->api->callsBesideTheOrganization(), 'The page calls nothing.');
 
-        $parts = (string) $this->get('/components/portal')->assertOk()->getContent();
+        $parts = (string) $this->get('/components/flows/portal')->assertOk()->getContent();
         $this->assertStringContainsString('href="'.route('kit.onboarding').'"', $parts, 'The component page leads to it.');
     }
 

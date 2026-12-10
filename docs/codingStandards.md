@@ -758,7 +758,7 @@ mh lint dependencies           The check of the dependencies alone
   - buying in the Store;
   - registering for a class;
   - the badge.
-- **The kit's component pages keep their specs,** which hold the kit to the accessibility check, to 360 pixels and to the content security policy.
+- **The kit's component pages keep their specs,** which hold the overview and each group's page of parts to the accessibility check, to 360 pixels and to the content security policy.
 - **Every other screen is held by its feature tests.** A browser spec of it is kept only while it passes; one that breaks is mended where the fault is a helper or a word, and deleted otherwise.
 - **A required spec that fails is mended where the fault is:** the spec, the helper or the page. It is never weakened to pass.
 - **One command builds the stage and takes it down.** It creates a fresh database with every migration applied, seeds it through the same fixture classes PHPUnit uses, starts the API and the reference frontend on free ports against that database, runs Playwright, and stops everything. The development database and servers are never touched.

@@ -1,8 +1,11 @@
 <?php
 
 /*
- * The component page, in each face's layout (/components, /components/portal, /components/admin), and
- * in the kit's own shell in each area (/components/shell/public, member, admin), with a sample form's
+ * The component pages: the overview of the kit's groups, in each face's layout (/components,
+ * /components/portal, /components/admin), and each group's page of parts in each face's layout
+ * (/components/{group}, /components/{group}/{face}, App\Enums\KitGroup), registered after the kit's
+ * other pages so each keeps its own address; and
+ * the overview in the kit's own shell in each area (/components/shell/public, member, admin), with a sample form's
  * page that it opens in the modal (/components/modal), and the approved sketches drawn whole from the
  * kit's parts (/components/sketches/visitorHome, visitorPanel, memberPanel, memberHome, badge), and the
  * roster's parts with the addresses their sample forms and their live scan panel send to (/components/roster), and onboarding's list of steps (/components/onboarding),
@@ -10,13 +13,14 @@
  * (/components/tour), and a strip of tabs that switch in place (/components/tabs, /components/tabs/reading), and a record's page in
  * sections that is no form (/components/record), and one that is its form and is saved in several ways (/components/record/saves), and the parts that act in place with the addresses their presses send to, the
  * note's form and the guests' sheet (/components/inPlace), and the permissions with the address their sample form sends to (/components/permissions), and the combobox in each of its states, which answers its live sample's rows by POST (/components/combobox), served on every site
- * (App\Http\Controllers\Kit\ShowComponents, ShowComponentShell,
+ * (App\Http\Controllers\Kit\ShowComponents, ShowComponentGroup, ShowComponentShell,
  * ShowSampleForm, SaveSampleForm, ShowSketch, ShowRosterParts, SendRosterSample, SendScanSample,
  * ShowOnboardingParts, ShowTourParts, ShowTabParts, ShowRecordParts, ShowRecordSavesParts, ShowInPlaceParts, ShowInPlaceNote, ShowInPlaceGuests, ShowInPlaceMark, SendInPlaceSample, ShowPermissionParts, SendPermissionsSample, ShowComboboxParts).
  */
 
 declare(strict_types=1);
 
+use App\Enums\KitGroup;
 use App\Enums\KitInPlacePress;
 use App\Enums\KitSketch;
 use App\Enums\PageArea;
@@ -26,6 +30,7 @@ use App\Http\Controllers\Kit\SendPermissionsSample;
 use App\Http\Controllers\Kit\SendRosterSample;
 use App\Http\Controllers\Kit\SendScanSample;
 use App\Http\Controllers\Kit\ShowComboboxParts;
+use App\Http\Controllers\Kit\ShowComponentGroup;
 use App\Http\Controllers\Kit\ShowComponents;
 use App\Http\Controllers\Kit\ShowComponentShell;
 use App\Http\Controllers\Kit\ShowInPlaceGuests;
@@ -70,4 +75,8 @@ Route::post('/components/inPlace/{press}', SendInPlaceSample::class)
 Route::get('/components/permissions', ShowPermissionParts::class)->name('kit.permissions');
 Route::post('/components/permissions', SendPermissionsSample::class)->name('kit.permissions.send');
 Route::match(['GET', 'POST'], '/components/combobox', ShowComboboxParts::class)->name('kit.combobox');
+Route::get('/components/{group}/{face?}', ShowComponentGroup::class)
+    ->whereIn('group', KitGroup::withPages())
+    ->whereIn('face', ShowComponents::FACES)
+    ->name('kit.group');
 Route::get('/components/{face?}', ShowComponents::class)->whereIn('face', ShowComponents::FACES)->name('kit.components');

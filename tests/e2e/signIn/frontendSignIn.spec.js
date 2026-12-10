@@ -119,12 +119,12 @@ test('the registration panel\'s sign-in comes back to the page it was on: a refu
     const panel = page.getByTestId('registerSample');
     const member = panel.getByTestId('registerSampleMember');
 
-    await openPage(page, '/components');
+    await openPage(page, '/components/flows');
     await member.getByLabel('Email address').fill(made.address);
     await member.getByLabel('Password').fill(WRONG);
     await member.getByRole('button', { name: 'Sign in' }).click();
 
-    await expect(page).toHaveURL(frontendAddress('/components#registerSample'));
+    await expect(page).toHaveURL(frontendAddress('/components/flows#registerSample'));
     await expect(member.getByTestId('signInError')).toBeVisible();
     await expect(member.getByLabel('Email address')).toHaveValue('');
     await expect(member.getByLabel('Password')).toHaveValue('');
@@ -135,7 +135,7 @@ test('the registration panel\'s sign-in comes back to the page it was on: a refu
     await member.getByLabel('Password').fill(PASSWORD);
     await member.getByRole('button', { name: 'Sign in' }).click();
 
-    await expect(page).toHaveURL(frontendAddress('/components#registerSample'));
+    await expect(page).toHaveURL(frontendAddress('/components/flows#registerSample'));
     await expect(panel.getByTestId('registerSampleNonmember')).toHaveCount(0);
     await expect(member.getByRole('button', { name: 'Register and pay $160.00' })).toBeVisible();
     await expect(member.getByLabel('Password')).toHaveCount(0);

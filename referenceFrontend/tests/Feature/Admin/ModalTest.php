@@ -152,14 +152,14 @@ final class ModalTest extends AdminTestCase
         self::assertNothingInline($again);
 
         $saved = $this->post('/components/modal', ['name' => 'A sample', 'kept' => 'week', 'note' => ''], self::FROM_MODAL);
-        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/components');
-        $this->get('/components')->assertOk()->assertSee('Sample saved')
+        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/components/forms');
+        $this->get('/components/forms')->assertOk()->assertSee('Sample saved')
             ->assertSee('data-mh-modal data-mh-page data-testid="openSampleForm"', false)->assertSee('data-testid="sampleConfirm"', false);
     }
 
     public function test_a_form_page_holds_its_modal_body_and_works_whole_with_script_off(): void
     {
-        $this->post('/components/modal', ['name' => 'A sample'])->assertStatus(303)->assertRedirect('http://localhost/components');
+        $this->post('/components/modal', ['name' => 'A sample'])->assertStatus(303)->assertRedirect('http://localhost/components/forms');
         $this->post('/components/modal', ['name' => ''])->assertStatus(303)->assertRedirect('http://localhost/components/modal');
         $this->get('/components/modal')->assertOk()->assertSee('Give the sample a name.')->assertSee('<title>A sample form · Sample organization</title>', false);
     }
