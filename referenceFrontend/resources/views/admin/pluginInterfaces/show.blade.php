@@ -128,7 +128,7 @@
                 </x-table>
             @endif
             @if ($object->constructors !== [])
-                <x-table label="How {{ $object->name }} is made" :headings="['Made by', 'Signature', 'What it does']" :card="false" data-testid="objectConstructors">
+                <x-table wide label="How {{ $object->name }} is made" :headings="['Made by', 'Signature', 'What it does']" :card="false" data-testid="objectConstructors">
                     @foreach ($object->constructors as $method)
                         <tr>
                             <td><code>{{ $method->name }}</code></td>

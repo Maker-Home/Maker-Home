@@ -27,7 +27,7 @@
 @endif
 @if ($item->methods !== [])
     <{{ $heading }} class="h5 mt-4">Methods</{{ $heading }}>
-    <x-table label="The methods of {{ $item->name }}" :headings="$needs ? ['Method', 'Signature', 'What it does', 'Needs the ability', 'Refusals'] : ['Method', 'Signature', 'What it does', 'Refusals']" :card="false" data-testid="methods">
+    <x-table wide label="The methods of {{ $item->name }}" :headings="$needs ? ['Method', 'Signature', 'What it does', 'Needs the ability', 'Refusals'] : ['Method', 'Signature', 'What it does', 'Refusals']" :card="false" data-testid="methods">
         @foreach ($item->methods as $method)
             <tr>
                 <td><code>{{ $method->name }}</code></td>
